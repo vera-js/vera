@@ -91,6 +91,15 @@ with `wirePayloads({ 'my:event': { n: (e) => e.detail.n } })`, list the vocabula
 `describePayloads()`, and know that an unknown `$var` refuses the whole handler rather than quietly
 writing `undefined`.
 
+**Two object keys are refused, in every `data-vd-*` value and in motion's attribute.** `__proto__`
+is refused by name: it is the one key with accessor semantics on assignment, so a carrier that
+copied it would have its prototype replaced rather than gaining a property — reads then resolve
+through the injection while `Object.keys` shows nothing. `constructor` and `prototype` remain legal
+KEYS (ordinary own properties on the null-prototype objects the grammar builds) and remain refused
+as PATH SEGMENTS, where `a.constructor.constructor` is the classic escape. A key repeated in one
+object — `{ a: 1, a: 2 }` — is refused rather than resolved to the last value, for the same reason
+a malformed keyframe is: choosing a winner is the engine guessing at an intent nobody wrote.
+
 **Exit transitions for `show` are CSS now, not a feature.** An element leaving the page used to
 need a JS grace period so its transition could finish before `hidden` landed; the platform closed
 that gap, so this pack deliberately ships nothing for it. The whole recipe:

@@ -1482,6 +1482,12 @@ division by zero render rather than throw, and `!missing` is the absence idiom.
 **State addressing.** A read resolves to the NEAREST ancestor that OWNS the key (crossing shadow
 boundaries host-ward); `@key` is the page-global store. `@route` is published by the query pack.
 
+**Object-key rules, shared by every `data-vd-*` value and by motion's attribute:** a quoted key is a
+key (`{ 'a': 1 }` and `{ "a": 1 }`, like JS); `__proto__` is REFUSED as a key (accessor semantics on
+assignment — it would replace a carrier's prototype, not add a property), while `constructor` and
+`prototype` are legal keys and refused as PATH segments; a duplicate key is refused rather than
+last-wins.
+
 **motion pack** — one attribute, `data-vd-motion`, taking a preset name (`fade-up`, `zoom-in`, …
 from a WIRED pack — see below) or an object with **two halves**: properties inside `keyframes`,
 settings outside it. (The engine underneath is `@verajs/motion` — its own package with lean
