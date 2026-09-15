@@ -663,6 +663,18 @@ export const format = (value: number): string => String(Math.round(value * 1000)
  * rather than `0.33299999999999996`, and `0.00001` is `0` rather than the exponent form `1e-7`.
  */
 const place = (token: string): string | null => {
+  /**
+   * **A BLANK TOKEN IS NOT ZERO.** `Number('')` is `0`, so without this `scroll: ''` means "the
+   * leading edge at the very top of the viewport" — a real range nobody wrote and nobody can read
+   * off the attribute. It reaches here from an empty value, from whitespace, and from an empty half
+   * on either side of the comma: `'top 80%,'` would silently end at the viewport top.
+   *
+   * That last shape is why this guard is load-bearing rather than cosmetic. `','` and `'top,'`
+   * happen to be caught by the reversed-pair rule below, but only by coincidence — they produce
+   * equal edges with a non-decreasing second place. `'top 80%,'` produces a FORWARD span, so the
+   * reversed-pair rule allows it, and only refusing blank catches it.
+   */
+  if (!token) return null;
   const raw = token in EDGES
     ? EDGES[token]!
     : (token.endsWith('%') ? Number(token.slice(0, -1)) / 100 : Number(token));
@@ -699,14 +711,28 @@ export const parseAlignment = (raw: string): string | null => {
   const viewport = place(parts[1]!);
   if (edge === null || viewport === null) return null;
   /**
-   * **A pair may not mix axes.** `top` and `left` are the same number — the leading edge — so
+   * **An alignment may not mix axes.** `top` and `left` are the same number — the leading edge — so
    * `top 50%` beside `right 0%` is accepted by arithmetic while meaning nothing anyone intended.
-   * The words are the only place the axis is ever stated, so this is the only place it can be
-   * checked; refusing here turns a silent misreading into a sentence.
+   * The words are the only place the axis is ever stated, so a word is the only thing that can be
+   * checked; refusing turns a silent misreading into a sentence.
+   *
+   * **The same rule holds ACROSS a range's two halves**, which this function cannot see — a range
+   * spanning a block axis at one end and an inline axis at the other is the identical mistake, and
+   * an element scrolls on one axis. `parseScrollRange` applies `axisMixed` to the whole value for
+   * that reason; this check stays because a single alignment is also reachable on its own.
    */
-  const axes = [AXIS[parts[0]!], AXIS[parts[1]!]].filter(Boolean);
-  if (axes.length === 2 && axes[0] !== axes[1]) return null;
+  if (axisMixed(parts)) return null;
   return `${edge} ${viewport}`;
+};
+
+/**
+ * Do these tokens commit to two different axes? Axis-neutral words (`start`, `end`, `center`,
+ * `middle`) and every number commit to nothing, so they mix with either — only `top`/`bottom` and
+ * `left`/`right` state an axis at all.
+ */
+const axisMixed = (tokens: readonly string[]): boolean => {
+  const axes = new Set(tokens.map((token) => AXIS[token]).filter(Boolean));
+  return axes.size > 1;
 };
 
 /**
@@ -731,6 +757,13 @@ export const parseScrollRange = (raw: string): string | null => {
   if (halves.length > 2) return null;
   const parsed = halves.map((half) => parseAlignment(half));
   if (parsed.some((one) => one === null)) return null;
+  /**
+   * **The axis is checked across the WHOLE range, not per half.** `'top 50%, right 0%'` mixes a
+   * block axis with an inline one — the same mistake the per-alignment check refuses, split over a
+   * comma so that check cannot see it. An element scrolls on one axis; a range that names both
+   * cannot be what anyone meant.
+   */
+  if (axisMixed(raw.toLowerCase().split(/[\s,]+/))) return null;
   if (parsed.length === 2 && reversed(parsed[0]!, parsed[1]!)) return null;
   return parsed.join(',');
 };
