@@ -1657,6 +1657,90 @@
       ],
       "settings": {},
       "usable": false
+    },
+    {
+      "name": "prototype name as a keyframes key is unknown, not a pack",
+      "raw": "{ keyframes: { constructor: '0, 1' } }",
+      "rejected": [
+        {
+          "code": "motion-no-such-key",
+          "where": "constructor"
+        }
+      ],
+      "settings": {},
+      "usable": false
+    },
+    {
+      "name": "prototype name as a keyframes key, second spelling",
+      "raw": "{ keyframes: { toString: '0, 1' } }",
+      "rejected": [
+        {
+          "code": "motion-no-such-key",
+          "where": "toString"
+        }
+      ],
+      "settings": {},
+      "usable": false
+    },
+    {
+      "name": "unknown keyframes key control",
+      "raw": "{ keyframes: { zzbogusname: '0, 1' } }",
+      "rejected": [
+        {
+          "code": "motion-no-such-key",
+          "where": "zzbogusname"
+        }
+      ],
+      "settings": {},
+      "usable": false
+    },
+    {
+      "name": "prototype name as a setting is unknown, not a pack",
+      "raw": "{ keyframes: { opacity: '0, 1' }, constructor: 1 }",
+      "rejected": [
+        {
+          "code": "motion-no-such-key",
+          "where": "constructor"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "unknown setting control",
+      "raw": "{ keyframes: { opacity: '0, 1' }, zzbogusname: 1 }",
+      "rejected": [
+        {
+          "code": "motion-no-such-key",
+          "where": "zzbogusname"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "prototype name as a scroll token refuses",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'constructor' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "unknown scroll token control",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'zzbogusname' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
     }
   ]
 }
