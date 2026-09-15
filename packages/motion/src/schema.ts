@@ -647,6 +647,28 @@ const AXIS: Record<string, 'block' | 'inline'> = {
 Object.setPrototypeOf(AXIS, null);
 
 /**
+ * **THE CSS `<number>` SHAPE, because `Number()` is not it.**
+ *
+ * JS accepts spellings CSS has never had, and a grammar that compiles to CSS must not: measured,
+ * `scroll: '0x1'` parsed as 1, `'0b1'` as 1, `'0o2'` as 2 and `'0x1%'` as 0.01, and the same values
+ * reached `inertia` and `play` through the shared number reader. The PHP twin would have to
+ * reproduce JS's numeric quirks to stay byte-identical, which is the wrong direction for a parity
+ * contract — the platform decides this, not the language the first engine happened to be written in.
+ *
+ * The shape is CSS's: optional sign, digits with an optional fraction OR a leading-dot fraction,
+ * optional exponent. `'1e-1'` and `'+.5'` stay legal because CSS has them.
+ *
+ * **`'1.'` becomes illegal**, and that is deliberate rather than incidental: a trailing dot with no
+ * fraction is not a CSS number, and the old `\d+\.?\d*` accepted it. Measured as the only spelling
+ * this refuses that `Number()` would have taken and CSS would not.
+ */
+export const CSS_NUMBER = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/** The value of an authored number, or `null` unless it is spelled the way CSS spells one. */
+export const cssNumber = (raw: string): number | null =>
+  CSS_NUMBER.test(raw) ? Number(raw) : null;
+
+/**
  * Rounds to a sane precision before it reaches the DOM. Sub-pixel noise past three decimals cannot
  * be rendered, and shorter strings mean less parsing.
  *
@@ -686,10 +708,11 @@ const place = (token: string): string | null => {
    * reversed-pair rule allows it, and only refusing blank catches it.
    */
   if (!token) return null;
-  const raw = token in EDGES
-    ? EDGES[token]!
-    : (token.endsWith('%') ? Number(token.slice(0, -1)) / 100 : Number(token));
-  if (!Number.isFinite(raw)) return null;
+  const asNumber = token.endsWith('%')
+    ? (() => { const n = cssNumber(token.slice(0, -1)); return n === null ? null : n / 100; })()
+    : cssNumber(token);
+  const raw = token in EDGES ? EDGES[token]! : asNumber;
+  if (raw === null || !Number.isFinite(raw)) return null;
   const rounded = format(raw);
   const value = Number(rounded);
   return value >= -3 && value <= 3 ? rounded : null;

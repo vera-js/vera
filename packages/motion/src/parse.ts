@@ -20,7 +20,7 @@
  * a block can set these values, so every one is checked against the schema
  * and a failure drops that animation rather than guessing.
  */
-import { at } from './schema.js';
+import { at, cssNumber } from './schema.js';
 
 import {
   getSetting, getProperty, insert,
@@ -231,7 +231,13 @@ const readSetting = (
       else no(WHY['boolean']!);
       break;
     case 'number': {
-      const number = typeof value === 'number' ? value : Number(value);
+      /**
+       * **A quoted number must be spelled the way CSS spells one.** `Number(value)` accepted
+       * `'0x1'`, `'0b1'` and `'0o2'` here, so `inertia: '0x1'` and `play: '0x1'` both read as 1 —
+       * while `play: 0x1` UNQUOTED was refused by the literal grammar. The same value, accepted or
+       * refused depending on the quotes.
+       */
+      const number = typeof value === 'number' ? value : (cssNumber(String(value)) ?? NaN);
       /**
        * Range-checked like every property value is. Without the bounds a
        * value could set a transition of 1e8 seconds, or a zero-pad width

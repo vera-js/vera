@@ -1741,6 +1741,123 @@
       ],
       "settings": {},
       "usable": true
+    },
+    {
+      "name": "scroll hex is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '0x1' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll binary is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '0b1' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll octal is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '0o2' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll trailing dot is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '1.' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll exponent is a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '1e-1' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.1"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll leading plus and dot is a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '+.5' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.5"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll decimal control",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '0.5' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.5"
+      },
+      "usable": true
+    },
+    {
+      "name": "inertia hex is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, inertia: '0x1' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "inertia"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "inertia decimal control",
+      "raw": "{ keyframes: { opacity: '0, 1' }, inertia: '0.2' }",
+      "rejected": [],
+      "settings": {
+        "inertia": 0.2
+      },
+      "usable": true
+    },
+    {
+      "name": "play quoted hex is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, play: '0x1' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "play"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "play quoted decimal control",
+      "raw": "{ keyframes: { opacity: '0, 1' }, play: '0.6' }",
+      "rejected": [],
+      "settings": {
+        "play": 0.6
+      },
+      "usable": true
     }
   ]
 }
