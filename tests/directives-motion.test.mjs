@@ -139,6 +139,39 @@ test('geometry-position keyframes GENERATE since 8d — per-geometry-bucket rule
   await settled();
 });
 
+test('MIXED-unit stops are ordered by geometry, whichever order they were authored in', async () => {
+  /**
+   * The parse-time sort covers single-unit lists only — a `%` and a `px` stop cannot be ordered
+   * without the scroll window. `percentised` normalises against the measured window and sorts there,
+   * which is the only point where the order is knowable, and THIS is where a measured window exists.
+   *
+   * Asserted as equality between two authorings rather than against a fixed string, so it does not
+   * pin jsdom's particular geometry — what matters is that order of writing does not change the
+   * result.
+   */
+  const read = async (value) => {
+    const host = await mount(`<div data-vd-motion="${value}">x</div>`);
+    const css = [...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    const open = /@keyframes\s+\S+\s*\{/.exec(css);
+    let body = '(none)';
+    if (open) {
+      let depth = 1;
+      let i = open.index + open[0].length;
+      for (; i < css.length && depth > 0; i++) { if (css[i] === '{') depth++; else if (css[i] === '}') depth--; }
+      body = css.slice(open.index, i).replace(/@keyframes \S+ /, '');
+    }
+    host.remove();
+    await settled();
+    return body;
+  };
+
+  const inOrder = await read("{ keyframes: { opacity: '0% 0, 400px 0.5, 100% 1' } }");
+  /** CONTROL: the in-order list really did generate, or the equality below is two empties. */
+  assert.notEqual(inOrder, '(none)', 'the control generated a rule');
+  assert.equal(await read("{ keyframes: { opacity: '100% 1, 400px 0.5, 0% 0' } }"), inOrder,
+    'authoring order does not survive geometry normalisation');
+});
+
 test('a bare word where a string belongs is refused with the fix, never resolved as state', async () => {
   const host = await mount(`<div data-vd-motion="{ keyframes: { opacity: fade } }">x</div>`);
   const reasons = rejections(host.querySelector('div'));

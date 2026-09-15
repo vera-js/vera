@@ -1205,9 +1205,17 @@ export const parseKeyframeList = (raw: string, property: PropertyDef): KeyframeL
    * for a repeated position. Equal positions keep their authored order through a stable sort
    * (guaranteed since ES2019), so `'50% a, 50% b'` still refuses with `b` as the later one.
    *
-   * **Skipped entirely when positions carry MIXED UNITS.** A `%` and a `px` position are not
-   * comparable, and a list mixing them is geometry-dependent and resolved elsewhere; ordering it
-   * here by raw number would invent a sequence nobody wrote.
+   * **Skipped entirely when positions carry MIXED UNITS, and that case is COVERED ELSEWHERE — do
+   * not "simplify" this into an unconditional sort.** A `%` and a `px` position cannot be ordered
+   * without geometry: which comes first depends on the scroll window, which this parser cannot see.
+   * Sorting them here by raw number would invent a sequence nobody wrote — `400px` would sort after
+   * `100%` on the arithmetic alone.
+   *
+   * Such a list is geometry-dependent, and `percentised` in `generate.ts` normalises every position
+   * into `%` against the measured window and THEN sorts, which is the only point where the order is
+   * knowable. Measured: `'400px 1, 0% 0'` and `'0% 0, 400px 1'` emit the identical rule, as do the
+   * three-stop mixed lists in either direction. So the guard narrows this sort to the lists it can
+   * order correctly; it does not leave the rest unsorted.
    *
    * A CONSEQUENCE WORTH KNOWING: two authorings differing only in stop ORDER now produce identical
    * stops, so they share one generated rule NAME where they previously had two. That is correct —

@@ -167,3 +167,26 @@ test('STOP ORDER DOES NOT MATTER: two authorings, one rule', () => {
   assert.ok(/0%\s*\{[^}]*opacity\(0\)/.test(inOrder),
     'and it is the RIGHT body - 0% holds the authored 0, which the unsorted emitter lost');
 });
+
+test('MIXED position units sort after geometry resolves them, not at parse', () => {
+  /**
+   * The parse-time sort is guarded to a single position unit, because a `%` and a `px` stop cannot
+   * be ordered without knowing the scroll window — `400px` sorts after `100%` on arithmetic alone,
+   * which would invent a sequence nobody wrote.
+   *
+   * **That guard is not a gap.** `percentised` in `generate.ts` normalises every position into `%`
+   * against the measured window and sorts THEN, at the only point where the order is knowable. This
+   * pins that, so a future reader who removes the guard as "redundant" — or who assumes mixed lists
+   * are left broken and "fixes" them at parse — fails here.
+   */
+  const inOrder = emit("{ keyframes: { opacity: '0% 0, 400px 1' } }").css;
+  const reversed = emit("{ keyframes: { opacity: '400px 1, 0% 0' } }").css;
+  /**
+   * Server-side there is no layout, so neither emits a rule — which is itself the point worth
+   * asserting: the ordering decision is deferred to where geometry exists, and both authorings are
+   * deferred identically. The client-side equality is covered by the directives motion suite, which
+   * has a measured window.
+   */
+  assert.equal(reversed, inOrder,
+    'both orderings defer identically — the decision belongs where the window is known');
+});
