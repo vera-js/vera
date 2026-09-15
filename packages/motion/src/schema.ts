@@ -1187,6 +1187,40 @@ export const parseKeyframeList = (raw: string, property: PropertyDef): KeyframeL
   }
 
   /**
+   * **STOPS ARE SORTED BY POSITION, because `@keyframes` does not care what order they were written
+   * in and neither should this.**
+   *
+   * Authored out of order, the emitted rule was WRONG, not merely unsorted: measured,
+   * `opacity: '100% 1, 0% 0'` produced `0% { opacity(1) } 100% { opacity(1) }` — a constant, with
+   * the authored `0` gone — while `'0% 0, 100% 1'` produced the fade. The selectors came out sorted
+   * and the VALUES did not follow them, so no engine could rescue it: CSS was handed a well-formed
+   * rule that said the wrong thing.
+   *
+   * Sorting is not the engine guessing an intent. CSS `@keyframes` is order-independent by
+   * specification and vera compiles to it, so an explicit position has exactly one meaning wherever
+   * it appears in the list. Refusing out-of-order lists would have made this grammar stricter than
+   * the language it targets, for no safety gained.
+   *
+   * **STABLE, and that is load-bearing for the duplicate rule below**, which pins the LAST writer
+   * for a repeated position. Equal positions keep their authored order through a stable sort
+   * (guaranteed since ES2019), so `'50% a, 50% b'` still refuses with `b` as the later one.
+   *
+   * **Skipped entirely when positions carry MIXED UNITS.** A `%` and a `px` position are not
+   * comparable, and a list mixing them is geometry-dependent and resolved elsewhere; ordering it
+   * here by raw number would invent a sequence nobody wrote.
+   *
+   * A CONSEQUENCE WORTH KNOWING: two authorings differing only in stop ORDER now produce identical
+   * stops, so they share one generated rule NAME where they previously had two. That is correct —
+   * they are the same animation — and it is pinned in the corpus rather than left to be discovered.
+   */
+  if (keyframes.length > 1) {
+    const unit = keyframes[0]!.positionUnit;
+    if (keyframes.every((k) => k.positionUnit === unit)) {
+      keyframes.sort((a, b) => a.position - b.position);
+    }
+  }
+
+  /**
    * DUPLICATE POSITIONS are a contradiction, not an omission (the mixed-units rule's sibling).
    * The LAST writer is pinned — matching the band merge's replace semantics — and the author is
    * TOLD.

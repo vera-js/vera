@@ -137,3 +137,33 @@ test('257 stops refuse the WHOLE list rather than animating the first 256', () =
   assert.match(problems, /motion-too-many-keyframes/,
     'and the refusal names the cap, so the author is not left guessing why nothing moved');
 });
+
+test('STOP ORDER DOES NOT MATTER: two authorings, one rule', () => {
+  /**
+   * **`@keyframes` is order-independent by specification, and vera compiles to it**, so an explicit
+   * position means the same thing wherever it sits in the list. Before stops were sorted the emitted
+   * rule was WRONG rather than merely unsorted: `'100% 1, 0% 0'` produced
+   * `0% { opacity(1) } 100% { opacity(1) }` — a constant, with the authored `0` gone — because the
+   * selectors came out ordered and the values did not follow them. No engine could rescue that; CSS
+   * was handed a well-formed rule that said the wrong thing.
+   *
+   * **The consequence pinned here is the rule NAME.** Two authorings differing only in order now
+   * produce identical stops, so they share ONE generated rule instead of two. That is correct — they
+   * are the same animation — and it is better asserted than discovered, because the name is a
+   * content hash and the hash is what the twin engine pins.
+   */
+  const named = (css) => (/@keyframes\s+(\S+)/.exec(css) || [])[1] || '';
+  const inOrder = emit("{ keyframes: { opacity: '0% 0, 100% 1' } }").css;
+  const reversed = emit("{ keyframes: { opacity: '100% 1, 0% 0' } }").css;
+  const different = emit("{ keyframes: { opacity: '0% 0, 100% 0.5' } }").css;
+
+  /** CONTROL FIRST: a genuinely different animation must still get a different name, or the
+   *  assertion below would be satisfied by an engine that names everything the same. */
+  assert.notEqual(named(inOrder), named(different),
+    'the control is vacuous - different stops produced the same name, so naming is not content-based');
+
+  assert.deepEqual(stops(reversed), stops(inOrder), 'the same stops, in the same order');
+  assert.equal(named(reversed), named(inOrder), 'and therefore ONE rule name, not two');
+  assert.ok(/0%\s*\{[^}]*opacity\(0\)/.test(inOrder),
+    'and it is the RIGHT body - 0% holds the authored 0, which the unsorted emitter lost');
+});
