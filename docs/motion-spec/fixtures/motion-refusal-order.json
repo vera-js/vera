@@ -460,6 +460,48 @@
       "usable": true
     },
     {
+      "name": "scroll earlier edge with later place refuses — backwards at every size",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'bottom top, top bottom' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll earlier edge, equal places refuses",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'bottom 50%, top 50%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll geometry-dependent pair is left to the runtime",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top 20%, bottom 80%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.2,1 0.8"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll mixed families parse but tier N declines",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'center center, 30%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0.5 0.5,0 0.3"
+      },
+      "usable": true
+    },
+    {
       "name": "scroll empty value refuses",
       "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '' }",
       "rejected": [

@@ -26,15 +26,21 @@ test('the mapping table, shape by shape', () => {
   assert.equal(rangeFor("scroll: '70%'"), 'cover 30vh cover 100%', 'one viewport line');
   assert.equal(rangeFor("scroll: '80%, 30%'"), 'cover 20vh cover 70vh', 'two lines, ordered');
   /**
-   * **A reversed range still refuses BY ABSENCE — but the shape had to change, and that is the
-   * point of this comment.** `'0%, 100%'` used to test this and no longer can: the grammar refuses
-   * a statically reversed pair outright now, so the setting never reaches the mapper at all.
+   * **THE REACHABLE `null` IS THE MIXED-FAMILY ARM, and which shape reaches it is not obvious.**
    *
-   * `'bottom top, top bottom'` names two DIFFERENT edges, so its direction depends on the element
-   * against the viewport and the grammar leaves it alone — which is exactly what keeps this path
-   * reachable. If this ever starts returning a range, tier N is ordering a range CSS cannot play.
+   * No same-family reversed pair can get here any more, because the grammar refuses every range
+   * that is backwards at all geometries (`e₂ ≤ e₁ && p₂ ≥ p₁`) and both families sit inside that
+   * set: the pct family has `e = 1 − p`, so `e₂ < e₁` implies `p₂ > p₁`; the vh family is edge `0`
+   * on both halves, so its reversal is an equal-edge one. Anything left is forward for SOME element
+   * and the grammar lets it through.
+   *
+   * `'center center, 30%'` is what remains: `0.5 0.5,0 0.3` is forward on a tall element, so it
+   * parses — and it is a pct point beside a vh point, which cannot be ORDERED statically (percent
+   * against viewport-height), so tier N declines and the element keeps tier C. If this ever returns
+   * a range, tier N is ordering across families it cannot compare.
    */
-  assert.equal(rangeFor("scroll: 'bottom top, top bottom'"), null, 'reversed refuses by absence');
+  assert.equal(rangeFor("scroll: 'center center, 30%'"), null,
+    'mixed families cannot be ordered statically, so tier N declines');
   /**
    * And the shape the grammar now takes instead: a REFUSED `scroll` is dropped, so the element
    * falls back to the default window rather than losing its animation. Only the malformed setting

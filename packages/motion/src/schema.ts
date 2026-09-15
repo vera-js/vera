@@ -769,32 +769,44 @@ export const parseScrollRange = (raw: string): string | null => {
 };
 
 /**
- * **A pair that can only ever scrub BACKWARDS, refused — but only where that is decidable without
- * measuring anything.**
+ * **A pair that can only ever scrub BACKWARDS, refused — and the refusable set is exactly the
+ * geometry-free one, no wider and no narrower.**
  *
- * The runtime resolves each end to `anchorStart + edge × anchorSize − place × viewport`. When both
- * halves name the SAME edge fraction, the `edge × anchorSize` term is identical on both ends and
- * cancels, so the span is `(firstPlace − secondPlace) × viewport` — negative whenever the second
- * viewport place is at or past the first, for every anchor size and every viewport. That is the
- * whole refusable set, and it is refusable precisely because the element's geometry drops out.
+ * The runtime resolves each end to `anchorStart + edge × anchorSize − place × viewport`, so a range
+ * from `e₁ p₁` to `e₂ p₂` spans
+ *
+ *     (e₂ − e₁) × anchorSize − (p₂ − p₁) × viewport,      anchorSize ≥ 0,  viewport > 0
+ *
+ * That is ≤ 0 for EVERY geometry exactly when `e₂ ≤ e₁ && p₂ ≥ p₁`, and the proof runs both ways:
+ *
+ *   - both conditions ⇒ always backwards: `(e₂ − e₁) × anchorSize ≤ 0 ≤ (p₂ − p₁) × viewport`.
+ *   - `e₂ > e₁` ⇒ NOT always: a large enough anchor makes the first term dominate and the span
+ *     positive.
+ *   - `p₂ < p₁` ⇒ NOT always: a zero-size anchor leaves `−(p₂ − p₁) × viewport`, which is positive.
+ *
+ * So anything outside that set is forward for SOME element, and refusing it would refuse a correct
+ * animation on a size nobody has measured. Those pass and the runtime decides —
+ * `'top 20%, bottom 80%'` is backwards on a small element and forward on a tall one, which is the
+ * only honest "leave it alone".
  *
  * `'top, bottom'` is the case that motivated this: it reads as "cover" and parses to `0 0,0 1`, a
- * span of −800px on a 300px element in an 800px viewport — the scrub runs backwards as the page
- * goes down, and nothing in either engine noticed for months. The real cover spelling is
- * `'top bottom, bottom top'`, whose edges DIFFER, which is exactly why it is left alone.
+ * span of −800px on a 300px element in an 800px viewport — the scrub ran backwards as the page went
+ * down, and nothing in either engine noticed for months. The real cover spelling is
+ * `'top bottom, bottom top'` (`0 1,1 0`), where the edge moves LATER while the screen position moves
+ * EARLIER, so it is forward for every element.
  *
  * **Equal is refused too** (`>=`, not `>`): `'50%, 50%'` is a zero span, so progress is pinned at 0
  * and the element exits on its own entrance line. It is not backwards, but it is not a range.
  *
- * **Pairs with different edges are NOT guessed at.** Their direction depends on the anchor's size
- * against the viewport's — `'top bottom, bottom top'` is forward for every element, but other
- * mixtures flip with geometry this parser cannot see. Refusing them would mean refusing correct
- * animations on a size nobody has measured yet, so they pass and the runtime decides.
+ * **An earlier edge counts, not only an equal one.** `'bottom top, top bottom'` (`1 0,0 1`) and
+ * `'bottom 50%, top 50%'` (`1 0.5,0 0.5`) are backwards at every geometry — measured at anchor sizes
+ * 0, 300 and 5000 against 800px and 100px viewports — and an equal-edges-only test lets both
+ * through.
  */
 const reversed = (first: string, second: string): boolean => {
   const [firstEdge, firstPlace] = first.split(' ').map(Number) as [number, number];
   const [secondEdge, secondPlace] = second.split(' ').map(Number) as [number, number];
-  return firstEdge === secondEdge && secondPlace >= firstPlace;
+  return secondEdge <= firstEdge && secondPlace >= firstPlace;
 };
 
 export const parsePosition = (

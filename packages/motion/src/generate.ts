@@ -726,6 +726,15 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
  * Mixed families cannot be ORDERED statically (percent vs vh), so they answer null rather than
  * risk a reversed range CSS cannot play; reversed same-family ranges answer null for the same
  * reason. `anchor` measures a DIFFERENT element — view() cannot — so it always answers null.
+ *
+ * **The same-family reversed branch is unreachable from the grammar today, and stays anyway.**
+ * `parseScrollRange` refuses every range that runs backwards at all geometries, and both families
+ * fall inside that set — pct has `e = 1 − p`, so an earlier second edge forces a later second
+ * place; vh is edge `0` on both halves. So the same-family ordering test cannot currently fail for
+ * a pair that reached here. It costs nothing (one arm of an expression already evaluated) and it
+ * guards a `settings` object that did not come through the grammar. The reachable null is the
+ * MIXED arm —
+ * `tests/directives-motion-native-range.test.mjs` pins that shape deliberately.
  */
 const nativeRangeFor = (parsed: ParsedElement): string | null => {
   if (parsed.settings['anchor'] !== undefined) return null;
