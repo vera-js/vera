@@ -635,11 +635,41 @@ const AXIS: Record<string, 'block' | 'inline'> = {
   top: 'block', bottom: 'block', left: 'inline', right: 'inline',
 };
 
-/** One half of an alignment: a word, a percentage, or a bare fraction — the same rule both sides. */
-const place = (token: string): number | null => {
-  if (token in EDGES) return EDGES[token]!;
-  const value = token.endsWith('%') ? Number(token.slice(0, -1)) / 100 : Number(token);
-  return Number.isFinite(value) && value >= -3 && value <= 3 ? value : null;
+/**
+ * Rounds to a sane precision before it reaches the DOM. Sub-pixel noise past three decimals cannot
+ * be rendered, and shorter strings mean less parsing.
+ *
+ * **Exported for generation and for parsing, and there must never be a second one:** the SAME
+ * rounding has to name identical animations identically, or the content hash splits on formatting
+ * noise two writers never intended to differ on. It lives HERE rather than in `apply.ts` because
+ * `apply` and `generate` both import this module, so this is the only home that creates no cycle.
+ *
+ * **`-0` cannot escape**, and that matters across the PHP twin: `Math.round(-0.4)` is `-0`, but
+ * `String(-0)` is `'0'` in JS while PHP casts `-0.0` to the string `'-0'`. Pinning formatted STRINGS
+ * in the shared corpus is what keeps the two honest — the number form is exactly where `-0` hides,
+ * since it serialises as `0` yet `Object.is(-0, 0)` is false.
+ */
+export const format = (value: number): string => String(Math.round(value * 1000) / 1000);
+
+/**
+ * One half of an alignment: a word, a percentage, or a bare fraction — the same rule both sides.
+ *
+ * **Formatted FIRST, then range-checked on the formatted value**, so what is stored always survives
+ * a re-parse. Checking the raw value first would accept `3.0004` and store `3` (harmless) but also
+ * accept `3.0006` and store `3.001` — a value outside the very cap it had just passed, which the
+ * grammar would refuse if it were read back. Idempotence beats matching the author's literal text.
+ *
+ * Rounding here is also what removes the float noise the corpus used to pin: `33.3%` is `0.333`
+ * rather than `0.33299999999999996`, and `0.00001` is `0` rather than the exponent form `1e-7`.
+ */
+const place = (token: string): string | null => {
+  const raw = token in EDGES
+    ? EDGES[token]!
+    : (token.endsWith('%') ? Number(token.slice(0, -1)) / 100 : Number(token));
+  if (!Number.isFinite(raw)) return null;
+  const rounded = format(raw);
+  const value = Number(rounded);
+  return value >= -3 && value <= 3 ? rounded : null;
 };
 
 /**
@@ -700,7 +730,38 @@ export const parseScrollRange = (raw: string): string | null => {
   const halves = raw.split(',');
   if (halves.length > 2) return null;
   const parsed = halves.map((half) => parseAlignment(half));
-  return parsed.some((one) => one === null) ? null : parsed.join(',');
+  if (parsed.some((one) => one === null)) return null;
+  if (parsed.length === 2 && reversed(parsed[0]!, parsed[1]!)) return null;
+  return parsed.join(',');
+};
+
+/**
+ * **A pair that can only ever scrub BACKWARDS, refused — but only where that is decidable without
+ * measuring anything.**
+ *
+ * The runtime resolves each end to `anchorStart + edge × anchorSize − place × viewport`. When both
+ * halves name the SAME edge fraction, the `edge × anchorSize` term is identical on both ends and
+ * cancels, so the span is `(firstPlace − secondPlace) × viewport` — negative whenever the second
+ * viewport place is at or past the first, for every anchor size and every viewport. That is the
+ * whole refusable set, and it is refusable precisely because the element's geometry drops out.
+ *
+ * `'top, bottom'` is the case that motivated this: it reads as "cover" and parses to `0 0,0 1`, a
+ * span of −800px on a 300px element in an 800px viewport — the scrub runs backwards as the page
+ * goes down, and nothing in either engine noticed for months. The real cover spelling is
+ * `'top bottom, bottom top'`, whose edges DIFFER, which is exactly why it is left alone.
+ *
+ * **Equal is refused too** (`>=`, not `>`): `'50%, 50%'` is a zero span, so progress is pinned at 0
+ * and the element exits on its own entrance line. It is not backwards, but it is not a range.
+ *
+ * **Pairs with different edges are NOT guessed at.** Their direction depends on the anchor's size
+ * against the viewport's — `'top bottom, bottom top'` is forward for every element, but other
+ * mixtures flip with geometry this parser cannot see. Refusing them would mean refusing correct
+ * animations on a size nobody has measured yet, so they pass and the runtime decides.
+ */
+const reversed = (first: string, second: string): boolean => {
+  const [firstEdge, firstPlace] = first.split(' ').map(Number) as [number, number];
+  const [secondEdge, secondPlace] = second.split(' ').map(Number) as [number, number];
+  return firstEdge === secondEdge && secondPlace >= firstPlace;
 };
 
 export const parsePosition = (

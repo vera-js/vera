@@ -20,7 +20,8 @@
  */
 import { parseMotion } from './parse.js';
 
-import { composeTransform, composeFilter, format, sortForApply } from './apply.js';
+import { composeTransform, composeFilter, sortForApply } from './apply.js';
+import { format } from './schema.js';
 
 import { contentHash, PROGRESS_PROPERTY, STAGGER_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
