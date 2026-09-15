@@ -46,14 +46,18 @@ Progress runs 0–100 like CSS keyframes. The ±300% extrapolation range lives o
 | `ease` | CSS timing function, verbatim | per-SEGMENT curve (the CSS model on both sides); COMPOSES with `play` (lift executed both engines 2026-09-10) — the play clock is linear and the easing reshapes each segment as the ramp sweeps it |
 | `inertia` | seconds | smoothing toward the scrub target; refused beside `play` (they contend for the same write) |
 | `progress` | `'--name'` → custom property; bare `name` → state key | **exposes the number**; destination by name shape |
-| `stagger` | offset, on the PARENT | offsets siblings — scroll-space under scrub; per-sibling time delay under play (pending) |
+| `stagger` | offset, on the PARENT | offsets siblings — scroll-space under scrub; per-sibling time delay under play, scaled by the play duration (shipped; it replaced the `motion-stagger-with-play` refusal) |
 | `preset` | name | expands FIRST wherever written; explicit keys always win; preset tables merge, explicit pack over shipped |
 | `function` | bare identifier — a registered function's NAME, never code | the third destination: the element's number handed to registered JS (`wireFunctions` in vera), for what CSS cannot express; may be the whole animation (no `keyframes`); a throwing function is disabled per element and reported. Registry semantics: first registration wins, collisions reported. vera: shipped; omni: grammar reserved (see DIVERGENCES) |
 
 ## The engine sentence (shared, ratified)
 
 > One number per element — how far through its `scroll` range it is — aimed at generated CSS.
-> Scroll drives it (scrub) or a rAF ramp drives it (play). WAAPI-free on both sides.
+> Scroll drives it (scrub), or play drives it. WAAPI-free on both sides. **Play is not a single
+> mechanism:** where a transition can express the value — the common from→to shapes — it compiles to
+> CSS TRANSITIONS and the compositor owns the clock; everything else (multi-stop pulses,
+> `progress`/`tick` riders, width bands, mixed-shape composites) keeps the linear ramp. The
+> dispatch is compile-time.
 
 Load-bearing measurements behind that sentence (all in vera's browser suites, independently
 confirmed on omni's harness where noted):
@@ -63,7 +67,8 @@ confirmed on omni's harness where noted):
   three engines → registered once. (`tests/browser/keyframes-tree-scope.test.js`)
 - A transition on the registered variable does NOT retime `animation-delay: calc(var(--p) * -1s)` —
   the delay resolves to the transition's target immediately, unanimously (3/3 engines, both
-  harnesses; beware the parent-inheritance phantom recorded in the test). Hence the rAF ramp.
+  harnesses; beware the parent-inheritance phantom recorded in the test). Hence the ramp, for the
+  shapes a transition cannot express.
   (`tests/browser/motion-registry.test.js`)
 - An unregistered custom property flips at the transition midpoint instead of interpolating —
   registration is a requirement, not decoration.

@@ -1323,16 +1323,12 @@
             {
               "code": "motion-function-unknown",
               "where": "function"
-            },
-            {
-              "code": "motion-duplicate-position",
-              "where": "opacity"
             }
           ],
           "settings": {},
           "usable": true,
           "layer": "parse",
-          "note": "no function door wired — every name is unknown at parse, by construction"
+          "note": "no function door wired — every name is unknown at parse, by construction. The opacity list is NOT refused: '0, 1' is two all-bare entries and the even-spread rule places them at 0% and 100%, so there is no duplicate position to refuse."
         },
         "vera": {
           "rejected": [],

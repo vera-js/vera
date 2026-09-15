@@ -13,7 +13,10 @@ two condition systems in one key.
 Vera ships it (stage 6, 2026-09-10): the attribute NAMES a function registered from page code
 (`wireFunctions({ name: fn })`, or `{ run, setup }` for consumers holding per-element resources) and
 never contains one. Vera's `sequence` is its first consumer — `function: 'sequence'` + `frame-*`
-settings; the `frame` keyframes key is retired. Omni reserves the grammar but defers implementation until its WP-side
+settings; the `frame` keyframes key is retired. Omni REFUSES the name rather than reserving it: with no function door wired, `function: '…'`
+is unknown at parse and reports `motion-function-unknown` — which is what the shared corpus pins for
+omni's branch, and what its re-vendored vocabulary emits. (`tick` is the name omni reserves; this
+entry said `function` was reserved, which it never was.) Implementation is deferred until its WP-side
 registration surface is designed — a sequencing posture, not a security one (a registry-named
 function is the enqueued-script trust boundary, not content JS; an earlier stored-XSS framing of
 this divergence was wrong and is corrected here).
