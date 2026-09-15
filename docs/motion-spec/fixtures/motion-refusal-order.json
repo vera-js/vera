@@ -1363,7 +1363,7 @@
       "usable": true
     },
     {
-      "name": "nested bare ease accepted",
+      "name": "nested bare ease refused — the value needs quotes",
       "raw": "{ keyframes: { opacity: { frames: '0% 0, 100% 1', ease: ease-out } } }",
       "rejected": [
         {
