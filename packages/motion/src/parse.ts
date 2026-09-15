@@ -133,6 +133,17 @@ const SHIPPED_PACK_KEYS: Record<string, string> = {
   'frame-pad': 'sequence', 'frame-tween': 'sequence',
 };
 
+/**
+ * **NO PROTOTYPE.** `SHIPPED_PACK_KEYS[key]` on a plain object is truthy for every
+ * `Object.prototype` member, so an authored key named after one was read as an unwired PACK:
+ * measured, `constructor`, `toString`, `hasOwnProperty` and `valueOf` all reported
+ * `motion-pack-unwired` where `bogusname` correctly reported `motion-no-such-key` — and the
+ * inherited value, a native function, was passed as the diagnostic's pack-name argument
+ * (`args: ["constructor", function Object() { [native code] }]`). Wrong code, and a function in a
+ * message. With no prototype the lookup answers only for the packs that exist.
+ */
+Object.setPrototypeOf(SHIPPED_PACK_KEYS, null);
+
 const slotFor = (into: Map<string, Collected>, property: string): Collected => {
   let slot = into.get(property);
   if (!slot) {

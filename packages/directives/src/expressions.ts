@@ -49,6 +49,24 @@ const PURE: Record<string, (...args: unknown[]) => unknown> = {
 };
 
 /**
+ * **NO PROTOTYPE, because this lookup ends in a CALL.**
+ *
+ * `PURE[word]` on a plain object answers for every `Object.prototype` member, so an authored
+ * expression could dispatch one. Measured before this line existed: `constructor(1)` returned `"1"`
+ * — it called `Object` — `toString(1)` returned `"[object Undefined]"`, and `valueOf(1)` RAN and
+ * threw. The promise above, calls into the pure set only, was not kept.
+ *
+ * The dispatch is DETACHED (`fn(...)`, not `PURE[word](...)`), so `this` is `undefined` and the
+ * `__defineGetter__` family throws before it can install anything — measured, and the reason this
+ * was a broken contract rather than an escape. With no prototype there is nothing to answer for,
+ * and an unknown name reaches the ordinary `unknown-action` path.
+ *
+ * Set AFTER the literal rather than building on `Object.create(null)`, so the arrow parameters keep
+ * their contextual types.
+ */
+Object.setPrototypeOf(PURE, null);
+
+/**
  * The dangerous-name denylist, parse-time — one answer with the renderer/spread matrix. The engine's
  * own-property read already refuses the prototype chain; this refuses the SPELLING, so a hostile
  * path never even compiles.

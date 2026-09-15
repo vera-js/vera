@@ -630,10 +630,21 @@ const EDGES: Record<string, number> = {
   bottom: 1, right: 1, end: 1,
 };
 
+/**
+ * **NO PROTOTYPE.** `token in EDGES` is true for every `Object.prototype` member, so
+ * `scroll: 'constructor'` read an inherited FUNCTION as an edge. It refused anyway — `Number.isFinite`
+ * rejects a function — so this was correct BY ACCIDENT, by a coincidence of types rather than by
+ * design, and a number-like member added to that prototype would have made it wrong silently.
+ */
+Object.setPrototypeOf(EDGES, null);
+
 /** Which axis a word commits to, so a mixed pair can be refused rather than silently meaning something. */
 const AXIS: Record<string, 'block' | 'inline'> = {
   top: 'block', bottom: 'block', left: 'inline', right: 'inline',
 };
+
+/** No prototype, for the reason `EDGES` gives: `AXIS[token]` answered for inherited members too. */
+Object.setPrototypeOf(AXIS, null);
 
 /**
  * Rounds to a sane precision before it reaches the DOM. Sub-pixel noise past three decimals cannot
