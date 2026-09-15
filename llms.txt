@@ -1520,7 +1520,14 @@ scrubbing spreads it across that span, playing runs it at each end.** Each half 
 `'<edge> <screen position>'` or ONE token for the leading edge, comma-separated —
 `scroll: '70%, 50%'` is a fixed 40% of the screen whatever the element's height, where the defaults
 (`'start bottom'` → `'end start'`) scale to its own transit. A comma is required: `'70% 50%'` is
-already a legal single alignment.
+already a legal single alignment. **A lone token is a SCREEN position, exactly like a percentage** —
+`'center'` is `'50%'`, not the element's middle — which is why `'top, bottom'` is not "cover": it
+asks to begin at the top of the screen and end at the bottom, a span that can only run backwards, and
+it is **refused**. Cover is `'top bottom, bottom top'`. Any pair whose two halves name the same edge
+and whose second screen position is at or past the first is refused the same way (a zero span
+included); pairs with different edges depend on the element's size and are left to the runtime. A
+blank half is refused rather than read as `0`, and a range may not change axis halfway
+(`'top 50%, right 0%'`).
 
 **`play` (SECONDS, like `inertia`) makes it a playthrough instead of a scrub** — crossing a threshold
 runs the keyframes over time. Where transitions can express the value (the common from→to shapes),

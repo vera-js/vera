@@ -1,7 +1,8 @@
 /**
  * THE SHARED REFUSAL-ORDER CORPUS, RUN. `docs/motion-spec/fixtures/motion-refusal-order.json` is the
- * contract between this engine and omni's twin — 123 cases mapping an attribute value to its refusal
- * code+where SEQUENCE, its surviving settings, and whether the element is usable.
+ * contract between this engine and omni's twin: every case maps an attribute value to its refusal
+ * code+where SEQUENCE, its surviving settings, and whether the element is usable. No count is stated —
+ * one was, it drifted, and `npm test` prints the real one.
  *
  * **Until 2026-09-14 nothing in this repository opened that file.** It was written by omni, vendored
  * here, and pinned only by omni's suite; its own header said "vera adoption pending" while claiming

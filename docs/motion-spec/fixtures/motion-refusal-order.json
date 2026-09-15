@@ -406,11 +406,308 @@
       "usable": true
     },
     {
-      "name": "scroll cover words",
+      "name": "scroll reversed pair refuses — equal edges, second place past the first",
       "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top, bottom' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll cover words, the real spelling",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top bottom, bottom top' }",
       "rejected": [],
       "settings": {
-        "scroll": "0 0,0 1"
+        "scroll": "0 1,1 0"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll equal pair refuses — a zero span is not a range",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '50%, 50%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll reversed pair, both halves percentages",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '30%, 80%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll forward pair with equal edges is allowed",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top 80%, top 50%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.8,0 0.5"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll empty value refuses",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll whitespace-only value refuses",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '   ' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll trailing empty half refuses — forward span, so the reversed rule cannot catch it",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top 80%,' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll leading empty half refuses",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: ', top 50%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll mixed axes across the pair refuses",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top 50%, right 0%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll mixed axes with different edges refuses — not the reversed rule",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'left 0%, bottom 100%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll axis-neutral pair is allowed",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'start 20%, end 80%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.2,1 0.8"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll one inline axis throughout is allowed",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'left 0%, right 100%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0,1 1"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll non-round percentage rounds to three places",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '33.3%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.333"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll tiny value rounds to zero rather than an exponent",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '0.00001' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll negative half formats as 0, never -0",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '-0.05%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll positive half rounds away from zero",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '0.05%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.001"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll negative-half pair refuses",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '-0.05%, 0.05%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll top-to-bottom explicit percentages",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top 100%, bottom 0%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 1,1 0"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll partial transit",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top 70%, bottom 0%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.7,1 0"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll lone percentage is the leading edge",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '30%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.3"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll lone keyword top",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll lone keyword bottom",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'bottom' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 1"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll inline axis pair",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'left 50%, right 100%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.5,1 1"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll axis-neutral words",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'start 30%, end 70%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.3,1 0.7"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll center center",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'center center' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0.5 0.5"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll out-of-viewport places",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top -35%, bottom 135%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 -0.35,1 1.35"
+      },
+      "usable": true
+    },
+    {
+      "name": "scroll unparseable tokens refuse",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'a b c' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll three halves refuse",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top bottom, bottom top, center' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
+      "name": "scroll whitespace is tolerated around the comma",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '  top   bottom ,  bottom top  ' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 1,1 0"
       },
       "usable": true
     },
