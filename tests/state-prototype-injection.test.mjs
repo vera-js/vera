@@ -118,11 +118,13 @@ test('A KEY AND A PATH SEGMENT ARE DIFFERENT DANGERS, and only one needs the wid
   assert.deepEqual(snapshot, { constructor: 1, prototype: 2, safe: 3 });
   assert.equal(state.constructor, 1, 'reads back the OWN value, not a Function');
   assert.notEqual(typeof state.constructor, 'function', 'no Function is reachable');
-  /** The PROPERTY, not a representation: `getPrototypeOf` on the store proxy answers a
-   *  null-prototype object rather than `null` itself, so asserting `=== null` would fail on a
-   *  carrier that is perfectly safe. What must hold is that nothing inherits from Object.prototype. */
-  assert.notEqual(Object.getPrototypeOf(state), Object.prototype, 'nothing inherits Object.prototype');
-  assert.equal(state.toString, undefined, 'and no inherited members are reachable');
+  /**
+   * **REACHABILITY, not the prototype link** — and this line was wrong twice, both times by asserting
+   * a representation. `Object.getPrototypeOf(state)` interrogates the STORE PROXY's trap, which
+   * answers `Object.prototype` for every region including a clean control; it says nothing about the
+   * carrier underneath. The property actually being claimed is that no inherited member can be read.
+   */
+  assert.equal(state.toString, undefined, 'no inherited member is reachable');
 
   /** The half that must stay closed, asserted in the same test so neither can be relaxed alone. */
   let code = null;
