@@ -64,11 +64,16 @@ const isId = (c: string) => isIdStart(c) || (c >= '0' && c <= '9') || c === '-';
  * that object's prototype. `Object.keys` then showed nothing while the injected members stayed
  * readable through the store.
  *
- * A refusal is a property of the INPUT, and only that survives the handoff. Exported so the readers
- * share one list instead of each keeping its own — the expression tier already had this exact set
- * privately, and the two disagreed for as long as both existed.
+ * A refusal is a property of the INPUT, and only that survives the handoff. Exported so every reader
+ * shares one list instead of each keeping its own.
+ *
+ * **`__proto__` ALONE, because a KEY and a PATH SEGMENT are different dangers.** `__proto__` is the
+ * only name with ACCESSOR semantics on assignment, which is the whole mechanism above. `constructor`
+ * and `prototype` as keys are ordinary own properties on the null-prototype objects this grammar
+ * builds — inert. They ARE dangerous as path SEGMENTS (`a.constructor.constructor('…')` is the
+ * classic escape), and the expression tier refuses them there, where the danger actually lives.
  */
-export const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+export const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(['__proto__']);
 
 /**
  * Whether a `-` at `at` begins a CSS CUSTOM PROPERTY rather than a negative number.

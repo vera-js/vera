@@ -94,15 +94,33 @@ test('QUOTING IS NOT A WAY PAST IT — both spellings refuse identically', async
   assert.equal(quoted.state, null);
 });
 
-test('the other two dangerous names are refused too', async () => {
-  for (const name of ['constructor', 'prototype']) {
-    const { state } = await region(`{ ${name}: 1 }`);
-    assert.equal(state, null, `${name} is refused`);
+test('A KEY AND A PATH SEGMENT ARE DIFFERENT DANGERS, and only one needs the wider list', async () => {
+  /**
+   * `__proto__` is the only name with ACCESSOR semantics on assignment, which is the entire
+   * mechanism above. `constructor` and `prototype` as KEYS are ordinary own properties on a
+   * null-prototype object and reach nothing — so refusing them there costs bytes on every bundle and
+   * buys nothing. As PATH SEGMENTS they are the classic escape (`a.constructor.constructor('…')`),
+   * and the expression tier refuses them there, where the danger actually is.
+   */
+  const { state, snapshot } = await region('{ constructor: 1, prototype: 2, safe: 3 }');
+  assert.notEqual(state, null, 'they seed as ordinary keys');
+  assert.deepEqual(snapshot, { constructor: 1, prototype: 2, safe: 3 });
+  assert.equal(state.constructor, 1, 'reads back the OWN value, not a Function');
+  assert.notEqual(typeof state.constructor, 'function', 'no Function is reachable');
+  /** The PROPERTY, not a representation: `getPrototypeOf` on the store proxy answers a
+   *  null-prototype object rather than `null` itself, so asserting `=== null` would fail on a
+   *  carrier that is perfectly safe. What must hold is that nothing inherits from Object.prototype. */
+  assert.notEqual(Object.getPrototypeOf(state), Object.prototype, 'nothing inherits Object.prototype');
+  assert.equal(state.toString, undefined, 'and no inherited members are reachable');
+
+  /** The half that must stay closed, asserted in the same test so neither can be relaxed alone. */
+  let code = null;
+  try {
+    directives.compileExpression('a.constructor.constructor');
+  } catch (error) {
+    code = error.code;
   }
-  /** The CONTROL that keeps the denylist honest: a name merely CONTAINING one of them is fine. */
-  const ok = await region('{ constructorName: 1, myPrototype: 2 }');
-  assert.deepEqual(ok.snapshot, { constructorName: 1, myPrototype: 2 },
-    'the rule matches whole names, not substrings');
+  assert.equal(code, 'name-forbidden', 'the PATH escape is still refused');
 });
 
 test('the carrier is null-prototype, so it does not depend on the grammar refusing anything', async () => {

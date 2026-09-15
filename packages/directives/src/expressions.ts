@@ -60,6 +60,13 @@ const PURE: Record<string, (...args: unknown[]) => unknown> = {
  */
 const FORBIDDEN = FORBIDDEN_KEYS;
 
+/**
+ * **PATH SEGMENTS refuse more than keys do, and deliberately.** `a.constructor.constructor('…')` is
+ * the classic sandbox escape, so a path may not name `constructor` or `prototype` even though an
+ * object KEY may — a key is an own property on a null-prototype object and reaches nothing.
+ */
+const FORBIDDEN_SEGMENTS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
 const SOURCE_MAX = 4096;
 const DEPTH_MAX = 24;
 
@@ -217,7 +224,7 @@ const compile = (source: string, from = 0, stopAt: string | null = null): { thun
       }
       const segments = word.split('.');
       for (const seg of segments)
-        if (FORBIDDEN.has(seg)) fail('name-forbidden', start, `"${seg}" is not a legal path segment`);
+        if (FORBIDDEN_SEGMENTS.has(seg)) fail('name-forbidden', start, `"${seg}" is not a legal path segment`);
       return (read) => read(segments, global);
     }
     return fail('expr-unexpected', i, `unexpected "${c}"`);
