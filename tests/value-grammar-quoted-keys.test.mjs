@@ -91,17 +91,17 @@ test('an unterminated quoted key is refused — by both readers, with different 
   assert.equal(await stateFrom("{ 'open: false }"), null, 'the region refuses either way');
 });
 
-test('quoting does not smuggle a dangerous name past a bare-identifier guard', async () => {
+test('quoting does not smuggle a dangerous name past the guard — both spellings refuse', async () => {
   /**
-   * The requirement that made `string()` the right reader: a quoted key must produce an ordinary
-   * name flowing into the same downstream checks as a bare one. If the two spellings diverged here,
-   * quoting would be a bypass — so the assertion is that they are IDENTICAL, not merely that each
-   * is safe on its own.
+   * When this test was written the grammar ACCEPTED `__proto__` as a key and relied on
+   * null-prototype objects, so it asserted that both spellings reached the SAME place. They now both
+   * reach a refusal instead, which is the stronger answer to the same question: quoting must never
+   * be the way past a guard that was only looking at bare identifiers. See
+   * `tests/state-prototype-injection.test.mjs` for why the refusal replaced the reliance.
    */
-  const bare = await stateFrom('{ __proto__: 1 }');
-  const quoted = await stateFrom("{ '__proto__': 1 }");
-  assert.notEqual(bare, null, 'the CONTROL: the bare spelling parsed at all');
-  assert.notEqual(quoted, null, 'the quoted spelling parsed too');
-  assert.deepEqual(quoted, bare, 'both spellings reach the same place — quoting is not a bypass');
-  assert.equal(Object.prototype.polluted, undefined, 'and neither wrote onto Object.prototype');
+  assert.equal(await stateFrom('{ __proto__: 1 }'), null, 'bare is refused');
+  assert.equal(await stateFrom("{ '__proto__': 1 }"), null, 'and quoting does not get past it');
+  /** The CONTROL: an ordinary key still parses, so "refused" is about the NAME. */
+  assert.deepEqual(await stateFrom("{ 'ordinary': 1 }"), { ordinary: 1 });
+  assert.equal(Object.prototype.polluted, undefined, 'and nothing was written onto Object.prototype');
 });
