@@ -100,7 +100,22 @@ const writeQuery = (updates: Record<string, unknown>): void => {
     else if (Array.isArray(value)) {
       params.delete(key);
       params.delete(`${key}[]`);
-      const entries = value.map((v) => String(v)).sort();
+      /**
+       * **Empty dropped, duplicates collapsed, then sorted — one canonical URL per SET.**
+       *
+       * Sorting alone does not deliver what the paragraph above promises. Measured before the fix:
+       * `['b','a','a']` wrote `?tag=a&tag=a&tag=b` while `['a','b']` wrote `?tag=a&tag=b`, so the
+       * same filter SET produced two URLs and two cache keys. And `['x','']` wrote `?tag=&tag=x`,
+       * an empty entry in a shared link — which the rule three lines up already calls noise for the
+       * scalar case (`?q=`), so an array was the one place it survived.
+       *
+       * A `Set` collapses duplicates before the sort rather than after, so the comma corner below
+       * still sees the real entry count: `['y,z','y,z']` is ONE value and must keep the `[]`
+       * spelling, not fall through to the repeated form and be split on read.
+       */
+      const entries = [...new Set(value.map((v) => String(v)).filter((v) => v !== ''))].sort();
+      /** Everything dropped is the same as an empty array: the key is absent, not present-and-blank. */
+      if (entries.length === 0) continue;
       if (entries.length === 1 && entries[0].includes(',')) params.append(`${key}[]`, entries[0]);
       else for (const entry of entries) params.append(key, entry);
     }

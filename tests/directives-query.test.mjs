@@ -412,6 +412,42 @@ test('the canonical write: sorted repeated params, and the []-declared comma cor
   state.tag = [];
   await settled();
   assert.equal(dom.window.location.search, '', 'empty deletes the plain and [] params alike');
+
+  /**
+   * **EMPTY ENTRIES ARE DROPPED, and DUPLICATES COLLAPSE — sorting alone does not make equal sets
+   * equal URLs.** Measured before the fix: `['b','a','a']` wrote `?tag=a&tag=a&tag=b` while
+   * `['a','b']` wrote `?tag=a&tag=b`, so one filter SET produced two URLs and two cache keys —
+   * which is exactly what this test's own first assertion claims it prevents. And `['x','']` wrote
+   * `?tag=&tag=x`, an empty entry in a shared link, in the one place the "empty means absent" rule
+   * did not reach.
+   */
+  state.tag = ['x', ''];
+  await settled();
+  assert.equal(dom.window.location.search, '?tag=x', 'an empty entry is dropped, not written blank');
+
+  state.tag = ['b', 'a', 'a'];
+  await settled();
+  const fromDuplicates = dom.window.location.search;
+  state.tag = ['a', 'b'];
+  await settled();
+  assert.equal(fromDuplicates, dom.window.location.search,
+    'a set written with duplicates gives the SAME url as the set without them');
+  assert.equal(fromDuplicates, '?tag=a&tag=b', 'and that url is the canonical one');
+
+  state.tag = ['', '', ''];
+  await settled();
+  assert.equal(dom.window.location.search, '', 'all-empty is the same as no array at all');
+
+  /**
+   * The comma corner survives de-duplication: two identical comma-carrying entries are ONE value,
+   * so it must still take the `[]` spelling rather than falling through to the repeated form and
+   * being split on read. This is why the collapse happens BEFORE the single-entry check.
+   */
+  state.tag = ['y,z', 'y,z'];
+  await settled();
+  assert.match(dom.window.location.search, /tag%5B%5D=y%2Cz|tag\[\]=y%2Cz/,
+    'duplicates of a comma-carrying entry collapse to one, and keep the [] form');
+
   host.remove();
   await settled();
 });
