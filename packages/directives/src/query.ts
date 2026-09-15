@@ -57,12 +57,33 @@ const subscribe = (fn: () => void): (() => void) => {
   return () => listeners.delete(fn);
 };
 
-/** The URL's query as a plain object — what `@route.query.tab` walks. A repeated key (the
- *  canonical array write) walks as an array, so `@route.query.tag` is every value, in order. */
+/**
+ * The URL's query, as an object with NO PROTOTYPE — what `@route.query.tab` walks. A repeated key
+ * (the canonical array write) walks as an array, so `@route.query.tag` is every value, in order.
+ *
+ * **The keys here are a visitor's to choose**, which makes the carrier's prototype part of the
+ * attack surface. On a `{}` carrier, `const prev = out[key]` reads INHERITED members, so a
+ * parameter named after one collides with it — measured against a real URL:
+ *
+ *     ?toString=a       `@route.query.toString` became `[native toString, 'a']`, and a
+ *                       `data-vd-text` binding RENDERED the function's source into the page
+ *     ?constructor=x    an own `constructor` key holding `[Object, 'x']`
+ *     ?__proto__=x      `out`'s PROTOTYPE replaced by an array — `.length` 2 — because
+ *                       `out['__proto__'] = […]` is an assignment the language treats specially
+ *
+ * A null-prototype carrier ends all three: there is nothing to inherit, so `prev` is `undefined`
+ * exactly when the key is absent, and `__proto__` is an ordinary own key that sets no prototype.
+ *
+ * **Odd names are KEPT, not refused.** A link's parameter names are the visitor's, not ours, and on
+ * this carrier they reach nothing — `?__proto__=x` is data at the key `__proto__` and no more.
+ * Walking them is separately impossible: `FORBIDDEN_SEGMENTS` in the expression tier refuses
+ * `__proto__`, `constructor` and `prototype` as path segments, so the grammar already declines to
+ * read what this no longer builds.
+ */
 const queryObject = (): Record<string, string | string[]> => {
-  const out: Record<string, string | string[]> = {};
+  const out: Record<string, string | string[]> = Object.create(null);
   for (const [key, value] of new URLSearchParams(location.search)) {
-    const prev = out[key];
+    const prev = Object.hasOwn(out, key) ? out[key] : undefined;
     out[key] = prev === undefined ? value : Array.isArray(prev) ? [...prev, value] : [prev, value];
   }
   return out;

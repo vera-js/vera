@@ -701,3 +701,53 @@ test('with no informative seed, a number is taken only when it round-trips', asy
     host.remove();
   }
 });
+
+test('@route.query has NO PROTOTYPE, so a link cannot name its way into one', async () => {
+  /**
+   * **The keys here are a visitor's to choose**, which puts the carrier's prototype on the attack
+   * surface. On a `{}` carrier the absence test `out[key] === undefined` reads INHERITED members, so
+   * a parameter named after one collides with it. Measured against a real URL before the fix:
+   *
+   *     ?toString=a     `@route.query.toString` became `[native toString, 'a']`, and this exact
+   *                     binding RENDERED "function toString() { [native code] },a" into the page
+   *     ?__proto__=x    the carrier's PROTOTYPE was replaced by an array (`.length` 2)
+   *
+   * A null-prototype carrier ends it: nothing is inherited, so `prev` is `undefined` exactly when
+   * the key is absent, and `__proto__` becomes an ordinary own key that sets no prototype.
+   *
+   * Odd names are KEPT rather than refused — a link's parameter names are the visitor's, and on this
+   * carrier they reach nothing. Walking them is separately impossible: the expression tier refuses
+   * `__proto__`, `constructor` and `prototype` as path SEGMENTS, asserted below.
+   */
+  const shown = async (search, expr) => {
+    url(search);
+    const host = await mount(`<div data-vd-route></div><b data-vd-text="${expr}"></b>`);
+    const text = host.querySelector('b').textContent;
+    host.remove();
+    await settled();
+    return text;
+  };
+
+  /** CONTROLS FIRST: ordinary keys must still work, or every assertion below is vacuous. */
+  assert.equal(await shown('/list?tab=a', '@route.query.tab'), 'a', 'a plain key reads');
+  assert.equal(await shown('/list?tag=a&tag=b', '@route.query.tag'), 'a,b', 'a repeated key is an array');
+
+  /** The inherited-member collisions: data now, not the prototype's member. */
+  assert.equal(await shown('/list?toString=a', '@route.query.toString'), 'a',
+    'a parameter named `toString` is its own value — no native function reaches the page');
+  assert.equal(await shown('/list?valueOf=v', '@route.query.valueOf'), 'v',
+    'and the same for any other Object.prototype member');
+  assert.equal(await shown('/list?hasOwnProperty=h', '@route.query.hasOwnProperty'), 'h');
+
+  /** `?__proto__=x` sets no prototype: the carrier stays empty of inherited members. */
+  assert.equal(await shown('/list?__proto__=x', '@route.query.length'), '',
+    'no array prototype was installed by a crafted link');
+  assert.equal(await shown('/list?__proto__=x&tab=ok', '@route.query.tab'), 'ok',
+    'and an ordinary key beside it is unaffected');
+
+  /** The grammar declines to WALK the dangerous spellings, independently of the carrier. */
+  const before = rejections().length;
+  await shown('/list?constructor=x', '@route.query.constructor');
+  assert.ok(rejections().slice(before).some((r) => r.code === 'name-forbidden'),
+    '`constructor` is refused as a path segment, whatever the carrier holds');
+});
