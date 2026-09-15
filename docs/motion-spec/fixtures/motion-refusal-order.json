@@ -1286,6 +1286,42 @@
       ],
       "settings": {},
       "usable": false
+    },
+    {
+      "name": "duplicate key in the object is refused, never last-wins",
+      "raw": "{ keyframes: { opacity: '0, 1' }, keyframes: { scale: '0, 1' } }",
+      "rejected": [
+        {
+          "code": "motion-parse-failed",
+          "where": ""
+        }
+      ],
+      "settings": {},
+      "usable": false
+    },
+    {
+      "name": "__proto__ as a key is refused, bare",
+      "raw": "{ __proto__: { hacked: 1 }, keyframes: { opacity: '0, 1' } }",
+      "rejected": [
+        {
+          "code": "motion-parse-failed",
+          "where": ""
+        }
+      ],
+      "settings": {},
+      "usable": false
+    },
+    {
+      "name": "__proto__ as a key is refused, quoted",
+      "raw": "{ '__proto__': { hacked: 1 }, keyframes: { opacity: '0, 1' } }",
+      "rejected": [
+        {
+          "code": "motion-parse-failed",
+          "where": ""
+        }
+      ],
+      "settings": {},
+      "usable": false
     }
   ]
 }
