@@ -119,8 +119,8 @@
       "gzip": 3942
     },
     "directives-query": {
-      "raw": 7678,
-      "gzip": 3235
+      "raw": 7646,
+      "gzip": 3216
     },
     "directives-sensors": {
       "raw": 7952,

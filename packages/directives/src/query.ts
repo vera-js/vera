@@ -210,7 +210,22 @@ const seedFromUrl = (keys: readonly string[], ctx: { get(key: string): unknown; 
       const declaredRepeated = gathered.length > 1 || params.has(`${key}[]`);
       ctx.set(key, declaredRepeated
         ? gathered.filter((entry) => entry !== '')
-        : raw === '' ? [] : raw.split(',').map((entry) => decodeURIComponent(entry)));
+        /**
+         * **NOT decoded again — `URLSearchParams` already did it.** `getAll` returns decoded
+         * values, so a second `decodeURIComponent` here was a double decode: measured,
+         * `?tag=100%25` THREW `URIError: URI malformed` (caught as `directive-threw`, leaving the
+         * state empty and the page silently unfiltered), and `?tag=a%252Cb` decoded twice into
+         * `["a","b"]` — the author's literal `%2C` became a separator.
+         *
+         * A shared link carrying a filter value like "100%" was enough. The repeated branch above
+         * never decoded, so the two halves of this reader also disagreed with each other.
+         *
+         * A percent-encoded comma is still a separator here, and that is the documented
+         * in-band-ambiguous corner rather than a consequence of this change: once
+         * `URLSearchParams` has decoded, `%2C` and `,` are the same character. The `[]` spelling
+         * exists precisely for a value that must keep its own comma.
+         */
+        : raw === '' ? [] : raw.split(','));
       continue;
     }
     /**

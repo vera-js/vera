@@ -751,3 +751,48 @@ test('@route.query has NO PROTOTYPE, so a link cannot name its way into one', as
   assert.ok(rejections().slice(before).some((r) => r.code === 'name-forbidden'),
     '`constructor` is refused as a path segment, whatever the carrier holds');
 });
+
+test('A SEEDED VALUE IS DECODED ONCE, because URLSearchParams already did it', async () => {
+  /**
+   * `params.getAll(key)` returns DECODED values, so the comma branch's extra `decodeURIComponent`
+   * was a second decode. Measured before the fix, through the engine:
+   *
+   *     ?tag=100%25        THREW `URIError: URI malformed` — caught as `directive-threw`, so the
+   *                        state stayed `[]` and the page was silently unfiltered
+   *     ?tag=50%25%20off   the same
+   *     ?tag=a%252Cb       `["a","b"]` — the author's literal `%2C` decoded twice into a separator
+   *
+   * A shared link carrying a filter value like "100%" was enough to do it. The repeated branch never
+   * decoded, so the two halves of this reader disagreed with each other as well.
+   *
+   * **A percent-encoded comma is still a separator, and that is the documented ambiguity rather
+   * than fallout from this fix**: once `URLSearchParams` has decoded, `%2C` and `,` are the same
+   * character. The `[]` spelling exists for a value that must keep its own comma, and is asserted
+   * here beside it.
+   */
+  const seeded = async (search) => {
+    url(search);
+    const host = await mount(`<div data-vd-state="{ tag: [] }" data-vd-query="tag" data-dec></div>`);
+    const value = stateOf(host.querySelector('[data-dec]')).tag;
+    host.remove();
+    await settled();
+    return value;
+  };
+
+  /** CONTROLS FIRST: the three shapes that already worked must keep working. */
+  assert.deepEqual(await seeded('/list?tag=a,b'), ['a', 'b'], 'the legacy comma form still splits');
+  assert.deepEqual(await seeded('/list?tag[]=y%2Cz'), ['y,z'], 'the declared-repeated form keeps its comma');
+  assert.deepEqual(await seeded('/list?tag=y&tag=z'), ['y', 'z'], 'plain repeated params still read');
+
+  /** The crashes. A percent sign is an ordinary character in a filter value. */
+  assert.deepEqual(await seeded('/list?tag=100%25'), ['100%'], 'a lone percent no longer throws');
+  assert.deepEqual(await seeded('/list?tag=50%25%20off'), ['50% off'], 'nor a percent with a space');
+
+  /** The silent corruption: a literal %2C must stay literal. */
+  assert.deepEqual(await seeded('/list?tag=a%252Cb'), ['a%2Cb'],
+    'an encoded percent-two-C stays the author\'s text, rather than decoding into a separator');
+
+  /** Both together, which is the shape that exercises split and percent at once. */
+  assert.deepEqual(await seeded('/list?tag=a%2Cb%25c'), ['a', 'b%c'],
+    'a decoded comma separates and a percent survives in the same value');
+});
