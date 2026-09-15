@@ -1004,7 +1004,20 @@ export const stateDirective: AnyDirective = {
       ctx.reject('state-reseed-ignored');
       return;
     }
-    const initial: Record<string, unknown> = {};
+    /**
+     * **A NULL-PROTOTYPE CARRIER, because `{}` re-opened what the parser had closed.**
+     *
+     * `parsed` is null-prototype, so `Object.keys` returns `__proto__` as an ordinary key — and
+     * assigning it into a plain object below hit `Object.prototype`'s `__proto__` ACCESSOR and
+     * replaced THIS object's prototype with the authored value. `createStore` then wrapped it, so
+     * `state.hacked` resolved through the injection while `Object.keys(state)` showed nothing: a
+     * state key invisible to enumeration. Scoped to the one region, never `Object.prototype`.
+     *
+     * The grammar now refuses those names at key parse, which is the real fix. This is the seam
+     * fix beside it: the carrier stops depending on what the parser hands it, so a future producer
+     * that is not the shared grammar cannot re-open the same hole.
+     */
+    const initial: Record<string, unknown> = Object.create(null);
     /** Initials evaluate IN DECLARATION ORDER against ancestors + earlier keys (design §20.6) —
      *  the overlay IS the object being built, so `total: price * qty` sees its siblings. */
     for (const key of Object.keys(parsed)) {

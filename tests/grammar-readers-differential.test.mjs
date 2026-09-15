@@ -44,17 +44,18 @@ directives.wireDirectives([directives.expressions, ...directives.interactions]);
 const doc = dom.window.document;
 
 /**
- * **Pinned at today's MEASURED baseline, before any collapse.** Three, and each is a real decision
- * the unification has to make rather than an accident:
- *   duplicate key           the expression tier ACCEPTS `{ a: 1, a: 2 }`; the other two refuse
- *   `__proto__`, bare       shared keeps it as an ordinary key (safe via null-prototype objects),
- *                           the expression tier REFUSES it by name (its `FORBIDDEN` set), and the
- *                           state tier parses but yields no such key
- *   `__proto__`, quoted     the same three-way split
- * The collapse drives this to 0, and doing so REQUIRES choosing a behaviour for each — which is why
- * the number is pinned rather than the absence asserted.
+ * **ZERO, and it got here from three.** The baseline this suite was written to record was:
+ *   duplicate key        the expression tier ACCEPTED `{ a: 1, a: 2 }`, last-wins; the others refused
+ *   `__proto__` bare     shared kept it as a key, the expression tier refused it, the state tier
+ *                        let it reach a carrier that had `Object.prototype` and lost its prototype
+ *   `__proto__` quoted   the same three-way split
+ * All three are closed: duplicates refused everywhere, and `__proto__`/`constructor`/`prototype`
+ * refused at KEY PARSE by one shared `FORBIDDEN_KEYS`, in all three readers.
+ *
+ * Any future number here is a regression, not a measurement — the readers are supposed to be
+ * indistinguishable, and this is the only thing that checks it.
  */
-const EXPECTED_DISAGREEMENTS = 3;
+const EXPECTED_DISAGREEMENTS = 0;
 
 /**
  * One corpus, covering every key SHAPE the grammar admits or refuses. Values are kept trivial on

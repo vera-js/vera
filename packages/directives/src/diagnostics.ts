@@ -71,6 +71,9 @@ export const PROSE: Record<string, Prose> = {
   'number-bad': parseFailure,
   'object-bad-key': parseFailure,
   'object-duplicate-key': parseFailure,
+  /** The shared grammar's key-parse refusal of `__proto__`/`constructor`/`prototype`; the expression
+   *  tier's own spelling of the same rule is `name-forbidden` below. */
+  'object-forbidden-key': parseFailure,
   'object-missing-colon': parseFailure,
   'object-unterminated': parseFailure,
   'path-bad': parseFailure,

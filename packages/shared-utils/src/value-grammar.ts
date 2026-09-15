@@ -11,8 +11,14 @@ export type { Parsed, ParsedObject, Path, ValueError } from './types.js';
  *
  * Hand-rolled and linear (the literals.ts discipline): no regex ever touches author input, so the
  * ReDoS class is structurally absent. Parsed objects get NULL PROTOTYPES — the grammar guarantees
- * no getters and no references (literals only, cycles impossible), and null-proto closes the last
- * inherited-name hole to match the renderer's dangerous-name matrix by construction.
+ * no getters and no references (literals only, cycles impossible).
+ *
+ * **The null prototype is not the whole defence, and this header used to claim it was** ("closes the
+ * last inherited-name hole … by construction"). It closes the hole in THIS parser's output and stops
+ * protecting at the first handoff: a consumer that copies the parsed object into one carrying
+ * `Object.prototype` re-opens it, which is what `@verajs/directives`' state carrier did. Dangerous
+ * names are therefore refused at KEY PARSE — see `FORBIDDEN_KEYS` — because a refusal is a property
+ * of the input and survives being handed on.
  *
  * Functional throughout (the house rule): the scanner is a closure over an index, and a parse
  * failure is an ordinary Error carrying `code`/`at` as assigned properties — the same shape
@@ -47,6 +53,22 @@ const DEPTH_MAX = 8;
 
 const isIdStart = (c: string) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_' || c === '$';
 const isId = (c: string) => isIdStart(c) || (c >= '0' && c <= '9') || c === '-';
+
+/**
+ * **Names a parsed object may never carry, refused at KEY PARSE.**
+ *
+ * Null prototypes were the old defence, and they are a property of THIS parser's OUTPUT — they stop
+ * protecting the moment the object is handed to a carrier that has `Object.prototype`. That is not
+ * hypothetical: `@verajs/directives`' state carrier built `const initial = {}` and assigned parsed
+ * keys into it, so `{ __proto__: { … } }` hit `Object.prototype`'s `__proto__` ACCESSOR and replaced
+ * that object's prototype. `Object.keys` then showed nothing while the injected members stayed
+ * readable through the store.
+ *
+ * A refusal is a property of the INPUT, and only that survives the handoff. Exported so the readers
+ * share one list instead of each keeping its own — the expression tier already had this exact set
+ * privately, and the two disagreed for as long as both existed.
+ */
+export const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
  * Whether a `-` at `at` begins a CSS CUSTOM PROPERTY rather than a negative number.
@@ -106,6 +128,7 @@ export const parseValue = (source: string): Parsed => {
       const quoted = string(source[i]!);
       /** `{ '': 1 }` is not a key with an unusual spelling, it is a missing one. */
       if (quoted === '') fail('object-bad-key', start, 'expected a key');
+      refuseForbidden(quoted, start);
       return quoted;
     }
     if (source[i] === '@') i++;
@@ -118,7 +141,14 @@ export const parseValue = (source: string): Parsed => {
       while (!done() && (isId(source[i]) || source[i] === '.')) i++;
     }
     if (i === start || (i === start + 1 && source[start] === '@')) fail('object-bad-key', start, 'expected a key');
-    return source.slice(start, i);
+    const name = source.slice(start, i);
+    refuseForbidden(name, start);
+    return name;
+  };
+
+  /** Both spellings reach this, so quoting cannot be the way past it. */
+  const refuseForbidden = (name: string, at: number): void => {
+    if (FORBIDDEN_KEYS.has(name)) fail('object-forbidden-key', at, `"${name}" is not a legal key`);
   };
 
   const string = (quote: string): string => {

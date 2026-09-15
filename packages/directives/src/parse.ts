@@ -11,5 +11,6 @@ export {
   isPath,
   sameValue,
   startsCustomProperty,
+  FORBIDDEN_KEYS,
 } from '@verajs/shared-utils';
 export type { Parsed, ParsedObject, Path, ValueError } from '@verajs/shared-utils';

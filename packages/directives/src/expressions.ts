@@ -21,7 +21,7 @@
  * `evalExpr`). Change one grammar's surface and visit the other.
  */
 import type { Parsed, ParsedObject } from './parse.js';
-import { startsCustomProperty } from './parse.js';
+import { startsCustomProperty, FORBIDDEN_KEYS } from './parse.js';
 import type { EngineConnector, EngineSeams } from './types.js';
 
 type Read = (segments: string[], global: boolean) => unknown;
@@ -49,11 +49,16 @@ const PURE: Record<string, (...args: unknown[]) => unknown> = {
 };
 
 /**
- * The dangerous-name denylist, parse-time — one answer with the renderer/spread matrix. The
- * engine's own-property read already refuses the prototype chain; this refuses the SPELLING, so a
- * hostile path never even compiles.
+ * The dangerous-name denylist, parse-time — one answer with the renderer/spread matrix. The engine's
+ * own-property read already refuses the prototype chain; this refuses the SPELLING, so a hostile
+ * path never even compiles.
+ *
+ * **Taken from the shared grammar rather than redeclared.** This file kept its own identical `Set`
+ * while `parseValue` refused nothing at all, so the two tiers disagreed about what a legal key IS
+ * for as long as both existed — and the disagreement was invisible, because each was internally
+ * consistent.
  */
-const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
+const FORBIDDEN = FORBIDDEN_KEYS;
 
 const SOURCE_MAX = 4096;
 const DEPTH_MAX = 24;
@@ -154,6 +159,13 @@ const compile = (source: string, from = 0, stopAt: string | null = null): { thun
           if (FORBIDDEN.has(key)) fail('name-forbidden', start, `"${key}" is not a legal key`);
           ws();
           if (!eat(':')) fail('object-missing-colon', i, `expected ":" after "${key}"`);
+          /**
+           * **A repeated key is refused, not resolved.** This reader silently took the LAST value
+           * while the base grammar and `parseObject` both refused with `object-duplicate-key`, so
+           * `{ a: 1, a: 2 }` meant two different things one tier apart. Choosing a winner is the
+           * engine guessing at an intent nobody expressed — API versus recovery.
+           */
+          if (entries.some(([seen]) => seen === key)) fail('object-duplicate-key', start, `"${key}" appears twice`);
           entries.push([key, ternary(depth + 1)]);
           ws();
           if (eat(',')) continue;
@@ -339,6 +351,13 @@ const parseObject = (source: string, from: number): { node: ParsedObject; end: n
      *  that no regex touches author input, and a `.replace(/^['"]…/)` here would make that false. */
     const key = quoted ? source.slice(start + 1, i - 1) : source.slice(start, i);
     if (!key || key === '@') fail('object-bad-key', start, 'expected a key');
+    /**
+     * The THIRD copy of the dangerous-name rule, and the one that was missing. This reader is the
+     * `data-vd-state` path, so `{ __proto__: { … } }` reached the carrier here and nowhere else —
+     * the expression tier above refused it and the shared grammar now does too, which left exactly
+     * this reader as the way in.
+     */
+    if (FORBIDDEN.has(key)) fail('name-forbidden', start, `"${key}" is not a legal key`);
     ws();
     if (source[i] !== ':') fail('object-missing-colon', i, `expected ":" after "${key}"`);
     i++;
