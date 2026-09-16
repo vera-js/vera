@@ -57,6 +57,32 @@ state that MUST be rectified: horizontal returns when omni adopts vera's region 
 timeline at all. The row exists so the corpus has a pointer to that obligation, not to license the
 difference.
 
+## Forbidden state-key names — same guarantee, different mechanism
+Neither engine will let a `progress` destination shadow an inherited member of `Object.prototype`.
+**How each one guarantees that differs, and the difference is structural rather than a matter of
+taste.** Ruled 2026-09-16.
+
+**Vera relies on the CARRIER.** Its state carrier is created with `Object.create(null)`
+(`engine.ts:935`), so a key named `toString` is ordinary DATA on it — there is no inherited member to
+shadow. A name screen is defence in depth, not the mechanism. This is the stronger form, because a
+blocklist has to be complete and `Object.prototype` gains members over time.
+
+**Omni relies on the LIST**, extended to the whole `Object.getOwnPropertyNames(Object.prototype)`
+family rather than a hand-picked subset — a subset is how `toString` came to be missing from it. The
+carrier route is **closed to omni**, and measurably so rather than by preference: its page state is
+WP core's store, and core's `shouldProxy` ends `supported.has(candidate.constructor)` with
+`supported` holding `Object` and `Array`. `Object.create(null).constructor` is `undefined`, so a
+null-prototype state object is not proxied at all and would silently stop being reactive — a worse
+failure than the shadowing, and an invisible one.
+
+**What this means for a reader:** the guarantee is the same on both sides and should be relied on the
+same way. Where they differ is what happens if the guarantee is ever wrong — vera's failure mode is a
+key that is merely data, omni's is a name its list did not enumerate. That is why omni's list is
+derived from the engine rather than written out by hand.
+
+The corpus pins both answers for `@toString` once omni's extended list ships; until then that shape
+is deliberately unpinned rather than recorded at a value the ruling has already superseded.
+
 ## Rule-name hash — same function, different encoding
 Both engines name generated rules by **FNV-1a 64-bit** content hash. The function no longer
 diverges: vera moved from 32 to 64 bits on 2026-09-13 and its `fnv1a64` now matches omni's column
