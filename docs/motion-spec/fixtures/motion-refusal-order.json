@@ -2112,6 +2112,19 @@
       },
       "usable": true,
       "note": "The accepting sibling the refusal above needs. Without it, 'play refuses 600ms' is satisfied equally well by a parser that refuses every play value."
+    },
+    {
+      "name": "progress @toString — agreement that is COINCIDENTAL",
+      "raw": "{ keyframes: { opacity: '0, 1' }, progress: '@toString' }",
+      "rejected": [
+        {
+          "code": "motion-setting-progress",
+          "where": "progress"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "BOTH ENGINES REFUSE THIS TODAY, FOR ENTIRELY DIFFERENT REASONS, AND THE CASE EXISTS TO SAY SO. Omni refuses it because its forbidden-name list was extended 2026-09-16 to the whole Object.prototype family (ruled: their carrier is WP core's store, which cannot be null-prototype, so the list is their only mechanism). Vera refuses it because the M6 state layer is unbuilt and it refuses EVERY state key — measured: '@q', '@toString', 'toString' and 'myKey' are indistinguishable. So this is not a shared guarantee, it is two unrelated refusals that happen to agree. WHEN M6 LANDS, vera will ACCEPT it as ordinary data on its Object.create(null) carrier, where there is no inherited member to shadow, and this case MUST be split into engines.vera / engines.omni. A case pinning agreement without saying the agreement is coincidental is the same defect as 'progress forbidden key refused' above, which passed on both engines for reasons neither had checked."
     }
   ]
 }
