@@ -48,7 +48,7 @@ test('an in-scope element is marked, and its sheet carries the whole delivery in
   assert.match(css, new RegExp(`\\[data-vm-motion="${el.getAttribute('data-vm-motion')}"\\]`), 'the element rule');
   assert.ok(css.trimEnd().endsWith('@media (scripting: none) { [data-vm-motion][data-vm-motion] { animation: none; } }'),
     'the neutralizer is LAST — its position is its function');
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \[data-vm-motion\]\[data-vm-motion\]/,
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ [^}]*\[data-vm-motion\]\[data-vm-motion\]/,
     'reduced motion neutralizes with it — the designed page, journey skipped');
   /** DOUBLED, structurally pinned: a single-attribute tail loses 0-1-0 vs 0-2-0 to every
    *  element rule regardless of order — and no harness can disable scripting to catch it, so

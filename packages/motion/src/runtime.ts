@@ -1347,7 +1347,19 @@ export const clearElement = (element: RuntimeElement, settings: RuntimeSettings)
  * pin their END state per hash instead (their base is the hidden one).
  */
 const NEUTRALIZERS: readonly string[] = [
-  '@media (prefers-reduced-motion: reduce) { [data-vm-motion][data-vm-motion] { animation: none; } }',
+  /**
+   * **The reduced tail carries the force exclusion; the scripting tail does NOT.** With no scripting
+   * the marker cannot exist, so excluding it there would spend bytes describing an impossible state.
+   * The two selectors are one list because this string does not know which tree it lands in — see
+   * `unforced` in `generate.ts` for the measurement (three engines, four cells) and the known hole.
+   *
+   * **SPECIFICITY MOVES UP, which is the safe direction and was checked rather than assumed.** The
+   * doubled attribute above is 0-2-0 to TIE with element rules and win on order; the prefix makes it
+   * 0-4-0, so it still wins. A prefix that LOWERED specificity would have silently un-neutralized
+   * every seek animation.
+   */
+  '@media (prefers-reduced-motion: reduce) { :root:not([data-vm-force]) [data-vm-motion][data-vm-motion], '
+    + ':host(:not([data-vm-force])) [data-vm-motion][data-vm-motion] { animation: none; } }',
   '@media (scripting: none) { [data-vm-motion][data-vm-motion] { animation: none; } }',
 ];
 

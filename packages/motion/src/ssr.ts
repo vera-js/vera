@@ -50,7 +50,12 @@ type Sheet = Map<string, string>;
  *  (0-1-0 vs 0-2-0); doubled it ties and wins on order. Reduced motion first, scripting last —
  *  order between them is indifferent (both neutralize), the pair pins after every rule. */
 const NEUTRALIZERS =
-  '@media (prefers-reduced-motion: reduce) { [data-vm-motion][data-vm-motion] { animation: none; } }\n' +
+  /** The server copy of the reduced tail — THE THIRD ADDRESS of this fix (per-hash in `generate.ts`,
+   *  the pinned tails in `runtime.ts`, and here). A deliberate duplication: the server emits without
+   *  the runtime, so it cannot share the constant. If the exclusion changes, it changes in three
+   *  places or the server and client disagree about what reduced motion means. */
+  '@media (prefers-reduced-motion: reduce) { :root:not([data-vm-force]) [data-vm-motion][data-vm-motion], ' +
+  ':host(:not([data-vm-force])) [data-vm-motion][data-vm-motion] { animation: none; } }\n' +
   '@media (scripting: none) { [data-vm-motion][data-vm-motion] { animation: none; } }';
 
 /**

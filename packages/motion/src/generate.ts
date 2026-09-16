@@ -28,6 +28,37 @@ import { contentHash, PROGRESS_PROPERTY, STAGGER_PROPERTY, SCROLL_PROPERTY, RANG
 import { normalizePosition } from './dom.js';
 import type { Band, ElementMotion, Generated, GeneratedGroup, GeometryContext, ParsedElement, RawKeyframe } from './types.js';
 
+/**
+ * **The reduced-motion exclusion — the developer force override's CSS half.**
+ *
+ * Brian's ruling: *"a developer force override via a root marker only JS sets, so the no-JS
+ * neutraliser still holds."* Without it the two halves contradict: `enableMotion()` sets JS state
+ * (`group.ts`), a media query answers to the OS preference, and the element jumps. **Measured before
+ * this existed — transition mode read 1 (instant jump) and seek mode read 0 (stuck, because seek
+ * drives THROUGH `animation` and the tail cancels it); both with controls green.**
+ *
+ * **ONE RULE CARRIES BOTH SELECTORS, and that is why the emitter needs no root context.** This file
+ * does not know whether its CSS lands in a document or a shadow root — only `registry.acquire` does.
+ * `:root` matches nothing inside a shadow sheet and `:host` matches nothing in a document sheet, yet
+ * BOTH parse as valid syntax in either, so each half applies only in its own tree and the list is
+ * never invalidated. **Measured on Chromium, Firefox and WebKit, four cells each**, before choosing
+ * — because a selector list containing a member an engine does not support is exactly where engines
+ * differ. `:host-context(html:not(…))` was the other candidate and fails in the DANGEROUS direction:
+ * Firefox and WebKit drop the whole declaration even when the marker is absent, so the neutraliser
+ * would vanish rather than the override merely failing.
+ *
+ * **KNOWN HOLE, and it is out of contract rather than fixable here.** CSS cannot tell a JS-set
+ * attribute from an authored one, so `<html data-vm-force>` in static markup defeats the neutraliser
+ * with no JS running — measured, in both trees. **Authoring this marker by hand is out of contract**
+ * (`llms.txt`), and a `__DEV__` warning fires when it is present before JS sets it. The only
+ * structurally closed alternative is JS REMOVING the neutraliser rather than CSS excluding a marker;
+ * it is a real design rather than a tweak (rules are content-hashed and cached per root, and
+ * `revert`/`revert-layer` do not restore "whatever the other author rules said"), so it is recorded
+ * as a costed option rather than taken.
+ */
+const unforced = (selector: string): string =>
+  `:root:not([data-vm-force]) ${selector}, :host(:not([data-vm-force])) ${selector}`;
+
 
 /**
  * Band merge for one width — THE band semantics, shared with the runtime (it imports this; the
@@ -412,8 +443,8 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
         ? ''
         : `@media (scripting: none) { [data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls} transition: none; } }`,
       reducedRule: when
-        ? `@media (prefers-reduced-motion: reduce) { [data-vm-motion="${hash}"][data-vm-motion] { transition: none; } }`
-        : `@media (prefers-reduced-motion: reduce) { [data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls} transition: none; } }`,
+        ? `@media (prefers-reduced-motion: reduce) { ${unforced(`[data-vm-motion="${hash}"][data-vm-motion]`)} { transition: none; } }`
+        : `@media (prefers-reduced-motion: reduce) { ${unforced(`[data-vm-motion="${hash}"][data-vm-motion]`)} { ${activeDecls} transition: none; } }`,
     };
   })();
   if (transitionEmission) return transitionEmission;
@@ -878,7 +909,10 @@ export const inlineCssFor = (generated: Generated): string => {
     return [generated.elementRule, generated.armedRule, generated.activeRule,
       generated.noJsRule, generated.reducedRule].filter(Boolean).join('\n');
   }
-  const tail = `[data-vm-motion="${generated.hash}"][data-vm-motion] { animation: none; }`;
+  const tail = `${unforced(`[data-vm-motion="${generated.hash}"][data-vm-motion]`)} { animation: none; }`;
+  /** The `scripting: none` twin takes NO exclusion: with no scripting the marker cannot exist, so
+   *  excluding it would cost bytes to describe an impossible state. */
+  const noJsTail = `[data-vm-motion="${generated.hash}"][data-vm-motion] { animation: none; }`;
   return [
     ...generated.groups.map((group) => group.rule),
     ...generated.segments.flatMap((segment) => segment.rules.map((rule) => rule.rule)),
@@ -886,6 +920,6 @@ export const inlineCssFor = (generated: Generated): string => {
     ...generated.segments.map((segment) => segment.media),
     ...(generated.nativeRule ? [generated.nativeRule] : []),
     `@media (prefers-reduced-motion: reduce) { ${tail} }`,
-    `@media (scripting: none) { ${tail} }`,
+    `@media (scripting: none) { ${noJsTail} }`,
   ].filter(Boolean).join('\n');
 };

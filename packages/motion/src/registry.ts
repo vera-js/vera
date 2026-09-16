@@ -314,8 +314,47 @@ const refreshFallbacks = (): void => {
  * not own. (Found by omni working through the same repair on their scoped-CSS registry, where the
  * marker is likewise published into the markup.)
  */
+/**
+ * **The force-motion marker, applied on the WRITE PATH rather than at the override call.**
+ *
+ * `enableMotion()` is a moment; roots are acquired forever after. A component that upgrades AFTER
+ * the override gets a new shadow root, and marking only at override time would leave every later
+ * component unforced — **the page animates, then quietly stops animating for new content, under
+ * reduced motion.** That is the hardest class of bug to report, so the marker goes where roots
+ * arrive: every root motion writes into is marked while forcing is on.
+ *
+ * **IT PERSISTS, WHICH IS A DELIBERATE EXCEPTION TO THE HOUSE RULE.** A marker the framework writes
+ * for its own use is normally removed once it has been used (`data-vm-select` never reaches the
+ * page). This one IS the state — the CSS exclusion reads it on every style resolution — so removing
+ * it would silently disable the override. It appears only when a developer has explicitly forced
+ * motion; a default page never carries it. Do not "clean it up".
+ *
+ * The target is the element a selector can reach: a Document's `documentElement` (`:root`), a
+ * ShadowRoot's `host` (`:host`).
+ */
+const FORCE_MARKER = 'data-vm-force';
+let forcing = false;
+
+const markRoot = (root: SheetRoot): void => {
+  const target = (root as Document).documentElement ?? (root as ShadowRoot).host;
+  if (!target) return;
+  if (forcing) target.setAttribute(FORCE_MARKER, '');
+  else target.removeAttribute(FORCE_MARKER);
+};
+
+/**
+ * Turn forcing on or off. Called by `enableMotion`/`disableMotion`; marks the document immediately
+ * so the common case needs no root to have been acquired yet.
+ */
+export const setForcing = (on: boolean): void => {
+  forcing = on;
+  if (typeof document !== 'undefined') markRoot(document);
+};
+
 export const acquire = (root: SheetRoot, hash: string, cssText: string): boolean => {
   usable ??= constructed(root);
+  /** Every root, every time — see `markRoot`: the override must reach roots created later. */
+  markRoot(root);
 
   const entry = entries.get(hash);
   if (entry) {

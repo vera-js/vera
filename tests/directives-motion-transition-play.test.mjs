@@ -65,7 +65,10 @@ test('a from→to play compiles to TRANSITION mode: three rules, longhands, no v
     'the active rule IS the author condition — the when-fold, zero-specificity wrapped');
   assert.doesNotMatch(css, new RegExp(`scripting: none[^}]*${hash}`),
     'a FOLDED gate ships no scripting-none pin — the fold IS the no-JS behavior (the doctrine claim)');
-  assert.match(css, new RegExp(`prefers-reduced-motion[^{]*\\{ \\[data-vm-motion="${hash}"[^}]*transition: none`),
+  /** The exclusion sits BEFORE the hashed selector now — `:root:not([data-vm-force]) […], :host(…)`
+   *  — so this matches the hash and the declaration without pinning the prefix, which the
+   *  force-marker test owns. */
+  assert.match(css, new RegExp(`prefers-reduced-motion[^{]*\\{[^}]*\\[data-vm-motion="${hash}"[^}]*transition: none`),
     'reduced-motion strips the MOTION and keeps both states reachable — no end-state pin for a gate');
   assert.ok(css.indexOf(':where(.go)') > css.indexOf('transition-property'),
     'active AFTER base — order is the flip mechanism (folded spelling)');

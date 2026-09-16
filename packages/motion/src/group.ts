@@ -34,6 +34,7 @@ import {
   setElementStyles, readRootFontSize, writeScrollVar,
 } from './runtime.js';
 import { insert, pageProblem } from './schema.js';
+import { setForcing } from './registry.js';
 
 import { forgetStagger } from './parse.js';
 import type { DroppedElement, InsertMap, Range, Region, RegionParseContext, RuntimeElement, RuntimeSettings } from './types.js';
@@ -176,11 +177,15 @@ export const configurePreferences = (touch: boolean): void => {
 export const enableMotion = (): void => {
   wanted = true;
   following = false;
+  /** The CSS half: without the marker the neutraliser still applies and the element JUMPS —
+   *  `enableMotion()` would restore everything except the animation. See `registry.markRoot`. */
+  setForcing(true);
   resolvePreferences();
 };
 export const disableMotion = (): void => {
   wanted = false;
   following = false;
+  setForcing(false);
   resolvePreferences();
 };
 
