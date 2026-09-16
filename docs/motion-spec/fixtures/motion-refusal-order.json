@@ -1,5 +1,5 @@
 {
-  "//": "Motion object grammar — refusal-order conformance. DO NOT REGENERATE THIS FILE WHOLESALE — IT IS MAINTAINED FROM BOTH SIDES. Omni-contributed 2026-09-09 per the fixtures flow, and VERA HAS ADDED CASES DIRECTLY SINCE 2026-09-15: the twelve scroll shapes, the `progress` page-scoped split and its `@`-form forbidden cases with their accepted-sibling control, the keyframe-sorting cases and the CSS <number> cases. AN EARLIER VERSION OF THIS LINE NAMED AN OMNI-SIDE SCRIPT AND TOLD THE READER IT REGENERATES THIS FILE FROM OMNI'S CORPUS. That was true when it was written and is not true now: following it today would SILENTLY DELETE every case vera added, and the suite would pass afterwards because it asserts whatever this file says — which is why the instruction is struck rather than annotated. A stale description makes a reader believe something untrue; a stale instruction makes them destroy something real. Until the two engines agree the flow in writing, NEITHER side regenerates this file wholesale: add cases, and say which engine measured them. Shared cases carry one outcome (raw -> refusal code+where SEQUENCE, surviving settings, usable verdict). A case with an `engines` field is a RECORDED DIVERGENCE: each engine asserts its own branch and ignores the other; `layer` names where the outcome fires so the corpus never compares different layers. Codes are the shared vocabulary (spellings ratified 2026-09-09). SETTINGS REPRESENTATION (ruled 2026-09-14): `settings` holds VERA'S NORMALISED form — the parsed contract, not the authored string, so `scroll: '85%'` appears as `\"0 0.85\"` and `'top 80%, top 30%'` as `\"0 0.8,0 0.3\"`. Vera is the source of truth; omni normalises on its side to conform. A disagreement is therefore never a negotiation: it is a vera defect to fix or a corpus line to update. Vera runs this file at `tests/motion-spec-corpus.test.mjs`, which pins the still-open divergences by name AND count.",
+  "//": "Motion object grammar — refusal-order conformance. DO NOT REGENERATE THIS FILE WHOLESALE, FROM EITHER SIDE — a case added here is added HERE. Contributed by omni 2026-09-09 and maintained from BOTH sides since 2026-09-15: vera adds cases directly, and omni's parser is one of the two that must satisfy them. This line used to name an omni-side script and tell the reader it regenerates this file from omni's corpus. That was TRUE when it was written and became false without either side writing anything wrong — the world moved under a true sentence. It was also ARMED: the script existed, hardcoded this file's absolute path, and truncate-wrote omni's 115 cases over vera's 198, so running it would have deleted 83 including every case agreed that day, with the suite passing afterwards because it asserts whatever this file says. Omni disarmed it 2026-09-16 (kept, not deleted — it records how the corpus was first built) and vera struck the instruction the same day. A stale DESCRIPTION makes a reader believe something untrue; a stale INSTRUCTION makes them destroy something real, which is why this was struck rather than annotated. Shared cases carry one outcome (raw -> refusal code+where SEQUENCE, surviving settings, usable verdict). A case with an `engines` field is a RECORDED DIVERGENCE: each engine asserts its own branch and ignores the other; `layer` names where the outcome fires so the corpus never compares different layers. Codes are the shared vocabulary (spellings ratified 2026-09-09). SETTINGS REPRESENTATION (ruled 2026-09-14): `settings` holds VERA'S NORMALISED form — the parsed contract, not the authored string, so `scroll: '85%'` appears as `\"0 0.85\"` and `'top 80%, top 30%'` as `\"0 0.8,0 0.3\"`. Vera is the source of truth; omni normalises on its side to conform. A disagreement is therefore never a negotiation: it is a vera defect to fix or a corpus line to update. Vera runs this file at `tests/motion-spec-corpus.test.mjs`, which pins the still-open divergences by name AND count.",
   "cases": [
     {
       "name": "preset literal expands to its full body",
@@ -2089,6 +2089,29 @@
       },
       "usable": true,
       "note": "PINS THE CHECK ORDER, which is the reason this case exists. `place` formats first and compares second, so -300.04% rounds to -3 and is INSIDE the bound — it does not round to -3.0004 and get refused. Omni agrees. This is the shape that drifts if either engine ever moves the bound check before the rounding, and nothing else in the corpus would notice."
+    },
+    {
+      "name": "play in ms is refused",
+      "raw": "{ keyframes: { opacity: '0, 1' }, play: '600ms' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "play"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "The play-units rule was RATIFIED in fixtures/README.md — bare seconds only, 'both parsers refuse 600ms' — and until now NOTHING pinned it: a ratified rule with no case is a claim, not a contract. Both engines measured 2026-09-16 and both answer motion-setting-number, which is the general number refusal and NOT a units-specific code; do not read the row as promising one."
+    },
+    {
+      "name": "play in bare seconds, the CONTROL",
+      "raw": "{ keyframes: { opacity: '0, 1' }, play: '0.6' }",
+      "rejected": [],
+      "settings": {
+        "play": 0.6
+      },
+      "usable": true,
+      "note": "The accepting sibling the refusal above needs. Without it, 'play refuses 600ms' is satisfied equally well by a parser that refuses every play value."
     }
   ]
 }
