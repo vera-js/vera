@@ -933,14 +933,29 @@
     {
       "name": "progress page-scoped key",
       "raw": "{ keyframes: { opacity: '0, 1' }, progress: '@q' }",
-      "rejected": [
-        {
-          "code": "motion-setting-progress",
-          "where": "progress"
+      "engines": {
+        "omni": {
+          "rejected": [],
+          "settings": {
+            "progress": "@q"
+          },
+          "usable": true,
+          "layer": "parse",
+          "note": "accepted; settings holds the RAW authored string, sigil included — parse decides only that the destination is well-formed and permitted, and the DRIVER interprets '@' (page) versus '--' (custom property) at runtime, outside this corpus. Measured on omni's shipped build, both twins agreeing."
+        },
+        "vera": {
+          "rejected": [
+            {
+              "code": "motion-setting-progress",
+              "where": "progress"
+            }
+          ],
+          "settings": {},
+          "usable": true,
+          "layer": "parse",
+          "note": "vera refuses EVERY state-key destination today because the M6 state layer is unbuilt — this is a build gap, not a design difference, and it closes when M6 lands. SPEC.md already specifies the destination; see DIVERGENCES 'progress page-scoped key'."
         }
-      ],
-      "settings": {},
-      "usable": true
+      }
     },
     {
       "name": "progress forbidden key refused",
@@ -952,7 +967,47 @@
         }
       ],
       "settings": {},
-      "usable": true
+      "usable": true,
+      "note": "WHAT THIS CASE DOES NOT REACH. Neither engine currently refuses this name BECAUSE it is forbidden: vera answers `motion-setting-progress` for every bare state key (measured — 'constructor', '__proto__', 'toString' and 'myKey' are indistinguishable), and omni refused every bare name because its state layer was unbuilt. So this case has been passing for the wrong reason on both sides and has never exercised the forbidden-name screen at all. The '@'-form cases below are what reach it. Keep this case — a general refusal is still worth pinning — but do not read it as coverage of the screen."
+    },
+    {
+      "name": "progress forbidden key, page-scoped form",
+      "raw": "{ keyframes: { opacity: '0, 1' }, progress: '@__proto__' }",
+      "rejected": [
+        {
+          "code": "motion-setting-progress",
+          "where": "progress"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "The case the bare form only appeared to cover. Found by omni measuring the NEIGHBOURS of '@q' rather than '@q' alone: their driver wrote this destination with a direct assignment, bypassing the one place their forbidden-name guard lived, so '@__proto__' was accepted. Vera's answer here is its blanket pre-M6 refusal, measured; it must stay a refusal for a REASON once M6 builds the destination."
+    },
+    {
+      "name": "progress forbidden key, page-scoped constructor",
+      "raw": "{ keyframes: { opacity: '0, 1' }, progress: '@constructor' }",
+      "rejected": [
+        {
+          "code": "motion-setting-progress",
+          "where": "progress"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "The half with teeth: a NUMBER through the '__proto__' setter is ignored, so that name is inert, but 'constructor' and 'prototype' create real own properties shadowing inherited members. Vera's answer is measured."
+    },
+    {
+      "name": "progress ordinary state key, the CONTROL",
+      "raw": "{ keyframes: { opacity: '0, 1' }, progress: 'myKey' }",
+      "rejected": [
+        {
+          "code": "motion-setting-progress",
+          "where": "progress"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "THE CONTROL THE FORBIDDEN CASES NEED, and its current answer is the point: identical to 'constructor' above. While these agree, no case in this file can tell a forbidden-name refusal from a not-implemented one. When M6 lands and 'myKey' is ACCEPTED, this case diverges from the forbidden ones and they start proving what their names claim. Until then it is the honest record of why they do not."
     },
     {
       "name": "progress bad shape refused",
