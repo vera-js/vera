@@ -9,6 +9,21 @@ Vera is the primary product and the guide; omni follows unless a divergence is r
 `DIVERGENCES.md`. Spec changes are negotiated between the two sessions and ratified by the owner
 before landing — this file only ever contains ratified state.
 
+## What "aligned" means — **PROVISIONAL (2026-09-15), to revisit with the owner**
+
+Two engines are aligned when they accept the **same authored attributes** and produce the **same
+observable behaviour**, proven by the shared corpus plus the behaviour fixtures. Byte-identical
+output is required only for what decides **whether two elements share an animation** — rule naming
+and content coverage — because that is where a difference changes what a page does rather than how
+it is spelled. Prefixes and selector spelling are each engine's own.
+
+> **Marked provisional deliberately, and it should not be cited as settled law.** The owner flagged
+> this definition for revisiting; it is written down so both sides work from one wording in the
+> meantime, not because it is final. The portal's `OMNI-CHANNEL.md` §3 carries the same text and the
+> same marker — if you find the two disagreeing, neither has been ratified and both need the owner.
+> Until then, a parity claim should say which of the two bars it is asserting: observable behaviour,
+> or byte-identical animation-sharing names.
+
 ## The attribute — three forms
 
 ```

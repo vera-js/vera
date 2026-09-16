@@ -4,8 +4,12 @@ The motion engine: a compiler from one attribute grammar (`data-vd-motion`) to g
 server renderer, and a per-frame timeline driver. **Engine-independent by design** — it imports
 nothing from `@verajs/directives`; the directives package wires it as its motion pack
 (`@verajs/directives/motion`), and any other embedder consumes the same lean entries the same way.
-The PHP twin (`verajs/motion` on Packagist, `Vera\Motion`) implements the identical spec —
-`docs/motion-spec/` in this repository is the shared contract, fixtures included.
+A **PHP twin implements the identical spec** — `docs/motion-spec/` in this repository is the shared
+contract, fixtures included, and both sides run them. That twin currently ships **inside the omni
+plugin** rather than as a package of its own; a standalone `verajs/motion` on Packagist is the
+intended adoption end state and is **under review**, not a committed plan. (This paragraph previously
+described that package as existing. It does not: Packagist returns 404 for `verajs/motion`, and there
+is no `Vera\Motion` namespace.)
 
 On a vera page you almost never install this package directly: wire
 `@verajs/directives/motion` and the engine arrives inside the pack. This package is the

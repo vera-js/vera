@@ -27,7 +27,35 @@ selector) exists FOR this: omni's expression engine already gates its other dire
 motion `when` is intended to accept expressions there too. Not yet shipped in omni's motion driver
 either — its step 5 shipped selector-`when` only. Lands as `omni: shipped, vera: pending` if
 vera's state destination materializes; otherwise it stays a recorded omni extension. Either way the
-grammar space is held open on both sides, which is what the reservation buys.
+grammar space is held open on both sides, which is what the reservation buys. (The `progress`
+destination below took the first of those two paths on 2026-09-15.)
+
+## `progress` page-scoped key (`@name`) — `omni: shipped, vera: pending`
+**Not an omni extension, and recording it as one would have been wrong.** Vera's own `SPEC.md`
+already specifies the `progress` destination — `'--name'` writes a custom property, a bare `name`
+writes a state key — so omni built what vera had specified and vera has not built it yet. The
+page-scoped `@name` form follows from the same row.
+
+Vera's branch in the corpus keeps its current refusal, because that is what vera does today; omni's
+branch holds its accepted result. This is a build gap, not a design difference, and it closes when
+M6's state layer lands — at which point the row leaves this register rather than being reworded.
+
+Vera's shape is RULED (Brian, 2026-09-15) and recorded in the portal's M6 plan: bare `name` is the
+nearest carrier, `@name` is the page, the destination lives in the layer that owns state rather than
+in motion core, it is refused BY NAME when that layer is not wired, forbidden names are refused, and
+it writes at most once per frame and only on a quantized change. Omni's shipped semantics are the
+twin reference.
+
+## Inline scroll axis (`left` / `right`) — TEMPORARY, rectification REQUIRED
+Vera takes the scroll axis from the REGION — `data-vd-motion-group`'s `axis`, default vertical — so
+`left` and `right` are **axis-neutral aliases** it accepts and normalises. Omni has no region
+concept to carry an axis, so it refuses the inline-axis keywords in a scroll half from 2026-09-15.
+
+**This is not a settled divergence and must not be read as one.** Brian ruled the refusal an interim
+state that MUST be rectified: horizontal returns when omni adopts vera's region concept
+(`axis: 'horizontal' | 'vertical'`, default vertical). Until then omni has no horizontal scroll
+timeline at all. The row exists so the corpus has a pointer to that obligation, not to license the
+difference.
 
 ## Rule-name hash — same function, different encoding
 Both engines name generated rules by **FNV-1a 64-bit** content hash. The function no longer
