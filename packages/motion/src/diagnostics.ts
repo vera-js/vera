@@ -209,6 +209,11 @@ export const PROSE: Record<string, Prose> = {
     `an author rule outranks the generated CSS: computed ${property} is ${got}, not this element's generated value — the animation sits still and the cascade is doing exactly what CSS does.`,
     `Find the winning rule in devtools (the generated selectors are 0-2-0, doubled on purpose); lower its specificity, drop the !important, or scope it away from [data-vm-motion] elements.`,
   ],
+  /** Out of contract: CSS cannot tell a JS-set attribute from an authored one, so a marker typed
+   *  into static markup switches reduced motion off for a visitor who asked for it, with no JS. */
+  'motion-force-authored': (marker: string) => [
+    `${marker} is present in the markup. It is written by enableMotion() and must not be authored: reduced-motion visitors lose the neutralizer even with JavaScript off.`,
+  ],
   'motion-gate-oscillating': (when: string) => [
     `the "when: '${when}'" gate flipped five times in ~a second — a feedback loop (usually: the animation moves the element across its own sensor line). Held at the last state until it settles.`,
     `Sense an untransformed wrapper instead of the animated element, or move the trigger line outside the element's own travel.`,

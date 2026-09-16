@@ -1586,6 +1586,13 @@ plays to their END state — no driver involvement, so it holds with JavaScript 
 activates every element again as a fresh load would (rules, marks, and the native-timeline decision taken again;
 a run-once latch is kept). A live change of the visitor's reduced-motion setting takes the same two paths until
 either function is called, after which the page stops following it.
+**`enableMotion()` also forces motion on under reduced motion**, for an author previewing under their own
+setting: it writes a marker (`data-vm-force`) that every emitted reduced-motion block excludes, on the document element
+and on the host of each shadow root motion writes into. **Never author `data-vm-force` by hand — it is out of
+contract.** CSS cannot tell a JS-set attribute from one you typed, so a marker in static markup switches reduced motion
+off for visitors who asked for it, with no JavaScript running; a `__DEV__` warning fires if it is present before JS sets
+it. The `@media (scripting: none)` neutralizer deliberately carries no exclusion — with no scripting the marker cannot
+exist.
 `data-vd-motion-group` on a container makes a region (own axis, scroller, defaults).
 **Server diagnostics reach the browser, because the author is not at the server's terminal**:
 `renderMotion` returns `problems`, and on an SSR-ONLY page (no hydration, so no client scanner ever

@@ -67,6 +67,13 @@
       "fix": "Either a position is written twice, or a positionless stop landed on an explicit 100%. An ALL-positionless list spreads evenly instead, so give every stop a position or none."
     },
     {
+      "code": "motion-force-authored",
+      "params": [
+        "marker"
+      ],
+      "message": "{marker} is present in the markup. It is written by enableMotion() and must not be authored: reduced-motion visitors lose the neutralizer even with JavaScript off."
+    },
+    {
       "code": "motion-function-not-function",
       "params": [
         "name",

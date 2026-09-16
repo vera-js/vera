@@ -338,6 +338,16 @@ let forcing = false;
 const markRoot = (root: SheetRoot): void => {
   const target = (root as Document).documentElement ?? (root as ShadowRoot).host;
   if (!target) return;
+  /**
+   * **A marker present before JS set it is out of contract, and this is the only place it can be
+   * noticed.** CSS cannot tell a JS-set attribute from an authored one, so `<html data-vm-force>` in
+   * static markup switches reduced motion off for a visitor who asked for it, with no JavaScript
+   * running — measured, in both trees. Nothing can prevent it; the honest answer is to say so at the
+   * moment a build that still has diagnostics can see it.
+   */
+  if (__DEV__ && !forcing && target.hasAttribute(FORCE_MARKER)) {
+    pageProblem('motion-force-authored', [FORCE_MARKER]);
+  }
   if (forcing) target.setAttribute(FORCE_MARKER, '');
   else target.removeAttribute(FORCE_MARKER);
 };
