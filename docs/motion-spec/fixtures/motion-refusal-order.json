@@ -1960,6 +1960,135 @@
       "rejected": [],
       "settings": {},
       "usable": true
+    },
+    {
+      "name": "scroll edge as a number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '25% 60%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0.25 0.6"
+      },
+      "usable": true,
+      "note": "A number in the EDGE slot, not only the place slot. Omni's shape; vera agrees."
+    },
+    {
+      "name": "scroll keyword is case-insensitive",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'TOP' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0"
+      },
+      "usable": true,
+      "note": "Uppercase resolves exactly as lowercase."
+    },
+    {
+      "name": "scroll keywords mixed case across both tokens",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'Top BOTTOM' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 1"
+      },
+      "usable": true,
+      "note": "Casing is per-token and neither token is privileged."
+    },
+    {
+      "name": "scroll `middle` alias, cased",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'Middle' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.5"
+      },
+      "usable": true,
+      "note": "`middle` is the place alias; casing applies to aliases too."
+    },
+    {
+      "name": "scroll `middle` in both slots",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'middle middle' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0.5 0.5"
+      },
+      "usable": true,
+      "note": "The alias is not edge-specific — it resolves in either slot."
+    },
+    {
+      "name": "scroll axis mixed WITHIN one half is refused",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top left' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "THE REFUSAL, beside its controls above. `top` is vertical and `left` is horizontal, so this half names two axes. Vera accepts `left`/`right` as axis-neutral aliases and takes the axis from the region, which is why the refusal is about MIXING rather than about the keyword — see DIVERGENCES 'Inline scroll axis'."
+    },
+    {
+      "name": "scroll axis mixed, other order",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'left top' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "Order does not rescue it: the refusal is a property of the pair, not of which token is read first."
+    },
+    {
+      "name": "scroll -0 rule applies in BOTH slots",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '-0.05% -0.05%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0"
+      },
+      "usable": true,
+      "note": "A value that formats to negative zero normalises to 0 in each slot independently. One slot passing would hide the other."
+    },
+    {
+      "name": "scroll leading-dot decimal",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '.25' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 0.25"
+      },
+      "usable": true,
+      "note": "A bare `.25` is a valid CSS <number>; JS `Number()` agrees here, but see the hex/binary/octal cases where it does not."
+    },
+    {
+      "name": "scroll lower bound is INCLUSIVE at -3",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top -300%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 -3"
+      },
+      "usable": true,
+      "note": "The accepting control for the refusal below."
+    },
+    {
+      "name": "scroll one past the lower bound is refused",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top -301%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "THE REFUSAL, one step beyond the control above."
+    },
+    {
+      "name": "scroll bound is checked on the FORMATTED value",
+      "raw": "{ keyframes: { opacity: '0, 1' }, scroll: 'top -300.04%' }",
+      "rejected": [],
+      "settings": {
+        "scroll": "0 -3"
+      },
+      "usable": true,
+      "note": "PINS THE CHECK ORDER, which is the reason this case exists. `place` formats first and compares second, so -300.04% rounds to -3 and is INSIDE the bound — it does not round to -3.0004 and get refused. Omni agrees. This is the shape that drifts if either engine ever moves the bound check before the rounding, and nothing else in the corpus would notice."
     }
   ]
 }
