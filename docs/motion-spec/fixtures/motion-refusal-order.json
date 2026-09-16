@@ -2125,6 +2125,104 @@
       "settings": {},
       "usable": true,
       "note": "BOTH ENGINES REFUSE THIS TODAY, FOR ENTIRELY DIFFERENT REASONS, AND THE CASE EXISTS TO SAY SO. Omni refuses it because its forbidden-name list was extended 2026-09-16 to the whole Object.prototype family (ruled: their carrier is WP core's store, which cannot be null-prototype, so the list is their only mechanism). Vera refuses it because the M6 state layer is unbuilt and it refuses EVERY state key — measured: '@q', '@toString', 'toString' and 'myKey' are indistinguishable. So this is not a shared guarantee, it is two unrelated refusals that happen to agree. WHEN M6 LANDS, vera will ACCEPT it as ordinary data on its Object.create(null) carrier, where there is no inherited member to shadow, and this case MUST be split into engines.vera / engines.omni. A case pinning agreement without saying the agreement is coincidental is the same defect as 'progress forbidden key refused' above, which passed on both engines for reasons neither had checked."
+    },
+    {
+      "name": "play binary is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, play: '0b1' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "play"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "COMPLETING THE CROSS-PRODUCT, and the reason is a bill omni just paid. The CSS <number> rule was pinned for `scroll` across hex, binary, octal and trailing dot, but for `play` and `inertia` only hex was pinned — the corpus mirrored the FIX rather than the SURFACE. Omni's TS therefore kept `Number()` in exactly the two settings no case reached, diverging from their PHP twin (which refuses hex via `is_numeric`) under a comment reading \"Mirrors TS\" that had stopped being true. Vera was measured clean on every cell before these were added; they exist so the next engine cannot repeat it, and because a rule pinned on one setting of three is a rule with two unwatched siblings."
+    },
+    {
+      "name": "play octal is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, play: '0o7' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "play"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "COMPLETING THE CROSS-PRODUCT, and the reason is a bill omni just paid. The CSS <number> rule was pinned for `scroll` across hex, binary, octal and trailing dot, but for `play` and `inertia` only hex was pinned — the corpus mirrored the FIX rather than the SURFACE. Omni's TS therefore kept `Number()` in exactly the two settings no case reached, diverging from their PHP twin (which refuses hex via `is_numeric`) under a comment reading \"Mirrors TS\" that had stopped being true. Vera was measured clean on every cell before these were added; they exist so the next engine cannot repeat it, and because a rule pinned on one setting of three is a rule with two unwatched siblings."
+    },
+    {
+      "name": "play trailing dot is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, play: '1.' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "play"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "COMPLETING THE CROSS-PRODUCT, and the reason is a bill omni just paid. The CSS <number> rule was pinned for `scroll` across hex, binary, octal and trailing dot, but for `play` and `inertia` only hex was pinned — the corpus mirrored the FIX rather than the SURFACE. Omni's TS therefore kept `Number()` in exactly the two settings no case reached, diverging from their PHP twin (which refuses hex via `is_numeric`) under a comment reading \"Mirrors TS\" that had stopped being true. Vera was measured clean on every cell before these were added; they exist so the next engine cannot repeat it, and because a rule pinned on one setting of three is a rule with two unwatched siblings."
+    },
+    {
+      "name": "play decimal, the CONTROL",
+      "raw": "{ keyframes: { opacity: '0, 1' }, play: '1' }",
+      "rejected": [],
+      "settings": {
+        "play": 1
+      },
+      "usable": true,
+      "note": "The accepting sibling its refusals need: without it, 'refuses a bad number' is satisfied by a parser that refuses every number."
+    },
+    {
+      "name": "inertia binary is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, inertia: '0b1' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "inertia"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "COMPLETING THE CROSS-PRODUCT, and the reason is a bill omni just paid. The CSS <number> rule was pinned for `scroll` across hex, binary, octal and trailing dot, but for `play` and `inertia` only hex was pinned — the corpus mirrored the FIX rather than the SURFACE. Omni's TS therefore kept `Number()` in exactly the two settings no case reached, diverging from their PHP twin (which refuses hex via `is_numeric`) under a comment reading \"Mirrors TS\" that had stopped being true. Vera was measured clean on every cell before these were added; they exist so the next engine cannot repeat it, and because a rule pinned on one setting of three is a rule with two unwatched siblings."
+    },
+    {
+      "name": "inertia octal is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, inertia: '0o7' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "inertia"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "COMPLETING THE CROSS-PRODUCT, and the reason is a bill omni just paid. The CSS <number> rule was pinned for `scroll` across hex, binary, octal and trailing dot, but for `play` and `inertia` only hex was pinned — the corpus mirrored the FIX rather than the SURFACE. Omni's TS therefore kept `Number()` in exactly the two settings no case reached, diverging from their PHP twin (which refuses hex via `is_numeric`) under a comment reading \"Mirrors TS\" that had stopped being true. Vera was measured clean on every cell before these were added; they exist so the next engine cannot repeat it, and because a rule pinned on one setting of three is a rule with two unwatched siblings."
+    },
+    {
+      "name": "inertia trailing dot is not a CSS number",
+      "raw": "{ keyframes: { opacity: '0, 1' }, inertia: '1.' }",
+      "rejected": [
+        {
+          "code": "motion-setting-number",
+          "where": "inertia"
+        }
+      ],
+      "settings": {},
+      "usable": true,
+      "note": "COMPLETING THE CROSS-PRODUCT, and the reason is a bill omni just paid. The CSS <number> rule was pinned for `scroll` across hex, binary, octal and trailing dot, but for `play` and `inertia` only hex was pinned — the corpus mirrored the FIX rather than the SURFACE. Omni's TS therefore kept `Number()` in exactly the two settings no case reached, diverging from their PHP twin (which refuses hex via `is_numeric`) under a comment reading \"Mirrors TS\" that had stopped being true. Vera was measured clean on every cell before these were added; they exist so the next engine cannot repeat it, and because a rule pinned on one setting of three is a rule with two unwatched siblings."
+    },
+    {
+      "name": "inertia decimal, the CONTROL",
+      "raw": "{ keyframes: { opacity: '0, 1' }, inertia: '1' }",
+      "rejected": [],
+      "settings": {
+        "inertia": 1
+      },
+      "usable": true,
+      "note": "The accepting sibling its refusals need: without it, 'refuses a bad number' is satisfied by a parser that refuses every number."
     }
   ]
 }
