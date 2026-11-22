@@ -54,6 +54,8 @@ export const ENTRY = {
   'vera-hooks/typeahead': ['hooks/typeahead', 'vera-typeahead'],
   'vera-components/tabs': ['components/tabs', 'vera-tabs'],
   'vera-components/tabs/element': ['components/tabs', 'vera-tabs-element'],
+  'vera-components/button': ['components/button', 'vera-button'],
+  'vera-components/button/element': ['components/button', 'vera-button-element'],
   'vera-components/spinner': ['components/spinner', 'vera-spinner'],
   'vera-components/spinner/element': ['components/spinner', 'vera-spinner-element'],
   'vera-components/input': ['components/input', 'vera-input'],

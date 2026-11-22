@@ -1,0 +1,33 @@
+import type { ComponentSurface } from '@verajs/shared-types';
+
+/**
+ * **<vera-button>'s declared surface: every name a consumer can depend on, as data.** `custom-elements.json` is generated
+ * from it (`scripts/generate-cem.mjs`; the gate's `--check` refuses a manifest that disagrees), so a name added to
+ * the element is added here in the same change, and renaming one is a breaking change.
+ */
+export const buttonSurface = {
+  tag: 'vera-button',
+  description:
+    "Styles and enhances the author's own <button> or <a>, which it requires and never moves: a submit button stays the form's native submitter and a link stays a link, before the script runs and after. A look by intent, fill and scale; a pending state that keeps focus and width, refuses a second press and a second submit by every door without ever changing type, and is announced once; a development check of the accessible name.",
+  attributes: [
+    { name: 'variant', description: 'neutral (default), brand or danger: the intent, through tokens. Observed.' },
+    { name: 'appearance', description: 'outlined (default), filled or plain: the fill. Observed.' },
+    { name: 'scale', description: 'sm, md or lg: the font size in em; without it the page\'s own size. Observed.' },
+    {
+      name: 'pending',
+      description:
+        'The action is under way: aria-disabled="true" on the control (focus stays), the pending mark shown over the unchanged label, every press and every submit whose submitter is the control refused, and the pending label said once if the wait outlasts ~150 ms. Observed.',
+    },
+    { name: 'pending-label', description: 'What is said while pending. Default "Loading". Observed.' },
+    { name: 'done-label', description: 'Said once when a pending that was announced ends. Default: nothing. Observed.' },
+    { name: 'data-vera-look', description: '"none" drops the look (written onto the control); pending still works. Observed.' },
+  ],
+  properties: [],
+  events: [],
+  methods: [],
+  slots: [],
+  parts: [{ name: 'pending', description: 'The aria-hidden pending mark inside the control, hidden unless pending.' }],
+  states: [],
+  customStates: [],
+  tokens: ['--vera-fg', '--vera-surface', '--vera-accent', '--vera-on-accent', '--vera-danger', '--vera-radius', '--vera-focus'],
+} as const satisfies ComponentSurface;

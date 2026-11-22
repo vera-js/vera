@@ -1,0 +1,119 @@
+{
+  "name": "@vera-components/button",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Styles and enhances the author's own <button> or <a>: a look by intent, fill and scale, a pending state that keeps focus and width and refuses a second submit by every door, and a development check of the accessible name.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/button"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-button.min.js",
+  "types": "./dist/development/vera-button.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-button.d.ts",
+      "development": "./dist/development/vera-button.js",
+      "default": "./dist/vera-button.min.js"
+    },
+    "./element": {
+      "types": "./dist/development/vera-button-element.d.ts",
+      "development": "./dist/development/vera-button-element.js",
+      "default": "./dist/vera-button-element.min.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/development/vera-button.js",
+    "./dist/vera-button.min.js"
+  ],
+  "dependencies": {
+    "@vera-hooks/announce": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.0"
+  },
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types"
+      ]
+    },
+    "build:development": {
+      "command": "npx rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "npx rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "npx rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ]
+    }
+  },
+  "filename": "vera-button"
+}

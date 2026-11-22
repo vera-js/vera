@@ -73,6 +73,7 @@ const PACKAGES = {
   '@vera-components/tree': 'vera-components/tree',
   '@vera-components/textarea': 'vera-components/textarea',
   '@vera-components/tooltip': 'vera-components/tooltip',
+  '@vera-components/button': 'vera-components/button',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

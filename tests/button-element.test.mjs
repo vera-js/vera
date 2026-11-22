@@ -1,0 +1,213 @@
+/**
+ * **<vera-button> as a page meets it, in jsdom**: the author's control kept where it is and marked, pending's refusals
+ * (a press before the author's own handler, a submit whose submitter is the control) with `type` never touched, a
+ * control the page swaps, look none, and development's accessible-name warnings with exact counts. Implicit submission,
+ * focus, the width and the announcement in the accessibility tree are the browser suite's. Runs against both builds.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+
+/** jsdom reports a submit it cannot navigate as "not implemented"; every row prevents or counts submits itself. */
+const virtualConsole = new VirtualConsole();
+virtualConsole.on('jsdomError', (error) => {
+  if (!/Not implemented: HTMLFormElement/.test(error.message)) throw error;
+});
+const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://app.example/', pretendToBeVisual: true, virtualConsole });
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
+  globalThis[key] = dom.window[key];
+const said = [];
+console.warn = (...args) => said.push(String(args[0]));
+const { flush, wire } = await load('core');
+wire([(await load('renderer')).renderer]);
+await load('vera-components/button');
+
+const settle = async () => {
+  flush();
+  await Promise.resolve();
+  flush();
+};
+/** A task later: development's warnings are read then. */
+const task = () => new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+const mount = async (markup) => {
+  said.length = 0;
+  document.body.innerHTML = markup;
+  await settle();
+  return document.querySelector('vera-button');
+};
+const codes = () => said.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line);
+const mark = (control) => control.querySelector(':scope > [data-vera-part="pending"]');
+
+test("the author's button is kept where it is and marked; the host takes its own mark and renders nothing", async () => {
+  const element = await mount('<vera-button variant="brand" appearance="filled" scale="lg"><button id="mine" type="submit">Save</button></vera-button>');
+  const button = element.querySelector('button');
+  assert.equal(button.id, 'mine');
+  assert.equal(element.firstElementChild, button, 'nothing before it');
+  assert.equal(element.hasAttribute('data-vera-button-host'), true);
+  assert.equal(button.getAttribute('data-vera-button'), 'lg');
+  assert.equal(button.getAttribute('data-vera-variant'), 'brand');
+  assert.equal(button.getAttribute('data-vera-appearance'), 'filled');
+  assert.equal(button.type, 'submit', 'type is the author\'s');
+  const pending = mark(button);
+  assert.ok(pending !== null, 'the pending mark is present at rest');
+  assert.equal(pending.hidden, true);
+  assert.equal(pending.getAttribute('aria-hidden'), 'true');
+  assert.equal(button.textContent.trim(), 'Save', 'the label is untouched');
+  await task();
+  assert.deepEqual(codes(), []);
+});
+
+test('an unknown look word writes no mark; changing an attribute rewrites the marks; no scale is an empty mark', async () => {
+  const element = await mount('<vera-button variant="loud" appearance="filled"><button type="button">Go</button></vera-button>');
+  const button = element.querySelector('button');
+  assert.equal(button.hasAttribute('data-vera-variant'), false);
+  assert.equal(button.getAttribute('data-vera-button'), '');
+  element.setAttribute('variant', 'danger');
+  element.setAttribute('scale', 'sm');
+  await settle();
+  assert.equal(button.getAttribute('data-vera-variant'), 'danger');
+  assert.equal(button.getAttribute('data-vera-button'), 'sm');
+  element.removeAttribute('appearance');
+  await settle();
+  assert.equal(button.hasAttribute('data-vera-appearance'), false);
+});
+
+test('a link stays a link: no role, no type, marked like a button', async () => {
+  const element = await mount('<vera-button><a href="/next">Next</a></vera-button>');
+  const link = element.querySelector('a');
+  assert.equal(link.getAttribute('role'), null);
+  assert.equal(link.getAttribute('data-vera-button'), '');
+  assert.equal(link.getAttribute('href'), '/next');
+});
+
+test('pending: aria-disabled (never disabled), the mark shown, a press refused before the author\'s own handler, and all of it undone', async () => {
+  const element = await mount('<vera-button pending><button type="button">Save</button></vera-button>');
+  const button = element.querySelector('button');
+  let presses = 0;
+  button.addEventListener('click', () => presses++);
+  assert.equal(button.getAttribute('aria-disabled'), 'true');
+  assert.equal(button.disabled, false, 'focus stays possible');
+  assert.equal(button.hasAttribute('data-vera-pending'), true);
+  assert.equal(mark(button).hidden, false);
+  button.click();
+  assert.equal(presses, 0, 'refused');
+  element.removeAttribute('pending');
+  await settle();
+  button.click();
+  assert.equal(presses, 1, 'CONTROL: a press at rest reaches the author');
+  assert.equal(button.hasAttribute('aria-disabled'), false);
+  assert.equal(button.hasAttribute('data-vera-pending'), false);
+  assert.equal(mark(button).hidden, true);
+});
+
+test("pending keeps an aria-disabled the author set as theirs", async () => {
+  const element = await mount('<vera-button pending><button type="button" aria-disabled="false">Save</button></vera-button>');
+  const button = element.querySelector('button');
+  assert.equal(button.getAttribute('aria-disabled'), 'false');
+  element.removeAttribute('pending');
+  await settle();
+  assert.equal(button.getAttribute('aria-disabled'), 'false');
+});
+
+test('pending: a submit whose submitter is the control is refused, type never flips, and another submitter still submits', async () => {
+  const element = await mount(
+    '<form><input name="q"><vera-button pending><button id="save" type="submit">Save</button></vera-button><button id="other" type="submit">Other</button></form>',
+  );
+  const form = document.querySelector('form');
+  const save = document.getElementById('save');
+  const other = document.getElementById('other');
+  const submits = [];
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submits.push(event.submitter?.id);
+  });
+  form.requestSubmit(save);
+  assert.deepEqual(submits, [], 'requestSubmit(control) refused');
+  assert.equal(save.type, 'submit', 'type never flipped');
+  form.requestSubmit(other);
+  assert.deepEqual(submits, ['other'], 'CONTROL: another submitter is not ours to refuse');
+  element.removeAttribute('pending');
+  await settle();
+  form.requestSubmit(save);
+  assert.deepEqual(submits, ['other', 'save'], 'CONTROL: at rest the control submits');
+});
+
+test('a control the page swaps takes the marks and the pending state with it; the old one is left as written', async () => {
+  const element = await mount('<vera-button variant="brand" pending><button id="a" type="button">A</button></vera-button>');
+  const a = element.querySelector('button');
+  const b = document.createElement('button');
+  b.id = 'b';
+  b.textContent = 'B';
+  a.replaceWith(b);
+  await settle();
+  await settle();
+  for (const name of ['data-vera-button', 'data-vera-variant', 'data-vera-pending', 'aria-disabled'])
+    assert.equal(a.hasAttribute(name), false, `old: ${name}`);
+  assert.equal(mark(a), null, 'the old one has no mark');
+  assert.equal(b.getAttribute('data-vera-variant'), 'brand');
+  assert.equal(b.getAttribute('aria-disabled'), 'true');
+  assert.equal(mark(b).hidden, false);
+  assert.equal(element.querySelectorAll('[data-vera-part="pending"]').length, 1, 'one mark');
+});
+
+test('look none on the host is written onto the control; one the author wrote on the control is theirs', async () => {
+  const element = await mount('<vera-button data-vera-look="none"><button type="button">Go</button></vera-button>');
+  assert.equal(element.querySelector('button').getAttribute('data-vera-look'), 'none');
+  element.removeAttribute('data-vera-look');
+  await settle();
+  assert.equal(element.querySelector('button').hasAttribute('data-vera-look'), false);
+  const own = await mount('<vera-button data-vera-look="none"><button type="button" data-vera-look="custom">Go</button></vera-button>');
+  own.removeAttribute('data-vera-look');
+  await settle();
+  assert.equal(own.querySelector('button').getAttribute('data-vera-look'), 'custom');
+});
+
+test("a control inside another custom element is that component's, never served", async () => {
+  const element = await mount('<vera-button><x-menu><button type="button">Theirs</button></x-menu><button type="button">Mine</button></vera-button>');
+  assert.equal(element.querySelector('x-menu button').hasAttribute('data-vera-button'), false);
+  assert.equal(element.querySelector(':scope > button').getAttribute('data-vera-button'), '');
+});
+
+/** The corpus: each markup and the exact codes development says for it (production says nothing). */
+const CORPUS = [
+  ['<vera-button><button type="button">Save</button></vera-button>', []],
+  ['<vera-button><button type="button" aria-label="Close"><svg aria-hidden="true"></svg></button></vera-button>', []],
+  ['<vera-button><button type="button"><svg><title>Close</title></svg></button></vera-button>', []],
+  ['<vera-button><button type="button"><img src="x.png" alt="Search"></button></vera-button>', []],
+  ['<span id="l">Delete file</span><vera-button><button type="button" aria-labelledby="l">Delete</button></vera-button>', []],
+  ['<vera-button><button type="button" aria-label="Save draft now">Save draft</button></vera-button>', []],
+  ['<vera-button><button type="button" title="Settings"><svg aria-hidden="true"></svg></button></vera-button>', []],
+  ['<vera-button><button type="button"><svg aria-hidden="true"></svg></button></vera-button>', ['button-no-name']],
+  ['<vera-button><button type="button"><img src="x.png"></button></vera-button>', ['button-no-name']],
+  ['<vera-button><button type="button" aria-label="  ">Save</button></vera-button>', ['button-empty-name']],
+  ['<vera-button><button type="button" aria-labelledby="missing">Save</button></vera-button>', ['button-empty-name']],
+  ['<vera-button><button type="button" aria-label="Submit form">Send</button></vera-button>', ['button-name-mismatch']],
+  ['<vera-button>Save</vera-button>', ['button-no-control']],
+  ['<vera-button href="/x"><a href="/x">Next</a></vera-button>', ['button-href-on-host']],
+];
+
+test('development: the accessible-name corpus says exactly its codes, and production says nothing', async () => {
+  assert.ok(CORPUS.length >= 14, 'CONTROL: the corpus has its rows');
+  let warned = 0;
+  for (const [markup, expected] of CORPUS) {
+    await mount(markup);
+    await task();
+    assert.deepEqual(codes(), isProduction ? [] : expected, markup);
+    warned += said.length;
+  }
+  assert.equal(warned, isProduction ? 0 : 7, 'the exact count');
+  if (!isProduction) {
+    await mount('<vera-button><button type="button" aria-label="Submit form">Send</button></vera-button>');
+    await task();
+    assert.match(said[0], /^\[vera\] /);
+    assert.match(said[0], /"Submit form"/);
+    assert.match(said[0], /"Send"/);
+  }
+});
+
+test('the pending mark is not read as the name, and a pending button keeps its name', async () => {
+  await mount('<vera-button pending><button type="button">Save</button></vera-button>');
+  await task();
+  assert.deepEqual(codes(), []);
+});

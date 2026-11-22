@@ -1,0 +1,211 @@
+/**
+ * **<vera-button>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * The control is the author's own `<button>` or `<a>`, read where it is and never moved, and REQUIRED: there is no
+ * default render, because `<vera-button>Save</vera-button>` is no button before its script runs (unfocusable, deaf to
+ * Enter, absent from the accessibility tree), and an upgrade that moved the text into a created button would lose
+ * selection and focus. So a native submitter stays one (implicit submission, `form=`, `formaction`, `submitter`), and a
+ * link stays a link. The element writes only marks onto the control and one aria-hidden pending mark inside it, and
+ * listens above it: the host's capture phase runs before any listener the author put on the control.
+ */
+import { effect, isServer, signal, untrack } from '@verajs/core';
+import { want } from '@vera-hooks/announce';
+import { adoptOwnSheet, diagnostic, quoted } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { APPEARANCES, nameWarnings, pick, SCALES, VARIANTS } from './button/decide.js';
+import { readName } from './button/name.js';
+import { LOOK, SHEET } from './button/sheet.js';
+
+/** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
+export const options = {
+  tag: 'vera-button',
+  attributes: ['variant', 'appearance', 'scale', 'pending', 'pending-label', 'done-label', 'data-vera-look'],
+  /** Nothing is rendered: the control and everything in it are the author's, and the pending mark is written by hand. */
+  foreignNodes: 'preserve',
+} as const;
+
+/** What `define` hands the setup: the element, with its declared attributes as props. */
+interface ButtonHost extends HTMLElement {
+  variant: string | null;
+  appearance: string | null;
+  scale: string | null;
+  pending: string | null;
+  pendingLabel: string | null;
+  doneLabel: string | null;
+  dataVeraLook: string | null;
+}
+
+type Control = HTMLButtonElement | HTMLAnchorElement;
+
+/**
+ * **The control: the first `<button>` or `<a>` in the host, in tree order, not inside another custom element** (a
+ * menu or a select written inside is that component's).
+ */
+const controlOf = (host: Element): Control | null => {
+  for (const found of host.querySelectorAll('button, a')) {
+    let nested = false;
+    for (let at = found.parentElement; at !== null && at !== host; at = at.parentElement)
+      if (at.localName.includes('-')) {
+        nested = true;
+        break;
+      }
+    if (!nested) return found as Control;
+  }
+  return null;
+};
+
+/**
+ * **The marks the look keys on, written onto the control and taken off by the release**, so a swapped control carries
+ * them and the old one is left as the author wrote it. The mark's value is the scale (`data-vera-button="sm"`), empty
+ * without one; variant and appearance are written only for a known word.
+ */
+const marking = (host: ButtonHost, control: Control): (() => void) => {
+  const marks: [string, string | null][] = [
+    ['data-vera-button', pick(SCALES, host.scale) ?? ''],
+    ['data-vera-variant', pick(VARIANTS, host.variant)],
+    ['data-vera-appearance', pick(APPEARANCES, host.appearance)],
+  ];
+  /** The host's look opt-out reaches the control, so every rule keys on the control alone. An author's own is theirs. */
+  if (host.dataVeraLook !== null && !control.hasAttribute('data-vera-look')) marks.push(['data-vera-look', host.dataVeraLook]);
+  const written: string[] = [];
+  for (const [name, value] of marks)
+    if (value !== null) {
+      control.setAttribute(name, value);
+      written.push(name);
+    }
+  return () => {
+    for (const name of written) control.removeAttribute(name);
+  };
+};
+
+/**
+ * **The pending mark: an aria-hidden span inside the control, present for as long as the control is served**, hidden
+ * until pending. Always present so the switch is an attribute, never a node a reader or a translator sees arrive; the
+ * label stays in place under it (the sheet makes it unseen), so the width cannot change and no word is swapped.
+ */
+const markIn = (control: Control): (() => void) => {
+  const mark = control.ownerDocument.createElement('span');
+  mark.setAttribute('data-vera-part', 'pending');
+  mark.setAttribute('data-vera-button-mark', '');
+  mark.setAttribute('aria-hidden', 'true');
+  mark.hidden = true;
+  control.append(mark);
+  return () => mark.remove();
+};
+
+/**
+ * **Pending: the control refuses a second press by every door, keeps its focus and its box, and the wait is said once.**
+ * - `aria-disabled="true"`, never `disabled` (which drops focus, so the user is thrown to the body mid-action). An
+ *   `aria-disabled` the author set is left as theirs.
+ * - **`type` is never flipped.** A pending submit turned `type="button"` stops being the form's default button, so
+ *   Enter in a field submits through the NEXT submit button. Instead a capture-phase `submit` listener on the window,
+ *   ahead of every listener on the form, refuses a submit whose `submitter` is this control: a click, keyboard
+ *   activation, implicit submission (its submitter is the default button) and `requestSubmit(control)` alike.
+ * - A capture-phase `click` on the host refuses the press before the author's own handler on the control, since
+ *   `aria-disabled` leaves the native click firing (and a link following its href).
+ * - Announced through `@vera-hooks/announce`, as `<vera-spinner>` is: once, only when the wait outlasts the settle
+ *   window, with the done label (if any) when it ends.
+ */
+const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
+  const win = host.ownerDocument.defaultView;
+  const theirs = control.hasAttribute('aria-disabled');
+  if (!theirs) control.setAttribute('aria-disabled', 'true');
+  control.setAttribute('data-vera-pending', '');
+  const mark = control.querySelector(':scope > [data-vera-button-mark]');
+  if (mark !== null) (mark as HTMLElement).hidden = false;
+  const refuse = (event: Event): void => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const onSubmit = (event: Event): void => {
+    if ((event as SubmitEvent).submitter === control) refuse(event);
+  };
+  host.addEventListener('click', refuse, true);
+  win?.addEventListener('submit', onSubmit, true);
+  const done = host.doneLabel;
+  const wanted = want(control, host.pendingLabel ?? 'Loading', done === null || done === '' ? {} : { done });
+  return () => {
+    wanted.release();
+    host.removeEventListener('click', refuse, true);
+    win?.removeEventListener('submit', onSubmit, true);
+    if (mark !== null) (mark as HTMLElement).hidden = true;
+    control.removeAttribute('data-vera-pending');
+    if (!theirs) control.removeAttribute('aria-disabled');
+  };
+};
+
+/** Development: the warnings this host and its control call for. Each code is named literally at its call. */
+const warn = (host: ButtonHost, control: Control | null): void => {
+  const subject = `<${host.localName}>`;
+  if (host.hasAttribute('href'))
+    console.warn(diagnostic('button', subject, 'button-href-on-host', __DEV__ && PROSE['button-href-on-host']()));
+  if (control === null) {
+    console.warn(diagnostic('button', subject, 'button-no-control', __DEV__ && PROSE['button-no-control']()));
+    return;
+  }
+  const reading = readName(control);
+  for (const code of nameWarnings(reading))
+    if (code === 'button-no-name') console.warn(diagnostic('button', subject, 'button-no-name', __DEV__ && PROSE['button-no-name']()));
+    else if (code === 'button-empty-name')
+      console.warn(diagnostic('button', subject, 'button-empty-name', __DEV__ && PROSE['button-empty-name']()));
+    else if (code === 'button-name-mismatch')
+      console.warn(
+        diagnostic('button', subject, 'button-name-mismatch', __DEV__ && PROSE['button-name-mismatch'](quoted(reading.name), quoted(reading.visible))),
+      );
+    else code satisfies never;
+};
+
+/**
+ * **The current control, kept true while connected**: one observer of the host's subtree, childList only (a button's
+ * subtree is small, and a control may arrive anywhere inside it after connect), writing the control into `current`
+ * only when it changes. Returns the release.
+ */
+const tracking = (host: Element, set: (control: Control | null) => void): (() => void) | undefined => {
+  const win = host.ownerDocument.defaultView;
+  if (win === null) return undefined;
+  const observer = new win.MutationObserver(() => set(controlOf(host)));
+  observer.observe(host, { childList: true, subtree: true });
+  set(controlOf(host));
+  return () => observer.disconnect();
+};
+
+/**
+ * The setup: no render (the children are the author's). The host takes its own mark (the sheet's `display: contents`
+ * keys on it, never the tag), and each concern is its own effect on the CURRENT control, so a control the page swaps
+ * (a framework re-render) gets the marks, the pending mark and the listeners, and the old one is released first.
+ */
+export const setup = (host: ButtonHost) => {
+  if (isServer()) return undefined;
+  host.setAttribute('data-vera-button-host', '');
+  effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+  const control = signal<Control | null>(null);
+  effect(() =>
+    tracking(host, (found) => {
+      /** Read untracked: the effect that runs this first call must not subscribe to its own write. */
+      if (found !== untrack(() => control.value)) control.value = found;
+    }),
+  );
+  effect(() => {
+    const at = control.value;
+    return at === null ? undefined : marking(host, at);
+  });
+  effect(() => {
+    const at = control.value;
+    return at === null ? undefined : markIn(at);
+  });
+  effect(() => {
+    const at = control.value;
+    return at === null || host.pending === null ? undefined : pendingOn(host, at);
+  });
+  if (__DEV__)
+    effect(() => {
+      const at = control.value;
+      const win = host.ownerDocument.defaultView;
+      if (win === null) return undefined;
+      /** Read a task after connect, so a framework that fills the control's label in its own effect has run first. */
+      const timer = win.setTimeout(() => warn(host, at), 0);
+      return () => win.clearTimeout(timer);
+    });
+  return undefined;
+};

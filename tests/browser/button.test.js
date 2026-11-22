@@ -1,0 +1,226 @@
+/**
+ * **<vera-button> in the three engines: what jsdom cannot answer.** The author's control before any definition
+ * (implicit submission and `submitter` are the platform's), pending's refusal by every door with focus and width kept
+ * and `type` never touched (the two-button form, red-first against a type-flip arm), one `click` per Space or Enter,
+ * `commandfor` refused while pending, the 24 × 24 floor per scale, a `hidden` host, and the look under reduced motion
+ * and forced colors. Names are audited by axe (`button-name`), with a planted unnamed button as its control, since no
+ * row can read the engine's own accessibility tree (see labeled.test.js). Correctness only, headless: never time with it.
+ */
+import { expect } from '@esm-bundle/chai';
+import { emulateMedia, sendKeys } from '@web/test-runner-commands';
+import { flush, wire } from '../../packages/core/dist/development/vera.js';
+import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
+import '../../packages/components/button/dist/development/vera-button.js';
+import { ENGINE, ON } from './engine.js';
+
+wire([renderer]);
+
+await new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = '/node_modules/axe-core/axe.min.js';
+  script.onload = resolve;
+  script.onerror = reject;
+  document.head.appendChild(script);
+});
+
+const settle = async () => {
+  flush();
+  await Promise.resolve();
+  flush();
+};
+const mount = async (inner) => {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = inner;
+  document.body.append(wrap);
+  await settle();
+  return wrap;
+};
+/** Every submit the form sees, by submitter id, prevented so the page stays. */
+const counting = (form) => {
+  const seen = [];
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    seen.push(event.submitter?.id ?? null);
+  });
+  return seen;
+};
+const task = () => new Promise((resolve) => setTimeout(resolve, 0));
+const nameViolations = async (node) => (await globalThis.axe.run(node, { runOnly: ['button-name'] })).violations.length;
+
+describe('vera-button', () => {
+  afterEach(() => {
+    for (const wrap of [...document.body.children]) if (wrap.localName === 'div') wrap.remove();
+  });
+
+  it('before any definition, the author\'s button is the form\'s: Enter in a field submits through it, with it as submitter', async () => {
+    const wrap = await mount('<form><input name="q"><x-later-button><button id="go" type="submit">Go</button></x-later-button></form>');
+    const seen = counting(wrap.querySelector('form'));
+    wrap.querySelector('input').focus();
+    await sendKeys({ press: 'Enter' });
+    await task();
+    expect(seen, ON).to.deep.equal(['go']);
+  });
+
+  it('CONTROL: the type-flip way is the trap: the first submit turned type="button", Enter submits through the NEXT one', async () => {
+    const wrap = await mount('<form><input name="q"><button id="save" type="button">Save</button><button id="other" type="submit">Other</button></form>');
+    const seen = counting(wrap.querySelector('form'));
+    wrap.querySelector('input').focus();
+    await sendKeys({ press: 'Enter' });
+    await task();
+    expect(seen, `${ON}: the instrument sees the second button submit`).to.deep.equal(['other']);
+  });
+
+  it('the two-button form: the first submit button pending, Enter in a field submits nothing', async () => {
+    const wrap = await mount(
+      '<form><input name="q"><vera-button pending><button id="save" type="submit">Save</button></vera-button><button id="other" type="submit">Other</button></form>',
+    );
+    const seen = counting(wrap.querySelector('form'));
+    wrap.querySelector('input').focus();
+    await sendKeys({ press: 'Enter' });
+    await task();
+    expect(seen, ON).to.deep.equal([]);
+    expect(wrap.querySelector('#save').type).to.equal('submit');
+  });
+
+  it('pending: form.requestSubmit(button) submits nothing (no click is fired, so only the submit refusal stands here); CONTROL: at rest it submits', async () => {
+    const wrap = await mount('<form><vera-button><button id="save" type="submit">Save</button></vera-button></form>');
+    const form = wrap.querySelector('form');
+    const host = wrap.querySelector('vera-button');
+    const save = wrap.querySelector('#save');
+    const seen = counting(form);
+    form.requestSubmit(save);
+    expect(seen, `${ON}: CONTROL, at rest`).to.deep.equal(['save']);
+    host.setAttribute('pending', '');
+    await settle();
+    form.requestSubmit(save);
+    expect(seen, ON).to.deep.equal(['save']);
+  });
+
+  it('a double click and a repeated Enter give exactly one submit when the app sets pending on the first', async () => {
+    const wrap = await mount('<form><vera-button><button id="save" type="submit">Save</button></vera-button></form>');
+    const form = wrap.querySelector('form');
+    const host = wrap.querySelector('vera-button');
+    const seen = counting(form);
+    form.addEventListener('submit', () => {
+      host.setAttribute('pending', '');
+      flush();
+    });
+    const button = wrap.querySelector('button');
+    button.click();
+    button.click();
+    expect(seen, `${ON}: double click`).to.deep.equal(['save']);
+    host.removeAttribute('pending');
+    await settle();
+    seen.length = 0;
+    button.focus();
+    await sendKeys({ press: 'Enter' });
+    await sendKeys({ press: 'Enter' });
+    await sendKeys({ press: 'Space' });
+    await task();
+    expect(seen, `${ON}: Enter, Enter, Space`).to.deep.equal(['save']);
+    expect(document.activeElement, 'focus stays on the pending button').to.equal(button);
+  });
+
+  it('one click per Space and per Enter on a button at rest', async () => {
+    const wrap = await mount('<vera-button><button type="button">Go</button></vera-button>');
+    const button = wrap.querySelector('button');
+    let clicks = 0;
+    button.addEventListener('click', () => clicks++);
+    button.focus();
+    await sendKeys({ press: 'Space' });
+    expect(clicks, `${ON}: Space`).to.equal(1);
+    await sendKeys({ press: 'Enter' });
+    expect(clicks, `${ON}: Enter`).to.equal(2);
+  });
+
+  it('pending keeps the box: the width before and during is identical, and the label is still in layout', async () => {
+    const wrap = await mount('<vera-button variant="brand" appearance="filled"><button type="button">Save changes</button></vera-button>');
+    const host = wrap.querySelector('vera-button');
+    const button = wrap.querySelector('button');
+    const before = button.getBoundingClientRect();
+    host.setAttribute('pending', '');
+    await settle();
+    const during = button.getBoundingClientRect();
+    expect(during.width, ON).to.equal(before.width);
+    expect(during.height, ON).to.equal(before.height);
+    const mark = button.querySelector('[data-vera-part="pending"]');
+    expect(mark.getBoundingClientRect().width, 'the mark is drawn').to.be.greaterThan(0);
+  });
+
+  it('pending keeps the name: axe finds no unnamed button during pending (CONTROL: it finds a planted one)', async () => {
+    const wrap = await mount('<vera-button pending><button type="button">Save</button></vera-button><button id="planted" type="button"></button>');
+    expect(await nameViolations(wrap.querySelector('#planted').parentNode), 'CONTROL: axe reports the unnamed button').to.equal(1);
+    wrap.querySelector('#planted').remove();
+    expect(await nameViolations(wrap), ON).to.equal(0);
+  });
+
+  it('commandfor: at rest the button opens its dialog; pending, the press is refused and the dialog stays closed', async () => {
+    const wrap = await mount('<vera-button><button type="button" commandfor="d" command="show-modal">Open</button></vera-button><dialog id="d">Hi</dialog>');
+    const button = wrap.querySelector('button');
+    const dialog = wrap.querySelector('dialog');
+    if (!('command' in button)) {
+      expect.fail(`${ON} has no command invokers`);
+    }
+    button.click();
+    expect(dialog.open, `${ON}: CONTROL, the invoker works`).to.equal(true);
+    dialog.close();
+    wrap.querySelector('vera-button').setAttribute('pending', '');
+    await settle();
+    button.click();
+    expect(dialog.open, ON).to.equal(false);
+  });
+
+  it('every scale is at least 24 × 24, an icon-only one included', async () => {
+    const wrap = await mount(
+      ['sm', 'md', 'lg', ''].map((scale) => `<vera-button scale="${scale}"><button type="button" aria-label="Close">×</button></vera-button>`).join(''),
+    );
+    for (const button of wrap.querySelectorAll('button')) {
+      const box = button.getBoundingClientRect();
+      expect(box.width, `${ON} ${button.getAttribute('data-vera-button')}`).to.be.at.least(24);
+      expect(box.height, `${ON} ${button.getAttribute('data-vera-button')}`).to.be.at.least(24);
+    }
+  });
+
+  it('the host is display: contents, and a hidden host leaves its button 0 × 0 and out of the tab order', async () => {
+    const wrap = await mount('<vera-button><button type="button">Go</button></vera-button><vera-button hidden><button type="button">Gone</button></vera-button>');
+    const [shown, gone] = wrap.querySelectorAll('vera-button');
+    expect(getComputedStyle(shown).display).to.equal('contents');
+    const box = gone.querySelector('button').getBoundingClientRect();
+    expect([box.width, box.height], ON).to.deep.equal([0, 0]);
+    expect(getComputedStyle(gone).display).to.equal('none');
+  });
+
+  it('look none drops the look, pending still refuses', async () => {
+    const wrap = await mount('<vera-button data-vera-look="none" pending><button type="button">Go</button></vera-button>');
+    const button = wrap.querySelector('button');
+    expect(getComputedStyle(button).display, 'the UA\'s own button box').to.not.equal('inline-flex');
+    let clicks = 0;
+    button.addEventListener('click', () => clicks++);
+    button.click();
+    expect(clicks).to.equal(0);
+  });
+
+  it('reduced motion: the pending mark pulses (CONTROL: with no preference, it turns)', async () => {
+    const wrap = await mount('<vera-button pending><button type="button">Go</button></vera-button>');
+    const mark = wrap.querySelector('[data-vera-part="pending"]');
+    await emulateMedia({ reducedMotion: 'no-preference' });
+    expect(getComputedStyle(mark).animationName, `${ON}: CONTROL`).to.equal('vera-button-turn');
+    await emulateMedia({ reducedMotion: 'reduce' });
+    expect(getComputedStyle(mark).animationName, ON).to.equal('vera-button-pulse');
+    await emulateMedia({ reducedMotion: 'no-preference' });
+  });
+
+  it('forced colors: the boundary is drawn in ButtonText (emulated where the engine can; WebKit reads the rule)', async () => {
+    const wrap = await mount('<vera-button><button type="button">Go</button></vera-button>');
+    const button = wrap.querySelector('button');
+    if (ENGINE?.name === 'WebKit') {
+      const sheet = [...document.adoptedStyleSheets].find((s) => [...s.cssRules].some((r) => r.cssText.includes('forced-colors')));
+      expect(sheet, `${ON}: the forced-colors rule is adopted`).to.not.equal(undefined);
+      return;
+    }
+    await emulateMedia({ forcedColors: 'active' });
+    const color = getComputedStyle(button).borderTopColor;
+    await emulateMedia({ forcedColors: 'none' });
+    expect(color, ON).to.not.equal('rgba(0, 0, 0, 0)');
+  });
+});

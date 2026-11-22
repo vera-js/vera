@@ -1,0 +1,38 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "button-empty-name",
+      "params": [],
+      "message": "holds a control whose aria-label or aria-labelledby computes to an empty name, which replaces its content as the name.",
+      "fix": "Remove the empty attribute, or give it text (a labelledby id must point at an element with text)."
+    },
+    {
+      "code": "button-href-on-host",
+      "params": [],
+      "message": "has an href, which <vera-button> does not read: the host is not a link.",
+      "fix": "Put the href on an <a> inside it: <vera-button><a href=\"/next\">Next</a></vera-button>."
+    },
+    {
+      "code": "button-name-mismatch",
+      "params": [
+        "name",
+        "visible"
+      ],
+      "message": "holds a control named {name}, which does not contain its visible text {visible}, so a speech-input user who says what they see cannot press it.",
+      "fix": "Start the aria-label with the visible text, or drop it and let the content name the control."
+    },
+    {
+      "code": "button-no-control",
+      "params": [],
+      "message": "holds no <button> or <a>, so there is nothing to press: before its script runs and after, the page shows only text.",
+      "fix": "Write the control inside it: <vera-button><button>Save</button></vera-button>."
+    },
+    {
+      "code": "button-no-name",
+      "params": [],
+      "message": "holds a control with no accessible name (no text, aria-label, aria-labelledby or title), so a screen reader announces only \"button\".",
+      "fix": "Give an icon-only control an aria-label that says what it does."
+    }
+  ]
+}

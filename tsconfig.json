@@ -69,6 +69,12 @@
       "@vera-components/tabs/element": [
         "./packages/components/tabs/src/index.ts"
       ],
+      "@vera-components/button": [
+        "./packages/components/button/src/register.ts"
+      ],
+      "@vera-components/button/element": [
+        "./packages/components/button/src/index.ts"
+      ],
       "@vera-components/spinner": [
         "./packages/components/spinner/src/register.ts"
       ],

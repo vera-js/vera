@@ -1,0 +1,82 @@
+# @vera-components/button
+
+`<vera-button>` styles and enhances your own `<button>` or `<a>`: a look by intent, fill and scale, a pending state
+that keeps focus and refuses a second press and a second submit by every door, and a development check of the
+accessible name. Your control stays where you wrote it, so a submit button is still the form's native submitter
+(implicit submission, `form=`, `formaction`, `event.submitter`) and a link is still a link. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/button';
+
+wire([renderer]);
+document.body.innerHTML =
+  '<form><vera-button variant="brand" appearance="filled"><button type="submit">Save</button></vera-button></form>';
+```
+
+## Your control, required
+
+`<vera-button>` renders nothing of its own: write the `<button>` or `<a>` inside it. `<vera-button>Save</vera-button>`
+would be no button before the script runs (not focusable, deaf to Enter, missing from the accessibility tree), so
+development warns when there is no control inside. The first `<button>` or `<a>` that is not inside another custom
+element is served; a framework that swaps it gets the look and the pending state moved onto the new one.
+
+For a link, put the `href` on the `<a>`: an `href` on `<vera-button>` does nothing, and development says so.
+
+## Options
+
+| Attribute | Values | What it does |
+| --- | --- | --- |
+| `variant` | `neutral` (default), `brand`, `danger` | The intent, through tokens. |
+| `appearance` | `outlined` (default), `filled`, `plain` | The fill. |
+| `scale` | `sm`, `md`, `lg` | The font size in `em`; without it, the page's own size. |
+| `pending` | boolean | The action is under way (below). |
+| `pending-label` | text, default `Loading` | Said once while pending, if the wait lasts. |
+| `done-label` | text | Said once when an announced wait ends. |
+
+An unknown value is ignored, never guessed. Every option is observed.
+
+## Pending
+
+- The control takes `aria-disabled="true"`, never `disabled`, so it keeps focus: the user is not thrown to the page
+  mid-action. An `aria-disabled` you set yourself is left as yours.
+- Your label stays in place, unseen, under a turning mark, so the button keeps its width and its accessible name, and
+  no word is swapped for one a translator never sees. The mark is `aria-hidden`.
+- A press is refused before your own click handler on the control runs (a link does not navigate).
+- A submit whose submitter is this control is refused: a click, Enter or Space on it, Enter in a field when it is the
+  form's default button, and `form.requestSubmit(button)`. Its `type` is never changed: a submit button turned
+  `type="button"` while pending would stop being the default button, and Enter in a field would submit through the
+  next one.
+- The wait is said through `@vera-hooks/announce`, as `<vera-spinner>`'s is: once, only if it lasts past ~150 ms, and
+  `done-label` when it ends.
+
+## Accessible name, checked in development
+
+The element computes your control's accessible name (from `aria-labelledby`, `aria-label`, its content including an
+image's `alt` and an SVG's `<title>`, then `title`) and warns, once per cause:
+
+- no name at all, as on an icon-only button with no label;
+- an empty name from an `aria-label` or `aria-labelledby` you wrote, which replaces the content as the name;
+- a name that does not contain the visible text, so a speech-input user who says what they see cannot press it.
+
+Production builds carry none of this.
+
+## Look
+
+- The host is `display: contents`, so your control is the box: a grid cell, `width: 100%` and a flex gap apply to the
+  button itself. A `hidden` host stays hidden.
+- Every box is at least 24 × 24 CSS px. Under forced colors the boundary and the focus ring use system colors; under
+  `prefers-reduced-motion: reduce` the pending mark pulses slowly instead of turning.
+- Tokens: `--vera-fg`, `--vera-surface`, `--vera-accent`, `--vera-on-accent`, `--vera-danger`, `--vera-radius`,
+  `--vera-focus`.
+- The rules are adopted by the element itself, so the look is there whether or not the app wired `@verajs/styles`.
+  Every rule is at zero specificity (`:where`) and keyed on marks written onto your control, never the tag, so
+  `defineAs('my-button')` looks the same and any rule of yours wins.
+- `data-vera-look="none"` on the host or on the control drops the look; pending still works.
+
+## Before the script runs
+
+Your control is already a working button or link: it can be focused, pressed and submitted before `<vera-button>` is
+defined, and with no script at all.

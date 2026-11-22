@@ -55,6 +55,7 @@ const PACKAGES = {
   '@vera-components/tree': 'vera-components/tree',
   '@vera-components/textarea': 'vera-components/textarea',
   '@vera-components/tooltip': 'vera-components/tooltip',
+  '@vera-components/button': 'vera-components/button',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -282,6 +283,7 @@ const EXPECTED_RECIPES = {
   'packages/components/dialog/README.md': 1,
   'packages/components/menu/README.md': 1,
   'packages/components/tabs/README.md': 1,
+  'packages/components/button/README.md': 1,
   'packages/components/spinner/README.md': 1,
   'packages/components/input/README.md': 2, // 1 -> 2 (2026-11-25): wiring the number stepper
   'packages/components/kbd/README.md': 2,
