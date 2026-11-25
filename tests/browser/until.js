@@ -8,12 +8,16 @@
  * Thirteen test files each carried their own copy, in five signatures; they all use this one, with their old effective
  * timeouts passed explicitly so the move changed nothing they assert.
  *
+ * A label that reports live state (where focus is, a count) is a function, read when time runs out: a template literal
+ * is read once, at the call, so `focus: ${focused()}` named the focus the wait STARTED with, not the one it ended on
+ * (tests/browser-waits.test.mjs refuses that shape).
+ *
  * @param {() => unknown} predicate polled; a throw counts as not yet, and the last one is named if time runs out
- * @param {string} what named in the timeout's error
+ * @param {string | (() => string)} what named in the timeout's error; a function is called then
  * @param {number} timeout ms
  */
 export const until = async (predicate, what, timeout) => {
-  if (typeof what !== 'string' || !(timeout > 0)) throw new TypeError('until(predicate, what, timeout): name what you wait for and how long');
+  if (!(typeof what === 'string' || typeof what === 'function') || !(timeout > 0)) throw new TypeError('until(predicate, what, timeout): name what you wait for and how long');
   const started = performance.now();
   let last;
   for (;;) {
@@ -29,7 +33,7 @@ export const until = async (predicate, what, timeout) => {
     if (performance.now() - started > timeout) {
       /** A predicate that THREW until the end says why, in the text too: not every reporter prints a cause. */
       const why = last === undefined ? '' : ` (the last check threw: ${last?.message ?? String(last)})`;
-      throw new Error(`timed out waiting for ${what}${why}`, last === undefined ? undefined : { cause: last });
+      throw new Error(`timed out waiting for ${typeof what === 'function' ? what() : what}${why}`, last === undefined ? undefined : { cause: last });
     }
     await new Promise((r) => setTimeout(r, 10));
   }

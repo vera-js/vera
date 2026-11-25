@@ -6,6 +6,9 @@
  * tests/browser:
  *
  * - no file defines its own `until` (tests/browser/until.js is the one: `until(predicate, what, timeout)`);
+ * - no `until` label is a template literal that reads live state (a call with no arguments, `activeElement`): it is
+ *   read once, at the call, so a timeout named the state the wait started with; such a label is a function, which
+ *   `until` calls when time runs out;
  * - no statement that sleeps a fixed time (`await new Promise((r) => setTimeout(r, N))`, N > 0, or `await settle(N)`
  *   through a local helper of that shape) is followed directly by an `expect(…)`. Wait for the event with `until`, or, for an absence, for a sentinel shown to have fired. A
  *   zero-delay yield orders tasks and measures no time, so it passes; so does `frames()`, a paint.
@@ -81,6 +84,12 @@ const waitsForEvent = (statement, helpers) => {
   return callee !== null && EVENT_WAITS.has(callee) && !helpers.has(callee);
 };
 
+/** Whether `node` reads state that changes while a wait runs: a call with no arguments, or `activeElement`. */
+const readsLive = (node) =>
+  (ts.isCallExpression(node) && node.arguments.length === 0) ||
+  (ts.isPropertyAccessExpression(node) && node.name.text === 'activeElement') ||
+  ts.forEachChild(node, readsLive) === true;
+
 /** Each refused construct in `text`: `line: what`. */
 export const timedWaits = (text, name = 'x.js') => {
   const file = ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
@@ -103,6 +112,9 @@ export const timedWaits = (text, name = 'x.js') => {
   const visit = (node) => {
     const own = (ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node)) && node.name && ts.isIdentifier(node.name) ? node.name.text : null;
     if (own === 'until') found.push(`${line(node)}: a local until`);
+    const label = ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'until' ? node.arguments[1] : undefined;
+    if (label && ts.isTemplateExpression(label) && label.templateSpans.some((span) => readsLive(span.expression)))
+      found.push(`${line(node)}: an until label that reads live state at the call`);
     const statements = ts.isBlock(node) || ts.isSourceFile(node) ? node.statements : null;
     if (statements)
       statements.forEach((s, i) => {
@@ -371,6 +383,11 @@ test('the reader refuses each shape and passes a poll, a yield, an event and an 
   assert.deepEqual(timedWaits(`it('a', async () => {\n${sleep(300)}\nawait frames(2);\ncheck(() => expect(a).to.equal(0));\n});`), ['2: a 300 ms sleep, then an expect']);
   assert.deepEqual(timedWaits('const until = async () => {};'), ['1: a local until']);
   assert.deepEqual(timedWaits('async function until() {}'), ['1: a local until']);
+  /** A label read at the call: a no-argument call or activeElement in a template; a function label, or a fixed value, passes. */
+  assert.deepEqual(timedWaits('await until(() => a, `open (focus: ${focused()})`, 2000);'), ['1: an until label that reads live state at the call']);
+  assert.deepEqual(timedWaits('await until(() => a, `x (focus: ${document.activeElement?.localName})`, 2000);'), ['1: an until label that reads live state at the call']);
+  assert.deepEqual(timedWaits('await until(() => a, () => `open (focus: ${focused()})`, 2000);'), [], 'a function label is read at the timeout');
+  assert.deepEqual(timedWaits('await until(() => a, `${ON}: past ${JSON.stringify(before)}`, 2000);'), [], 'a value fixed before the wait');
   for (const near of [
     `it('a', async () => {\n${sleep(0)}\nexpect(a).to.equal(1);\n});`,
     `${helper}it('a', async () => {\nawait settle(0);\nexpect(a).to.equal(0);\n});`,
@@ -384,4 +401,14 @@ test('the reader refuses each shape and passes a poll, a yield, an event and an 
     `it('a', async () => {\n${sleep(50)}\nconst b = read();\n});`,
   ])
     assert.deepEqual(timedWaits(near), [], near);
+});
+
+test('until reads a function label when time runs out, not at the call', async () => {
+  const { until } = await import('./browser/until.js');
+  let state = 'start';
+  setTimeout(() => (state = 'moved'), 5);
+  await assert.rejects(until(() => false, () => `waiting (state: ${state})`, 40), { message: 'timed out waiting for waiting (state: moved)' });
+  /** CONTROL: a string label is the text it was given. */
+  await assert.rejects(until(() => false, 'a fixed label', 20), { message: 'timed out waiting for a fixed label' });
+  await assert.rejects(until(() => false, 7, 20), TypeError);
 });

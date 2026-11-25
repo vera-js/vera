@@ -146,7 +146,7 @@ it('focus goes back to the trigger when what opened it is gone (CONTROL: the pla
   opener.remove();
   await sendKeys({ press: 'Escape' });
   await until(() => !dialogOf(el).open, 'closed again', 2000);
-  await until(() => document.activeElement === el.querySelector('[slot="trigger"]'), `${ON}: the trigger took focus (focus: ${document.activeElement?.localName})`, 2000);
+  await until(() => document.activeElement === el.querySelector('[slot="trigger"]'), () => `${ON}: the trigger took focus (focus: ${document.activeElement?.localName})`, 2000);
 });
 
 /**
