@@ -66,11 +66,18 @@ const fnv1a64 = (text: string): [number, number, number, number] => {
        hash function is its legitimate exception. */
     a0 ^= text.charCodeAt(i) & 0xffff;
     /* eslint-enable no-bitwise */
-    /** The prime 0x100000001b3 has two non-zero limbs: b0 = 0x1b3 and b2 = 0x100. */
+    /** The prime 0x100000001b3 has two non-zero limbs: b0 = 0x1b3 and b2 = 0x100.
+     *  The carry is `c >> 16`, exactly `Math.floor(c / 65536)` here: every limb is masked to at
+     *  most 0xffff, so with the carries chained c0 ≤ 28 507 725, c1 ≤ 28 508 159, c2 ≤ 45 285 119
+     *  and c3 ≤ 45 285 375, each a nonnegative integer far under 2³¹, where the shift and the
+     *  floored division agree. */
     const c0 = a0 * 0x1b3;
-    const c1 = a1 * 0x1b3 + Math.floor(c0 / 65536);
-    const c2 = a2 * 0x1b3 + a0 * 0x100 + Math.floor(c1 / 65536);
-    const c3 = a3 * 0x1b3 + a1 * 0x100 + Math.floor(c2 / 65536);
+    // eslint-disable-next-line no-bitwise -- the carry above
+    const c1 = a1 * 0x1b3 + (c0 >> 16);
+    // eslint-disable-next-line no-bitwise -- the carry above
+    const c2 = a2 * 0x1b3 + a0 * 0x100 + (c1 >> 16);
+    // eslint-disable-next-line no-bitwise -- the carry above
+    const c3 = a3 * 0x1b3 + a1 * 0x100 + (c2 >> 16);
     /* eslint-disable no-bitwise */
     a0 = c0 & 0xffff; a1 = c1 & 0xffff; a2 = c2 & 0xffff; a3 = c3 & 0xffff;
     /* eslint-enable no-bitwise */
