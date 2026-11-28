@@ -708,12 +708,13 @@ const place = (token: string): string | null => {
    * reversed-pair rule allows it, and only refusing blank catches it.
    */
   if (!token) return null;
-  const asNumber = token.endsWith('%')
-    ? (() => { const n = cssNumber(token.slice(0, -1)); return n === null ? null : n / 100; })()
-    : cssNumber(token);
+  /** Plain branches rather than an inline closure: hot-path rule, no closure even on a cold branch. */
+  const percent = token.endsWith('%');
+  const parsed = /*@__NOINLINE__*/ cssNumber(percent ? token.slice(0, -1) : token);
+  const asNumber = parsed !== null && percent ? parsed / 100 : parsed;
   const raw = token in EDGES ? EDGES[token]! : asNumber;
   if (raw === null || !Number.isFinite(raw)) return null;
-  const rounded = format(raw);
+  const rounded = /*@__NOINLINE__*/ format(raw);
   const value = Number(rounded);
   return value >= -3 && value <= 3 ? rounded : null;
 };

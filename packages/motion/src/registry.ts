@@ -364,7 +364,7 @@ export const setForcing = (on: boolean): void => {
 export const acquire = (root: SheetRoot, hash: string, cssText: string): boolean => {
   usable ??= constructed(root);
   /** Every root, every time — see `markRoot`: the override must reach roots created later. */
-  markRoot(root);
+  /*@__NOINLINE__*/ markRoot(root);
 
   const entry = entries.get(hash);
   if (entry) {
