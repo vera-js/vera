@@ -85,6 +85,30 @@ test('paint refuses the image-sourcing family even where CSS.supports is absent'
   await settled();
 });
 
+test('paint refuses a CSS escape: both spellings of url( are refused, the controls reach the sheet', async () => {
+  /**
+   * CSS decodes an escape inside a function name before it parses, so `u\72l(…)` and `\75 rl(…)` are `url(…)` that
+   * the name test cannot see, and a real engine's `CSS.supports` accepts them (the browser row asserts that). Paint
+   * refuses any backslash. The controls show the sheet is read: without them an empty sheet passes every refusal.
+   */
+  for (const value of ['blue', 'linear-gradient(red, blue)']) {
+    const host = await mount(`<div data-vd-motion="{ keyframes: { background: '0% ${value}, 100% red' } }">x</div>`);
+    const css = [...doc.querySelectorAll('style[data-vm-sheet="motion"]')].map((n) => n.textContent).join('\n');
+    assert.equal(rejections(host.querySelector('div')).length, 0, `CONTROL ${value}: accepted`);
+    assert.ok(css.includes(`background: ${value}`), `CONTROL ${value}: reaches the sheet`);
+    host.remove();
+    await settled();
+  }
+  for (const value of ['u\\72l(https://evil.test/b.png)', '\\75 rl(https://evil.test/c.png)']) {
+    const host = await mount(`<div data-vd-motion="{ keyframes: { background: '0% ${value}, 100% red' } }">x</div>`);
+    const css = [...doc.querySelectorAll('style[data-vm-sheet="motion"]')].map((n) => n.textContent).join('\n');
+    assert.ok(rejections(host.querySelector('div')).some((r) => r.code === 'motion-bad-value'), `${value}: refused`);
+    assert.ok(!css.includes('evil.test') && !css.includes('\\'), `${value}: nowhere in any sheet`);
+    host.remove();
+    await settled();
+  }
+});
+
 test('CONTROL: a clean paint list does reach the sheet', async () => {
   /**
    * Without this the assertions above are satisfied by an empty sheet — which is exactly what a

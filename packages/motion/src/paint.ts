@@ -53,6 +53,16 @@ const define = (key: string, cssProperty: string): PropertyDef => ({
      */
     if (/url\(|image-set\(|image\(|cross-fade\(|element\(/i.test(value)) return null;
 
+    /**
+     * No backslash at all. The name test above reads the AUTHORED text, but CSS decodes an escape
+     * inside a function name before it parses: `u\72l(x.png)` and `\75 rl(x.png)` both spell
+     * `url(x.png)`, slip past every name, and pass `CSS.supports`. On the server, where there is no
+     * `CSS.supports`, both reached the emitted sheet verbatim (measured under jsdom on 2026-11-28).
+     * Refusing the escape character closes every spelling at once. No color, gradient or shadow
+     * needs a backslash, so nothing this module documents is refused.
+     */
+    if (value.includes('\\')) return null;
+
     /** The engine is the parser. Also refuses `red; position: fixed`. */
     if (typeof CSS !== 'undefined' && CSS.supports && !CSS.supports(cssProperty, value)) {
       return null;

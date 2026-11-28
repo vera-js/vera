@@ -10,7 +10,7 @@
  * waits on a transition it cannot see finish deterministically.
  */
 import { expect } from '@esm-bundle/chai';
-import { wireDirectives, motion, presets, paint, settled } from '../../packages/directives/dist/development/vera-directives.js';
+import { wireDirectives, motion, presets, paint, settled, rejections } from '../../packages/directives/dist/development/vera-directives.js';
 import { ever, until } from './until.js';
 
 wireDirectives([motion, presets, paint]);
@@ -227,6 +227,31 @@ it('paint blends natively (8c): red→blue reads MIXED mid-scroll, not stepped',
   const rgb = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
   expect(rgb[0], 'red is leaving').to.be.above(40).and.below(230);
   expect(rgb[2], 'blue is arriving').to.be.above(40).and.below(230);
+});
+
+it('paint refuses a CSS escape the engine itself accepts: neither spelling of url( reaches a sheet', async () => {
+  /**
+   * The engine decodes the escape and reads `url(…)`, so `CSS.supports` passes both spellings and only paint's own
+   * backslash refusal stands between the attribute and a fetch. The first two expectations show that is so in this
+   * engine; the control shows a clean list still reaches the sheet.
+   */
+  expect(CSS.supports('background', 'u\\72l(x.png)'), 'the engine accepts the first spelling').to.equal(true);
+  expect(CSS.supports('background', '\\75 rl(x.png)'), 'the engine accepts the second spelling').to.equal(true);
+  const host = page(`
+    <div id="ok" data-vd-motion="{ keyframes: { background: '0% linear-gradient(red, blue), 100% red' } }">x</div>
+    <div id="e1" data-vd-motion="{ keyframes: { background: '0% u\\72l(esc-b.png), 100% red' } }">x</div>
+    <div id="e2" data-vd-motion="{ keyframes: { background: '0% \\75 rl(esc-c.png), 100% red' } }">x</div>`);
+  await settle();
+  /** Every rule the page holds, adopted sheets included: the engine re-serializes each, so an escape it decoded
+   *  would read here as `url("esc-…")`. */
+  const css = [...document.styleSheets, ...document.adoptedStyleSheets]
+    .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)).join('\n');
+  expect(rejections(host.querySelector('#ok')).length, 'CONTROL: the clean list is accepted').to.equal(0);
+  expect(css.includes('linear-gradient(red, blue)'), 'CONTROL: and reaches the sheet').to.equal(true);
+  for (const id of ['e1', 'e2']) {
+    expect(rejections(host.querySelector(`#${id}`)).some((r) => r.code === 'motion-bad-value'), `${id}: refused`).to.equal(true);
+  }
+  expect(css.includes('esc-'), 'neither escaped reference is in any sheet').to.equal(false);
 });
 
 it('transition-mode play: the compositor animates, reverses from current, and linear() overshoots', async function () {
