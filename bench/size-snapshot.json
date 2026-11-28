@@ -131,20 +131,20 @@
       "gzip": 3865
     },
     "directives-motion": {
-      "raw": 81049,
-      "gzip": 26624
+      "raw": 81013,
+      "gzip": 26618
     },
     "motion": {
-      "raw": 38061,
-      "gzip": 12626
+      "raw": 38025,
+      "gzip": 12620
     },
     "motion-ssr": {
-      "raw": 38621,
-      "gzip": 12536
+      "raw": 38585,
+      "gzip": 12530
     },
     "motion-client": {
-      "raw": 8561,
-      "gzip": 3149
+      "raw": 8525,
+      "gzip": 3140
     }
   },
   "apps": [
