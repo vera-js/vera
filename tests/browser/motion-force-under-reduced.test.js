@@ -2,7 +2,7 @@
  * **`enableMotion()` RESTORED EVERY PART OF MOTION EXCEPT THE PART THE AUTHOR CALLED IT FOR.**
  *
  * Brian ruled the shape: *"a developer force override via a root marker only JS sets, so the no-JS
- * neutraliser still holds."* Half existed — `enableMotion()` (`group.ts:156`) — and the marker did
+ * neutralizer still holds."* Half existed — `enableMotion()` (`group.ts:156`) — and the marker did
  * not, so the two halves contradicted each other in shipped bytes: a media query answers to the OS
  * preference and cannot see JS state. **Measured before the fix: a transition-mode play read 1, an
  * instant jump to the end state.**
@@ -16,10 +16,10 @@
  * nothing in a shadow sheet and `:host` nothing in a document sheet, yet both parse everywhere, so
  * each applies only in its own tree. Measured on three engines, four cells, before choosing;
  * `:host-context` was the other candidate and fails in the DANGEROUS direction — Firefox and WebKit
- * drop the whole declaration even when the marker is absent, so the neutraliser would vanish.
+ * drop the whole declaration even when the marker is absent, so the neutralizer would vanish.
  *
  * **KNOWN HOLE, out of contract:** CSS cannot tell a JS-set attribute from an authored one, so
- * `<html data-vm-force>` in static markup defeats the neutraliser with no JS running. Measured, in
+ * `<html data-vm-force>` in static markup defeats the neutralizer with no JS running. Measured, in
  * both trees.
  */
 import { expect } from '@esm-bundle/chai';
@@ -84,7 +84,7 @@ describe('THE CONTROLS — without these, every assertion below is unfalsifiable
     const el = await mount(FROM_TO);
     el.setAttribute('data-vm-on', '');
     await wait(200);
-    expect(opacityOf(el), 'reduced motion did not neutralise — CONTROL A then proves nothing')
+    expect(opacityOf(el), 'reduced motion did not neutralize — CONTROL A then proves nothing')
       .to.satisfy((v) => v === 0 || v === 1);
   });
 });
@@ -136,8 +136,8 @@ describe('THE OVERRIDE', () => {
      * read 0, and that was reported as evidence the seek driver had been removed. **It was not.**
      * Dumping the element's rules showed neither was a reduced tail: a pulse plays on a scroll
      * threshold and `data-vm-on` is TRANSITION mode's trigger, so it had never played. **An
-     * un-triggered element and a neutralised one are indistinguishable through `getComputedStyle`.**
-     * Runtime seek behaviour is left UNCOVERED rather than falsely covered; it needs a scroll
+     * un-triggered element and a neutralized one are indistinguishable through `getComputedStyle`.**
+     * Runtime seek behavior is left UNCOVERED rather than falsely covered; it needs a scroll
      * harness, which belongs with the scroll driver in M3.
      */
     await emulateMedia({ reducedMotion: 'reduce' });
@@ -146,7 +146,7 @@ describe('THE OVERRIDE', () => {
     const rules = allRules();
 
     /**
-     * Filter on the MEDIA QUERY, never on `animation: none` — the browser serialises that shorthand
+     * Filter on the MEDIA QUERY, never on `animation: none` — the browser serializes that shorthand
      * as its longhand expansion (`animation: auto ease 0s 1 normal none running none`), so matching
      * the authored text finds nothing and the check passes vacuously. The guard below caught it.
      */

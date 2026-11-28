@@ -13,7 +13,7 @@ export type { Parsed, ParsedObject, Path, ValueError } from './types.js';
  * ReDoS class is structurally absent. Parsed objects get NULL PROTOTYPES — the grammar guarantees
  * no getters and no references (literals only, cycles impossible).
  *
- * **The null prototype is not the whole defence, and this header used to claim it was** ("closes the
+ * **The null prototype is not the whole defense, and this header used to claim it was** ("closes the
  * last inherited-name hole … by construction"). It closes the hole in THIS parser's output and stops
  * protecting at the first handoff: a consumer that copies the parsed object into one carrying
  * `Object.prototype` re-opens it, which is what `@verajs/directives`' state carrier did. Dangerous
@@ -57,7 +57,7 @@ const isId = (c: string) => isIdStart(c) || (c >= '0' && c <= '9') || c === '-';
 /**
  * **Names a parsed object may never carry, refused at KEY PARSE.**
  *
- * Null prototypes were the old defence, and they are a property of THIS parser's OUTPUT — they stop
+ * Null prototypes were the old defense, and they are a property of THIS parser's OUTPUT — they stop
  * protecting the moment the object is handed to a carrier that has `Object.prototype`. That is not
  * hypothetical: `@verajs/directives`' state carrier built `const initial = {}` and assigned parsed
  * keys into it, so `{ __proto__: { … } }` hit `Object.prototype`'s `__proto__` ACCESSOR and replaced

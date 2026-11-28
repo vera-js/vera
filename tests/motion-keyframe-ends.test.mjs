@@ -174,7 +174,7 @@ test('MIXED position units sort after geometry resolves them, not at parse', () 
    * be ordered without knowing the scroll window — `400px` sorts after `100%` on arithmetic alone,
    * which would invent a sequence nobody wrote.
    *
-   * **That guard is not a gap.** `percentised` in `generate.ts` normalises every position into `%`
+   * **That guard is not a gap.** `percentized` in `generate.ts` normalizes every position into `%`
    * against the measured window and sorts THEN, at the only point where the order is knowable. This
    * pins that, so a future reader who removes the guard as "redundant" — or who assumes mixed lists
    * are left broken and "fixes" them at parse — fails here.

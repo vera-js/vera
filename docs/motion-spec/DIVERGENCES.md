@@ -48,7 +48,7 @@ twin reference.
 
 ## Inline scroll axis (`left` / `right`) — TEMPORARY, rectification REQUIRED
 Vera takes the scroll axis from the REGION — `data-vd-motion-group`'s `axis`, default vertical — so
-`left` and `right` are **axis-neutral aliases** it accepts and normalises. Omni has no region
+`left` and `right` are **axis-neutral aliases** it accepts and normalizes. Omni has no region
 concept to carry an axis, so it refuses the inline-axis keywords in a scroll half from 2026-09-15.
 
 **This is not a settled divergence and must not be read as one.** Brian ruled the refusal an interim
@@ -64,7 +64,7 @@ taste.** Ruled 2026-09-16.
 
 **Vera relies on the CARRIER.** Its state carrier is created with `Object.create(null)`
 (`engine.ts:935`), so a key named `toString` is ordinary DATA on it — there is no inherited member to
-shadow. A name screen is defence in depth, not the mechanism. This is the stronger form, because a
+shadow. A name screen is defense in depth, not the mechanism. This is the stronger form, because a
 blocklist has to be complete and `Object.prototype` gains members over time.
 
 **Omni relies on the LIST**, extended to the whole `Object.getOwnPropertyNames(Object.prototype)`

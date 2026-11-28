@@ -142,7 +142,7 @@ test('geometry-position keyframes GENERATE since 8d — per-geometry-bucket rule
 test('MIXED-unit stops are ordered by geometry, whichever order they were authored in', async () => {
   /**
    * The parse-time sort covers single-unit lists only — a `%` and a `px` stop cannot be ordered
-   * without the scroll window. `percentised` normalises against the measured window and sorts there,
+   * without the scroll window. `percentized` normalizes against the measured window and sorts there,
    * which is the only point where the order is knowable, and THIS is where a measured window exists.
    *
    * Asserted as equality between two authorings rather than against a fixed string, so it does not
@@ -169,7 +169,7 @@ test('MIXED-unit stops are ordered by geometry, whichever order they were author
   /** CONTROL: the in-order list really did generate, or the equality below is two empties. */
   assert.notEqual(inOrder, '(none)', 'the control generated a rule');
   assert.equal(await read("{ keyframes: { opacity: '100% 1, 400px 0.5, 0% 0' } }"), inOrder,
-    'authoring order does not survive geometry normalisation');
+    'authoring order does not survive geometry normalization');
 });
 
 test('a bare word where a string belongs is refused with the fix, never resolved as state', async () => {

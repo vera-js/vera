@@ -177,7 +177,7 @@ export const configurePreferences = (touch: boolean): void => {
 export const enableMotion = (): void => {
   wanted = true;
   following = false;
-  /** The CSS half: without the marker the neutraliser still applies and the element JUMPS —
+  /** The CSS half: without the marker the neutralizer still applies and the element JUMPS —
    *  `enableMotion()` would restore everything except the animation. See `registry.markRoot`. */
   setForcing(true);
   resolvePreferences();

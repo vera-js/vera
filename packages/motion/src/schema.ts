@@ -680,7 +680,7 @@ export const cssNumber = (raw: string): number | null =>
  * **`-0` cannot escape**, and that matters across the PHP twin: `Math.round(-0.4)` is `-0`, but
  * `String(-0)` is `'0'` in JS while PHP casts `-0.0` to the string `'-0'`. Pinning formatted STRINGS
  * in the shared corpus is what keeps the two honest — the number form is exactly where `-0` hides,
- * since it serialises as `0` yet `Object.is(-0, 0)` is false.
+ * since it serializes as `0` yet `Object.is(-0, 0)` is false.
  */
 export const format = (value: number): string => String(Math.round(value * 1000) / 1000);
 
@@ -1211,7 +1211,7 @@ export const parseKeyframeList = (raw: string, property: PropertyDef): KeyframeL
    * Sorting them here by raw number would invent a sequence nobody wrote — `400px` would sort after
    * `100%` on the arithmetic alone.
    *
-   * Such a list is geometry-dependent, and `percentised` in `generate.ts` normalises every position
+   * Such a list is geometry-dependent, and `percentized` in `generate.ts` normalizes every position
    * into `%` against the measured window and THEN sorts, which is the only point where the order is
    * knowable. Measured: `'400px 1, 0% 0'` and `'0% 0, 400px 1'` emit the identical rule, as do the
    * three-stop mixed lists in either direction. So the guard narrows this sort to the lists it can

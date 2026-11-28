@@ -148,6 +148,9 @@ const CLAIMS = new Map([
   ['llms.txt#ed7c5e3aed', 'pinned by tests/motion-ssr-diagnostics.test.mjs: the script is RUN and every line is motion\'s one format, per build'], // It now also emits one inline `<script data-vm-diagnostics>` … one line each, in motion's one format
   ['llms.txt#ad6b32ff47', 'motion-vocabulary-replaced'], // `motionExtension` is also how a module adds animatable PROPERTIES (`{ key, category, … }`)
   ['llms.txt#52f6fe43e7', 'fetch-feed-depth'], // Keep a FEED's depth out of `data-vd-query` — an accumulating view's middle pages are DOM, 
+  ['llms.txt#315d8a28ef', 'pinned by tests/motion-spec-corpus.test.mjs: the shared corpus pins every reversed, equal, earlier-edge and zero-span scroll pair as refused, and the forward pairs as allowed'], // The rule: a pair is refused when its second half names the same edge or an EARLIER one
+  ['llms.txt#028d6a92a8', 'motion-force-authored'], // **Never author `data-vm-force` by hand — it is out of contract.**
+  ['packages/directives/README.md#775e1fcd3d', 'pinned by tests/state-prototype-injection.test.mjs: `__proto__` is refused by name as a key, bare and quoted, and `constructor`/`prototype` seed as ordinary keys on a carrier that inherits nothing'], // **Two object keys are refused, in every `data-vd-*` value and in motion's attribute.**
   ['llms.txt#df3b9dfe11', 'not a promise: attribute carve-outs, no diagnostic'], // The exceptions are derivations, not a vocabulary: names that cannot be JS identifiers (`da
   ['llms.txt#347dad05df', 'attribute-value'], // On an HTML tag, `rows={data}` is still an attribute, and the renderer names any non-primit
   ['llms.txt#461d362f95', 'boolean-child'], // A **hand-written** `html` template has the identical hazard with no compiler in front of i

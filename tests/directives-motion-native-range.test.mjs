@@ -44,7 +44,7 @@ test('the mapping table, shape by shape', () => {
   /**
    * And the shape the grammar now takes instead: a REFUSED `scroll` is dropped, so the element
    * falls back to the default window rather than losing its animation. Only the malformed setting
-   * is penalised — pinned here because "refused" and "reversed" reaching the same `null` would hide
+   * is penalized — pinned here because "refused" and "reversed" reaching the same `null` would hide
    * which layer acted.
    */
   assert.equal(rangeFor("scroll: '0%, 100%'"), 'cover 0% cover 100%',
