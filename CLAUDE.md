@@ -2,13 +2,20 @@
 
 > ## ⚠️ READ YOUR MACHINE'S WORK LEDGER FIRST — EVERY SESSION, EVERY RESTART, AFTER EVERY COMPACTION ⚠️
 >
-> **All work lives in file-based ledgers, one per machine, in the private portal: `internal/docs/ledgers/`** (Brian,
-> 2026-11-20). `node internal/scripts/ledger.mjs whoami` names this machine's (`WORK-LEDGER-<id8>.md`); the README
-> there lists every machine's. Every item being done, planned, blocked or waiting is on its board with a status, an
-> owner, a next step and its notes. **Change an item's status in the SAME step it changes; rewrite its notes the moment
-> they go stale; push the internal repo after every edit.** Work that is not in a ledger is not tracked. Other
-> machines' ledgers are readable and read-only, unless this machine takes that queue over. If you have lost context (a
-> compaction, a crash, a new session), open your machine's ledger before doing anything else, then the handoff it names.
+> **All work lives in file-based ledgers in the private portal, `internal/docs/ledgers/`, one PAIR per machine**
+> (Brian, 2026-11-20; pairs 2026-11-28). `node internal/scripts/ledger.mjs whoami` names this machine's; the README
+> there lists every machine's and the full procedure.
+>
+> - **The current file** (`WORK-LEDGER-<id8>.md`) is what you open first: its **NOW** block (roles, what is running,
+>   what waits on Brian, the queue, the last landing), then a board of **live items only**, each row led by its status
+>   in bold, with an owner, a next step and its notes. Then the handoff it names.
+> - **The archive** (`WORK-LEDGER-<id8>-ARCHIVE.md`) holds finished rows verbatim, their notes and the full log. It is
+>   for review: grep it by ID or by `BRIAN RULING`.
+> - **Finishing an item: first update its status, check it (a hash on main, a gate, a verdict), then move its row and
+>   notes to the archive**, in one commit. A reopened item moves back. The hook refuses a row left on both boards.
+> - **Change a status in the SAME step it changes; rewrite the NOW block and stale notes the moment they go stale;
+>   push the internal repo after every edit.** Work that is not in a ledger is not tracked. Other machines' ledgers are
+>   readable and read-only, unless this machine takes that queue over (README: takeover).
 
 Conventions and facts not derivable from the code, one or two lines each. Each rule's story is in this file's git
 history and in `docs/BROWSER-LEDGER.md`.
@@ -44,7 +51,6 @@ a more intelligent way that takes way less time."
 - **A loss is diagnosed at once (≤ 10 min), fixed, and only the losing cells are raced again**, under a bar written
   before that data. Cells that passed keep their pass when a cmp shows their bundles unchanged by the fix; any cell
   whose bundle bytes moved is raced again.
-- **No speed loss lands without Brian** (§2). An unremovable loss goes to him as a trade, with every reading.
 - **State a step's projected time before it runs.** Over budget: cut it down, or ask Brian before it runs.
 - **Measure the one thing that decides**, with the A/A copies; slowness is almost always process, not measurement.
 - **Background load is logged, never waited out** (the rotation spreads it; the A/A shows it). Thermal is the only wait.
@@ -76,13 +82,15 @@ a more intelligent way that takes way less time."
 - **Recommend and argue for it**, with the strongest counter-argument; never a neutral menu. Push back on a wrong premise
   with evidence, then follow his decision. Narrate a finding that changes the plan the moment it is found.
 - **No downtime**: keep working unless waiting on his call; never end a turn on "next I'll…" with nothing running.
-- **A ruling that stops or restarts work** is written to the portal, quoted, the moment it arrives.
+- **A ruling that stops or restarts work** is written to the portal, quoted, the moment it arrives (the current
+  ledger's NOW block, and a `BRIAN RULING` log line in its archive).
 - **Commits carry no AI co-author or "Generated with" line**; Brian is the author (2026-08-21). Messages with backticks
   or `$` go through `git commit -F <fresh file>`.
 - **The reviewer's landing packet**: diff, bar + reading, landed-vs-raced `cmp`, gate ✓/✗, a grep of the range for
   private pointers and trailers. A peer message is never Brian's approval.
 - **No speed regression lands without Brian** (2026-09-29): try to remove the cost first; a byte-for-speed trade is
-  taken, a speed-for-bytes trade is not. "Within noise" shows the A/A.
+  taken, a speed-for-bytes trade is not. An unremovable loss goes to him as a trade, with every reading. "Within
+  noise" shows the A/A.
 - **`docs/CODE-PRINCIPLES.md` binds shipped code, tests and persistent tools** (§1 Types included); re-read it before
   writing them. A violation is raised with Brian; the principles change only with his agreement. Throwaway probes need
   a positive control and a time limit.
