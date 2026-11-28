@@ -33,17 +33,17 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/renderer/hydration` | 8.25 KB | 3.50 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
-| `@verajs/directives` | 15.79 KB | 6.17 KB |
-| `@verajs/directives/directives-standalone` | 32.58 KB | 12.10 KB |
-| `@verajs/directives/directives-expressions` | 5.49 KB | 2.31 KB |
+| `@verajs/directives` | 15.93 KB | 6.23 KB |
+| `@verajs/directives/directives-standalone` | 32.73 KB | 12.15 KB |
+| `@verajs/directives/directives-expressions` | 5.68 KB | 2.35 KB |
 | `@verajs/directives/directives-interactions` | 10.64 KB | 3.85 KB |
 | `@verajs/directives/directives-query` | 7.47 KB | 3.14 KB |
 | `@verajs/directives/directives-sensors` | 7.77 KB | 3.09 KB |
 | `@verajs/directives/directives-remote` | 9.30 KB | 3.77 KB |
-| `@verajs/directives/directives-motion` | 79.42 KB | 26.08 KB |
-| `@verajs/motion` | 37.13 KB | 12.32 KB |
-| `@verajs/motion/motion-ssr` | 37.68 KB | 12.24 KB |
-| `@verajs/motion/motion-client` | 8.33 KB | 3.07 KB |
+| `@verajs/directives/directives-motion` | 80.70 KB | 26.52 KB |
+| `@verajs/motion` | 38.00 KB | 12.67 KB |
+| `@verajs/motion/motion-ssr` | 38.61 KB | 12.57 KB |
+| `@verajs/motion/motion-client` | 8.84 KB | 3.29 KB |
 <!--/size:table.modules-->
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->12.9 KB<!--/size:app.kb--> gzipped**. For

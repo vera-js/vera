@@ -103,16 +103,16 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 16170,
-      "gzip": 6317
+      "raw": 16316,
+      "gzip": 6376
     },
     "directives-standalone": {
-      "raw": 33365,
-      "gzip": 12388
+      "raw": 33517,
+      "gzip": 12440
     },
     "directives-expressions": {
-      "raw": 5618,
-      "gzip": 2361
+      "raw": 5818,
+      "gzip": 2405
     },
     "directives-interactions": {
       "raw": 10896,
@@ -131,20 +131,20 @@
       "gzip": 3865
     },
     "directives-motion": {
-      "raw": 81330,
-      "gzip": 26709
+      "raw": 82636,
+      "gzip": 27160
     },
     "motion": {
-      "raw": 38025,
-      "gzip": 12620
+      "raw": 38908,
+      "gzip": 12976
     },
     "motion-ssr": {
-      "raw": 38585,
-      "gzip": 12530
+      "raw": 39532,
+      "gzip": 12876
     },
     "motion-client": {
-      "raw": 8525,
-      "gzip": 3140
+      "raw": 9054,
+      "gzip": 3370
     }
   },
   "apps": [

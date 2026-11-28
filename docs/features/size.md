@@ -147,17 +147,17 @@ describing the bytes honestly.)*
 | `@verajs/renderer/hydration` | 3 586 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
 | `@verajs/renderer/hydrate-slots` | 1 675 B | hydrating light-DOM slots — the server's light-slot format, read only where both are used (`wire([renderer, hydration, slots, hydrateSlots])`) |
 | `@verajs/inserts` | 363 B | the extension point |
-| `@verajs/directives/core` | 6 317 B | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | 12 388 B | the engine with its own store, for a page running no vera |
-| `@verajs/directives/expressions` | 2 361 B | the expression tier — arithmetic, comparisons, calls |
+| `@verajs/directives/core` | 6 376 B | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | 12 440 B | the engine with its own store, for a page running no vera |
+| `@verajs/directives/expressions` | 2 405 B | the expression tier — arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | 3 942 B | the interaction pack — events, reflections, state |
-| `@verajs/directives/query` | 3 202 B | the query pack — route, query, list |
+| `@verajs/directives/query` | 3 216 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 165 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 3 865 B | the remote pack — server-driven interactions |
-| `@verajs/directives/motion` | 26 709 B | the motion pack — presets, easings, paint, path, sequence, split |
-| `@verajs/motion/core` | 12 620 B | the motion engine — compiler + writer, no directives engine, no packs |
-| `@verajs/motion/ssr` | 12 530 B | renderMotion — mark a server document, emit its sheet |
-| `@verajs/motion/client` | 3 140 B | the reader — delivery, drive and functions, no compiler |
+| `@verajs/directives/motion` | 27 160 B | the motion pack — presets, easings, paint, path, sequence, split |
+| `@verajs/motion/core` | 12 976 B | the motion engine — compiler + writer, no directives engine, no packs |
+| `@verajs/motion/ssr` | 12 876 B | renderMotion — mark a server document, emit its sheet |
+| `@verajs/motion/client` | 3 370 B | the reader — delivery, drive and functions, no compiler |
 <!--/size:table.permodule-->
 
 You only ship what you use — the modules are independent. See [module-system.md](module-system.md).
