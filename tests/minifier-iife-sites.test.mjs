@@ -37,12 +37,12 @@ const PINS = {
   'packages/directives/dist/vera-directives-core.min.js': 13,
   'packages/directives/dist/vera-directives-expressions.min.js': 0,
   'packages/directives/dist/vera-directives-interactions.min.js': 1,
-  'packages/directives/dist/vera-directives-motion.min.js': 46,
+  'packages/directives/dist/vera-directives-motion.min.js': 45, // 46 → 45 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
   'packages/directives/dist/vera-directives-query.min.js': 6,
   'packages/directives/dist/vera-directives-remote.min.js': 3,
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
   'packages/directives/dist/vera-directives-standalone.min.js': 25, // 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
-  'packages/directives/dist/vera-directives.min.js': 82, // 83 → 82 (2026-11-26): the same, core's timersOf
+  'packages/directives/dist/vera-directives.min.js': 81, // 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
   'packages/components/field/dist/vera-field-element.min.js': 11,
   'packages/components/field/dist/vera-field.min.js': 11,
   'packages/components/icon/dist/vera-icon-element.min.js': 2,
@@ -84,7 +84,7 @@ const PINS = {
   'packages/jsx/dist/vera-jsx-standalone.min.js': 6,
   'packages/jsx/dist/vera-jsx.min.js': 3,
   'packages/motion/dist/vera-motion-client.min.js': 5,
-  'packages/motion/dist/vera-motion-internal.min.js': 34,
+  'packages/motion/dist/vera-motion-internal.min.js': 33, // 34 → 33 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
   'packages/motion/dist/vera-motion-ssr.min.js': 15,
   'packages/motion/dist/vera-motion.min.js': 16,
   'packages/renderer/dist/vera-renderer-elements.min.js': 4,

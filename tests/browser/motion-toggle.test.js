@@ -6,6 +6,7 @@
  * run-once latch, and is native exactly where a fresh load would make it. Each test toggles the page switch once.
  */
 import { expect } from '@esm-bundle/chai';
+import { until } from './until.js';
 import { wireDirectives, motion, presets, settled, enableMotion, disableMotion } from '../../packages/directives/dist/development/vera-directives.js';
 
 wireDirectives([motion, presets]);
@@ -18,8 +19,6 @@ const scrollVar = () => document.documentElement.style.getPropertyValue('--vm-s'
 const docTop = (el) => el.getBoundingClientRect().top + window.scrollY;
 /** Two scroll positions inside an element's transit. */
 const midway = (el) => [docTop(el) - window.innerHeight * 0.75, docTop(el) - window.innerHeight * 0.4];
-/** Polls a condition for up to a second of frames; answers whether it held. */
-const until = async (ok) => { for (let i = 0; i < 60; i++) { if (ok()) return true; await frame(); } return ok(); };
 const toggle = async () => { disableMotion(); await settle(); enableMotion(); await settle(); };
 const SCRUB = "{ keyframes: { opacity: '0% 0, 100% 1' }, inertia: 0 }";
 
@@ -108,7 +107,7 @@ it('a run-once element that already ran does not replay after the toggle', async
   await settle();
   await scrollTo(midway(el)[1]);
   el.classList.add('go');
-  expect(await until(() => el.hasAttribute('data-vm-on')), 'control: it played').to.equal(true);
+  await until(() => el.hasAttribute('data-vm-on'), 'control: it played', 2000);
   /** The gate closes BEFORE the toggle, so only the latch can hold the element on afterwards: re-activated with an
    *  open gate, an instant play (`play: 0`) would latch again and hide a lost latch. */
   el.classList.remove('go');
