@@ -496,7 +496,9 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       if (!element) return;
       byNode.delete(node);
       elements = elements.filter((e) => e !== element);
-      /** Read before clearElement below strips the native mark the predicate reads. */
+      /** Read before clearElement below strips the native mark the predicate reads. While disabled the count is not
+       *  maintained: clear() already stripped that mark, so a native element leaving reads as a reader and the count
+       *  can go negative. Nothing reads it then (every pass returns on `!enabled`), and enabling recounts. */
       if (readsScroll(element)) scrollReaders--;
       elementLeft();
       visible?.unobserve(element);
@@ -552,8 +554,17 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
          * rule key and strips every mark, and the rule bodies are not kept, so re-applying styles alone left every
          * element with no rules at all: still for good after one toggle. The record is refreshed IN PLACE, so every
          * holder of it (the pack's disconnect, which saves the run-once latch from it) keeps a live one, and the
-         * cession is decided again against the page as it is now, as a fresh load would. The run-once latch is the
-         * element's history rather than its activation, so it carries across.
+         * cession is decided again against the page as it is now, as a fresh load would.
+         *
+         * Every field of the record is one of two kinds, and a new field is given one:
+         * - HISTORY, carried across: `runOnceRan` (the latch) and `timelinePosition` (where it latched, which a
+         *   latched element's forced repaint paints). Without either one a run-once element that already ran replays
+         *   after the toggle (motion-toggle's run-once test, red on all three engines without each carry).
+         * - ACTIVATION, taken fresh: everything else. `restore` too: clearElement gave the author's inline values
+         *   back and dropped the node from `adopted`, so the fresh read captures them again, and any the author changed
+         *   while motion was off (motion-toggle's pin test, red when the drop is planted out). Pointer state is
+         *   resolved again below and rests until the pointer moves; the gate's oscillation breaker starts a new window,
+         *   as on a fresh load.
          */
         for (const element of [...elements]) {
           const fresh = createRuntimeElement(element.parsed, runtimeSettings, element.reject);

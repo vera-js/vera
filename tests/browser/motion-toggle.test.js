@@ -3,7 +3,8 @@
  *
  * Disabling strips every mark and releases every generated rule; enabling activates each element again through the
  * path first registration takes, so it carries its rules and its marks again, scrubs, gates, announces, keeps its
- * run-once latch, and is native exactly where a fresh load would make it. Each test toggles the page switch once.
+ * run-once latch, gives the author's inline styles back when it leaves, and is native exactly where a fresh load would
+ * make it. Each test toggles the page switch once.
  */
 import { expect } from '@esm-bundle/chai';
 import { until } from './until.js';
@@ -116,4 +117,37 @@ it('a run-once element that already ran does not replay after the toggle', async
   await toggle();
   await frame();
   expect(el.hasAttribute('data-vm-on'), 'latched: the latch carried across the toggle').to.equal(true);
+});
+
+it("a pinned element given back after the toggle gets the author's inline styles back, as before it", async () => {
+  /** The author's inline position, top and transform-origin: the three a pin and an origin make motion take over. */
+  const el = place("{ keyframes: { opacity: '0% 0, 100% 1' }, inertia: 0, pin: '0px', 'transform-origin': 'left top' }", 120);
+  el.style.transformOrigin = '10% 20%';
+  const authored = () => [el.style.position, el.style.top, el.style.transformOrigin];
+  const before = authored();
+  await settle();
+  expect(authored(), 'control: motion holds them while it runs').to.not.deep.equal(before);
+  await toggle();
+  expect(authored(), 'held again after the toggle').to.not.deep.equal(before);
+  el.remove();
+  await settle();
+  expect(authored(), 'given back on removal').to.deep.equal(before);
+});
+
+it('a native element removed while motion is off leaves an all-native page writing no scroller var after enabling', async () => {
+  const natives = [120, 125].map((top) => place(SCRUB, top));
+  await settle();
+  const nativePage = natives.every((el) => el.hasAttribute('data-vm-native'));
+  disableMotion();
+  await settle();
+  /** Its native mark is already stripped, so the region counts it out as a reader it never counted in. */
+  natives[0].remove();
+  await settle();
+  enableMotion();
+  await settle();
+  const was = scrollVar();
+  const [a, b] = await scrubs(natives[1]);
+  expect(b, 'control: it scrubs after enabling').to.be.greaterThan(a);
+  /** Without view() every element is a reader and the write is right; the case is the native page. */
+  if (nativePage) expect(scrollVar(), 'no reader, no write: enabling recounted').to.equal(was);
 });
