@@ -99,7 +99,7 @@ test('paint refuses a CSS escape: both spellings of url( are refused, the contro
     host.remove();
     await settled();
   }
-  for (const value of ['u\\72l(https://evil.test/b.png)', '\\75 rl(https://evil.test/c.png)']) {
+  for (const value of ['u\\72l(https://evil.test/b.png)', '\\75 rl(https://evil.test/c.png)', 'src(&quot;https://evil.test/d.png&quot;)']) {
     const host = await mount(`<div data-vd-motion="{ keyframes: { background: '0% ${value}, 100% red' } }">x</div>`);
     const css = [...doc.querySelectorAll('style[data-vm-sheet="motion"]')].map((n) => n.textContent).join('\n');
     assert.ok(rejections(host.querySelector('div')).some((r) => r.code === 'motion-bad-value'), `${value}: refused`);

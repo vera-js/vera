@@ -50,8 +50,12 @@ const define = (key: string, cssProperty: string): PropertyDef => ({
      * `paint()` stays allowed: a worklet the page registered is the page's
      * own code. The vocabulary this module documents — colors, gradients,
      * shadows — names none of these, so nothing legitimate is refused.
+     * `src()` is listed before any engine ships it: it is css-values-4's
+     * other URL function, and `CSS.supports` refused it as a background in
+     * Chromium 159, Firefox 159 and WebKit 27.2 (2026-11-28), so an engine
+     * that adds it later would otherwise reopen this silently.
      */
-    if (/url\(|image-set\(|image\(|cross-fade\(|element\(/i.test(value)) return null;
+    if (/url\(|src\(|image-set\(|image\(|cross-fade\(|element\(/i.test(value)) return null;
 
     /**
      * No backslash at all. The name test above reads the AUTHORED text, but CSS decodes an escape

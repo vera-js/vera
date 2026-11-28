@@ -39,6 +39,10 @@ const pins = (where) => {
     assert.ok(!css.includes('\\'), `${where}: no backslash reaches any sheet (${value})`);
     assert.ok(!/background:/.test(css), `${where}: nothing of the refused list reaches any sheet (${value})`);
   }
+  /** `src()`, css-values-4's other URL function: no engine ships it yet, so only the name list stands here. */
+  const { report, css } = render('src(&quot;d.png&quot;)');
+  assert.equal(report.rendered, 0, `${where}: src() is refused, not rendered`);
+  assert.ok(!css.includes('d.png'), `${where}: src() reaches no sheet`);
 };
 
 test('a jsdom page with no server DOM: both escape spellings are refused, the controls render', () => {
