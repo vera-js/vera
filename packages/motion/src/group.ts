@@ -547,16 +547,33 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       enabled = on;
       if (!on) clear();
       else {
-        for (const element of elements) setElementStyles(element, runtimeSettings);
-        /** Recounted from what the elements carry now, not kept: disabling ran clearElement, which
-         *  strips the native mark, and nothing here re-adds it. */
-        scrollReaders = elements.filter(readsScroll).length;
-        retrack();
-        const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
-        for (const element of elements) {
-          if (!enabled) return;
-          updateElement(element, win, runtimeSettings, true);
+        /**
+         * Activated again through the path first registration takes. Disabling ran clearElement, which releases every
+         * rule key and strips every mark, and the rule bodies are not kept, so re-applying styles alone left every
+         * element with no rules at all: still for good after one toggle. The record is refreshed IN PLACE, so every
+         * holder of it (the pack's disconnect, which saves the run-once latch from it) keeps a live one, and the
+         * cession is decided again against the page as it is now, as a fresh load would. The run-once latch is the
+         * element's history rather than its activation, so it carries across.
+         */
+        for (const element of [...elements]) {
+          const fresh = createRuntimeElement(element.parsed, runtimeSettings, element.reject);
+          /** Refused now (its rejection is recorded): it leaves the region, as remove() would take it. */
+          if (!fresh) {
+            byNode.delete(element.node);
+            elements = elements.filter((e) => e !== element);
+            boxes?.unobserve(element.node);
+            elementLeft();
+            continue;
+          }
+          const { runOnceRan, timelinePosition } = element;
+          Object.assign(element, fresh, { runOnceRan, timelinePosition });
+          unpainted.add(element);
         }
+        /** Counted after the refresh: the readers are what the new cessions made them. */
+        scrollReaders = elements.filter(readsScroll).length;
+        if (elements.some((e) => e.pointerChain)) resolvePointer();
+        retrack();
+        queuePaint();
       }
     },
 
