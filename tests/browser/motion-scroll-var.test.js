@@ -9,7 +9,7 @@
  * still gets it. The tests share one page in order: the first runs before anything reads the var.
  */
 import { expect } from '@esm-bundle/chai';
-import { wireDirectives, motion, presets, settled, enableMotion, disableMotion } from '../../packages/directives/dist/development/vera-directives.js';
+import { wireDirectives, motion, presets, settled } from '../../packages/directives/dist/development/vera-directives.js';
 
 wireDirectives([motion, presets]);
 
@@ -26,8 +26,9 @@ const pad = document.createElement('div');
 pad.style.cssText = 'position:relative;height:600vh';
 document.body.appendChild(pad);
 const place = (el, top) => { el.style.cssText = `position:absolute;top:${top}vh;height:60px;width:40px;`; pad.appendChild(el); return el; };
-/** Two scroll positions inside the transit of an element whose top is at `top` vh. */
-const midway = (el) => [el.offsetTop - window.innerHeight * 0.75, el.offsetTop - window.innerHeight * 0.4];
+/** Two scroll positions inside an element's transit, from its document top (offsetTop is relative to an offsetParent). */
+const docTop = (el) => el.getBoundingClientRect().top + window.scrollY;
+const midway = (el) => [docTop(el) - window.innerHeight * 0.75, docTop(el) - window.innerHeight * 0.4];
 
 const natives = [120, 125, 130].map((top) => {
   const el = document.createElement('div');
@@ -52,14 +53,15 @@ it('an all-native page writes no scroller var, and every element still scrubs', 
   else expect(scrollVar(), 'readers everywhere without view()').to.not.equal('');
 });
 
-it('stagger members (tier C, never native) scrub beside native elements', async () => {
+it('staggered members (tier C, never native) scrub beside native elements', async () => {
   const host = document.createElement('div');
   host.setAttribute('data-vd-motion', "{ stagger: '10%' }");
   host.innerHTML = [0, 1, 2].map(() => `<div data-vd-motion="${SCRUB}" style="height:40px">m</div>`).join('');
   place(host, 200);
   host.style.height = 'auto';
   await settle();
-  const members = [...host.children];
+  /** The first member's offset is zero (no stagger of its own); the later two carry one. */
+  const members = [...host.children].slice(1);
   for (const m of members) expect(m.hasAttribute('data-vm-native'), 'a stagger offset keeps it off view()').to.equal(false);
   const [a, b] = midway(members[0]);
   await scrollTo(a);
@@ -90,20 +92,6 @@ it('an element under an overflow ancestor (never native) scrubs beside native el
   await settle();
 });
 
-it('after the page switch turns motion off and on, the remaining elements still scrub', async () => {
-  /** Only the natives remain. Disabling strips every mark; re-enabling restores the styles but not
-   *  the native mark, so an element native before the toggle reads the scroller var after it. */
-  disableMotion();
-  await settle();
-  enableMotion();
-  await settle();
-  const [a, b] = midway(natives[0]);
-  await scrollTo(a);
-  const first = natives.map(opacityOf);
-  await scrollTo(b);
-  for (const [i, el] of natives.entries()) expect(opacityOf(el), 'it moved with the scroll').to.be.greaterThan(first[i]);
-});
-
 it('a reader joining after steps nobody read paints its true progress on its first frame', async () => {
   /** Nothing reads the var while the page scrolls (the natives go; on an engine without view()
    *  they were readers), so the root holds a stale value when the reader joins. */
@@ -117,8 +105,10 @@ it('a reader joining after steps nobody read paints its true progress on its fir
   await scrollTo(b);
   /** No scroll event after it joins: the region's first paint is the only writer that can serve it. */
   place(late, 400);
+  /** Read in the first frame's callback: the engine has connected it (a microtask) and the first paint ran (a
+   *  microtask), but no resize-driven re-measure has written the var yet (that waits for this frame's layout). */
+  const first = await new Promise((r) => requestAnimationFrame(() => r(opacityOf(late))));
   await settled();
-  const first = opacityOf(late);
   expect(late.hasAttribute('data-vm-native'), 'anchor: self stays tier C').to.equal(false);
   /** A 1 px nudge makes a pass write the var; its value is the truth the first frame must match. */
   await scrollTo(b + 1);

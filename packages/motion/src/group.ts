@@ -548,8 +548,8 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       if (!on) clear();
       else {
         for (const element of elements) setElementStyles(element, runtimeSettings);
-        /** Recounted, not kept: disabling stripped every native mark and nothing re-adds one, so
-         *  an element native before the toggle reads the scroller var after it. */
+        /** Recounted from what the elements carry now, not kept: disabling ran clearElement, which
+         *  strips the native mark, and nothing here re-adds it. */
         scrollReaders = elements.filter(readsScroll).length;
         retrack();
         const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
