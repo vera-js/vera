@@ -24,6 +24,7 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
+import { ever } from './until.js';
 /**
  * **`enableMotion` COMES FROM THE SAME BUNDLE AS `motion`, and that is load-bearing.** Importing it
  * from `@verajs/motion` directly gives a SECOND module instance with its own registry state: the
@@ -36,7 +37,8 @@ import {
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 const settle = async () => { await settled(); await frame(); await frame(); };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Strictly between the ends: the play is running, neither resting nor jumped to its end. */
+const midway = (el) => { const v = opacityOf(el); return v > 0 && v < 1; };
 
 const FROM_TO = "{ keyframes: { opacity: '0, 1' }, play: 0.6 }";
 const PULSE = "{ keyframes: { opacity: '0% 0, 50% 1, 100% 0' }, play: 0.6 }";
@@ -71,10 +73,8 @@ describe('THE CONTROLS — without these, every assertion below is unfalsifiable
     await emulateMedia({ reducedMotion: 'no-preference' });
     const el = await mount(FROM_TO);
     el.setAttribute('data-vm-on', '');
-    await wait(200);
-    const mid = opacityOf(el);
-    expect(mid, `nothing animated at all — the harness cannot see motion, so nothing else here means anything (read ${mid})`)
-      .to.be.greaterThan(0).and.to.be.lessThan(1);
+    expect(await ever(() => midway(el), 2000),
+      'nothing animated at all — the harness cannot see motion, so nothing else here means anything').to.equal(true);
   });
 
   it('CONTROL B: under reduced motion WITHOUT the override, it does NOT animate', async () => {
@@ -83,9 +83,9 @@ describe('THE CONTROLS — without these, every assertion below is unfalsifiable
     await emulateMedia({ reducedMotion: 'reduce' });
     const el = await mount(FROM_TO);
     el.setAttribute('data-vm-on', '');
-    await wait(200);
-    expect(opacityOf(el), 'reduced motion did not neutralize — CONTROL A then proves nothing')
-      .to.satisfy((v) => v === 0 || v === 1);
+    /** Every poll across the whole 600 ms play and past it gets its chance to show a mid value; none may. */
+    expect(await ever(() => midway(el), 900), 'reduced motion did not neutralize — CONTROL A then proves nothing')
+      .to.equal(false);
   });
 });
 
@@ -95,11 +95,8 @@ describe('THE OVERRIDE', () => {
     enableMotion();
     const el = await mount(FROM_TO);
     el.setAttribute('data-vm-on', '');
-    await wait(200);
-    const mid = opacityOf(el);
-    expect(mid, `enableMotion() was called, so this must be mid-interpolation — read ${mid}; `
-      + '1 means `transition: none` is still in the cascade')
-      .to.be.greaterThan(0).and.to.be.lessThan(1);
+    expect(await ever(() => midway(el), 2000), 'enableMotion() was called, so this must pass through '
+      + 'mid-interpolation; never doing so means `transition: none` is still in the cascade').to.equal(true);
   });
 
   it('A ROOT CREATED AFTER the override animates too — the write-path case', async () => {
@@ -124,10 +121,8 @@ describe('THE OVERRIDE', () => {
     expect(el.hasAttribute('data-vm-motion'),
       'CONTROL: the shadow element must have activated, or this case measures nothing').to.equal(true);
     el.setAttribute('data-vm-on', '');
-    await wait(200);
-    const mid = opacityOf(el);
-    expect(mid, `a shadow root created after enableMotion() must be marked on its host — read ${mid}`)
-      .to.be.greaterThan(0).and.to.be.lessThan(1);
+    expect(await ever(() => midway(el), 2000),
+      'a shadow root created after enableMotion() must be marked on its host, so it passes mid-interpolation').to.equal(true);
   });
 
   it('EVERY reduced-motion rule carries the exclusion, and the no-JS tail does NOT', async () => {
