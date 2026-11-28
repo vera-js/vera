@@ -113,6 +113,11 @@ const elementLeft = (): void => {
   if (--liveElements === 0) runInserts('forget');
 };
 
+/** Whether an element's generated CSS reads the scroller var: tier C (the cascade declaration)
+ *  and not native, whose `@supports (animation-timeline: view())` rule overrides it. */
+const readsScroll = (element: RuntimeElement): boolean =>
+  element.generated?.cascade === true && !element.node.hasAttribute('data-vm-native');
+
 /**
  * The page's animation switch: explicit calls win over the watched
  * preferences, exactly as the instance API's enable()/disable() did. PAGE
@@ -198,6 +203,14 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
 
   let elements: RuntimeElement[] = [];
   const byNode = new Map<Element, RuntimeElement>();
+  /**
+   * How many live elements read the scroller var. Only a tier-C element that is not native reads
+   * it: a native element's `@supports` rule replaces the delay the var would drive. An all-native
+   * region writes nothing, because writing an inherited registered property on the root restyles
+   * every element. Measured: that write was 81–96% of a scroll step's style cost on Chromium,
+   * Firefox and WebKit (WebKit, 100 native elements: 4.0 → 0.78 ms per step).
+   */
+  let scrollReaders = 0;
   let enabled = animationOn();
   let destroyed = false;
   const teardown: Array<() => void> = [];
@@ -220,8 +233,9 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     /** The read first, then every write — the same order, one level up. */
     const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
     /** The first paint may precede any scroll event, and a page can load mid-document — the
-     *  scroller var must be true before cascade elements first resolve. */
-    writeScrollVar(runtimeSettings, win);
+     *  scroller var must be true before cascade elements first resolve. A reader joining after
+     *  skipped steps is counted before this paint runs, so its first frame reads the true value. */
+    if (scrollReaders) writeScrollVar(runtimeSettings, win);
     for (const element of list) setElementStyles(element, runtimeSettings);
     for (const element of list) {
       if (!enabled) return;
@@ -284,8 +298,9 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     if (!enabled) return;
     const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
     /** Tier C: ONE write per scroller per pass — every cascade-driven element derives its own
-     *  progress from this in CSS, so the per-frame cost stops scaling with element count. */
-    writeScrollVar(runtimeSettings, win);
+     *  progress from this in CSS, so the per-frame cost stops scaling with element count. None
+     *  when no live element reads it (`scrollReaders`). */
+    if (scrollReaders) writeScrollVar(runtimeSettings, win);
     const targets: Iterable<RuntimeElement> = visible ? visible.active : elements;
     for (const element of targets) updateElement(element, win, runtimeSettings);
   };
@@ -460,6 +475,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       if (!element) return null;
       elements.push(element);
       byNode.set(parsed.node, element);
+      if (readsScroll(element)) scrollReaders++;
       if (element.pointerChain) resolvePointer();
       elementJoined();
       boxes?.observe(element.node);
@@ -480,6 +496,8 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       if (!element) return;
       byNode.delete(node);
       elements = elements.filter((e) => e !== element);
+      /** Read before clearElement below strips the native mark the predicate reads. */
+      if (readsScroll(element)) scrollReaders--;
       elementLeft();
       visible?.unobserve(element);
       boxes?.unobserve(node);
@@ -530,6 +548,9 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       if (!on) clear();
       else {
         for (const element of elements) setElementStyles(element, runtimeSettings);
+        /** Recounted, not kept: disabling stripped every native mark and nothing re-adds one, so
+         *  an element native before the toggle reads the scroller var after it. */
+        scrollReaders = elements.filter(readsScroll).length;
         retrack();
         const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
         for (const element of elements) {
