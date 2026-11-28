@@ -244,6 +244,25 @@ designed page.
   Keys **replace** with a `motion-vocabulary-replaced` warning; inserts (`preset`, `easing`,
   `prepare`, `release`, `teardown`, `forget`) **chain**, first answer winning.
 
+  **Turning motion off and on.** `disableMotion()` stops every region's work and leaves each element at its designed
+  resting state; `enableMotion()` activates every element again exactly as a fresh load would, so its rules and marks
+  come back and whether it rides the browser's own scroll timeline is decided again against the page as it is now. A
+  run-once element that already ran stays latched. The visitor's reduced-motion setting goes through the same two
+  paths when it changes live; once either function is called, the page stops following that setting.
+
+<!-- recipe -->
+```js
+import { wireDirectives, motion, presets, disableMotion, enableMotion, settled } from '@verajs/directives';
+
+wireDirectives([motion, presets]);
+document.body.innerHTML = '<div data-vd-motion="fade-up">Hello</div>';
+await settled();
+
+disableMotion(); // every element rests at its designed state
+enableMotion(); // every element activates again, as on a fresh load
+await settled();
+```
+
 ## Actions — the escape hatch
 
 The value grammar is bounded on purpose: no `eval`, no `Function`, no inline JavaScript. For the
