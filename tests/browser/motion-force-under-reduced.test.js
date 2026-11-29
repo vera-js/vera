@@ -79,7 +79,7 @@ describe('THE CONTROLS — without these, every assertion below is unfalsifiable
 
   it('CONTROL B: under reduced motion WITHOUT the override, it does NOT animate', async () => {
     /** The control that proves `emulateMedia` actually took. Without it, "it animated" is equally
-     *  consistent with the preference never applying — this session's recurring failure. */
+     *  consistent with the preference never applying, the failure this control exists to catch. */
     await emulateMedia({ reducedMotion: 'reduce' });
     const el = await mount(FROM_TO);
     el.setAttribute('data-vm-on', '');
