@@ -19,7 +19,7 @@ it is spelled. Prefixes and selector spelling are each engine's own.
 
 > **Marked provisional deliberately, and it should not be cited as settled law.** The owner flagged
 > this definition for revisiting; it is written down so both sides work from one wording in the
-> meantime, not because it is final. The portal's `OMNI-CHANNEL.md` §3 carries the same text and the
+> meantime, not because it is final. Omni's copy of this definition carries the same text and the
 > same marker — if you find the two disagreeing, neither has been ratified and both need the owner.
 > Until then, a parity claim should say which of the two bars it is asserting: observable behavior,
 > or byte-identical animation-sharing names.

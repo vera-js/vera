@@ -40,7 +40,7 @@ Vera's branch in the corpus keeps its current refusal, because that is what vera
 branch holds its accepted result. This is a build gap, not a design difference, and it closes when
 M6's state layer lands — at which point the row leaves this register rather than being reworded.
 
-Vera's shape is RULED (Brian, 2026-09-15) and recorded in the portal's M6 plan: bare `name` is the
+Vera's shape is RULED (Brian, 2026-09-15): bare `name` is the
 nearest carrier, `@name` is the page, the destination lives in the layer that owns state rather than
 in motion core, it is refused BY NAME when that layer is not wired, forbidden names are refused, and
 it writes at most once per frame and only on a quantized change. Omni's shipped semantics are the
