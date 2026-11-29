@@ -19,7 +19,7 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { wireDirectives, motion, settled, enableMotion, disableMotion } = await load('directives');
+const { wireDirectives, motion, settled, enableMotion, disableMotion, activate } = await load('directives');
 wireDirectives([motion]);
 const doc = dom.window.document;
 const frame = () => new Promise((r) => dom.window.requestAnimationFrame(() => r()));
@@ -54,11 +54,32 @@ test('CONTROL: a page without the marker says nothing about it, and the motion d
 });
 
 test('an authored marker is reported once motion writes into the root (development), silent in production', async () => {
-  doc.documentElement.setAttribute('data-vm-force', '');
-  const lines = await warnings();
+  /**
+   * The marker is authored in the markup, so it is there BEFORE motion's first write into its root, which is when
+   * the root is marked and checked. A fresh shadow root whose host carries it is that root: the document here has
+   * been written into by the case above already.
+   */
+  const outer = doc.createElement('div');
+  outer.setAttribute('data-vm-force', '');
+  doc.body.appendChild(outer);
+  const shadow = outer.attachShadow({ mode: 'open' });
+  const lines = [];
+  const warn = console.warn;
+  console.warn = (...args) => lines.push(args.join(' '));
+  try {
+    shadow.innerHTML = `<div data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 0.5' } }">x</div>`;
+    activate(shadow);
+    await settled();
+    await frame();
+    await frame();
+  } finally {
+    console.warn = warn;
+  }
+  assert.ok(shadow.querySelector('[data-vm-motion]'), 'CONTROL: the element activated, so motion wrote into this root');
   if (isProduction) assert.equal(named(lines).length, 0, 'production carries no check');
-  else assert.ok(named(lines).length >= 1, `development names the code; printed: ${JSON.stringify(lines)}`);
-  doc.documentElement.removeAttribute('data-vm-force');
+  else assert.equal(named(lines).length, 1, `development names the code, once; printed: ${JSON.stringify(lines)}`);
+  outer.remove();
+  await settled();
 });
 
 test('CONTROL: the marker enableMotion() writes is not reported', async () => {
@@ -67,4 +88,32 @@ test('CONTROL: the marker enableMotion() writes is not reported', async () => {
   const lines = await warnings();
   assert.equal(named(lines).length, 0, 'a JS-set marker is in contract');
   disableMotion();
+});
+
+test('a root is marked once, not once per rule: thirty distinct rules write its force marker once', async () => {
+  /**
+   * The override must reach every root motion writes into, so the root is marked when its first rule is acquired.
+   * Marking on EVERY acquire was a write on the root per rule at activation, a cost that grows with the page. A fresh
+   * shadow root is a root with no history, so its host's writes are counted from zero.
+   */
+  const outer = doc.createElement('div');
+  doc.body.appendChild(outer);
+  const shadow = outer.attachShadow({ mode: 'open' });
+  let writes = 0;
+  const { setAttribute, removeAttribute } = outer;
+  outer.setAttribute = function (name, value) { if (name === 'data-vm-force') writes++; return setAttribute.call(this, name, value); };
+  outer.removeAttribute = function (name) { if (name === 'data-vm-force') writes++; return removeAttribute.call(this, name); };
+  shadow.innerHTML = Array.from({ length: 30 }, (_, i) =>
+    `<div data-vd-motion="{ keyframes: { opacity: '0% 0, 100% ${(i + 1) / 100}' } }">x</div>`).join('');
+  activate(shadow);
+  await settled();
+  await frame();
+  await frame();
+  const marked = [...shadow.querySelectorAll('[data-vm-motion]')].length;
+  assert.equal(marked, 30, 'CONTROL: all thirty activated, each with its own rule');
+  assert.equal(new Set([...shadow.querySelectorAll('[data-vm-motion]')].map((n) => n.getAttribute('data-vm-motion'))).size, 30,
+    'CONTROL: thirty distinct rules, so thirty acquires reached this root');
+  assert.equal(writes, 1, 'the root\'s marker was written once');
+  outer.remove();
+  await settled();
 });

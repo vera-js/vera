@@ -193,9 +193,9 @@ const entries = new Map<string, Entry>();
  *  rule by position. A `Map` preserves insertion order but not an index; this is the index. */
 const order: string[] = [];
 
-/** Trees already carrying the shared sheet. Weak on purpose: the registry must never be the thing
- *  keeping a discarded shadow root alive. */
-const adopted = new WeakSet<SheetRoot>();
+/** Trees already carrying the shared sheet, each with the `forcing` value its force marker was last written for
+ *  (see `markRoot`). Weak on purpose: the registry must never be the thing keeping a discarded shadow root alive. */
+const adopted = new WeakMap<SheetRoot, boolean>();
 
 /** The one shared sheet, made on first use so importing this module is safe where `CSSStyleSheet`
  *  does not exist (the server — SSR emits rules through its own path, not through here). */
@@ -237,7 +237,8 @@ let usable: boolean | null = null;
  * because it only runs where constructed sheets are unavailable — and eviction rebuilds the text
  * wholesale rather than tracking indexes, because the rare path should be the simple one.
  */
-const fallbackStyles = new WeakSet<SheetRoot>();
+/** Each fallback root with the `forcing` value its force marker was last written for, as `adopted` keeps it. */
+const fallbackStyles = new WeakMap<SheetRoot, boolean>();
 const fallbackRoots: (WeakRef<SheetRoot>)[] = [];
 
 /**
@@ -363,8 +364,6 @@ export const setForcing = (on: boolean): void => {
 
 export const acquire = (root: SheetRoot, hash: string, cssText: string): boolean => {
   usable ??= constructed(root);
-  /** Every root, every time — see `markRoot`: the override must reach roots created later. */
-  /*@__NOINLINE__*/ markRoot(root);
 
   const entry = entries.get(hash);
   if (entry) {
@@ -410,16 +409,32 @@ export const acquire = (root: SheetRoot, hash: string, cssText: string): boolean
   const sameRealm = sheetDocument === null || sheetDocument === documentOf(root);
   if (usable && sameRealm) {
     sheetDocument ??= documentOf(root);
-    if (!adopted.has(root)) {
-      adopted.add(root);
-      root.adoptedStyleSheets = [...root.adoptedStyleSheets, shared!];
+    const markedFor = adopted.get(root);
+    if (markedFor === undefined) root.adoptedStyleSheets = [...root.adoptedStyleSheets, shared!];
+    /**
+     * **Marked once per root and once per toggle, not once per rule.** The override must reach roots
+     * created later (see `markRoot`), and a page holds far fewer roots than rules: marking on every
+     * acquire was an attribute write on the root per rule at activation, the per-element shape whose
+     * cost grows with the page. The marker is rewritten only when this root's last write was for the
+     * other `forcing` value; `enableMotion()`/`disableMotion()` re-activate every element, so each
+     * existing root is reached by its next acquire after a toggle.
+     */
+    if (markedFor !== forcing) {
+      adopted.set(root, forcing);
+      markRoot(root);
     }
-  } else if (!fallbackStyles.has(root)) {
-    fallbackStyles.add(root);
-    fallbackRoots.push(new WeakRef(root));
-    refreshFallbacks();
-  } else if (!entry) {
-    refreshFallbacks();
+  } else {
+    const markedFor = fallbackStyles.get(root);
+    if (markedFor === undefined) {
+      fallbackRoots.push(new WeakRef(root));
+      refreshFallbacks();
+    } else if (!entry) {
+      refreshFallbacks();
+    }
+    if (markedFor !== forcing) {
+      fallbackStyles.set(root, forcing);
+      markRoot(root);
+    }
   }
   return true;
 };
