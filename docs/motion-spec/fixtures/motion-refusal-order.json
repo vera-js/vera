@@ -953,7 +953,7 @@
           "settings": {},
           "usable": true,
           "layer": "parse",
-          "note": "vera refuses EVERY state-key destination today because the M6 state layer is unbuilt — this is a build gap, not a design difference, and it closes when M6 lands. SPEC.md already specifies the destination; see DIVERGENCES 'progress page-scoped key'."
+          "note": "vera refuses EVERY state-key destination today because the state layer is unbuilt — this is a build gap, not a design difference, and it closes when the state layer lands. SPEC.md already specifies the destination; see DIVERGENCES 'progress page-scoped key'."
         }
       }
     },
@@ -981,7 +981,7 @@
       ],
       "settings": {},
       "usable": true,
-      "note": "The case the bare form only appeared to cover. Found by omni measuring the NEIGHBOURS of '@q' rather than '@q' alone: their driver wrote this destination with a direct assignment, bypassing the one place their forbidden-name guard lived, so '@__proto__' was accepted. Vera's answer here is its blanket pre-M6 refusal, measured; it must stay a refusal for a REASON once M6 builds the destination."
+      "note": "The case the bare form only appeared to cover. Found by omni measuring the NEIGHBOURS of '@q' rather than '@q' alone: their driver wrote this destination with a direct assignment, bypassing the one place their forbidden-name guard lived, so '@__proto__' was accepted. Vera's answer here is its blanket refusal before the state layer, measured; it must stay a refusal for a REASON once the state layer builds the destination."
     },
     {
       "name": "progress forbidden key, page-scoped constructor",
@@ -1007,7 +1007,7 @@
       ],
       "settings": {},
       "usable": true,
-      "note": "THE CONTROL THE FORBIDDEN CASES NEED, and its current answer is the point: identical to 'constructor' above. While these agree, no case in this file can tell a forbidden-name refusal from a not-implemented one. When M6 lands and 'myKey' is ACCEPTED, this case diverges from the forbidden ones and they start proving what their names claim. Until then it is the honest record of why they do not."
+      "note": "THE CONTROL THE FORBIDDEN CASES NEED, and its current answer is the point: identical to 'constructor' above. While these agree, no case in this file can tell a forbidden-name refusal from a not-implemented one. When the state layer lands and 'myKey' is ACCEPTED, this case diverges from the forbidden ones and they start proving what their names claim. Until then it is the honest record of why they do not."
     },
     {
       "name": "progress bad shape refused",
@@ -2124,7 +2124,7 @@
       ],
       "settings": {},
       "usable": true,
-      "note": "BOTH ENGINES REFUSE THIS TODAY, FOR ENTIRELY DIFFERENT REASONS, AND THE CASE EXISTS TO SAY SO. Omni refuses it because its forbidden-name list was extended 2026-09-16 to the whole Object.prototype family (ruled: their carrier is WP core's store, which cannot be null-prototype, so the list is their only mechanism). Vera refuses it because the M6 state layer is unbuilt and it refuses EVERY state key — measured: '@q', '@toString', 'toString' and 'myKey' are indistinguishable. So this is not a shared guarantee, it is two unrelated refusals that happen to agree. WHEN M6 LANDS, vera will ACCEPT it as ordinary data on its Object.create(null) carrier, where there is no inherited member to shadow, and this case MUST be split into engines.vera / engines.omni. A case pinning agreement without saying the agreement is coincidental is the same defect as 'progress forbidden key refused' above, which passed on both engines for reasons neither had checked."
+      "note": "BOTH ENGINES REFUSE THIS TODAY, FOR ENTIRELY DIFFERENT REASONS, AND THE CASE EXISTS TO SAY SO. Omni refuses it because its forbidden-name list was extended 2026-09-16 to the whole Object.prototype family (ruled: their carrier is WP core's store, which cannot be null-prototype, so the list is their only mechanism). Vera refuses it because the state layer is unbuilt and it refuses EVERY state key — measured: '@q', '@toString', 'toString' and 'myKey' are indistinguishable. So this is not a shared guarantee, it is two unrelated refusals that happen to agree. WHEN THE STATE LAYER LANDS, vera will ACCEPT it as ordinary data on its Object.create(null) carrier, where there is no inherited member to shadow, and this case MUST be split into engines.vera / engines.omni. A case pinning agreement without saying the agreement is coincidental is the same defect as 'progress forbidden key refused' above, which passed on both engines for reasons neither had checked."
     },
     {
       "name": "play binary is not a CSS number",

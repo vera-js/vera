@@ -133,7 +133,7 @@ describe('THE OVERRIDE', () => {
      * threshold and `data-vm-on` is TRANSITION mode's trigger, so it had never played. **An
      * un-triggered element and a neutralized one are indistinguishable through `getComputedStyle`.**
      * Runtime seek behavior is left UNCOVERED rather than falsely covered; it needs a scroll
-     * harness, which belongs with the scroll driver in M3.
+     * harness, which belongs with the scroll driver.
      */
     await emulateMedia({ reducedMotion: 'reduce' });
     await mount(PULSE);

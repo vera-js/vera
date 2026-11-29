@@ -96,8 +96,8 @@ test('QUOTING IS NOT A WAY PAST IT — both spellings refuse identically', async
 
 test('A KEY AND A PATH SEGMENT ARE DIFFERENT DANGERS, and only one needs the wider list', async () => {
   /**
-   * **TWO INDEPENDENT MECHANISMS MAKE THE NARROW LIST SAFE, and the second is the audit's finding
-   * (vera-86, 2026-09-15) rather than this test's.** Recorded here so a future widening or narrowing
+   * **TWO INDEPENDENT MECHANISMS MAKE THE NARROW LIST SAFE, and the second is an audit's finding
+   * rather than this test's.** Recorded here so a future widening or narrowing
    * of `FORBIDDEN_KEYS` sees both, not just the one a test happens to exercise:
    *   1. the grammar builds null-prototype objects and the carrier is `Object.create(null)`, so an
    *      own `constructor` shadows nothing and reaches nothing

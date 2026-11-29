@@ -38,7 +38,7 @@ page-scoped `@name` form follows from the same row.
 
 Vera's branch in the corpus keeps its current refusal, because that is what vera does today; omni's
 branch holds its accepted result. This is a build gap, not a design difference, and it closes when
-M6's state layer lands — at which point the row leaves this register rather than being reworded.
+the state layer lands — at which point the row leaves this register rather than being reworded.
 
 Vera's shape is RULED (Brian, 2026-09-15): bare `name` is the
 nearest carrier, `@name` is the page, the destination lives in the layer that owns state rather than
