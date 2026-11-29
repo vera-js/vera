@@ -40,10 +40,10 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/directives/directives-query` | 7.47 KB | 3.14 KB |
 | `@verajs/directives/directives-sensors` | 7.77 KB | 3.09 KB |
 | `@verajs/directives/directives-remote` | 9.30 KB | 3.77 KB |
-| `@verajs/directives/directives-motion` | 80.70 KB | 26.52 KB |
-| `@verajs/motion` | 38.00 KB | 12.67 KB |
+| `@verajs/directives/directives-motion` | 80.76 KB | 26.53 KB |
+| `@verajs/motion` | 38.07 KB | 12.69 KB |
 | `@verajs/motion/motion-ssr` | 38.61 KB | 12.57 KB |
-| `@verajs/motion/motion-client` | 8.84 KB | 3.29 KB |
+| `@verajs/motion/motion-client` | 8.91 KB | 3.32 KB |
 <!--/size:table.modules-->
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->12.9 KB<!--/size:app.kb--> gzipped**. For

@@ -154,10 +154,10 @@ describing the bytes honestly.)*
 | `@verajs/directives/query` | 3 216 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 165 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 3 865 B | the remote pack — server-driven interactions |
-| `@verajs/directives/motion` | 27 160 B | the motion pack — presets, easings, paint, path, sequence, split |
-| `@verajs/motion/core` | 12 976 B | the motion engine — compiler + writer, no directives engine, no packs |
+| `@verajs/directives/motion` | 27 165 B | the motion pack — presets, easings, paint, path, sequence, split |
+| `@verajs/motion/core` | 12 996 B | the motion engine — compiler + writer, no directives engine, no packs |
 | `@verajs/motion/ssr` | 12 876 B | renderMotion — mark a server document, emit its sheet |
-| `@verajs/motion/client` | 3 370 B | the reader — delivery, drive and functions, no compiler |
+| `@verajs/motion/client` | 3 401 B | the reader — delivery, drive and functions, no compiler |
 <!--/size:table.permodule-->
 
 You only ship what you use — the modules are independent. See [module-system.md](module-system.md).
