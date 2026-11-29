@@ -235,9 +235,9 @@ let usable: boolean | null = null;
 /**
  * Fallback roots' `<style>` elements. Unlike adoption this path DUPLICATES per root — acceptable,
  * because it only runs where constructed sheets are unavailable — and eviction rebuilds the text
- * wholesale rather than tracking indexes, because the rare path should be the simple one.
+ * wholesale rather than tracking indexes, because the rare path should be the simple one. Each fallback root is kept
+ * with the `forcing` value its force marker was last written for, as `adopted` keeps it.
  */
-/** Each fallback root with the `forcing` value its force marker was last written for, as `adopted` keeps it. */
 const fallbackStyles = new WeakMap<SheetRoot, boolean>();
 const fallbackRoots: (WeakRef<SheetRoot>)[] = [];
 
