@@ -47,20 +47,38 @@ const esbuild = require(process.cwd() + '/node_modules/esbuild/lib/main.js');
  * exists — that is the one edit this file should need.
  */
 const PARTS = [
-  {
-    name: 'kernel',
-    from: '@verajs/directives/kernel',
-    row: 'directives-kernel',
-    standsIn: null,
-    use: `
-      import { wireDirectives } from '@verajs/directives/kernel';
-      globalThis.__wire = wireDirectives;
-    `,
-  },
+  process.env.PAGE_TOTAL_SET === 'engine'
+    ? {
+      name: 'kernel',
+      from: '@verajs/directives/standalone',
+      row: 'directives-standalone',
+      provides: ['kernel', 'engine'],
+      standsIn:
+        'PAGE_TOTAL_SET=engine: today\'s FULL engine, `@verajs/directives/standalone` (the engine with core inlined), '
+        + 'in the kernel\'s place, the set today\'s motion pack can run on.',
+      use: `
+        import { wireDirectives } from '@verajs/directives/standalone';
+        globalThis.__wire = wireDirectives;
+      `,
+    }
+    : {
+      name: 'kernel',
+      from: '@verajs/directives/kernel',
+      row: 'directives-kernel',
+      provides: ['kernel'],
+      standsIn: null,
+      use: `
+        import { wireDirectives } from '@verajs/directives/kernel';
+        globalThis.__wire = wireDirectives;
+      `,
+    },
   {
     name: 'motion core',
     from: '@verajs/directives/motion',
     row: 'directives-motion',
+    /** Today's pack is wired through the ENGINE's seams (its parser and expression tier), so a set without the engine
+     *  cannot run it. The lean core needs only the kernel; this line changes when it lands. */
+    needs: ['engine'],
     standsIn:
       "The LEAN core does not exist. This is today's FULL motion pack, `@verajs/directives/motion` — the whole "
       + 'compiler, every vocabulary, the property table — so the total below is an UPPER BOUND and not the target. '
@@ -170,7 +188,15 @@ for (const m of marginals) {
 const naive = alone.reduce((n, a) => n + a.gzip, 0);
 const snapshot = JSON.parse(readFileSync(join(process.cwd(), 'bench', 'size-snapshot.json'), 'utf8')).modules;
 console.log(`  ${'-'.repeat(pad)}  ${'-'.repeat(9)}  ${'-'.repeat(9)}`);
-console.log(`  ${'PAGE TOTAL'.padEnd(pad)}  ${String(total.gzip).padStart(9)}  ${String(naive).padStart(9)}  <- naive sum`);
+/**
+ * **A total is printed only for a set that can run together.** A part that needs something no other part provides
+ * makes the bundle a page that cannot work, and its size is then not a page's size: with the real kernel and today's
+ * motion pack (which runs on the engine) it read 27,097 B gz for a page that could not animate anything.
+ */
+const provided = new Set(PARTS.flatMap((p) => p.provides ?? []));
+const unmet = PARTS.flatMap((p) => (p.needs ?? []).filter((n) => !provided.has(n)).map((n) => `${p.name} needs the ${n}`));
+if (unmet.length) console.log(`  NOT A WORKING PAGE: ${unmet.join('; ')} (${total.gzip} B gz bundled, not a page total)`);
+else console.log(`  ${'PAGE TOTAL'.padEnd(pad)}  ${String(total.gzip).padStart(9)}  ${String(naive).padStart(9)}  <- naive sum`);
 console.log(`  ${''.padEnd(pad)}  ${String(total.raw).padStart(9)}  raw`);
 if (whole.length) {
   console.log('\n  Stand-ins as whole files (esbuild re-bundle) beside the snapshot row (the .min.js gzipped as shipped):');
@@ -179,7 +205,7 @@ if (whole.length) {
     console.log(`    ${w.part.name.padEnd(pad)} ${String(w.gzip).padStart(7)}  row ${w.part.row} ${row ?? '?'}  (${row ? `${(((w.gzip - row) / row) * 100).toFixed(2)}%` : 'no row'}, method)`);
   }
 }
-if (naive !== total.gzip) {
+if (!unmet.length && naive !== total.gzip) {
   console.log(`\n  Adding the entries up ${naive > total.gzip ? 'OVERSTATES' : 'UNDERSTATES'} the page by `
     + `${Math.abs(naive - total.gzip)} B gz — which is why a page total is measured, not summed.`);
 }
