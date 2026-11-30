@@ -42,6 +42,7 @@ const PINS = {
   'packages/directives/dist/vera-directives-remote.min.js': 3,
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
   'packages/directives/dist/vera-directives-standalone.min.js': 25, // 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
+  'packages/directives/dist/vera-directives-kernel.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
   'packages/directives/dist/vera-directives.min.js': 81, // 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
   'packages/components/field/dist/vera-field-element.min.js': 11,
   'packages/components/field/dist/vera-field.min.js': 11,

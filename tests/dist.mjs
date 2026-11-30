@@ -102,6 +102,8 @@ export const ENTRY = {
   directives: ['directives', 'vera-directives'],
   'directives/core': ['directives', 'vera-directives-core'],
   'directives/standalone': ['directives', 'vera-directives-standalone'],
+  /** The directive kernel alone: find, wire, watch, rebuild, tear down. */
+  'directives/kernel': ['directives', 'vera-directives-kernel'],
   'directives/interactions': ['directives', 'vera-directives-interactions'],
   'directives/motion': ['directives', 'vera-directives-motion'],
   motion: ['motion', 'vera-motion'],

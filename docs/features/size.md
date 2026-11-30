@@ -149,6 +149,7 @@ describing the bytes honestly.)*
 | `@verajs/inserts` | 363 B | the extension point |
 | `@verajs/directives/core` | 6 376 B | the engine — registry, activation, context, delegation (core external) |
 | `@verajs/directives/standalone` | 12 440 B | the engine with its own store, for a page running no vera |
+| `@verajs/directives/kernel` | 1 728 B | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | 2 405 B | the expression tier — arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | 3 942 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/query` | 3 216 B | the query pack — route, query, list |

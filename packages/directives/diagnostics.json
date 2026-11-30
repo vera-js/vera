@@ -253,6 +253,69 @@
       "fix": "Write a fraction or a percentage of the viewport height, like data-vd-in-view=\"seen 0.3\"."
     },
     {
+      "code": "kernel-name-taken",
+      "params": [
+        "name"
+      ],
+      "message": "data-vd-{name} is already claimed by another directive; the incumbent keeps it.",
+      "fix": "Wire one directive per name. Re-wiring the same descriptor is a no-op."
+    },
+    {
+      "code": "kernel-observe-not-root",
+      "params": [
+        "given"
+      ],
+      "message": "observe() was given {given}, not a root.",
+      "fix": "Pass a Document or a ShadowRoot. An Element is the usual slip: it answers querySelectorAll like a root and MutationObserver accepts it, so only its node type tells them apart."
+    },
+    {
+      "code": "kernel-seam-not-callable",
+      "params": [
+        "name"
+      ],
+      "message": "the seam \"{name}\" must be a function.",
+      "fix": "Contribute a function for this seam."
+    },
+    {
+      "code": "kernel-seam-taken",
+      "params": [
+        "name"
+      ],
+      "message": "the seam \"{name}\" is already held; a second layer cannot take it.",
+      "fix": "Two layers claim one seam: wire only one of them."
+    },
+    {
+      "code": "kernel-twice",
+      "params": [],
+      "message": "a second kernel is on this page. Each holds its own registry, so a directive wired into one never activates through the other.",
+      "fix": "Load the kernel once: a one-tag standalone OR the modular files, not both, and one copy of @verajs/directives."
+    },
+    {
+      "code": "kernel-wire-no-init",
+      "params": [
+        "name",
+        "given"
+      ],
+      "message": "wireDirectives() was given \"{name}\", whose init is {given}.",
+      "fix": "A directive needs an init(element, value)."
+    },
+    {
+      "code": "kernel-wire-no-name",
+      "params": [
+        "given"
+      ],
+      "message": "wireDirectives() was given an object whose name is {given}.",
+      "fix": "A directive needs a non-empty name: the data-vd-<name> suffix it claims."
+    },
+    {
+      "code": "kernel-wire-not-wirable",
+      "params": [
+        "given"
+      ],
+      "message": "wireDirectives() was given {given}.",
+      "fix": "Pass a directive ({ name, init }), a connector function, or an array of either."
+    },
+    {
       "code": "key-not-writable",
       "params": [
         "key"

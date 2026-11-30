@@ -61,6 +61,7 @@ an app using motion pays more than everything else combined.
 | --- | --- | --- |
 | `@verajs/directives/core` | <!--size:directives.gzip.bytes-->6 376 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
 | `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 440 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
+| `@verajs/directives/kernel` | <!--size:directives-kernel.gzip.bytes-->1 728 B<!--/size:directives-kernel.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 405 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->3 942 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 216 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
@@ -271,6 +272,21 @@ disableMotion(); // every element rests at its designed state
 enableMotion(); // every element activates again, as on a fresh load
 await settled();
 ```
+
+## The kernel
+
+`@verajs/directives/kernel` is the smallest host for directives: it finds `data-vd-*` attributes, wires each to the
+directive that claims it, watches for changes, rebuilds an instance when its attribute is edited, and tears it down when
+the element leaves, across shadow roots. It carries no grammar, expressions, actions or packs. A directive is
+`{ name, init(element, value) }`, and `init` may return `{ destroy() }`; a function wired instead is a connector and
+receives the kernel's seams. `observe(root)` watches a further document or shadow root, `deactivate(root)` tears one
+down, `wireDirectives([strict])` turns on strict mode, and `trust(subtree)` lets a subtree activate under it. Content
+inside `data-vd-untrusted` never activates.
+
+**One kernel per page, by construction.** A pack never contains the kernel: the page imports it once and wires packs
+into it, and a browser evaluates a module once per URL. A second kernel on one page (a one-tag standalone beside the
+modular files, or two copies of the package) shares nothing with the first; development warns about it once
+(`kernel-twice`), and production carries none of that check.
 
 ## Actions — the escape hatch
 

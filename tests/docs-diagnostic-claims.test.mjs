@@ -178,6 +178,7 @@ const CLAIMS = new Map([
   ['packages/core/README.md#e8129f5cea', 'not a promise: says nothing can warn'], // Without the guard the component still renders, because a custom-element reaction that thro
   ['packages/core/README.md#b9d5123713', 'not a promise: says there is no warning'], // **Every ID-based ARIA relationship resolves within a single tree, so a shadow root breaks 
   ['packages/core/README.md#10b78df7ea', 'upgrade-clobber'], // An element that never calls `init()` (a plain custom element a vera template binds) keeps 
+  ['packages/directives/README.md#a154cb67ea', 'kernel-twice'], // A second kernel on one page (a one-tag standalone beside the modular files, or two copies of the package) shares
   ['packages/directives/README.md#bc8584566e', 'fetch-feed-depth'], // A feed shares a POSITION — an item fragment (`#id`), or a server cursor the establishment 
   ['packages/directives/README.md#4d20f0c981', 'motion-property-at-top-level'], // Put one in the wrong half and it is refused by name with the move spelled out, in both dir
   ['packages/directives/README.md#c54e2c0f10', 'motion-vocabulary-replaced'], // Keys **replace** with a `motion-vocabulary-replaced` warning; inserts (`preset`, `easing`,

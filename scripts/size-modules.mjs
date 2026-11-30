@@ -44,6 +44,7 @@ export const MODULES = [
    */
   { pkg: 'directives', label: 'directives/core', dist: 'packages/directives/dist/vera-directives-core.min.js', what: 'the engine — registry, activation, context, delegation (core external)' },
   { pkg: 'directives-standalone', dir: 'directives', label: 'directives/standalone', dist: 'packages/directives/dist/vera-directives-standalone.min.js', what: 'the engine with its own store, for a page running no vera' },
+  { pkg: 'directives-kernel', dir: 'directives', label: 'directives/kernel', dist: 'packages/directives/dist/vera-directives-kernel.min.js', what: 'the kernel alone: find, wire, watch, rebuild, tear down' },
   { pkg: 'directives-expressions', dir: 'directives', label: 'directives/expressions', dist: 'packages/directives/dist/vera-directives-expressions.min.js', what: 'the expression tier — arithmetic, comparisons, calls' },
   { pkg: 'directives-interactions', dir: 'directives', label: 'directives/interactions', dist: 'packages/directives/dist/vera-directives-interactions.min.js', what: 'the interaction pack — events, reflections, state' },
   { pkg: 'directives-query', dir: 'directives', label: 'directives/query', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },

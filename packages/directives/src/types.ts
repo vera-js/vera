@@ -267,3 +267,93 @@ export type ListChange = {
  * hand to an agent. The engine enforces that in development.
  */
 export type Payload = Record<string, (event: Event) => string | number | boolean | null>;
+
+/* ------------------------------------------------------------------------------------------------
+ * THE KERNEL
+ *
+ * `Kernel*`-prefixed on purpose: `Directive` above is the ENGINE's richer shape, and two things
+ * called `Directive` in one package is the drift these conventions exist to prevent. The engine is
+ * later composed onto this kernel, and the prefix is what lets both surfaces live here while that
+ * happens.
+ * ---------------------------------------------------------------------------------------------- */
+
+/** A tree the kernel watches: a document, or a shadow root belonging to one element in it. */
+export type KernelRoot = Document | ShadowRoot;
+
+/**
+ * What a directive hands back so the kernel can tear it down.
+ *
+ * Returning nothing means the directive DECLINED this element — the kernel then keeps no record of
+ * it, so a decline costs nothing and is not a failure.
+ */
+export type KernelInstance = {
+  /** Called when the attribute is removed, rewritten, or its element leaves the tree. */
+  readonly destroy?: () => void;
+};
+
+/** A directive claims one `data-vd-<name>` attribute. */
+export type KernelDirective = {
+  /** The attribute suffix — `motion` claims `data-vd-motion`. */
+  readonly name: string;
+  /**
+   * **Activation order WITHIN one element, low first; default 50.** Parity with the engine's
+   * vocabulary (state 10, query 15/16, motion-group 20, split 40, motion 45, interactions 70) —
+   * without it the kernel activates in the order the author typed the attributes.
+   */
+  readonly priority?: number;
+  /**
+   * Called once per element carrying the attribute, and AGAIN on every edit to it.
+   *
+   * The kernel rebuilds rather than patching: a directive's state is its own, and the kernel cannot
+   * know which part of it an attribute change invalidates.
+   */
+  readonly init: (element: Element, value: string) => KernelInstance | void;
+};
+
+/**
+ * The seams a CONNECTOR receives — the kernel's own, plus whatever composing layers contribute.
+ *
+ * **The kernel owns this object; layers ADD to it.** The engine's grammar, expression tier, actions
+ * and diagnostics are not the kernel's business, so they are not declared here — they arrive through
+ * `contribute`, which is what makes composing the engine an addition to this kernel rather than a
+ * reconciliation of two wiring functions with different shapes.
+ *
+ * A contributed-seam registry IS a registry, so CLAUDE.md's two-bundle hazard applies to it in full.
+ * It is safe because a page has ONE kernel by construction: a pack never contains the kernel, it is
+ * handed these seams when the page wires it, so the kernel module is evaluated once per page and no
+ * page-global names it.
+ */
+export type KernelSeams = {
+  /**
+   * The mark a `dual` pack tests to tell "the engine called me" from "the author configured me".
+   * Sigiled so property mangling cannot touch it across a bundle boundary — the existing packs test
+   * this exact key and it must not move.
+   */
+  readonly _$seams$: true;
+  /** Register a directive. The kernel's own seam. */
+  readonly directive: (d: KernelDirective) => void;
+  /**
+   * Report a problem against an element, or against the page when there is no element to blame.
+   * The kernel's sink; a composing layer may contribute a richer reporter over it.
+   */
+  readonly report: (element: Element | null, code: string, args?: readonly string[]) => void;
+  /**
+   * Contribute a seam other layers and packs can use. Refused BY NAME if something already holds
+   * that seam — two layers claiming one name is a mistake, and picking a winner would be the engine
+   * guessing at an intent nobody expressed.
+   */
+  readonly contribute: (name: string, value: unknown) => void;
+  /** Read a contributed seam, or `undefined` when no layer has provided it. */
+  readonly seam: (name: string) => unknown;
+};
+
+/**
+ * A function wired instead of a directive: it receives the seams and registers whatever it likes.
+ *
+ * The discriminator is that a connector is a FUNCTION, which is how `wireDirectives` tells the two
+ * apart without either shape declaring a kind.
+ */
+export type KernelConnector = (seams: KernelSeams) => void;
+
+/** What `wireDirectives` accepts: a directive, a connector, or an array of either. */
+export type KernelWirable = KernelDirective | KernelConnector | ReadonlyArray<KernelDirective | KernelConnector>;

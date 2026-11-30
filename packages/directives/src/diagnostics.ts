@@ -50,6 +50,21 @@ const parseFailure: Prose = (raw, detail) => [
 ];
 
 export const PROSE: Record<string, Prose> = {
+  /* ── the kernel (`@verajs/directives/kernel`) ── */
+  'kernel-twice': () => [
+    'a second kernel is on this page. Each holds its own registry, so a directive wired into one never activates through the other.',
+    'Load the kernel once: a one-tag standalone OR the modular files, not both, and one copy of @verajs/directives.',
+  ],
+  'kernel-observe-not-root': (given) => [
+    `observe() was given ${given}, not a root.`,
+    'Pass a Document or a ShadowRoot. An Element is the usual slip: it answers querySelectorAll like a root and MutationObserver accepts it, so only its node type tells them apart.',
+  ],
+  'kernel-wire-not-wirable': (given) => [`wireDirectives() was given ${given}.`, 'Pass a directive ({ name, init }), a connector function, or an array of either.'],
+  'kernel-wire-no-name': (given) => [`wireDirectives() was given an object whose name is ${given}.`, 'A directive needs a non-empty name: the data-vd-<name> suffix it claims.'],
+  'kernel-wire-no-init': (name, given) => [`wireDirectives() was given "${name}", whose init is ${given}.`, 'A directive needs an init(element, value).'],
+  'kernel-name-taken': (name) => [`data-vd-${name} is already claimed by another directive; the incumbent keeps it.`, 'Wire one directive per name. Re-wiring the same descriptor is a no-op.'],
+  'kernel-seam-taken': (name) => [`the seam "${name}" is already held; a second layer cannot take it.`, 'Two layers claim one seam: wire only one of them.'],
+  'kernel-seam-not-callable': (name) => [`the seam "${name}" must be a function.`, 'Contribute a function for this seam.'],
   'wire-directive-name': () => [
     'a directive needs a `name` string or a { match } family.',
     "Name it: { name: 'tooltip', … }, or match a family: { name: { match: (attr) => …, pattern: 'tip-*' }, … }.",
