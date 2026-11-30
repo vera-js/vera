@@ -38,6 +38,8 @@ const HOT = {
   /** The server's scan (2026-11-19): every static at compile, and every `.innerHTML` value on every render. */
   'packages/ssr/src/vera/tokenizer.ts': ['scanTag', 'closerAt'],
   'packages/ssr/src/vera/select.ts': ['elementById', 'mayHoldId'],
+  /** The directive kernel's activation and watch path: every element on a page passes through it. */
+  'packages/directives/src/kernel.ts': ['up', 'status', 'nameOf', 'scan', 'start', 'stop', 'destroy', 'kids', 'nestedRoot', 'walk', 'activateLate', 'unwind', 'onRecords', 'observeRoot'],
 };
 /** How many functions a listed name is (1 unless an accessor pair). */
 const COUNT = {};

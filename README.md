@@ -35,7 +35,7 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/inserts` | 496 B | 363 B |
 | `@verajs/directives` | 15.93 KB | 6.23 KB |
 | `@verajs/directives/directives-standalone` | 32.73 KB | 12.15 KB |
-| `@verajs/directives/directives-kernel` | 3.68 KB | 1.69 KB |
+| `@verajs/directives/directives-kernel` | 3.68 KB | 1.68 KB |
 | `@verajs/directives/directives-expressions` | 5.68 KB | 2.35 KB |
 | `@verajs/directives/directives-interactions` | 10.64 KB | 3.85 KB |
 | `@verajs/directives/directives-query` | 7.47 KB | 3.14 KB |

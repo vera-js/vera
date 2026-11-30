@@ -574,6 +574,82 @@ const teardown = (node: Element): void => unwind(node, true);
 const quiesce = (node: Element): void => unwind(node, false);
 
 /**
+ * **Every root's records, through ONE function.** Hoisted out of `observeRoot` so a shadow root costs an observer
+ * and no closure of its own: the callback reads only module state, so one function serves every root.
+ */
+const onRecords = (records: MutationRecord[]): void => {
+  for (const record of records) {
+    if (record.type === 'attributes') {
+      /**
+       * **Marking at runtime prunes; unmarking activates what is now eligible.** "Adding it only
+       * switches things off" is false if a directive that was already live survives the marker,
+       * so this tears the subtree down — `teardown` also releases any nested roots inside it.
+       */
+      if (record.attributeName === UNTRUSTED) {
+        const marked = record.target as Element;
+        if (!marked.isConnected) continue;
+        if (marked.hasAttribute(UNTRUSTED)) teardown(marked);
+        else scan(marked);
+        continue;
+      }
+      const name = nameOf(record.attributeName!);
+      const directive = name === null ? undefined : wired.get(name);
+      if (!directive) continue;
+      const target = record.target as Element;
+      /**
+       * **A moved element is not a removed one.** A record's `removedNodes` fires for a node that
+       * was merely relocated, so tearing down on the record alone destroys a directive that is
+       * still on the page. `isConnected` is the question actually being asked.
+       */
+      if (!target.isConnected) continue;
+      /**
+       * **The ancestor walk belongs here too, not only in `activateLate`.** `scan`'s early return
+       * prunes when DESCENDING, but this record arrives straight at an element — so a
+       * `setAttribute` on static content already inside a marked region would activate it with
+       * nothing above having been consulted.
+       */
+      if (!target.hasAttribute(record.attributeName!) || status(target) !== ALLOWED) stop(target, name!);
+      /** The ATTRIBUTE path, and the only caller that rebuilds: the value may have changed and a
+       *  directive's state is its own, so the kernel cannot know which part of it is now stale. */
+      else start(target, name!, directive, true);
+      continue;
+    }
+    for (const node of record.removedNodes) {
+      if (node.nodeType === 1 && !(node as Element).isConnected) teardown(node as Element);
+    }
+    for (const node of record.addedNodes) {
+      if (node.nodeType !== 1 || !(node as Element).isConnected) continue;
+      /**
+       * **Content injected into an ALREADY-MARKED region is the feature's primary threat case** —
+       * fetched comments, a third-party widget — and `scan`'s early return cannot see it, because
+       * that only fires when the node it is handed carries the marker ITSELF. The walk happens
+       * once here, at the top of the added subtree, and the recursion below is unchanged.
+       *
+       * `teardown` rather than a plain skip, because an element MOVED in from an unmarked region
+       * arrives already live: the move guard deliberately does not rebuild an element it has seen,
+       * so skipping would leave a running directive inside the untrusted region. On a freshly
+       * inserted subtree it is a cheap walk that destroys nothing.
+       *
+       * **Three answers, three actions — and `WAITING` is not "do nothing".**
+       *
+       * A live element MOVED from a trusted region into an untrusted one keeps running otherwise:
+       * the move guard skips a name the element already holds, so nothing re-evaluates it and a
+       * directive goes on running where strict mode says it may not. That is the same argument
+       * that makes wiring `strict` sweep — a mode which leaves live directives behind is false for
+       * exactly the elements already running — arriving by move instead of by switch.
+       *
+       * So `WAITING` destroys the INSTANCES and keeps the observers: stop running, stay able to
+       * start again when `trust()` says so.
+       */
+      const state = status(node as Element);
+      if (state === REFUSED) teardown(node as Element);
+      else if (state === WAITING) quiesce(node as Element);
+      else scan(node as Element);
+    }
+  }
+};
+
+/**
  * One observer per root.
  *
  * `attributeFilter` is DERIVED (see `attrsFor`) rather than fixed here, and `widen()` re-observes
@@ -602,77 +678,7 @@ const observeRoot = (root: KernelRoot): void => {
     return;
   }
   if (watched.has(root)) return;
-  const observer = new MutationObserver((records) => {
-    for (const record of records) {
-      if (record.type === 'attributes') {
-        /**
-         * **Marking at runtime prunes; unmarking activates what is now eligible.** "Adding it only
-         * switches things off" is false if a directive that was already live survives the marker,
-         * so this tears the subtree down — `teardown` also releases any nested roots inside it.
-         */
-        if (record.attributeName === UNTRUSTED) {
-          const marked = record.target as Element;
-          if (!marked.isConnected) continue;
-          if (marked.hasAttribute(UNTRUSTED)) teardown(marked);
-          else scan(marked);
-          continue;
-        }
-        const name = nameOf(record.attributeName!);
-        const directive = name === null ? undefined : wired.get(name);
-        if (!directive) continue;
-        const target = record.target as Element;
-        /**
-         * **A moved element is not a removed one.** A record's `removedNodes` fires for a node that
-         * was merely relocated, so tearing down on the record alone destroys a directive that is
-         * still on the page. `isConnected` is the question actually being asked.
-         */
-        if (!target.isConnected) continue;
-        /**
-         * **The ancestor walk belongs here too, not only in `activateLate`.** `scan`'s early return
-         * prunes when DESCENDING, but this record arrives straight at an element — so a
-         * `setAttribute` on static content already inside a marked region would activate it with
-         * nothing above having been consulted.
-         */
-        if (!target.hasAttribute(record.attributeName!) || status(target) !== ALLOWED) stop(target, name!);
-        /** The ATTRIBUTE path, and the only caller that rebuilds: the value may have changed and a
-         *  directive's state is its own, so the kernel cannot know which part of it is now stale. */
-        else start(target, name!, directive, true);
-        continue;
-      }
-      for (const node of record.removedNodes) {
-        if (node.nodeType === 1 && !(node as Element).isConnected) teardown(node as Element);
-      }
-      for (const node of record.addedNodes) {
-        if (node.nodeType !== 1 || !(node as Element).isConnected) continue;
-        /**
-         * **Content injected into an ALREADY-MARKED region is the feature's primary threat case** —
-         * fetched comments, a third-party widget — and `scan`'s early return cannot see it, because
-         * that only fires when the node it is handed carries the marker ITSELF. The walk happens
-         * once here, at the top of the added subtree, and the recursion below is unchanged.
-         *
-         * `teardown` rather than a plain skip, because an element MOVED in from an unmarked region
-         * arrives already live: the move guard deliberately does not rebuild an element it has seen,
-         * so skipping would leave a running directive inside the untrusted region. On a freshly
-         * inserted subtree it is a cheap walk that destroys nothing.
-         *
-         * **Three answers, three actions — and `WAITING` is not "do nothing".**
-         *
-         * A live element MOVED from a trusted region into an untrusted one keeps running otherwise:
-         * the move guard skips a name the element already holds, so nothing re-evaluates it and a
-         * directive goes on running where strict mode says it may not. That is the same argument
-         * that makes wiring `strict` sweep — a mode which leaves live directives behind is false for
-         * exactly the elements already running — arriving by move instead of by switch.
-         *
-         * So `WAITING` destroys the INSTANCES and keeps the observers: stop running, stay able to
-         * start again when `trust()` says so.
-         */
-        const state = status(node as Element);
-        if (state === REFUSED) teardown(node as Element);
-        else if (state === WAITING) quiesce(node as Element);
-        else scan(node as Element);
-      }
-    }
-  });
+  const observer = new MutationObserver(onRecords);
   attach(root, observer);
   watched.set(root, observer);
   roots.add(root);
