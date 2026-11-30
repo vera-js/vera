@@ -61,7 +61,7 @@ an app using motion pays more than everything else combined.
 | --- | --- | --- |
 | `@verajs/directives/core` | <!--size:directives.gzip.bytes-->6 376 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
 | `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 440 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
-| `@verajs/directives/kernel` | <!--size:directives-kernel.gzip.bytes-->1 725 B<!--/size:directives-kernel.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
+| `@verajs/directives/kernel` | <!--size:directives-kernel.gzip.bytes-->1 886 B<!--/size:directives-kernel.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 405 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->3 942 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 216 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
@@ -277,11 +277,14 @@ await settled();
 
 `@verajs/directives/kernel` is the smallest host for directives: it finds `data-vd-*` attributes, wires each to the
 directive that claims it, watches for changes, rebuilds an instance when its attribute is edited, and tears it down when
-the element leaves, across shadow roots. It carries no grammar, expressions, actions or packs. A directive is
-`{ name, init(element, value) }`, and `init` may return `{ destroy() }`; a function wired instead is a connector and
-receives the kernel's seams. `observe(root)` watches a further document or shadow root, `deactivate(root)` tears one
-down, `wireDirectives([strict])` turns on strict mode, and `trust(subtree)` lets a subtree activate under it. Content
-inside `data-vd-untrusted` never activates.
+the element leaves, across shadow roots. It carries no grammar, expressions, actions or packs. A directive is `{ name,
+init(element, value) }`, and `init` may return `{ destroy() }`; a function wired instead is a connector and receives the
+kernel's seams. `observe(root)` watches a further document or shadow root: a shadow root that is already there when its
+host is walked is watched on its own, but one attached to a host already on the page is not, and content created in it
+activates only once `observe(root)` has been called for it. `deactivate(root)` tears one down,
+`wireDirectives([strict])` turns on strict mode, and `trust(subtree)` lets a subtree activate under it, called before
+the first wire or after; a node trusted before it is on the page activates when it is inserted. Content inside
+`data-vd-untrusted` never activates, including an element moved into a shadow root under it.
 
 **One kernel per page, by construction.** A pack never contains the kernel: the page imports it once and wires packs
 into it, and a browser evaluates a module once per URL. A second kernel on one page (a one-tag standalone beside the

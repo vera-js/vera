@@ -111,8 +111,8 @@
       "gzip": 12440
     },
     "directives-kernel": {
-      "raw": 3768,
-      "gzip": 1725
+      "raw": 4130,
+      "gzip": 1886
     },
     "directives-expressions": {
       "raw": 5818,

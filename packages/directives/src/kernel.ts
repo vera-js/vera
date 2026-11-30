@@ -400,6 +400,9 @@ const register = (d: KernelDirective): void => {
 
 /* ── activation ───────────────────────────────────────────────────────────────────────────── */
 
+/** The instance held for an `init` that returned nothing: shared and frozen, so holding it allocates nothing. */
+const NONE: KernelInstance = Object.freeze({});
+
 /**
  * **`rebuild` separates an ATTRIBUTE edit from an element merely being encountered again.**
  *
@@ -433,15 +436,20 @@ const start = (element: Element, name: string, directive: KernelDirective, rebui
    * Without this a single bad `init` leaves the remainder of a page unactivated, and the symptom —
    * "everything below this element is dead" — points nowhere near the cause.
    */
-  let instance: KernelInstance | void;
+  let instance: KernelInstance | void = undefined;
   try {
     instance = directive.init(element, value);
   } catch (error) {
     sink(element, 'directive-threw', [__DEV__ ? `${name}: ${quoted(String((error as Error)?.message ?? error))}` : name]);
-    return;
   }
-  if (instance) byName.set(name, instance);
-  else byName.delete(name);
+  /**
+   * **Held even when `init` returns nothing, or throws.** Most directives set something up and return undefined. Left
+   * unrecorded, every later walk over the element (a move, an ancestor moved, a trust or unmark above it) ran `init`
+   * again: two listeners, two observers, and a directive that moves its own element looped through the observer
+   * forever. A throw is held too, and that also drops the instance a throwing rebuild had already destroyed, which
+   * was otherwise destroyed a second time on teardown. An attribute edit and a teardown still run `init` again.
+   */
+  byName.set(name, instance || NONE);
 };
 
 /** Tear one instance down. Isolated, so a throwing destroy costs its own directive and nothing else. */
@@ -489,14 +497,36 @@ const kids = (node: ParentNode): readonly Element[] => [...node.children];
 const nestedRoot = (node: Element): ShadowRoot | undefined =>
   node.shadowRoot ?? (node as unknown as Record<string, ShadowRoot | undefined>)['_$r$'];
 
-const scan = (node: Element): void => {
-  /**
-   * **The whole subtree is skipped, which is the point AND the performance win.** Returning before
-   * the walk means no directive activates, no descendant is visited, and no nested shadow root is
-   * observed — "however they're nested". A check that only skipped this element would leave every
-   * child of a user-content region live.
-   */
-  if (status(node) !== ALLOWED) return;
+/**
+ * **A child's state from its parent's: exactly what `status()` reads, without walking the ancestors again.**
+ *
+ * `status()` walks to the root, and calling it on every element of a walk cost the sum of their depths: a directive
+ * element under a chain of d plain wrappers paid ~d²/2 ancestor checks (measured, Chromium, medians of 20: 100 elements
+ * under 16 wrappers took the kernel 3.79 ms to activate against the engine's 1.80). The parent has already been placed, so only the child's own marks can
+ * change the answer: its `data-vd-untrusted` refuses it, and in strict mode being trusted lets a waiting subtree run.
+ */
+const inherit = (node: Element, parent: 0 | 1 | 2): 0 | 1 | 2 =>
+  node.hasAttribute(UNTRUSTED) ? REFUSED : parent === WAITING && trusted.has(node) ? ALLOWED : parent;
+
+/**
+ * Activate a subtree whose top is in `state` (an entry point passes `status(node)`; the walk passes `inherit`).
+ *
+ * - **REFUSED skips the whole subtree**, which is the point AND the performance win: nothing under a mark activates,
+ *   no descendant is visited, and no nested shadow root is observed, "however they're nested". Nothing there can be
+ *   live either, because gaining a mark tears down at once, and a live subtree MOVED under one is torn down where it
+ *   arrives (`enter`).
+ * - **WAITING stops the element and keeps walking.** A trusted node further down is allowed and must run (a node
+ *   trusted before the first wire was never reached when the walk stopped here), and a waiting element moved in from
+ *   a trusted region must stop. Its nested roots stay observed, so a later `trust()` can end the wait.
+ * - **ALLOWED activates.**
+ */
+const scan = (node: Element, state: 0 | 1 | 2): void => {
+  if (state === REFUSED) return;
+  if (state === WAITING) {
+    stop(node);
+    descend(node, WAITING);
+    return;
+  }
   /**
    * **COLLECT, SORT, THEN START — parity with the old engine (`engine.ts:1090`), and the reason is
    * correctness rather than tidiness.** Walking `getAttributeNames()` straight through activates in
@@ -516,6 +546,17 @@ const scan = (node: Element): void => {
    * loop over wired names cannot see. It needs both loops. This one is flat against the baseline at
    * every breadth measured (2, 8, 24 wired names, 5000 nodes / 50 roots).
    */
+  if (node.hasAttributes()) activateOwn(node);
+  descend(node, ALLOWED);
+};
+
+/**
+ * An element's own directives, in priority order. A bare element (no attributes at all, most of a real page's
+ * wrappers) never reaches it: `scan` asks `hasAttributes()` first, which allocates nothing, where `getAttributeNames()`
+ * and `found` allocated two arrays per element (measured, Chromium: 100 directive elements under 16 bare wrappers each
+ * activated 17.6% faster with the check, against an A/A spread of 3.7%).
+ */
+const activateOwn = (node: Element): void => {
   const found: Array<{ name: string; directive: KernelDirective }> = [];
   for (const attribute of node.getAttributeNames()) {
     const name = nameOf(attribute);
@@ -528,12 +569,38 @@ const scan = (node: Element): void => {
   /** One match is the common case and needs no sort — the guard is the whole optimization. */
   if (found.length > 1) found.sort((a, b) => (a.directive.priority ?? 50) - (b.directive.priority ?? 50));
   for (const { name, directive } of found) start(node, name, directive);
-  /**
-   * A component's own tree is a separate root, reached open or closed through `nestedRoot`.
-   */
+};
+
+/**
+ * The walk below an element in `state`: its own shadow tree first, then its children, each child placed by `inherit`.
+ *
+ * A component's own tree is a separate root, reached open or closed through `nestedRoot`. It is WALKED every time,
+ * not only when first observed: a host first reached while waiting has its root observed already, and when the host
+ * later becomes allowed (trusted, or moved into a trusted region), the walk has to carry that change into the root.
+ * Stopping at "already observed" left the root's content off; the status fuzz found it.
+ *
+ * **The root itself can be trusted** (a component trusts `this.shadowRoot`), so a waiting walk is allowed from it
+ * down, as `status()` reads it. Passing the host's state straight to the root's children stopped a trusted root's
+ * content whenever a walk, not `trust()` itself, reached it: trust given before the first wire, or before the host was
+ * inserted.
+ */
+const descend = (node: Element, state: 0 | 1 | 2): void => {
   const root = nestedRoot(node);
-  if (root) observeRoot(root);
-  for (const child of kids(node)) scan(child);
+  if (root) {
+    watch(root);
+    const inner = state === WAITING && trusted.has(root) ? ALLOWED : state;
+    for (const child of kids(root)) scan(child, inherit(child, inner));
+  }
+  /**
+   * **One child needs no copy.** The copy exists because a directive's callback can remove the NEXT child, and a live
+   * walk would then skip what follows it. With at most one child there is no next to lose: the walk ends after it, and
+   * a sibling a callback inserts arrives through the observer like any insertion. Most wrappers have exactly one child
+   * (measured, Chromium: the same deep page activated 15% faster without the copy, against an A/A spread of 3.7%).
+   */
+  const only = node.firstElementChild;
+  if (only === node.lastElementChild) {
+    if (only) scan(only, inherit(only, state));
+  } else for (const child of kids(node)) scan(child, inherit(child, state));
 };
 
 /**
@@ -547,31 +614,28 @@ const scan = (node: Element): void => {
  * element under it. `watched` being a WeakMap does not help, since `roots` is what keeps the key
  * alive.
  *
- * Stop every instance in a subtree, optionally RELEASING the roots inside it.
- *
- * The two callers differ by exactly that flag, and the difference is the whole of it:
- *
- * - `teardown` releases. A removed subtree must not strand its shadow roots in `roots`, which is a
- *   real `Set` — it has to be, since widening walks every live root and a WeakSet cannot be walked —
- *   so without release the Set held every root a page ever removed, with its observer and subtree.
- * - `quiesce` does NOT. A subtree merely WAITING for trust must stop running while keeping the
- *   machinery that lets `trust()` end the wait; releasing there made `trust(this.shadowRoot)`, the
- *   documented correct call, inert because the root was no longer observed.
- *
- * Written twice, those two sentences sat in two comments and the bodies were one line apart.
+ * A subtree merely WAITING for trust is not torn down: `scan`'s WAITING branch stops its elements
+ * and keeps its roots observed, because releasing there made `trust(this.shadowRoot)`, the
+ * documented correct call, inert once the root was no longer observed.
  */
-const unwind = (node: Element, release: boolean): void => {
+const teardown = (node: Element): void => {
   stop(node);
-  if (release) {
-    /** A closed root too, through `nestedRoot`: a component's root left observed would leak. */
-    const nested = nestedRoot(node);
-    if (nested) deactivateRoot(nested);
-  }
-  for (const child of kids(node)) unwind(child, release);
+  /** A closed root too, through `nestedRoot`: a component's root left observed would leak. */
+  const nested = nestedRoot(node);
+  if (nested) deactivateRoot(nested);
+  for (const child of kids(node)) teardown(child);
 };
 
-const teardown = (node: Element): void => unwind(node, true);
-const quiesce = (node: Element): void => unwind(node, false);
+/**
+ * A subtree that arrived somewhere, placed by the full rule once at its top: torn down if REFUSED (it may arrive
+ * live, MOVED from an allowed region: the move guard does not rebuild an element it has seen, so a plain skip would
+ * leave a directive running inside the untrusted region), otherwise walked in its state.
+ */
+const enter = (node: Element): void => {
+  const state = status(node);
+  if (state === REFUSED) teardown(node);
+  else scan(node, state);
+};
 
 /**
  * **Every root's records, through ONE function.** Hoisted out of `observeRoot` so a shadow root costs an observer
@@ -589,7 +653,7 @@ const onRecords = (records: MutationRecord[]): void => {
         const marked = record.target as Element;
         if (!marked.isConnected) continue;
         if (marked.hasAttribute(UNTRUSTED)) teardown(marked);
-        else scan(marked);
+        else scan(marked, status(marked));
         continue;
       }
       const name = nameOf(record.attributeName!);
@@ -615,7 +679,24 @@ const onRecords = (records: MutationRecord[]): void => {
       continue;
     }
     for (const node of record.removedNodes) {
-      if (node.nodeType === 1 && !(node as Element).isConnected) teardown(node as Element);
+      if (node.nodeType !== 1) continue;
+      if (!(node as Element).isConnected) teardown(node as Element);
+      /**
+       * **A removal of a node that is still connected is a MOVE, and its destination may be watched by nobody.** A
+       * shadow root under a marked host is never observed, so a live element moved into one produces this record and
+       * no other: left alone, it kept running inside a region the rule refuses. A destination some observer watches
+       * delivers its own `addedNodes` record, so only an unwatched one is placed here, by its HOST: torn down if the
+       * host is refused, and otherwise the root is observed from now on, which walks the moved node with the rest, or
+       * later edits there would go unseen. A root attached after its host was walked is the ordinary case of that. The
+       * moved node's OWN mark does not decide it: that refuses the node, not the root it arrived in.
+       */
+      else {
+        const arrived = (node as Element).getRootNode() as ShadowRoot;
+        /** A document root (the node went to another document) is outside what this kernel watches. */
+        if (watched.has(arrived) || !arrived.host) continue;
+        if (status(arrived.host) === REFUSED) teardown(node as Element);
+        else observeRoot(arrived);
+      }
     }
     for (const node of record.addedNodes) {
       if (node.nodeType !== 1 || !(node as Element).isConnected) continue;
@@ -623,7 +704,7 @@ const onRecords = (records: MutationRecord[]): void => {
        * **Content injected into an ALREADY-MARKED region is the feature's primary threat case** —
        * fetched comments, a third-party widget — and `scan`'s early return cannot see it, because
        * that only fires when the node it is handed carries the marker ITSELF. The walk happens
-       * once here, at the top of the added subtree, and the recursion below is unchanged.
+       * once here, at the top of the added subtree, and the recursion below carries it down.
        *
        * `teardown` rather than a plain skip, because an element MOVED in from an unmarked region
        * arrives already live: the move guard deliberately does not rebuild an element it has seen,
@@ -639,14 +720,22 @@ const onRecords = (records: MutationRecord[]): void => {
        * exactly the elements already running — arriving by move instead of by switch.
        *
        * So `WAITING` destroys the INSTANCES and keeps the observers: stop running, stay able to
-       * start again when `trust()` says so.
+       * start again when `trust()` says so. It keeps walking, too: a trusted node inside a waiting
+       * subtree is allowed, and stopping it with its neighbors was wrong.
        */
-      const state = status(node as Element);
-      if (state === REFUSED) teardown(node as Element);
-      else if (state === WAITING) quiesce(node as Element);
-      else scan(node as Element);
+      enter(node as Element);
     }
   }
+};
+
+/** Start observing `root`, once: true if it was not observed before. */
+const watch = (root: KernelRoot): boolean => {
+  if (watched.has(root)) return false;
+  const observer = new MutationObserver(onRecords);
+  attach(root, observer);
+  watched.set(root, observer);
+  roots.add(root);
+  return true;
 };
 
 /**
@@ -677,17 +766,13 @@ const observeRoot = (root: KernelRoot): void => {
     }
     return;
   }
-  if (watched.has(root)) return;
-  const observer = new MutationObserver(onRecords);
-  attach(root, observer);
-  watched.set(root, observer);
-  roots.add(root);
+  if (!watch(root)) return;
   /**
    * A shadow root's CHILDREN, never its host: the host lives in the light tree and was already
    * walked there, while the CONTENT — the thing this root exists for — would be skipped entirely.
    * Measured in the probe: every automatic shadow case missed, and only an explicit observe worked.
    */
-  for (const child of kids(root)) scan(child);
+  for (const child of kids(root)) scan(child, status(child));
 };
 
 /**
@@ -853,15 +938,21 @@ const enterStrict = (): void => {
  * trust several at once.
  *
  * Called after boot, it activates that subtree through the ordinary scan — the content is already
- * on the page and has simply been ineligible until now.
+ * on the page and has simply been ineligible until now. Called before, it only records the node: the first wire's
+ * walk carries a waiting state down to it and activates it there.
+ *
+ * **A node that is not on the page only records the trust, too, and activates when it is inserted** (Brian,
+ * 2026-11-30). Activating it detached would start directives on markup nobody can see, and nothing would ever stop
+ * them if it were dropped instead of inserted: only a removal from a watched root tears down. Its insertion is an
+ * observed record like any other, and the walk that handles it reads the trust recorded here.
  */
 const trustNodes = (target: Element | ShadowRoot | ReadonlyArray<Element | ShadowRoot>): void => {
   for (const node of (Array.isArray(target) ? target : [target]) as ReadonlyArray<Element | ShadowRoot>) {
     trusted.add(node);
-    if (!booted) continue;
+    if (!booted || !node.isConnected) continue;
     /** A shadow root has no attributes of its own, so its CHILDREN are where scanning starts. */
-    if ((node as Element).getAttributeNames) scan(node as Element);
-    else for (const child of kids(node as ShadowRoot)) scan(child);
+    if ((node as Element).getAttributeNames) scan(node as Element, status(node as Element));
+    else for (const child of kids(node as ShadowRoot)) scan(child, status(child));
   }
 };
 

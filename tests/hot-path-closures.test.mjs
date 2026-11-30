@@ -39,7 +39,7 @@ const HOT = {
   'packages/ssr/src/vera/tokenizer.ts': ['scanTag', 'closerAt'],
   'packages/ssr/src/vera/select.ts': ['elementById', 'mayHoldId'],
   /** The directive kernel's activation and watch path: every element on a page passes through it. */
-  'packages/directives/src/kernel.ts': ['up', 'status', 'nameOf', 'scan', 'start', 'stop', 'destroy', 'kids', 'nestedRoot', 'walk', 'activateLate', 'unwind', 'onRecords', 'observeRoot'],
+  'packages/directives/src/kernel.ts': ['up', 'status', 'nameOf', 'inherit', 'scan', 'activateOwn', 'descend', 'watch', 'enter', 'start', 'stop', 'destroy', 'kids', 'nestedRoot', 'walk', 'activateLate', 'teardown', 'onRecords', 'observeRoot'],
 };
 /** How many functions a listed name is (1 unless an accessor pair). */
 const COUNT = {};
