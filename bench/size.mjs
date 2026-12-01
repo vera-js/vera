@@ -308,6 +308,15 @@ if (process.argv.includes('--json')) {
  */
 if (process.argv.includes('--snapshot')) {
   const { readFileSync, writeFileSync } = await import('node:fs');
+  /** Refused before anything is written: a failed contender would leave the snapshot one row short (`snapshot-guard.mjs`). */
+  const { failedContenders } = await import('./snapshot-guard.mjs');
+  const failed = failedContenders({ apps: results, lists: listResults, variants: variantResults });
+  if (failed.length) {
+    console.error('  REFUSED: the snapshot would leave out every contender that failed to measure:');
+    for (const line of failed) console.error(`    ${line}`);
+    console.error('  Run `cd bench && npm install` (the competitors) and `npm run build` (the Vera entries), then retry.');
+    process.exit(1);
+  }
   /**
    * Taken from `scripts/size-modules.mjs` rather than restated here. The two lists must match exactly —
    * that script's staleness check compares every module it claims against this snapshot, so one it
