@@ -30,6 +30,9 @@
     "noEmit": true,
     "target": "ES2022",
     "paths": {
+      "@vera-components/textarea": [
+        "./packages/components/textarea/src/index.ts"
+      ],
       "@vera-components/checkbox": [
         "./packages/components/checkbox/src/register.ts"
       ],

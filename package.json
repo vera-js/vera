@@ -70,6 +70,7 @@
         "./packages/components/dialog:build",
         "./packages/components/checkbox:build",
         "./packages/components/tree:build",
+        "./packages/components/textarea:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/styles:build",

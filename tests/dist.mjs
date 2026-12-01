@@ -41,6 +41,7 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/textarea': ['components/textarea', 'vera-textarea'],
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],
   'vera-components/checkbox/element': ['components/checkbox', 'vera-checkbox-element'],
   'vera-components/tree': ['components/tree', 'vera-tree'],

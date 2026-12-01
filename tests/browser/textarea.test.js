@@ -1,0 +1,151 @@
+/**
+ * **@vera-components/textarea in the engines**: the sheet is adopted once into the document on import (twice imported,
+ * still once), into a shadow root only by `adopt(root)`, and styles only the marked textarea; under
+ * `data-vera-autosize` the textarea grows with its text, and its `rows` floor is the same height a native textarea
+ * with those rows has (the positive control is the native one, which `field-sizing` would otherwise ignore). Every
+ * floor row first asserts the engine has `field-sizing`, so an engine without it reads as a finding, never a pass.
+ */
+import { expect } from '@esm-bundle/chai';
+import { adopt } from '../../packages/components/textarea/dist/development/vera-textarea.js';
+
+const KEY = '_$veraTextareaLook$';
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const height = (element) => element.getBoundingClientRect().height;
+const LINES = 'one\ntwo\nthree\nfour\nfive\nsix';
+
+/** A fixed-width box, so text wraps the same in every row; removed after each. */
+let box;
+const place = async (markup, root = box) => {
+  root.innerHTML = markup;
+  await frame();
+  return [...root.querySelectorAll('textarea')];
+};
+
+beforeEach(() => {
+  box = document.body.appendChild(document.createElement('div'));
+  box.style.cssText = 'inline-size:20em;font:16px/1.25 serif';
+});
+afterEach(() => box.remove());
+
+describe('textarea: the sheet', () => {
+  it('is adopted once into the document, and a second copy of the package adds no second sheet', async () => {
+    const ours = () => document.adoptedStyleSheets.filter((sheet) => sheet === document[KEY]);
+    expect(document[KEY], 'CONTROL: the import adopted a sheet under its key').to.be.an.instanceof(CSSStyleSheet);
+    expect(ours().length).to.equal(1);
+    await import('../../packages/components/textarea/dist/development/vera-textarea.js?copy=b');
+    expect(ours().length, 'two copies, one sheet').to.equal(1);
+  });
+
+  it('styles the marked textarea and leaves an unmarked one and a look="none" one to the page', async () => {
+    const [marked, plain, none] = await place('<textarea data-vera-textarea></textarea><textarea></textarea><textarea data-vera-textarea data-vera-look="none"></textarea>');
+    const style = (element) => getComputedStyle(element);
+    expect(style(plain).fontFamily, 'CONTROL: an unmarked textarea keeps the UA font, not the page one').to.not.equal(style(box).fontFamily);
+    expect(style(marked).fontFamily, 'the marked one inherits the page font').to.equal(style(box).fontFamily);
+    expect(style(marked).resize).to.equal('vertical');
+    expect(style(none).fontFamily, 'look="none" drops it').to.equal(style(plain).fontFamily);
+    expect(style(none).resize).to.equal(style(plain).resize);
+  });
+
+  it('a linked sheet file beside the adopted sheet changes nothing: the same rules twice', async () => {
+    const [plain, grown] = await place('<textarea data-vera-textarea="lg" rows="3"></textarea><textarea data-vera-textarea data-vera-autosize rows="4">a\nb\nc\nd\ne\nf</textarea>');
+    const read = () => [plain, grown].map((element) => {
+      const style = getComputedStyle(element);
+      return [height(element), element.getBoundingClientRect().width, style.fontSize, style.borderTopColor, style.paddingTop, style.resize];
+    });
+    const before = read();
+    const link = document.head.appendChild(document.createElement('link'));
+    link.rel = 'stylesheet';
+    link.href = new URL('../../packages/components/textarea/dist/vera-textarea.css', import.meta.url).href;
+    await new Promise((resolve, reject) => ((link.onload = resolve), (link.onerror = reject)));
+    try {
+      await frame();
+      expect([...document.styleSheets].some((sheet) => sheet.ownerNode === link && sheet.cssRules.length > 10), 'CONTROL: the file loaded with its rules').to.equal(true);
+      expect(read()).to.deep.equal(before);
+    } finally {
+      link.remove();
+    }
+  });
+
+  it('sizes sm below md below lg', async () => {
+    const [sm, md, lg] = await place('<textarea data-vera-textarea="sm"></textarea><textarea data-vera-textarea></textarea><textarea data-vera-textarea="lg"></textarea>');
+    const size = (element) => parseFloat(getComputedStyle(element).fontSize);
+    expect(size(md)).to.equal(16);
+    expect(size(sm)).to.be.below(size(md));
+    expect(size(lg)).to.be.above(size(md));
+  });
+
+  it('turns resize off while disabled', async () => {
+    const [disabled] = await place('<textarea data-vera-textarea disabled></textarea>');
+    expect(getComputedStyle(disabled).resize).to.equal('none');
+  });
+
+  it('reaches a shadow root only through adopt(root), once however often it is called', async () => {
+    const root = box.attachShadow({ mode: 'open' });
+    root.innerHTML = '<div style="font:16px serif"><textarea data-vera-textarea></textarea></div>';
+    await frame();
+    const textarea = root.querySelector('textarea');
+    expect(getComputedStyle(textarea).resize, 'CONTROL: unstyled before adopt').to.not.equal('vertical');
+    adopt(root);
+    adopt(root);
+    await frame();
+    expect(getComputedStyle(textarea).resize).to.equal('vertical');
+    expect(root.adoptedStyleSheets.length, 'one sheet for two calls').to.equal(1);
+  });
+});
+
+describe('textarea: data-vera-autosize', () => {
+  it('CONTROL: this engine has field-sizing (a Windows WebKit without it is a finding, not a pass)', () => {
+    expect(CSS.supports('field-sizing', 'content')).to.equal(true);
+  });
+
+  for (const rows of [undefined, 1, 2, 5, 10])
+    it(`an empty one is as tall as a native textarea with ${rows === undefined ? 'no rows (2)' : `rows="${rows}"`}`, async () => {
+      expect(CSS.supports('field-sizing', 'content')).to.equal(true);
+      const attribute = rows === undefined ? '' : ` rows="${rows}"`;
+      const [grown, native] = await place(`<textarea data-vera-textarea data-vera-autosize${attribute}></textarea><textarea data-vera-textarea${attribute}></textarea>`);
+      expect(getComputedStyle(grown).fieldSizing, 'CONTROL: the rule applies').to.equal('content');
+      expect(Math.abs(height(grown) - height(native)), `${height(grown)} vs native ${height(native)}`).to.be.at.most(1);
+    });
+
+  it('holds its floor under a page rule making every box border-box', async () => {
+    const page = document.head.appendChild(document.createElement('style'));
+    page.textContent = '*, ::before, ::after { box-sizing: border-box }';
+    try {
+      const [grown, native] = await place('<textarea data-vera-textarea data-vera-autosize rows="5"></textarea><textarea data-vera-textarea rows="5"></textarea>');
+      expect(Math.abs(height(grown) - height(native))).to.be.at.most(1);
+    } finally {
+      page.remove();
+    }
+  });
+
+  it('grows with its text, where a native textarea with the same rows does not', async () => {
+    const [grown, native] = await place('<textarea data-vera-textarea data-vera-autosize rows="2"></textarea><textarea data-vera-textarea rows="2"></textarea>');
+    const empty = height(grown);
+    grown.value = native.value = LINES;
+    await frame();
+    expect(height(native), 'CONTROL: a native textarea keeps its rows').to.be.closeTo(empty, 1);
+    expect(height(grown)).to.be.above(empty * 2);
+  });
+
+  it('has no resize handle, since a drag would pin its height and end the growth', async () => {
+    const [grown, plain] = await place('<textarea data-vera-textarea data-vera-autosize></textarea><textarea data-vera-textarea></textarea>');
+    expect(getComputedStyle(plain).resize, 'CONTROL: the look alone resizes').to.equal('vertical');
+    expect(getComputedStyle(grown).resize).to.equal('none');
+  });
+
+  it('stops at an author cap and scrolls past it', async () => {
+    const [grown] = await place('<textarea data-vera-textarea data-vera-autosize rows="2" style="max-block-size:3lh"></textarea>');
+    grown.value = LINES;
+    await frame();
+    expect(grown.scrollHeight, 'the text is taller than the box').to.be.above(grown.clientHeight);
+    expect(getComputedStyle(grown).overflowY, 'overflow is never touched').to.not.equal('hidden');
+  });
+
+  it('keeps growing under data-vera-look="none": the grow is behavior, not look', async () => {
+    const [grown] = await place('<textarea data-vera-textarea data-vera-look="none" data-vera-autosize rows="2"></textarea>');
+    const empty = height(grown);
+    grown.value = LINES;
+    await frame();
+    expect(height(grown)).to.be.above(empty * 2);
+  });
+});
