@@ -3,6 +3,13 @@
  *
  *   node scripts/new-package.mjs component <name> "<description>"  → packages/components/<name>, @vera-components/<name>, <vera-<name>>
  *   node scripts/new-package.mjs hook <name>                       → packages/hooks/<name>, @vera-hooks/<name>
+ *   node scripts/new-package.mjs attribute <name> "<description>"      → packages/components/<name>, @vera-components/<name>, no element
+ *
+ * An **attribute** package is a component with no element: a `data-vera-*` attribute on markup the author writes
+ * (`<textarea data-vera-textarea>`), carrying a look and, where it needs one, delegated behavior: no tag, no surface,
+ * no manifest. Its `package.json` says so (`"vera": { "kind": "attribute" }`);
+ * its `.` entry adopts its sheet once into the document on import (its one side effect) and exports `adopt(root)` for a
+ * shadow root. It joins the same registries as a component, its README recipe included.
  *
  * It writes the anatomy `DESIGN.md` §2.5 describes and registers the package in the root build, `tsconfig.json`'s
  * paths, `tests/dist.mjs`, the docs-imports and recipes maps and the diagnostics tables. A component also gets its
@@ -30,28 +37,33 @@ import { ROOT } from './packages.mjs';
  * without writing it (`tests/new-package-output.test.mjs`); the command below writes the files and registers the
  * package.
  *
- * @param {'component' | 'hook'} kind What to make
+ * @param {'component' | 'attribute' | 'hook'} kind What to make
  * @param {string} name Lowercase, digits and hyphens
  * @param {string} coreVersion `@verajs/core`'s version, for a component's peer range
- * @param {string} [description] A component's: what it is, in one paragraph (its surface's, its manifest's, its
- *   package.json's); a hook takes none
+ * @param {string} [description] A component's or an attribute's: what it is, in one paragraph (its surface's, its
+ *   manifest's, its package.json's); a hook takes none
  * @return The package's directory, name, tag, suite path, `.` entry source, and every file it writes, keyed by path
  *   from the repository root
  */
 export const scaffold = (kind, name, coreVersion, description) => {
-  if (!['component', 'hook'].includes(kind) || !/^[a-z][a-z0-9-]*$/.test(name ?? ''))
-    throw new Error('usage: node scripts/new-package.mjs <component|hook> <name> ["<description>"]   (name: lowercase, digits, hyphens)');
+  if (!['component', 'attribute', 'hook'].includes(kind) || !/^[a-z][a-z0-9-]*$/.test(name ?? ''))
+    throw new Error('usage: node scripts/new-package.mjs <component|attribute|hook> <name> ["<description>"]   (name: lowercase, digits, hyphens)');
   const component = kind === 'component';
+  const attribute = kind === 'attribute';
+  /** An attribute lives with the components (its scope and directory), and has no element. */
+  const shelved = component || attribute;
+  /** The kind with its article, for the messages below. */
+  const aKind = `${attribute ? 'an' : 'a'} ${kind}`;
   /** A component's description is its surface's, and the manifest refuses an empty one, so it is asked for at birth. */
-  if (component && !(typeof description === 'string' && description.trim() !== ''))
-    throw new Error('a component needs its description: node scripts/new-package.mjs component <name> "<what it is, in one paragraph>"');
-  const dir = `packages/${component ? 'components' : 'hooks'}/${name}`;
+  if (shelved && !(typeof description === 'string' && description.trim() !== ''))
+    throw new Error(`${aKind} needs its description: node scripts/new-package.mjs ${kind} <name> "<what it is, in one paragraph>"`);
+  const dir = `packages/${shelved ? 'components' : 'hooks'}/${name}`;
   const short = dir.slice('packages/'.length);
-  const own = `${component ? '@vera-components' : '@vera-hooks'}/${name}`;
+  const own = `${shelved ? '@vera-components' : '@vera-hooks'}/${name}`;
   const filename = `vera-${name}`;
   const tag = `vera-${name}`;
   /** A hook's suite is `tests/hook-<name>-package.test.mjs`, so a component named `hook-…` would collide with it. */
-  if (component && name.startsWith('hook-')) throw new Error('a component name never starts with hook- (that prefix names hook suites in tests/)');
+  if (shelved && name.startsWith('hook-')) throw new Error(`${aKind} name never starts with hook- (that prefix names hook suites in tests/)`);
 
   /**
    * **The peers are exactly the framework packages `src/` imports** (package-structure holds both directions): the component template imports core and nothing else, and a hook imports nothing yet. A package that
@@ -65,12 +77,18 @@ export const scaffold = (kind, name, coreVersion, description) => {
   const files = ['src/**/*{.js,.ts}', '../../shared-types/src/**/*{.js,.ts}', '../../shared-utils/src/**/*{.js,.ts}', 'tsconfig.json', '../../../tsconfig.json', 'rollup.config.js', '../../../defaultRollupConfig.js'];
   const step = (mode, output, extra = {}) => ({ command: 'npx rollup -c', ...(mode === 'types' ? {} : { clean: 'if-file-deleted' }), env: { MODE: mode }, files, output, ...extra });
 
-  const exports = component ? { '.': entry(filename), './element': entry(`${filename}-element`) } : { '.': entry(filename) };
+  /** An attribute's look also ships as a file, written from its built bundle (`scripts/attribute-css.mjs`), for a `<link>`. */
+  const sheetFile = `./dist/${filename}.css`;
+  const exports = component
+    ? { '.': entry(filename), './element': entry(`${filename}-element`) }
+    : attribute
+      ? { '.': entry(filename), [`./${name}.css`]: sheetFile }
+      : { '.': entry(filename) };
   const manifest = {
     name: own,
     version: '0.1.0',
     private: true,
-    description: component ? description.trim() : `${name}: a headless Vera hook.`,
+    description: shelved ? description.trim() : `${name}: a headless Vera hook.`,
     license: 'MIT',
     engines: { node: '>=20' },
     repository: { type: 'git', url: 'git+https://github.com/vera-js/vera.git', directory: dir },
@@ -80,16 +98,27 @@ export const scaffold = (kind, name, coreVersion, description) => {
     main: exports['.'].default,
     types: exports['.'].types,
     exports,
-    sideEffects: component ? [exports['.'].development, exports['.'].default] : false,
+    sideEffects: shelved ? [exports['.'].development, exports['.'].default, ...(attribute ? [sheetFile] : [])] : false,
     ...(component ? { peerDependencies: peers } : {}),
     files: component ? ['dist', 'custom-elements.json'] : ['dist'],
     ...(component ? { customElements: 'custom-elements.json' } : {}),
+    ...(attribute ? { vera: { kind: 'attribute' } } : {}),
     scripts: { build: 'wireit' },
     wireit: {
-      build: { dependencies: ['build:development', 'build:production', 'build:types'] },
+      build: { dependencies: ['build:development', 'build:production', 'build:types', ...(attribute ? ['build:css'] : [])] },
       'build:development': step('dev', ['dist/development/*.js', 'dist/development/*.js.map']),
       'build:production': step('prod', ['dist/*.min.js', 'dist/*.min.js.map']),
       'build:types': step('types', ['dist/development/*.d.ts', 'dist/development/*.d.ts.map']),
+      ...(attribute
+        ? {
+            'build:css': {
+              command: `node ../../../scripts/attribute-css.mjs ${dir}`,
+              dependencies: ['build:production'],
+              files: ['dist/*.min.js', '../../../scripts/attribute-css.mjs'],
+              output: ['dist/*.css'],
+            },
+          }
+        : {}),
     },
     filename,
   };
@@ -201,7 +230,33 @@ export const ${surfaceName.replace(/Surface$/, 'Demo')} = {
 } as const satisfies ComponentDemo;
 `,
       }
-    : { 'src/index.ts': `/** **${own}: a headless hook.** Re-exports only. */\nexport {};\n` };
+    : attribute
+      ? {
+          'src/index.ts': `/**
+ * **${own}: a look on the native element you write, with no element of its own.** Importing it adopts the sheet once
+ * into the document (its one side effect); \`adopt(root)\` adopts it into a shadow root, once however often it is
+ * called. Nothing happens where there is no document (a server) or no constructable sheets.
+ */
+import { adoptOwnSheet } from '@verajs/shared-utils';
+import { LOOK, SHEET } from './sheet.js';
+
+/** Adopts the look into \`root\` (a document or a shadow root), once. */
+export const adopt = (root: Document | ShadowRoot): void => adoptOwnSheet(root, SHEET, LOOK);
+
+if (typeof document !== 'undefined') adopt(document);
+`,
+          'src/sheet.ts': `/**
+ * **${own}'s look, one rule set**, keyed on its own mark (\`data-vera-${name}\`), never a bare element, at zero
+ * specificity (\`:where\`), so any rule a page writes wins; \`data-vera-look="none"\` drops it.
+ */
+
+/** The root's key for the rules (\`adoptOwnSheet\`), a \`_$…$\` name the minifier leaves alone. */
+export const SHEET = '_$vera${name.replace(/(?:^|-)([a-z0-9])/g, (_, c) => c.toUpperCase())}Look$';
+
+export const LOOK = ':where([data-vera-${name}]:not([data-vera-look="none"])){box-sizing:border-box}';
+`,
+        }
+      : { 'src/index.ts': `/** **${own}: a headless hook.** Re-exports only. */\nexport {};\n` };
 
   /** A component's README carries one recipe, which `tests/docs-recipes.test.mjs` runs (and its count is pinned there). */
   const recipe = `
@@ -215,16 +270,27 @@ wire([renderer]);
 document.body.innerHTML = '<${tag}></${tag}>';
 \`\`\`
 `;
+  /** An attribute's recipe adopts the look into a shadow root, the one call it exports (the document has it from the import). */
+  const attributeRecipe = `
+<!-- recipe -->
+\`\`\`js
+import { adopt } from '${own}';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = '<div data-vera-${name}></div>';
+\`\`\`
+`;
   const readme = `# ${own}
 
-${component ? `\`<${tag}>\`: ${description.trim()}` : `\`${name}\`: a headless Vera hook.`} Private until launch.
-${component ? recipe : ''}`;
+${component ? `\`<${tag}>\`: ${description.trim()}` : attribute ? `\`[data-vera-${name}]\`: ${description.trim()}` : `\`${name}\`: a headless Vera hook.`} Private until launch.
+${component ? recipe : attribute ? attributeRecipe : ''}`;
 
   /**
    * **Its own suite, at \`tests/\` (the root glob runs it in both builds).** Each scenario runs in its own process, so each
    * starts with an empty registry; the parent asserts on what the child reports.
    */
-  const testFile = `tests/${component ? '' : 'hook-'}${name}-package.test.mjs`;
+  const testFile = `tests/${shelved ? '' : 'hook-'}${name}-package.test.mjs`;
   const GLOBALS = "['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']";
   const componentSuite = `/**
  * **${own}: its two entries, as a page and a server meet them** (written by \`scripts/new-package.mjs\`). \`.\` registers
@@ -374,6 +440,76 @@ test('importing ${own} registers nothing and says nothing', async () => {
 });
 `;
 
+  /**
+   * An attribute's suite: its import registers nothing and says nothing, exports only `adopt`, and a server imports it
+   * with no document. jsdom has neither `replaceSync` nor `adoptedStyleSheets`, so the adoption itself is a browser
+   * row (the sheet in the document's list once, and in a shadow root's after `adopt`), added with the look.
+   */
+  const attributeSuite = `/**
+ * **${own}: importing it registers nothing and says nothing, and its one export is \`adopt\`** (written by
+ * \`scripts/new-package.mjs\`). A server, with no document, imports it too. The adoption itself is read in a browser.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { load } from './dist.mjs';
+
+const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
+
+if (SCENARIO === 'server') {
+  const said = [];
+  console.warn = console.error = (...args) => said.push(String(args[0]));
+  const exports = Object.keys(await load('${own.slice(1)}')).sort();
+  process.stdout.write(JSON.stringify({ exports, said }));
+} else if (SCENARIO === 'page') {
+  const { JSDOM } = await import('jsdom');
+  const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
+  for (const key of ${GLOBALS}) globalThis[key] = dom.window[key];
+  const said = [];
+  console.warn = console.error = (...args) => said.push(String(args[0]));
+  const define = customElements.define;
+  let defined = 0;
+  customElements.define = (...args) => (defined++, define.apply(customElements, args));
+  const { adopt } = await load('${own.slice(1)}');
+  adopt(document.body.attachShadow({ mode: 'open' }));
+  process.stdout.write(JSON.stringify({ defined, said, adopt: typeof adopt }));
+} else {
+  const run = (scenario) => {
+    const result = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url)], {
+      encoding: 'utf8',
+      env: { ...process.env, VERA_PACKAGE_SCENARIO: scenario },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  };
+
+  test('on a page, importing ${own} registers nothing and says nothing, and adopt takes a shadow root', () => {
+    const { defined, said, adopt } = run('page');
+    assert.equal(adopt, 'function');
+    assert.equal(defined, 0, 'no element is registered');
+    assert.deepEqual(said, []);
+  });
+
+  test('a server imports ${own} with no document, and its one export is adopt', () => {
+    const { exports, said } = run('server');
+    assert.deepEqual(exports, ['adopt']);
+    assert.deepEqual(said, []);
+  });
+
+  /** The \`<link>\` file is the text the shipped bundle adopts, byte for byte, so the two can never say different things. */
+  test('the sheet file is exactly the text the built bundle adopts', async () => {
+    const { capture } = await import('../scripts/attribute-css.mjs');
+    const dir = new URL('../${dir}/', import.meta.url);
+    const { filename } = JSON.parse(readFileSync(new URL('package.json', dir), 'utf8'));
+    const adopted = await capture(fileURLToPath(new URL(\`dist/\${filename}.min.js\`, dir)));
+    assert.match(adopted, /data-vera-${name}/, 'CONTROL: the capture read the look');
+    assert.equal(readFileSync(new URL(\`dist/\${filename}.css\`, dir), 'utf8'), \`\${adopted}\\n\`);
+  });
+}
+`;
+
   const target = component ? 'register.ts' : 'index.ts';
   const written = {
     [`${dir}/package.json`]: JSON.stringify(manifest, null, 2) + '\n',
@@ -381,14 +517,14 @@ test('importing ${own} registers nothing and says nothing', async () => {
     [`${dir}/tsconfig.json`]: JSON.stringify(tsconfig, null, 2) + '\n',
     [`${dir}/README.md`]: readme,
     ...Object.fromEntries(Object.entries(sources).map(([path, text]) => [`${dir}/${path}`, text])),
-    [testFile]: component ? componentSuite : hookSuite,
+    [testFile]: component ? componentSuite : attribute ? attributeSuite : hookSuite,
   };
   /**
    * **The registry edits, as data:** each inserts `line` after (or before) the first line of `file` holding `anchor`. The
    * command applies them; `tests/new-package-output.test.mjs` reads them, so a moved anchor or a missing registration is
    * red before anyone next makes a package. A component prints from birth (`defined-twice`), so it is registered on the
-   * diagnostics tables AND in through-tables' MIGRATED; a hook prints nothing at birth and gets neither (that suite's
-   * failure names both lines when its first warning lands).
+   * diagnostics tables AND in through-tables' MIGRATED; a hook or an attribute prints nothing at birth and gets neither (that
+   * suite's failure names both lines when its first warning lands).
    */
   const edits = [
     { file: 'package.json', anchor: '"./packages/shared-types:build",', line: `        "./${dir}:build",`, where: 'before' },
@@ -396,15 +532,15 @@ test('importing ${own} registers nothing and says nothing', async () => {
     { file: 'tests/dist.mjs', anchor: 'export const ENTRY = {', line: `  '${own.slice(1)}': ['${short}', '${filename}'],${component ? `\n  '${own.slice(1)}/element': ['${short}', '${filename}-element'],` : ''}` },
     { file: 'tests/docs-imports.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${own.slice(1)}',`, where: 'before' },
     { file: 'tests/docs-recipes.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${own.slice(1)}',`, where: 'before' },
+    ...(shelved ? [{ file: 'tests/docs-recipes.test.mjs', anchor: 'const EXPECTED_RECIPES = {', line: `  '${dir}/README.md': 1,` }] : []),
     ...(component
       ? [
-          { file: 'tests/docs-recipes.test.mjs', anchor: 'const EXPECTED_RECIPES = {', line: `  '${dir}/README.md': 1,` },
           { file: 'scripts/diagnostic-tables.mjs', anchor: "{ name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },", line: `  { name: '${short}', tables: ['src/diagnostics.ts'], sources: SOURCES },`, where: 'before' },
           { file: 'tests/diagnostics-through-tables.test.mjs', anchor: 'const MIGRATED = [', line: `  ['${short}', 'dist/*.min.js'],` },
         ]
       : []),
   ];
-  return { component, dir, short, own, filename, tag, testFile, target, written, edits };
+  return { component, attribute, dir, short, own, filename, tag: component ? tag : undefined, testFile, target, written, edits };
 };
 
 /** The command, only when this file was started: `argv[1]` is absent under `node -e`, a REPL or a script over stdin. */

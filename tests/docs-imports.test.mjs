@@ -19,6 +19,27 @@ import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { distUrl, isProduction, NO_PRODUCTION_BUILD } from './dist.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
+import { ROOT, packageDirs } from '../scripts/packages.mjs';
+
+/**
+ * **A package's stylesheet subpath** (`@vera-components/textarea/textarea.css`, an attribute package's look as a file):
+ * real when that package's `exports` declares it. It names no JS export, so it is read from the manifest, not loaded.
+ */
+const manifests = new Map(packageDirs().map((dir) => {
+  const manifest = JSON.parse(readFileSync(`${ROOT}${dir}/package.json`, 'utf8'));
+  return [manifest.name, manifest];
+}));
+export const declaresSheet = (specifier, byName = manifests) => {
+  const match = /^(@[^/]+\/[^/]+)\/(.+\.css)$/.exec(specifier);
+  return match !== null && typeof byName.get(match[1])?.exports?.[`./${match[2]}`] === 'string';
+};
+
+test('a stylesheet subpath counts only when the package declares it (CONTROL and PLANT)', () => {
+  const byName = new Map([['@vera-components/x', { exports: { '.': {}, './x.css': './dist/vera-x.css' } }]]);
+  assert.equal(declaresSheet('@vera-components/x/x.css', byName), true, 'CONTROL: a declared sheet');
+  assert.equal(declaresSheet('@vera-components/x/y.css', byName), false, 'PLANT: an undeclared sheet');
+  assert.equal(declaresSheet('@vera-components/x', byName), false, 'a bare package is not a sheet');
+});
 
 /**
  * The renderer builds two `TreeWalker`s at import time, so it needs a DOM before it is loaded. The directives kernel's
@@ -140,7 +161,7 @@ test('every documented @verajs import names a real export', () => {
     const text = readFileSync(file, 'utf8');
     /** A bare `import '…'` (a component's registering entry) names no export, but its package must exist. */
     for (const [, specifier] of text.matchAll(/import '(@(?:verajs|vera-components|vera-hooks)\/[^']+)'/g))
-      if (!exportsOf[specifier] && !(specifier in PACKAGES) && !SOURCE_PACKAGES.includes(specifier))
+      if (!exportsOf[specifier] && !(specifier in PACKAGES) && !SOURCE_PACKAGES.includes(specifier) && !declaresSheet(specifier))
         problems.push(`${file}: no such package "${specifier}"`);
     /** The three scopes: the framework's, and the components' and hooks' (2026-11-21). */
     for (const [, names, specifier] of text.matchAll(/import \{([^}]+)\} from '(@(?:verajs|vera-components|vera-hooks)\/[^']+)'/g)) {

@@ -168,6 +168,13 @@ for (const name of components)
     assert.deepEqual(found, [], `${name}: move these onto packages/shared-utils/src/tokens.ts`);
     const src = join(ROOT, 'packages/components', name, 'src');
     const folder = readdirSync(src).find((entry) => existsSync(join(src, entry, 'surface.ts')));
+    /** An attribute has no element and so no surface (package-structure's rule); a component without one is a find. */
+    if (folder === undefined) {
+      const kind = JSON.parse(readFileSync(join(ROOT, 'packages/components', name, 'package.json'), 'utf8')).vera?.kind;
+      assert.equal(kind, 'attribute', `${name}: no src/*/surface.ts, and it is not an attribute`);
+      assert.ok(readNames(files).length > 0, `CONTROL: ${name}'s look reads a token`);
+      return;
+    }
     const surface = Object.values(await import(pathToFileURL(join(src, folder, 'surface.ts')).href))[0];
     assert.deepEqual([...surface.tokens].sort(), readNames(files), `${name}: its surface's tokens list is not what its look reads`);
   });

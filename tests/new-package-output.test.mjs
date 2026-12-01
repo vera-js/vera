@@ -32,7 +32,7 @@ const findings = (written) => {
   return { found, read };
 };
 
-for (const kind of ['component', 'hook'])
+for (const kind of ['component', 'attribute', 'hook'])
   test(`a scaffolded ${kind} carries no private pointer`, () => {
     const { written } = scaffold(kind, 'zz-output', '0.0.0', 'A scaffolded element.');
     const { found, read } = findings(written);
@@ -50,7 +50,7 @@ test('the command still runs when started directly, and importing the script run
   /** This suite imported it above: had the command run at import, the missing arguments would have thrown there. */
   const result = spawnSync(process.execPath, [SCRIPT, 'neither'], { encoding: 'utf8' });
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /usage: node scripts\/new-package\.mjs <component\|hook> <name>/);
+  assert.match(result.stderr, /usage: node scripts\/new-package\.mjs <component\|attribute\|hook> <name>/);
 });
 
 test('importing the script where nothing set argv[1] (a script over stdin) runs nothing and throws nothing', () => {
@@ -65,11 +65,11 @@ test('importing the script where nothing set argv[1] (a script over stdin) runs 
  * the command applies them, so both facts are held here without writing anything: every anchor still exists in its
  * file (a moved anchor otherwise surfaces only when someone next makes a package), and a component is registered
  * everywhere a printing package must be. A component prints from birth (`defined-twice`), so it needs its row in
- * `tests/diagnostics-through-tables.test.mjs`'s MIGRATED as well as its `scripts/diagnostic-tables.mjs` entry; a hook
- * prints nothing at birth, so it gets neither, and that suite's failure names both lines when its first warning lands.
+ * `tests/diagnostics-through-tables.test.mjs`'s MIGRATED as well as its `scripts/diagnostic-tables.mjs` entry; a hook or
+ * an attribute prints nothing at birth, so it gets neither, and that suite's failure names both lines when its first warning lands.
  */
 test('every registry edit the scaffold makes is anchored on a line its file still has', () => {
-  for (const kind of ['component', 'hook']) {
+  for (const kind of ['component', 'attribute', 'hook']) {
     const { edits } = scaffold(kind, 'zz-output', '0.0.0', 'A scaffolded element.');
     assert.ok(edits.length >= 5, `CONTROL: the ${kind} scaffold makes ${edits.length} registry edits`);
     for (const { file, anchor } of edits)
@@ -77,11 +77,13 @@ test('every registry edit the scaffold makes is anchored on a line its file stil
   }
 });
 
-test('a component is registered on the diagnostics tables AND in MIGRATED; a hook in neither', () => {
+test('a component is registered on the diagnostics tables AND in MIGRATED; a hook or an attribute in neither', () => {
   const lines = (kind) => scaffold(kind, 'zz-output', '0.0.0', 'A scaffolded element.').edits.map(({ file, line }) => `${file} ${line.trim()}`);
   const component = lines('component');
   assert.ok(component.includes("scripts/diagnostic-tables.mjs { name: 'components/zz-output', tables: ['src/diagnostics.ts'], sources: SOURCES },"), component.join('\n'));
   assert.ok(component.includes("tests/diagnostics-through-tables.test.mjs ['components/zz-output', 'dist/*.min.js'],"), component.join('\n'));
-  const hook = lines('hook');
-  assert.deepEqual(hook.filter((line) => /diagnostic/.test(line)), [], hook.join('\n'));
+  for (const kind of ['hook', 'attribute']) {
+    const quiet = lines(kind);
+    assert.deepEqual(quiet.filter((line) => /diagnostic/.test(line)), [], quiet.join('\n'));
+  }
 });

@@ -19,7 +19,9 @@
  * - only `src/register.ts` registers, behind the `customElements.get` guard (R3), through core's `define` (Brian,
  *   2026-11-20), and warns `defined-twice` in development when it stands down; importing any entry except `.`
  *   registers nothing;
- * - no entry re-exports another package's API, directly or in two steps (R5).
+ * - no entry re-exports another package's API, directly or in two steps (R5);
+ * - an attribute (`"vera": { "kind": "attribute" }`, under `packages/components`) is a component with no element: one `.`
+ *   entry, its side effect adopting the sheet, `adopt(root)` exported, and no tag, surface, manifest or register.ts.
  *
  * The rules are one pure function, so the suite proves itself on synthetic packages, each missing exactly one thing
  * (d7's attack, 2026-11-20, added nine): a structure check that finds nothing reports perfect structure.
@@ -114,6 +116,17 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const say = (code, message) => problems.push(`[${code}] ${message}`);
   const [, kind, name] = dir.split('/');
   const component = kind === 'components';
+  /**
+   * **An attribute is a component with no element** (`"vera": { "kind": "attribute" }`): a `data-vera-*` attribute on
+   * markup the author writes, with a look and, where it needs one, delegated behavior. It lives with the components and
+   * joins their registries, recipe included; it has no tag, surface, manifest, `./element` entry or register.ts, and its
+   * `.` entry's side effect is installing itself in the document (its sheet, its listeners), with `adopt` exported for
+   * a shadow root. The mark is the only way to be one: a component missing its register.ts is a broken component.
+   */
+  const attribute = component && manifest.vera?.kind === 'attribute';
+  const element = component && !attribute;
+  if (manifest.vera !== undefined && !attribute)
+    say('kind', `package.json's vera is ${JSON.stringify(manifest.vera)}: the one kind it marks is { "kind": "attribute" }, on a package under packages/components`);
   const own = `${component ? '@vera-components' : '@vera-hooks'}/${name}`;
   const short = dir.slice('packages/'.length);
   if (manifest.name !== own) say('name', `name is ${manifest.name}, not ${own} (the scope and name follow the directory)`);
@@ -128,8 +141,9 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   if (!files.LICENSE) say('license', 'no LICENSE');
 
   for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
-    if (!FRAMEWORK_PEER.test(peer) && !(component && COMPONENT_PEER.test(peer)))
-      say('peer-kind', `peer ${peer} is not one a ${component ? 'component' : 'hook'} may have (DESIGN §3.1, D8)`);
+    /* An attribute peers on the framework only: it has no element to compose another component's into. */
+    if (!FRAMEWORK_PEER.test(peer) && !(element && COMPONENT_PEER.test(peer)))
+      say('peer-kind', `peer ${peer} is not one a ${element ? 'component' : attribute ? 'attribute' : 'hook'} may have (DESIGN §3.1, D8)`);
     else if (!/^\^\d/.test(range)) say('peer-range', `peer ${peer} has range ${range}, not a closed ^ range (D7)`);
     else if (/^\^0\.0\./.test(range)) say('range-pinned', `peer ${peer} has range ${range}: a caret on 0.0.x is an exact pin`);
   }
@@ -140,18 +154,35 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   }
 
   /** The entries: three conditions into dist; a component's `.` builds are exactly the side effects, a hook has none. */
-  for (const entry of component ? ['.', './element'] : ['.']) {
+  for (const entry of element ? ['.', './element'] : ['.']) {
     const target = manifest.exports?.[entry];
     if (!target || !['types', 'development', 'default'].every((condition) => String(target[condition] ?? '').startsWith('./dist/')))
       say(entry === './element' ? 'no-element-entry' : 'exports', `exports['${entry}'] does not resolve types, development and default into ./dist`);
   }
   const dot = manifest.exports?.['.'];
-  const builds = component && dot && typeof dot === 'object' ? [dot.development, dot.default] : [];
+  /**
+   * An attribute also ships its look as a file (`./<name>.css` → `./dist/<filename>.css`, written from the built bundle
+   * by `scripts/attribute-css.mjs`), for a `<link>` that styles the first paint; a bundler drops a CSS import that
+   * `sideEffects` does not list, so the file is a side effect too.
+   */
+  const sheetFile = attribute && typeof dot === 'object' && typeof dot?.default === 'string' ? dot.default.replace(/\.min\.js$/, '.css') : undefined;
+  const builds = component && dot && typeof dot === 'object' ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : [])] : [];
   if (!component && manifest.sideEffects !== false) say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}: a hook registers nothing, so false`);
   if (component && (!Array.isArray(manifest.sideEffects) || JSON.stringify([...manifest.sideEffects].sort()) !== JSON.stringify([...builds].sort())))
-    say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly the registering entry's two builds ${JSON.stringify(builds)} (false drops the registration in production)`);
+    say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute ? "the entry's two builds and its sheet file" : "the registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
   if (!(manifest.files ?? []).includes('dist')) say('files', "files does not ship dist");
-  if (component && typeof manifest.customElements !== 'string') say('custom-elements', 'no customElements manifest named');
+  if (element && typeof manifest.customElements !== 'string') say('custom-elements', 'no customElements manifest named');
+  if (attribute) {
+    const cssEntry = `./${name}.css`;
+    const extra = Object.keys(manifest.exports ?? {}).filter((entry) => entry !== '.' && entry !== cssEntry);
+    if (manifest.exports?.[cssEntry] !== sheetFile)
+      say('attribute-css', `exports['${cssEntry}'] is ${JSON.stringify(manifest.exports?.[cssEntry])}, not ${JSON.stringify(sheetFile)}: the look as a file, for a <link> that styles the first paint`);
+    const elementFiles = Object.keys(files).filter((file) => file === 'src/register.ts' || /^src\/(?:.+\/)?surface\.ts$/.test(file));
+    if (extra.length > 0 || manifest.customElements !== undefined || elementFiles.length > 0)
+      say('attribute-element', `an attribute has no element, yet it has ${[...extra.map((entry) => `exports['${entry}']`), ...(manifest.customElements !== undefined ? ['customElements'] : []), ...elementFiles].join(', ')}`);
+    /** The document gets the look at import; a shadow root only through this call, so it is the attribute's one API. */
+    if (!/export\s+const\s+adopt\b/.test(code(String(files['src/index.ts'] ?? '')))) say('attribute-adopt', 'src/index.ts does not export adopt(root), the one way a shadow root gets the look');
+  }
   /** A manifest is generated from the surfaces (`scripts/generate-cem.mjs`), so naming one with no surface declares a file nothing writes. */
   if (typeof manifest.customElements === 'string' && !Object.keys(files).some((file) => typeof files[file] === 'string' && /^src\/(?:.+\/)?surface\.ts$/.test(file)))
     say('no-surface', `customElements names ${manifest.customElements}, but no src/**/surface.ts declares a surface for scripts/generate-cem.mjs to generate it from`);
@@ -209,7 +240,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   if (!regs.tests.includes(suite)) say('no-package-suite', `no tests/${suite}`);
   if (component && !(typeof files['README.md'] === 'string' && files['README.md'].includes('<!-- recipe -->'))) say('no-recipe', 'README has no recipe');
 
-  if (component) {
+  if (element) {
     /** Light DOM: a `<slot>` does nothing without a shadow root, so a component that renders one teaches the wrong thing. */
     for (const [file, text] of sources) if (/<slot\b/.test(code(text))) say('slot', `${file} renders a <slot>: components render in light DOM`);
     const register = files['src/register.ts'];
@@ -302,6 +333,17 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
   const hook = { ...good, dir: 'packages/hooks/zz-plant', manifest: { ...good.manifest, name: '@vera-hooks/zz-plant', customElements: undefined, peerDependencies: undefined, dependencies: undefined, sideEffects: false, exports: { '.': good.manifest.exports['.'] } }, files: { LICENSE: true, 'src/index.ts': 'export const zz = 1;' } };
   const hookRegs = { ...registered, build: ['./packages/hooks/zz-plant:build'], paths: { '@vera-hooks/zz-plant': ['./packages/hooks/zz-plant/src/index.ts'] }, dist: "['hooks/zz-plant', 'vera-zz-plant']", docsImports: "'@vera-hooks/zz-plant'" };
   assert.deepEqual(problemsOf(hook, hookRegs), [], 'CONTROL: the complete hook passes');
+  const sheetAttribute = {
+    dir,
+    manifest: { name: own, version: '0.1.0', private: true, scripts: { build: 'wireit' }, vera: { kind: 'attribute' }, exports: { '.': good.manifest.exports['.'], './zz-plant.css': './dist/vera-zz-plant.css' }, sideEffects: [dev, min, './dist/vera-zz-plant.css'], files: ['dist'] },
+    files: {
+      LICENSE: true, 'README.md': '<!-- recipe -->',
+      'src/index.ts': "import { adoptOwnSheet } from '@verajs/shared-utils';\nimport { LOOK, SHEET } from './sheet.js';\nexport const adopt = (root) => adoptOwnSheet(root, SHEET, LOOK);\nif (typeof document !== 'undefined') adopt(document);",
+      'src/sheet.ts': "export const SHEET = '_$veraZzPlantLook$';\nexport const LOOK = ':where([data-vera-zz-plant]){}';",
+    },
+  };
+  assert.deepEqual(problemsOf(sheetAttribute, registered), [], 'CONTROL: the complete attribute passes');
+  const withAttribute = (manifest, files = {}) => ({ ...sheetAttribute, manifest: { ...sheetAttribute.manifest, ...manifest }, files: { ...sheetAttribute.files, ...files } });
   const withManifest = (change) => ({ ...good, manifest: { ...good.manifest, ...change } });
   const withFiles = (change) => ({ ...good, files: { ...good.files, ...change } });
   const plants = [
@@ -368,6 +410,23 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     /** What the import rule must NOT count: shared-* is inlined, and a comment is not an import. */
     ['a shared-utils import', withFiles({ 'src/diagnostics.ts': "import { diagnostic } from '@verajs/shared-utils';" }), registered, 0],
     ['an import inside a comment', withFiles({ 'src/diagnostics.ts': "// import { css } from '@verajs/styles';" }), registered, 0],
+    /** An attribute: the mark is the only way to be one, and it has no element. */
+    ['an attribute with a ./element entry', withAttribute({ exports: { ...sheetAttribute.manifest.exports, './element': good.manifest.exports['./element'] } }), registered],
+    ['an attribute with no sheet file export', withAttribute({ exports: { '.': good.manifest.exports['.'] } }), registered],
+    ['an attribute whose sheet file is not a side effect', withAttribute({ sideEffects: [dev, min] }), registered],
+    ['an attribute with a register.ts', withAttribute({}, { 'src/register.ts': "if (!customElements.get('vera-zz-plant')) define(options, setup);\nelse warn('defined-twice');" }), registered],
+    ['an attribute with a surface', withAttribute({}, { 'src/zz-plant/surface.ts': "export const zzPlantSurface = { tag: 'vera-zz-plant' } as const;" }), registered],
+    /** customElements with no surface also trips no-surface: two. */
+    ['an attribute naming a customElements manifest', withAttribute({ customElements: 'custom-elements.json' }), registered, 2],
+    ['an attribute with no adopt', withAttribute({}, { 'src/index.ts': "import { adoptOwnSheet } from '@verajs/shared-utils';\nimport { LOOK, SHEET } from './sheet.js';\nadoptOwnSheet(document, SHEET, LOOK);" }), registered],
+    ['an attribute with sideEffects false', withAttribute({ sideEffects: false }), registered],
+    ['an attribute with no recipe', withAttribute({}, { 'README.md': '# none' }), registered],
+    /** Also a peer src/ never imports: two. */
+    ['an attribute peering on a component', withAttribute({ peerDependencies: { '@vera-components/button': '^0.1.0' } }), registered, 2],
+    /** Also an import of core with no peer: two. */
+    ['an attribute whose index defines at import', withAttribute({}, { 'src/index.ts': "import { define } from '@verajs/core';\nexport const adopt = () => 0;\ndefine(options, setup);" }), registered, 2],
+    ['an unknown kind', withManifest({ vera: { kind: 'theme' } }), registered],
+    ['a hook marked attribute', { ...hook, manifest: { ...hook.manifest, vera: { kind: 'attribute' } } }, hookRegs],
   ];
   /** Each plant trips exactly one rule; "once published" also trips the private rule, so two. */
   for (const [what, pkg, r, expected = 1] of plants) {
@@ -385,7 +444,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
  * edits would leave them. A fresh component once failed `no-surface` and nothing saw it until a component was made.
  */
 test('a package new-package.mjs writes passes every rule (and a planted gap in it is found)', () => {
-  for (const kind of ['component', 'hook']) {
+  for (const kind of ['component', 'attribute', 'hook']) {
     const { dir, own, testFile, written, edits } = scaffold(kind, 'zz-scaffold', '0.4.1', 'A scaffolded element, for this row.');
     const files = { LICENSE: true };
     for (const [path, text] of Object.entries(written))
@@ -401,14 +460,20 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
       tests: [...regs.tests, testFile.slice('tests/'.length)],
     };
     const manifest = JSON.parse(written[`${dir}/package.json`]);
-    assert.ok(Object.keys(files).length >= (kind === 'component' ? 7 : 3), `CONTROL: the ${kind} scaffold's files as read: ${Object.keys(files).join(', ')}`);
+    assert.ok(Object.keys(files).length >= { component: 7, attribute: 4, hook: 3 }[kind], `CONTROL: the ${kind} scaffold's files as read: ${Object.keys(files).join(', ')}`);
     assert.deepEqual(problemsOf({ dir, manifest, files }, registered), [], `${own} as new-package.mjs writes it`);
     if (kind === 'component') {
       const gap = Object.fromEntries(Object.entries(files).filter(([path]) => !path.endsWith('/surface.ts')));
       assert.deepEqual(problemsOf({ dir, manifest, files: gap }, registered).map(codeOf), ['no-surface'], 'PLANT: the surface removed');
     }
+    if (kind === 'attribute') {
+      const { vera, ...unmarked } = manifest;
+      assert.deepEqual(vera, { kind: 'attribute' }, 'CONTROL: the attribute is marked');
+      assert.ok(problemsOf({ dir, manifest: unmarked, files }, registered).map(codeOf).includes('no-register'), 'PLANT: unmarked, it is held as a component, which has no register.ts');
+    }
   }
   assert.throws(() => scaffold('component', 'zz-scaffold', '0.4.1'), /a component needs its description/, 'a component is refused without one');
+  assert.throws(() => scaffold('attribute', 'zz-scaffold', '0.4.1'), /an attribute needs its description/, 'an attribute is refused without one');
 });
 
 test('the suite reads the tree (CONTROL)', () => {

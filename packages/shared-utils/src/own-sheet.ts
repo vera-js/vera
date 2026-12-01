@@ -28,11 +28,12 @@ type Adopting = (Document | ShadowRoot) & { adoptedStyleSheets: CSSStyleSheet[] 
 /**
  * Adopts `css` once into the root `element` renders in.
  *
- * @param element The component's host
+ * @param element The component's host; or a root itself (a document or a shadow root is its own root), which is how a
+ *   style-only package adopts its sheet with no element of its own
  * @param key A `_$…$` string naming this sheet on the root (one per package and rule)
  * @param css The rule text
  */
-export const adoptOwnSheet = (element: Element, key: string, css: string): void => {
+export const adoptOwnSheet = (element: Node, key: string, css: string): void => {
   const root = element.getRootNode() as Node;
   /** Node types, never `instanceof`: a root made in another window answers by its structure (9 a document, 11 a shadow root with a host). */
   const shadow = root.nodeType === 11 && (root as ShadowRoot).host != null;
