@@ -34,6 +34,7 @@ const KEYS = Array.from({ length: 64 }, (_, i) => `k${i}`);
 /** The child: 1000 rows, `K` churn steps (a row and its key added, the oldest row removed); heap growth in MB. */
 const child = (mode, K = 10000) => JSON.parse(execFileSync(process.execPath, [...(isProduction ? [] : ['--conditions', 'development']), '--expose-gc', '--no-warnings', '--input-type=module', '-e', `
   import { JSDOM } from 'jsdom';
+  import { getHeapSpaceStatistics } from 'node:v8';
   const dom = new JSDOM('<!doctype html><body></body>');
   for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element', 'DocumentFragment', 'Text', 'Comment', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent'])
     globalThis[k] = dom.window[k] ?? globalThis[k];
@@ -43,7 +44,13 @@ const child = (mode, K = 10000) => JSON.parse(execFileSync(process.execPath, [..
   const { lists, createSelector } = await load('renderer/keyed');
   wire([renderer, lists]);
   const settle = () => new Promise((r) => setImmediate(r));
-  const heap = async () => { for (let i = 0; i < 4; i++) { global.gc(); await settle(); } return process.memoryUsage().heapUsed / 1048576; };
+  /** The two spaces a cell can occupy, read by name (why: the note on \`measured\`, below). */
+  const heap = async () => {
+    for (let i = 0; i < 4; i++) { global.gc(); await settle(); }
+    const used = Object.fromEntries(getHeapSpaceStatistics().map((s) => [s.space_name, s.space_used_size]));
+    if (!('new_space' in used) || !('old_space' in used)) throw new Error('CONTROL: V8 no longer reports new_space and old_space: ' + Object.keys(used));
+    return (used.new_space + used.old_space) / 1048576;
+  };
   const mode = ${JSON.stringify(mode)};
   const K = ${K};
   const state = createStore({ rows: Array.from({ length: 1000 }, (_, i) => ({ id: i + 1 })), dict: {}, sel: 0 });
@@ -78,6 +85,18 @@ const child = (mode, K = 10000) => JSON.parse(execFileSync(process.execPath, [..
  * (selector 1.33 vs none 0.78) and passed 3 of 3 alone. The bar is now growth over the control's median by at most
  * max(0.4 MB, 3 × the spread of the control's three readings). POWER: with the sweep disabled (a mutant core), the
  * dictionary and the selector arms still fail it (~1.4 MB unbounded).
+ *
+ * **Read in new and old space only** (2026-12-01): the selector row went red in CI at 1.36 MB against the control's
+ * 0.79, with the sweep bounded (in 40 isolated runs its key map held 1,299 keys against a next sweep at 2,100, the same
+ * every run). The step was 0.5 MB of large-object space, and the control took it too: two of core's store-proxy
+ * WeakMaps, grown by 10 000 churned row objects, keep a 0.25 MB table each until a later collection rehashes them, so
+ * whether a reading holds that capacity depends on collection timing, not on what is live. A swept cell is a small
+ * object. So the rows read new space plus old space, by name: not the heap's total, which also holds the large-object
+ * spaces (six on Node 24) and the trusted space (bytecode, which moves with how much an arm compiles). This cannot miss a
+ * leaked key: every key map entry holds its cell, and a cell lives in those two spaces even when the map's own backing
+ * store is large enough to move to a large-object space. POWER, read this way: with the sweep disabled, the dictionary
+ * reads +1.02 MB over the control (development and production alike) and the selector +0.73, against the 0.40 margin;
+ * the three readings of an arm now agree to 0.01 MB, where the total moved by 0.5 MB between them.
  */
 const measured = (mode) => {
   const runs = [child(mode), child(mode), child(mode)];
