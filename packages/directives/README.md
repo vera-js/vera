@@ -61,7 +61,7 @@ an app using motion pays more than everything else combined.
 | --- | --- | --- |
 | `@verajs/directives/core` | <!--size:directives.gzip.bytes-->6 376 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
 | `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 440 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
-| `@verajs/directives/kernel` | <!--size:directives-kernel.gzip.bytes-->1 881 B<!--/size:directives-kernel.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
+| `@verajs/directives/kernel` | <!--size:directives-kernel.gzip.bytes-->1 955 B<!--/size:directives-kernel.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 405 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->3 942 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 216 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |

@@ -35,7 +35,7 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/inserts` | 496 B | 363 B |
 | `@verajs/directives` | 15.93 KB | 6.23 KB |
 | `@verajs/directives/directives-standalone` | 32.73 KB | 12.15 KB |
-| `@verajs/directives/directives-kernel` | 4.02 KB | 1.84 KB |
+| `@verajs/directives/directives-kernel` | 4.16 KB | 1.91 KB |
 | `@verajs/directives/directives-expressions` | 5.68 KB | 2.35 KB |
 | `@verajs/directives/directives-interactions` | 10.64 KB | 3.85 KB |
 | `@verajs/directives/directives-query` | 7.47 KB | 3.14 KB |
@@ -45,8 +45,8 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/motion` | 38.07 KB | 12.69 KB |
 | `@verajs/motion/motion-ssr` | 38.61 KB | 12.57 KB |
 | `@verajs/motion/motion-client` | 8.91 KB | 3.32 KB |
-| `@verajs/motion/motion-host` | 5.79 KB | 2.73 KB |
-| `@verajs/motion/motion-transition` | 1.58 KB | 825 B |
+| `@verajs/motion/motion-host` | 5.82 KB | 2.74 KB |
+| `@verajs/motion/motion-transition` | 1.59 KB | 832 B |
 | `@verajs/motion/motion-presets` | 1.09 KB | 376 B |
 | `@verajs/motion/motion-springs` | 523 B | 389 B |
 | `@verajs/motion/motion-stagger` | 552 B | 366 B |
