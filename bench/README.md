@@ -154,15 +154,15 @@ Firefox and WebKit on whole milliseconds.
 
 Measured 2026-12-01 with the harness as it is (the busy spin, cross-origin isolated pages, so every engine times to
 a fraction of a millisecond), Windows 11, Playwright's engines, 40 settled pages per arm, every control held, medians
-in ms (Chakra 3.38.0, Shoelace 2.20.1). A second, byte-identical Vera arm read 33.90, 33.83 and 45.64: the noise
-between two runs of the same bytes.
+in ms (Chakra 3.38.0, Shoelace 2.20.1), taken on the bytes that landed (the tree bundles cmp-identical to the ones
+raced). A second, byte-identical Vera arm read 42.28, 33.89 and 48.57: the noise between two runs of the same bytes.
 
 | 50 trees of 17 items | Chromium 159 | Firefox 159 | WebKit 27.2 |
 | --- | --- | --- | --- |
-| HTML, roles by hand (floor) | 30.49 | 16.72 | 24.76 |
-| Vera `vera-tree` | 35.07 | 33.58 | 46.71 |
-| Shoelace `sl-tree` | 150.21 | 250.78 | 185.91 |
-| Chakra `TreeView` | 191.38 | 290.67 | 275.55 |
+| HTML, roles by hand (floor) | 30.09 | 17.82 | 30.52 |
+| Vera `vera-tree` | 41.23 | 33.94 | 47.18 |
+| Shoelace `sl-tree` | 169.11 | 254.49 | 195.74 |
+| Chakra `TreeView` | 206.98 | 300.68 | 277.18 |
 
 The first run of this table read Vera's tree at 129.42 ms on Firefox, 7.6x the floor: its chevron was the character
 U+25B8 in generated content, and Firefox paid a font fallback for each of the 150. Drawn as a clipped shape instead,
