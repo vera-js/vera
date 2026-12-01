@@ -1551,6 +1551,13 @@ const cloneEntries = (from: ContainerShim, to: ContainerShim): void => {
  * everything.
  */
 export class FragmentShim extends ContainerShim {
+  /**
+   * **A template's content, or a clone of one: inert**, as the engines' content (it belongs to the template's inert
+   * document, which has no custom-element registry), so a custom element parsed into it is never upgraded, until a
+   * clone of it is connected. Read by `:disabled` / `:enabled`, for which only an upgraded custom element is a form
+   * control (`select.ts`).
+   */
+  declare _inert?: true;
   get nodeType(): 11 {
     return 11;
   }
@@ -1560,6 +1567,7 @@ export class FragmentShim extends ContainerShim {
   /** A template's `content.cloneNode(true)` is how a component stamps it (2026-11-23): it had no clone at all. */
   cloneNode(deep: boolean = false): FragmentShim {
     const copy = new FragmentShim();
+    if (this._inert) copy._inert = true;
     if (deep) cloneEntries(this, copy);
     return copy;
   }
@@ -2814,6 +2822,7 @@ const templateElement = (): typeof ElementShim =>
     get content(): FragmentShim {
       if (this._content === undefined) {
         const content = new FragmentShim();
+        content._inert = true;
         if (this._raw) content._entries.push(this._raw);
         if (marked.has(this)) marked.add(content);
         this._raw = undefined;

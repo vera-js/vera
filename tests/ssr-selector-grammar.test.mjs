@@ -41,15 +41,20 @@ const ask = (D, selector) => {
   }
 };
 
-/** Accepted: type, universal, class, id, attributes, `:not()`, and all four combinators. */
+/**
+ * Accepted: type, universal, class, id, attributes, `:not()`, `:disabled`, `:enabled`, and all four combinators.
+ * `:disabled` / `:enabled` answer nothing on this markup (it has no form control); their real cases, with the engines
+ * as the oracle, are `tests/ssr-disabled.test.mjs`.
+ */
 const ACCEPTED = [
   '*', 'p', 'span', '.a', '#p1', '[data-n]', '[data-n="1"]', '[data-n^="1"]', '[data-n$="2"]',
   '[data-n*="1"]', '[data-n=""]', ':not(.a)', ':not(p)', 'p span', 'p > span', 'p + span', 'p ~ span',
-  'span + span', 'span ~ span', 'p.a', 'span.a[data-n]', 'div p', ':not([data-n])',
+  'span + span', 'span ~ span', 'p.a', 'span.a[data-n]', 'div p', ':not([data-n])', ':disabled', ':enabled',
+  ':not(:disabled)',
 ];
 
 /** Refused because a server has no user state, no layout and no document. */
-const REFUSED_UNANSWERABLE = [':hover', ':focus', ':focus-within', ':target', ':root', ':checked', ':enabled', ':link', ':visible'];
+const REFUSED_UNANSWERABLE = [':hover', ':focus', ':focus-within', ':target', ':root', ':checked', ':link', ':visible'];
 
 /**
  * Refused although this DOM has everything needed to answer them. **Not** a property of servers — a

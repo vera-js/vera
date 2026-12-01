@@ -28,15 +28,19 @@
  * not be — but the reason has to be the true one. Implementing the structural set is a **feature**,
  * not a fix, and is not being done here on the way past.
  *
+ * **`:disabled` and `:enabled` are answered**: HTML's "actually disabled" is structure plus attributes, which this DOM
+ * has, and a component that queries its form's disabled controls threw in a server render without them (`isDisabled`).
+ *
  * `tests/ssr-selector-grammar.test.mjs` holds the boundary as a list, so a selector moving from one side
  * to the other is a decision rather than a surprise.
  */
 
-import type { ContainerShim, ElementShim } from './nodes.js';
+import type { ContainerShim, ElementShim, FragmentShim } from './nodes.js';
 import { PROSE } from './diagnostics.js';
 import { HTML_NS, parseChunks, sayDeclined } from './nodes.js';
 import { asciiLower } from './escaping.js';
 import { own, quoted, ssrMisuse } from './report.js';
+import { registry } from './registry.js';
 
 /** One test of a compound against a candidate element; `scope` is the node the query started from, for `:scope`. */
 type Test = (element: ElementShim, scope: ContainerShim) => boolean;
@@ -82,6 +86,84 @@ const refuse: (selector: string, why: string) => never = (selector, why) => {
   /** A `SyntaxError` DOMException, the error every engine raises for a selector it cannot read (2026-11-23). */
   throw own(new DOMException(ssrMisuse('ssr-selector-unsupported', PROSE['ssr-selector-unsupported']!(quoted(selector), why)), 'SyntaxError'));
 };
+
+/** `:disabled` or `:enabled`, ASCII case-insensitive, not the start of a longer name. */
+const DISABLED_ENABLED = /^:(disabled|enabled)(?![\w-])/iu;
+
+/** The elements whose own `disabled` attribute, or a disabled `fieldset` around them, disables them. */
+const FIELDSET_DISABLED = new Set(['button', 'input', 'select', 'textarea', 'fieldset']);
+
+/**
+ * **A form-associated custom element**: an UPGRADED one whose definition says `static formAssociated = true` (read as
+ * a property, so an inherited one counts, as an engine reads it at `define()`). The engines upgrade an element of a
+ * defined tag wherever it is parsed in the document, connected or not, and never one inside a `template`'s content (or
+ * a clone of it, until connected): that one matches neither `:disabled` nor `:enabled`. This DOM does not upgrade
+ * parsed markup (only `createElement` constructs the class), so an element is taken as upgraded when it is an
+ * instance of its definition, or when its tag is defined and no inert content holds it (`FragmentShim._inert`).
+ */
+const formAssociated = (element: ElementShim): boolean => {
+  if (!element.localName.includes('-')) return false;
+  const definition = registry.get(element.localName) as { formAssociated?: unknown } | undefined;
+  if (!definition?.formAssociated) return false;
+  if ((element.constructor as unknown) === definition) return true;
+  for (let at = element._parent; at; at = at._parent) if ((at as FragmentShim)._inert) return false;
+  return true;
+};
+
+/** A fieldset's first `legend` child, by a plain walk of its entries (no list is built per disabled ancestor). */
+const firstLegend = (fieldset: ElementShim): ElementShim | null => {
+  for (const entry of fieldset._entries) {
+    if (typeof entry === 'string' || !(entry as { openTag?: unknown }).openTag) continue;
+    const element = entry as ElementShim;
+    if (element.localName === 'legend' && element._ns === HTML_NS) return element;
+  }
+  return null;
+};
+
+/**
+ * **HTML's "actually disabled"**, for an element in the HTML namespace:
+ * - `option`: its own `disabled` attribute, or its nearest `optgroup` ancestor's, within its `select`;
+ * - `optgroup`: its own `disabled` attribute;
+ * - `button`, `input`, `select`, `textarea`, `fieldset` and a form-associated custom element: its own `disabled`
+ *   attribute, or a `fieldset[disabled]` ancestor it is not inside the FIRST `legend` child of.
+ *
+ * The engines are the oracle, not jsdom, which answers a fieldset-inherited control both `:disabled` and `:enabled`.
+ * One case splits the engines: an `option` or `optgroup` in a `select` under `fieldset[disabled]` is `:disabled` in
+ * Chromium and WebKit, and not in Firefox, which is the spec; the server follows the spec. Ancestors are the element's
+ * own tree's (`elementParent` stops at a shadow root), as the spec's are.
+ */
+const isDisabled = (element: ElementShim): boolean => {
+  if (element._ns !== HTML_NS) return false;
+  const name = element.localName;
+  if (name === 'option') {
+    if (element.hasAttribute('disabled')) return true;
+    /**
+     * The NEAREST `optgroup` ancestor decides, as all three engines answer: elements between count for nothing, an
+     * enabled inner `optgroup` shields it from a disabled outer one, and a `select` between them ends the walk.
+     */
+    for (let at = elementParent(element); at; at = elementParent(at)) {
+      if (at._ns !== HTML_NS) continue;
+      if (at.localName === 'optgroup') return at.hasAttribute('disabled');
+      if (at.localName === 'select') return false;
+    }
+    return false;
+  }
+  if (name === 'optgroup') return element.hasAttribute('disabled');
+  if (!FIELDSET_DISABLED.has(name) && !formAssociated(element)) return false;
+  if (element.hasAttribute('disabled')) return true;
+  for (let child = element, at = elementParent(element); at; child = at, at = elementParent(at)) {
+    if (at.localName !== 'fieldset' || at._ns !== HTML_NS || !at.hasAttribute('disabled')) continue;
+    /** Exempt only inside this fieldset's first `legend` child; an outer disabled fieldset is still asked. */
+    if (!(child.localName === 'legend' && child._ns === HTML_NS && child === firstLegend(at))) return true;
+  }
+  return false;
+};
+
+/** `:enabled`: an element `:disabled` applies to (the list above) that is not disabled. Anything else matches neither. */
+const isEnabled = (element: ElementShim): boolean =>
+  element._ns === HTML_NS &&
+  (element.localName === 'option' || element.localName === 'optgroup' || FIELDSET_DISABLED.has(element.localName) || formAssociated(element)) &&
+  !isDisabled(element);
 
 /**
  * One compound selector — `div.a#b[c=d]:not(.e)` — as a list of tests.
@@ -155,6 +237,9 @@ const parseCompound = (source: string, selector: string): Compound => {
        */
       tests.push((element, scope) => element === scope);
       match = { 0: rest.slice(0, ':scope'.length) };
+    } else if ((match = DISABLED_ENABLED.exec(rest))) {
+      /** Structure and attributes, which a server has: a render that queries a form's disabled controls answers. */
+      tests.push(match[1]!.toLowerCase() === 'disabled' ? isDisabled : isEnabled);
     } else if (rest.startsWith(':')) {
       refuse(selector, 'a pseudo-class needs user state, layout or a document, and a server has none');
     } else {

@@ -468,8 +468,14 @@ dependency involved.
   answered (`[object Node]` here, `[object HTMLDivElement]` in a browser).
 - **A selector this DOM cannot answer honestly throws** a `SyntaxError` `DOMException`, as a
   browser does for one it cannot read, rather than answering `null`. It matches type,
-  class, id, every attribute operator, `:not()` and all four combinators — descendant, `>`, `+` and
-  `~`. Everything else raises, for **two different reasons**: `:hover`, `:checked`, `:visible` and
+  class, id, every attribute operator, `:disabled`, `:enabled`, `:not()` and all four combinators — descendant, `>`,
+  `+` and `~`. `:disabled` is HTML's "actually disabled": a form control's own `disabled`, or a `fieldset[disabled]`
+  around it outside that fieldset's first `legend`; an `option` under a disabled `optgroup`; an upgraded
+  form-associated custom element as a control. Where the engines split (an `option` in a `select` under a disabled
+  `fieldset` is disabled in Chromium and WebKit, not in Firefox), the server follows the spec, as Firefox does.
+  A custom element written into detached markup before its tag is defined counts as upgraded on the server; in a
+  browser it stays un-upgraded, matching neither, until it is connected.
+  Everything else raises, for **two different reasons**: `:hover`, `:checked`, `:visible` and
   `:root` need user state, layout or a document a server does not have, while `:first-child`,
   `:nth-child()`, `:empty`, `:first-of-type`, `:is()` and `:has()` are answerable here and simply are
   not implemented.

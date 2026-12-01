@@ -483,6 +483,18 @@ from another machine, or after that is undone, has a variable changed.
   after a DOM write it cost a forced layout, 29.75 and 6.68 µs, the same as `offsetHeight` there. Consequence: the
   router reads where an entry is being left before it renders the next route. (Playwright, macOS, 2026-11-27.)
 
+- **`:disabled` splits on an `option` or `optgroup` in a `select` under `fieldset[disabled]`, and an option takes its
+  NEAREST `optgroup`.** Chromium and WebKit answer such an `option` (and an `optgroup`) `:disabled`; Firefox answers it
+  `:enabled`, as the spec's fieldset rule reads (it names `button`, `input`, `select`, `textarea`, `fieldset` and
+  form-associated custom elements; the `select` is disabled, its options are not). All three agree on the rest of 47
+  cases, among them: an `option` is disabled by its nearest `optgroup` ancestor, with elements between counting for
+  nothing (`optgroup[disabled] > div > option` is disabled), an enabled inner `optgroup` shielding it from a disabled
+  outer one, and a `select` between them ending the walk; only the FIRST `legend` child of a disabled `fieldset` exempts
+  its contents, a grandchild `legend` does not. jsdom answers a fieldset-inherited control both `:disabled` and
+  `:enabled`. Consequence: the server's matcher follows the engines, and the spec (Firefox) where they split; the cases
+  and every engine's answers are `tests/ssr-disabled-cases.mjs`, which the browser suite re-derives on all three.
+  (Playwright 1.65.1: Chromium 159.0.8154.6, Firefox 159.0, WebKit 27.2, headless, macOS on Apple silicon, 2026-12-01.)
+
 ## CSS and the cascade
 
 - **A layer-order statement a script prepends to `<head>` orders layers the page's sheets already declared, and adopted
@@ -924,6 +936,18 @@ from another machine, or after that is undone, has a variable changed.
   Consequence: `@verajs/core` sets a paused component's timer on the window of its last connect (`timersOf`), the one
   its resume clears on; set on the element's current window, the timer survived the resume in B and tore the live
   component down. (2026-11-23)
+
+- **A parsed custom element of a defined tag is upgraded even detached; template content never is; an element parsed
+  while its tag was undefined is upgraded only when connected.** With a form-associated definition, `:disabled` /
+  `:enabled` (which only an upgraded form-associated element answers) read: parsed into a never-connected `div` after
+  `define`, upgraded; parsed into a `template`'s content, or a clone of that content, not upgraded, until the clone is
+  connected; parsed into a never-connected `div` BEFORE `define`, not upgraded after it (`define` upgrades only
+  elements in the document) until connected; a `formAssociated` inherited from a superclass counts. Identical in all
+  three engines. Consequence: the server DOM, which upgrades no parsed markup and parses lazily, takes an element as
+  upgraded when it is an instance of its definition or its tag is defined and no template content holds it, and names
+  the one row it cannot know (defined after a detached write) as a divergence, in `tests/ssr-disabled-cases.mjs` and
+  the ssr README. (Playwright 1.65.1: Chromium 159.0.8154.6, Firefox 159.0, WebKit 27.2, headless, macOS on Apple
+  silicon, 2026-12-01.)
 
 ## The engines' compilers
 
