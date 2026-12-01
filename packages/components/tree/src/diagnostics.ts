@@ -21,7 +21,7 @@ export const PROSE: Record<string, Prose> = {
     'Start each <li> with its label: a <span>, or an <a href> for a link, before any nested list.',
   ],
   'tree-button-label': () => [
-    'has an item labelled by a <button>, which nests a control inside the focusable item, and screen readers announce it twice or not at all.',
+    'has an item labeled by a <button>, which nests a control inside the focusable item, and screen readers announce it twice or not at all.',
     'Use a <span> (the item itself takes Enter and Space), or an <a href> for a link.',
   ],
 };

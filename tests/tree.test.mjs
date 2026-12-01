@@ -167,7 +167,7 @@ test('removing the focused item hands focus to the next sibling, else the previo
   drop(el);
 });
 
-test('a batch that removes the focused item and its neighbour hands focus to the parent', async () => {
+test('a batch that removes the focused item and its neighbor hands focus to the parent', async () => {
   const el = await mount();
   byId(el, 'index').focus();
   byId(el, 'index').remove();

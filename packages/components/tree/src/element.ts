@@ -49,7 +49,7 @@ const groupOf = (item: Element): Element | null => {
   return null;
 };
 const expanded = (item: Element): boolean => item.getAttribute('aria-expanded') === 'true';
-/** The nearest `<li>` from a record's neighbour, past whitespace text and comments. */
+/** The nearest `<li>` from a record's neighbor, past whitespace text and comments. */
 const sibling = (node: Node | null, way: 'nextSibling' | 'previousSibling'): Element | null => {
   while (node !== null && !(node.nodeType === 1 && (node as Element).localName === 'li')) node = node[way];
   return node as Element | null;
@@ -244,13 +244,13 @@ export const setup = (host: TreeHost) => {
 
     /**
      * Items added, removed or moved: the positions again. A removed item that held focus hands it to the next sibling,
-     * else the previous, else the parent (the tree's rule; read from the records, since the neighbours are only there).
+     * else the previous, else the parent (the tree's rule; read from the records, since the neighbors are only there).
      * A lazy group that gained items stops being busy, says how many arrived, and gives its first one focus if the
      * branch had it.
      */
     const observer = new MutationObserver((records) => {
       const doc = host.ownerDocument;
-      /** Where focus goes: the neighbour, else the parent (kept apart, since a later record in the batch can remove the neighbour too). */
+      /** Where focus goes: the neighbor, else the parent (kept apart, since a later record in the batch can remove the neighbor too). */
       let lost: Element | null = null;
       let parent: Element | null = null;
       let handoff: HTMLElement | null = null;

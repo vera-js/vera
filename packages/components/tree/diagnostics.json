@@ -1,0 +1,29 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "tree-button-label",
+      "params": [],
+      "message": "has an item labeled by a <button>, which nests a control inside the focusable item, and screen readers announce it twice or not at all.",
+      "fix": "Use a <span> (the item itself takes Enter and Space), or an <a href> for a link."
+    },
+    {
+      "code": "tree-item-no-label",
+      "params": [],
+      "message": "has an item with no label element, so the item has no name of its own and typing cannot reach it.",
+      "fix": "Start each <li> with its label: a <span>, or an <a href> for a link, before any nested list."
+    },
+    {
+      "code": "tree-no-label",
+      "params": [],
+      "message": "has no aria-label or aria-labelledby, so a screen reader announces an unnamed tree.",
+      "fix": "Give the <vera-tree> (or its list) an aria-label, such as aria-label=\"Files\"."
+    },
+    {
+      "code": "tree-no-list",
+      "params": [],
+      "message": "has no direct child <ul> or <ol>, so there is no tree to wire: the element wires the author's own nested lists.",
+      "fix": "Put the tree's items in a <ul> as its direct child, one <li> per item, a nested <ul> per branch."
+    }
+  ]
+}

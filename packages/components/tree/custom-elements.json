@@ -11,18 +11,86 @@
           "customElement": true,
           "tagName": "vera-tree",
           "name": "VeraTree",
-          "description": "A tree view over your own nested lists, wired in place: roles, levels and positions on every item, one tab stop moved by the arrows and typeahead, collapsed branches that find-in-page opens, and lazy branches.",
-          "attributes": [],
-          "members": [],
-          "events": [],
+          "description": "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, and lazy branches loaded on request.",
+          "attributes": [
+            {
+              "name": "selection",
+              "description": "Observed. \"single\" or \"multiple\": items are chosen by a press, Enter or Space (Space adds in multiple), and carry aria-selected. Absent: no selection; a link to the current page is aria-current=\"page\"."
+            },
+            {
+              "name": "loaded-message",
+              "description": "Read when a lazy branch fills. What is announced, {count} replaced by the number of items that arrived. Default \"{count} items\"."
+            },
+            {
+              "name": "data-vera-guides",
+              "description": "Read by the sheet. Present: a guide line down each group."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "selection",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The selection attribute."
+            }
+          ],
+          "events": [
+            {
+              "name": "treetoggle",
+              "type": {
+                "text": "CustomEvent<{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' }>"
+              },
+              "description": "A branch opened or closed, on the host, bubbling."
+            },
+            {
+              "name": "beforetreeselect",
+              "type": {
+                "text": "CustomEvent<{ items: Element[], reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "Before a selection changes, bubbling and cancelable: items is the selection it would make."
+            },
+            {
+              "name": "treeselect",
+              "type": {
+                "text": "CustomEvent<{ items: Element[], reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "After the selection changed, bubbling."
+            },
+            {
+              "name": "treeload",
+              "type": {
+                "text": "CustomEvent<{ item: Element }>"
+              },
+              "description": "A lazy branch (its group marked data-vera-lazy and empty) opened, bubbling and cancelable: fill its group with items; until then the item is aria-busy."
+            }
+          ],
           "slots": [],
           "cssParts": [
             {
-              "name": "root",
-              "description": "The element's one rendered part."
+              "name": "tree",
+              "description": "The author's direct child <ul> (or <ol>): role=\"tree\"."
+            },
+            {
+              "name": "label",
+              "description": "Each item's label: its first child element that is not a list."
             }
           ],
-          "cssProperties": [],
+          "cssProperties": [
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-border"
+            }
+          ],
           "vera-states": [],
           "vera-custom-states": []
         }

@@ -36,5 +36,5 @@ export const treeSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-radius', '--vera-accent', '--vera-hover', '--vera-border'],
+  tokens: ['--vera-radius', '--vera-focus', '--vera-hover', '--vera-border'],
 } as const satisfies ComponentSurface;

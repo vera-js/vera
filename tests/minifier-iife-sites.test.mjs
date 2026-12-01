@@ -66,6 +66,13 @@ const PINS = {
    */
   'packages/components/checkbox/dist/vera-checkbox-element.min.js': 6,
   'packages/components/checkbox/dist/vera-checkbox.min.js': 6,
+  /**
+   * 2 each (2026-12-01, new): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
+   * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
+   * floor and against Shoelace and Chakra.
+   */
+  'packages/components/tree/dist/vera-tree-element.min.js': 2,
+  'packages/components/tree/dist/vera-tree.min.js': 2,
   'packages/components/menu/dist/vera-menu-element.min.js': 2,
   'packages/components/menu/dist/vera-menu.min.js': 2,
   'packages/components/tabs/dist/vera-tabs-element.min.js': 1,
