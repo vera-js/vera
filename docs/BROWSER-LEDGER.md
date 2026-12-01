@@ -724,6 +724,22 @@ from another machine, or after that is undone, has a variable changed.
   on this machine starts after a short busy spin (100 ms), not after idle, or it times a slowed core, since a real page
   load does not begin after a second of idle; a plant that is a timed spin is not a fixed cost in such a window, so a plant is work
   of the kind being measured.
+- **A non-ASCII character in `::before` `content` costs a first render on every engine measured; Firefox on Windows
+  most.** A page mounting 50 file trees (850 items, 150 of them branches whose label draws a chevron in `::before`),
+  timed from the mount through one forced layout, each sample a fresh page (Firefox a fresh browser), the three arms'
+  orders rotated, settled then spun 100 ms: the chevron as U+25B8 against `">"` against a byte-identical `">"` copy,
+  with a control on every page that all 850 items rendered and all 150 chevrons computed to the arm's content.
+  Windows 11, 30 pages per arm: Firefox 159 37.24 against 19.10 ms (+18.14, A/A gap 1.67), about 0.12 ms per glyph;
+  WebKit 27.2 34.09 against 30.44 (+3.65, A/A 0.21), about 24 µs per glyph; Chromium 159 31.34 against 29.87 (+1.47,
+  inside its A/A gap of 2.64, not resolved). macOS on Apple silicon (the same probe, run on that machine): about 40–50 µs
+  per glyph on Chromium, Firefox and WebKit, control held. Through the component race itself (`<vera-tree>`'s own bundle,
+  the same 50 trees), swapping the glyph for `">"` read Firefox 122 against 36 ms on Windows, several times the static
+  page's difference; why the live element pays more is not established. Consistent with a font fallback per glyph (not measured: no
+  font-matching trace). Consequence: a component draws an arrow, check or chevron as a shape (`<vera-tree>`'s chevron is
+  the text color clipped to a triangle, `clip-path`, not a `data:` mask a strict `img-src` policy would refuse), and
+  the other components' generated glyphs are priced the same way before they stay. (Playwright's engines, headed,
+  cross-origin isolated, 2026-12-01.)
+
 ## Process and garbage
 
 - **Same-site pages in one Firefox share a content process**, so one page's garbage is collected inside the next
