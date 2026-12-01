@@ -135,14 +135,19 @@ it('removing the focused item hands focus to its next sibling; removing another 
 
 it('a lazy branch: Right fires treeload, the item is busy, the items arrive and the first takes focus', async () => {
   const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li></ul>');
+  /**
+   * The items arrive when the row says, after it has read the busy mark: a page filling on a timer raced the runner's
+   * key round trip, and under load (the gate, Firefox) the items were in and the mark cleared before the read.
+   */
+  let asked = null;
   el.addEventListener('treeload', (event) => {
-    setTimeout(() => {
-      event.detail.item.querySelector(':scope > ul').innerHTML = '<li id="first"><span>a</span></li><li><span>b</span></li>';
-    }, 50);
+    asked = event.detail.item;
   });
   el.querySelector('#lazy').focus();
   await sendKeys({ press: 'ArrowRight' });
-  expect(el.querySelector('#lazy').getAttribute('aria-busy')).to.equal('true');
+  await until(() => asked !== null, `${ON}: treeload fired`, 2000);
+  expect(el.querySelector('#lazy').getAttribute('aria-busy'), `${ON}: busy while it waits`).to.equal('true');
+  asked.querySelector(':scope > ul').innerHTML = '<li id="first"><span>a</span></li><li><span>b</span></li>';
   await until(() => focusedId() === 'first', `${ON}: the first new item took focus (now ${focusedId()})`, 2000);
   expect(el.querySelector('#lazy').hasAttribute('aria-busy')).to.equal(false);
 });
