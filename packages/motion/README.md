@@ -21,8 +21,8 @@ their own runtime, or emit first frames at build time.
 | `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->12 996 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->12 876 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
-| `./host` | <!--size:motion-host.gzip.bytes-->2 795 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/kernel`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
-| `./transition` | <!--size:motion-transition.gzip.bytes-->825 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
+| `./host` | <!--size:motion-host.gzip.bytes-->2 809 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/kernel`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./transition` | <!--size:motion-transition.gzip.bytes-->832 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->376 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
@@ -57,9 +57,11 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   and any backslash escape), checked on what you wrote and again on what the stylesheet serialized. Pass
   `allowUrls: true` only for markup that is yours: an attribute that fetches can report that a page was viewed.
 - **The positioning keys are refused** (`position`, `z-index`, `inset` and its longhands, `top`, `right`, `bottom`,
-  `left`, in any case): without this, a motion value could lift its element over the page. `width`, `height` and
-  `margin` pass, and `transform`, `translate` and `scale` stay, since they move what is painted, never the layout
-  around it. Pass `allowPositioning: true` only for markup that is yours.
+  `left`, in any case), so a motion value cannot take its element out of the flow. `width`, `height` and `margin`
+  pass, and `transform`, `translate` and `scale` stay, since they move what is painted, never the layout around it.
+  This narrows what markup you don't control can do, but does not make it safe: `scale` and `translate` still paint
+  an element over its neighbors (and take its clicks with it), so such markup belongs under `data-vd-untrusted` or
+  strict mode. Pass `allowPositioning: true` only for markup that is yours.
 - **Trust is the kernel's:** nothing under `data-vd-untrusted` animates, and strict mode with `trust()` applies as for
   every directive.
 - **Reduced motion always wins**: an element shows its played state with no transition. `enableMotion()` lets an author

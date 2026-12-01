@@ -55,6 +55,10 @@ export const PROSE: Record<string, Prose> = {
     'a second kernel is on this page. Each holds its own registry, so a directive wired into one never activates through the other.',
     'Load the kernel once: a one-tag standalone OR the modular files, not both, and one copy of @verajs/directives.',
   ],
+  'kernel-namespace-refused': (name) => [
+    `namespace('${name}') was refused: it must be called before anything is wired, with lowercase letters, digits and inner dashes, and no 'vd' segment.`,
+    'Call namespace() first, then wireDirectives().',
+  ],
   'kernel-observe-not-root': (given) => [
     `observe() was given ${given}, not a root.`,
     'Pass a Document or a ShadowRoot. An Element is the usual slip: it answers querySelectorAll like a root and MutationObserver accepts it, so only its node type tells them apart.',

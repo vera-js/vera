@@ -68,7 +68,14 @@ const run = (element: Element, value: string, seams: MotionKernelSeams, driver: 
   if (!compiled) return;
   const delivery = deliveryFor(element.getRootNode() as Document | ShadowRoot);
   if (!delivery) return;
-  const name = `vm${contentHash(JSON.stringify(compiled))}`;
+  /**
+   * Named so that equal names mean equal rules, even across two copies on one page (a widget's bundled host beside the
+   * page's): **every input that changes what is written for the same compiled object is in the name.** That is the
+   * driver's rule shape (`driver.shape`) and the URL setting, because `writeRule` refuses a fetching value again at
+   * write time, on what the sheet serialized. The positioning setting is not: it refuses at compile, so it already
+   * changes the compiled object.
+   */
+  const name = `vm${contentHash(driver.shape + (settings.allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;
   if (!delivery.written.has(name)) {
     delivery.written.add(name);
     driver.rules(delivery, name, compiled, (parent, selector, declarations) =>

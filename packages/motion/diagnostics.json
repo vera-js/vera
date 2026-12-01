@@ -331,7 +331,7 @@
       "params": [
         "key"
       ],
-      "message": "{key}: this key positions the element, which is refused by default — it could lift it over the page.",
+      "message": "{key}: this key positions the element, which is refused by default — it could take the element out of the flow.",
       "fix": "Pass motion({ allowPositioning: true }) if this markup is yours."
     },
     {

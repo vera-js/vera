@@ -1019,7 +1019,9 @@ export type MotionHostOptions = {
    *  report that a page was viewed. */
   readonly allowUrls?: boolean;
   /** Let a value use the positioning keys (`position`, `inset` and its longhands, `top`/`right`/`bottom`/`left`,
-   *  `z-index`). Off by default: a motion value could otherwise lift its element over the page. */
+   *  `z-index`). Off by default, so a value cannot take its element out of the flow. That narrows what markup you
+   *  don't control can do; it does not make it safe: `scale` and `translate` still paint an element over its
+   *  neighbors, so such markup belongs under `data-vd-untrusted` or strict mode. */
   readonly allowPositioning?: boolean;
 };
 
@@ -1073,6 +1075,9 @@ export type MotionWrite = (parent: CSSStyleSheet | CSSMediaRule, selector: strin
  * the kernel seam `'motion-driver'`.
  */
 export type MotionDriver = {
+  /** The shape of the rules this driver writes, as a short token bumped whenever that shape changes: it is part of
+   *  every rule's name, so two versions of a driver on one page never share a name for different rules. */
+  readonly shape: string;
   /** Write the rules for a motion named `name`, once per sheet. */
   readonly rules: (delivery: MotionDelivery, name: string, compiled: MotionCompiled, write: MotionWrite) => void;
   /** Start driving an element whose rules are written and whose name is set. */

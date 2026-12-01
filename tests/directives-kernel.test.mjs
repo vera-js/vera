@@ -360,22 +360,25 @@ test('ONE KERNEL BY CONSTRUCTION: a second module instance is its own kernel, an
   const warn = console.warn;
   console.warn = (...args) => said.push(args.join(' '));
   let second;
+  let read = 'unread';
   try {
     second = await load('directives/kernel', '?second-kernel');
+    /** Said at the later kernel's first wiring, when its namespace is known (the default one, like the first's). */
+    assert.equal(said.filter((line) => line.includes('kernel-twice')).length, 0, 'nothing is said on load alone');
+    /** The hazard the warning names, shown rather than asserted in prose: a seam given to one kernel is not
+     *  in the other. */
+    second.wireDirectives((seams) => { seams.contribute('only-in-second', 'here'); });
+    second.wireDirectives((seams) => { seams.contribute('again-in-second', 'here'); });
+    wireDirectives((seams) => { read = seams.seam('only-in-second'); });
   } finally {
     console.warn = warn;
   }
   assert.notEqual(second.wireDirectives, wireDirectives, 'a second instance is a second kernel: no global joins them');
-  /** The hazard the warning names, shown rather than asserted in prose: a seam given to one kernel is not
-   *  in the other. */
-  second.wireDirectives((seams) => { seams.contribute('only-in-second', 'here'); });
-  let read = 'unread';
-  wireDirectives((seams) => { read = seams.seam('only-in-second'); });
   assert.equal(read, undefined, 'the registries are separate');
   const twice = said.filter((line) => line.includes('kernel-twice'));
   if (isProduction) assert.equal(twice.length, 0, 'production prints nothing');
   else {
-    assert.equal(twice.length, 1, 'development says it exactly once');
+    assert.equal(twice.length, 1, 'development says it exactly once, at the first wiring, not at each');
     assert.ok(twice[0].startsWith('[vera] directives: kernel — '), 'in the house format');
   }
 });

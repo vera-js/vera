@@ -170,10 +170,12 @@ const validSelector = (raw: string): string | null => {
  * **The positioning keys, refused unless the page allows them** (Brian, 2026-11-30; named `allowPositioning` because
  * `width`, `height` and `margin` pass, and every key refused is a positioning one: `position`, its offsets, `z-index`).
  * A pass-through key is real CSS, so without this a motion value could take its element out of the flow and over the
- * page (`position: fixed` with an `inset` and a `z-index`): the overlay a page showing someone else's markup must not
- * allow. Refused by NAME on the authored key, so no stylesheet is consulted; a property name is ASCII
- * case-insensitive, so the test is too. `transform`, `translate` and `scale` stay: they ARE the animation vocabulary,
- * and they move what is painted, never the layout around it.
+ * page (`position: fixed` with an `inset` and a `z-index`). Refused by NAME on the authored key, so no stylesheet is
+ * consulted; a property name is ASCII case-insensitive, so the test is too. `transform`, `translate` and `scale` stay:
+ * they ARE the animation vocabulary, and they move what is painted, never the layout around it. **So this NARROWS the
+ * overlay a page showing someone else's markup must not allow; it does not close it:** a large `scale` on an element
+ * with a background still paints over the page, and a transform takes hit-testing with it. Markup the page does not
+ * control belongs under `data-vd-untrusted` or strict mode, which is the protection; this refusal is not.
  */
 const POSITIONING = /^(position|z-index|inset.*|top|right|bottom|left)$/i;
 

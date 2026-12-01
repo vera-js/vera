@@ -81,7 +81,7 @@ export const PROSE: Record<string, Prose> = {
     'Render motion on the server with renderMotion from @verajs/motion/ssr.',
   ],
   'motion-positioning-refused': (key) => [
-    `${key}: this key positions the element, which is refused by default — it could lift it over the page.`,
+    `${key}: this key positions the element, which is refused by default — it could take the element out of the flow.`,
     'Pass motion({ allowPositioning: true }) if this markup is yours.',
   ],
   'motion-url-refused': (key) => [

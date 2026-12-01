@@ -288,8 +288,28 @@ the first wire or after; a node trusted before it is on the page activates when 
 
 **One kernel per page, by construction.** A pack never contains the kernel: the page imports it once and wires packs
 into it, and a browser evaluates a module once per URL. A second kernel on one page (a one-tag standalone beside the
-modular files, or two copies of the package) shares nothing with the first; development warns about it once
-(`kernel-twice`), and production carries none of that check.
+modular files, or two copies of the package) shares nothing with the first; development warns about it once, at the
+later kernel's first wiring (`kernel-twice`), and production carries none of that check.
+
+**A widget that bundles its own kernel takes a namespace.** `namespace('acme')`, called before wiring, makes that copy
+read `data-acme-vd-*` instead of `data-vd-*`, so it and the page's kernel never activate each other's elements:
+
+```js
+import { namespace, wireDirectives } from '@verajs/directives/kernel';
+namespace('acme');                 // before anything is wired
+wireDirectives([motion, transition]);
+```
+
+```html
+<div data-acme-vd-motion="fade-up">…</div>
+```
+
+The name is lowercase letters, digits and inner dashes, with no `vd` segment (`data-vd-vd-x` would read as the default
+kernel's directive `vd-x`); a late call or another name is refused, and development says so
+(`kernel-namespace-refused`). `data-vd-untrusted` is never namespaced: it switches off every kernel's directives under
+it. Two kernels in different namespaces are not reported as two kernels; two in the same one still are.
+A namespace covers the directives wired into that kernel, such as the lean motion host; the full engine's packs
+(`/interactions`, `/sensors`, `/remote`, `/query`) still read `data-vd-*` until they move onto the kernel.
 
 ## Actions — the escape hatch
 

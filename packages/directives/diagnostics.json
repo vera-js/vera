@@ -261,6 +261,14 @@
       "fix": "Wire one directive per name. Re-wiring the same descriptor is a no-op."
     },
     {
+      "code": "kernel-namespace-refused",
+      "params": [
+        "name"
+      ],
+      "message": "namespace('{name}') was refused: it must be called before anything is wired, with lowercase letters, digits and inner dashes, and no 'vd' segment.",
+      "fix": "Call namespace() first, then wireDirectives()."
+    },
+    {
       "code": "kernel-observe-not-root",
       "params": [
         "given"

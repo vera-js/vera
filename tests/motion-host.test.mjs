@@ -288,3 +288,57 @@ test('STAGGER: each motion child of a staggered parent is offset by its place, a
   const lone = p.doc.getElementById('lone');
   assert.notEqual(lone.getAttribute('data-vm-motion'), items[0].getAttribute('data-vm-motion'), 'CONTROL: an unstaggered element has its own rules, with no delay');
 });
+
+test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL setting, so equal names mean equal rules', async () => {
+  const markup = `<div id="a" data-vd-motion="${FADE.replace(/"/g, "'")}"></div>`;
+  /** A driver that writes nothing, contributed with the shape token given: only the name can tell them apart. */
+  const fake = (shape) => (seams) => seams.contribute('motion-driver', { shape, rules() {}, start() {}, stop() {} });
+  const nameWith = async (wiring) => {
+    const p = await page(markup);
+    await warnings(() => p.kernel.wireDirectives(wiring(p)));
+    return p.doc.getElementById('a').getAttribute('data-vm-motion');
+  };
+  const real = await nameWith((p) => [p.motion, p.transition]);
+  const sameShape = await nameWith((p) => [p.motion, fake('t1')]);
+  const otherShape = await nameWith((p) => [p.motion, fake('t2')]);
+  const urlsAllowed = await nameWith((p) => [p.motion({ allowUrls: true }), p.transition]);
+  assert.match(real, /^vm[a-z0-9]+$/, 'CONTROL: the element was named');
+  assert.equal(sameShape, real, 'CONTROL: the same declarations under the same shape token give the same name');
+  assert.notEqual(otherShape, real, 'another rule shape gives another name');
+  assert.notEqual(urlsAllowed, real, 'another URL setting gives another name');
+});
+
+test('TWO COPIES ON ONE PAGE: a namespaced widget copy beside the page\'s share one sheet and touch only their own elements', async () => {
+  const value = FADE.replace(/"/g, "'");
+  const fetching = `{ keyframes: { color: '0% red, 100% blue', 'background-image': '0% url(a.png), 100% url(b.png)' }, play: 0.5 }`;
+  const p = await page(`<div id="page" data-vd-motion="${value}"></div><div id="widget" data-acme-vd-motion="${value}"></div>`
+    + `<div id="purl" data-vd-motion="${fetching}"></div><div id="wurl" data-acme-vd-motion="${fetching}"></div>`);
+  /** The widget's own copy of every bundle, as its bundle would carry them, and its own observer stand-in. */
+  const key = '?widget-copy';
+  const widget = {
+    kernel: await load('directives/kernel', key),
+    motion: (await load('motion/host', key)).motion,
+    transition: (await load('motion/transition', key)).transition,
+  };
+  /** Each driver makes its observer at its first start, from the global it finds then: the widget gets its own. */
+  const widgetWatched = new Set();
+  const said = await warnings(() => {
+    p.kernel.wireDirectives([p.motion, p.transition]);
+    globalThis.IntersectionObserver = class { observe(el) { widgetWatched.add(el); } unobserve(el) { widgetWatched.delete(el); } };
+    widget.kernel.namespace('acme');
+    widget.kernel.wireDirectives([widget.motion({ allowUrls: true }), widget.transition]);
+  });
+  const $ = (id) => p.doc.getElementById(id);
+  const name = (id) => $(id).getAttribute('data-vm-motion');
+  assert.equal(p.doc.querySelectorAll('style[data-vm-sheet]').length, 1, 'one sheet, shared');
+  assert.ok(name('page') && name('widget'), 'CONTROL: each copy activated its own element');
+  assert.equal(p.io.watched.has($('page')), true, 'the page\'s element is watched by the page\'s driver');
+  assert.equal(p.io.watched.has($('widget')), false, 'the widget\'s element is not watched by the page\'s driver');
+  assert.equal(widgetWatched.has($('widget')), true, 'the widget\'s element is watched by the widget\'s driver');
+  assert.equal(widgetWatched.has($('page')), false, 'the page\'s element is not watched by the widget\'s driver');
+  const text = p.rules().join('\n');
+  assert.notEqual(name('purl'), name('wurl'), 'the same fetching markup under two URL settings gets two names');
+  assert.match(text, new RegExp(`\\[data-vm-motion="${name('wurl')}"\\][^}]*url\\(`), 'the widget, allowing URLs, wrote its value');
+  assert.doesNotMatch(text, new RegExp(`\\[data-vm-motion="${name('purl')}"\\][^}]*url\\(`), 'the page, refusing URLs, did not');
+  if (!process.env.VERA_DIST) assert.equal(said.filter((w) => w.includes('kernel-twice')).length, 0, 'two namespaces are not two kernels in one');
+});

@@ -95,7 +95,8 @@ const stop = (element: Element): void => {
   element.removeAttribute('data-vm-on');
 };
 
-const driver: MotionDriver = { rules, start, stop };
+/** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
+const driver: MotionDriver = { shape: 't1', rules, start, stop };
 
 /** **`transition` — wire it with the host: `wireDirectives([motion, transition])`.** */
 export const transition = (seams: MotionKernelSeams): void => {

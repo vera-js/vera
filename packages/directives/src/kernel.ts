@@ -25,7 +25,16 @@ import { PROSE } from './diagnostics.js';
 import type { KernelConnector, KernelDirective, KernelInstance, KernelRoot, KernelSeams, KernelWirable } from './types.js';
 
 
-const PREFIX = 'data-vd-';
+/**
+ * **This copy's attribute prefix**: `data-vd-`, or `data-<ns>-vd-` once `namespace(ns)` is called before wiring. The
+ * namespace goes BEFORE `vd`, so a namespaced attribute never starts with the default prefix: the default kernel never
+ * reads `data-acme-vd-motion` as a directive named `acme-motion`, and `vd-` divides namespace from name unambiguously
+ * (a directive name can hold a dash). That holds because no namespace has a `vd` segment: one kernel's prefix starts
+ * another's only then (`namespace('vd')` would make `data-vd-vd-`, which the default kernel reads as directive `vd-…`;
+ * `a-vd-b` would make `data-a-vd-b-vd-`, which kernel `a` reads as directive `b-vd-…`), so `namespace` refuses one.
+ */
+let NS = '';
+let PREFIX = 'data-vd-';
 
 /**
  * **The security marker: nothing activates inside a subtree carrying it, however deeply nested.**
@@ -36,8 +45,11 @@ const PREFIX = 'data-vd-';
  * marker are explicitly OUT OF SCOPE — a page script that can do that can do anything.
  *
  * Inclusive of the marked element itself: when in doubt, refuse (principle 8).
+ *
+ * **Never namespaced.** A refusal must hold for every kernel on the page: a page's `data-vd-untrusted` around user
+ * content also switches off a namespaced widget's directives inside it, and the other way round.
  */
-const UNTRUSTED = `${PREFIX}untrusted`;
+const UNTRUSTED = 'data-vd-untrusted';
 
 /**
  * **Strict mode is a deliberate switch, not a side effect of calling `trust()`.** Ruled: calling
@@ -871,6 +883,7 @@ const usable = (d: unknown): boolean => {
  * bare or called — see CLAUDE.md's wireable rule.
  */
 const wire = (item: KernelWirable): void => {
+  if (__DEV__) reportTwice();
   /**
    * **Booted, not "something wired", decides whether this wire activates late.** Before the first boot, `boot()` below
    * walks the page with everything wired; after it, only late activation reaches the markup. A first wire that
@@ -978,14 +991,31 @@ const trustNodes = (target: Element | ShadowRoot | ReadonlyArray<Element | Shado
  * other. That is said in development by one event on the document: each kernel answers the next
  * one's question, so the later kernel learns it is not alone. Production carries none of it.
  */
+type KernelQuestion = { answered: boolean; peers?: Array<() => string> };
+let question: KernelQuestion | null = null;
 if (__DEV__ && typeof document !== 'undefined' && !(globalThis as { _$ssr$?: boolean })._$ssr$) {
-  const question = new CustomEvent('vera-kernel', { detail: { answered: false } });
-  document.dispatchEvent(question);
-  if (question.detail.answered) {
+  const asked = new CustomEvent<KernelQuestion>('vera-kernel', { detail: { answered: false, peers: [] } });
+  document.dispatchEvent(asked);
+  question = asked.detail;
+  document.addEventListener('vera-kernel', (event) => {
+    const detail = (event as CustomEvent<KernelQuestion>).detail;
+    detail.answered = true;
+    detail.peers?.push(() => NS);
+  });
+}
+
+/**
+ * **Said at the first wiring, not on load**, because only then is each copy's namespace known: two kernels in
+ * DIFFERENT namespaces read different attributes and never meet, so only a kernel in the same namespace is reported.
+ * A kernel from before namespaces answers without saying its namespace, and is taken as the default one.
+ */
+const reportTwice = (): void => {
+  const asked = question;
+  question = null;
+  if (asked?.answered && (asked.peers?.length ? asked.peers.some((ns) => ns() === NS) : NS === '')) {
     console.warn(diagnostic('directives', 'kernel', 'kernel-twice', PROSE['kernel-twice']!()));
   }
-  document.addEventListener('vera-kernel', (event) => { (event as CustomEvent<{ answered: boolean }>).detail.answered = true; });
-}
+};
 
 /**
  * Register directives and connectors, and activate them over the document.
@@ -994,6 +1024,23 @@ if (__DEV__ && typeof document !== 'undefined' && !(globalThis as { _$ssr$?: boo
  * after boot activates the markup already on the page. See `wire` for the full note.
  */
 export const wireDirectives: (item: KernelWirable) => void = wire;
+
+/**
+ * **Read this copy's attributes as `data-<name>-vd-*` instead of `data-vd-*`** — for a widget that bundles its own
+ * kernel onto a page that may run another: the two never read each other's attributes. Call it before wiring; a late
+ * call, or a name that is not lowercase letters, digits and inner dashes, is refused (said in development), because
+ * elements already running under one prefix cannot move to another; so is a name with a `vd` segment (`vd`, `x-vd`,
+ * `a-vd-b`), whose prefix would start another kernel's (see `PREFIX`). `data-vd-untrusted` is never namespaced.
+ */
+export const namespace = (name: string): void => {
+  if (wired.size || !/^(?!(.*-)?vd\b)[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) {
+    if (__DEV__) console.warn(diagnostic('directives', 'namespace', 'kernel-namespace-refused', PROSE['kernel-namespace-refused']!(name)));
+    return;
+  }
+  NS = name;
+  PREFIX = `data-${name}-vd-`;
+  attrsDirty = true;
+};
 
 /**
  * Watch a Document or ShadowRoot, activating what is in it now and what arrives later.
