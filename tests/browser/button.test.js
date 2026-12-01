@@ -223,4 +223,36 @@ describe('vera-button', () => {
     await emulateMedia({ forcedColors: 'none' });
     expect(color, ON).to.not.equal('rgba(0, 0, 0, 0)');
   });
+
+  /**
+   * A framework that re-renders may replace the control after connect: the new one takes the marks, the pending mark
+   * and the refusal, and the old one is left as the author wrote it. Two shapes: the control as the host's own child,
+   * and the control inside an author's wrapper (a swap one level down).
+   */
+  for (const [shape, inner, swapIn] of [
+    ['the host\'s own child', '<button id="a" type="button">A</button>', (host) => host],
+    ['inside an author\'s wrapper', '<span class="wrap"><button id="a" type="button">A</button></span>', (host) => host.querySelector('.wrap')],
+  ])
+    it(`a control the page swaps after connect, ${shape}, takes the marks and the pending state; the old one is left as written`, async () => {
+      const wrap = await mount(`<vera-button variant="brand" pending>${inner}</vera-button>`);
+      const host = wrap.querySelector('vera-button');
+      const a = host.querySelector('button');
+      expect(a.getAttribute('data-vera-variant'), `${ON}: CONTROL: the first control is served`).to.equal('brand');
+      const b = document.createElement('button');
+      b.id = 'b';
+      b.type = 'button';
+      b.textContent = 'B';
+      let clicks = 0;
+      b.addEventListener('click', () => clicks++);
+      swapIn(host).replaceChild(b, a);
+      await task();
+      await settle();
+      expect(b.getAttribute('data-vera-variant'), `${ON}: the new control has the marks`).to.equal('brand');
+      expect(b.getAttribute('aria-disabled'), `${ON}: the new control is pending`).to.equal('true');
+      expect(b.querySelectorAll('[data-vera-part="pending"]').length, `${ON}: the new control has the one mark`).to.equal(1);
+      for (const name of ['data-vera-button', 'data-vera-variant', 'aria-disabled'])
+        expect(a.hasAttribute(name), `${ON}: the old control no longer carries ${name}`).to.equal(false);
+      b.click();
+      expect(clicks, `${ON}: a press on the pending new control is refused`).to.equal(0);
+    });
 });
