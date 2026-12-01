@@ -69,8 +69,9 @@ Production builds carry none of this.
   button itself. A `hidden` host stays hidden.
 - Every box is at least 24 × 24 CSS px. Under forced colors the boundary and the focus ring use system colors; under
   `prefers-reduced-motion: reduce` the pending mark pulses slowly instead of turning.
-- Tokens: `--vera-fg`, `--vera-surface`, `--vera-accent`, `--vera-on-accent`, `--vera-danger`, `--vera-radius`,
-  `--vera-focus`.
+- Tokens, the shared set every Vera component reads: `--vera-fg`, `--vera-surface`, `--vera-accent`,
+  `--vera-accent-fg`, `--vera-danger`, `--vera-radius`, `--vera-focus`. Each has a light and a dark default
+  (`light-dark()`), so set `color-scheme` on your page for the dark one. A filled button hovers at 90% of its intent.
 - The rules are adopted by the element itself, so the look is there whether or not the app wired `@verajs/styles`.
   Every rule is at zero specificity (`:where`) and keyed on marks written onto your control, never the tag, so
   `defineAs('my-button')` looks the same and any rule of yours wins.

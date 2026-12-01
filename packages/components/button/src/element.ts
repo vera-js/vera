@@ -23,6 +23,11 @@ export const options = {
   attributes: ['variant', 'appearance', 'scale', 'pending', 'pending-label', 'done-label', 'data-vera-look'],
   /** Nothing is rendered: the control and everything in it are the author's, and the pending mark is written by hand. */
   foreignNodes: 'preserve',
+  /**
+   * The children are the control itself, never slot content: without this, a page that wires light-DOM slots parks
+   * the author's `<button>` out of sight (`tests/component-demos.test.mjs` caught it, every state hidden).
+   */
+  ownsChildren: true,
 } as const;
 
 /** What `define` hands the setup: the element, with its declared attributes as props. */

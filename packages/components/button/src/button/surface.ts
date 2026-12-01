@@ -29,5 +29,5 @@ export const buttonSurface = {
   parts: [{ name: 'pending', description: 'The aria-hidden pending mark inside the control, hidden unless pending.' }],
   states: [],
   customStates: [],
-  tokens: ['--vera-fg', '--vera-surface', '--vera-accent', '--vera-on-accent', '--vera-danger', '--vera-radius', '--vera-focus'],
+  tokens: ['--vera-accent', '--vera-accent-fg', '--vera-danger', '--vera-fg', '--vera-focus', '--vera-radius', '--vera-surface'],
 } as const satisfies ComponentSurface;

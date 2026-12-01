@@ -19,6 +19,8 @@
  *   mark's spin into a slow pulse, never nothing.
  */
 
+import { ACCENT, ACCENT_FG, DANGER, FG, FOCUS, RADIUS, SURFACE } from '@verajs/shared-utils';
+
 /** The root's key for the button's rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraButtonLook$';
 
@@ -31,18 +33,19 @@ export const LOOK =
   /** The box: intent and fill resolve to three private properties the appearance rules read. */
   `${on(':not([hidden])')}{display:inline-flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;` +
   'min-inline-size:max(24px,2.25em);min-block-size:max(24px,2.25em);margin:0;padding:0 .875em;position:relative;' +
-  'border:1px solid transparent;border-radius:var(--vera-radius,.375em);font:inherit;font-weight:500;line-height:1.2;' +
+  `border:1px solid transparent;border-radius:${RADIUS};font:inherit;` +
+  'font-weight:500;line-height:1.2;' +
   'text-decoration:none;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;' +
-  '--_vera-button-intent:var(--vera-fg,#18181b);--_vera-button-on:var(--vera-surface,#fff)}' +
-  `${on('[data-vera-variant="brand"]')}{--_vera-button-intent:var(--vera-accent,#7c3aed);--_vera-button-on:var(--vera-on-accent,#fff)}` +
-  `${on('[data-vera-variant="danger"]')}{--_vera-button-intent:var(--vera-danger,#dc2626);--_vera-button-on:var(--vera-on-accent,#fff)}` +
+  `--_vera-button-intent:${FG};--_vera-button-on:${SURFACE}}` +
+  `${on('[data-vera-variant="brand"]')}{--_vera-button-intent:${ACCENT};--_vera-button-on:${ACCENT_FG}}` +
+  `${on('[data-vera-variant="danger"]')}{--_vera-button-intent:${DANGER};--_vera-button-on:${ACCENT_FG}}` +
   /** Outlined is the default fill: a quiet control until the author asks for weight. */
   `${on()}{background:transparent;color:var(--_vera-button-intent);border-color:color-mix(in srgb,var(--_vera-button-intent) 35%,transparent)}` +
   `${on('[data-vera-appearance="filled"]')}{background:var(--_vera-button-intent);color:var(--_vera-button-on);border-color:var(--_vera-button-intent)}` +
   `${on('[data-vera-appearance="plain"]')}{border-color:transparent}` +
   `${on(':hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 10%,transparent)}` +
-  `${on('[data-vera-appearance="filled"]:hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 88%,#000)}` +
-  `${on(':focus-visible')}{outline:2px solid var(--vera-focus,Highlight);outline-offset:2px}` +
+  `${on('[data-vera-appearance="filled"]:hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 90%,transparent)}` +
+  `${on(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${on(':disabled')},${on('[aria-disabled="true"]:not([data-vera-pending])')}{opacity:.55;cursor:not-allowed}` +
   `${on('[data-vera-pending]')}{cursor:progress}` +
   `${on('[data-vera-button="sm"]')}{font-size:.875em}` +

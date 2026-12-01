@@ -9,7 +9,11 @@ export const buttonDemo = {
   ask: 'Judge the three intents in each fill, the scales against the page text, and pending: the label stays in place under the mark and the width does not move. Tab to each: the focus ring shows, and the pending button keeps focus.',
   states: [
     { title: 'Neutral, outlined (the defaults)', markup: '<vera-button><button type="button">Cancel</button></vera-button>' },
-    { title: 'Brand, filled', markup: '<vera-button variant="brand" appearance="filled"><button type="button">Save</button></vera-button>' },
+    {
+      title: 'Filled, each intent: hover one (it fills at 90% of its intent, in light and dark alike)',
+      markup:
+        '<vera-button appearance="filled"><button type="button">Continue</button></vera-button> <vera-button variant="brand" appearance="filled"><button type="button">Save</button></vera-button> <vera-button variant="danger" appearance="filled"><button type="button">Delete</button></vera-button>',
+    },
     { title: 'Danger, plain', markup: '<vera-button variant="danger" appearance="plain"><button type="button">Delete</button></vera-button>' },
     {
       title: 'Scales',
