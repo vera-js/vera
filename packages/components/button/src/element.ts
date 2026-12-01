@@ -6,7 +6,7 @@
  * default render, because `<vera-button>Save</vera-button>` is no button before its script runs (unfocusable, deaf to
  * Enter, absent from the accessibility tree), and an upgrade that moved the text into a created button would lose
  * selection and focus. So a native submitter stays one (implicit submission, `form=`, `formaction`, `submitter`), and a
- * link stays a link. The element writes only marks onto the control and one aria-hidden pending mark inside it, and
+ * link stays a link. The element writes only marks onto the control and, while pending, one aria-hidden mark inside it, and
  * listens above it: the host's capture phase runs before any listener the author put on the control.
  */
 import { effect, isServer, signal, untrack } from '@verajs/core';
@@ -85,9 +85,12 @@ const marking = (host: ButtonHost, control: Control): (() => void) => {
 };
 
 /**
- * **The pending mark: an aria-hidden span inside the control, present for as long as the control is served**, hidden
- * until pending. Always present so the switch is an attribute, never a node a reader or a translator sees arrive; the
- * label stays in place under it (the sheet makes it unseen), so the width cannot change and no word is swapped.
+ * **The pending mark: an empty aria-hidden span inside the control, made when pending applies and removed when it
+ * ends.** Its arrival is seen by no reader and no translator: in Chromium, Firefox and WebKit the control's
+ * accessibility node changes only by its disabled state when pending applies, the mark present or arriving alike (a
+ * visible span arriving the same way is seen), and an empty span carries no text to translate. The label stays in
+ * place under it (the sheet makes it unseen), so the width cannot change and no word is swapped. Made only when needed
+ * because one per served control cost creation 3.4 to 10.6 ms per 1000 buttons across the three engines.
  */
 const markIn = (control: Control): (() => void) => {
   const mark = control.ownerDocument.createElement('span');
@@ -187,18 +190,9 @@ export const setup = (host: ButtonHost) => {
   effect(
     () => {
       adoptOwnSheet(host, SHEET, LOOK);
-      let unmark: (() => void) | undefined;
-      const stop = tracking(host, (found) => {
-        if (found !== untrack(() => control.value)) {
-          unmark?.();
-          unmark = found === null ? undefined : markIn(found);
-          control.value = found;
-        }
+      return tracking(host, (found) => {
+        if (found !== untrack(() => control.value)) control.value = found;
       });
-      return () => {
-        stop?.();
-        unmark?.();
-      };
     },
     { timing: 'layout' },
   );
@@ -208,7 +202,13 @@ export const setup = (host: ButtonHost) => {
   });
   effect(() => {
     const at = control.value;
-    return at === null || host.pending === null ? undefined : pendingOn(host, at);
+    if (at === null || host.pending === null) return undefined;
+    const unmark = markIn(at);
+    const off = pendingOn(host, at);
+    return () => {
+      off();
+      unmark();
+    };
   });
   if (__DEV__)
     effect(() => {

@@ -49,10 +49,8 @@ test("the author's button is kept where it is and marked; the host takes its own
   assert.equal(button.getAttribute('data-vera-variant'), 'brand');
   assert.equal(button.getAttribute('data-vera-appearance'), 'filled');
   assert.equal(button.type, 'submit', 'type is the author\'s');
-  const pending = mark(button);
-  assert.ok(pending !== null, 'the pending mark is present at rest');
-  assert.equal(pending.hidden, true);
-  assert.equal(pending.getAttribute('aria-hidden'), 'true');
+  assert.equal(mark(button), null, 'no pending mark at rest: it is made when pending applies');
+  assert.equal(button.childNodes.length, 1, 'the control holds only the author\'s label');
   assert.equal(button.textContent.trim(), 'Save', 'the label is untouched');
   await task();
   assert.deepEqual(codes(), []);
@@ -89,7 +87,10 @@ test('pending: aria-disabled (never disabled), the mark shown, a press refused b
   assert.equal(button.getAttribute('aria-disabled'), 'true');
   assert.equal(button.disabled, false, 'focus stays possible');
   assert.equal(button.hasAttribute('data-vera-pending'), true);
+  assert.equal(button.querySelectorAll('[data-vera-part="pending"]').length, 1, 'exactly one mark while pending');
   assert.equal(mark(button).hidden, false);
+  assert.equal(mark(button).getAttribute('aria-hidden'), 'true');
+  assert.equal(mark(button).textContent, '', 'the mark carries no text');
   button.click();
   assert.equal(presses, 0, 'refused');
   element.removeAttribute('pending');
@@ -98,7 +99,10 @@ test('pending: aria-disabled (never disabled), the mark shown, a press refused b
   assert.equal(presses, 1, 'CONTROL: a press at rest reaches the author');
   assert.equal(button.hasAttribute('aria-disabled'), false);
   assert.equal(button.hasAttribute('data-vera-pending'), false);
-  assert.equal(mark(button).hidden, true);
+  assert.equal(mark(button), null, 'the mark is removed when pending ends');
+  element.setAttribute('pending', '');
+  await settle();
+  assert.equal(button.querySelectorAll('[data-vera-part="pending"]').length, 1, 'pending again: one mark, never two');
 });
 
 test("pending keeps an aria-disabled the author set as theirs", async () => {
