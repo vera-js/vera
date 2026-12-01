@@ -86,6 +86,23 @@ window.mount = async (n) => {
 };
 window.ready = true;`;
 
+/** The tree race's sample: three folders of four files, then two files; ids unique within one tree. */
+const FILE_TREE = [
+  ...['src', 'tests', 'docs'].map((folder) => ({
+    id: folder,
+    name: folder,
+    children: ['index.ts', 'a.ts', 'b.ts', 'c.ts'].map((file) => ({ id: `${folder}/${file}`, name: file })),
+  })),
+  { id: 'README.md', name: 'README.md' },
+  { id: 'LICENSE', name: 'LICENSE' },
+];
+/** FILE_TREE as markup: `open` and `close` wrap the top level, `leaf(name)` and `branch(name, kids)` write each node. */
+const fileList = (open, close, leaf, branch) => {
+  const write = (nodes) => nodes.map((node) => (node.children ? branch(node.name, write(node.children)) : leaf(node.name))).join('');
+  return open + write(FILE_TREE) + close;
+};
+const VERA_TREE = `<vera-tree>${fileList('<ul aria-label="Files">', '</ul>', (name) => `<li><span>${name}</span></li>`, (name, kids) => `<li aria-expanded="true"><span>${name}</span><ul>${kids}</ul></li>`)}</vera-tree>`;
+
 /**
  * Each race: N, the control (role and name every sample must hold N of), Vera's arms (markup, the components they
  * load, and `ran`: the marks each element's setup writes, N of each, so an arm whose script never ran fails, since its
@@ -138,6 +155,43 @@ const RACES = {
       'shoelace sl-checkbox': shoelaceEntry('checkbox/checkbox.js', 'sl-checkbox', `el.name = 'news'; el.textContent = 'Email me the newsletter';`),
     },
     floor: `<label><input type="checkbox" name="news"> Email me the newsletter</label>`,
+  },
+  /**
+   * A file tree of 17 items (three folders of four files, then two files), every folder open, so each library renders
+   * the same nodes. N counts trees; the control asks for N named trees.
+   */
+  tree: {
+    n: 50,
+    role: 'tree',
+    /** 50 trees of 17 items, every folder open, so every item is in the accessibility tree. */
+    items: { role: 'treeitem', count: 50 * 17 },
+    atStop: '[role="tree"]',
+    name: 'Files',
+    vera: {
+      'vera tree': { load: ['tree'], ran: ['ul[data-vera-part="tree"]'], markup: VERA_TREE },
+      /** The A/A: the same arm on its own pages, so the noise between two identical arms is read in the same run. */
+      'vera tree (A/A)': { load: ['tree'], ran: ['ul[data-vera-part="tree"]'], markup: VERA_TREE },
+    },
+    competitors: {
+      'chakra TreeView': reactEntry(
+        `import { ChakraProvider, defaultSystem, TreeView, createTreeCollection } from '@chakra-ui/react';
+const FILES = ${JSON.stringify(FILE_TREE)};
+const collection = createTreeCollection({ nodeToValue: (node) => node.id, nodeToString: (node) => node.name, rootNode: { id: 'root', name: '', children: FILES } });
+const OPEN = FILES.filter((node) => node.children).map((node) => node.id);
+const node = ({ node, nodeState }) => nodeState.isBranch
+  ? h(TreeView.BranchControl, null, h(TreeView.BranchText, null, node.name))
+  : h(TreeView.Item, null, h(TreeView.ItemText, null, node.name));`,
+        `h(TreeView.Root, { key: i, collection, defaultExpandedValue: OPEN }, h(TreeView.Label, null, 'Files'), h(TreeView.Tree, null, h(TreeView.Node, { render: node })))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-tree': shoelaceEntry(
+        'tree/tree.js',
+        'sl-tree',
+        `el.setAttribute('aria-label', 'Files'); el.innerHTML = ${JSON.stringify(fileList('', '', (name) => `<sl-tree-item>${name}</sl-tree-item>`, (name, kids) => `<sl-tree-item expanded>${name}${kids}</sl-tree-item>`))};`,
+      ).replace(`import '@shoelace-style/shoelace/dist/components/tree/tree.js';`, `import '@shoelace-style/shoelace/dist/components/tree/tree.js';\nimport '@shoelace-style/shoelace/dist/components/tree-item/tree-item.js';`),
+    },
+    /** The platform has no tree, so the floor is the same list with the roles written by hand. */
+    floor: fileList('<ul role="tree" aria-label="Files">', '</ul>', (name) => `<li role="treeitem"><span>${name}</span></li>`, (name, kids) => `<li role="treeitem" aria-expanded="true"><span>${name}</span><ul role="group">${kids}</ul></li>`),
   },
 };
 const race = RACES[RACE];
@@ -270,7 +324,12 @@ try {
     ticks.push(tick);
     if (seen !== N) failed.push(`${arm}: ${seen} of ${race.atStop} rendered when the clock stopped`);
     const named = await page.getByRole(race.role, { name: race.name, exact: true }).count();
-    if (named !== N || said.length) failed.push(`${arm}: ${named} named ${race.role}es${said.length ? `; ${said[0]}` : ''}`);
+    if (named !== N || said.length) failed.push(`${arm}: ${named} named "${race.role}" roles${said.length ? `; ${said[0]}` : ''}`);
+    /** A race whose control is a container (a tree) also counts what it holds, so an arm that rendered an empty shell fails. */
+    if (race.items) {
+      const held = await page.getByRole(race.items.role).count();
+      if (held !== race.items.count) failed.push(`${arm}: ${held} of ${race.items.count} "${race.items.role}" roles`);
+    }
     for (const mark of race.vera[arm]?.ran ?? []) {
       const set = await page.locator(mark).count();
       if (set !== N) failed.push(`${arm}: ${set} of ${mark}, so its setup did not run on every element`);
@@ -300,4 +359,4 @@ for (const arm of Object.keys(race.vera))
   console.log(
     `BAR ${arm} <= fastest competitor (${fastest.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : m[arm] <= fastest ? 'BEATS' : 'LOSES'} (${(fastest / m[arm]).toFixed(1)}x)`,
   );
-console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${N} ${race.role}es named "${race.name}"`);
+console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${N} "${race.role}" roles named "${race.name}"${race.items ? `, and ${race.items.count} "${race.items.role}" roles` : ''}`);
