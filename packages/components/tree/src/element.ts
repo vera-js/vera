@@ -86,10 +86,13 @@ export const setup = (host: TreeHost) => {
     const siblings: Element[] = [];
     for (const child of list.children) if (child.localName === 'li') siblings.push(child);
     const size = String(siblings.length);
+    /** An item arriving after setup (a lazy branch's, one the page appends) says "not selected" like its siblings. */
+    const selecting = host.selection === 'single' || host.selection === 'multiple';
     for (let index = 0; index < siblings.length; index++) {
       const item = siblings[index];
       if (!item.id) item.id = `${id}-${level}-${index}-${++uid.n}`;
       item.setAttribute('role', 'treeitem');
+      if (selecting && !item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', 'false');
       item.setAttribute('aria-level', String(level));
       item.setAttribute('aria-posinset', String(index + 1));
       item.setAttribute('aria-setsize', size);
@@ -273,6 +276,11 @@ export const setup = (host: TreeHost) => {
           }
         }
       }
+      /**
+       * The whole tree again, not only the records' lists: one pass of attribute writes per item. The observer watches the
+       * subtree's child lists, so a page that rewrites a label's text node also pays this pass; narrowing it to the
+       * records' lists is the step if a large tree with live labels shows the cost.
+       */
       wire(tree, 1);
       roving.refresh();
       const next = !dropped ? handoff : lost?.isConnected ? lost : parent?.isConnected && tree.contains(parent) ? parent : (visible()[0] ?? null);

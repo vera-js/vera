@@ -238,6 +238,29 @@ test('a lazy branch asks for its items, is busy until they arrive, then is done'
   drop(el);
 });
 
+/**
+ * A selecting tree says "not selected" on every item, including the ones that arrive after setup (a lazy branch's, or
+ * one the page appends), or a reader treats them as unselectable among selectable siblings.
+ */
+test('a selecting tree marks every item arriving later aria-selected=false: a lazy branch\'s and an appended one', async () => {
+  const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li></ul>', 'aria-label="Files" selection="single"');
+  const lazy = byId(el, 'lazy');
+  assert.equal(lazy.getAttribute('aria-selected'), 'false', 'CONTROL: an item present at setup says it');
+  lazy.focus();
+  key(lazy, 'ArrowRight');
+  lazy.querySelector(':scope > ul').innerHTML = '<li id="a"><span>a</span></li><li id="b"><span>b</span></li>';
+  await settle();
+  assert.equal(position(byId(el, 'b')), '2/2/2', 'CONTROL: the arrivals were wired');
+  assert.deepEqual(['a', 'b'].map((id) => byId(el, id).getAttribute('aria-selected')), ['false', 'false'], 'each lazy arrival says not selected');
+  const appended = doc.createElement('li');
+  appended.id = 'late';
+  appended.innerHTML = '<span>late</span>';
+  el.querySelector(':scope > ul').append(appended);
+  await settle();
+  assert.equal(byId(el, 'late').getAttribute('aria-selected'), 'false', 'an appended item says not selected');
+  drop(el);
+});
+
 test('warnings: no list, no name, an item with no label, a button label, each once with its code', async () => {
   drop(await mount('<p>nothing</p>'));
   saidOnce(/tree-no-list/);

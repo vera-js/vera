@@ -49,7 +49,8 @@ pointer or the link's own context menu.
 its next sibling, else the previous one, else its parent item.
 
 **Selection.** Without `selection`, nothing is selected and nothing says "not selected": a navigation tree marks the
-item whose link is the current page `aria-current="page"`. `selection="single"` or `"multiple"` makes a press, Enter or
+item whose link is the current page `aria-current="page"`, read when the tree is wired (a page that navigates without
+loading a new document sets or clears `aria-current` itself). `selection="single"` or `"multiple"` makes a press, Enter or
 Space choose the item (Ctrl or Cmd with a press, or Space, adds in multiple), with `aria-selected` on each item. The host
 fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason }` (the selection it would make), then
 `treeselect` after. `selection="checkbox"` is reserved for a later checkbox tree and does nothing yet.
