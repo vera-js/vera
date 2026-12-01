@@ -183,21 +183,28 @@ const tracking = (host: Element, set: (control: Control | null) => void): (() =>
 export const setup = (host: ButtonHost) => {
   if (isServer()) return undefined;
   host.setAttribute('data-vera-button-host', '');
-  effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
   const control = signal<Control | null>(null);
-  effect(() =>
-    tracking(host, (found) => {
-      /** Read untracked: the effect that runs this first call must not subscribe to its own write. */
-      if (found !== untrack(() => control.value)) control.value = found;
-    }),
+  effect(
+    () => {
+      adoptOwnSheet(host, SHEET, LOOK);
+      let unmark: (() => void) | undefined;
+      const stop = tracking(host, (found) => {
+        if (found !== untrack(() => control.value)) {
+          unmark?.();
+          unmark = found === null ? undefined : markIn(found);
+          control.value = found;
+        }
+      });
+      return () => {
+        stop?.();
+        unmark?.();
+      };
+    },
+    { timing: 'layout' },
   );
   effect(() => {
     const at = control.value;
     return at === null ? undefined : marking(host, at);
-  });
-  effect(() => {
-    const at = control.value;
-    return at === null ? undefined : markIn(at);
   });
   effect(() => {
     const at = control.value;
