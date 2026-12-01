@@ -5,13 +5,13 @@
  * label link is tabindex=-1). jsdom has no real focus, `:dir()`, `beforematch` or layout, so these are the engines' rows.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/tree';
 import { until } from './until.js';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 
 wire([renderer, styles]);
 
@@ -147,3 +147,43 @@ it('a lazy branch: Right fires treeload, the item is busy, the items arrive and 
   expect(el.querySelector('#lazy').hasAttribute('aria-busy')).to.equal(false);
 });
 
+
+/**
+ * **The chevron is a shape, not a character**: a branch's label draws the text color clipped to a triangle, turned
+ * 90 degrees while open, and a leaf keeps the same room with nothing drawn. As a character (U+25B8) in `content`, Firefox
+ * paid a font fallback per chevron (150 cost about 86 ms on first render), so `content` stays empty. In forced colors,
+ * where the engine overrides backgrounds, the chevron opts out and keeps the label's forced text color; WebKit has no
+ * forced-colors mode, so there the sheet's rule is read.
+ */
+it('a branch draws its chevron as a shape in the label\'s color, turned while open; a leaf keeps the room and draws nothing', async function () {
+  const el = await mount();
+  const before = (id) => getComputedStyle(el.querySelector(`#${id} > span`), '::before');
+  const color = (id) => getComputedStyle(el.querySelector(`#${id} > span`)).color;
+  const open = before('src');
+  expect(open.content, `${ON}: no character in content`).to.equal('""');
+  expect(open.clipPath, `${ON}: the open chevron is clipped to a triangle`).to.match(/^polygon\(/);
+  expect(open.backgroundColor, `${ON}: drawn in the label's color`).to.equal(color('src'));
+  expect(open.rotate, `${ON}: turned while open`).to.equal('90deg');
+  expect(before('components').rotate, `${ON}: a closed branch is not turned`).to.equal('none');
+  expect(before('components').clipPath).to.match(/^polygon\(/);
+  const leaf = before('readme');
+  expect(leaf.clipPath, `${ON}: a leaf draws nothing`).to.equal('none');
+  expect(parseFloat(leaf.width), `${ON}: a leaf keeps the chevron's room`).to.equal(parseFloat(open.width));
+  expect(parseFloat(open.width), `CONTROL on ${ON}: the room is not empty`).to.be.greaterThan(0);
+  if (ENGINE?.name !== 'WebKit') {
+    await emulateMedia({ forcedColors: 'active' });
+    try {
+      expect(matchMedia('(forced-colors: active)').matches, `CONTROL on ${ON}: forced colors are emulated`).to.equal(true);
+      const forced = before('src');
+      expect(forced.forcedColorAdjust, `${ON}: the chevron opts out of forcing`).to.equal('none');
+      expect(forced.backgroundColor, `${ON}: in forced colors it keeps the label's forced color`).to.equal(color('src'));
+    } finally {
+      await emulateMedia({ forcedColors: 'none' });
+    }
+  } else {
+    /** The branch holds the chevron's rule; WebKit 27 drops `forced-color-adjust` as unknown, so the declaration is asked for only where the engine parses it. */
+    const rule = [...document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules])].find((r) => r.conditionText?.includes('forced-colors'));
+    expect(rule?.cssText ?? '', `${ON}: the forced-colors branch holds the chevron's rule`).to.include('[aria-expanded] > [data-vera-part="label"]::before');
+    if (CSS.supports('forced-color-adjust', 'none')) expect(rule.cssText).to.include('forced-color-adjust: none');
+  }
+});

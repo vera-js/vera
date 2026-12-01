@@ -6,7 +6,11 @@
  *
  * **Indentation comes from nesting**: each group is padded on its inline start, so depth needs no inline style and no
  * per-item write, and logical properties turn it in right to left. A branch's label draws a chevron `::before`, turned by
- * `[aria-expanded="true"]`; a leaf's label keeps the same room, so labels line up. `data-vera-guides` on the host draws a
+ * `[aria-expanded="true"]`; a leaf's label keeps the same room, so labels line up. The chevron is a shape (the text color
+ * clipped to a triangle), not a character: as the character U+25B8 in `content`, 150 of them cost Firefox 159 on
+ * Windows about 86 ms on first render (50 trees: 122 ms against 36 ms with ASCII `>` in its place, 30 pages each), a
+ * font fallback per glyph. A clip, not an SVG mask, since a `data:` URL is refused by a strict `img-src` policy; in
+ * forced colors the chevron keeps the text color, which the system has already forced. `data-vera-guides` on the host draws a
  * guide line down each group. The focused item and a selected one are marked; forced colors use `Highlight`.
  */
 export const SHEET = '_$veraTree$';
@@ -23,7 +27,7 @@ export const LOOK =
   `${look(ITEM)}{outline:none}` +
   `${look(LABEL)}{display:flex;align-items:center;gap:.25em;padding:2px 6px;border-radius:var(--vera-radius,6px);color:inherit;text-decoration:none;cursor:default}` +
   `${look(`${LABEL}::before`)}{content:"";flex:none;inline-size:1em;text-align:center}` +
-  `${look(`${ITEM}[aria-expanded] > [data-vera-part="label"]::before`)}{content:"\\25B8";transition:rotate 120ms ease}` +
+  `${look(`${ITEM}[aria-expanded] > [data-vera-part="label"]::before`)}{block-size:1em;background:currentColor;clip-path:polygon(30% 22%,78% 50%,30% 78%);transition:rotate 120ms ease}` +
   `${look(`${ITEM}[aria-expanded="true"] > [data-vera-part="label"]::before`)}{rotate:90deg}` +
   `${look(`:dir(rtl) ${ITEM}[aria-expanded="false"] > [data-vera-part="label"]::before`)}{rotate:180deg}` +
   `${look(`${ITEM}:focus-visible > [data-vera-part="label"]`)}{outline:2px solid var(--vera-accent,#7c3aed);outline-offset:-2px}` +
@@ -33,4 +37,5 @@ export const LOOK =
   '@media (prefers-reduced-motion:reduce){' +
   `${look(`${LABEL}::before`)}{transition:none}}` +
   '@media (forced-colors:active){' +
-  `${look(`${ITEM}[aria-selected="true"] > [data-vera-part="label"]`)}{background:Highlight;color:HighlightText}}`;
+  `${look(`${ITEM}[aria-selected="true"] > [data-vera-part="label"]`)}{background:Highlight;color:HighlightText}` +
+  `${look(`${ITEM}[aria-expanded] > [data-vera-part="label"]::before`)}{forced-color-adjust:none}}`;
