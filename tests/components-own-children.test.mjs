@@ -1,10 +1,13 @@
 /**
  * **Components that own their children keep them on a page that wires slots.** `<vera-tabs>`, `<vera-menu>` and
- * `<vera-dialog>` render no `<slot>` and wire the author's own nodes in place, several of them marked `slot="…"`
+ * `<vera-dialog>` and `<vera-tree>` render no `<slot>` and wire the author's own nodes in place, several of them marked `slot="…"`
  * (`tabs`, `menu`, `trigger`). Each declares `ownsChildren`, so light slots, wired on the page, leaves every authored
  * child where it was written: the same nodes, in the same order, directly under the host, and nothing said. The
  * control: an ordinary light host on the same page that renders a `<slot>` still has its child distributed, so slots
- * is wired and working. In its own process (wire is global). Runs against both builds.
+ * is wired and working. Slots captures a host when it initializes and sets aside its unassigned children only at the end
+ * of a LATER render pass, so each case is mounted with a rendering neighbor AFTER it, and the row asserts that neighbor
+ * rendered: without that later pass a host that dropped `ownsChildren` kept its children too, and the row could not
+ * fail. In its own process (wire is global). Runs against both builds.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,6 +37,7 @@ wire([renderer, slots]);
 await load('vera-components/tabs');
 await load('vera-components/menu');
 await load('vera-components/dialog');
+await load('vera-components/tree');
 
 /** The control: an ordinary light slots host, its default slot filled from the author's children. */
 customElements.define('own-children-control', class extends HTMLElement {
@@ -50,12 +54,13 @@ const settle = async () => {
 };
 const mount = async (tag, inner) => {
   const holder = doc.createElement('div');
-  holder.innerHTML = `<${tag}>${inner}</${tag}>`;
+  holder.innerHTML = `<${tag}>${inner}</${tag}><own-children-control><b>after</b></own-children-control>`;
   doc.body.append(holder);
   const host = holder.firstElementChild;
+  const after = holder.lastElementChild;
   const authored = [...host.children];
   await settle();
-  return { host, authored };
+  return { host, after, authored };
 };
 
 const CASES = {
@@ -64,6 +69,7 @@ const CASES = {
     '<section data-value="a">Pa</section><section data-value="b">Pb</section>',
   'vera-menu': '<button slot="trigger">Actions</button><div slot="menu"><button value="rename">Rename</button><button value="copy">Copy</button></div>',
   'vera-dialog': '<button slot="trigger">Edit</button><dialog><h2>Edit profile</h2><form method="dialog"><button value="save">Save</button></form></dialog>',
+  'vera-tree': '<ul aria-label="Files"><li><span>src</span><ul><li><span>index.ts</span></li></ul></li><li><span>README.md</span></li></ul>',
 };
 
 test('CONTROL: slots is wired: an ordinary light host on this page has its children distributed into its slot', async () => {
@@ -77,8 +83,9 @@ test('CONTROL: slots is wired: an ordinary light host on this page has its child
 for (const [tag, inner] of Object.entries(CASES))
   test(`${tag} on a page that wires slots keeps every authored child where it was written, and says nothing`, async () => {
     said.length = 0;
-    const { host, authored } = await mount(tag, inner);
-    assert.ok(authored.length >= 2, 'the case authors several children');
+    const { host, after, authored } = await mount(tag, inner);
+    assert.ok(authored.length >= 1, 'the case authors children');
+    assert.equal(after.querySelectorAll('main b').length, 1, `${tag}: the neighbor after it rendered, so a pass ran after its capture`);
     assert.deepEqual(
       [...host.children].filter((el) => authored.includes(el)),
       authored,
