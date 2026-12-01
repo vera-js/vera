@@ -101,14 +101,17 @@ create / select / update / swap / remove / clear. If they diverge, the compariso
 
 ```bash
 cd bench && npm install
-node components/race.mjs field 15 chromium     # or checkbox; firefox, webkit; VERA_ROOT=<checkout> to race another build
+node components/race.mjs field 15 chromium     # or checkbox, tree; firefox, webkit; VERA_ROOT=<checkout> to race another build
 ```
 
 One harness, one race per component. The **field** race mounts 300 form fields (a label, an email input, a hint) in
 each arm: Vera's `<vera-field>` around a `<vera-input>`, Vera's field around a plain input, MUI's `TextField`, Chakra's
 `Field` with `Input`, Shoelace's `<sl-input>`, and hand-written HTML with no script or look as the floor. The
 **checkbox** race mounts 200 labeled checkboxes: `<vera-checkbox>`, MUI's `Checkbox` in a `FormControlLabel`,
-Chakra's `Checkbox`, Shoelace's `<sl-checkbox>`, and the floor. The time runs from the mount to the library's own
+Chakra's `Checkbox`, Shoelace's `<sl-checkbox>`, and the floor. The **tree** race mounts 50 file trees of 17 items
+(three folders of four files, then two files), every folder open: `<vera-tree>` around the author's nested list,
+Chakra's `TreeView`, Shoelace's `<sl-tree>`, and the same list with its roles written by hand as the floor (the
+platform has no tree); MUI's tree is a separate package, `@mui/x-tree-view`, not installed here. The time runs from the mount to the library's own
 "done" (React's first commit by `flushSync`, Shoelace's `updateComplete`, Vera's `flush()`) plus one forced layout,
 each sample in a fresh page that has settled first (two frames and 100 ms: an arm whose script runs inline would
 otherwise start before the page's first render and read about 3x cheap) and then spun busy for 100 ms (`RAMP_MS`: on
@@ -121,8 +124,10 @@ failed: an arm that rendered nothing cannot read as fast. Each Vera arm must als
 name with no script at all, so without it an arm whose script never ran read as the fastest. And the clock must have
 seen the work: in the same task as the timer's stop, with nothing able to run in between, every sample counts the
 controls already rendered, through every shadow root, so a library that renders in a later frame fails rather than
-reading fast (with Vera's mount deferred to a timer, that count read 0 of 200). A failed control makes the run's
-verdict VOID.
+reading fast (with Vera's mount deferred to a timer, that count read 0 of 200). A race whose control is a container
+also counts what it holds: every tree page must hold all 850 tree items, so an arm that rendered an empty tree fails
+(asked for one more, every arm failed by name). A failed control makes the run's verdict VOID; the harness prints it
+and still exits 0, so read the verdict, not the exit code.
 
 Measured 2026-11-26, Windows 11, Playwright's engines, 15 settled pages per arm, every control held, medians in ms
 (React 19.2.8, MUI 9.6.0, Chakra 3.38.0, Shoelace 2.20.1; Firefox and WebKit report whole milliseconds):
@@ -146,6 +151,21 @@ Measured 2026-11-26, Windows 11, Playwright's engines, 15 settled pages per arm,
 
 Both tables were taken by the harness as it was before the busy spin and the isolation (2026-11-27): settled pages, and
 Firefox and WebKit on whole milliseconds.
+
+Measured 2026-12-01 with the harness as it is (the busy spin, cross-origin isolated pages, so every engine times to
+a fraction of a millisecond), Windows 11, Playwright's engines, 40 settled pages per arm, every control held, medians
+in ms (Chakra 3.38.0, Shoelace 2.20.1). A second, byte-identical Vera arm read 38.75, 130.64 and 49.65: the noise
+between two runs of the same bytes.
+
+| 50 trees of 17 items | Chromium 159 | Firefox 159 | WebKit 27.2 |
+| --- | --- | --- | --- |
+| HTML, roles by hand (floor) | 26.42 | 17.11 | 25.12 |
+| Vera `vera-tree` | 41.24 | 129.42 | 46.78 |
+| Shoelace `sl-tree` | 159.53 | 256.53 | 184.63 |
+| Chakra `TreeView` | 198.15 | 300.36 | 275.74 |
+
+On Firefox, Vera's tree is 7.6x the floor and its samples spread from 43 to 222 ms, against under 2x on the other two
+engines; it is under study.
 
 ## Caveats
 
