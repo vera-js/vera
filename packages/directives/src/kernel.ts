@@ -871,7 +871,13 @@ const usable = (d: unknown): boolean => {
  * bare or called — see CLAUDE.md's wireable rule.
  */
 const wire = (item: KernelWirable): void => {
-  const before = wired.size === 0 ? null : new Set(wired.keys());
+  /**
+   * **Booted, not "something wired", decides whether this wire activates late.** Before the first boot, `boot()` below
+   * walks the page with everything wired; after it, only late activation reaches the markup. A first wire that
+   * registers nothing (`strict`, a connector contributing only a seam) still boots, and reading an empty registry as
+   * "not booted" left the next wire's directives off every element already on the page.
+   */
+  const before = booted ? new Set(wired.keys()) : null;
   for (const d of (Array.isArray(item) ? item : [item]) as ReadonlyArray<KernelDirective | KernelConnector>) {
     if (!usable(d)) continue;
     if (typeof d === 'function') d(seams());
