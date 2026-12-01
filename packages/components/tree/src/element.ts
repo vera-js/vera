@@ -137,7 +137,12 @@ export const setup = (host: TreeHost) => {
   const typeahead = createTypeahead();
 
   effect(() => {
-    const roving = rovingFocus(tree, { items: visible, orientation: 'vertical' });
+    /**
+     * Every visible item stays reachable: an item is an `<li>`, which is never natively disabled, and an `aria-disabled`
+     * one is reachable as the APG asks. Passing `skip` also keeps the hook's default (`matches(':disabled')`) out of a
+     * server render, where the SSR DOM refuses that pseudo-class and the tree's markup would be empty.
+     */
+    const roving = rovingFocus(tree, { items: visible, orientation: 'vertical', skip: () => false });
     const selecting = host.selection === 'single' || host.selection === 'multiple';
     /** A tree that stops selecting drops every aria-selected, so it says nothing of selection (NVDA's "not selected"). */
     if (selecting) {
