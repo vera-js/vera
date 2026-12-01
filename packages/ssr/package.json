@@ -54,7 +54,7 @@
         "../core:build",
         "../styles:build"
       ],
-      "command": "npx tsc -p tsconfig.json",
+      "command": "tsc -p tsconfig.json",
       "clean": "if-file-deleted",
       "files": [
         "src/**/*.ts",

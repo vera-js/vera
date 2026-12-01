@@ -75,7 +75,7 @@ export const scaffold = (kind, name, coreVersion, description) => {
   /** One build entry's three conditions. */
   const entry = (file) => ({ types: `./dist/development/${file}.d.ts`, development: `./dist/development/${file}.js`, default: `./dist/${file}.min.js` });
   const files = ['src/**/*{.js,.ts}', '../../shared-types/src/**/*{.js,.ts}', '../../shared-utils/src/**/*{.js,.ts}', 'tsconfig.json', '../../../tsconfig.json', 'rollup.config.js', '../../../defaultRollupConfig.js'];
-  const step = (mode, output, extra = {}) => ({ command: 'npx rollup -c', ...(mode === 'types' ? {} : { clean: 'if-file-deleted' }), env: { MODE: mode }, files, output, ...extra });
+  const step = (mode, output, extra = {}) => ({ command: 'rollup -c', ...(mode === 'types' ? {} : { clean: 'if-file-deleted' }), env: { MODE: mode }, files, output, ...extra });
 
   /** An attribute's look also ships as a file, written from its built bundle (`scripts/attribute-css.mjs`), for a `<link>`. */
   const sheetFile = `./dist/${filename}.css`;

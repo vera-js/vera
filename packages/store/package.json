@@ -51,7 +51,7 @@
       ]
     },
     "build:development": {
-      "command": "npx rollup -c",
+      "command": "rollup -c",
       "clean": "if-file-deleted",
       "env": {
         "MODE": "dev"
@@ -71,7 +71,7 @@
       ]
     },
     "build:production": {
-      "command": "npx rollup -c",
+      "command": "rollup -c",
       "clean": "if-file-deleted",
       "env": {
         "MODE": "prod"
@@ -91,7 +91,7 @@
       ]
     },
     "build:types": {
-      "command": "npx rollup -c",
+      "command": "rollup -c",
       "env": {
         "MODE": "types"
       },

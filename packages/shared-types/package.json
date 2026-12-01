@@ -30,7 +30,7 @@
       ]
     },
     "build:types": {
-      "command": "npx rollup -c",
+      "command": "rollup -c",
       "env": {
         "MODE": "types"
       },

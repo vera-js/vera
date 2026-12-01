@@ -476,6 +476,28 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
   assert.throws(() => scaffold('attribute', 'zz-scaffold', '0.4.1'), /an attribute needs its description/, 'an attribute is refused without one');
 });
 
+/**
+ * **No build step starts npm** (Brian, 2026-12-01). A wireit command runs with the repository's `node_modules/.bin` on
+ * its path, so `rollup -c` is the bundler itself; `npx rollup -c` started a whole npm CLI first, about a hundred of them
+ * per clean build and some thirty at once, and one died reading npm's own files (ERR_INVALID_PACKAGE_CONFIG on an
+ * intact file) and turned a gate red. Every package, the framework's included, and the root.
+ */
+export const npxSteps = (manifest) =>
+  Object.entries(manifest.wireit ?? {})
+    .filter(([, step]) => typeof step?.command === 'string' && /^\s*npx\s/.test(step.command))
+    .map(([name, step]) => `${manifest.name}: wireit "${name}" runs "${step.command}"; write "${step.command.replace(/^\s*npx\s+(?:--no\s+)?/, '')}" (the tool from node_modules/.bin, no npm in between)`);
+
+test('no wireit command starts npm through npx, in any package or the root', () => {
+  const manifests = ['', ...packageDirs().map((dir) => `${dir}/`)].map((dir) => JSON.parse(read(`${dir}package.json`)));
+  const steps = manifests.reduce((sum, manifest) => sum + Object.values(manifest.wireit ?? {}).filter((step) => typeof step?.command === 'string').length, 0);
+  assert.ok(steps >= 100, `CONTROL: ${steps} wireit commands read across ${manifests.length} manifests`);
+  assert.deepEqual(manifests.flatMap(npxSteps), []);
+  /** PLANT: the old form is found, and its message carries the fix. */
+  assert.deepEqual(npxSteps({ name: 'zz', wireit: { 'build:types': { command: 'npx rollup -c' }, ok: { command: 'rollup -c' } } }), [
+    'zz: wireit "build:types" runs "npx rollup -c"; write "rollup -c" (the tool from node_modules/.bin, no npm in between)',
+  ]);
+});
+
 test('the suite reads the tree (CONTROL)', () => {
   assert.ok(regs.build.length >= 10, `the root build lists ${regs.build.length} packages`);
   assert.ok(Object.keys(regs.paths).length >= 10, `tsconfig maps ${Object.keys(regs.paths).length} specifiers`);
