@@ -36,6 +36,12 @@
       "@vera-components/checkbox/element": [
         "./packages/components/checkbox/src/index.ts"
       ],
+      "@vera-components/tree": [
+        "./packages/components/tree/src/register.ts"
+      ],
+      "@vera-components/tree/element": [
+        "./packages/components/tree/src/index.ts"
+      ],
       "@vera-components/dialog": [
         "./packages/components/dialog/src/register.ts"
       ],

@@ -1,0 +1,305 @@
+/**
+ * **<vera-tree>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * A tree view over the author's own nested lists, wired in place (the APG tree pattern, its file-directory shape). The
+ * host's first `<ul>` is the tree, each `<li>` an item, each nested `<ul>` its group. An item's label is its first child
+ * element that is not a list: a `<span>` or an `<a href>` (a link keeps its href; `tabindex="-1"` takes it out of the Tab
+ * order, since the item holds the focus, and Enter clicks it). Served as written it is a readable nested list of links.
+ * After the script: the roles, `aria-level`, `aria-posinset` and `aria-setsize` on every item (kept current as items
+ * change), one tab stop moved by the arrows and typeahead, Right and Left to open, close and move between parent and
+ * child (swapped right to left), collapsed groups `hidden="until-found"` where the engine has it, so find-in-page opens
+ * them, and lazy branches loaded by a cancelable `treeload`.
+ */
+import { effect } from '@verajs/core';
+import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { rovingFocus } from '@vera-hooks/roving-focus';
+import { createTypeahead } from '@vera-hooks/typeahead';
+import { announce } from '@vera-hooks/announce';
+import { PROSE } from './diagnostics.js';
+import { LOOK, SHEET } from './tree/styles.js';
+
+/** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
+export const options = { tag: 'vera-tree', attributes: ['selection'], ownsChildren: true } as const;
+
+interface TreeHost extends HTMLElement {
+  selection: string | null;
+}
+
+/** Why the tree changed. */
+export type TreeReason = 'pointer' | 'keyboard' | 'find' | 'script';
+export type TreeToggleDetail = { item: Element; expanded: boolean; reason: TreeReason };
+export type TreeSelectDetail = { items: Element[]; reason: TreeReason };
+
+const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
+
+/** `hidden="until-found"` where the engine has it: the event, and the `content-visibility` it hides with (tabs' rule). */
+const UNTIL_FOUND =
+  typeof HTMLElement !== 'undefined' && 'onbeforematch' in HTMLElement.prototype && typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');
+
+const LIST = /^(ul|ol)$/;
+/** An item's own label: its first child element that is not a list. */
+const labelOf = (item: Element): Element | null => {
+  for (const child of item.children) if (!LIST.test(child.localName)) return child;
+  return null;
+};
+/** An item's own group: its first child list. */
+const groupOf = (item: Element): Element | null => {
+  for (const child of item.children) if (LIST.test(child.localName)) return child;
+  return null;
+};
+const expanded = (item: Element): boolean => item.getAttribute('aria-expanded') === 'true';
+/** The nearest `<li>` from a record's neighbour, past whitespace text and comments. */
+const sibling = (node: Node | null, way: 'nextSibling' | 'previousSibling'): Element | null => {
+  while (node !== null && !(node.nodeType === 1 && (node as Element).localName === 'li')) node = node[way];
+  return node as Element | null;
+};
+
+export const setup = (host: TreeHost) => {
+  host.setAttribute('data-vera-tree', '');
+  effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+
+  const tree = host.querySelector<HTMLElement>(':scope > ul, :scope > ol');
+  if (tree === null) {
+    if (__DEV__) console.warn(diagnostic('tree', '<vera-tree>', 'tree-no-list', __DEV__ && PROSE['tree-no-list']()));
+    return;
+  }
+  const id = `vtr${++uid.n}`;
+  tree.setAttribute('role', 'tree');
+  tree.setAttribute('data-vera-part', 'tree');
+  for (const name of ['aria-label', 'aria-labelledby']) {
+    const value = host.getAttribute(name);
+    if (value !== null && !tree.hasAttribute(name)) tree.setAttribute(name, value);
+  }
+  if (__DEV__ && !tree.hasAttribute('aria-label') && !tree.hasAttribute('aria-labelledby'))
+    console.warn(diagnostic('tree', '<vera-tree>', 'tree-no-label', __DEV__ && PROSE['tree-no-label']()));
+
+  /** Each development warning once per element. */
+  const said = new Set<string>();
+  const first = (code: string): boolean => !said.has(code) && !!said.add(code);
+
+  /**
+   * The roles, the position attributes and the collapsed groups, over the whole tree: run at setup and after every
+   * change to it. One pass per level, siblings counted once.
+   */
+  const wire = (list: Element, level: number) => {
+    const siblings: Element[] = [];
+    for (const child of list.children) if (child.localName === 'li') siblings.push(child);
+    const size = String(siblings.length);
+    for (let index = 0; index < siblings.length; index++) {
+      const item = siblings[index];
+      if (!item.id) item.id = `${id}-${level}-${index}-${++uid.n}`;
+      item.setAttribute('role', 'treeitem');
+      item.setAttribute('aria-level', String(level));
+      item.setAttribute('aria-posinset', String(index + 1));
+      item.setAttribute('aria-setsize', size);
+      const label = labelOf(item);
+      if (label === null) {
+        if (__DEV__ && first('tree-item-no-label'))
+          console.warn(diagnostic('tree', '<vera-tree>', 'tree-item-no-label', __DEV__ && PROSE['tree-item-no-label']()));
+      } else {
+        label.setAttribute('data-vera-part', 'label');
+        if (label.localName === 'a') label.setAttribute('tabindex', '-1');
+        else if (__DEV__ && label.localName === 'button' && first('tree-button-label'))
+          console.warn(diagnostic('tree', '<vera-tree>', 'tree-button-label', __DEV__ && PROSE['tree-button-label']()));
+        if (label.localName === 'a' && (label as HTMLAnchorElement).href === host.ownerDocument.location?.href) item.setAttribute('aria-current', 'page');
+      }
+      const group = groupOf(item);
+      if (group === null) {
+        item.removeAttribute('aria-expanded');
+        continue;
+      }
+      group.setAttribute('role', 'group');
+      if (!item.hasAttribute('aria-expanded')) item.setAttribute('aria-expanded', 'true');
+      if (expanded(item)) group.removeAttribute('hidden');
+      else if (!group.hasAttribute('hidden')) group.setAttribute('hidden', UNTIL_FOUND ? 'until-found' : '');
+      wire(group, level + 1);
+    }
+  };
+  wire(tree, 1);
+
+  /** The items a user can reach now: every item not inside a collapsed group, in document order. */
+  const visible = (): HTMLElement[] => {
+    const out: HTMLElement[] = [];
+    const walk = (list: Element) => {
+      for (const child of list.children) {
+        if (child.localName !== 'li') continue;
+        out.push(child as HTMLElement);
+        const group = groupOf(child);
+        if (group !== null && expanded(child)) walk(group);
+      }
+    };
+    walk(tree);
+    return out;
+  };
+  const parentOf = (item: Element): HTMLElement | null => (item.parentElement === tree ? null : (item.parentElement?.closest('li') as HTMLElement | null) ?? null);
+
+  const typeahead = createTypeahead();
+
+  effect(() => {
+    const roving = rovingFocus(tree, { items: visible, orientation: 'vertical' });
+    const selecting = host.selection === 'single' || host.selection === 'multiple';
+    /** A tree that stops selecting drops every aria-selected, so it says nothing of selection (NVDA's "not selected"). */
+    if (selecting) {
+      for (const item of tree.querySelectorAll('li')) if (!item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', 'false');
+    } else for (const item of tree.querySelectorAll('li[aria-selected]')) item.removeAttribute('aria-selected');
+    /** aria-multiselectable follows the attribute, so a tree switched to multiple says so. */
+    if (host.selection === 'multiple') tree.setAttribute('aria-multiselectable', 'true');
+    else tree.removeAttribute('aria-multiselectable');
+
+    const toggle = (item: Element, open: boolean, reason: TreeReason) => {
+      const group = groupOf(item);
+      if (group === null || expanded(item) === open) return;
+      item.setAttribute('aria-expanded', String(open));
+      if (open) group.removeAttribute('hidden');
+      else {
+        /** Collapsing a branch that holds focus moves focus to the branch (the tree's rule). */
+        if (group.contains(host.ownerDocument.activeElement)) roving.focus(item);
+        group.setAttribute('hidden', UNTIL_FOUND ? 'until-found' : '');
+      }
+      roving.refresh();
+      host.dispatchEvent(new CustomEvent('treetoggle', { detail: { item, expanded: open, reason } satisfies TreeToggleDetail, bubbles: true }));
+      /** A lazy branch: its empty group asks the author for its items, and the item is busy until they arrive. */
+      if (open && group.hasAttribute('data-vera-lazy') && group.querySelector('li') === null) {
+        if (host.dispatchEvent(new CustomEvent('treeload', { detail: { item }, bubbles: true, cancelable: true }))) item.setAttribute('aria-busy', 'true');
+      }
+    };
+
+    const choose = (item: Element, reason: TreeReason, add: boolean) => {
+      if (!selecting) return;
+      const next = host.selection === 'multiple' && add ? [...tree.querySelectorAll('li[aria-selected="true"]')] : [];
+      const on = !(add && item.getAttribute('aria-selected') === 'true');
+      const items = on ? [...next.filter((other) => other !== item), item] : next.filter((other) => other !== item);
+      if (!host.dispatchEvent(new CustomEvent('beforetreeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true, cancelable: true }))) return;
+      for (const other of tree.querySelectorAll('li[aria-selected="true"]')) other.setAttribute('aria-selected', 'false');
+      for (const chosen of items) chosen.setAttribute('aria-selected', 'true');
+      host.dispatchEvent(new CustomEvent('treeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true }));
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      const item = event.target as Element;
+      if (item.getAttribute?.('role') !== 'treeitem' || !tree.contains(item)) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const rtl = item.matches(':dir(rtl)');
+      const key = rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : event.key;
+      const group = groupOf(item);
+      if (key === 'ArrowRight') {
+        event.preventDefault();
+        if (group === null) return;
+        if (!expanded(item)) toggle(item, true, 'keyboard');
+        else {
+          const child = visible().find((other) => other.parentElement === group);
+          if (child) roving.focus(child);
+        }
+      } else if (key === 'ArrowLeft') {
+        event.preventDefault();
+        if (group !== null && expanded(item)) toggle(item, false, 'keyboard');
+        else {
+          const parent = parentOf(item);
+          if (parent) roving.focus(parent);
+        }
+      } else if (key === 'Enter' || key === ' ') {
+        event.preventDefault();
+        const label = labelOf(item);
+        if (key === 'Enter' && label?.localName === 'a') (label as HTMLElement).click();
+        else if (selecting) choose(item, 'keyboard', key === ' ');
+        else if (group !== null) toggle(item, !expanded(item), 'keyboard');
+      } else if (key.length === 1 && key !== ' ') {
+        const all = visible();
+        const index = typeahead.type(key, event.timeStamp, all.map((other) => ({ label: labelOf(other)?.textContent?.trim() ?? '' })), Math.max(0, all.indexOf(item as HTMLElement)));
+        if (index >= 0) roving.focus(all[index]);
+      }
+    };
+
+    /** A press on an item's label: a branch's label toggles it (a link navigates instead); a selecting tree chooses. */
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as Element;
+      const item = target.closest('li');
+      if (item === null || !tree.contains(item)) return;
+      const label = labelOf(item);
+      if (label === null || !label.contains(target)) return;
+      roving.focus(item as HTMLElement);
+      /** detail 0: a click no pointer made (Enter's click on a link label, a screen reader's), so the reason is the key. */
+      const reason: TreeReason = event.detail === 0 ? 'keyboard' : 'pointer';
+      if (selecting) choose(item, reason, host.selection === 'multiple' && (event.ctrlKey || event.metaKey));
+      else if (label.localName !== 'a' && groupOf(item) !== null) toggle(item, !expanded(item), reason);
+    };
+
+    /** Find-in-page reached a collapsed branch: every closed ancestor opens (the browser has already shown the group). */
+    const onMatch = (event: Event) => {
+      let item = (event.target as Element).closest('li');
+      while (item && tree.contains(item)) {
+        if (groupOf(item)?.contains(event.target as Node) && !expanded(item)) toggle(item, true, 'find');
+        item = item.parentElement?.closest('li') ?? null;
+      }
+    };
+
+    /**
+     * Items added, removed or moved: the positions again. A removed item that held focus hands it to the next sibling,
+     * else the previous, else the parent (the tree's rule; read from the records, since the neighbours are only there).
+     * A lazy group that gained items stops being busy, says how many arrived, and gives its first one focus if the
+     * branch had it.
+     */
+    const observer = new MutationObserver((records) => {
+      const doc = host.ownerDocument;
+      /** Where focus goes: the neighbour, else the parent (kept apart, since a later record in the batch can remove the neighbour too). */
+      let lost: Element | null = null;
+      let parent: Element | null = null;
+      let handoff: HTMLElement | null = null;
+      let dropped = false;
+      for (const record of records) {
+        if (record.type !== 'childList') continue;
+        for (const node of record.removedNodes) {
+          if (held !== null && node.nodeType === 1 && (node === held || node.contains(held)) && (doc.activeElement === doc.body || doc.activeElement === null)) {
+            lost = sibling(record.nextSibling, 'nextSibling') ?? sibling(record.previousSibling, 'previousSibling');
+            parent = (record.target as Element).closest('li');
+            dropped = true;
+            held = null;
+          }
+        }
+        const lazy = record.target as Element;
+        if (lazy.hasAttribute?.('data-vera-lazy') && lazy.querySelector(':scope > li')) {
+          lazy.removeAttribute('data-vera-lazy');
+          const branch = lazy.closest('li');
+          if (branch) {
+            branch.removeAttribute('aria-busy');
+            announce(host, (host.getAttribute('loaded-message') ?? '{count} items').replace('{count}', String(lazy.querySelectorAll(':scope > li').length)));
+            if (doc.activeElement === branch) handoff = lazy.querySelector<HTMLElement>(':scope > li');
+          }
+        }
+      }
+      wire(tree, 1);
+      roving.refresh();
+      const next = !dropped ? handoff : lost?.isConnected ? lost : parent?.isConnected && tree.contains(parent) ? parent : (visible()[0] ?? null);
+      if (next) roving.focus(next as HTMLElement);
+    });
+
+    /**
+     * The item that holds focus, so a removal moves focus only when it took the focused item with it (focus on the body
+     * alone says nothing: a page with nothing focused is not a tree that lost its item). Kept on a blur with no new
+     * target, since a removed element's blur, where an engine fires one, has none.
+     */
+    let held: Element | null = null;
+    const onFocusIn = (event: FocusEvent) => {
+      held = (event.target as Element).closest?.('li') ?? null;
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (event.relatedTarget !== null && !tree.contains(event.relatedTarget as Node)) held = null;
+    };
+    tree.addEventListener('focusin', onFocusIn);
+    tree.addEventListener('focusout', onFocusOut);
+    tree.addEventListener('keydown', onKey);
+    tree.addEventListener('click', onClick);
+    host.addEventListener('beforematch', onMatch);
+    observer.observe(tree, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      tree.removeEventListener('focusin', onFocusIn);
+      tree.removeEventListener('focusout', onFocusOut);
+      tree.removeEventListener('keydown', onKey);
+      tree.removeEventListener('click', onClick);
+      host.removeEventListener('beforematch', onMatch);
+      roving.release();
+    };
+  });
+};

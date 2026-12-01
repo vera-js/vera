@@ -1,0 +1,36 @@
+/**
+ * **`<vera-tree>`'s sheet**, adopted by the element into its root (`adoptOwnSheet`). Every rule is keyed on our marks on
+ * the author's own lists (`[data-vera-part="tree"]`, the `role` the element writes on each item and group) and is zero
+ * specificity, so a page's own rule wins; `data-vera-look="none"` on the host drops the look and keeps the structure
+ * (collapsed groups are `hidden`, which needs no rule).
+ *
+ * **Indentation comes from nesting**: each group is padded on its inline start, so depth needs no inline style and no
+ * per-item write, and logical properties turn it in right to left. A branch's label draws a chevron `::before`, turned by
+ * `[aria-expanded="true"]`; a leaf's label keeps the same room, so labels line up. `data-vera-guides` on the host draws a
+ * guide line down each group. The focused item and a selected one are marked; forced colors use `Highlight`.
+ */
+export const SHEET = '_$veraTree$';
+
+const TREE = ':where([data-vera-part="tree"])';
+const look = (selector: string): string => `:where([data-vera-tree]:not([data-vera-look="none"])) ${selector}`;
+const ITEM = `${TREE} :where([role="treeitem"])`;
+const LABEL = `${ITEM} > :where([data-vera-part="label"])`;
+const GROUP = `${TREE} :where([role="group"])`;
+
+export const LOOK =
+  `${look(TREE)},${look(GROUP)}{list-style:none;margin:0;padding:0}` +
+  `${look(GROUP)}{padding-inline-start:1.25em}` +
+  `${look(ITEM)}{outline:none}` +
+  `${look(LABEL)}{display:flex;align-items:center;gap:.25em;padding:2px 6px;border-radius:var(--vera-radius,6px);color:inherit;text-decoration:none;cursor:default}` +
+  `${look(`${LABEL}::before`)}{content:"";flex:none;inline-size:1em;text-align:center}` +
+  `${look(`${ITEM}[aria-expanded] > [data-vera-part="label"]::before`)}{content:"\\25B8";transition:rotate 120ms ease}` +
+  `${look(`${ITEM}[aria-expanded="true"] > [data-vera-part="label"]::before`)}{rotate:90deg}` +
+  `${look(`:dir(rtl) ${ITEM}[aria-expanded="false"] > [data-vera-part="label"]::before`)}{rotate:180deg}` +
+  `${look(`${ITEM}:focus-visible > [data-vera-part="label"]`)}{outline:2px solid var(--vera-accent,#7c3aed);outline-offset:-2px}` +
+  `${look(`${ITEM}[aria-selected="true"] > [data-vera-part="label"]`)},${look(`${ITEM}[aria-current="page"] > [data-vera-part="label"]`)}{background:var(--vera-hover,#f4f4f5);font-weight:600}` +
+  `${look(`${ITEM}[aria-busy="true"] > [data-vera-part="label"]`)}{opacity:.6}` +
+  `:where([data-vera-tree][data-vera-guides]:not([data-vera-look="none"])) ${GROUP}{margin-inline-start:.75em;padding-inline-start:.5em;border-inline-start:1px solid var(--vera-border,#d4d4d8)}` +
+  '@media (prefers-reduced-motion:reduce){' +
+  `${look(`${LABEL}::before`)}{transition:none}}` +
+  '@media (forced-colors:active){' +
+  `${look(`${ITEM}[aria-selected="true"] > [data-vera-part="label"]`)}{background:Highlight;color:HighlightText}}`;

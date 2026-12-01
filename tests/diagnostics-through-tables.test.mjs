@@ -31,6 +31,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
  */
 const MIGRATED = [
   ['components/checkbox', 'dist/*.min.js'],
+  ['components/tree', 'dist/*.min.js'],
   ['components/dialog', 'dist/*.min.js'],
   ['components/menu', 'dist/*.min.js'],
   ['components/tabs', 'dist/*.min.js'],

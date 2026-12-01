@@ -1,0 +1,126 @@
+{
+  "name": "@vera-components/tree",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A tree view over your own nested lists, wired in place: roles, levels and positions on every item, one tab stop moved by the arrows and typeahead, collapsed branches that find-in-page opens, and lazy branches.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/tree"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-tree.min.js",
+  "types": "./dist/development/vera-tree.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-tree.d.ts",
+      "development": "./dist/development/vera-tree.js",
+      "default": "./dist/vera-tree.min.js"
+    },
+    "./element": {
+      "types": "./dist/development/vera-tree-element.d.ts",
+      "development": "./dist/development/vera-tree-element.js",
+      "default": "./dist/vera-tree-element.min.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/development/vera-tree.js",
+    "./dist/vera-tree.min.js"
+  ],
+  "dependencies": {
+    "@vera-hooks/announce": "^0.1.0",
+    "@vera-hooks/roving-focus": "^0.1.0",
+    "@vera-hooks/typeahead": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.0"
+  },
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types"
+      ]
+    },
+    "build:development": {
+      "command": "npx rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "npx rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "npx rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ],
+      "dependencies": [
+        "../../hooks/announce:build:types",
+        "../../hooks/roving-focus:build:types",
+        "../../hooks/typeahead:build:types"
+      ]
+    }
+  },
+  "filename": "vera-tree"
+}

@@ -49,6 +49,7 @@ const PACKAGES = {
   '@vera-components/menu': 'vera-components/menu',
   '@vera-components/dialog': 'vera-components/dialog',
   '@vera-components/checkbox': 'vera-components/checkbox',
+  '@vera-components/tree': 'vera-components/tree',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

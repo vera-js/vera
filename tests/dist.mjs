@@ -43,6 +43,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 export const ENTRY = {
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],
   'vera-components/checkbox/element': ['components/checkbox', 'vera-checkbox-element'],
+  'vera-components/tree': ['components/tree', 'vera-tree'],
+  'vera-components/tree/element': ['components/tree', 'vera-tree-element'],
   'vera-components/dialog': ['components/dialog', 'vera-dialog'],
   'vera-components/dialog/element': ['components/dialog', 'vera-dialog-element'],
   'vera-components/menu': ['components/menu', 'vera-menu'],

@@ -52,6 +52,7 @@ const PACKAGES = {
   '@vera-components/menu': 'vera-components/menu',
   '@vera-components/dialog': 'vera-components/dialog',
   '@vera-components/checkbox': 'vera-components/checkbox',
+  '@vera-components/tree': 'vera-components/tree',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -273,6 +274,7 @@ const recipes = recipeSources.flatMap((path) => {
  */
 const EXPECTED_RECIPES = {
   'packages/components/checkbox/README.md': 1,
+  'packages/components/tree/README.md': 1,
   'packages/components/dialog/README.md': 1,
   'packages/components/menu/README.md': 1,
   'packages/components/tabs/README.md': 1,

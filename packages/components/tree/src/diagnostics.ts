@@ -1,0 +1,27 @@
+/** **@vera-components/tree's diagnostics: DEVELOPMENT ONLY prose.** */
+import type { Prose } from '@verajs/shared-utils';
+
+/**
+ * This package's own codes. `defined-twice` is shared-utils' (one text for every component, one code in one
+ * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
+ * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it. Each is said
+ * once per element.
+ */
+export const PROSE: Record<string, Prose> = {
+  'tree-no-list': () => [
+    'has no direct child <ul> or <ol>, so there is no tree to wire: the element wires the author\'s own nested lists.',
+    'Put the tree\'s items in a <ul> as its direct child, one <li> per item, a nested <ul> per branch.',
+  ],
+  'tree-no-label': () => [
+    'has no aria-label or aria-labelledby, so a screen reader announces an unnamed tree.',
+    'Give the <vera-tree> (or its list) an aria-label, such as aria-label="Files".',
+  ],
+  'tree-item-no-label': () => [
+    'has an item with no label element, so the item has no name of its own and typing cannot reach it.',
+    'Start each <li> with its label: a <span>, or an <a href> for a link, before any nested list.',
+  ],
+  'tree-button-label': () => [
+    'has an item labelled by a <button>, which nests a control inside the focusable item, and screen readers announce it twice or not at all.',
+    'Use a <span> (the item itself takes Enter and Space), or an <a href> for a link.',
+  ],
+};

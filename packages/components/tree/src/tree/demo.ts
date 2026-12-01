@@ -1,0 +1,56 @@
+import type { ComponentDemo } from '@verajs/shared-types';
+
+/**
+ * **<vera-tree>'s states, as the preview page shows them** (`ComponentDemo`: the page is generated from this, and
+ * `tests/component-demos.test.mjs` holds it to the surface, so an attribute or part added to the element is shown here
+ * in the same change).
+ */
+const FILES =
+  '<ul>' +
+  '<li><span>src</span><ul>' +
+  '<li><span>index.ts</span></li>' +
+  '<li aria-expanded="false"><span>components</span><ul><li><span>tree.ts</span></li><li><span>menu.ts</span></li><li><span>tabs.ts</span></li></ul></li>' +
+  '<li><span>styles.ts</span></li>' +
+  '</ul></li>' +
+  '<li aria-expanded="false"><span>tests</span><ul><li><span>tree.test.mjs</span></li></ul></li>' +
+  '<li><span>README.md</span></li>' +
+  '</ul>';
+
+export const treeDemo = {
+  ask: 'Judge the keys and the look: Up and Down, Right to open or step in, Left to close or step out to the parent, Home and End, and type a name to jump. Close a branch while an item inside it has focus: focus should land on the branch. Try find-in-page (Ctrl+F) for "menu.ts" with its branch closed.',
+  states: [
+    {
+      title: 'Your own nested list',
+      note: 'Before the script runs this is a readable nested list; two branches are served closed',
+      markup: `<vera-tree aria-label="Files">${FILES}</vera-tree>`,
+    },
+    {
+      title: 'Navigation, with links',
+      note: 'No selection: the link to the current page is aria-current="page", and Enter follows a link',
+      markup:
+        '<vera-tree aria-label="Docs"><ul>' +
+        '<li><a href="#start">Getting started</a><ul><li><a href="#install">Install</a></li><li><a href="#first">Your first component</a></li></ul></li>' +
+        '<li><a href="#guides">Guides</a><ul><li><a href="#styling">Styling</a></li><li><a href="#forms">Forms</a></li></ul></li>' +
+        '</ul></vera-tree>',
+    },
+    {
+      title: 'Single selection',
+      note: 'A press, Enter or Space chooses one item',
+      markup: `<vera-tree aria-label="Files" selection="single">${FILES}</vera-tree>`,
+    },
+    {
+      title: 'Multiple selection, with guide lines',
+      note: 'Ctrl or Cmd with a press, or Space, adds to the selection; a line runs down each group',
+      markup: `<vera-tree aria-label="Files" selection="multiple" data-vera-guides>${FILES}</vera-tree>`,
+    },
+    {
+      title: 'A lazy branch',
+      note: 'Opening "remote" fires treeload and marks it busy; nothing on this page answers, so it stays busy (an app fills the group, and the count is announced)',
+      markup:
+        '<vera-tree aria-label="Remote" loaded-message="{count} files loaded"><ul>' +
+        '<li aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li>' +
+        '<li><span>local</span></li>' +
+        '</ul></vera-tree>',
+    },
+  ],
+} as const satisfies ComponentDemo;

@@ -1,0 +1,263 @@
+/**
+ * **<vera-tree> over the author's nested lists**, through its real bundle in jsdom: the roles and position attributes it
+ * writes at connect and keeps current on insert and remove, collapsed groups hidden, the keys that open, close and move
+ * (Right, Left, Enter, Space, typing), selection and its cancelable event pair, lazy branches (`treeload`, busy, done),
+ * focus kept on collapse and on removal (and NOT taken when nothing held it), what it warns (once, with a code), and its
+ * listeners gone with the element. jsdom has no `hidden="until-found"` or `beforematch`, no `:dir()` from layout and no
+ * real focus ring: find-in-page, right-to-left and the look are an engine's to answer (`tests/browser/tree.test.js`).
+ * Runs against both builds.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+
+const said = [];
+const virtualConsole = new VirtualConsole();
+virtualConsole.on('error', (...args) => said.push(String(args[0])));
+virtualConsole.on('warn', (...args) => said.push(String(args[0])));
+virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
+console.warn = (...args) => said.push(String(args[0]));
+console.error = (...args) => said.push(String(args[0]));
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/files', pretendToBeVisual: true, virtualConsole });
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'MutationObserver', 'getComputedStyle'])
+  globalThis[key] = dom.window[key];
+const doc = dom.window.document;
+
+const { flush } = await load('core');
+await load('vera-components/tree');
+
+const settle = async () => {
+  for (let i = 0; i < 3; i++) {
+    flush();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+};
+const FILES =
+  '<ul>' +
+  '<li id="src"><span>src</span><ul>' +
+  '<li id="index"><a href="/src/index.ts">index.ts</a></li>' +
+  '<li id="components" aria-expanded="false"><span>components</span><ul><li id="tree"><span>tree.ts</span></li></ul></li>' +
+  '</ul></li>' +
+  '<li id="readme"><span>README.md</span></li>' +
+  '<li id="files"><a href="/files">Files</a></li>' +
+  '</ul>';
+const mount = async (inner = FILES, attributes = 'aria-label="Files"') => {
+  const holder = doc.createElement('div');
+  holder.innerHTML = `<vera-tree ${attributes}>${inner}</vera-tree>`;
+  doc.body.append(holder);
+  await settle();
+  return holder.firstElementChild;
+};
+const drop = (el) => el.parentElement.remove();
+const byId = (el, id) => el.querySelector(`#${id}`);
+const key = (target, name, init = {}) => target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }));
+const position = (item) => ['aria-level', 'aria-posinset', 'aria-setsize'].map((name) => item.getAttribute(name)).join('/');
+const saidOnce = (code) => {
+  const lines = said.splice(0);
+  if (isProduction) return assert.deepEqual(lines, [], 'production: nothing said');
+  assert.equal(lines.length, 1, lines.join(' | '));
+  assert.match(lines[0], code);
+  assert.match(lines[0], /^\[vera\] /);
+};
+
+test('at connect: roles, all three position attributes, collapsed groups hidden, and nothing is said', async () => {
+  const el = await mount();
+  const tree = el.querySelector(':scope > ul');
+  assert.equal(tree.getAttribute('role'), 'tree');
+  assert.equal(tree.getAttribute('aria-label'), 'Files');
+  assert.equal(tree.hasAttribute('aria-multiselectable'), false);
+  assert.equal(byId(el, 'src').getAttribute('role'), 'treeitem');
+  assert.equal(position(byId(el, 'src')), '1/1/3');
+  assert.equal(position(byId(el, 'readme')), '1/2/3');
+  assert.equal(position(byId(el, 'components')), '2/2/2');
+  assert.equal(position(byId(el, 'tree')), '3/1/1');
+  assert.equal(byId(el, 'src').getAttribute('aria-expanded'), 'true', 'a branch starts open unless served closed');
+  assert.equal(byId(el, 'components').getAttribute('aria-expanded'), 'false');
+  assert.equal(byId(el, 'readme').hasAttribute('aria-expanded'), false, 'a leaf has no aria-expanded');
+  const closed = byId(el, 'components').querySelector(':scope > ul');
+  assert.equal(closed.getAttribute('role'), 'group');
+  assert.equal(closed.hasAttribute('hidden'), true);
+  assert.equal(byId(el, 'index').querySelector('a').getAttribute('tabindex'), '-1', 'a label link takes no tab stop of its own');
+  assert.equal(byId(el, 'files').getAttribute('aria-current'), 'page', 'the link to this page is current');
+  assert.equal(byId(el, 'readme').hasAttribute('aria-selected'), false, 'no selection: no aria-selected');
+  assert.equal([...el.querySelectorAll('[role="treeitem"]')].filter((item) => item.tabIndex === 0).length, 1, 'one tab stop');
+  assert.deepEqual(said.splice(0), []);
+  drop(el);
+});
+
+test('positions stay current when items are added and removed', async () => {
+  const el = await mount();
+  const tree = el.querySelector(':scope > ul');
+  const added = doc.createElement('li');
+  added.id = 'added';
+  added.innerHTML = '<span>LICENSE</span>';
+  tree.insertBefore(added, byId(el, 'readme'));
+  await settle();
+  assert.equal(position(added), '1/2/4');
+  assert.equal(position(byId(el, 'readme')), '1/3/4');
+  byId(el, 'src').remove();
+  await settle();
+  assert.equal(position(added), '1/1/3');
+  assert.equal(position(byId(el, 'files')), '1/3/3');
+  drop(el);
+});
+
+test('keys: Right opens then enters, Left closes then goes to the parent, typing jumps', async () => {
+  const el = await mount();
+  const components = byId(el, 'components');
+  components.focus();
+  key(components, 'ArrowRight');
+  await settle();
+  assert.equal(components.getAttribute('aria-expanded'), 'true');
+  assert.equal(components.querySelector(':scope > ul').hasAttribute('hidden'), false);
+  key(components, 'ArrowRight');
+  assert.equal(doc.activeElement, byId(el, 'tree'));
+  key(byId(el, 'tree'), 'ArrowLeft');
+  assert.equal(doc.activeElement, components, 'Left on a leaf goes to the parent');
+  key(components, 'ArrowLeft');
+  assert.equal(components.getAttribute('aria-expanded'), 'false');
+  key(components, 'r');
+  assert.equal(doc.activeElement, byId(el, 'readme'));
+  drop(el);
+});
+
+test('treetoggle reports the item, the state and the reason', async () => {
+  const el = await mount();
+  const log = [];
+  el.addEventListener('treetoggle', (event) => log.push([event.detail.item.id, event.detail.expanded, event.detail.reason]));
+  const components = byId(el, 'components');
+  components.focus();
+  key(components, 'ArrowRight');
+  components.querySelector(':scope > span').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  assert.deepEqual(log, [
+    ['components', true, 'keyboard'],
+    ['components', false, 'pointer'],
+  ]);
+  drop(el);
+});
+
+test('collapsing a branch that holds focus moves focus to the branch', async () => {
+  const el = await mount();
+  const src = byId(el, 'src');
+  byId(el, 'index').focus();
+  key(src, 'ArrowLeft');
+  assert.equal(src.getAttribute('aria-expanded'), 'false');
+  assert.equal(doc.activeElement, src);
+  drop(el);
+});
+
+test('removing the focused item hands focus to the next sibling, else the previous, else the parent', async () => {
+  const el = await mount();
+  byId(el, 'readme').focus();
+  byId(el, 'readme').remove();
+  await settle();
+  assert.equal(doc.activeElement, byId(el, 'files'), 'next sibling');
+  byId(el, 'files').remove();
+  await settle();
+  assert.equal(doc.activeElement, byId(el, 'src'), 'previous sibling');
+  byId(el, 'index').focus();
+  byId(el, 'components').remove();
+  await settle();
+  assert.equal(doc.activeElement, byId(el, 'index'), 'removing another item leaves focus alone');
+  byId(el, 'index').remove();
+  await settle();
+  assert.equal(doc.activeElement, byId(el, 'src'), 'the parent');
+  drop(el);
+});
+
+test('a batch that removes the focused item and its neighbour hands focus to the parent', async () => {
+  const el = await mount();
+  byId(el, 'index').focus();
+  byId(el, 'index').remove();
+  byId(el, 'components').remove();
+  await settle();
+  assert.equal(doc.activeElement, byId(el, 'src'));
+  drop(el);
+});
+
+test('removing an item that did not hold focus takes no focus', async () => {
+  const el = await mount();
+  doc.activeElement?.blur?.();
+  assert.equal(doc.activeElement, doc.body, 'CONTROL: nothing focused');
+  byId(el, 'readme').remove();
+  await settle();
+  assert.equal(doc.activeElement, doc.body, 'focus stays where the page had it');
+  drop(el);
+});
+
+test('selection: single replaces, multiple adds, the pair fires and canceling keeps the old choice', async () => {
+  const el = await mount(FILES, 'aria-label="Files" selection="single"');
+  const log = [];
+  el.addEventListener('treeselect', (event) => log.push(event.detail.items.map((item) => item.id).join(',')));
+  assert.equal(byId(el, 'readme').getAttribute('aria-selected'), 'false');
+  byId(el, 'readme').focus();
+  key(byId(el, 'readme'), ' ');
+  byId(el, 'src').focus();
+  key(byId(el, 'src'), 'Enter');
+  assert.equal(byId(el, 'readme').getAttribute('aria-selected'), 'false');
+  assert.equal(byId(el, 'src').getAttribute('aria-selected'), 'true');
+  el.addEventListener('beforetreeselect', (event) => event.preventDefault(), { once: true });
+  key(byId(el, 'src'), ' ');
+  byId(el, 'readme').focus();
+  key(byId(el, 'readme'), 'Enter');
+  assert.deepEqual(log, ['readme', 'src', 'readme']);
+  el.setAttribute('selection', 'multiple');
+  await settle();
+  const tree = el.querySelector(':scope > ul');
+  assert.equal(tree.getAttribute('aria-multiselectable'), 'true', 'follows the attribute');
+  byId(el, 'src').focus();
+  key(byId(el, 'src'), ' ');
+  assert.deepEqual(
+    [...el.querySelectorAll('[aria-selected="true"]')].map((item) => item.id),
+    ['src', 'readme'],
+  );
+  el.removeAttribute('selection');
+  await settle();
+  assert.equal(tree.hasAttribute('aria-multiselectable'), false);
+  assert.deepEqual([...el.querySelectorAll('[aria-selected]')].map((item) => item.id), [], 'a tree that stops selecting says nothing of selection');
+  drop(el);
+});
+
+test('a lazy branch asks for its items, is busy until they arrive, then is done', async () => {
+  const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li></ul>');
+  const asked = [];
+  el.addEventListener('treeload', (event) => asked.push(event.detail.item.id));
+  const lazy = byId(el, 'lazy');
+  lazy.focus();
+  key(lazy, 'ArrowRight');
+  assert.deepEqual(asked, ['lazy']);
+  assert.equal(lazy.getAttribute('aria-busy'), 'true');
+  lazy.querySelector(':scope > ul').innerHTML = '<li id="a"><span>a</span></li><li id="b"><span>b</span></li>';
+  await settle();
+  assert.equal(lazy.hasAttribute('aria-busy'), false);
+  assert.equal(lazy.querySelector(':scope > ul').hasAttribute('data-vera-lazy'), false);
+  assert.equal(position(byId(el, 'b')), '2/2/2');
+  assert.equal(doc.activeElement, byId(el, 'a'), 'the branch had focus, so its first new item takes it');
+  drop(el);
+});
+
+test('warnings: no list, no name, an item with no label, a button label, each once with its code', async () => {
+  drop(await mount('<p>nothing</p>'));
+  saidOnce(/tree-no-list/);
+  drop(await mount('<ul><li><span>a</span></li></ul>', ''));
+  saidOnce(/tree-no-label/);
+  drop(await mount('<ul><li></li><li></li></ul>'));
+  saidOnce(/tree-item-no-label/);
+  drop(await mount('<ul><li><button>a</button></li><li><button>b</button></li></ul>'));
+  saidOnce(/tree-button-label/);
+});
+
+test('removed: its listeners go with it', async () => {
+  const el = await mount();
+  const tree = el.querySelector(':scope > ul');
+  const components = byId(el, 'components');
+  drop(el);
+  await settle();
+  key(components, 'ArrowRight');
+  assert.equal(components.getAttribute('aria-expanded'), 'false');
+  tree.append(doc.createElement('li'));
+  await settle();
+  assert.equal(tree.lastElementChild.hasAttribute('role'), false, 'the observer is gone');
+});
