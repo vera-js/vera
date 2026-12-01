@@ -2,8 +2,8 @@
  * THE HONEST PLAY-ONCE PAGE TOTAL — what one page pays for one animation, in one bundle.
  *
  * The number the play-once page's size target is about: kernel, motion core and transition, one bundle.
- * It has never been measurable, because the parts have never existed as separate lean entries: the
- * only figures we have are per-entry sizes, and **a page total is not their sum**. Bundling kernel +
+ * Each part is its own lean entry (`@verajs/directives/kernel`, `@verajs/motion/host`, `@verajs/motion/transition`),
+ * and **a page total is not their sum**. Bundling kernel +
  * motion core + transition together dedupes whatever they share, so adding the entries up overstates
  * the page, while quoting any one of them understates it. This measures the bundle a page actually
  * downloads.
@@ -22,10 +22,10 @@
  * cost, and a part that does not fails the run. A tree-shaken import contributes zero and would
  * otherwise look like a small page.
  *
- * **AND IT NAMES ITS SUBSTITUTES.** The lean motion core and its standalone transition do not exist
- * yet (the kernel does). Until they do, this measures what stands in for them and says so in the output, loudly,
- * because the resulting figure is an UPPER BOUND and reporting it as the target would be a false
- * claim about the number this tool exists to report.
+ * **AND IT NAMES ITS SUBSTITUTES.** A part measured through something standing in for its lean entry
+ * (`standsIn`) says so in the output, loudly, because the resulting figure is an UPPER BOUND and
+ * reporting it as the target would be a false claim about the number this tool exists to report.
+ * Every part is its real entry today.
  */
 import { gzipSync } from 'node:zlib';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
@@ -47,59 +47,60 @@ const esbuild = require(process.cwd() + '/node_modules/esbuild/lib/main.js');
  * exists — that is the one edit this file should need.
  */
 const PARTS = [
-  process.env.PAGE_TOTAL_SET === 'engine'
-    ? {
-      name: 'kernel',
-      from: '@verajs/directives/standalone',
-      row: 'directives-standalone',
-      provides: ['kernel', 'engine'],
-      standsIn:
-        'PAGE_TOTAL_SET=engine: today\'s FULL engine, `@verajs/directives/standalone` (the engine with core inlined), '
-        + 'in the kernel\'s place, the set today\'s motion pack can run on.',
-      use: `
-        import { wireDirectives } from '@verajs/directives/standalone';
-        globalThis.__wire = wireDirectives;
-      `,
-    }
-    : {
-      name: 'kernel',
-      from: '@verajs/directives/kernel',
-      row: 'directives-kernel',
-      provides: ['kernel'],
-      standsIn: null,
-      use: `
-        import { wireDirectives } from '@verajs/directives/kernel';
-        globalThis.__wire = wireDirectives;
-      `,
-    },
+  /**
+   * The kernel, unless `PAGE_TOTAL_NO_KERNEL=1` plants a set without it: the host and the driver then need what no part
+   * provides, which is how the NOT A WORKING PAGE refusal below stays pinned now that the real set is a working page.
+   */
+  ...(process.env.PAGE_TOTAL_NO_KERNEL ? [] : [{
+    name: 'kernel',
+    from: '@verajs/directives/kernel',
+    row: 'directives-kernel',
+    provides: ['kernel'],
+    standsIn: null,
+    use: `
+      import { wireDirectives } from '@verajs/directives/kernel';
+      globalThis.__wire = wireDirectives;
+    `,
+  }]),
   {
     name: 'motion core',
-    from: '@verajs/directives/motion',
-    row: 'directives-motion',
-    /** Today's pack is wired through the ENGINE's seams (its parser and expression tier), so a set without the engine
-     *  cannot run it. The lean core needs only the kernel; this line changes when it lands. */
-    needs: ['engine'],
-    standsIn:
-      "The LEAN core does not exist. This is today's FULL motion pack, `@verajs/directives/motion` — the whole "
-      + 'compiler, every vocabulary, the property table — so the total below is an UPPER BOUND and not the target. '
-      + 'And this pack runs on the ENGINE (its parser and expression seams), not on the kernel: until the lean core '
-      + 'wires into the kernel, this page could not run as bundled, and the engine it needs is not counted.',
+    from: '@verajs/motion/host',
+    row: 'motion-host',
+    needs: ['kernel'],
+    standsIn: null,
     use: `
-      import { motion } from '@verajs/directives/motion';
-      globalThis.__wire?.([motion]);
-      globalThis.__motion = motion;
+      import { motion } from '@verajs/motion/host';
+      globalThis.__host = motion({ play: 0.6 });
     `,
   },
   {
     name: 'transition',
-    from: '@verajs/directives/motion',
-    absorbedBy: 'motion core',
-    standsIn:
-      'There is no standalone transition entry. Transition lives INSIDE the motion pack today, so this part adds '
-      + 'nothing of its own and its marginal cost is expected to be 0 until it is split out. That is why a zero here '
-      + 'is REPORTED rather than treated as the guard firing.',
-    use: '',
+    from: '@verajs/motion/transition',
+    row: 'motion-transition',
+    needs: ['kernel'],
+    standsIn: null,
+    /** Wired with the host, as a page does: the call is what keeps both parts in the bundle. */
+    use: `
+      import { transition } from '@verajs/motion/transition';
+      globalThis.__wire?.([globalThis.__host, transition]);
+    `,
   },
+  /**
+   * **The lean host's opt-in modules, priced on top of the page**: `PAGE_TOTAL_MODULES=presets,springs,stagger` adds
+   * each named module, wired as a page wires it. The play-once page's target is for the page WITHOUT them; each module
+   * is reported as page + module against its own line.
+   */
+  ...(process.env.PAGE_TOTAL_MODULES ?? '').split(',').filter(Boolean).map((name) => ({
+    name,
+    from: `@verajs/motion/${name}`,
+    row: `motion-${name}`,
+    needs: ['kernel'],
+    standsIn: null,
+    use: `
+      import { ${name} } from '@verajs/motion/${name}';
+      globalThis.__wire?.([${name}]);
+    `,
+  })),
   ...(process.env.PAGE_TOTAL_GHOST ? [{ name: 'ghost', from: '(plant)', standsIn: null, use: 'const _ghost = 1;' }] : []),
 ];
 

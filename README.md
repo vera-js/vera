@@ -45,6 +45,11 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/motion` | 38.07 KB | 12.69 KB |
 | `@verajs/motion/motion-ssr` | 38.61 KB | 12.57 KB |
 | `@verajs/motion/motion-client` | 8.91 KB | 3.32 KB |
+| `@verajs/motion/motion-host` | 5.79 KB | 2.73 KB |
+| `@verajs/motion/motion-transition` | 1.58 KB | 825 B |
+| `@verajs/motion/motion-presets` | 1.09 KB | 376 B |
+| `@verajs/motion/motion-springs` | 523 B | 389 B |
+| `@verajs/motion/motion-stagger` | 552 B | 366 B |
 <!--/size:table.modules-->
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->12.9 KB<!--/size:app.kb--> gzipped**. For

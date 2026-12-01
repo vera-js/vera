@@ -55,4 +55,10 @@ export const MODULES = [
   { pkg: 'motion', label: 'motion/core', dist: 'packages/motion/dist/vera-motion.min.js', what: 'the motion engine — compiler + writer, no directives engine, no packs' },
   { pkg: 'motion-ssr', dir: 'motion', label: 'motion/ssr', dist: 'packages/motion/dist/vera-motion-ssr.min.js', what: 'renderMotion — mark a server document, emit its sheet' },
   { pkg: 'motion-client', dir: 'motion', label: 'motion/client', dist: 'packages/motion/dist/vera-motion-client.min.js', what: 'the reader — delivery, drive and functions, no compiler' },
+  /** The lean host on the directives kernel, its play-once driver and its opt-in modules. */
+  { pkg: 'motion-host', dir: 'motion', label: 'motion/host', dist: 'packages/motion/dist/vera-motion-host.min.js', what: 'the lean host — data-vd-motion compiled into content-named rules, on the kernel' },
+  { pkg: 'motion-transition', dir: 'motion', label: 'motion/transition', dist: 'packages/motion/dist/vera-motion-transition.min.js', what: 'the play-once driver — the trigger and the transition rules' },
+  { pkg: 'motion-presets', dir: 'motion', label: 'motion/presets', dist: 'packages/motion/dist/vera-motion-presets.min.js', what: 'named motions for the lean host' },
+  { pkg: 'motion-springs', dir: 'motion', label: 'motion/springs', dist: 'packages/motion/dist/vera-motion-springs.min.js', what: 'spring easings for the lean host' },
+  { pkg: 'motion-stagger', dir: 'motion', label: 'motion/stagger', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },
 ];

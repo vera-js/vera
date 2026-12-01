@@ -66,6 +66,28 @@ export const PROSE: Record<string, Prose> = {
     `${where ? `${where}: ` : ''}a preset pack failed while resolving "${text}".`,
     'The pack is at fault, not the name — the other wired packs were still asked.',
   ],
+  /** The lean host (`@verajs/motion/host`): an element with no `play` and no page default, which only the scroll
+   *  driver could read; a host with no driver wired; a value that can fetch, refused unless the page allows URLs. */
+  'motion-no-play': () => [
+    'motion: no play and no page default, so nothing says how long this plays.',
+    'Give it play: 0.6, or set the page default with motion({ play: 0.6 }).',
+  ],
+  'motion-no-driver': () => [
+    'motion: no driver is wired, so this element waits.',
+    'Wire one beside the host: wireDirectives([motion, transition]).',
+  ],
+  'motion-host-on-server': () => [
+    'motion: the lean host is wired on a server, where it renders nothing, and its settings are one per process, not one per document.',
+    'Render motion on the server with renderMotion from @verajs/motion/ssr.',
+  ],
+  'motion-positioning-refused': (key) => [
+    `${key}: this key positions the element, which is refused by default — it could lift it over the page.`,
+    'Pass motion({ allowPositioning: true }) if this markup is yours.',
+  ],
+  'motion-url-refused': (key) => [
+    `${key}: this value can load a URL, which is refused by default — an attribute that fetches can report that a page was viewed.`,
+    'Pass motion({ allowUrls: true }) if this markup is yours.',
+  ],
   'motion-no-such-key': (where, meant) => [
     `${where}: no such key.`,
     meant ? `Did you mean ${meant}?` : 'Check the spelling, or wire the module that provides it.',

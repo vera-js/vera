@@ -2223,6 +2223,39 @@
       },
       "usable": true,
       "note": "The accepting sibling its refusals need: without it, 'refuses a bad number' is satisfied by a parser that refuses every number."
+    },
+    {
+      "name": "an unclosed bracket inside a keyframe list refuses the property's whole list",
+      "raw": "{ keyframes: { opacity: '0% 0, 100% (1' } }",
+      "rejected": [
+        {
+          "code": "motion-bad-value",
+          "where": "opacity"
+        }
+      ],
+      "settings": {},
+      "usable": false,
+      "note": "Added 2026-11-30 with the lean host, whose scanner now refuses an unbalanced value instead of cutting it into pieces; the full engine already refused it, so this pins both to one answer."
+    },
+    {
+      "name": "an unclosed URL function inside a keyframe list refuses the property's whole list",
+      "raw": "{ keyframes: { opacity: \"0% 0, 100% url(a\" } }",
+      "rejected": [
+        {
+          "code": "motion-bad-value",
+          "where": "opacity"
+        }
+      ],
+      "settings": {},
+      "usable": false
+    },
+    {
+      "name": "a balanced positioned keyframe list, the CONTROL for the unclosed-bracket rows",
+      "raw": "{ keyframes: { opacity: '0% 0, 100% 1' } }",
+      "rejected": [],
+      "settings": {},
+      "usable": true,
+      "note": "The accepting sibling: without it, the two rows above are satisfied by a parser that refuses every positioned list."
     }
   ]
 }

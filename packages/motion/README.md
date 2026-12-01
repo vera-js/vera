@@ -21,9 +21,51 @@ their own runtime, or emit first frames at build time.
 | `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->12 996 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->12 876 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
+| `./host` | <!--size:motion-host.gzip.bytes-->2 795 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/kernel`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./transition` | <!--size:motion-transition.gzip.bytes-->825 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
+| `./presets` | <!--size:motion-presets.gzip.bytes-->376 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
+| `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
+| `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
 
 `./internal` also exists: the first-party seam the directives pack wires. It carries no stability
 promise beyond the two first parties — a third-party embedder belongs on `./core`.
+
+## The lean host
+
+`./host` is the play-once path on its own: it runs on the directives kernel (`@verajs/directives/kernel`), never contains
+it, and moves nothing until a driver is wired beside it. A page that fades things in as they scroll into view loads the
+kernel, the host and `./transition`:
+
+```js
+import { wireDirectives } from '@verajs/directives/kernel';
+import { motion } from '@verajs/motion/host';
+import { transition } from '@verajs/motion/transition';
+
+wireDirectives([motion({ play: 0.6 }), transition]);
+```
+
+```html
+<div data-vd-motion="{ keyframes: { opacity: '0, 1', 'translate-y': '40px, 0px' } }">…</div>
+```
+
+- **`motion({ play, allowUrls, allowPositioning })`** sets the page's default `play` (seconds), whether a value may
+  load a URL, and whether it may position its element. Wired bare
+  (`wireDirectives([motion, transition])`), an element must name its own `play`.
+- **The value** takes `keyframes`, `play`, `ease`, `run-once`, `will-change`, `when` and `perspective`. A key outside
+  the vocabulary table passes through as real CSS (`color`, `--my-var`, …).
+- **A value that can load a URL is refused** (`url()`, `image-set()`, `image()`, `cross-fade()`, `element()`, `src()`,
+  and any backslash escape), checked on what you wrote and again on what the stylesheet serialized. Pass
+  `allowUrls: true` only for markup that is yours: an attribute that fetches can report that a page was viewed.
+- **The positioning keys are refused** (`position`, `z-index`, `inset` and its longhands, `top`, `right`, `bottom`,
+  `left`, in any case): without this, a motion value could lift its element over the page. `width`, `height` and
+  `margin` pass, and `transform`, `translate` and `scale` stay, since they move what is painted, never the layout
+  around it. Pass `allowPositioning: true` only for markup that is yours.
+- **Trust is the kernel's:** nothing under `data-vd-untrusted` animates, and strict mode with `trust()` applies as for
+  every directive.
+- **Reduced motion always wins**: an element shows its played state with no transition. `enableMotion()` lets an author
+  see the animation on a machine set to reduce motion, in development only; production carries none of it.
+- **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
+  Without its module, a preset name, a spring or a `stagger` is refused by name in development.
 
 ## The one number
 

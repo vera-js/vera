@@ -159,6 +159,11 @@ describing the bytes honestly.)*
 | `@verajs/motion/core` | 12 996 B | the motion engine — compiler + writer, no directives engine, no packs |
 | `@verajs/motion/ssr` | 12 876 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion/client` | 3 401 B | the reader — delivery, drive and functions, no compiler |
+| `@verajs/motion/host` | 2 795 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
+| `@verajs/motion/transition` | 825 B | the play-once driver — the trigger and the transition rules |
+| `@verajs/motion/presets` | 376 B | named motions for the lean host |
+| `@verajs/motion/springs` | 389 B | spring easings for the lean host |
+| `@verajs/motion/stagger` | 366 B | staggered children for the lean host |
 <!--/size:table.permodule-->
 
 You only ship what you use — the modules are independent. See [module-system.md](module-system.md).

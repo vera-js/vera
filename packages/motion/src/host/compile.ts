@@ -1,0 +1,307 @@
+/**
+ * **The lean host's compiler: one `data-vd-motion` value to an element's two states.** Pure: it reads its arguments
+ * and nothing else, and says what it refused through `problem`, so the host decides where a problem goes.
+ *
+ * The grammar is the ruled one (object semantics inside `{ }`, text values quoted, a bare word a preset name) cut to
+ * what a play-once page carries: `keyframes`, `play`, `ease`, `run-once`, `will-change`, `when`, `perspective` and,
+ * with their modules wired, presets, springs and stagger. Scroll and pointer input belongs to their drivers and is
+ * refused by name rather than read as something else.
+ *
+ * **The vocabulary table stays and unknown keys pass through as real CSS.** No `CSS.supports` on this path: a server
+ * renderer has no browser to ask, so a support check would make it disagree with the client about which properties
+ * exist, and a declaration an engine cannot use is inert there anyway. What a pass-through key may NOT do is fetch:
+ * `refusesUrl` runs on the authored value here and on the serialized value where the rule is written.
+ */
+import { refusesUrl } from '../refusesUrl.js';
+import type { MotionCompiled, MotionDeclaration, MotionHostOptions, MotionVocabulary } from '../types.js';
+
+declare const __DEV__: boolean;
+
+/** The easing of an element that names none: a firm ease-out, as the engine's own default. */
+const DEFAULT_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)';
+
+/** A refusal, as the host reports it: the code and the words that fill its sentence. */
+type Problem = (code: string, args: readonly string[]) => void;
+
+/**
+ * `text` cut at top-level `by` (commas inside brackets or quotes are a value's own), or null when a bracket or quote
+ * it opens does not close, in order. One scanner answers both questions: `cut(text, '')` cuts nothing and is the
+ * balance check alone.
+ */
+const cut = (text: string, by: string): string[] | null => {
+  const out: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === quote) quote = '';
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === '{' || c === '[' || c === '(') depth++;
+    else if (c === '}' || c === ']' || c === ')') {
+      if (--depth < 0) return null;
+    } else if (c === by && depth === 0) {
+      out.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(text.slice(start));
+  return depth || quote ? null : out;
+};
+
+/** `text` without one pair of matching outer quotes. */
+export const unquote = (text: string): string => {
+  const t = text.trim();
+  return (t[0] === '"' || t[0] === "'") && t[t.length - 1] === t[0] ? t.slice(1, -1) : t;
+};
+
+/**
+ * An object's keys to their raw values, or null when a key appears twice (which half was meant cannot be known) or
+ * the body does not balance.
+ * Null-prototype, so a key named `__proto__` or `constructor` is a key like any other and never reaches a prototype.
+ */
+export const object = (raw: string): Record<string, string> | null => {
+  const pairs = cut(raw.trim().replace(/^\{/, '').replace(/\}$/, ''), ',');
+  if (!pairs) return null;
+  const out: Record<string, string> = Object.create(null);
+  for (const pair of pairs) {
+    const at = pair.indexOf(':');
+    if (at < 0) continue;
+    const key = unquote(pair.slice(0, at));
+    if (key in out) return null;
+    out[key] = pair.slice(at + 1).trim();
+  }
+  return out;
+};
+
+/** A CSS `<number>` and nothing else: `0.6` and `.6`, never `0.6s`, `0x1` or `Infinity`. */
+const CSS_NUMBER = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+const strictNumber = (text: string): number | null => {
+  const t = text.trim();
+  return CSS_NUMBER.test(t) ? +t : null;
+};
+
+/** The leading number of a value (`40px` → 40), for shaping a multi-stop curve. */
+export const num = (text: string): number | null => {
+  const m = /^\s*(-?[\d.]+)/.exec(text);
+  return m ? +m[1]! : null;
+};
+
+/** One keyframe stop. */
+type Stop = { at: number; value: string };
+
+/**
+ * A keyframe list's stops: all positioned (`'0% 0, 100% 1'`) or all bare (`'0, 1'`, spread evenly), at least two.
+ * Null, with the reason, otherwise.
+ */
+const stops = (raw: string, key: string, problem: Problem): Stop[] | null => {
+  const parts = (cut(unquote(raw), ',') ?? []).map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 2) {
+    if (__DEV__) problem('motion-parse-failed', [`${key} needs a start and an end, as '0, 1'`]);
+    return null;
+  }
+  const positioned = parts.map((p) => /^(-?[\d.]+)%\s+(.+)$/.exec(p));
+  if (positioned.every(Boolean)) {
+    return positioned.map((m) => ({ at: +m![1]!, value: m![2]!.trim() })).sort((a, b) => a.at - b.at);
+  }
+  if (positioned.every((m) => !m)) {
+    const last = parts.length - 1;
+    return parts.map((value, i) => ({ at: (i * 100) / last, value }));
+  }
+  if (__DEV__) problem('motion-parse-failed', [`${key} mixes positioned stops with bare ones`]);
+  return null;
+};
+
+/** The emission rounding shared with the server renderer: three decimals. */
+const format = (value: number): string => String(Math.round(value * 1000) / 1000);
+
+/**
+ * **A multi-stop list as a `linear()` timing function** over the first and last values, so a transition, which
+ * knows only two states, passes through every stop. Null when the ends are equal (no progress to map onto).
+ */
+const linearFor = (frames: readonly Stop[]): string | null => {
+  const value = (f: Stop): number => num(f.value) ?? 0;
+  const v0 = value(frames[0]!);
+  const vN = value(frames[frames.length - 1]!);
+  if (v0 === vN) return null;
+  const points = frames.map((f) => `${format((value(f) - v0) / (vN - v0))} ${format(f.at)}%`);
+  if (frames[0]!.at > 0) points.unshift('0 0%');
+  if (frames[frames.length - 1]!.at < 100) points.push('1 100%');
+  return `linear(${points.join(', ')})`;
+};
+
+/** A property the table names: the CSS property it writes, the function wrapping it, and the unit a bare number takes. */
+type Def = { readonly css: string; readonly fn?: string; readonly unit?: string };
+
+/**
+ * **The vocabulary table**: the keys that are not CSS properties of their own. The order here is the order members
+ * of one CSS property compose in (`transform: translateY(…) scale(…)`), so authored order never changes the result.
+ * Built by rule (a transform function is the key in camel case; `translate` takes px, `rotate`/`skew` deg, `scale`
+ * none), not listed: 41 B gz less on the play-once page than the literal table, the same 22 rows.
+ */
+const PROPS: Record<string, Def> = Object.create(null);
+for (const k of ['translate-x', 'translate-y', 'translate-z', 'rotate', 'rotate-x', 'rotate-y', 'scale', 'scale-x', 'scale-y', 'skew-x', 'skew-y']) {
+  PROPS[k] = { css: 'transform', fn: k.replace(/-(.)/, (_, x: string) => x.toUpperCase()), unit: k[0] === 't' ? 'px' : k[1] === 'c' ? '' : 'deg' };
+}
+for (const k of ['opacity', 'blur', 'brightness', 'contrast', 'saturate', 'grayscale']) PROPS[k] = { css: 'filter', fn: k, unit: k === 'blur' ? 'px' : '' };
+for (const k of ['', '-top-left', '-top-right', '-bottom-left', '-bottom-right']) PROPS['radius' + k] = { css: `border${k}-radius`, unit: 'px' };
+const ORDER = Object.keys(PROPS);
+
+/**
+ * A `when` selector the host will embed in a rule, or null. Bounded, `:has()` refused (a selector that matches on
+ * descendants re-evaluates on every DOM change), and parsed by the platform, so a selector that would break the rule
+ * it sits in never reaches a sheet.
+ */
+const validSelector = (raw: string): string | null => {
+  const text = raw.trim();
+  if (!text || text.length > 200 || text.toLowerCase().includes(':has(')) return null;
+  try {
+    document.createDocumentFragment().querySelector(text);
+    return text;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * **The positioning keys, refused unless the page allows them** (Brian, 2026-11-30; named `allowPositioning` because
+ * `width`, `height` and `margin` pass, and every key refused is a positioning one: `position`, its offsets, `z-index`).
+ * A pass-through key is real CSS, so without this a motion value could take its element out of the flow and over the
+ * page (`position: fixed` with an `inset` and a `z-index`): the overlay a page showing someone else's markup must not
+ * allow. Refused by NAME on the authored key, so no stylesheet is consulted; a property name is ASCII
+ * case-insensitive, so the test is too. `transform`, `translate` and `scale` stay: they ARE the animation vocabulary,
+ * and they move what is painted, never the layout around it.
+ */
+const POSITIONING = /^(position|z-index|inset.*|top|right|bottom|left)$/i;
+
+/** Top-level keys this tier reads. Development only: anything else is named, never silently read as something. */
+const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective']);
+
+/**
+ * Compile one `data-vd-motion` value, or null when it cannot animate (and `problem` has said why).
+ *
+ * `step` is the element's stagger step from the stagger module, or null: whether an element is staggered is part of
+ * its compiled SHAPE, so staggered and plain elements never share a rule and a page with no stagger carries no delay.
+ */
+export const compile = (
+  source: string,
+  settings: MotionHostOptions,
+  vocabulary: MotionVocabulary,
+  step: number | null,
+  problem: Problem,
+): MotionCompiled | null => {
+  const text = source.trim();
+  let attr = text;
+  if (text[0] !== '{') {
+    const preset = vocabulary.presets?.[text];
+    if (preset === undefined) {
+      if (__DEV__) {
+        if (vocabulary.presets) problem('motion-preset-unknown', ['', text]);
+        else problem('motion-pack-unwired', ['', text, 'presets']);
+      }
+      return null;
+    }
+    attr = preset;
+  }
+  if (!cut(attr, '')) {
+    if (__DEV__) problem('motion-parse-failed', [`it does not close everything it opens: ${attr.slice(0, 48)}`]);
+    return null;
+  }
+  const parsed = object(attr);
+  if (!parsed) {
+    if (__DEV__) problem('motion-parse-failed', ['a key appears twice']);
+    return null;
+  }
+  if (__DEV__) {
+    for (const key of Object.keys(parsed)) if (!CARRIED.has(key)) problem('motion-no-such-key', [key, '']);
+    if (parsed['stagger'] !== undefined && !vocabulary.stagger) problem('motion-pack-unwired', ['', 'stagger', 'stagger']);
+  }
+  const keyframes = parsed['keyframes'];
+  if (keyframes === undefined) {
+    if (__DEV__) problem('motion-no-keyframes', ['']);
+    return null;
+  }
+  const authoredPlay = parsed['play'] !== undefined ? strictNumber(unquote(parsed['play'])) : null;
+  const play = authoredPlay ?? settings.play;
+  if (play === undefined || play === null) {
+    if (__DEV__) problem('motion-no-play', []);
+    return null;
+  }
+  const once = parsed['run-once'] !== undefined && unquote(parsed['run-once']) === 'true';
+  const promote = parsed['will-change'] !== undefined && unquote(parsed['will-change']) === 'true';
+  const perspective = parsed['perspective'] !== undefined ? unquote(parsed['perspective']) : null;
+  const authoredWhen = parsed['when'] !== undefined ? unquote(parsed['when']) : null;
+  const when = authoredWhen === null ? null : validSelector(authoredWhen);
+  if (authoredWhen !== null && when === null) {
+    if (__DEV__) problem('motion-setting-selector', ['when']);
+    return null;
+  }
+  const authoredEase = parsed['ease'] !== undefined ? unquote(parsed['ease']) : DEFAULT_EASE;
+  const resolved = vocabulary.ease?.(authoredEase) ?? null;
+  if (__DEV__ && !resolved && !vocabulary.ease && authoredEase.startsWith('spring')) {
+    problem('motion-pack-unwired', ['ease', 'spring', 'springs']);
+  }
+  const ease = resolved ? resolved.resolved : authoredEase;
+
+  const frameMap = object(keyframes);
+  if (!frameMap) {
+    if (__DEV__) problem('motion-parse-failed', ['a keyframes key appears twice']);
+    return null;
+  }
+  /** Members per CSS property: several keys can compose one (`translate-y` and `scale` are both `transform`). */
+  const slots = new Map<string, { at: number; base: string; on: string; timing: string | null }[]>();
+  let depth = false;
+  for (const key in frameMap) {
+    const frames = stops(frameMap[key]!, key, problem);
+    if (!frames) continue;
+    const first = frames[0]!.value;
+    const last = frames[frames.length - 1]!.value;
+    if (!settings.allowUrls && (refusesUrl(first) || refusesUrl(last))) {
+      if (__DEV__) problem('motion-url-refused', [key]);
+      continue;
+    }
+    if (!settings.allowPositioning && POSITIONING.test(key)) {
+      if (__DEV__) problem('motion-positioning-refused', [key]);
+      continue;
+    }
+    const def = PROPS[key];
+    const css = def ? def.css : key;
+    const wrap = (v: string): string => {
+      const united = def?.unit && /^-?[\d.]+$/.test(v.trim()) ? v.trim() + def.unit : v;
+      return def?.fn ? `${def.fn}(${united})` : united;
+    };
+    const shaped = frames.length > 2 ? linearFor(frames) : null;
+    if (frames.length > 2 && !shaped) continue;
+    if (key === 'translate-z' || key === 'rotate-x' || key === 'rotate-y') depth = true;
+    const into = slots.get(css) ?? [];
+    into.push({ at: def ? ORDER.indexOf(key) : -1, base: wrap(first), on: wrap(last), timing: shaped });
+    slots.set(css, into);
+  }
+  /** A 3D member gets the page's perspective in front of the transform, through a variable a page can override. */
+  const lead = perspective !== null && depth ? `perspective(var(--vera-perspective, ${perspective})) ` : '';
+  const base: MotionDeclaration[] = [];
+  const on: MotionDeclaration[] = [];
+  const timings: string[] = [];
+  for (const [css, members] of slots) {
+    members.sort((a, b) => a.at - b.at);
+    const prefix = css === 'transform' ? lead : '';
+    base.push([css, prefix + members.map((m) => m.base).join(' ')]);
+    on.push([css, prefix + members.map((m) => m.on).join(' ')]);
+    timings.push(members.find((m) => m.timing)?.timing ?? ease);
+  }
+  if (!base.length) return null;
+  return {
+    base,
+    on,
+    play,
+    ease: timings.join(', '),
+    fallback: resolved ? resolved.fallback : null,
+    staggered: step !== null,
+    once,
+    promote,
+    when,
+  };
+};

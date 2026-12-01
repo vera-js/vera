@@ -55,6 +55,9 @@ const define = (key: string, cssProperty: string): PropertyDef => ({
      * Chromium 159, Firefox 159 and WebKit 27.2 (2026-11-28), so an engine
      * that adds it later would otherwise reopen this silently.
      */
+    /* A deliberate twin of `refusesUrl` (the lean host's), kept in this landed form so the full engine's raced bytes
+       stay as they are; tests/motion-host-twins.test.mjs holds both to one corpus. This moves onto `refusesUrl` when
+       paint is ported as a lean module. */
     if (/url\(|src\(|image-set\(|image\(|cross-fade\(|element\(/i.test(value)) return null;
 
     /**

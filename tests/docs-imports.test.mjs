@@ -20,9 +20,13 @@ import { JSDOM } from 'jsdom';
 import { distUrl, isProduction, NO_PRODUCTION_BUILD } from './dist.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
 
-/** The renderer builds two `TreeWalker`s at import time, so it needs a DOM before it is loaded. */
+/**
+ * The renderer builds two `TreeWalker`s at import time, so it needs a DOM before it is loaded. The directives kernel's
+ * development build asks the document whether another kernel is loaded (a `CustomEvent`), so the event comes from the
+ * same realm as the document.
+ */
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true });
-for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment'])
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'CustomEvent'])
   globalThis[key] = dom.window[key];
 
 /** Bare specifier -> the bundle name `tests/dist.mjs` resolves. */
@@ -76,6 +80,12 @@ const PACKAGES = {
   /** Unpublished (`private: true` until its audits land), but its READMEs and the autoloader's
    *  lazy-directive recipe are in this repository and a reader will act on them. */
   '@verajs/directives': 'directives',
+  '@verajs/directives/kernel': 'directives/kernel',
+  '@verajs/motion/host': 'motion/host',
+  '@verajs/motion/transition': 'motion/transition',
+  '@verajs/motion/presets': 'motion/presets',
+  '@verajs/motion/springs': 'motion/springs',
+  '@verajs/motion/stagger': 'motion/stagger',
   '@verajs/hot': 'hot',
   '@verajs/hot/vite': 'hot/vite',
   '@vera-components/select': 'vera-components/select',

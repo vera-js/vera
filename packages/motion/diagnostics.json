@@ -114,6 +114,12 @@
       "fix": "Sense an untransformed wrapper instead of the animated element, or move the trigger line outside the element's own travel."
     },
     {
+      "code": "motion-host-on-server",
+      "params": [],
+      "message": "motion: the lean host is wired on a server, where it renders nothing, and its settings are one per process, not one per document.",
+      "fix": "Render motion on the server with renderMotion from @verajs/motion/ssr."
+    },
+    {
       "code": "motion-inertia-ease-at-zero",
       "params": [],
       "message": "inertia-ease does nothing at inertia: 0 — it shapes the catch-up, and 0 means the values track scroll exactly with no transition to shape.",
@@ -163,11 +169,23 @@
       "message": "{where}: not part of the nested form."
     },
     {
+      "code": "motion-no-driver",
+      "params": [],
+      "message": "motion: no driver is wired, so this element waits.",
+      "fix": "Wire one beside the host: wireDirectives([motion, transition])."
+    },
+    {
       "code": "motion-no-keyframes",
       "params": [
         "where"
       ],
       "message": "{where}: no keyframes."
+    },
+    {
+      "code": "motion-no-play",
+      "params": [],
+      "message": "motion: no play and no page default, so nothing says how long this plays.",
+      "fix": "Give it play: 0.6, or set the page default with motion({ play: 0.6 })."
     },
     {
       "code": "motion-no-such-key",
@@ -307,6 +325,14 @@
       "code": "motion-pointer-with-stagger",
       "params": [],
       "message": "`stagger` does not compose with a pointer source yet (deferred from v1)."
+    },
+    {
+      "code": "motion-positioning-refused",
+      "params": [
+        "key"
+      ],
+      "message": "{key}: this key positions the element, which is refused by default — it could lift it over the page.",
+      "fix": "Pass motion({ allowPositioning: true }) if this markup is yours."
     },
     {
       "code": "motion-preset-pack-broken",
@@ -601,6 +627,14 @@
         "where"
       ],
       "message": "{where}: not a value this key can use."
+    },
+    {
+      "code": "motion-url-refused",
+      "params": [
+        "key"
+      ],
+      "message": "{key}: this value can load a URL, which is refused by default — an attribute that fetches can report that a page was viewed.",
+      "fix": "Pass motion({ allowUrls: true }) if this markup is yours."
     },
     {
       "code": "motion-vocabulary-factory-threw",

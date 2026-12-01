@@ -45,6 +45,31 @@
       "types": "./dist/development/vera-motion-internal.d.ts",
       "development": "./dist/development/vera-motion-internal.js",
       "default": "./dist/vera-motion-internal.min.js"
+    },
+    "./host": {
+      "types": "./dist/development/vera-motion-host.d.ts",
+      "development": "./dist/development/vera-motion-host.js",
+      "default": "./dist/vera-motion-host.min.js"
+    },
+    "./transition": {
+      "types": "./dist/development/vera-motion-transition.d.ts",
+      "development": "./dist/development/vera-motion-transition.js",
+      "default": "./dist/vera-motion-transition.min.js"
+    },
+    "./presets": {
+      "types": "./dist/development/vera-motion-presets.d.ts",
+      "development": "./dist/development/vera-motion-presets.js",
+      "default": "./dist/vera-motion-presets.min.js"
+    },
+    "./springs": {
+      "types": "./dist/development/vera-motion-springs.d.ts",
+      "development": "./dist/development/vera-motion-springs.js",
+      "default": "./dist/vera-motion-springs.min.js"
+    },
+    "./stagger": {
+      "types": "./dist/development/vera-motion-stagger.d.ts",
+      "development": "./dist/development/vera-motion-stagger.js",
+      "default": "./dist/vera-motion-stagger.min.js"
     }
   },
   "files": [

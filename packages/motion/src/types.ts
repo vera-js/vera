@@ -989,3 +989,108 @@ export type RenderMotionReport = {
   /** Everything refused along the way, in the same code+args shape the client reports. */
   readonly problems: readonly { readonly code: string; readonly args: readonly string[] }[];
 };
+
+/* ── the lean host (`@verajs/motion/host`) and its drivers ─────────────────────────────────── */
+
+/**
+ * The part of the directives kernel's seams the lean host uses, stated here rather than imported: motion does not
+ * depend on `@verajs/directives`, which depends on it. Structural, so the kernel's own `KernelSeams` satisfies it.
+ */
+export type MotionKernelSeams = {
+  /** The mark a dual module tests to tell "the kernel called me" from "the author configured me". */
+  readonly _$seams$: true;
+  /** Register a directive with the kernel. */
+  readonly directive: (d: {
+    readonly name: string;
+    readonly priority?: number;
+    readonly init: (element: Element, value: string) => { destroy(): void } | void;
+  }) => void;
+  /** Contribute a named seam; the kernel refuses a second holder by name. */
+  readonly contribute: (name: string, value: unknown) => void;
+  /** Read a contributed seam, or `undefined` when nothing has provided it. */
+  readonly seam: (name: string) => unknown;
+};
+
+/** The page's own settings for the lean host: `motion({ play, allowUrls })`. */
+export type MotionHostOptions = {
+  /** The page default `play`, in seconds, for an element that names none. */
+  readonly play?: number;
+  /** Let a value that can fetch (`url()` and its family) through. Off by default: an attribute that can fetch can
+   *  report that a page was viewed. */
+  readonly allowUrls?: boolean;
+  /** Let a value use the positioning keys (`position`, `inset` and its longhands, `top`/`right`/`bottom`/`left`,
+   *  `z-index`). Off by default: a motion value could otherwise lift its element over the page. */
+  readonly allowPositioning?: boolean;
+};
+
+/** One CSS declaration as the host writes it: `[property, value]`. */
+export type MotionDeclaration = readonly [property: string, value: string];
+
+/** An element's motion, compiled: what its two states are and how it moves between them. Pure data, and the input of
+ *  its content-hashed rule name, so two elements with equal compilations share one set of rules. */
+export type MotionCompiled = {
+  /** The resting state, before the element plays. */
+  readonly base: readonly MotionDeclaration[];
+  /** The played state. */
+  readonly on: readonly MotionDeclaration[];
+  /** Seconds. */
+  readonly play: number;
+  /** The timing functions, one per animated CSS property, comma-joined in `base`'s order. */
+  readonly ease: string;
+  /** A timing function written BEFORE `ease`, for an engine that cannot parse `ease` (a spring's `linear()`). */
+  readonly fallback: string | null;
+  /** Whether a stagger delay is part of this element's rules. */
+  readonly staggered: boolean;
+  /** Plays once and never reverses. */
+  readonly once: boolean;
+  /** Promote the animated properties with `will-change`. */
+  readonly promote: boolean;
+  /** A selector that decides the played state instead of the viewport trigger, or null. */
+  readonly when: string | null;
+};
+
+/** A stylesheet the host writes one root's rules into, and what it has already written there. */
+export type MotionDelivery = {
+  /** The `<style>` element carrying the sheet. */
+  readonly element: HTMLStyleElement;
+  /** Its sheet. */
+  readonly sheet: CSSStyleSheet;
+  /** Rule names already written, so equal compilations share one set of rules. */
+  readonly written: Set<string>;
+  /** The `(prefers-reduced-motion: reduce)` block, made on first use. */
+  reduced: CSSMediaRule | null;
+  /** The `(scripting: none)` block, made on first use. */
+  noJs: CSSMediaRule | null;
+};
+
+/** What a driver needs from the host to write one compiled motion's rules into a sheet. */
+export type MotionWrite = (parent: CSSStyleSheet | CSSMediaRule, selector: string,
+  declarations: readonly MotionDeclaration[]) => void;
+
+/**
+ * A DRIVER: what makes a compiled motion move. The host compiles, delivers and marks; the driver writes the rules
+ * that are its own (a transition's timing, a trigger's selector) and starts and stops each element. Contributed as
+ * the kernel seam `'motion-driver'`.
+ */
+export type MotionDriver = {
+  /** Write the rules for a motion named `name`, once per sheet. */
+  readonly rules: (delivery: MotionDelivery, name: string, compiled: MotionCompiled, write: MotionWrite) => void;
+  /** Start driving an element whose rules are written and whose name is set. */
+  readonly start: (element: Element, compiled: MotionCompiled) => void;
+  /** Stop driving an element; its rules stay, shared by others. */
+  readonly stop: (element: Element) => void;
+};
+
+/**
+ * Vocabulary the opt-in modules give the compiler, each contributed as a kernel seam
+ * of its own (`'motion-presets'`, `'motion-springs'`, `'motion-stagger'`).
+ * Each is absent until its module is wired, and the compiler refuses what needs one by naming the module.
+ */
+export type MotionVocabulary = {
+  /** Preset names to their object text (`presets`). */
+  presets?: Readonly<Record<string, string>>;
+  /** An easing it can resolve (`springs`): the curve, and a fallback for an engine that cannot parse it. */
+  ease?: (text: string) => { readonly resolved: string; readonly fallback: string } | null;
+  /** The stagger step, as a fraction of `play` per sibling, for an element (`stagger`), or null. */
+  stagger?: (element: Element) => number | null;
+};

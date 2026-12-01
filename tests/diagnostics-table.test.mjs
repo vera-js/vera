@@ -69,6 +69,15 @@ const files = (dir, into = []) => {
 const FORMS = [['sink(', 1], ['ctx.reject(', 0], ['context.reject(', 0], ['seams.reject(', 2], ['reject(', 2], ['diagnostic(', 2], ['misuse(', 1], ['misuseAbout(', 2], ['warnOnce(', 2], ['errorOnce(', 2]];
 
 const raised = new Map();
+/**
+ * **Kernel seam names look exactly like codes** (`seams.contribute('motion-driver', …)`, read as `seam('motion-driver')`)
+ * and a doc comment names them where neither call is, so they are collected across motion's sources first and
+ * subtracted from the broad scan below, as directive names are. A seam name that is ALSO a code would hide that code,
+ * so that overlap is asserted empty.
+ */
+const SEAMS = new Set(files(fsPath(new URL('../packages/motion/src', import.meta.url)))
+  .flatMap((path) => [...readFileSync(path, 'utf8').matchAll(/\b(?:contribute|seam)\(\s*'([a-z][a-z0-9-]*)'/g)].map((m) => m[1])));
+assert.ok(SEAMS.has('motion-driver'), `CONTROL: the seam names were read (${[...SEAMS].join(', ') || 'none'})`);
 /** Three roots since the package cut: the engine, the motion engine (@verajs/motion — its codes
  *  flow through the same reject/PROSE table), and the shared value grammar. */
 const ROOTS = ['../packages/directives/src', '../packages/motion/src', '../packages/shared-utils/src'];
@@ -111,7 +120,7 @@ for (const path of ROOTS.flatMap((root) => files(fsPath(new URL(root, import.met
      *  no prose, which is what the broad scan first did. */
     const names = new Set([...text.matchAll(/name:\s*'([a-z][a-z0-9-]*)'/g)].map((m) => m[1]));
     for (const match of text.matchAll(/'((?:motion|split)-[a-z0-9-]+)'/g)) {
-      if (names.has(match[1])) continue;
+      if (names.has(match[1]) || SEAMS.has(match[1])) continue;
       if (!raised.has(match[1])) raised.set(match[1], new Set());
       raised.get(match[1]).add(rel);
     }
@@ -185,6 +194,11 @@ test('every entry is actually raised — no orphan prose', () => {
  * then*. It joined. So the claim inverts — no pack is exempt now — and the two tests above already
  * enforce it in both directions for every file, motion included.
  */
+test('no kernel seam name is also a diagnostic code, so subtracting the seam names hides no code', () => {
+  const both = [...SEAMS].filter((name) => name in PROSE);
+  assert.deepEqual(both, [], 'a seam and a code share a name');
+});
+
 test('no pack is exempt: every code raised anywhere has an entry', () => {
   const exempt = [...raised.keys()].filter((code) => !(code in PROSE));
   assert.deepEqual(exempt, [],

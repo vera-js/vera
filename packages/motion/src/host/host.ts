@@ -1,0 +1,147 @@
+/**
+ * **`motion` — the lean host, wired into the directives kernel.** It registers the `data-vd-motion` directive and
+ * does the part every driver shares: compile the value, write the element's rules into its own root, name them by
+ * content, mark the element. What makes the element MOVE is a driver's (`transition`, contributed as the kernel seam
+ * `'motion-driver'`), and a host with no driver refuses by name rather than reading the element as something else.
+ *
+ * ```js
+ * import { wireDirectives } from '@verajs/directives/kernel';
+ * import { motion } from '@verajs/motion/host';
+ * import { transition } from '@verajs/motion/transition';
+ * wireDirectives([motion({ play: 0.6 }), transition]);
+ * ```
+ *
+ * **Order never matters.** Within one `wireDirectives` call the kernel runs every connector before it walks the
+ * page, so the driver is there for the first element. Across separate calls, an element that arrived before any
+ * driver waits here, and the driver's arrival starts every waiting element.
+ *
+ * The kernel owns trust: `data-vd-untrusted` and strict mode decide whether this directive runs at all, the same
+ * as for every directive, so there is no motion-specific perimeter.
+ */
+import { diagnostic } from '@verajs/shared-utils';
+import { PROSE } from '../diagnostics.js';
+import { contentHash } from '../contentHash.js';
+import { compile, object } from './compile.js';
+import { deliveryFor, writeRule } from './deliver.js';
+import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionVocabulary } from '../types.js';
+
+declare const __DEV__: boolean;
+
+/**
+ * The page's settings. Module-level because a page has one motion host, wired into its one kernel; `motion(options)`
+ * sets them, and every element compiles against them.
+ */
+let settings: MotionHostOptions = {};
+
+/** The kernel's seams, held from the wiring so a late driver can find the host and the host can find a driver. */
+let wired: MotionKernelSeams | null = null;
+
+/** A waiting element's value, and the teardown its late start gave it. */
+type Waiting = { readonly value: string; stop?: () => void };
+
+/**
+ * Elements that arrived before any driver, started when one is contributed. Module-level for the same reason as
+ * `settings`; an element that leaves while waiting is removed by its own teardown.
+ */
+const waiting = new Map<Element, Waiting>();
+
+/** A problem with an element, in development; production reports nothing, as the kernel does. */
+const report = (element: Element, code: string, args: readonly string[]): void => {
+  if (__DEV__) console.warn('%s', diagnostic('motion', `<${element.localName}>`, code, PROSE[code]?.(...args)));
+};
+
+/** What the wired modules give the compiler, read at each element so a module wired later is used from then on. */
+const vocabulary = (seams: MotionKernelSeams): MotionVocabulary => ({
+  presets: seams.seam('motion-presets') as MotionVocabulary['presets'],
+  ease: seams.seam('motion-springs') as MotionVocabulary['ease'],
+  stagger: seams.seam('motion-stagger') as MotionVocabulary['stagger'],
+});
+
+/**
+ * Compile, deliver, name, mark, and hand the element to the driver. Answers its teardown, or nothing when the
+ * element cannot animate (the kernel then holds it, and runs this again only when the attribute is edited).
+ */
+const run = (element: Element, value: string, seams: MotionKernelSeams, driver: MotionDriver) => {
+  const words = vocabulary(seams);
+  const compiled: MotionCompiled | null = compile(value, settings, words, words.stagger?.(element) ?? null,
+    (code, args) => report(element, code, args));
+  if (!compiled) return;
+  const delivery = deliveryFor(element.getRootNode() as Document | ShadowRoot);
+  if (!delivery) return;
+  const name = `vm${contentHash(JSON.stringify(compiled))}`;
+  if (!delivery.written.has(name)) {
+    delivery.written.add(name);
+    driver.rules(delivery, name, compiled, (parent, selector, declarations) =>
+      writeRule(parent, selector, declarations, settings.allowUrls === true));
+  }
+  element.setAttribute('data-vm-motion', name);
+  driver.start(element, compiled);
+  return {
+    destroy() {
+      driver.stop(element);
+      element.removeAttribute('data-vm-motion');
+    },
+  };
+};
+
+/** The directive: `data-vd-motion`, after state and split (45, the engine's own order). */
+const directive = (seams: MotionKernelSeams) => ({
+  name: 'motion',
+  priority: 45,
+  init(element: Element, value: string) {
+    const driver = seams.seam('motion-driver') as MotionDriver | undefined;
+    if (driver) return run(element, value, seams, driver);
+    /** The kernel holds THIS teardown for the element's life, so a late start puts its own teardown in the slot. */
+    const slot: Waiting = { value };
+    waiting.set(element, slot);
+    if (__DEV__) report(element, 'motion-no-driver', []);
+    return {
+      destroy() {
+        waiting.delete(element);
+        slot.stop?.();
+      },
+    };
+  },
+});
+
+/**
+ * Wire the host into a kernel: the directive, and the `'motion'` seam. A driver wired late starts what waited through
+ * it, and a module that reads a motion value (stagger reads its parent's) uses the host's own `object` reader, so it
+ * carries no parser of its own.
+ */
+const connect = (seams: MotionKernelSeams): void => {
+  /**
+   * **Wired on a server, the lean host renders nothing and shares one set of settings across every document the
+   * process renders**: its state is one per module instance, as the kernel's is, and in a browser that is one per
+   * page. Said once per wiring, in development only (0 production bytes); the server's own entry renders motion.
+   */
+  if (__DEV__ && (typeof window === 'undefined' || (globalThis as { _$ssr$?: boolean })._$ssr$)) {
+    console.warn('%s', diagnostic('motion', 'motion', 'motion-host-on-server', PROSE['motion-host-on-server']?.()));
+  }
+  wired = seams;
+  seams.directive(directive(seams));
+  seams.contribute('motion', { started, object });
+};
+
+/**
+ * **A driver has arrived: start every element that waited for one.** Called by a driver wired after the host; a
+ * driver wired with it, or before it, finds nothing waiting.
+ */
+const started = (driver: MotionDriver): void => {
+  if (!wired) return;
+  for (const [element, slot] of waiting) {
+    waiting.delete(element);
+    slot.stop = run(element, slot.value, wired, driver)?.destroy;
+  }
+};
+
+/**
+ * **`motion` — bare, or `motion({ play, allowUrls, allowPositioning })`.** Wired bare, it takes the defaults; called with options, it
+ * sets the page's and answers the connector. The kernel calls a connector with its seams, which carry the
+ * `_$seams$` mark; that mark is how the two calls are told apart.
+ */
+export const motion = (options: MotionHostOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
+  if ((options as MotionKernelSeams)._$seams$) return connect(options as MotionKernelSeams);
+  settings = options as MotionHostOptions;
+  return connect;
+};
