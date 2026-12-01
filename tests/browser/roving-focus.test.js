@@ -108,7 +108,17 @@ describe('rovingFocus in a real engine', () => {
     doc.body.innerHTML = '<div id="g"><button>a</button><button>b</button></div>';
     const group = doc.querySelector('#g');
     rovingFocus(group, { items: () => [...group.children], orientation: 'horizontal' });
+    /**
+     * The key goes to whatever holds the TOP page's focus, so the iframe must hold it first: focusing a button inside
+     * the frame does not move the top document's focus into the frame on every engine (WebKit on a headless Linux
+     * runner left it on the top document, and the key never reached the group).
+     */
+    frame.contentWindow.focus();
     group.children[0].focus();
+    expect(document.activeElement === frame && doc.activeElement === group.children[0]).to.equal(
+      true,
+      'CONTROL: the iframe holds the page focus and its first item the frame focus'
+    );
     await sendKeys({ press: 'ArrowRight' });
     expect(doc.activeElement === group.children[1]).to.equal(true);
   });
