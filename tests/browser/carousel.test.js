@@ -157,3 +157,46 @@ it('page dots are 24px targets, hidden wins, and when it leaves what it wrote is
   await until(() => pages.childElementCount === 0, 'the page buttons to go');
   expect([list.querySelectorAll('[inert]').length, list.hasAttribute('role'), next.hidden]).to.deep.equal([0, false, true]);
 });
+
+it('inside a scaled box next goes to the same place (CONTROL: at scale 1)', async () => {
+  for (const scale of [1, 0.5, 2]) {
+    await place('', 4, `transform:scale(${scale})`);
+    expect(part('pages').childElementCount, `${ON}: pages at ${scale}`).to.equal(4);
+    part('next').click();
+    await until(() => current() === 1, `the second page at ${scale}`);
+    expect(Math.round(list.scrollLeft), `${ON}: at ${scale}`).to.equal(200);
+  }
+});
+
+it('a hand on the list during a button\'s scroll makes the rest the user\'s (CONTROL: without it the reason is button)', async () => {
+  await place();
+  part('next').click();
+  await until(() => changes.length === 1, 'CONTROL');
+  expect(changes[0][2], 'CONTROL').to.equal('button');
+  part('next').click();
+  list.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaX: 1 }));
+  await until(() => changes.length === 2, 'the second change');
+  expect(changes[1][2]).to.equal('scroll');
+});
+
+it('a change of size just before the user\'s own scroll does not silence it (CONTROL: alone it fires nothing)', async () => {
+  await place();
+  host.style.inlineSize = '260px';
+  await wait(400);
+  expect(changes, 'CONTROL').to.deep.equal([]);
+  host.style.inlineSize = '200px';
+  await wait(50);
+  list.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaX: 1 }));
+  list.scrollLeft = 400;
+  await until(() => changes.length === 1, 'the change');
+  expect(changes[0]).to.deep.equal([2, 4, 'scroll']);
+});
+
+it('an aria-disabled the page served on a button is back when the element leaves', async () => {
+  box.innerHTML = '<vera-carousel aria-label="C" style="display:block;inline-size:200px"><ul><li>1</li><li>2</li></ul><button type="button" data-vera-part="next" aria-disabled="true" hidden>N</button></vera-carousel>';
+  host = box.firstElementChild;
+  const next = part('next');
+  await until(() => next.getAttribute('aria-disabled') === null, 'CONTROL: the element took it off');
+  host.remove();
+  await until(() => next.getAttribute('aria-disabled') === 'true', 'the served one');
+});
