@@ -215,9 +215,11 @@ describe('tooltip: keyboard', () => {
     const $ = place(TWO);
     await move($('a'));
     await shown($('ta'));
-    const press = (isComposing) => $('a').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing, bubbles: true, composed: true, cancelable: true }));
+    const press = (isComposing, keyCode = 0) => $('a').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing, keyCode, bubbles: true, composed: true, cancelable: true }));
     expect(press(true), 'not canceled').to.equal(true);
     expect(isOpen($('ta'))).to.equal(true);
+    expect(press(false, 229), 'the one Safari sends after it').to.equal(true);
+    expect(isOpen($('ta')), '229').to.equal(true);
     press(false);
     expect(isOpen($('ta')), 'CONTROL').to.equal(false);
   });
