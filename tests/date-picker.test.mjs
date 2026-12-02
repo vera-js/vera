@@ -353,6 +353,17 @@ test("an input that stops being served before the popover's toggle is heard clos
   assert.equal(open.has(mine), false);
 });
 
+test('an input that stops being served while a day has focus takes the focus, since the button goes (CONTROL: the day had it)', async () => {
+  await fresh('<vera-date-picker><label>When <input type="date" value="2026-12-10"></label></vera-date-picker>');
+  trigger().click();
+  await settle();
+  assert.equal(document.activeElement.getAttribute('data-date'), '2026-12-10', 'CONTROL');
+  const field = input();
+  field.type = 'text';
+  await settle();
+  assert.equal(document.activeElement === field, true);
+});
+
 test("the button says what it opens, and an author's own aria-haspopup stays", async () => {
   await fresh('<vera-date-picker><input type="date" aria-label="D"></vera-date-picker>');
   assert.equal(trigger().getAttribute('aria-haspopup'), 'dialog');
