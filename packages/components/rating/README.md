@@ -20,7 +20,7 @@ The stars are decoration, hidden from assistive technology, so there is no role 
 the words visually and keep them in the page. Development warns where there are none.
 
 **`value`** is held to 0 and `max`, and drawn to a tenth of a star; missing or not a number, every star is empty. **`max`** is the
-number of stars, 5 unless you say, 20 at most. The element does not write the words, so change them with the value.
+number of stars, 5 unless you say. At most 20 are drawn, and the value is scaled to them. The element does not write the words, so change them with the value.
 
 **Look.** `font-size` is the size. `--vera-rating-glyph` is any CSS shape (`circle(45%)`, `polygon(…)`, `path(…)`). An empty star is an
 outline, its middle in `--vera-surface`. Every rule has zero specificity, so yours win, and `data-vera-look="none"` drops them

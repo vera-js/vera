@@ -42,7 +42,7 @@ while a radio of the group is `required`, or while the element is `readonly`.
 
 **State for assistive technology.** The fieldset is `role="radiogroup"` unless you wrote a role. It is `aria-required` while a
 radio is `required` (read at connect, when a radio comes or goes, and when focus enters), and `aria-invalid` after a failed
-check until the next valid choice or a reset. The element writes no error text.
+check until the next valid choice or a reset. Either one you wrote yourself is left as yours. The element writes no error text.
 
 **Look.** `appearance="segmented"`, `"button"`, `"card"` or `"rating"`; absent, the engine's own radio in `--vera-accent`.
 `orientation="vertical"` stacks them. In a card, mark the name and the description, so the description is not read as part of

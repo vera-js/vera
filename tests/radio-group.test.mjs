@@ -130,10 +130,14 @@ test('an only enabled radio is not checked by an arrow', async () => {
 test('readonly: a press, a label and an arrow change nothing and fire nothing; with none chosen, none after (CONTROL: without it they do)', async () => {
   const el = await mount(undefined, 'readonly');
   const log = heard(el);
+  /** The click is canceled, and the browser puts the choice back (jsdom, only the pressed radio: the browser row reads the choice). */
+  const canceled = [];
+  el.addEventListener('click', (event) => event.target.type === 'radio' && canceled.push([event.target.value, event.defaultPrevented]));
   get(el, 'a').click();
   get(el, 'c').closest('label').click();
   key(get(el, 'b'), 'ArrowDown');
-  assert.equal(chosen(el), 'b');
+  assert.deepEqual(canceled, [['a', true], ['c', true], ['c', true]]);
+  assert.deepEqual([get(el, 'a').checked, get(el, 'c').checked], [false, false]);
   assert.deepEqual(log, []);
   el.removeAttribute('readonly');
   get(el, 'a').click();

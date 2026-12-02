@@ -10,7 +10,7 @@ export const ratingSurface = {
   description: "Shows a rating as stars beside the author's own words: <vera-rating value=\"3.7\" max=\"5\">3.7 out of 5</vera-rating>. The words stay the content, so a screen reader and a page with no script have them; the stars are decoration, filled to the value. Choosing a rating is <vera-radio-group appearance=\"rating\">.",
   attributes: [
     { name: 'value', description: 'The rating, 0 to max, drawn to a tenth of a star and held to that range. Missing or not a number: every star is empty. Followed.' },
-    { name: 'max', description: 'How many stars, 1 to 20. Absent: 5. Followed.' },
+    { name: 'max', description: 'The highest rating, and how many stars: at most 20 are drawn, with the value scaled to them. Absent: 5. Followed.' },
     { name: 'data-vera-look', description: '"none": no look, so nothing shows but your words.' },
   ],
   properties: [],
