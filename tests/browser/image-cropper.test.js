@@ -1,0 +1,190 @@
+/**
+ * **<vera-image-cropper> in the three engines**: the frame and the fields follow each other, the ratio and the least width hold, a real
+ * drag and Escape, a disabled field, a reset, the preview's arithmetic, and the file that `toFile` makes, read back by its pixels.
+ */
+import { expect } from '@esm-bundle/chai';
+import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
+import '../../packages/components/image-cropper/dist/development/vera-image-cropper.js';
+import { toFile } from '../../packages/components/image-cropper/dist/development/vera-image-cropper-export.js';
+import { ON } from './engine.js';
+import { until as untilWithin } from './until.js';
+
+const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
+const SIDES = ['left', 'top', 'width', 'height'];
+
+/** 400 by 200, the left half red and the right half blue. */
+const picture = () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 400;
+  canvas.height = 200;
+  const context = canvas.getContext('2d');
+  context.fillStyle = 'rgb(255,0,0)';
+  context.fillRect(0, 0, 200, 200);
+  context.fillStyle = 'rgb(0,0,255)';
+  context.fillRect(200, 0, 200, 200);
+  return canvas.toDataURL();
+};
+
+let box;
+let host;
+let events;
+const field = (side) => host.querySelector(`[data-vera-part="${side}"]`);
+const values = () => SIDES.map((side) => Number(field(side).value));
+const frame = () => host.querySelector('[data-vera-part="frame"]');
+const area = () => host.querySelector('[data-vera-part="picture"]');
+const place = async (attributes = '', crop = [10, 10, 50, 50], more = '') => {
+  const src = picture();
+  box.innerHTML = `<form style="margin:0"><vera-image-cropper ${attributes}><div data-vera-part="picture"><img src="${src}" alt="" draggable="false"></div>
+    ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}${more.replace('SRC', src)}</vera-image-cropper></form>`;
+  host = box.querySelector('vera-image-cropper');
+  await until(() => frame() !== null && host.querySelector('img').naturalWidth === 400 && !host.style.getPropertyValue('--vera-crop-ratio').includes('auto'), 'the picture');
+  events = [];
+  for (const type of ['input', 'change']) host.addEventListener(type, (event) => events.push(`${type} ${event.target.getAttribute('data-vera-part')}`));
+};
+const type = (side, value) => {
+  field(side).value = value;
+  field(side).dispatchEvent(new Event('input', { bubbles: true }));
+  field(side).dispatchEvent(new Event('change', { bubbles: true }));
+};
+const near = (a, b, what) => expect(Math.abs(a - b) < 1, `${ON}: ${what}: ${a}, not ${b}`).to.equal(true);
+/** Presses at a point of the frame (0 to 1 each way) and moves by whole pixels; `end` lets go. */
+const pull = async (x, y, dx, dy, end = true) => {
+  const at = frame().getBoundingClientRect();
+  const from = [Math.round(at.left + at.width * x), Math.round(at.top + at.height * y)];
+  await sendMouse({ type: 'move', position: from });
+  await sendMouse({ type: 'down' });
+  await sendMouse({ type: 'move', position: [from[0] + dx, from[1] + dy] });
+  if (end) await sendMouse({ type: 'up' });
+};
+beforeEach(() => {
+  scrollTo(0, 0);
+  box = document.body.appendChild(document.createElement('div'));
+});
+afterEach(async () => {
+  await resetMouse();
+  box.remove();
+});
+
+it('the frame lies where the fields say, also after the picture is made smaller', async () => {
+  await place();
+  for (const width of ['400px', '200px']) {
+    area().style.width = width;
+    const [all, part] = [area().getBoundingClientRect(), frame().getBoundingClientRect()];
+    near(all.width, parseInt(width, 10), 'CONTROL: the picture');
+    near(part.left - all.left, all.width * 0.1, 'left');
+    near(part.width, all.width * 0.5, 'width');
+    near(part.height, all.height * 0.5, 'height');
+  }
+  type('left', '30');
+  near(frame().getBoundingClientRect().left - area().getBoundingClientRect().left, 60, 'left once typed');
+});
+
+it('a drag moves it, the fields follow, and change is fired once at the end', async () => {
+  await place();
+  await pull(0.5, 0.5, 40, 20, false);
+  expect(values()).to.deep.equal([20, 20, 50, 50]);
+  expect(events.filter((each) => each.startsWith('change'))).to.deep.equal([]);
+  await sendMouse({ type: 'up' });
+  expect(events.filter((each) => each.startsWith('change'))).to.deep.equal(['change left', 'change top']);
+});
+
+it('a handle sizes it, and Escape puts the numbers back and reaches nobody else', async () => {
+  await place();
+  const heard = [];
+  const listen = (event) => heard.push(event.key);
+  document.addEventListener('keydown', listen);
+  const at = frame().getBoundingClientRect();
+  await pull((at.width - 8) / at.width, (at.height - 8) / at.height, 40, 20, false);
+  expect(values()).to.deep.equal([10, 10, 60, 60]);
+  await sendKeys({ press: 'Escape' });
+  expect([values(), heard]).to.deep.equal([[10, 10, 50, 50], []]);
+  await sendMouse({ type: 'up' });
+  await sendKeys({ press: 'Escape' });
+  document.removeEventListener('keydown', listen);
+  expect(heard, 'CONTROL').to.deep.equal(['Escape']);
+});
+
+it('ratio and min-width: the served numbers are put right, and a typed one takes the other with it', async () => {
+  await place('ratio="1" min-width="100"', [0, 0, 100, 100]);
+  expect(values(), 'a square of 200 by 200 pixels').to.deep.equal([0, 0, 50, 100]);
+  type('height', '60');
+  expect(values()).to.deep.equal([0, 0, 30, 60]);
+  type('width', '5');
+  expect(values(), '100 of 400 pixels at the least').to.deep.equal([0, 0, 25, 50]);
+  host.removeAttribute('ratio');
+  host.removeAttribute('min-width');
+  type('width', '5');
+  expect(values(), 'CONTROL').to.deep.equal([0, 0, 5, 50]);
+});
+
+it('a half-typed number is left alone until it is done', async () => {
+  await place('min-width="200"');
+  field('width').value = '6';
+  field('width').dispatchEvent(new Event('input', { bubbles: true }));
+  expect(field('width').value).to.equal('6');
+  field('width').dispatchEvent(new Event('change', { bubbles: true }));
+  expect(field('width').value, 'CONTROL').to.equal('50');
+});
+
+it('a disabled fieldset or a read-only field stops the frame (CONTROL: it moves before)', async () => {
+  await place();
+  await pull(0.5, 0.5, 40, 0);
+  expect(values()[0], 'CONTROL').to.equal(20);
+  field('left').readOnly = true;
+  await pull(0.5, 0.5, 40, 0);
+  expect(values()[0]).to.equal(20);
+});
+
+it('the whole picture: a touch on the frame scrolls, on a handle it does not', async () => {
+  await place('', [0, 0, 100, 100]);
+  const action = (node) => getComputedStyle(node).touchAction;
+  expect([action(frame()), action(frame().firstElementChild)]).to.deep.equal(['auto', 'none']);
+  type('width', '50');
+  expect(action(frame()), 'CONTROL').to.equal('none');
+});
+
+it('a form reset moves the frame back', async () => {
+  await place();
+  type('left', '40');
+  expect(host.style.getPropertyValue('--vera-crop-left'), 'CONTROL').to.equal('40');
+  box.querySelector('form').reset();
+  await until(() => host.style.getPropertyValue('--vera-crop-left') === '10', 'the frame');
+});
+
+it('the preview shows the crop alone', async () => {
+  await place('', [50, 25, 25, 50], '<div data-vera-part="preview" style="width:100px"><img src="SRC" alt=""></div>');
+  const preview = host.querySelector('[data-vera-part="preview"]');
+  const [out, img] = [preview.getBoundingClientRect(), preview.firstElementChild.getBoundingClientRect()];
+  near(out.height, 100, '100 by 100 pixels of the picture');
+  near(img.width, 400, 'the whole picture at that scale');
+  near(out.left - img.left, 200, 'left');
+  near(out.top - img.top, 50, 'top');
+});
+
+it('toFile makes the crop, not larger than it is, and refuses a type the engine cannot write', async () => {
+  await place('', [25, 0, 50, 100]);
+  const pixel = async (file, x) => {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    return [bitmap.width, bitmap.height, ...context.getImageData(x, 5, 1, 1).data];
+  };
+  const file = await toFile(host, { max: 4000, name: 'face.png' });
+  expect([file.name, file.type]).to.deep.equal(['face.png', 'image/png']);
+  expect(await pixel(file, 99), 'the last red column').to.deep.equal([200, 200, 255, 0, 0, 255]);
+  expect(await pixel(file, 100), 'the first blue one').to.deep.equal([200, 200, 0, 0, 255, 255]);
+  expect((await pixel(await toFile(host, { max: 50 }), 2)).slice(0, 2)).to.deep.equal([50, 50]);
+  const refused = await toFile(host, { type: 'image/nothing' }).then(() => null, (error) => error.message);
+  expect(refused).to.include('image-cropper-no-file');
+});
+
+it('taken out, the frame and what it wrote on itself are gone', async () => {
+  await place();
+  expect(host.style.length > 0, 'CONTROL').to.equal(true);
+  host.remove();
+  await until(() => frame() === null, 'the release');
+  expect([host.style.length, values()]).to.deep.equal([0, [10, 10, 50, 50]]);
+});

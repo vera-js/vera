@@ -1,0 +1,65 @@
+/** **The crop's arithmetic**, in percent of the upright picture, with no DOM: what a drag and a typed number make of it. */
+
+/** A part of the picture, each in percent of its width or height. */
+export type Crop = { left: number; top: number; width: number; height: number };
+/** `aspect` is the width in percent over the height in percent (null: free); `width` and `height` are the least of each. */
+export type Limits = { aspect: number | null; width: number; height: number };
+
+const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), Math.max(low, high));
+
+/** The least width that keeps both leasts under an aspect, and never more than the picture holds. */
+const leastWidth = ({ aspect, width, height }: Limits): number =>
+  aspect === null ? Math.min(width, 100) : Math.min(Math.max(width, height * aspect), 100, 100 * aspect);
+
+/** The crop after a drag of `dx`, `dy` percent by a handle ("n", "se"…; "" moves it) from where it was when the drag began. */
+export const drag = (from: Crop, handle: string, dx: number, dy: number, limits: Limits): Crop => {
+  const { left, top, width, height } = from;
+  if (handle === '') return { left: clamp(left + dx, 0, 100 - width), top: clamp(top + dy, 0, 100 - height), width, height };
+  const [west, east, north, south] = ['w', 'e', 'n', 's'].map((side) => handle.includes(side));
+  /** What each way can grow to: from the edge that stays, or from the middle where neither edge is held. */
+  const across = west ? left + width : east ? 100 - left : 2 * Math.min(left + width / 2, 100 - left - width / 2);
+  const down = north ? top + height : south ? 100 - top : 2 * Math.min(top + height / 2, 100 - top - height / 2);
+  let w = width + (west ? -dx : east ? dx : 0);
+  let h = height + (north ? -dy : south ? dy : 0);
+  const least = leastWidth(limits);
+  if (limits.aspect === null) {
+    w = west || east ? clamp(w, Math.min(least, across), across) : width;
+    h = north || south ? clamp(h, Math.min(limits.height, down), down) : height;
+  } else {
+    const wanted = !(west || east) ? h * limits.aspect : !(north || south) ? w : Math.max(w, h * limits.aspect);
+    const most = Math.min(across, down * limits.aspect);
+    w = clamp(wanted, Math.min(least, most), most);
+    h = w / limits.aspect;
+  }
+  return {
+    left: west ? left + width - w : east ? left : left + (width - w) / 2,
+    top: north ? top + height - h : south ? top : top + (height - h) / 2,
+    width: w,
+    height: h,
+  };
+};
+
+/** Four numbers as they were typed, made into a crop of the picture. The size wins over the place, and `by` over the other size. */
+export const fit = (typed: Crop, by: string, limits: Limits): Crop => {
+  const number = (value: number, or: number): number => (Number.isFinite(value) ? value : or);
+  const least = leastWidth(limits);
+  let width = clamp(number(typed.width, 100), least, 100);
+  let height = clamp(number(typed.height, 100), Math.min(limits.height, 100), 100);
+  if (limits.aspect !== null) {
+    width = clamp(by === 'height' ? height * limits.aspect : width, least, Math.min(100, 100 * limits.aspect));
+    height = width / limits.aspect;
+  }
+  return { left: clamp(number(typed.left, 0), 0, 100 - width), top: clamp(number(typed.top, 0), 0, 100 - height), width, height };
+};
+
+/** Whole pixels of a picture of `across` by `down`, rounded inward, so nothing the user left out is taken in. At least one. */
+export const pixels = (crop: Crop, across: number, down: number): { x: number; y: number; width: number; height: number } => {
+  const span = (start: number, size: number, all: number): [number, number] => {
+    /** The slack takes back what two decimals and binary fractions lose. */
+    const first = Math.max(0, Math.min(Math.ceil((start * all) / 100 - 1e-6), all - 1));
+    return [first, Math.max(1, Math.floor(((start + size) * all) / 100 + 1e-6) - first)];
+  };
+  const [x, width] = span(crop.left, crop.width, across);
+  const [y, height] = span(crop.top, crop.height, down);
+  return { x, y, width, height };
+};
