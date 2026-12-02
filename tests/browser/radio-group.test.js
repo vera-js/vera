@@ -254,3 +254,20 @@ it('forced colors: the chosen one has a border the others do not, in each drawn 
     await emulateMedia({ forcedColors: 'none' });
   }
 });
+
+it('radio-group: what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
+  for (const [markup, selector] of [
+    ['<vera-radio-group appearance="button"><fieldset><legend>P</legend><label><input type="radio" name="h"> a</label></fieldset></vera-radio-group>', 'vera-radio-group'],
+    ['<vera-radio-group appearance="button"><fieldset><legend>P</legend><label><input type="radio" name="h"> a</label></fieldset></vera-radio-group>', 'fieldset'],
+    ['<vera-radio-group appearance="button"><fieldset><legend>P</legend><label><input type="radio" name="h"> a</label></fieldset></vera-radio-group>', 'label'],
+  ]) {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = markup;
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const node = box.querySelector(selector);
+    expect(getComputedStyle(node).display, `${ON}: CONTROL, ${selector}`).to.not.equal('none');
+    node.hidden = true;
+    expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
+    box.remove();
+  }
+});

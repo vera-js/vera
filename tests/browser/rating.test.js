@@ -52,3 +52,18 @@ it('assistive technology gets the words, and nothing for the stars', async () =>
   expect([...stars.querySelectorAll('i')].map((star) => star.textContent).join(''), `${ON}: no text in a star`).to.equal('');
   holder.remove();
 });
+
+it('rating: what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
+  for (const [markup, selector] of [
+    ['<vera-rating value="3">3</vera-rating>', 'vera-rating'],
+  ]) {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = markup;
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const node = box.querySelector(selector);
+    expect(getComputedStyle(node).display, `${ON}: CONTROL, ${selector}`).to.not.equal('none');
+    node.hidden = true;
+    expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
+    box.remove();
+  }
+});
