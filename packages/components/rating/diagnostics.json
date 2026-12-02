@@ -1,0 +1,17 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "rating-no-text",
+      "params": [],
+      "message": "holds no words, and its stars are decoration, so a screen reader is told nothing.",
+      "fix": "Write the rating in it: <vera-rating value=\"3.7\">3.7 out of 5</vera-rating>. Hide the words visually if only the stars should show."
+    },
+    {
+      "code": "rating-no-value",
+      "params": [],
+      "message": "has no value, or one that is not a number, so every star is empty.",
+      "fix": "Give it the number its words say: value=\"3.7\"."
+    }
+  ]
+}
