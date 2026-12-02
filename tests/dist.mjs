@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/tour': ['components/tour', 'vera-tour'],
+  'vera-components/tour/element': ['components/tour', 'vera-tour-element'],
   'vera-components/repeater': ['components/repeater', 'vera-repeater'],
   'vera-components/repeater/element': ['components/repeater', 'vera-repeater-element'],
   'vera-components/menubar': ['components/menubar', 'vera-menubar'],

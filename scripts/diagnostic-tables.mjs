@@ -69,6 +69,7 @@ const LISTED = [
   { name: 'components/signature-pad', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/menubar', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/repeater', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/tour', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

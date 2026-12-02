@@ -1,0 +1,46 @@
+# @vera-components/tour
+
+`<vera-tour>`: notes about the parts of a page, one after another, each beside what it is about. The steps are your own list. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/tour';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <button id="export">Export</button>
+  <input id="find" aria-label="Find">
+  <vera-tour>
+    <details>
+      <summary>Show me around</summary>
+      <ol>
+        <li><h3>Your data</h3><p>Take it with you as a file.</p><a href="#export" data-vera-part="target">Go to Export</a></li>
+        <li><h3>Find anything</h3><p>Names and notes.</p><a href="#find" data-vera-part="target">Go to Find</a></li>
+      </ol>
+    </details>
+    <button type="button" data-vera-part="start" hidden>Take the tour</button>
+  </vera-tour>`;
+```
+
+- **With no script** the steps are a list to read and print, and each link goes to its part of the page.
+- **A step is about** the element its link points to: the link marked `data-vera-part="target"`, which the step does not show, else its first
+  link to a `#id`. With no link, or a target that is not shown, the step is in the middle of the window and the tour goes on.
+- **The page stays usable.** The step is a `popover="manual"`, nothing is inert and nothing lies over the page. The target has an outline.
+- **It starts when you say so:** the start button, or `start(index)`. It never starts by itself and remembers nothing.
+- **The start button** is a child of the element, or of a box in it, written `hidden`: it is shown once it works.
+- **Placement:** `placement` on the element, or `data-placement` on a step: `bottom` (default), `top`, `start` or `end`. Where there is no room, the
+  first side that has it. A target larger than the window leaves no such side, and the step lies over part of it.
+- **Focus** goes to the step's heading, so its text is read first. `data-stay-in` on a step puts focus in the target, for "type here", and the
+  text is said. At the end focus goes back to where it was, unless it is in the page by then.
+- **Escape ends it.** A list, a menu or a dialog that closes on the same press has it first. No arrow keys: they belong to your fields.
+- **Your own panel:** a child marked `data-vera-part="panel"`, written `hidden`, with any of the parts `count`, `step` (where the step's content
+  goes), `previous`, `next`, `done` and `close`. Without one, one is made, worded by `previous-text`, `next-text`, `done-text` and `close-text`.
+- **Other words:** `count-message` with `{number}` and `{count}`, and `about-message` with `{name}`, which tells a screen reader what the step is about.
+- **Events:** `beforetourstep`, cancelable, then `tourstep`, both with `{ index, step }`; `tourend` with `{ reason, index }`, `reason` being `done`,
+  `close`, `escape` or `script`. Open the tab or menu a step is about in `beforetourstep`. Where that takes time, cancel it and call `start(index)` after.
+- **A step's nodes are moved,** not copied, and go back: your listeners stay. An `<iframe>` in a step loads again.
+- **A target in a modal dialog** needs the tour in that dialog: everything outside it is inert.
+- **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops the panel's. The outline is `[data-vera-tour-target]`.
+- **Not in this version:** a dimmed page, a step that blocks it, waiting for a press on the target. Not tried by hand yet: a screen reader.

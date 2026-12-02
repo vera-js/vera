@@ -90,6 +90,7 @@ const PACKAGES = {
   '@vera-components/signature-pad': 'vera-components/signature-pad',
   '@vera-components/menubar': 'vera-components/menubar',
   '@vera-components/repeater': 'vera-components/repeater',
+  '@vera-components/tour': 'vera-components/tour',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

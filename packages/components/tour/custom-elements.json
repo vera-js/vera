@@ -1,0 +1,156 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-tour.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-tour",
+          "name": "VeraTour",
+          "description": "Step by step notes about the parts of a page: your own list of steps, each shown beside what it is about, with the page still usable.",
+          "attributes": [
+            {
+              "name": "placement",
+              "description": "The side of the target a step goes on: \"bottom\" (default), \"top\", \"start\" or \"end\". data-placement on a step wins."
+            },
+            {
+              "name": "count-message",
+              "description": "The count, with {number} and {count}."
+            },
+            {
+              "name": "about-message",
+              "description": "Said with a step, with {name}: what it is about."
+            },
+            {
+              "name": "previous-text",
+              "description": "The back button's text, in the panel that is made."
+            },
+            {
+              "name": "next-text",
+              "description": "The next button's text, as previous-text."
+            },
+            {
+              "name": "done-text",
+              "description": "The last step's button's text, as previous-text."
+            },
+            {
+              "name": "close-text",
+              "description": "The close button's text, as previous-text."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" drops the panel's look. Read by the sheet."
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "start",
+              "description": "start(index = 0) starts there, or goes there while running. False where there is no such step or the page refused it."
+            },
+            {
+              "kind": "method",
+              "name": "end",
+              "description": "end() ends it."
+            }
+          ],
+          "events": [
+            {
+              "name": "beforetourstep",
+              "type": {
+                "text": "CustomEvent<{ index: number; step: HTMLElement }>"
+              },
+              "description": "Bubbling, cancelable, before a step is shown: the moment to show its target."
+            },
+            {
+              "name": "tourstep",
+              "type": {
+                "text": "CustomEvent<{ index: number; step: HTMLElement }>"
+              },
+              "description": "Bubbling, once it is shown."
+            },
+            {
+              "name": "tourend",
+              "type": {
+                "text": "CustomEvent<{ reason: 'done' | 'close' | 'escape' | 'script'; index: number }>"
+              },
+              "description": "Bubbling, once it has ended, at the step shown last."
+            }
+          ],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "steps",
+              "description": "Yours, where the steps are not the first list in the element."
+            },
+            {
+              "name": "target",
+              "description": "Yours, in a step: the link to what it is about. The panel does not show it."
+            },
+            {
+              "name": "start",
+              "description": "Yours: the button that starts it. Write it hidden."
+            },
+            {
+              "name": "panel",
+              "description": "Yours, as a child of the element and written hidden, or made while it runs: the box a step is shown in."
+            },
+            {
+              "name": "count",
+              "description": "In the panel: which step of how many."
+            },
+            {
+              "name": "step",
+              "description": "In the panel: where the step's own nodes are while it is shown."
+            },
+            {
+              "name": "previous",
+              "description": "In the panel: the button one step back, hidden at the first."
+            },
+            {
+              "name": "next",
+              "description": "In the panel: the button one step on, hidden at the last."
+            },
+            {
+              "name": "done",
+              "description": "In the panel: the button that ends it, shown at the last."
+            },
+            {
+              "name": "close",
+              "description": "In the panel: the button that ends it at any step."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}
