@@ -17,6 +17,12 @@ const GROUP = '[data-vera-button-group]:not([data-vera-look="none"])';
 const buttons = (direction: string, place: string, more = ''): string =>
   `:where(${GROUP}${direction}>${place}:is(button,a,[role="button"])${more},${GROUP}${direction}>${place}>:is(button,a,[role="button"])${more})`;
 
+/**
+ * Corners squared twice: the property, for the page's own buttons, and the private one `<vera-button>`'s sheet reads. That
+ * sheet sets the same properties at the same weight, so on them the sheet adopted later would win, and either can be.
+ */
+const square = (...corners: string[]): string => corners.map((at) => `border-${at}-radius:0;--_vera-group-${at}:0;`).join('');
+
 const ROW = ':not([data-orientation="vertical"])';
 const COLUMN = '[data-orientation="vertical"]';
 
@@ -24,10 +30,10 @@ export const LOOK =
   `:where(${GROUP}){display:inline-flex;align-items:stretch;isolation:isolate}` +
   `:where(${GROUP}${COLUMN}){flex-direction:column}` +
   `${buttons('', '*')}{position:relative}` +
-  `${buttons(ROW, ':not(:first-child)')}{border-start-start-radius:0;border-end-start-radius:0;margin-inline-start:-1px}` +
-  `${buttons(ROW, ':not(:last-child)')}{border-start-end-radius:0;border-end-end-radius:0}` +
-  `${buttons(COLUMN, ':not(:first-child)')}{border-start-start-radius:0;border-start-end-radius:0;margin-block-start:-1px}` +
-  `${buttons(COLUMN, ':not(:last-child)')}{border-end-start-radius:0;border-end-end-radius:0}` +
+  `${buttons(ROW, ':not(:first-child)')}{${square('start-start', 'end-start')}margin-inline-start:-1px;--_vera-group-before:-1px}` +
+  `${buttons(ROW, ':not(:last-child)')}{${square('start-end', 'end-end')}}` +
+  `${buttons(COLUMN, ':not(:first-child)')}{${square('start-start', 'start-end')}margin-block-start:-1px;--_vera-group-above:-1px}` +
+  `${buttons(COLUMN, ':not(:last-child)')}{${square('end-start', 'end-end')}}` +
   `${buttons('', '*', ':hover')}{z-index:1}` +
   `${buttons('', '*', '[aria-pressed="true"]')}{z-index:2}` +
   `${buttons('', '*', ':focus-visible')}{z-index:3}`;

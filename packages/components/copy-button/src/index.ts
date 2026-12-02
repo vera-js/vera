@@ -76,6 +76,7 @@ const show = (button: HTMLElement, copied: boolean): void => {
 };
 
 const copy = async (button: HTMLElement): Promise<void> => {
+  const { CustomEvent } = button.ownerDocument.defaultView ?? globalThis;
   const source = sourceOf(button);
   const text = textOf(button, source);
   if (text === '') {
@@ -103,8 +104,9 @@ const copy = async (button: HTMLElement): Promise<void> => {
 const onClick = (event: Event): void => {
   const marked = event as Event & Marked;
   if (event.defaultPrevented || marked[HANDLED]) return;
-  const button = (event.composedPath()[0] as Element).closest?.('[data-vera-copy-button]');
-  if (button == null || button.getAttribute('aria-disabled') === 'true') return;
+  /** On the press's whole path: it may begin in a shadow root inside the button, where `closest` stops. */
+  const button = event.composedPath().find((node) => (node as Element).matches?.('[data-vera-copy-button]')) as Element | undefined;
+  if (button === undefined || button.getAttribute('aria-disabled') === 'true') return;
   marked[HANDLED] = true;
   if (__DEV__ && (button as HTMLButtonElement).type === 'submit' && (button as HTMLButtonElement).form !== null)
     console.warn(diagnostic('copy-button', '[data-vera-copy-button]', 'copy-button-submits', __DEV__ && PROSE['copy-button-submits']()));

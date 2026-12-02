@@ -20,10 +20,12 @@ type Marked = { [LISTENING]?: true; [HANDLED]?: true };
 const onClick = (event: Event): void => {
   const marked = event as Event & Marked;
   if (event.defaultPrevented || marked[HANDLED]) return;
-  const button = (event.composedPath()[0] as Element).closest?.('[aria-pressed]');
-  if (button == null || button.getAttribute('aria-disabled') === 'true') return;
+  /** On the press's whole path: it may begin in a shadow root inside the button, where `closest` stops. */
+  const button = event.composedPath().find((node) => (node as Element).matches?.('[aria-pressed]')) as Element | undefined;
+  if (button === undefined || button.getAttribute('aria-disabled') === 'true') return;
   if (button.closest('[role="group"],[role="toolbar"]')?.matches('[data-vera-button-group][data-toggles]') !== true) return;
   marked[HANDLED] = true;
+  const { CustomEvent } = button.ownerDocument.defaultView ?? globalThis;
   const detail: ButtonGroupToggleDetail = { on: button.getAttribute('aria-pressed') !== 'true' };
   if (!button.dispatchEvent(new CustomEvent('beforebuttongrouptoggle', { detail, bubbles: true, cancelable: true }))) return;
   button.setAttribute('aria-pressed', String(detail.on));
