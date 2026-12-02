@@ -21,20 +21,24 @@ const CURRENT = '>li[aria-current]:not([aria-current="false"])';
 const COMPLETE = '>li[data-status="complete"]';
 const ERROR = '>li[data-status="error"]';
 const SIZE = '1.25em';
+const GONE = '[hidden]:not([hidden="until-found"])';
+/** Counted among the events that show. */
+const EARLIER = `:nth-last-child(n+2 of :not(${GONE}))`;
+const LAST = `:nth-last-child(1 of :not(${GONE}))`;
 /** From the middle line to an event's text. */
 const GAP = `calc(${SIZE} / 2 + 1em)`;
-const side = (n: string): string => at(`>li:nth-child(${n})`, ALTERNATE);
+const side = (n: string): string => at(`>li:nth-child(${n} of :not(${GONE}))`, ALTERNATE);
 
 export const LOOK =
   `${at()}{margin:0;padding:0;list-style:none}` +
   `${at('>li')}{position:relative;box-sizing:border-box;min-block-size:${SIZE};padding-block-end:1.5em;padding-inline-start:calc(${SIZE} + .75em)}` +
-  `${at('>li:last-child')}{padding-block-end:0}` +
+  `${at(`>li${LAST}`)}{padding-block-end:0}` +
   `${at('>li')}::before{content:"";position:absolute;inset-block-start:0;inset-inline:0 auto;box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};display:grid;place-items:center;` +
   `border:2px solid ${BORDER_CONTROL};border-radius:50%;background:${SURFACE};font-weight:700;line-height:1}` +
-  `${at('>li:not(:last-child)')}::after{content:"";position:absolute;inset-block:${SIZE} 0;inset-inline:calc(${SIZE} / 2 - 1px) auto;inline-size:2px;background:${BORDER_CONTROL}}` +
+  `${at(`>li${EARLIER}`)}::after{content:"";position:absolute;inset-block:${SIZE} 0;inset-inline:calc(${SIZE} / 2 - 1px) auto;inline-size:2px;background:${BORDER_CONTROL}}` +
   `${at(CURRENT)}::before{border-color:${ACCENT};background:${ACCENT}}` +
   `${at(COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};background:${SURFACE};color:${ACCENT}}` +
-  `${at(`${COMPLETE}:not(:last-child)`)}::after{background:${ACCENT}}` +
+  `${at(`${COMPLETE}${EARLIER}`)}::after{background:${ACCENT}}` +
   `${at(ERROR)}::before{content:"!";content:"!" / "";border-color:${DANGER};background:${SURFACE};color:${DANGER}}` +
   `${at('', ALTERNATE)}{container:vera-timeline/inline-size}` +
   '@container vera-timeline (inline-size>=40em){' +
