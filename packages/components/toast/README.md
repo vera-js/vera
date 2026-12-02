@@ -45,6 +45,8 @@ A message from the server needs no script call; it shows when the element connec
   Escape closes the toast holding focus and nothing else. Focus then goes to the next toast, or back where it was. A
   toast never takes focus by itself. **Limit:** a key pressed inside an `<iframe>` never reaches the page, so the hotkey
   does nothing while focus is in one.
+- **The region's name** is your `aria-label` or `aria-labelledby`, else "Notifications"; `label` goes over an `aria-label`. What the element writes on itself goes
+  when it does, where it is still as it was written.
 - **Frameworks:** a toast you rendered is hidden when it closes, never removed, and `toastclose` fires on it: remove it
   from your list there, and key the list. A node reused for a new message shows again.
 - **Events**, on the toast and bubbling: `beforetoastclose` (cancelable) and `toastclose`, with `detail.reason`:

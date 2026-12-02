@@ -12,7 +12,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, messageOf } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, messageOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { admitted, axisOf, durationOf, LEAST_MS, parseDuration, parseMax, paused, swiped } from './toast/decide.js';
@@ -264,7 +264,7 @@ export const setup = (host: ToastHost) => {
   /** A task later: at `focusout`, and at a dialog's `close`, focus and the modal are still where they were. */
   const later = (): void => void doc.defaultView?.setTimeout(restart, 0);
   const onEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     event.stopPropagation();
     const toast = toastOf(event);
@@ -320,7 +320,11 @@ export const setup = (host: ToastHost) => {
 
   effect(
     () => {
-      host.setAttribute('aria-label', host.label ?? 'Notifications');
+      const { label } = host;
+      const name = borrow();
+      /** A `label` goes over the author's own name; our word stands only where there is none. */
+      if (label !== null || !(host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby'))) name.write(host, 'aria-label', label ?? 'Notifications');
+      return () => name.giveBack();
     },
     { timing: 'layout' },
   );
@@ -330,11 +334,12 @@ export const setup = (host: ToastHost) => {
       adoptOwnSheet(host, SHEET, LOOK);
       const win = doc.defaultView;
       if (win === null) return undefined;
-      host.setAttribute('popover', 'manual');
-      if (!host.hasAttribute('role')) host.setAttribute('role', 'region');
-      if (!host.hasAttribute('tabindex')) host.setAttribute('tabindex', '-1');
+      const own = borrow();
+      own.write(host, 'popover', 'manual');
+      if (!host.hasAttribute('role')) own.write(host, 'role', 'region');
+      if (!host.hasAttribute('tabindex')) own.write(host, 'tabindex', '-1');
       const key = hotkeyOf(host);
-      if (key !== null) host.setAttribute('aria-keyshortcuts', key);
+      if (key !== null) own.write(host, 'aria-keyshortcuts', key);
 
       const off = new win.AbortController();
       const { signal } = off;
@@ -361,6 +366,7 @@ export const setup = (host: ToastHost) => {
         observer.disconnect();
         off.abort();
         for (const entry of entries.values()) stop(entry);
+        own.giveBack();
         /** The platform closes a removed popover. */
         open = false;
         hovered = false;

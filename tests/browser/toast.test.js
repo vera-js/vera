@@ -476,7 +476,7 @@ describe("toast: what is the page's own", () => {
   });
 
   it("an Escape of a composition in a toast's field is left alone (CONTROL: the next one closes it)", async () => {
-    place('<vera-toast><div data-duration="infinity">Reply <input></div></vera-toast>');
+    place('<vera-toast><div data-duration="none">Reply <input></div></vera-toast>');
     const child = region.firstElementChild;
     await is(child, 'shown');
     const press = (isComposing) => child.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, isComposing }));
