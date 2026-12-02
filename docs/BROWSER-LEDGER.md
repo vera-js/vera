@@ -1578,6 +1578,13 @@ from another machine, or after that is undone, has a variable changed.
   reads the attribute, and takes off an empty one only where there was none (`borrowStyle`, the anchor hook); a fixture that
   needs an element with no `style` reads the attribute before it removes it. (Web Test Runner with Playwright's Chromium 159,
   Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
+- **A required field that is laid out but unseen is focused at a submit, and one that is `hidden` is not.** A `<textarea required>` with
+  `position: absolute; opacity: 0; pointer-events: none`, `tabindex="-1"` and `aria-hidden="true"` had focus after a click on the form's
+  submit button; with `hidden` in their place it did not. The form's `checkValidity()` fired `invalid` on both and focused
+  neither. A key pressed on the focused textarea, whose `keydown` listener focuses a `contenteditable`, was typed there and not in the textarea
+  (control: with no listener it was typed in the textarea). Whether the engine's message shows cannot be read from script and was not
+  looked at. Consequence: `<vera-markdown-editor>` keeps its textarea laid out under the editor, not `hidden`. (Web Test Runner with Playwright's
+  Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
 
 ## Competitors, as their own benchmark entries write them
 
