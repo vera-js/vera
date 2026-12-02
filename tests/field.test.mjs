@@ -86,9 +86,41 @@ test('a form reset hides every error and forgets that the user tried', async () 
   control.dispatchEvent(new dom.window.Event('invalid', { cancelable: true }));
   assert.deepEqual(shown(f), ['Required.']);
   host.dispatchEvent(new dom.window.Event('reset', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(shown(f), []);
   type(control, '');
   assert.deepEqual(shown(f), [], 'an edit after a reset does not show it again until a blur');
+  host.remove();
+});
+
+test('a reset canceled as late as on the window keeps the errors, a server\'s standing one too (CONTROL: one let through hides them)', async () => {
+  const tried = await field('<label>A</label><input required><small data-vera-part="error">Required.</small>');
+  tried.control.dispatchEvent(new dom.window.Event('invalid', { cancelable: true }));
+  const served = await field('<label>Email</label><input value="a" aria-invalid="true"><small data-vera-part="error">That email is taken.</small>');
+  const cancel = (event) => event.preventDefault();
+  for (const [{ host, field: f }, text] of [[tried, 'Required.'], [served, 'That email is taken.']]) {
+    dom.window.addEventListener('reset', cancel);
+    host.reset();
+    dom.window.removeEventListener('reset', cancel);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(shown(f), [text]);
+    host.reset();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(shown(f), [], 'CONTROL');
+    host.remove();
+  }
+});
+
+test('a check that fails right after a reset, in the same task, shows its error (CONTROL: the reset alone hides it)', async () => {
+  const { host, field: f } = await field('<label>A</label><input required><small data-vera-part="error">Required.</small>');
+  host.checkValidity();
+  host.reset();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(shown(f), [], 'CONTROL');
+  host.reset();
+  host.checkValidity();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(shown(f), ['Required.']);
   host.remove();
 });
 
