@@ -5,6 +5,7 @@
  * descriptions are read as references, never from an accessibility tree; `labeled.test.js` says why.
  */
 import { expect } from '@esm-bundle/chai';
+import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/field/dist/development/vera-field.js';
@@ -32,7 +33,15 @@ const mount = async (markup) => {
   await settle();
   return fixture.querySelector('vera-listbox');
 };
-afterEach(() => fixture?.remove());
+afterEach(async () => {
+  await resetMouse();
+  fixture?.remove();
+});
+/** A real press, at a point of the element's box. */
+const pressAt = async (element, x) => {
+  const box = element.getBoundingClientRect();
+  await sendMouse({ type: 'click', position: [Math.round(box.left + x), Math.round(box.top + box.height / 2)] });
+};
 const $ = (selector) => fixture.querySelector(selector);
 const $$ = (selector) => [...fixture.querySelectorAll(selector)];
 const option = (type) => (value, control = '') => `<li><label><input type="${type}" name="n" value="${value}" ${control}> ${value}</label></li>`;
@@ -59,7 +68,8 @@ describe('vera-listbox', () => {
     $('fieldset').disabled = true;
     await settle();
     expect(sent(), ON).to.deep.equal([]);
-    expect(host.isDisabled, ON).to.equal(true);
+    expect(host.matches(':disabled'), ON).to.equal(true);
+    expect('isDisabled' in host, `${ON}: no writable state of its own`).to.equal(false);
     expect($$('li[tabindex="0"]').length, ON).to.equal(0);
     expect($('ul').getAttribute('aria-disabled'), ON).to.equal('true');
     expect($('li').getAttribute('aria-disabled'), ON).to.equal('true');
@@ -87,6 +97,46 @@ describe('vera-listbox', () => {
     $('label').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, shiftKey: true, detail: 1 }));
     expect(told(), ON).to.deep.equal(['true', 'true']);
     expect(log, ON).to.deep.equal([]);
+  });
+
+  it('a real press on the label, on the row\'s padding and with Shift is one change for each row it makes', async () => {
+    const host = await mount(list(box('a') + box('b') + box('c') + box('d')));
+    const log = [];
+    for (const type of ['input', 'change']) host.addEventListener(type, (event) => log.push(`${type} ${event.target.value}`));
+    const text = $('label').getBoundingClientRect().left - $('li').getBoundingClientRect().left;
+    expect(text > 8, `${ON}: CONTROL, there is padding beside the label`).to.equal(true);
+    await pressAt($('li'), text + 6);
+    expect(log, `${ON}: the label`).to.deep.equal(['input a', 'change a']);
+    log.length = 0;
+    await pressAt($$('li')[1], 3);
+    expect(log, `${ON}: the padding`).to.deep.equal(['input b', 'change b']);
+    log.length = 0;
+    await sendKeys({ down: 'Shift' });
+    try {
+      await pressAt($$('li')[3], text + 6);
+    } finally {
+      await sendKeys({ up: 'Shift' });
+    }
+    expect(log, `${ON}: Shift`).to.deep.equal(['input c', 'change c', 'input d', 'change d']);
+    expect(told(), ON).to.deep.equal(['true', 'true', 'true', 'true']);
+  });
+
+  it('real Shift+Tab from an option that is not chosen leaves the list, and Tab comes back on the chosen one', async () => {
+    await mount(`<button id="before">before</button>${list(box('a') + box('b', 'checked') + box('c'))}<button id="after">after</button>`);
+    $$('li')[2].focus();
+    expect(document.activeElement === $$('li')[2], `${ON}: CONTROL`).to.equal(true);
+    await sendKeys({ press: 'Shift+Tab' });
+    expect(document.activeElement === $('#before'), `${ON}: before the list`).to.equal(true);
+    await sendKeys({ press: 'Tab' });
+    expect(document.activeElement === $$('li')[1], `${ON}: the chosen one`).to.equal(true);
+    await sendKeys({ press: 'Tab' });
+    expect(document.activeElement === $('#after'), `${ON}: past it in one`).to.equal(true);
+  });
+
+  it('a rule of the page that displays every input does not bring the controls back', async () => {
+    await mount(`<style>input{display:block}</style><input id="plain">${list(box('a'))}`);
+    expect(getComputedStyle($('#plain')).display, `${ON}: CONTROL`).to.equal('block');
+    expect(getComputedStyle($('li input')).display, ON).to.equal('none');
   });
 
   it('required blocks the submit with a message of the browser\'s, and focus goes to the option', async () => {
