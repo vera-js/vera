@@ -136,6 +136,8 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
         if (!returning && trigger?.matches(':focus-visible')) {
           if (own.focusDelay === undefined) open(state, trigger);
           else {
+            /** The open one is another trigger's, held by the pointer: its own close would be lost with the timer. */
+            if (trigger !== state.trigger && state.tip?.contains(node) !== true) close(state);
             clearTimeout(state.timer);
             state.timer = setTimeout(open, waitOf(trigger, own.focusDelay), state, trigger) as unknown as number;
           }
