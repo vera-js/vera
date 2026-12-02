@@ -57,7 +57,7 @@ keeps that edit (a value longer than `maxlength` is set by script instead, and t
 3. `comboboxselect`, with the same detail.
 
 There is no `change` of ours: the platform fires it when the input is left, once, as for typing. Where the value had to be set by
-script, the platform fires none. Listen to `comboboxselect` to act at once.
+script, one may or may not come then, by engine: `comboboxselect` is the one to listen to.
 
 **Rows of your own**: a list in place of the datalist, outside the `<label>`. Each `<li>` is a row, and `data-value` is its value
 where its text is not. Write `popover="manual"` so that it is not shown before the script runs:
