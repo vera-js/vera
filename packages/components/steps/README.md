@@ -9,7 +9,7 @@ import { adopt } from '@vera-components/steps';
 const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
 adopt(root);
 root.innerHTML = `
-  <ol data-vera-steps aria-label="Checkout">
+  <ol data-vera-steps role="list" aria-label="Checkout">
     <li data-status="complete"><a href="/cart">Cart</a> <span class="visually-hidden">done</span></li>
     <li aria-current="step">Address</li>
     <li>Payment</li>
@@ -22,6 +22,9 @@ works with no script, and is what a screen reader gets.
 **The state is yours**: `aria-current="step"` on the current item, or on the link in it; `data-status="complete"` or `"error"` on an
 item. Each has a sign as well as a color (a check, an exclamation mark, a filled number). A screen reader is told the current
 one by `aria-current` and **not** told complete or error: write the word, hidden visually if you like.
+
+**Write `role="list"`**: Safari is said to stop announcing a list drawn without its own markers, and then neither the position nor
+the number would be read, since the drawn numbers are silent. This was not tested with a screen reader.
 
 **Steps you can go back to** are links or buttons inside the items. Nothing here moves between steps.
 

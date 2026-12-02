@@ -6,7 +6,9 @@
  * - **The state is the author's**: `aria-current="step"` on the current item or the link in it, `data-status="complete"` or
  *   `"error"` on an item. Each has its own sign as well as its color: a check, an exclamation mark, a filled number.
  * - **The marker is generated content**: a counter, so the numbers are right whatever is added, its alternative text empty,
- *   because the list already says "1 of 4".
+ *   because a list already says "1 of 4". WebKit is said to drop the list role with `list-style: none` outside a `<nav>` (not
+ *   measured), so the README's markup writes `role="list"`. The declaration without the text comes first, for an engine that
+ *   refuses the other whole. `isolation` keeps the markers' `z-index`, which is over the lines, inside the list.
  * - `data-orientation="vertical"` turns it. The line between two markers is the later one's, so the last has none after it.
  */
 import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
@@ -22,18 +24,18 @@ const DOWN = '[data-orientation="vertical"]';
 const SIZE = '1.75em';
 
 export const LOOK =
-  `${at()}{display:flex;margin:0;padding:0;list-style:none;counter-reset:vera-step}` +
+  `${at()}{display:flex;isolation:isolate;margin:0;padding:0;list-style:none;counter-reset:vera-step}` +
   `${at('', '>li')}{counter-increment:vera-step;position:relative;flex:1 1 0;min-inline-size:0;display:flex;flex-direction:column;align-items:center;gap:.375em;` +
   `text-align:center;color:${FG_MUTED};padding-inline:.25em}` +
-  `${at('', '>li')}::before{content:counter(vera-step) / "";box-sizing:border-box;flex:none;z-index:1;inline-size:${SIZE};block-size:${SIZE};display:grid;place-items:center;` +
+  `${at('', '>li')}::before{content:counter(vera-step);content:counter(vera-step) / "";box-sizing:border-box;flex:none;z-index:1;inline-size:${SIZE};block-size:${SIZE};display:grid;place-items:center;` +
   `border:2px solid ${BORDER_CONTROL};border-radius:50%;background:${SURFACE};color:${FG};font-size:.875em;font-weight:600;line-height:1}` +
   /** The line from the marker before: from its middle to this one's, under both. */
   `${at('', '>li+li')}::after{content:"";position:absolute;inset-block-start:calc(${SIZE} * .4375 - 1px);inset-inline:-50% 50%;block-size:2px;background:${BORDER_CONTROL}}` +
-  `${at('', COMPLETE)}::before{content:"✓" / "";border-color:${ACCENT};color:${ACCENT}}` +
+  `${at('', COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};color:${ACCENT}}` +
   `${at('', '>li[data-status="complete"]+li')}::after{background:${ACCENT}}` +
   `${at('', CURRENT)}{color:${FG};font-weight:600}` +
   `${at('', CURRENT)}::before{border-color:${ACCENT};background:${ACCENT};color:${ACCENT_FG}}` +
-  `${at('', ERROR)}::before{content:"!" / "";border-color:${DANGER};background:${SURFACE};color:${DANGER}}` +
+  `${at('', ERROR)}::before{content:"!";content:"!" / "";border-color:${DANGER};background:${SURFACE};color:${DANGER}}` +
   `${at('', '>li>:is(a,button)')}{min-block-size:24px;color:inherit;font:inherit;background:none;border:0;padding:0 .25em;border-radius:calc(${RADIUS} * .5);text-underline-offset:.2em}` +
   `${at('', '>li>button')}{text-decoration:underline;cursor:pointer}` +
   `${at('', '>li>:is(a,button):focus-visible')}{outline:2px solid ${FOCUS};outline-offset:1px}` +

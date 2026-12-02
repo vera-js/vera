@@ -13,15 +13,17 @@ import { ACCENT, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-u
 export const SHEET = '_$veraPaginationLook$';
 
 const at = (inside = ''): string => `:where([data-vera-pagination]:not([data-vera-look="none"])${inside})`;
-const ITEM = ' li>:is(a,button)';
+/** The list is the `<nav>`'s child and a target its item's: a list inside an item is the author's own. */
+const LIST = '>:is(ol,ul)';
+const ITEM = `${LIST}>li>:is(a,button)`;
 
 export const LOOK =
-  `${at(' :is(ol,ul)')}{display:flex;flex-wrap:wrap;align-items:center;gap:.25em;margin:0;padding:0;list-style:none}` +
-  `${at(' li')}{color:${FG_MUTED};font-variant-numeric:tabular-nums}` +
+  `${at(LIST)}{display:flex;flex-wrap:wrap;align-items:center;gap:.25em;margin:0;padding:0;list-style:none}` +
+  `${at(`${LIST}>li`)}{color:${FG_MUTED};font-variant-numeric:tabular-nums}` +
   `${at(ITEM)}{display:inline-grid;place-items:center;box-sizing:border-box;min-inline-size:max(24px,2.25em);min-block-size:max(24px,2.25em);padding-inline:.5em;` +
   `border:1px solid transparent;border-radius:${RADIUS};background:none;color:${FG};font:inherit;text-decoration:none;cursor:pointer}` +
-  `${at(' li>:is(a[href],button:enabled):hover')}{background:${HOVER}}` +
+  `${at(`${LIST}>li>:is(a[href],button:enabled):hover`)}{background:${HOVER}}` +
   `${at(`${ITEM}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:1px}` +
-  `${at(' li>[aria-current="page"]')}{border-color:${ACCENT};font-weight:700}` +
-  `${at(' li>:is(button:disabled,a:not([href]):not([aria-current]))')}{color:${FG_MUTED};opacity:.5;cursor:default}` +
-  `@media (forced-colors:active){${at(' li>[aria-current="page"]')}{border-color:Highlight}}`;
+  `${at(`${LIST}>li>[aria-current="page"]`)}{border-color:${ACCENT};font-weight:700}` +
+  `${at(`${LIST}>li>:is(button:disabled,a:not([href]):not([aria-current]))`)}{color:${FG_MUTED};opacity:.5;cursor:default}` +
+  `@media (forced-colors:active){${at(`${LIST}>li>[aria-current="page"]`)}{border-color:Highlight}}`;
