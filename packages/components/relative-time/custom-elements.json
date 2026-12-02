@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-relative-time.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-relative-time",
+          "name": "VeraRelativeTime",
+          "description": "Keeps the text of the author's own <time datetime> as \"3 hours ago\" or \"in 3 hours\", in the language around it, and as the date past a threshold. Every one on a page shares one timer, set for the nearest change and stopped while the page is hidden. With no script, and from a server, the author's own text shows.",
+          "attributes": [
+            {
+              "name": "threshold",
+              "description": "Days from now, either way, after which the date shows instead. Default 30; \"0\" is always the date, \"Infinity\" never. Followed."
+            },
+            {
+              "name": "with-title",
+              "description": "Present: the full date is the <time>'s title, unless it has its own. Pointer users alone can be sure of reading it. Followed."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [],
+          "cssProperties": [],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

@@ -43,6 +43,9 @@ await load('vera-components/toast');
 await load('vera-components/alert');
 await load('vera-components/progress');
 await load('vera-components/range');
+await load('vera-components/relative-time');
+await load('vera-components/local-time');
+await load('vera-components/format-number');
 
 /** The control: an ordinary light slots host, its default slot filled from the author's children. */
 customElements.define('own-children-control', class extends HTMLElement {
@@ -82,6 +85,9 @@ const CASES = {
   'vera-toast': '<div data-duration="none">Saved</div><div data-duration="none">Published</div>',
   'vera-progress': '<label for="own-progress">Upload</label><span data-vera-part="value"></span><progress id="own-progress" value="0.5"></progress>',
   'vera-range': '<label for="own-range">Volume</label><span data-vera-part="value"></span><input id="own-range" type="range">',
+  'vera-relative-time': '<time datetime="2016-03-01">March 1, 2016</time>',
+  'vera-local-time': '<time datetime="2016-03-01">March 1, 2016</time>',
+  'vera-format-number': '<data value="1234.5">1234.5</data>',
 };
 
 test('CONTROL: slots is wired: an ordinary light host on this page has its children distributed into its slot', async () => {
