@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-tree",
           "name": "VeraTree",
-          "description": "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, and lazy branches loaded on request.",
+          "description": "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, lazy branches loaded on request, a filter over the items, and renaming in place.",
           "attributes": [
             {
               "name": "selection",
@@ -20,6 +20,26 @@
             {
               "name": "loaded-message",
               "description": "Read when a lazy branch fills. What is announced, {count} replaced by the number of items that arrived. Default \"{count} items\"."
+            },
+            {
+              "name": "renamable",
+              "description": "Read at the key. Present: F2 on the focused item opens its rename field. rename(item) needs no attribute."
+            },
+            {
+              "name": "rename-label",
+              "description": "Read when a rename opens. The field's accessible name, {name} replaced by the item's. Default \"Rename {name}\"."
+            },
+            {
+              "name": "rename-empty-message",
+              "description": "Read when a name is refused. Why an empty one is. Default \"A name is needed\"."
+            },
+            {
+              "name": "rename-taken-message",
+              "description": "Read when a name is refused. Why a sibling's is, {name} replaced by it. Default \"{name} is already taken\"."
+            },
+            {
+              "name": "rename-undone-message",
+              "description": "Read when the field is left with a refused name. What is announced, {message} replaced by the reason. Default \"Not renamed. {message}\"."
             },
             {
               "name": "data-vera-guides",
@@ -34,6 +54,16 @@
                 "text": "string | null"
               },
               "description": "The selection attribute."
+            },
+            {
+              "kind": "method",
+              "name": "filter",
+              "description": "filter(text): number. Shows the items whose label holds the text, in the tree's language and whatever the case, and the branches around them, open; answers how many match. An empty text, or none, brings back what was shown and open, and answers 0."
+            },
+            {
+              "kind": "method",
+              "name": "rename",
+              "description": "rename(item): boolean. Opens a field in the place of a shown item's label; answers whether it is open."
             }
           ],
           "events": [
@@ -64,6 +94,20 @@
                 "text": "CustomEvent<{ item: Element }>"
               },
               "description": "A lazy branch (its group marked data-vera-lazy and empty) opened, bubbling and cancelable: fill its group with items; until then the item is aria-busy."
+            },
+            {
+              "name": "beforetreerename",
+              "type": {
+                "text": "CustomEvent<{ item: Element, name: string, previous: string }>"
+              },
+              "description": "Before a name is written, bubbling and cancelable: canceled, the old label stays and nothing more happens."
+            },
+            {
+              "name": "treerename",
+              "type": {
+                "text": "CustomEvent<{ item: Element, name: string, previous: string }>"
+              },
+              "description": "After the name was written into the label, bubbling."
             }
           ],
           "slots": [],
@@ -75,6 +119,10 @@
             {
               "name": "label",
               "description": "Each item's label: its first child element that is not a list."
+            },
+            {
+              "name": "rename",
+              "description": "The <input> an item holds after its hidden label, while it is renamed."
             }
           ],
           "cssProperties": [
@@ -89,6 +137,18 @@
             },
             {
               "name": "--vera-border"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-surface"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-danger"
             }
           ],
           "vera-states": [],

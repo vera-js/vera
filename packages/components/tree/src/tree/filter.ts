@@ -1,0 +1,124 @@
+/**
+ * **`filter(text)`: the tree shows the items whose label holds the text, and the branches around them, open.** It hides by
+ * the `hidden` attribute on the author's `<li>`, opens by `aria-expanded` and the group's `hidden`, and remembers each, so
+ * an empty text, or the element going, gives back what was there. An item the author hid is the author's: it is neither
+ * compared nor shown. No `treetoggle` is fired for what a filter opens and closes: nobody opened it, and it closes again.
+ */
+import { flatText, languageOf } from '@verajs/shared-utils';
+import type { Wired } from '../types.js';
+import { expanded, focusNear, groupOf, labelOf, reachable } from './items.js';
+
+/** Opens a branch (`null`) or closes it with the `hidden` its group had. */
+const setOpen = (item: Element, group: Element, hidden: string | null): void => {
+  if (expanded(item) === (hidden === null) && group.getAttribute('hidden') === hidden) return;
+  item.setAttribute('aria-expanded', String(hidden === null));
+  if (hidden === null) group.removeAttribute('hidden');
+  else group.setAttribute('hidden', hidden);
+};
+
+/** Gives back what the filter wrote: on everything, or only on what has `left` the tree. */
+const giveBack = ({ tree, sifted }: Wired, left: boolean): void => {
+  if (sifted === null) return;
+  for (const item of sifted.hid)
+    if (!left || !tree.contains(item)) {
+      sifted.hid.delete(item);
+      if (item.getAttribute('hidden') === '') item.removeAttribute('hidden');
+    }
+  for (const [item, hidden] of sifted.was)
+    if (!left || !tree.contains(item)) {
+      sifted.was.delete(item);
+      const group = groupOf(item);
+      if (group !== null) setOpen(item, group, hidden);
+    }
+};
+
+/** The tree's own `tabindex`, written while no item was shown, goes. */
+const unpark = (wired: Wired): void => {
+  if (wired.parked && wired.tree.getAttribute('tabindex') === '-1') wired.tree.removeAttribute('tabindex');
+  wired.parked = false;
+};
+
+/** Ends the filter's writes, not its text: the element's effect may run again with the same one. */
+export const unsift = (wired: Wired): void => {
+  giveBack(wired, false);
+  wired.sifted = null;
+  /** Only where the element went: an effect that runs again may still have the focus parked here. */
+  if (!wired.tree.isConnected) unpark(wired);
+};
+
+/**
+ * One pass over the tree for the text the filter has. `fresh` is a new text, which decides every branch again; after a
+ * change to the items only a branch that matches for the first time is opened.
+ *
+ * @return How many items match, the branches around them not counted
+ */
+export const sift = (wired: Wired, fresh: boolean): number => {
+  const { host, tree } = wired;
+  giveBack(wired, true);
+  const { hid, was, opened } = (wired.sifted ??= { hid: new Set(), was: new Map(), opened: new Set() });
+  if (fresh) opened.clear();
+  const language = /*@__NOINLINE__*/ languageOf(host);
+  /** Composed, since one file system writes an accent as a letter of its own and a keyboard does not. */
+  const plain = (text: string): string => text.normalize().toLocaleLowerCase(language);
+  const needle = plain(wired.text);
+  let matched = 0;
+  const walk = (list: Element): boolean => {
+    const shown: Element[] = [];
+    for (const item of list.children) {
+      if (item.localName !== 'li' || (item.hasAttribute('hidden') && !hid.has(item))) continue;
+      const group = groupOf(item);
+      const inside = group !== null && walk(group);
+      const matches = plain(flatText(labelOf(item)?.textContent ?? '')).includes(needle);
+      if (matches) matched++;
+      if (matches || inside || item === wired.kept) {
+        shown.push(item);
+        if (hid.delete(item)) item.removeAttribute('hidden');
+      } else {
+        hid.add(item);
+        item.setAttribute('hidden', '');
+      }
+      if (group === null) continue;
+      /** By `aria-expanded`: an item added a moment ago is not wired yet, and its group is not hidden yet. */
+      if (!was.has(item)) was.set(item, item.getAttribute('aria-expanded') === 'false' ? (group.getAttribute('hidden') ?? '') : null);
+      if (!inside) {
+        if (fresh) setOpen(item, group, was.get(item) ?? null);
+      } else if (!opened.has(item)) {
+        opened.add(item);
+        setOpen(item, group, null);
+      }
+    }
+    for (let index = 0; index < shown.length; index++) {
+      shown[index].setAttribute('aria-posinset', String(index + 1));
+      shown[index].setAttribute('aria-setsize', String(shown.length));
+    }
+    return shown.length > 0;
+  };
+  walk(tree);
+  return matched;
+};
+
+/** After the shown items changed: the one tab stop, and focus that is on none of them. */
+export const settleFocus = (wired: Wired): void => {
+  const { tree } = wired;
+  wired.roving?.refresh();
+  const active = (tree.getRootNode() as Document).activeElement ?? null;
+  const item = active === tree ? (wired.parked ? tree : null) : active !== null && tree.contains(active) ? active.closest('li') : null;
+  const list = reachable(wired);
+  if (item !== null && !list.includes(item as HTMLElement)) focusNear(wired, item);
+  if (list.length > 0) unpark(wired);
+};
+
+/** The host's `filter(text)`. */
+export const filterTree = (wired: Wired, text: string): number => {
+  wired.field?.leave();
+  wired.kept = null;
+  wired.text = text;
+  let matched = 0;
+  if (text !== '') matched = sift(wired, true);
+  else if (wired.sifted !== null) {
+    unsift(wired);
+    wired.wire(wired.tree, 1);
+  }
+  settleFocus(wired);
+  return matched;
+};

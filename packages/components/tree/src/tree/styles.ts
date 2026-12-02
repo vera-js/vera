@@ -12,8 +12,11 @@
  * font fallback per glyph. A clip, not an SVG mask, since a `data:` URL is refused by a strict `img-src` policy; in
  * forced colors the chevron keeps the text color, which the system has already forced. `data-vera-guides` on the host draws a
  * guide line down each group. The focused item and a selected one are marked; forced colors use `Highlight`.
+ *
+ * **The rename field** starts its text where the label's starts: the label's padding and chevron room, less the field's own
+ * padding and border. The label it stands for is `hidden`, which the label's `display` would overrule without its rule.
  */
-import { BORDER, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+import { BORDER, BORDER_CONTROL, DANGER, FG, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraTree$';
 
@@ -22,12 +25,17 @@ const look = (selector: string): string => `:where([data-vera-tree]:not([data-ve
 const ITEM = `${TREE} :where([role="treeitem"])`;
 const LABEL = `${ITEM} > :where([data-vera-part="label"])`;
 const GROUP = `${TREE} :where([role="group"])`;
+const FIELD = '[data-vera-part="rename"]';
 
 export const LOOK =
   `${look(TREE)},${look(GROUP)}{list-style:none;margin:0;padding:0}` +
   `${look(GROUP)}{padding-inline-start:1.25em}` +
   `${look(ITEM)}{outline:none}` +
   `${look(LABEL)}{display:flex;align-items:center;gap:.25em;padding:2px 6px;border-radius:${RADIUS};color:inherit;text-decoration:none;cursor:default}` +
+  `${look(`${ITEM} > :where([data-vera-part="label"][hidden])`)}{display:none}` +
+  `${look(`${ITEM} > :where(${FIELD})`)}{box-sizing:border-box;min-block-size:24px;max-inline-size:calc(100% - 1.25em - 1px);margin:0;margin-inline-start:calc(1.25em + 1px);padding:1px 4px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};font:inherit}` +
+  `${look(`${ITEM} > :where(${FIELD}[aria-invalid="true"])`)}{border-color:${DANGER}}` +
+  `${look(`${ITEM} > :where(${FIELD}:focus-visible)`)}{outline:2px solid ${FOCUS};outline-offset:-1px}` +
   `${look(`${LABEL}::before`)}{content:"";flex:none;inline-size:1em;text-align:center}` +
   `${look(`${ITEM}[aria-expanded] > [data-vera-part="label"]::before`)}{block-size:1em;background:currentColor;clip-path:polygon(30% 22%,78% 50%,30% 78%);transition:rotate 120ms ease}` +
   `${look(`${ITEM}[aria-expanded="true"] > [data-vera-part="label"]::before`)}{rotate:90deg}` +

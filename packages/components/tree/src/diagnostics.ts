@@ -24,4 +24,8 @@ export const PROSE: Record<string, Prose> = {
     'has an item labeled by a <button>, which nests a control inside the focusable item, and screen readers announce it twice or not at all.',
     'Use a <span> (the item itself takes Enter and Space), or an <a href> for a link.',
   ],
+  'tree-rename-label': () => [
+    'was asked to rename an item whose label has no text, or text in more than one place, so there is no one text a new name could be put in.',
+    'Write the name in one piece inside the label; an icon beside it is an <svg> or carries aria-hidden="true".',
+  ],
 };

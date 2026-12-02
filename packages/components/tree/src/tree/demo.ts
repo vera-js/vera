@@ -44,6 +44,14 @@ export const treeDemo = {
       markup: `<vera-tree aria-label="Files" selection="multiple" data-vera-guides>${FILES}</vera-tree>`,
     },
     {
+      title: 'Renaming in place',
+      note: 'F2 on an item; LICENSE is a name already taken. Enter keeps, Escape puts it back, a press elsewhere keeps a valid name',
+      markup:
+        '<vera-tree aria-label="Files" renamable rename-label="New name for {name}" rename-empty-message="A file needs a name" rename-taken-message="There is a {name} here already" rename-undone-message="The name was not changed. {message}"><ul>' +
+        '<li><span>README.md</span></li><li><a href="#license">LICENSE</a></li>' +
+        '</ul></vera-tree>',
+    },
+    {
       title: 'A lazy branch',
       note: 'Opening "remote" fires treeload and marks it busy; nothing on this page answers, so it stays busy (an app fills the group, and the count is announced)',
       markup:
@@ -53,4 +61,5 @@ export const treeDemo = {
         '</ul></vera-tree>',
     },
   ],
+  interactive: [{ part: 'rename', how: 'Focus an item under "Renaming in place" and press F2.' }],
 } as const satisfies ComponentDemo;

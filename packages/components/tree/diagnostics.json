@@ -24,6 +24,12 @@
       "params": [],
       "message": "has no direct child <ul> or <ol>, so there is no tree to wire: the element wires the author's own nested lists.",
       "fix": "Put the tree's items in a <ul> as its direct child, one <li> per item, a nested <ul> per branch."
+    },
+    {
+      "code": "tree-rename-label",
+      "params": [],
+      "message": "was asked to rename an item whose label has no text, or text in more than one place, so there is no one text a new name could be put in.",
+      "fix": "Write the name in one piece inside the label; an icon beside it is an <svg> or carries aria-hidden=\"true\"."
     }
   ]
 }
