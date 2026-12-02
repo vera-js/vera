@@ -1,0 +1,17 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "hover-card-no-popover",
+      "params": [],
+      "message": "has no popover attribute, so it shows as ordinary content until the first hover.",
+      "fix": "Write popover=\"manual\" on it, and the browser hides it before any script runs."
+    },
+    {
+      "code": "hover-card-not-link",
+      "params": [],
+      "message": "opens a hover card and is not a link, so touch users have no way to what the card says.",
+      "fix": "Put it on an <a href> whose page has the same content. For a button, use a popover it opens."
+    }
+  ]
+}

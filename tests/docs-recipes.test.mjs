@@ -61,6 +61,7 @@ const PACKAGES = {
   '@vera-components/alert': 'vera-components/alert',
   '@vera-components/copy-button': 'vera-components/copy-button',
   '@vera-components/button-group': 'vera-components/button-group',
+  '@vera-components/hover-card': 'vera-components/hover-card',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -281,6 +282,7 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/hover-card/README.md': 1,
   'packages/components/button-group/README.md': 1,
   'packages/components/copy-button/README.md': 1,
   'packages/components/alert/README.md': 1,

@@ -1,0 +1,33 @@
+# @vera-components/hover-card
+
+A preview of where a link goes, shown when the pointer rests on it or a keyboard user stops there. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/hover-card';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <a href="/ada" data-vera-hover-card="ada">Ada Lovelace</a>
+  <div id="ada" popover="manual" data-vera-hover-card>Mathematician. <a href="/ada/notes">Notes</a></div>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element and nothing per link.
+
+**For links only.** Touch opens nothing and the link is followed, so everything in the card must also be on the page it goes to.
+For a button, use a popover it opens.
+
+**Opening and closing.** It opens after 600 ms, at once within 300 ms of another closing, and closes 300 ms after the pointer leaves,
+which is the time to cross to the card. One is open at a time. It stays open while a press that began in it is down, a text
+selection is in it, or a list, popover or modal opened from it is open.
+
+**Keyboard.** A link focused by the keyboard opens its card after the same 600 ms. Escape closes it, returning focus to the link
+if it was in the card. It closes when focus leaves both.
+
+**Placement.** Below the link; `data-placement` on the card is `block-start`, `inline-start` or `inline-end`. It flips when there
+is no room.
+
+**Screen readers.** No role and no relation to the link is written in this version.
+
+**Look.** Every look rule has zero specificity, so yours win. `data-vera-look="none"` on the card or around it drops them.
