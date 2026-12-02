@@ -454,3 +454,35 @@ describe('toast: look', () => {
       }
   });
 });
+
+describe("toast: what is the page's own", () => {
+  it("the region's name is the author's where there is one, a label goes over it, and all of it is given back", async () => {
+    place('<h2 id="heading">News</h2><vera-toast aria-label="Hinweise"></vera-toast>');
+    const other = box.appendChild(document.createElement('vera-toast'));
+    other.setAttribute('aria-labelledby', 'heading');
+    const plain = box.appendChild(document.createElement('vera-toast'));
+    const names = () => [region, other, plain].map((node) => node.getAttribute('aria-label'));
+    await until(() => plain.hasAttribute('aria-label'), 'CONTROL: one with no name', 3000);
+    expect(names()).to.deep.equal(['Hinweise', null, 'Notifications']);
+    region.setAttribute('label', 'Messages');
+    await until(() => names()[0] === 'Messages', 'the label', 3000);
+    region.removeAttribute('label');
+    await until(() => names()[0] === 'Hinweise', 'the name that was there', 3000);
+    plain.setAttribute('role', 'log');
+    box.remove();
+    await until(() => !plain.hasAttribute('popover'), 'the release', 3000);
+    expect(['aria-label', 'popover', 'tabindex', 'aria-keyshortcuts', 'role'].map((name) => plain.getAttribute(name))).to.deep.equal([null, null, null, null, 'log']);
+    expect(names()[0]).to.equal('Hinweise');
+  });
+
+  it("an Escape of a composition in a toast's field is left alone (CONTROL: the next one closes it)", async () => {
+    place('<vera-toast><div data-duration="infinity">Reply <input></div></vera-toast>');
+    const child = region.firstElementChild;
+    await is(child, 'shown');
+    const press = (isComposing) => child.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, isComposing }));
+    expect(press(true), 'not canceled').to.equal(true);
+    expect(state(child)).to.equal('shown');
+    press(false);
+    await until(() => state(child) !== 'shown', 'CONTROL', 3000);
+  });
+});
