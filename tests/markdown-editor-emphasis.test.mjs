@@ -103,22 +103,24 @@ const judge = (text, kind, from, to) => {
   if (now.words !== before.words) return `the words changed: ${result}`;
   if (now.structure !== before.structure) return `the structure changed: ${result}`;
   const bars = untouchable(text);
+  const taken = wholes(text, kind);
+  /** In a whole the selection reaches into. */
+  const whole = (at) => taken.some(([a, b]) => at >= a && at < b && a < to && b > from);
   const picked = before.chars.map((each, i) => ({ ...each, i })).filter(({ at, char }) => at >= from && at < to && isLetter(char) && !bars(at));
   if (before.chars.some((each, i) => KINDS.some((other) => other !== kind && now.chars[i][other] !== each[other]))) return `another style moved: ${result}`;
   if (from === to) return undefined;
   if (picked.length > 0) {
     const on = !picked.every((each) => each[kind]);
     if (picked.some(({ i }) => now.chars[i][kind] !== on)) return `${on ? 'not all on' : 'not all off'}: ${result}`;
-  } else if (before.chars.some((each, i) => isLetter(each.char) && now.chars[i][kind] && !each[kind])) return `only signs were chosen, and a letter gained it: ${result}`;
+  } else if (before.chars.some((each, i) => isLetter(each.char) && now.chars[i][kind] && !each[kind] && !whole(each.at))) return `only signs were chosen, and a letter gained it: ${result}`;
   const exact = plainly(text, kind, from, to, before);
-  const taken = wholes(text, kind);
   for (const [i, each] of before.chars.entries()) {
     if (each.at >= from && each.at < to) continue;
     if (!isLetter(each.char) || now.chars[i][kind] === each[kind]) continue;
     if (exact) return `unselected "${each.char}" at ${each.at} changed, where the plain signs do it alone: ${result}`;
     /** On only: the rest of a whole the selection reaches into, or of a word Markdown cannot cut there. */
     const beside = each.at < from ? text.slice(each.at, from) : text.slice(to, each.at + 1);
-    if (now.chars[i][kind] && (taken.some(([a, b]) => each.at >= a && each.at < b && a < to && b > from) || !/\s/.test(beside))) continue;
+    if (now.chars[i][kind] && (whole(each.at) || !/\s/.test(beside))) continue;
     return `unselected "${each.char}" at ${each.at} changed: ${result}`;
   }
   if (change !== null && (change.select[0] > change.select[1] || change.select[1] > result.length)) return 'the selection is outside the text';
