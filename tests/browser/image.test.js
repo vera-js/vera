@@ -1,7 +1,6 @@
 /** **@vera-components/image in the engines:** real loads and failures, before the script's `adopt` and after it. */
 import { expect } from '@esm-bundle/chai';
 import { adopt } from '../../packages/components/image/dist/development/vera-image.js';
-import { ON } from './engine.js';
 import { until } from './until.js';
 
 const svg = (size) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 9 9"><circle r="2"/></svg>`)}`;

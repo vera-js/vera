@@ -5,7 +5,6 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/toc/dist/development/vera-toc.js';
-import { ON } from './engine.js';
 import { until } from './until.js';
 
 const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
