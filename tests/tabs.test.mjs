@@ -100,6 +100,27 @@ test('a press selects: beforetabchange then tabchange, with value, previous and 
   drop(el);
 });
 
+test('the tab stop is the selected tab: served with a value, after a script\'s write, and after focus leaves another (CONTROL: the first selected)', async () => {
+  const stops = (el) => tabsOf(el).map((tab) => tab.tabIndex);
+  const el = await mount(undefined, 'activation="manual"');
+  assert.deepEqual(stops(el), [0, -1, -1], 'CONTROL');
+  el.value = 'c';
+  await settle();
+  assert.deepEqual(stops(el), [-1, -1, 0], 'a script wrote it');
+  const out = doc.body.appendChild(doc.createElement('button'));
+  tabsOf(el)[2].focus();
+  key(tabsOf(el)[2], 'ArrowLeft');
+  await settle();
+  assert.deepEqual([stops(el), shown(el)], [[-1, 0, -1], ['Pc']], 'CONTROL: focus moved, nothing selected');
+  out.focus();
+  assert.deepEqual(stops(el), [-1, -1, 0], 'focus left');
+  out.remove();
+  drop(el);
+  const served = await mount(undefined, 'value="b"');
+  assert.deepEqual([stops(served), shown(served)], [[-1, 0, -1], ['Pb']], 'served');
+  drop(served);
+});
+
 test('the arrows move the one tab stop and select (automatic); with activation="manual" they only move focus', async () => {
   const el = await mount();
   const log = heard(el);

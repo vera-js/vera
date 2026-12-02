@@ -52,6 +52,18 @@ it('real keys: Tab reaches the selected tab, the arrows and End select, and Tab 
   expect(document.activeElement === el.querySelector('[data-value="c"]'), `${ON}: Tab moves into the panel, which takes focus`).to.equal(true);
 });
 
+it('real keys: with value="b" served, Tab reaches B, and the next arrow goes on from it', async () => {
+  const el = await mount('value="b"');
+  const before = document.createElement('button');
+  before.textContent = 'before';
+  el.parentElement.prepend(before);
+  before.focus();
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement === tabs(el)[1], `${ON}: Tab lands on the selected tab`).to.equal(true);
+  await sendKeys({ press: 'ArrowRight' });
+  await until(() => selected(el) === 'c', 'ArrowRight selected C', 2000);
+});
+
 it('inactive panels are hidden="until-found" where the engine has it, plain hidden elsewhere and with findable="false"', async () => {
   const el = await mount();
   const panel = el.querySelector('[data-value="c"]');
