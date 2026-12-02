@@ -127,8 +127,12 @@ describe('copy-button', () => {
   it('a second press starts the two seconds again and is said again; a button removed meanwhile throws nothing', async () => {
     const { button } = await press('<button data-vera-copy-button data-copy="one">Copy</button>');
     await new Promise((resolve) => setTimeout(resolve, 1200));
+    /** Counted from here: a row before this one may have left a message that was still to be written. */
+    const copied = () => said().filter((text) => text === 'Copied').length;
+    const before = copied();
+    expect(before, 'CONTROL: the first press was said').to.be.at.least(1);
     button.click();
-    await until(() => said().filter((text) => text === 'Copied').length === 2, 'it to be said twice', 3000);
+    await until(() => copied() === before + 1, 'it to be said again', 3000);
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(button.getAttribute('data-copied'), 'past the first press\'s two seconds').to.equal('true');
     const errors = [];

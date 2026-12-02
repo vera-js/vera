@@ -149,7 +149,7 @@ it('a popover opened by a button in the card, living outside it, holds it open',
 });
 
 it('a modal opened from the card holds it open; one around the link does not', async () => {
-  const [, link, , card] = place();
+  const [first, link, , card] = place();
   const modal = box.appendChild(document.createElement('dialog'));
   await move(link);
   await until(() => isOpen(card), 'opened', 3000);
@@ -159,11 +159,12 @@ it('a modal opened from the card holds it open; one around the link does not', a
   expect(isOpen(card), `${ON}: held`).to.equal(true);
   modal.close();
   await until(() => !isOpen(card), 'let go', 3000);
-  modal.append(link, card);
+  /** The first button takes the focus `showModal()` gives: a link focused for the keyboard keeps its card by itself. */
+  modal.append(first, link, card);
   modal.showModal();
   await wait(350);
   await move(link);
   await until(() => isOpen(card), 'opened in the modal', 3000);
   await away();
   await until(() => !isOpen(card), 'the modal around it does not hold it', 3000);
-});
+}).timeout(15000);

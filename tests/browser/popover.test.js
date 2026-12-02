@@ -54,6 +54,31 @@ it('lands on its button inside a transformed ancestor', async () => {
   expect(rect(popup).top, `${ON}: down`).to.be.closeTo(rect(button).bottom + 4, 2);
 });
 
+it('a press the page refuses leaves no stand-in shown, inside a transformed ancestor', async () => {
+  for (const refused of [false, true]) {
+    const [button, popup] = place('transform:translate(80px,40px)');
+    if (refused) button.addEventListener('click', (event) => event.preventDefault());
+    button.focus();
+    await sendKeys({ press: 'Enter' });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(popup.matches(':popover-open'), `${ON}: ${refused ? 'refused' : 'CONTROL'}`).to.equal(!refused);
+    if (refused) expect(box.querySelectorAll('[data-vera-part="point"]:popover-open').length, `${ON}: none left`).to.equal(0);
+    else expect(box.querySelectorAll('[data-vera-part="point"]:popover-open').length, `${ON}: CONTROL, one is there`).to.equal(1);
+    box.remove();
+  }
+});
+
+it('a script opens it from a button inside a transformed ancestor, and nothing throws', async () => {
+  const errors = [];
+  const onError = (event) => errors.push(event.message);
+  addEventListener('error', onError);
+  const [button, popup] = place('transform:translate(80px,40px)');
+  popup.showPopover({ source: button });
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  removeEventListener('error', onError);
+  expect([popup.matches(':popover-open'), errors], ON).to.deep.equal([true, []]);
+});
+
 it('warns once when it opens with no name, and not with one (CONTROL)', async () => {
   const heard = [];
   const { warn } = console;
