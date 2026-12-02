@@ -36,10 +36,11 @@ afterEach(async () => {
 
 it('hover opens it after the delay, the pointer can cross into it, and leaving both closes it', async () => {
   const [, link, , card] = place();
+  const before = performance.now();
   await move(link);
-  await wait(200);
-  expect(isOpen(card), `${ON}: not at once`).to.equal(false);
   await until(() => isOpen(card), 'opened', 3000);
+  /** A slow machine only makes this later. The engines round their clocks. */
+  expect(performance.now() - before, `${ON}: not before the delay`).to.be.at.least(590);
   await move(card);
   await wait(LINGERED);
   expect(isOpen(card), `${ON}: the pointer is in the card`).to.equal(true);

@@ -1,7 +1,7 @@
 /** **@vera-components/image in the engines:** real loads and failures, before the script's `adopt` and after it. */
 import { expect } from '@esm-bundle/chai';
 import { adopt } from '../../packages/components/image/dist/development/vera-image.js';
-import { until } from './until.js';
+import { failedLoad, until } from './until.js';
 
 const svg = (size) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 9 9"><circle r="2"/></svg>`)}`;
 const GOOD = svg('width="9" height="9"');
@@ -56,10 +56,11 @@ it('an SVG with no size has loaded, not failed', async () => {
 it('images that ended before adopt are read by it: loaded, failed, and an SVG with no size (CONTROL: none was before)', async () => {
   const root = box.attachShadow({ mode: 'open' });
   const holder = root.appendChild(document.createElement('div'));
+  let ended = 0;
+  for (const type of ['load', 'error']) holder.addEventListener(type, () => ended++, true);
   holder.innerHTML = [GOOD, BAD, SIZELESS].map((src) => markup(src)).join('');
   const wraps = [...root.querySelectorAll('[data-vera-image]')];
-  await until(() => wraps.every((wrap) => wrap.querySelector('img').complete), 'all three to end', 3000);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await until(() => ended === 3, 'the events of all three', 3000);
   const states = () => wraps.map((wrap) => wrap.getAttribute('data-vera-image'));
   expect(states(), 'CONTROL').to.deep.equal(['', '', '']);
   adopt(root);
@@ -71,7 +72,12 @@ it('an image inside the fallback is not the picture, and look none drops the loo
   const { wrap, fallback, state } = place(markup(BAD, `<i data-vera-part="fallback" hidden><img alt="" src="${GOOD}"></i>`));
   await until(() => state() === 'failed', 'the failure', 3000);
   await until(() => fallback.querySelector('img').complete, 'the inner image', 3000);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  /** One more, asked for after it has ended: by its event the inner one's has been. */
+  const later = fallback.appendChild(document.createElement('img'));
+  let events = 0;
+  later.addEventListener('load', () => events++);
+  later.src = GOOD;
+  await until(() => events === 1, 'a later image\'s event', 3000);
   expect(state()).to.equal('failed');
   expect(getComputedStyle(fallback.querySelector('img')).opacity, 'in sight').to.equal('1');
   expect(getComputedStyle(wrap).position, 'CONTROL').to.equal('relative');
@@ -88,7 +94,7 @@ it('a lazy image nobody has reached has no state at adopt (CONTROL: scrolled to,
   holder.innerHTML = `<span data-vera-image><img loading="lazy" alt="A" width="40" height="40" src="${lazy}"></span>`;
   const wrap = holder.firstElementChild;
   adopt(root);
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await failedLoad();
   expect(wrap.getAttribute('data-vera-image')).to.equal('');
   wrap.scrollIntoView();
   await until(() => wrap.getAttribute('data-vera-image') === 'failed', 'CONTROL: it was asked for (it is no image)', 3000);

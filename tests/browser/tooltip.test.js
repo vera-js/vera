@@ -88,10 +88,12 @@ describe('tooltip: hover', () => {
   it('data-delay is its own wait (CONTROL: the other waits the usual one)', async () => {
     const $ = place(TWO);
     $('ta').setAttribute('data-delay', '50');
+    const before = performance.now();
     await move($('b'));
-    await wait(250);
-    expect(isOpen($('tb')), 'CONTROL').to.equal(false);
+    await shown($('tb'));
+    expect(performance.now() - before, 'CONTROL').to.be.at.least(490);
     await away();
+    await hidden($('tb'));
     await wait(450);
     await move($('a'));
     await shown($('ta'), 300);

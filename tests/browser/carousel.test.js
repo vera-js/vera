@@ -52,13 +52,14 @@ it('next and previous go a page, the change is fired and said once, and the end 
   part('next').click();
   part('next').click();
   await until(() => current() === 3, 'two quick presses, from where the first was going', 4000);
-  await wait(200);
+  await until(() => said().includes('Page 4 of 4'), 'the change to be said', 4000);
   expect(changes).to.deep.equal([[1, 4, 'button'], [3, 4, 'button']]);
   expect(part('next').getAttribute('aria-disabled')).to.equal('true');
   expect(document.activeElement === part('next'), 'focus').to.equal(true);
   part('next').click();
-  await wait(400);
-  expect(current(), 'the end stays').to.equal(3);
+  part('previous').click();
+  await until(() => said().includes('Page 3 of 4'), 'the page before the last', 4000);
+  expect(changes.slice(2), 'the press at the end changed nothing').to.deep.equal([[2, 4, 'button']]);
   expect(said().filter((text) => text === 'Page 4 of 4')).to.have.length(1);
 });
 
@@ -110,10 +111,9 @@ it('a change of size or a slide added changes the pages and fires nothing', asyn
   await wait(400);
   list.append(list.lastElementChild.cloneNode(true));
   await until(() => part('pages').childElementCount === 5, 'the fifth page', 4000);
-  await wait(300);
-  expect(changes).to.deep.equal([]);
   part('next').click();
-  await until(() => changes.length === 1, 'CONTROL: a press fires', 4000);
+  await until(() => said().includes('Page 2 of 5'), 'CONTROL: a press fires', 4000);
+  expect(changes, 'the press alone').to.deep.equal([[1, 5, 'button']]);
 });
 
 it('hidden at first (a tab panel), it works once it is shown; one page hides the buttons', async () => {
@@ -129,15 +129,17 @@ it('hidden at first (a tab panel), it works once it is shown; one page hides the
 it('a control inside a slide keeps its keys, and its parts named next and previous are its own', async () => {
   await place();
   list.firstElementChild.insertAdjacentHTML('beforeend', '<input id="text" value="abc"><button type="button" data-vera-part="next" id="inner">x</button>');
-  await wait(300);
+  list.append(list.lastElementChild.cloneNode(true));
+  await until(() => part('pages').childElementCount === 5, 'the list to be read again', 4000);
   const input = list.querySelector('#text');
   input.focus();
   input.setSelectionRange(0, 0);
   await sendKeys({ press: 'ArrowRight' });
   expect(input.selectionStart).to.equal(1);
   list.querySelector('#inner').click();
-  await wait(300);
-  expect([current(), changes.length]).to.deep.equal([0, 0]);
+  part('next').click();
+  await until(() => said().includes('Page 2 of 5'), 'CONTROL: the host\'s own turns the page', 4000);
+  expect(changes, 'one page, from the first').to.deep.equal([[1, 5, 'button']]);
 });
 
 it('page dots are 24px targets, hidden wins, and when it leaves what it wrote is gone', async () => {

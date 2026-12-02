@@ -93,8 +93,10 @@ describe('inline-edit: saving', () => {
     await retype(field, 'Three');
     await press(host.querySelector('[data-vera-part="save"]'));
     await until(() => saves.length > 0, 'the save', 3000);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(saves).to.deep.equal([['One', 'Three']]);
+    await retype(field, 'Four');
+    await press(host.querySelector('[data-vera-part="save"]'));
+    await until(() => saves.at(-1)[1] === 'Four', 'the next save', 3000);
+    expect(saves).to.deep.equal([['One', 'Three'], ['Three', 'Four']]);
   });
 
   it('an invalid value is not saved: it stays, and invalid fires', async () => {
@@ -168,7 +170,8 @@ describe('inline-edit: putting back', () => {
     await retype(field, 'Two');
     await sendKeys({ press: 'Enter' });
     box.querySelector('form').reset();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    /** The reset's own timer was set before this one. */
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await retype(field, 'Three');
     await sendKeys({ press: 'Escape' });
     expect(field.value).to.equal('One');
@@ -251,11 +254,10 @@ describe('inline-edit: a tap, a dialog and a submit button', () => {
     const heard = [];
     console.warn = (...args) => heard.push(String(args[0]));
     try {
-      box.innerHTML = `<form><vera-inline-edit>${TITLE}${BUTTONS}</vera-inline-edit></form>`;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      expect(heard, 'type="button"').to.deep.equal([]);
-      box.innerHTML = `<form><vera-inline-edit>${TITLE}<button data-vera-part="save">Save</button></vera-inline-edit></form>`;
+      /** The one that is right comes first, so its check has run by the other's warning. */
+      box.innerHTML = `<form><vera-inline-edit>${TITLE}${BUTTONS}</vera-inline-edit></form><form><vera-inline-edit>${TITLE}<button data-vera-part="save">Save</button></vera-inline-edit></form>`;
       await until(() => heard.some((line) => line.includes('inline-edit-submits')), 'the warning', 3000);
+      expect(heard, 'one, not of type="button"').to.have.length(1);
     } finally {
       console.warn = warn;
     }

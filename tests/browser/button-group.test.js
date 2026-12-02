@@ -50,7 +50,7 @@ describe('button-group: look', () => {
       if (first === 'the group') adopt(root);
       root.innerHTML = markup;
       await until(() => root.querySelector('#alone > button').hasAttribute('data-vera-button'), `${first} first: the buttons upgraded`, 3000);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await until(() => root.adoptedStyleSheets.length === (first === 'the group' ? 2 : 1), `${first} first: the button's own sheet`, 3000);
       if (first === 'the button') adopt(root);
       expect(root.adoptedStyleSheets.length, `${first} first: CONTROL, both sheets`).to.equal(2);
       const [alone, a, b, c] = root.querySelectorAll('button');

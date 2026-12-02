@@ -183,7 +183,8 @@ it('taken out right after a form reset, it writes nothing more', async () => {
   box.querySelector('form').reset();
   gone.remove();
   await until(() => !gone.hasAttribute('data-vera-image-cropper'), 'the release', 4000);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  /** The reset's own timer was set before this one. */
+  await new Promise((resolve) => setTimeout(resolve, 0));
   expect(gone.style.length).to.equal(0);
 });
 
