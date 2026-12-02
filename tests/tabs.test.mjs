@@ -176,6 +176,52 @@ test('the selected tab disabled later hands over to the next, with tabchange rea
   drop(el);
 });
 
+const chosen = (el) => tabsOf(el).find((tab) => tab.getAttribute('aria-selected') === 'true').textContent;
+
+test('tabs with no value: one put before the selected one leaves it selected, and says nothing (CONTROL: it was selected)', async () => {
+  const el = await mount('<div slot="tabs"><button type="button">One</button><button type="button">Two</button></div><div>P1</div><div>P2</div>');
+  tabsOf(el)[1].click();
+  await settle();
+  assert.equal(chosen(el), 'Two', 'CONTROL');
+  const log = heard(el);
+  const list = el.querySelector('[slot="tabs"]');
+  const panel = doc.createElement('div');
+  panel.textContent = 'P0';
+  list.after(panel);
+  list.prepend(Object.assign(doc.createElement('button'), { type: 'button', textContent: 'Zero' }));
+  await settle();
+  assert.deepEqual([chosen(el), el.getAttribute('value'), shown(el), log], ['Two', '2', ['P2'], []]);
+  drop(el);
+});
+
+test('a panel added later is wired, and an aria-controls of the author\'s stays while its panel is not there (CONTROL: no panel, no role)', async () => {
+  const el = await mount('<div slot="tabs"><button type="button" value="a" aria-controls="late-a">A</button><button type="button" value="b">B</button></div><section data-value="b">Pb</section>');
+  assert.equal(tabsOf(el)[0].getAttribute('aria-controls'), 'late-a', 'kept');
+  const panel = doc.createElement('section');
+  panel.id = 'late-a';
+  panel.textContent = 'Pa';
+  assert.equal(panel.hasAttribute('role'), false, 'CONTROL');
+  el.append(panel);
+  await settle();
+  assert.deepEqual([panel.getAttribute('role'), panel.getAttribute('aria-labelledby') === tabsOf(el)[0].id, shown(el)], ['tabpanel', true, ['Pa']]);
+  drop(el);
+});
+
+test('a value written before its tab is there selects it when it comes, and says nothing; a user\'s choice in between stays', async () => {
+  for (const pressed of [false, true]) {
+    const el = await mount(TABS + PANELS, 'value="late"');
+    const log = heard(el);
+    assert.equal(chosen(el), 'A', 'the first meanwhile');
+    if (pressed) tabsOf(el)[1].click();
+    log.length = 0;
+    el.insertAdjacentHTML('beforeend', '<section data-value="late">Pl</section>');
+    el.querySelector('[slot="tabs"]').insertAdjacentHTML('beforeend', '<button type="button" value="late">Late</button>');
+    await settle();
+    assert.deepEqual([chosen(el), shown(el), log], pressed ? ['B', ['Pb'], []] : ['Late', ['Pl'], []]);
+    drop(el);
+  }
+});
+
 test('no slot="tabs" child: said once, and the panels are left as written (CONTROL: with one, nothing is said)', async () => {
   said.length = 0;
   const fine = await mount();

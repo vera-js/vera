@@ -64,6 +64,29 @@ it('real keys: with value="b" served, Tab reaches B, and the next arrow goes on 
   await until(() => selected(el) === 'c', 'ArrowRight selected C', 2000);
 });
 
+it('a value written by code scrolls its tab into the row of tabs, and not the page (CONTROL: it was out of sight)', async () => {
+  const el = await mount();
+  el.style.cssText = 'display:block;inline-size:90px;margin-block-start:200vh';
+  const list = el.querySelector('[slot="tabs"]');
+  const last = tabs(el).at(-1);
+  const inside = () => last.getBoundingClientRect().right <= list.getBoundingClientRect().right + 1;
+  expect(inside(), `${ON}: CONTROL`).to.equal(false);
+  const at = scrollY;
+  el.value = 'c';
+  await until(inside, `${ON}: in sight`, 2000);
+  expect(scrollY, `${ON}: the page stays`).to.equal(at);
+});
+
+it('tabs with look none inside looked tabs have no look (CONTROL: the outer ones do)', async () => {
+  const el = await mount();
+  el.querySelector('section').innerHTML = `<vera-tabs data-vera-look="none">${MARKUP}</vera-tabs>`;
+  await frame();
+  const inner = el.querySelector('vera-tabs');
+  expect(getComputedStyle(el.querySelector('[slot="tabs"]')).display, `${ON}: CONTROL`).to.equal('flex');
+  expect(inner.querySelector('[role="tab"]') !== null, `${ON}: CONTROL, it is served`).to.equal(true);
+  expect(getComputedStyle(inner.querySelector('[slot="tabs"]')).display, ON).to.equal('block');
+});
+
 it('inactive panels are hidden="until-found" where the engine has it, plain hidden elsewhere and with findable="false"', async () => {
   const el = await mount();
   const panel = el.querySelector('[data-value="c"]');
