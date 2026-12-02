@@ -89,6 +89,7 @@ const PACKAGES = {
   '@vera-components/carousel': 'vera-components/carousel',
   '@vera-components/signature-pad': 'vera-components/signature-pad',
   '@vera-components/menubar': 'vera-components/menubar',
+  '@vera-components/repeater': 'vera-components/repeater',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

@@ -88,6 +88,7 @@
         "./packages/components/carousel:build",
         "./packages/components/signature-pad:build",
         "./packages/components/menubar:build",
+        "./packages/components/repeater:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

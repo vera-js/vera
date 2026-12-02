@@ -1,0 +1,58 @@
+# @vera-components/repeater
+
+`<vera-repeater>`: rows of a form that the user adds, removes and reorders. The rows, the buttons and the words are yours. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/repeater';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <button hidden></button>
+    <vera-repeater name="items" min="1" max="5">
+      <ol>
+        <li><fieldset><legend>Item <span data-vera-part="number">1</span></legend>
+          <label for="a">Name</label> <input id="a" name="items[0][name]">
+          <button name="do" value="remove:0" formnovalidate data-vera-part="remove">Remove</button></fieldset></li>
+      </ol>
+      <template>
+        <li><fieldset><legend>Item <span data-vera-part="number"></span></legend>
+          <label for="{id}">Name</label> <input id="{id}" name="items[0][name]">
+          <button name="do" value="remove" formnovalidate data-vera-part="remove">Remove</button></fieldset></li>
+      </template>
+      <button name="do" value="add" formnovalidate data-vera-part="add">Add an item</button>
+      <button type="button" data-vera-part="undo" hidden>Undo</button>
+    </vera-repeater>
+    <button>Send</button>
+  </form>`;
+```
+
+- **With no script** the buttons submit, with their `name` and `value`, and your server answers with the changed form. Enter in a field
+  presses the form's first submit button, so put your own send button, or a hidden one, before the rows. With the script these buttons
+  submit nothing. A `value` that ends in an index (`remove:0`) follows its row.
+- **The rows** are the children of the first `<ul>` or `<ol>` that is a child of the element, or of your `data-vera-part="rows"`. They are moved
+  and never made again, so a chosen file, half-typed text and a component in a row stay.
+- **A new row** is the first element of your `<template>`. `{id}` in its attributes becomes an id of its own, once.
+- **Names:** with `name="items"`, the index in `items[0][name]` is counted from the rows' order after each change. `items[]` and other names
+  are left alone, and `names="keep"` counts nothing. A checked radio stays checked through it.
+- **A repeater in a row** counts its own: give it `name="items[0][options]"` and its fields `items[0][options][0][label]`.
+- **Several fields in a row need an index.** An unchecked box named `gift[]` sends nothing, and the later rows' values move up. Development warns.
+- **`min` and `max`:** the button that would go past is `aria-disabled` and keeps focus. Check on the server too.
+- **Focus** goes to the new row, or to its first field with `focus-on="field"`; after a removal to the row before, else the next, else the add
+  button. Give each row a `<fieldset>` and `<legend>`, so it has a name there.
+- **Undo** puts the last removed row back where it was, with what was typed in it, until the next change of the rows or a form
+  reset. There is no "are you sure?".
+- **Order:** the `earlier` and `later` buttons. For dragging, put `<vera-sortable-list>` around the list inside the element, and mark the list
+  `data-vera-part="rows"`. The names are counted again after its moves too.
+- **Events:** `beforerepeaterchange`, cancelable, then `repeaterchange`. Both bubble, with `{ kind, row, index }`, `kind` being `add`, `remove`,
+  `move` or `undo`. A row dragged by `<vera-sortable-list>` is told by that element's events. A framework that renders the rows cancels
+  the first, changes its own data, and takes `names="keep"`: it writes the names itself.
+- **Said to a screen reader:** a removal, a move and an undo, once. `removed-message`, `moved-message` and `undone-message` are your own words, with
+  `{number}` and `{count}`.
+- **A form reset** puts values back and leaves the rows as they are.
+- **`add()`** adds a row from a script and leaves focus alone.
+- **Your rules win:** the only look is the focus ring of a row, with zero specificity. `data-vera-look="none"` drops it.
+- **Not in this version:** folding a row, copying one. Not tried by hand yet: a screen reader on add, remove and the new number.
