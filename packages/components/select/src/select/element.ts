@@ -763,13 +763,12 @@ export class VeraSelect extends HTMLElement {
         onChange: (selectedOptions) => {
           reflectForm(this, selectedOptions);
           syncStates(this);
-          /** input then change, the platform's order; input carries no detail, exactly like native. */
+          /** input then change, the platform's order; input carries no detail and is composed, change is not, exactly like native. */
           this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
           this.dispatchEvent(
             new CustomEvent('change', {
               detail: { value: this.value, selectedOptions: [...selectedOptions] },
               bubbles: true,
-              composed: true,
             })
           );
         },
