@@ -117,6 +117,17 @@ it('ratio and min-width: the served numbers are put right, and a typed one takes
   expect(values(), 'CONTROL').to.deep.equal([0, 0, 5, 50]);
 });
 
+it('a scroll in a drag is followed', async () => {
+  await place();
+  box.style.paddingBottom = '3000px';
+  await pull(0.5, 0.5, 0, 0, false);
+  scrollBy(0, 20);
+  const all = area().getBoundingClientRect();
+  await sendMouse({ type: 'move', position: [Math.round(all.left + 400 * 0.35), Math.round(all.top + 200 * 0.45)] });
+  await sendMouse({ type: 'up' });
+  expect(Math.abs(values()[1] - 20) < 1, `${ON}: ${values()}`).to.equal(true);
+});
+
 it('a half-typed number is left alone until it is done', async () => {
   await place('min-width="200"');
   field('width').value = '6';
@@ -229,5 +240,5 @@ it('taken out, the frame and what it wrote on itself are gone', async () => {
   expect(host.style.length > 0, 'CONTROL').to.equal(true);
   host.remove();
   await until(() => frame() === null, 'the release');
-  expect([host.style.length, values()]).to.deep.equal([0, [10, 10, 50, 50]]);
+  expect([host.hasAttribute('style'), values()]).to.deep.equal([false, [10, 10, 50, 50]]);
 });

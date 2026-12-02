@@ -144,10 +144,106 @@ it('a disabled or read-only field stops the sliders, and a reset is followed', a
   await until(() => part('hue').value === '225', 'the reset');
 });
 
+it('inside a part called "panel" of something else it serves its field (CONTROL: place() alone does)', async () => {
+  await place();
+  expect(part('hue') !== null, 'CONTROL').to.equal(true);
+  box.innerHTML = '<div data-vera-part="panel"><vera-color-picker><input value="teal"></vera-color-picker></div>';
+  host = box.querySelector('vera-color-picker');
+  await until(() => part('hue') !== null, 'the panel');
+});
+
+it('a text that is no color, where there was none, leaves the field empty, and an empty one has no color to show', async () => {
+  await place('');
+  expect(host.style.getPropertyValue('--vera-color')).to.equal('transparent');
+  field().value = 'nothing';
+  field().dispatchEvent(new Event('input', { bubbles: true }));
+  field().dispatchEvent(new Event('change', { bubbles: true }));
+  expect(field().value).to.equal('');
+  slide('brightness', '100');
+  expect(host.style.getPropertyValue('--vera-color'), 'CONTROL').to.equal('#ffffff');
+});
+
+it('change is owed from where the gesture began, not from the last change', async () => {
+  await place('#ff0000');
+  field().value = '#00ff00';
+  field().dispatchEvent(new Event('input', { bubbles: true }));
+  events = [];
+  slide('hue', '0');
+  expect(events).to.deep.equal(['input #ff0000', 'change #ff0000']);
+});
+
+it('in a label around everything a press on the area or the swatch leaves focus off the field (CONTROL: one on the label goes to it)', async () => {
+  box.innerHTML = '<label><span id="words">Color</span><vera-color-picker><input value="#ff0000"></vera-color-picker></label>';
+  host = box.querySelector('vera-color-picker');
+  await until(() => part('hue') !== null, 'the panel');
+  const press = async (node) => {
+    const rect = node.getBoundingClientRect();
+    await sendMouse({ type: 'click', position: [Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)] });
+  };
+  await press(part('area'));
+  expect(document.activeElement === part('saturation'), `${ON}: the area`).to.equal(true);
+  await press(part('swatch'));
+  expect(document.activeElement === field(), `${ON}: the swatch`).to.equal(false);
+  await press(box.querySelector('#words'));
+  expect(document.activeElement === field(), `${ON}: CONTROL`).to.equal(true);
+});
+
+it('the sliders are in a group named as the field', async () => {
+  box.innerHTML = '<vera-color-picker><label>Brand <input value="teal"></label></vera-color-picker>';
+  host = box.querySelector('vera-color-picker');
+  await until(() => part('panel')?.getAttribute('aria-label') === 'Brand', 'the name');
+  expect(part('panel').getAttribute('role')).to.equal('group');
+});
+
+it('in the area Left and Right are saturation, Up and Down brightness, from either slider, and focus goes to the one that moved', async () => {
+  await place('#804040');
+  expect(['saturation', 'brightness'].map((name) => part(name).value), 'CONTROL').to.deep.equal(['50', '50']);
+  part('saturation').focus();
+  for (const [key, name, s, v] of [['ArrowUp', 'brightness', '50', '51'], ['ArrowLeft', 'saturation', '49', '51'], ['ArrowRight', 'saturation', '50', '51'], ['ArrowDown', 'brightness', '50', '50']]) {
+    events = [];
+    await sendKeys({ press: key });
+    expect([part('saturation').value, part('brightness').value], `${ON}: ${key}`).to.deep.equal([s, v]);
+    expect(document.activeElement === part(name), `${ON}: ${key}: focus`).to.equal(true);
+    expect(events.map((each) => each.split(' ')[0]), key).to.deep.equal(['input', 'change']);
+  }
+});
+
+it('a field disabled in a drag is written no more', async () => {
+  await place('#ff0000');
+  await sendMouse({ type: 'move', position: at(0.5, 0.5) });
+  await sendMouse({ type: 'down' });
+  const now = field().value;
+  expect(now === '#ff0000', 'CONTROL').to.equal(false);
+  field().disabled = true;
+  await sendMouse({ type: 'move', position: at(0.1, 0.1) });
+  expect(field().value).to.equal(now);
+  await sendMouse({ type: 'up' });
+});
+
+it('a scroll in a drag is followed', async () => {
+  await place('#ff0000');
+  box.style.paddingBottom = '3000px';
+  await sendMouse({ type: 'move', position: at(0.5, 0.9) });
+  await sendMouse({ type: 'down' });
+  scrollBy(0, 40);
+  const [x, y] = at(0.5, 0.5);
+  await sendMouse({ type: 'move', position: [x, y] });
+  await sendMouse({ type: 'up' });
+  expect(Math.abs(Number(part('brightness').value) - 50) < 2, `${ON}: ${part('brightness').value}`).to.equal(true);
+});
+
+it('what the page wrote on the element meanwhile stays when it is taken out', async () => {
+  await place();
+  host.style.setProperty('--vera-color', 'red');
+  host.remove();
+  await until(() => part('panel') === null, 'the release');
+  expect([host.style.length, host.style.getPropertyValue('--vera-color')]).to.deep.equal([1, 'red']);
+});
+
 it('taken out, the panel and what it wrote on itself are gone, and the field is as it was', async () => {
   await place('teal');
   expect(host.style.length > 0, 'CONTROL').to.equal(true);
   host.remove();
   await until(() => part('panel') === null, 'the release');
-  expect([host.style.length, field().value]).to.deep.equal([0, 'teal']);
+  expect([host.hasAttribute('style'), field().value]).to.deep.equal([false, 'teal']);
 });
