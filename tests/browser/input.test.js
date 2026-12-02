@@ -85,7 +85,7 @@ describe('vera-input', () => {
     input.focus();
     wrap.querySelector('[data-vera-part="clear"]').click();
     expect(input.value).to.equal('');
-    expect(document.activeElement).to.equal(input);
+    expect(document.activeElement === input).to.equal(true);
     await undo();
     expect(input.value).to.equal('hello');
     wrap.remove();
@@ -181,7 +181,7 @@ describe('vera-input', () => {
     const form = wrap.querySelector('form');
     const input = wrap.querySelector('input');
     input.focus();
-    expect(document.activeElement).to.equal(input);
+    expect(document.activeElement === input).to.equal(true);
     const data = new Promise((resolve) => form.addEventListener('formdata', (event) => resolve(event.formData.get('amount')), { once: true }));
     form.requestSubmit();
     expect(await data).to.equal('5');
@@ -605,7 +605,7 @@ describe('vera-input: a number input, the stepper not wired', () => {
   it("keeps the engine's own spinner and gets no step parts, under the look and under look none alike", async () => {
     const wrap = await mount('<vera-input><input type="number" value="1"></vera-input><vera-input data-vera-look="none"><input type="number" value="1"></vera-input>');
     for (const host of wrap.querySelectorAll('vera-input')) {
-      expect(host.querySelector('[data-vera-part="stepper"]'), `${ON}: no stepper without the module`).to.equal(null);
+      expect(host.querySelector('[data-vera-part="stepper"]') === null, `${ON}: no stepper without the module`).to.equal(true);
       expect(getComputedStyle(host.querySelector('input')).appearance, `${ON}: the engine's spinner stays`).to.not.equal('textfield');
     }
     expect(document.adoptedStyleSheets.some((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('step-up'))), `${ON}: none of the stepper's rules are on the page`).to.equal(false);
@@ -619,7 +619,7 @@ describe('vera-input: a pointer clear keeps focus in the input', () => {
     const input = wrap.querySelector('input');
     const button = wrap.querySelector('[data-vera-part="clear"]');
     input.focus();
-    expect(document.activeElement, 'CONTROL: the input had focus').to.equal(input);
+    expect(document.activeElement === input, 'CONTROL: the input had focus').to.equal(true);
     let blurs = 0;
     input.addEventListener('blur', () => blurs++);
     const box = button.getBoundingClientRect();
@@ -627,7 +627,7 @@ describe('vera-input: a pointer clear keeps focus in the input', () => {
     await sendMouse({ type: 'click', position: [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)] });
     expect(input.value, 'the click reached the button').to.equal('');
     expect(blurs, 'blur events on the input').to.equal(0);
-    expect(document.activeElement).to.equal(input);
+    expect(document.activeElement === input).to.equal(true);
     await sendMouse({ type: 'move', position: [0, 0] });
     wrap.remove();
   });

@@ -27,13 +27,13 @@ const mount = async (inner) => {
 describe('vera-input: the stepper is wired before the inputs it serves', () => {
   it('an input served before wire([stepper]) keeps the native spinner; one served after gets the stepper', async () => {
     const before = await mount('<label>a <vera-input><input type="number"></vera-input></label>');
-    expect(before.querySelector('[data-vera-part="stepper"]'), 'CONTROL: not wired, no stepper').to.equal(null);
+    expect(before.querySelector('[data-vera-part="stepper"]') === null, 'CONTROL: not wired, no stepper').to.equal(true);
     wire([stepper]);
     const after = await mount('<label>b <vera-input><input type="number"></vera-input></label>');
-    expect(after.querySelector('[data-vera-part="step-up"]'), `${ON}: served after the wiring, it has the stepper`).to.not.equal(null);
+    expect(after.querySelector('[data-vera-part="step-up"]') === null, `${ON}: served after the wiring, it has the stepper`).to.equal(false);
     const stepRules = document.adoptedStyleSheets.some((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('step-up')));
     expect(stepRules, `${ON}: the stepper adopted its rules (the read input's own file holds to false without the module)`).to.equal(true);
-    expect(before.querySelector('[data-vera-part="stepper"]'), `${ON}: served before, it keeps the native spinner (the documented order)`).to.equal(null);
+    expect(before.querySelector('[data-vera-part="stepper"]') === null, `${ON}: served before, it keeps the native spinner (the documented order)`).to.equal(true);
     expect(getComputedStyle(before.querySelector('input')).appearance, `${ON}: and the native spinner is not hidden on it`).to.not.equal('textfield');
     before.remove();
     after.remove();
@@ -91,7 +91,7 @@ describe('vera-input: the stepper, wired', () => {
     await press(up);
     expect(input.value, `${ON}: one step of 5`).to.equal('15');
     expect(seen, `${ON}: one input, one change`).to.deep.equal({ input: 1, change: 1 });
-    expect(document.activeElement, `${ON}: focus stays in the input`).to.equal(input);
+    expect(document.activeElement === input, `${ON}: focus stays in the input`).to.equal(true);
     await press(up);
     await press(up);
     expect(input.value, `${ON}: clamped at max`).to.equal('20');
@@ -201,7 +201,7 @@ describe('vera-input: the stepper, wired', () => {
   it("under the look the engine's spinner is hidden and the parts sit inside the box, each at least 24px, the box as tall as a text box (CONTROL: look none keeps the engine's)", async () => {
     const wrap = await mount('<div style="font-size: 16px"><vera-input><input type="number"></vera-input><vera-input><input></vera-input><vera-input data-vera-look="none"><input type="number"></vera-input></div>');
     const [number, text, off] = wrap.querySelectorAll('vera-input');
-    expect(text.querySelector('[data-vera-part="stepper"]'), 'CONTROL: a text input gets no stepper').to.equal(null);
+    expect(text.querySelector('[data-vera-part="stepper"]') === null, 'CONTROL: a text input gets no stepper').to.equal(true);
     expect(style(number.querySelector('input')).appearance, `${ON}: the spinner is hidden`).to.equal('textfield');
     expect(style(off.querySelector('input')).appearance, "CONTROL: look none keeps the engine's").to.not.equal('textfield');
     const box = number.getBoundingClientRect();
@@ -231,7 +231,7 @@ describe('vera-input: the stepper, wired', () => {
     const wrap = await mount('<label>n <vera-input><input type="number" value="1"></vera-input></label>');
     const stepper = wrap.querySelector('[data-vera-part="stepper"]');
     expect(stepper.getAttribute('aria-hidden'), `${ON}: aria-hidden`).to.equal('true');
-    expect(stepper.querySelector('[tabindex]'), `${ON}: nothing in it is focusable`).to.equal(null);
+    expect(stepper.querySelector('[tabindex]') === null, `${ON}: nothing in it is focusable`).to.equal(true);
     const input = wrap.querySelector('input');
     input.focus();
     await sendKeys({ press: 'ArrowUp' });
