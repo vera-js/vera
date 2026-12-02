@@ -1,0 +1,17 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "tooltip-no-popover",
+      "params": [],
+      "message": "has no popover attribute, so it shows as ordinary text until the first hover.",
+      "fix": "Write popover=\"manual\" on it, and the browser hides it before any script runs."
+    },
+    {
+      "code": "tooltip-not-text",
+      "params": [],
+      "message": "holds something focusable, which no keyboard can reach: the tooltip closes when focus leaves its trigger.",
+      "fix": "Keep a tooltip to text. For anything to click, use a button that opens a popover."
+    }
+  ]
+}
