@@ -149,16 +149,47 @@ it('another finger, the right button and a disabled pad draw nothing (CONTROL: t
   expect(sent()).to.deep.equal([]);
 });
 
-it('required-drawing makes the field invalid until something is drawn, and leaves the page its own message', async () => {
+it('required-drawing blocks the form until something is drawn, focuses the field, and writes nothing on it', async () => {
   await place('required-drawing');
   const field = host.querySelector('input');
-  expect(field.validationMessage).to.equal('Draw your signature');
-  stroke(LINE);
-  expect(field.validity.valid).to.equal(true);
   field.setCustomValidity('theirs');
-  part('clear').click();
-  stroke(LINE);
   expect(field.validationMessage).to.equal('theirs');
+  field.setCustomValidity('');
+  expect([form.checkValidity(), host.matches(':invalid'), field.validity.valid]).to.deep.equal([false, true, true]);
+  form.reportValidity();
+  expect(document.activeElement === field, `${ON}: focus is in the field`).to.equal(true);
+  stroke(LINE);
+  expect([form.checkValidity(), host.matches(':invalid')]).to.deep.equal([true, false]);
+  part('clear').click();
+  expect(form.checkValidity(), 'cleared').to.equal(false);
+  host.removeAttribute('required-drawing');
+  await until(() => form.checkValidity(), 'the attribute gone, nothing is asked');
+  expect(host.hasAttribute('tabindex')).to.equal(false);
+});
+
+it('a pad reset to nothing sends nothing, as one never drawn on (CONTROL: cleared, it sends an empty value)', async () => {
+  await place();
+  stroke(LINE);
+  part('clear').click();
+  expect(sent(), 'CONTROL').to.deep.equal(['']);
+  form.reset();
+  await until(() => sent().length === 0, 'nothing to be sent');
+});
+
+it('disabled in the middle of a stroke drops the stroke (CONTROL: let go, it is kept)', async () => {
+  await place();
+  stroke(LINE);
+  expect(paths().length, 'CONTROL').to.equal(1);
+  const pad = part('pad');
+  const area = pad.getBoundingClientRect();
+  const at = (type) => pad.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 77, button: 0, clientX: area.left + 50, clientY: area.top + 50 }));
+  at('pointerdown');
+  expect(paths().length, 'CONTROL: it is under the pen').to.equal(2);
+  host.setAttribute('disabled', '');
+  await until(() => paths().length === 1, 'it to go');
+  fired = [];
+  at('pointerup');
+  expect([paths().length, fired.length]).to.deep.equal([1, 0]);
 });
 
 it('touch-action is on the pad only, and stays with look none', async () => {
