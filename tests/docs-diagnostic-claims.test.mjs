@@ -315,6 +315,9 @@ const CLAIMS = new Map([
   ['packages/components/alert/README.md#5e1fe19cc0', 'pinned by tests/browser/alert.test.js: served is silent, added after is said once with its severity once'], // Added later, it is said once, politely
   ['packages/components/toast/README.md#56c4a55449', 'not a promise: `warning` is the name of a variant'], // Options: variant (neutral, success, warning, danger) …
   ['packages/components/icon/README.md#4910d24a5b', 'icon-scheme'], // every scheme but relative and same-origin http(s) is refused — development says why
+  ['packages/components/select/README.md#c8b912d233', 'layer-order'], // Without it development warns (layer-order), and the component's defaults outrank your utilities.
+  ['packages/components/toolbar/README.md#fbc4b2ce01', 'pinned by tests/toolbar.test.mjs: toolbar-no-label and toolbar-few, each raised once and quiet where it should be'], // Development warns (once, with a code) when the toolbar has no label, and when it holds fewer than three controls
+  ['packages/components/rating/README.md#57678f82de', 'rating-no-text'], // Development warns where there are none.
   ['llms.txt#c5ee82cf78', 'pinned by tests/renderer-until.test.mjs: a rejection is the platform\'s unhandled rejection, with the fallback kept (the child-process row)'], // A rejection keeps the fallback and the BROWSER reports it (unhandled: console + `unhandledrejection`); …
   ['packages/renderer/README.md#4f2635a426', 'pinned by tests/renderer-until.test.mjs: continuity, a dropped late answer, removal, a non-promise, and a rejection reported by the platform — each its own row'], // Make the promise in the setup, as above; … - **A rejection** keeps the fallback, and the browser reports it …
 ]);
