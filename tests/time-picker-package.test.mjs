@@ -1,7 +1,6 @@
 /**
- * **@vera-components/time-picker: its two entries, as a page and a server meet them** (written by `scripts/new-package.mjs`). `.` registers
- * <vera-time-picker> once however many copies load, and development says so once; `./element` registers nothing at import, and
- * its `defineAs` registers under the caller's tag; a server importing `.` through `@verajs/ssr` renders it.
+ * **@vera-components/time-picker: its two entries, as a page and a server meet them.** `.` registers <vera-time-picker> once
+ * server importing `.` through `@verajs/ssr` sends the host and leaves what is in it to the client.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +13,7 @@ const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 
 if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
-  const { html } = await renderToString(distUrl('vera-components/time-picker'), { tag: TAG });
+  const { html } = await renderToString(distUrl('vera-components/time-picker'), { tag: TAG, attributes: { 'trigger-label': 'Open' } });
   process.stdout.write(JSON.stringify({ html }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
@@ -26,6 +25,12 @@ if (SCENARIO === 'ssr') {
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);
   const out = { said };
+  const settle = async () => {
+    flush();
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+    flush();
+  };
+  const parts = (element) => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
   if (SCENARIO === 'twice') {
     const a = await load('vera-components/time-picker', '?copy=a');
     const b = await load('vera-components/time-picker', '?copy=b');
@@ -39,19 +44,21 @@ if (SCENARIO === 'ssr') {
     out.registered = typeof Class === 'function' && customElements.get('my-time-picker') === Class;
     out.untouched = customElements.get(TAG) === undefined;
     const element = document.createElement('my-time-picker');
+    element.innerHTML = '<input type="time" aria-label="Start">';
     document.body.append(element);
-    flush();
-    await Promise.resolve();
-    out.rendered = element.querySelector('[data-vera-part="root"]') !== null;
+    await settle();
+    out.parts = parts(element);
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/time-picker');
     const element = document.createElement(TAG);
+    element.innerHTML = '<input type="time" aria-label="Start">';
     document.body.append(element);
-    /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
-    const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
-    flush();
-    out.states = { 'at rest': parts() };
-    /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
+    await settle();
+    out.states = { 'at rest': parts(element) };
+    const event = new dom.window.Event('beforetoggle', { cancelable: true });
+    event.newState = 'open';
+    element.querySelector('[data-vera-part="popup"]').dispatchEvent(event);
+    out.states.opening = parts(element);
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
@@ -65,7 +72,7 @@ if (SCENARIO === 'ssr') {
     return JSON.parse(result.stdout);
   };
 
-  test('two copies of "." register one class, and development says defined-twice once', () => {
+  test('two copies of "." register one class; development says defined-twice once', () => {
     const { one, said } = run('twice');
     assert.equal(one, true, 'both copies export the registered class');
     const lines = said.filter((line) => line.includes('defined-twice'));
@@ -81,19 +88,18 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
-  test('defineAs registers under the caller\'s tag, and the element renders its part', () => {
-    const { registered, untouched, rendered, said } = run('define-as');
+  test('defineAs registers under the caller\'s tag, and that element serves its input', () => {
+    const { registered, untouched, parts, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
-    assert.equal(rendered, true, 'the root part is in the element');
+    assert.deepEqual(parts, ['popup', 'trigger']);
     assert.deepEqual(said, []);
   });
 
   /**
-   * **The surface stays true** (the drift row): every part any driven state renders is declared in `surface.ts`,
-   * every declared part renders in some state, and every attribute the element observes is declared, so a name added
-   * to the element and not to its surface is red here, in the change that made it. An attribute read only at use
-   * (`getAttribute`) is declared and never observed, which is not drift.
+   * **The surface stays true** (the drift row): every part any driven state renders is declared in `surface.ts`, and
+   * every attribute the element observes is declared. `point` is made only over a transformed trigger in an engine that
+   * places it wrong, which jsdom is not.
    */
   test('every part the element renders is declared and every declared part renders; no attribute it observes is undeclared', async () => {
     const { timePickerSurface } = await import('../packages/components/time-picker/src/time-picker/surface.ts');
@@ -101,18 +107,16 @@ if (SCENARIO === 'ssr') {
     const parts = timePickerSurface.parts.map((part) => part.name);
     const rendered = [...new Set(Object.values(states).flat())].sort();
     assert.ok(rendered.length > 0, 'CONTROL: the element rendered a part');
-    for (const [state, names] of Object.entries(states))
-      assert.deepEqual(names.filter((name) => !parts.includes(name)), [], `a part rendered ${state} and not declared: add it to surface.ts with the element`);
-    assert.deepEqual(parts.filter((name) => !rendered.includes(name)), [], 'a part declared and rendered in no state the scenario drives: drive that state, or remove the part');
-    /** One way only: an attribute read at connect (`getAttribute`) is declared and never observed, which is not drift. */
+    assert.deepEqual(rendered.filter((name) => !parts.includes(name)), [], 'a part rendered and not declared: add it to surface.ts with the element');
+    assert.deepEqual(parts.filter((name) => !rendered.includes(name)), ['point'], 'a part declared and rendered in no state the scenario drives');
     const declared = timePickerSurface.attributes.map((attribute) => attribute.name);
     assert.deepEqual(observed.filter((name) => !declared.includes(name)), [], 'an attribute observed and not declared: add it to surface.ts with the element');
     assert.deepEqual(said, []);
   });
 
-  test('a server imports "." through @verajs/ssr and renders the element', () => {
+  test('a server sends the host with its attributes and none of our parts', () => {
     const { html } = run('ssr');
-    assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('data-vera-part="root"'), html);
+    assert.ok(html.includes(`<${TAG}`) && html.includes('trigger-label="Open"'), html);
+    assert.ok(!html.includes('data-vera-part'), html);
   });
 }
