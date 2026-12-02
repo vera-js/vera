@@ -82,7 +82,7 @@ describe('alert: what it says it is', () => {
     const alert = place('<vera-alert variant="danger"><h3>Not saved</h3></vera-alert>');
     const heading = alert.querySelector('h3');
     expect(alert.getAttribute('role')).to.equal('group');
-    expect(document.getElementById(alert.getAttribute('aria-labelledby'))).to.equal(heading);
+    expect(document.getElementById(alert.getAttribute('aria-labelledby')) === heading, 'named by its heading').to.equal(true);
     expect(alert.hasAttribute('aria-live')).to.equal(false);
     expect(word(heading)).to.contain('Error:');
     expect(heading.textContent, 'never copied').to.equal('Not saved');

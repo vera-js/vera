@@ -61,7 +61,7 @@ describe('toast: who puts it there', () => {
     expect(region.getAttribute('aria-label')).to.equal('Notifications');
     await is(child, 'closed');
     expect(region.matches(':popover-open'), 'empty').to.equal(false);
-    expect(child.parentNode, "the author's node is never removed").to.equal(region);
+    expect(child.parentNode === region, "the author's node is never removed").to.equal(true);
   });
 
   it('a closed child stays hidden under an author display, and new text shows it again', async () => {
@@ -236,13 +236,13 @@ describe('toast: keyboard and touch', () => {
     toast('Two', { duration: Infinity });
     const two = last();
     await is(two, 'shown');
-    expect(document.activeElement, 'a toast never takes focus').to.equal(before);
+    expect(document.activeElement === before, 'a toast never takes focus').to.equal(true);
     await sendKeys({ press: 'F8' });
     expect(two.contains(document.activeElement), 'the newest').to.equal(true);
     await sendKeys({ press: 'Escape' });
     expect(one.contains(document.activeElement)).to.equal(true);
     await sendKeys({ press: 'Escape' });
-    expect(document.activeElement).to.equal(before);
+    expect(document.activeElement === before, 'focus is back where it was').to.equal(true);
     await gone(one);
   });
 

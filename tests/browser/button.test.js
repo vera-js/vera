@@ -118,7 +118,7 @@ describe('vera-button', () => {
     await sendKeys({ press: 'Space' });
     await task();
     expect(seen, `${ON}: Enter, Enter, Space`).to.deep.equal(['save']);
-    expect(document.activeElement, 'focus stays on the pending button').to.equal(button);
+    expect(document.activeElement === button, 'focus stays on the pending button').to.equal(true);
   });
 
   it('one click per Space and per Enter on a button at rest', async () => {
