@@ -202,6 +202,50 @@ test('a rowspan in the body is refused, said once in development, and answered f
   assert.deepEqual(types(), [], 'a script\'s own sort fires nothing');
 });
 
+test('a link in a header keeps its press where a rowspan refuses the sort (CONTROL: without the rowspan the press is taken)', () => {
+  for (const span of ['', ' rowspan="2"']) {
+    document.body.innerHTML = `<table data-vera-table><thead><tr><th><a href="#sorted" data-vera-part="sort">N</a></th></tr></thead><tbody><tr><td${span}>2</td></tr><tr><td>1</td></tr></tbody></table>`;
+    const event = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    document.querySelector('a').dispatchEvent(event);
+    assert.equal(event.defaultPrevented, span === '', span || 'CONTROL');
+  }
+});
+
+test('a page that sorts a rowspan table itself, by canceling beforetablesort, keeps the press', () => {
+  document.body.innerHTML = '<table data-vera-table><thead><tr><th><a href="#sorted" data-vera-part="sort">N</a></th></tr></thead><tbody><tr><td rowspan="2">2</td></tr><tr><td>1</td></tr></tbody></table>';
+  document.querySelector('table').addEventListener('beforetablesort', (event) => event.preventDefault());
+  const event = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true });
+  document.querySelector('a').dispatchEvent(event);
+  assert.equal(event.defaultPrevented, true);
+  assert.deepEqual(warned, []);
+});
+
+test('a day and a moment in one column are in order east and west of UTC, a day being its first moment', () => {
+  const before = process.env.TZ;
+  try {
+    for (const [zone, offset] of [['Asia/Tokyo', -540], ['America/New_York', 300]]) {
+      process.env.TZ = zone;
+      assert.equal(new Date(2026, 10, 28).getTimezoneOffset(), offset, `CONTROL: ${zone} is in force`);
+      const { press, order } = place(['2026-11-28', '2026-11-28T08:00', '2026-11-27T20:00', '2026-11']);
+      press();
+      assert.equal(order(), 'dcab', zone);
+    }
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+});
+
+test('sort() from a script keeps focus on a control in a row it moved', () => {
+  const { table, headers, order } = place(['<button id="x" data-n>2</button>', '1']);
+  const button = table.querySelector('#x');
+  button.focus();
+  assert.equal(document.activeElement, button, 'CONTROL');
+  assert.equal(sort(headers[1], 'ascending'), true);
+  assert.equal(order(), 'ba', 'CONTROL: the row moved');
+  assert.equal(document.activeElement, button);
+});
+
 test('development says when a data-numeric column was sorted as text (CONTROL: a column of plain numbers is not)', () => {
   const said = () => warned.filter((line) => line.includes('table-sort-not-numbers')).length;
   place(['1', '2'], { column: 'data-numeric' }).press();
@@ -273,6 +317,21 @@ test('select all leaves hidden rows and disabled boxes alone; tableselect names 
   assert.deepEqual(boxes().map((box) => box.checked), [true, false, false, true, true]);
   assert.equal(state(), 'all');
   assert.deepEqual(heard[0].detail.selected.map((box) => box.value), ['0', '3', '4']);
+});
+
+test("select all presses each box that differs, so the page hears a change for each and can cancel one; tableselect fires once", () => {
+  document.body.innerHTML = BOXES(['', 'checked', '']);
+  const table = document.querySelector('table');
+  const boxes = [...table.querySelectorAll('[data-vera-part="row-check"]')];
+  const changed = [];
+  table.addEventListener('change', (event) => changed.push(event.target.value));
+  boxes[2].addEventListener('click', (event) => event.preventDefault());
+  const all = table.querySelector('[data-vera-part="all-check"]');
+  all.click();
+  assert.deepEqual(changed, ['on', '0'], 'the header box, then the one row box that was pressed and not canceled');
+  assert.deepEqual(boxes.map((box) => box.checked), [true, true, false]);
+  assert.deepEqual([all.checked, all.indeterminate], [false, true]);
+  assert.deepEqual(types(), ['tableselect']);
 });
 
 test("a table in a cell has its own boxes: the outer header's box does not touch them (CONTROL: its own does)", () => {

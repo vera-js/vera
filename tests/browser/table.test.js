@@ -109,7 +109,7 @@ it('a sticky header and first column stay while the wrapper scrolls, over an opa
 it('stripes count the rows that show; numbers align at the end; densities and borders differ from the plain table (CONTROL)', async () => {
   const box = place(table('data-zebra', 5) + table());
   const [striped, plain] = box.children;
-  const paint = (at) => [...at.tBodies[0].rows].map((row) => style(row).backgroundColor);
+  const paint = (at) => [...at.tBodies[0].rows].map((row) => style(row).backgroundImage + style(row).backgroundColor);
   expect(new Set(paint(plain)).size, `${ON}: CONTROL, no stripes`).to.equal(1);
   const before = paint(striped);
   expect([before[0] === before[1], before[1] === before[3]], ON).to.deep.equal([false, true]);
@@ -129,6 +129,14 @@ it('stripes count the rows that show; numbers align at the end; densities and bo
   expect(edges(), `${ON}: all`).to.deep.equal(['1px', '1px']);
   plain.dataset.borders = 'none';
   expect(edges(), `${ON}: none`).to.deep.equal(['0px', '0px']);
+});
+
+it('a stripe in a translucent color is still opaque under a stuck cell (CONTROL: the color is translucent)', async () => {
+  const box = place(table('data-sticky="column" data-zebra'), 400);
+  box.style.setProperty('--vera-hover', 'rgba(0, 0, 0, 0.1)');
+  const cell = box.querySelector('tbody tr:nth-child(2) > :first-child');
+  expect(style(cell).backgroundImage, `${ON}: CONTROL`).to.contain('0.1');
+  expect(style(cell).backgroundColor, ON).to.match(/^rgb\(/);
 });
 
 it('the look changes no display of the table: every box is as an unmarked table has it; look none, and a table in a cell, get none of it (CONTROL)', () => {
