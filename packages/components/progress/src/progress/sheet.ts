@@ -51,7 +51,7 @@ const ring = (image: string): string => `background:var(--_vera-progress-notch),
 export const LOOK =
   `${on()}{--_vera-progress-tone:${ACCENT};--_vera-progress-gap:${SURFACE};--_vera-progress-track:${BORDER};` +
   `--_vera-progress-fill:linear-gradient(${TONE},${TONE});--_vera-progress-notch:linear-gradient(transparent,transparent);--_vera-progress-scale:.5em;` +
-  `appearance:none;box-sizing:border-box;inline-size:100%;block-size:${SIZE};margin:0;border:0;vertical-align:middle;` +
+  `appearance:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box;inline-size:100%;block-size:${SIZE};margin:0;border:0;vertical-align:middle;` +
   `overflow:hidden;border-radius:999px;background:${TRACK};box-shadow:inset 0 0 0 1px ${BORDER_CONTROL}}` +
   `${on('[data-vera-progress="sm"]')}{--_vera-progress-scale:.25em}` +
   `${on('[data-vera-progress="lg"]')}{--_vera-progress-scale:.875em}` +
