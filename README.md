@@ -8,13 +8,13 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 <!--size:table.modules-->
 | Module | Standalone | gzipped |
 | --- | ---: | ---: |
-| `@verajs/core` | 21.37 KB | **8.21 KB** |
+| `@verajs/core` | 21.39 KB | **8.22 KB** |
 | `@verajs/lite` | 9.68 KB | 4.21 KB |
 | `@verajs/static` | 3.50 KB | 1.74 KB |
 | `@verajs/renderer` | 15.07 KB | 6.30 KB |
 | `@verajs/router` | 10.99 KB | 4.53 KB |
 | `@verajs/autoloader` | 4.29 KB | 1.87 KB |
-| `@verajs/styles` | 2.83 KB | 1.39 KB |
+| `@verajs/styles` | 3.20 KB | 1.53 KB |
 | `@verajs/renderer/spread` | 3.36 KB | 1.66 KB |
 | `@verajs/renderer/tag` | 4.96 KB | 2.41 KB |
 | `@verajs/store` | 1.80 KB | 925 B |
@@ -34,7 +34,7 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
 | `@verajs/directives` | 15.93 KB | 6.23 KB |
-| `@verajs/directives/directives-standalone` | 32.74 KB | 12.15 KB |
+| `@verajs/directives/directives-standalone` | 32.76 KB | 12.16 KB |
 | `@verajs/directives/directives-kernel` | 4.16 KB | 1.91 KB |
 | `@verajs/directives/directives-expressions` | 5.68 KB | 2.35 KB |
 | `@verajs/directives/directives-interactions` | 10.64 KB | 3.85 KB |

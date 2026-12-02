@@ -365,6 +365,7 @@ const resume = (element: Moving, timer: ReturnType<typeof setTimeout>) => {
   const moved = element._$d$ !== element.ownerDocument;
   element._$d$ = element.ownerDocument;
   if (moved) adopted(element);
+  else element._$n$?.();
   /** A setup that settled while it was out commits now (its commit runs the first passes); otherwise every hook runs once. */
   const held = element._$q$;
   element._$q$ = undefined;
@@ -411,7 +412,8 @@ const adopted = (element: ComponentElement) => {
  *   re-run: a move never refetches;
  * - the `'adopted'` insert: `@verajs/styles` re-applies its sheets, because a move EMPTIES a shadow root's
  *   `adoptedStyleSheets` and the way back does not restore them (BROWSER-LEDGER 2026-10-22).
- * `_$d$` becomes the new document, so the way back re-homes too; a move within one document never gets here.
+ * `_$d$` becomes the new document, so the way back re-homes too; a move within one document never gets here (it
+ * calls `_$n$`, and no effect re-runs).
  */
 export const rehomeElement = (element: ComponentElement) => {
   (element as Moving)._$d$ = element.ownerDocument;
@@ -603,6 +605,8 @@ if (typeof customElements !== 'undefined') {
         if (kept !== true) resume(this, kept);
         /** A move into another document is kept too, and re-homed: what belongs to a window re-runs (see `rehomeElement`). */
         else if (this.ownerDocument !== this._$d$) rehomeElement(this);
+        /** A move inside this document may have changed its ROOT: whoever put a sheet there says what to do (`_$n$`). */
+        else this._$n$?.();
         return;
       }
       /**

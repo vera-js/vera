@@ -1,5 +1,5 @@
 import type { CSSResultGroup, StyledElement } from './types.js';
-import { diagnostic, misuse, warnOnce } from '@verajs/shared-utils';
+import { afterMove, diagnostic, misuse, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 
 /**
@@ -194,6 +194,15 @@ const restyle = (element: StyledElement) => {
 };
 
 /**
+ * After a kept move: the light hoist where the element now is, unless its root has it (a reorder inside one root, the
+ * common move). An instance with a shadow root took its styles with it.
+ */
+const hoistAgain = (element: StyledElement & { _$r$?: ShadowRoot }, _key: string, styles: CSSResultGroup | CSSResultGroup[] | string) => {
+  const hoisted = (element.constructor as unknown as Record<string, WeakMap<Node, Document>>)[HOISTED];
+  if (hoisted.get(element.getRootNode()) !== element.ownerDocument && !(element._$r$ ?? element.shadowRoot)) applyStyles(styles, element);
+};
+
+/**
  * Applies styles to a component, in the component's OWN document and window — never the global
  * `document`, which is the opener's for a component moved into another window (CODE-PRINCIPLES #2).
  *
@@ -205,8 +214,8 @@ const restyle = (element: StyledElement) => {
  *
  * **Light DOM:** hoisted once per class into the element's ROOT, inside `@scope (tag-name) { … }`, so the rules
  * apply only within that component's subtree and survive renders (which own the element's content). The root is the
- * shadow root the element sits in, or its document. Read at setup: a component moved into another root after its
- * first render keeps the styles of the first (a stated limit; checking the root on every connect is core's hot path).
+ * shadow root the element sits in, or its document. Read at setup, and again
+ * after a kept move inside the document (`afterMove`), so a moved component is styled where it is.
  * Unscoped where `@scope` is unsupported (dropping the block would leave the component unstyled); a
  * `<style>` in `<head>` where constructed sheets are unavailable.
  *
@@ -285,7 +294,10 @@ export const applyStyles = (styles: CSSResultGroup | CSSResultGroup[] | string, 
    */
   const node: Node = doc.contains(element) ? doc : element.getRootNode();
   const root = node === doc ? doc : node.nodeType === 11 && 'host' in node ? (node as ShadowRoot) : doc;
-  if (!Object.prototype.hasOwnProperty.call(owner, HOISTED)) owner[HOISTED] = new WeakMap();
+  if (!Object.prototype.hasOwnProperty.call(owner, HOISTED)) {
+    owner[HOISTED] = new WeakMap();
+    /*@__NOINLINE__*/ afterMove(element, HOISTED, hoistAgain, styles);
+  }
   if (owner[HOISTED].get(root) === doc) return;
   owner[HOISTED].set(root, doc);
 

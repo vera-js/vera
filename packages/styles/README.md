@@ -1,6 +1,6 @@
 # @verajs/styles
 
-Styles for VeraJS components (<!--size:styles.gzip-->1.39 KB<!--/size:styles.gzip--> gzip): the `css` tag, and
+Styles for VeraJS components (<!--size:styles.gzip-->1.53 KB<!--/size:styles.gzip--> gzip): the `css` tag, and
 `static styles` adopted into every component as it comes to life — constructed stylesheets in a shadow
 root, `@scope`-wrapped hoisting for light DOM (in `@layer vera` in the document), in whatever window the component
 lives in.
@@ -76,8 +76,8 @@ survives renders.
 block is adopted by that shadow root (the document's sheets stop at the boundary), once per class per root (every root of one document adopts the class's one constructed sheet), after that
 root's own sheets (as in the document, where adopted sheets follow the page's), the block alone with no layer, and kept when the root's component
 writes its own list again. A host that is not a Vera component and replaces its root's `adoptedStyleSheets` after its
-light children render drops their styles: spread the existing list (`[...root.adoptedStyleSheets, sheet]`). A move into another document hoists it again there. The root is read at setup, so a
-component moved into ANOTHER root after its first render keeps the styles of the first one. Server-rendered, the same
+light children render drops their styles: spread the existing list (`[...root.adoptedStyleSheets, sheet]`). A move into another document hoists it again there. A custom element moved in one
+step into ANOTHER root of the same document is hoisted there too (a built-in host given to `init` is not). Server-rendered, the same
 holds: `@verajs/ssr` writes the block into each declarative shadow root the component renders in, so it is styled at
 first paint, as `<style data-vm-sheet="light">`; at hydration the adopted sheet replaces that served copy in the same
 task, so the root is never without the block and never keeps two. A light child slotted into a shadow host is in the page's light DOM, so its block goes to the page.

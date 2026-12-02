@@ -4,8 +4,8 @@ import type { Untracked } from '@verajs/shared-utils';
 /**
  * A component element, carrying what `init` and the hooks attach to it.
  *
- * **Every field core keeps on an element is SIGILED** (2026-10-10) — `_$g$` generation, `_$h$` hooks, `_$r$` root, `_$c$` cleanups, `_$x$` removed, `_$d$` document, `_$m$` moved, `_$s$` pending setup, `_$o$` the
- * non-element owners its setup created. The element is the AUTHOR's object: a plain `_root`/`_hooks`, or the single
+ * **Every field core keeps on an element is SIGILED** (2026-10-10) — `_$g$` generation, `_$h$` hooks, `_$r$` root, `_$c$` cleanups, `_$x$` removed, `_$d$` document, `_$m$` moved, `_$s$` pending setup, `_$n$` the
+ * new-root call, `_$o$` the non-element owners its setup created. The element is the AUTHOR's object: a plain `_root`/`_hooks`, or the single
  * letters production mangled the rest to, collided with a base class's own fields — and core reads them back, so a base
  * class's `_root` crashed the render. No mangling regex matches a sigil, so the names are also the cross-package
  * contract (styles, ui, hooks and directives read them) in every build. Short on purpose: each is written at every
@@ -64,6 +64,13 @@ export interface ComponentElement extends HTMLElement {
    * removed element's fields alive until its cycle collector frees the node — BROWSER-LEDGER).
    */
   _$v$?: Record<string, unknown>;
+  /**
+   * What OTHER packages need done after a kept move inside one document, called on the host: the node may now sit in
+   * another shadow root, which sees only the sheets it adopts (`@verajs/styles`' light hoist, a component's own sheet).
+   * Set on the class's prototype by whoever needs it (shared-utils' `afterMove`). Core never asks
+   * which root it is: reading `getRootNode()` on every kept move cost Chrome about 4% on a reorder.
+   */
+  _$n$?: () => void;
   /** Non-element owners created while this element was being set up (a `computed`'s): retired with it. */
   _$o$?: ComponentElement[];
 }

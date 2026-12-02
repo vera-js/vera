@@ -17,6 +17,10 @@ import { iifes } from './iife-count.mjs';
 import { packageDirs } from '../scripts/packages.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+/**
+ * "own sheet" below (2026-12-02): adoptOwnSheet has a second caller in every bundle that inlines it (a kept move into
+ * another root adopts the sheet again), so it is a kept function, no longer pasted into its one caller.
+ */
 const PINS = {
   'packages/autoloader/dist/vera-autoloader.min.js': 0,
   'packages/cms/dist/vera-cms-cli.min.js': 12,
@@ -48,15 +52,15 @@ const PINS = {
   'packages/components/field/dist/vera-field.min.js': 11,
   'packages/components/icon/dist/vera-icon-element.min.js': 2,
   'packages/components/icon/dist/vera-icon.min.js': 2,
-  'packages/components/kbd/dist/vera-kbd-element.min.js': 4,
-  'packages/components/kbd/dist/vera-kbd.min.js': 6,
+  'packages/components/kbd/dist/vera-kbd-element.min.js': 3, // 4 → 3: own sheet
+  'packages/components/kbd/dist/vera-kbd.min.js': 5, // 6 → 5: own sheet
   'packages/components/select/dist/vera-select-elements.min.js': 2,
-  'packages/components/spinner/dist/vera-spinner-element.min.js': 1,
-  'packages/components/input/dist/vera-input-element.min.js': 8,
-  'packages/components/input/dist/vera-input.min.js': 8,
-  /** 3 (2026-11-25, new): the stepper's parts and its adoptOwnSheet, one caller each, run once per number input served (never per frame), and the box selector its sheet builds once, at load. */
-  'packages/components/input/dist/vera-input-stepper.min.js': 3,
-  'packages/components/spinner/dist/vera-spinner.min.js': 1,
+  'packages/components/spinner/dist/vera-spinner-element.min.js': 0, // 1 → 0: own sheet
+  'packages/components/input/dist/vera-input-element.min.js': 7, // 8 → 7: own sheet
+  'packages/components/input/dist/vera-input.min.js': 7, // 8 → 7: own sheet
+  /** 3 (2026-11-25, new; 2 since 2026-12-02, "own sheet"): the stepper's parts and its adoptOwnSheet, one caller each, run once per number input served (never per frame), and the box selector its sheet builds once, at load. */
+  'packages/components/input/dist/vera-input-stepper.min.js': 2, // 3 → 2: own sheet
+  'packages/components/spinner/dist/vera-spinner.min.js': 0, // 1 → 0: own sheet
   'packages/components/dialog/dist/vera-dialog-element.min.js': 1,
   'packages/components/dialog/dist/vera-dialog.min.js': 1,
   /**
@@ -67,16 +71,16 @@ const PINS = {
   'packages/components/checkbox/dist/vera-checkbox-element.min.js': 6,
   'packages/components/checkbox/dist/vera-checkbox.min.js': 6,
   /**
-   * 2 each (2026-12-01, new): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
+   * 2 each (2026-12-01, new; 1 since 2026-12-02, "own sheet"): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
    * floor and against Shoelace and Chakra.
    */
-  'packages/components/tree/dist/vera-tree-element.min.js': 2,
-  'packages/components/tree/dist/vera-tree.min.js': 2,
-  'packages/components/menu/dist/vera-menu-element.min.js': 2,
-  'packages/components/menu/dist/vera-menu.min.js': 2,
-  'packages/components/tabs/dist/vera-tabs-element.min.js': 1,
-  'packages/components/tabs/dist/vera-tabs.min.js': 1,
+  'packages/components/tree/dist/vera-tree-element.min.js': 1, // 2 → 1: own sheet
+  'packages/components/tree/dist/vera-tree.min.js': 1, // 2 → 1: own sheet
+  'packages/components/menu/dist/vera-menu-element.min.js': 1, // 2 → 1: own sheet
+  'packages/components/menu/dist/vera-menu.min.js': 1, // 2 → 1: own sheet
+  'packages/components/tabs/dist/vera-tabs-element.min.js': 0, // 1 → 0: own sheet
+  'packages/components/tabs/dist/vera-tabs.min.js': 0, // 1 → 0: own sheet
   'packages/components/select/dist/vera-select.min.js': 3,
   'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js': 0,
   'packages/hooks/typeahead/dist/vera-typeahead.min.js': 0,

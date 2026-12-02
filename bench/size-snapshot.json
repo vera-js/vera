@@ -3,8 +3,8 @@
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
-      "raw": 21884,
-      "gzip": 8405
+      "raw": 21907,
+      "gzip": 8413
     },
     "lite": {
       "raw": 9913,
@@ -27,8 +27,8 @@
       "gzip": 1911
     },
     "styles": {
-      "raw": 2899,
-      "gzip": 1419
+      "raw": 3281,
+      "gzip": 1570
     },
     "spread": {
       "raw": 3443,
@@ -107,8 +107,8 @@
       "gzip": 6376
     },
     "directives-standalone": {
-      "raw": 33523,
-      "gzip": 12442
+      "raw": 33546,
+      "gzip": 12449
     },
     "directives-kernel": {
       "raw": 4256,
@@ -235,8 +235,8 @@
     {
       "name": "VeraJS + lit-html",
       "note": "core + lit-html",
-      "raw": 24905,
-      "gzip": 10099,
+      "raw": 24928,
+      "gzip": 10108,
       "deps": 2,
       "depsThirdParty": 1,
       "depsThirdPartyNames": [
@@ -247,8 +247,8 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer",
-      "raw": 32935,
-      "gzip": 13236,
+      "raw": 32958,
+      "gzip": 13247,
       "deps": 1,
       "depsThirdParty": 0,
       "depsThirdPartyNames": [],
@@ -323,16 +323,16 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer + /keyed",
-      "raw": 34335,
-      "gzip": 13837
+      "raw": 34358,
+      "gzip": 13847
     }
   ],
   "variants": [
     {
       "name": "VeraJS, no reactive state",
       "note": "core + @verajs/renderer, tree-shaken — renders once, updates nothing",
-      "raw": 32938,
-      "gzip": 13241
+      "raw": 32961,
+      "gzip": 13251
     }
   ]
 }
