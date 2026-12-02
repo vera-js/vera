@@ -25,7 +25,7 @@ import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
 import type { Wired } from './types.js';
 
-interface TreeHost extends HTMLElement {
+export interface TreeHost extends HTMLElement {
   selection: string | null;
   /** Shows the items whose label holds `text` and the branches around them; answers how many match. Empty: no filter. */
   filter(text?: string): number;
