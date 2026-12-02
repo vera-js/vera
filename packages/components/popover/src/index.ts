@@ -45,11 +45,15 @@ const anchor = (popup: HTMLElement, trigger: HTMLElement, pressed: boolean): voi
 /** The popover this press opens, if it opens one: an open one is closed by it, or kept, and stays where it is. */
 const openedBy = (button: HTMLButtonElement | undefined): HTMLElement | null => {
   const { command, commandForElement } = (button ?? {}) as { command?: string; commandForElement?: HTMLElement | null };
-  const popup =
-    (button?.popoverTargetAction === 'hide' ? null : (button?.popoverTargetElement as HTMLElement | null | undefined)) ??
-    (command === 'toggle-popover' || command === 'show-popover' ? commandForElement : null) ??
-    null;
-  return popup === null || isPopoverOpen(popup) ? null : popup;
+  /** Of a button with both, `commandfor` is the one the platform follows. */
+  const popup = commandForElement
+    ? command === 'toggle-popover' || command === 'show-popover'
+      ? commandForElement
+      : null
+    : button?.popoverTargetAction === 'hide'
+      ? null
+      : (button?.popoverTargetElement as HTMLElement | null | undefined);
+  return popup == null || isPopoverOpen(popup) ? null : popup;
 };
 
 /** A marked popover with an id, in its button's own root: anchor names are scoped to a tree. */

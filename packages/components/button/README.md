@@ -35,7 +35,7 @@ For a link, put the `href` on the `<a>`: an `href` on `<vera-button>` does nothi
 | `shape` | `square`, `circle` | An icon button: equal sides, at least 24 CSS px, whatever its container stretches. |
 | `pending` | boolean | The action is under way (below). |
 | `pending-label` | text, default `Loading` | Said once while pending, if the wait lasts. |
-| `done-label` | text | Said once when an announced wait ends. |
+| `done-label` | text | Said once when an announced wait ends, the button leaving the page included. |
 
 An unknown value is ignored, never guessed. Every option is observed.
 
