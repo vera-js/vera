@@ -1471,6 +1471,39 @@ test('a key on a remove or clear button is that button\'s: the list stays closed
   element.remove();
 });
 
+test('arrows on a remove button while the list is open move no row (CONTROL: on the trigger they do)', async () => {
+  const element = await multi();
+  const trigger = root(element).querySelector('[part="trigger"]');
+  keyOn(trigger, 'ArrowDown');
+  await frame();
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'CONTROL, open');
+  const row = () => root(element).querySelector('[data-active]')?.textContent.trim() ?? null;
+  const before = row();
+  assert.deepEqual([keyOn(removeButtons(element)[0], 'ArrowDown'), keyOn(removeButtons(element)[0], 'ArrowUp')], [false, false]);
+  await frame();
+  assert.equal(row(), before);
+  keyOn(trigger, 'ArrowDown');
+  await frame();
+  assert.notEqual(row(), before, 'CONTROL');
+  element.remove();
+});
+
+test('in a shadow root, input is heard outside it and change is not, as a native control\'s (CONTROL: both are heard inside)', async () => {
+  const element = await multi();
+  const outer = dom.window.document.body.appendChild(dom.window.document.createElement('div'));
+  const shadow = outer.attachShadow({ mode: 'open' });
+  shadow.append(element);
+  await frame();
+  const heard = [];
+  for (const type of ['input', 'change']) {
+    shadow.addEventListener(type, () => heard.push(`in ${type}`));
+    outer.addEventListener(type, () => heard.push(`out ${type}`));
+  }
+  removeButtons(element)[0].click();
+  assert.deepEqual(heard, ['in input', 'out input', 'in change']);
+  outer.remove();
+});
+
 test('keys of an input method\'s composition pick, create and remove nothing (CONTROL: plain, they do)', async () => {
   const element = await multi('creatable');
   const trigger = root(element).querySelector('[part="trigger"]');
