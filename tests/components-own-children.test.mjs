@@ -39,6 +39,7 @@ await load('vera-components/menu');
 await load('vera-components/dialog');
 await load('vera-components/tree');
 await load('vera-components/toolbar');
+await load('vera-components/toast');
 
 /** The control: an ordinary light slots host, its default slot filled from the author's children. */
 customElements.define('own-children-control', class extends HTMLElement {
@@ -74,6 +75,7 @@ const CASES = {
   'vera-dialog': '<button slot="trigger">Edit</button><dialog><h2>Edit profile</h2><form method="dialog"><button value="save">Save</button></form></dialog>',
   'vera-tree': '<ul aria-label="Files"><li><span>src</span><ul><li><span>index.ts</span></li></ul></li><li><span>README.md</span></li></ul>',
   'vera-toolbar': '<button type="button" aria-pressed="false">Bold</button><hr><button type="button">Undo</button><input aria-label="Find">',
+  'vera-toast': '<div data-duration="none">Saved</div><div data-duration="none">Published</div>',
 };
 
 test('CONTROL: slots is wired: an ordinary light host on this page has its children distributed into its slot', async () => {
