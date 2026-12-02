@@ -26,6 +26,11 @@
                 "text": "string | null"
               },
               "description": "The opener attribute."
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "description": "show(focus = 'first'): opens the menu as its trigger does, in context mode at the target. focus is 'first', 'last', 'menu' (the menu itself, as a pointer opens it) or 'none' (focus stays where it is). Open already, it moves focus only."
             }
           ],
           "events": [
