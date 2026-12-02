@@ -135,7 +135,7 @@ export const rovingFocus = (container: Element, options: RovingOptions): RovingF
       (item as HTMLElement).focus();
     },
     refresh: (stop) => {
-      if (!released) sync(stop ?? active);
+      if (!released) sync(stop !== undefined && items().includes(stop) && !skip(stop) ? stop : active);
     },
     release: () => {
       if (released) return;

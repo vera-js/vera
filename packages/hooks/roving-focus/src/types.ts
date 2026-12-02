@@ -49,7 +49,8 @@ export type RovingFocus = {
   focus: (item: Element) => void;
   /**
    * Re-reads `items()` and gives every item its tabindex again, so the group keeps exactly one tab stop. Given `stop`,
-   * that item becomes the tab stop without being focused: a listbox's chosen option, where Tab should land.
+   * that item becomes the tab stop without being focused: a listbox's chosen option, where Tab should land. A skipped item, or one not in
+   * `items()`, leaves the tab stop where it is. Not a callback to pass on: a caller's own argument would be taken for `stop`.
    */
   refresh: (stop?: Element) => void;
   /** Removes both listeners and restores every tabindex the hook changed, absent ones included. Idempotent. */
