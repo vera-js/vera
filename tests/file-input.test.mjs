@@ -95,10 +95,13 @@ test('a drop replaces; with append it joins, each file once; a canceled one does
   el.setAttribute('append', '');
   drop(el, [file('b'), file('c')]);
   assert.deepEqual(names(el), ['b', 'c']);
+  drop(el, [file('e'), file('e')]);
+  assert.deepEqual(names(el), ['b', 'c', 'e'], 'the same file twice in one drop');
+  drop(el, [file('b'), file('c')]);
   assert.equal(el.querySelector('li'), row, 'a file that stays keeps its row');
   el.addEventListener('beforefileinputdrop', (event) => event.preventDefault(), { once: true });
   drop(el, [file('d')]);
-  assert.deepEqual(names(el), ['b', 'c']);
+  assert.deepEqual(names(el), ['b', 'c', 'e']);
   el.closest('form').remove();
 });
 
@@ -163,6 +166,20 @@ test('remove takes one out, moves focus next, then back, then to the input; it c
   buttons()[0].click();
   assert.equal(doc.activeElement, input(el));
   assert.equal(input(el).files.length, 0);
+  el.closest('form').remove();
+});
+
+test("an author's list that is swapped for another is given back as written, and the new one is served (CONTROL: the first was served)", async () => {
+  const el = await mount('', 'multiple', '<ul data-vera-part="list" id="one"></ul>');
+  drop(el, [file('a')]);
+  const one = el.querySelector('#one');
+  assert.deepEqual([one.getAttribute('role'), one.hasAttribute('data-vera-file-input')], ['list', true], 'CONTROL');
+  const two = doc.createElement('ul');
+  two.setAttribute('data-vera-part', 'list');
+  one.replaceWith(two);
+  await settle();
+  assert.deepEqual([one.hasAttribute('role'), one.hasAttribute('data-vera-file-input')], [false, false]);
+  assert.deepEqual([two.getAttribute('role'), two.children.length], ['list', 1]);
   el.closest('form').remove();
 });
 
