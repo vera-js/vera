@@ -17,7 +17,7 @@
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, createStandIn, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet, createStandIn, diagnostic, isPopoverOpen } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { PROSE } from './diagnostics.js';
@@ -182,9 +182,10 @@ export const setup = (host: MenuHost) => {
       if (where === 'menu') menu.focus();
       else if (where !== 'none') focusEnd(where);
     };
-    /** Open as the popover's own `toggle` last said: no selector the engine might not parse. */
-    let shown = false;
-    const open = () => shown;
+    /** Read from the popover itself: its `toggle` comes a task later. */
+    const open = () => isPopoverOpen(menu);
+    /** With its trigger as the source, so the platform ties the two as it does for a press. */
+    const reveal = () => menu.showPopover(trigger === null ? undefined : { source: trigger });
     const close = (refocus: boolean) => {
       if (open()) menu.hidePopover();
       if (refocus) (trigger ?? target)?.focus();
@@ -198,7 +199,7 @@ export const setup = (host: MenuHost) => {
         if (open()) focusEnd(focusOnOpen);
         else {
           standIn.over();
-          menu.showPopover();
+          reveal();
         }
       }
     };
@@ -219,7 +220,7 @@ export const setup = (host: MenuHost) => {
     const show = () => {
       if (open()) menu.hidePopover();
       standIn.at(...pointAt);
-      menu.showPopover();
+      reveal();
     };
     const onPress = (event: PointerEvent) => {
       held = event.button === 2;
@@ -267,7 +268,6 @@ export const setup = (host: MenuHost) => {
     /** The popover opened or closed: focus by modality on open; back to the trigger when focus was inside on close. */
     const onToggle = (event: Event) => {
       const opened = (event as ToggleEvent).newState === 'open';
-      shown = opened;
       if (opened) {
         focusAt(focusOnOpen);
         focusOnOpen = 'menu';
@@ -333,15 +333,13 @@ export const setup = (host: MenuHost) => {
     };
 
     host._$menuShow$ = (where) => {
-      if (open()) return focusAt(where);
-      if (target !== null) {
-        place(target, 0, 0);
-        focusOnOpen = where;
-        return show();
-      }
+      if (target !== null && !open()) place(target, 0, 0);
+      /** Kept for an opening whose `toggle` has not come yet: the last call says where focus goes. */
       focusOnOpen = where;
+      if (open()) return focusAt(where);
+      if (target !== null) return show();
       standIn.over();
-      menu.showPopover();
+      reveal();
     };
     trigger?.addEventListener('keydown', onTriggerKey);
     trigger?.addEventListener('click', onTriggerClick);

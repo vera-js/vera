@@ -17,7 +17,7 @@
 const MOVES = ['transform', 'translate', 'scale', 'rotate', 'offsetPath', 'perspective'] as const;
 
 /** Open as a popover; false where the selector does not parse (a DOM with no popovers). */
-const isOpen = (node: Element): boolean => {
+export const isPopoverOpen = (node: Element): boolean => {
   try {
     return node.matches(':popover-open');
   } catch {
@@ -127,7 +127,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
     /** The open it was shown for may be refused (the page prevents the click): then nothing is left behind. */
     const mine = opens;
     view.setTimeout(() => {
-      if (mine === opens && !isOpen(popup)) hide();
+      if (mine === opens && !isPopoverOpen(popup)) hide();
     }, 0);
   };
 
@@ -176,7 +176,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
       root.removeEventListener('transitionend', follow);
       root.removeEventListener('animationend', follow);
     }
-    if (node !== null && isOpen(node)) node.hidePopover();
+    if (node !== null && isPopoverOpen(node)) node.hidePopover();
   };
 
   return {
@@ -184,7 +184,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
     trigger,
     over() {
       /** Reopened inside its exit, the popup never left the top layer: a stand-in shown now would be after it and anchor nothing. */
-      if (isOpen(popup)) {
+      if (isPopoverOpen(popup)) {
         if (observer !== null) settle();
         return;
       }
@@ -210,7 +210,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
       if (observer === null) return;
       const mine = opens;
       void Promise.allSettled((popup.getAnimations?.() ?? []).map((animation) => animation.finished)).then(() => {
-        if (mine === opens && !isOpen(popup)) hide();
+        if (mine === opens && !isPopoverOpen(popup)) hide();
       });
     },
     release() {

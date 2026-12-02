@@ -245,6 +245,13 @@ it('two show() calls in one task: the last says where focus goes, the menu opens
   el.show('first');
   await until(() => isOpen(el) && focused() === 'rename', `${ON}: open, focus on the first`, 2000);
   expect(opens, ON).to.equal(1);
+  const other = await mount();
+  other.parentElement.querySelector('.before').focus();
+  other.show('menu');
+  other.show('none');
+  await until(() => isOpen(other), `${ON}: the other is open`, 2000);
+  await frame();
+  expect(focused(), `${ON}: the last call says`).to.equal('before');
   expect(el.querySelectorAll('[data-vera-part="point"]').length <= 1, `${ON}: stand-ins`).to.equal(true);
 });
 
