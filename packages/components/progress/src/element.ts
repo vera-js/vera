@@ -57,11 +57,12 @@ const own = <T extends Element>(host: Element, selector: string): T | null => {
   return null;
 };
 
-/** An attribute written onto an author's node for as long as it is served, then put back to what it was. */
+/** An attribute written onto an author's node for as long as it is served, then put back to what it was, where it is still ours. */
 const writes = (node: Element, name: string, value: string): (() => void) => {
   const before = node.getAttribute(name);
   node.setAttribute(name, value);
   return () => {
+    if (node.getAttribute(name) !== value) return;
     if (before === null) node.removeAttribute(name);
     else node.setAttribute(name, before);
   };
