@@ -108,6 +108,25 @@ it('typing jumps to the next item starting with the letters, passing a disabled 
   expect(focused(), `${ON}: c finds no enabled Copy, so focus stays`).to.equal('keep');
 });
 
+it('a hidden item, and one in a hidden group, is not shown, not reached by a key and not found by typing (CONTROL: shown again, it is)', async () => {
+  const el = await mount(
+    '<button slot="trigger">Actions</button><div slot="menu"><button value="ban" hidden>Ban</button><button value="rename">Rename</button>' +
+      '<div hidden><button value="bar">Bar</button></div><button value="edit">Edit</button></div>',
+  );
+  const item = (value) => el.querySelector(`[value="${value}"]`);
+  triggerOf(el).focus();
+  await sendKeys({ press: 'ArrowDown' });
+  await until(() => focused() === 'rename', 'the first that shows', 2000);
+  expect(getComputedStyle(item('ban')).display, ON).to.equal('none');
+  await sendKeys({ press: 'ArrowDown' });
+  expect(focused(), `${ON}: past the group`).to.equal('edit');
+  await sendKeys({ press: 'b' });
+  expect(focused(), `${ON}: typed`).to.equal('edit');
+  item('ban').hidden = false;
+  await sendKeys({ press: 'Home' });
+  expect(focused(), `${ON}: CONTROL`).to.equal('ban');
+});
+
 it('Enter on an item fires menuaction and closes; Space on a checkbox item toggles it and stays; data-keep-open stays; aria-disabled does nothing', async () => {
   const el = await mount();
   const heard = [];
