@@ -236,6 +236,30 @@ it('show(focus) on an open menu moves focus only, and Down on the trigger goes i
   expect([isOpen(el), focused(), toggles], ON).to.deep.equal([true, 'delete', 0]);
 });
 
+it('two show() calls in one task: the last says where focus goes, the menu opens once and one stand-in at most is showing', async () => {
+  const el = await mount();
+  el.parentElement.style.transform = 'translate(20px, 10px)';
+  let opens = 0;
+  menuOf(el).addEventListener('beforetoggle', (event) => (opens += event.newState === 'open' ? 1 : 0));
+  el.show('none');
+  el.show('first');
+  await until(() => isOpen(el) && focused() === 'rename', `${ON}: open, focus on the first`, 2000);
+  expect(opens, ON).to.equal(1);
+  expect(el.querySelectorAll('[data-vera-part="point"]').length <= 1, `${ON}: stand-ins`).to.equal(true);
+});
+
+it('Tab after show("none") leaves past the trigger and closes the menu, as Tab in a menu does (CONTROL: focus was on the trigger)', async () => {
+  const el = await mount();
+  triggerOf(el).focus();
+  el.show('none');
+  await until(() => isOpen(el), `${ON}: open`, 2000);
+  expect(focused(), `${ON}: CONTROL`).to.equal('trigger');
+  await sendKeys({ press: 'ArrowDown' });
+  await sendKeys({ press: 'Tab' });
+  await until(() => !isOpen(el), `${ON}: closed`, 2000);
+  expect(focused(), ON).to.equal('after');
+});
+
 it('show() opens a context menu at its target, and a menu shown with "menu" next opens by a press as before', async () => {
   const el = await mount(`<div slot="target" tabindex="0" style="width:200px;height:60px">Area</div><div slot="menu" aria-label="Area">${ITEMS}</div>`, 'opener="context"');
   el.show();
