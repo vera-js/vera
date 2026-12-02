@@ -7,7 +7,7 @@
  * are moved by `translate`, whether a pointer or the keys move it, and the DOM changes once, at the end. A press on a
  * handle is read from its `click`, never its `keydown`: a screen reader's press often sends only the first.
  */
-import { effect } from '@verajs/core';
+import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
@@ -134,6 +134,7 @@ const warn = (host: Element): void => {
 
 export const setup = (host: HTMLElement) => {
   host.setAttribute('data-vera-sortable-list', '');
+  if (isServer()) return;
   effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
 
   effect(() => {

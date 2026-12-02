@@ -109,6 +109,8 @@ const serve = (host: HTMLElement): (() => void) => {
     hold();
   };
 
+  /** The task that reads a reset, while it waits. */
+  let resetting = 0;
   /** Rows for the checkboxes there are now, hidden where unchecked, and the event when a tag came or went. */
   const refresh = (reason: TagInputReason) => {
     const before = checked;
@@ -153,7 +155,8 @@ const serve = (host: HTMLElement): (() => void) => {
     const added = checked.filter((box) => !was.has(box)).map((box) => box.value);
     const removed = before.filter((box) => !now.has(box)).map((box) => box.value);
     if (added.length === 0 && removed.length === 0) return;
-    const detail: TagInputChangeDetail = { added, removed, tags: tags(), reason };
+    /** The observer may be told of a reset's values before the task that reads them. */
+    const detail: TagInputChangeDetail = { added, removed, tags: tags(), reason: resetting === 0 ? reason : 'reset' };
     host.dispatchEvent(new win.CustomEvent('taginputchange', { detail, bubbles: true }));
   };
 
@@ -359,13 +362,13 @@ const serve = (host: HTMLElement): (() => void) => {
   };
 
   /** A reset reaches the form before its values are back: read a task later. */
-  let resetting = 0;
   const onReset = (event: Event) => {
     if (entry === null || event.target !== entry.form) return;
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
       refuse('');
       refresh('reset');
+      resetting = 0;
     }, 0);
   };
   const onPageShow = () => refresh('page');

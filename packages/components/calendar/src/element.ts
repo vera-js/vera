@@ -15,7 +15,7 @@ import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './calendar/sheet.js';
 
 /** What `define` hands the setup: the element, with its declared attributes and properties. */
-interface CalendarHost extends HTMLElement {
+export interface CalendarHost extends HTMLElement {
   value: string | null;
   min: string | null;
   max: string | null;

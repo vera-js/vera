@@ -49,8 +49,8 @@ export const focusNear = (wired: Wired, item: Element): void => {
   const list = wired.visible();
   let to: Element | undefined;
   for (let at: Element | null = item; to === undefined && at !== null && at !== tree; at = at.parentElement) to = list.find((other) => other === at);
-  /** 4: Node.DOCUMENT_POSITION_FOLLOWING. */
-  to ??= list.find((other) => item.compareDocumentPosition(other) & 4) ?? list[list.length - 1];
+  // eslint-disable-next-line no-bitwise -- compareDocumentPosition answers in the platform's own bitmask; 4: DOCUMENT_POSITION_FOLLOWING
+  to ??= list.find((other) => (item.compareDocumentPosition(other) & 4) !== 0) ?? list[list.length - 1];
   if (to !== undefined) wired.roving?.focus(to);
   else if (wired.text !== '') {
     if (!tree.hasAttribute('tabindex')) {

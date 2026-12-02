@@ -102,11 +102,13 @@ export const sift = (wired: Wired, fresh: boolean): number => {
   return matched;
 };
 
+/** Where focus is: read before an item is hidden, since an engine may take it off one that is. */
+const activeIn = ({ tree }: Wired): Element | null => (tree.getRootNode() as Document).activeElement ?? null;
+
 /** After the shown items changed: the one tab stop, and focus that is on none of them. */
-export const settleFocus = (wired: Wired): void => {
+export const settleFocus = (wired: Wired, active = activeIn(wired)): void => {
   const { tree } = wired;
   wired.roving?.refresh();
-  const active = (tree.getRootNode() as Document).activeElement ?? null;
   const item = active === tree ? (wired.parked ? tree : null) : active !== null && tree.contains(active) ? active.closest('li') : null;
   const list = wired.visible();
   if (item !== null && !list.includes(item as HTMLElement)) focusNear(wired, item);
@@ -118,12 +120,13 @@ export const filterTree = (wired: Wired, text: string): number => {
   wired.field?.leave();
   wired.kept = null;
   wired.text = text;
+  const active = activeIn(wired);
   let matched = 0;
   if (text !== '') matched = sift(wired, true);
   else if (wired.sifted !== null) {
     unsift(wired);
     wired.wire(wired.tree, 1);
   }
-  settleFocus(wired);
+  settleFocus(wired, active);
   return matched;
 };
