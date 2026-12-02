@@ -27,10 +27,8 @@ submitted: nothing here validates.
 calendar.unavailable = (date) => booked.has(date);
 ```
 
-It runs for each day at every render, so it must be quick and must not throw.
-
 Days that cannot be chosen stay focusable, so a screen reader user meets them too. Months wholly outside
-`min` and `max` are not reached. The function runs in every render, so it should only look up; assign a new function to
+`min` and `max` are not reached. The function runs in every render, so it should only look up, and never throw; assign a new function to
 have it asked again.
 
 **Keys**, as in the APG's date grid. The grid is one tab stop.
