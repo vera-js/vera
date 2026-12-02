@@ -8,6 +8,7 @@ test('the severity word: the author\'s, else English, else none', () => {
   assert.equal(wordOf('danger', null), 'Error:');
   assert.equal(wordOf('warning', 'Attention'), 'Attention:');
   assert.equal(wordOf('warning', ''), '', 'an empty label says none');
+  for (const own of ['Stop:', 'Erreur :', 'Halt!', '警告:']) assert.equal(wordOf('danger', ` ${own} `), own, 'its own punctuation');
   for (const none of [null, 'neutral', 'Warning', 'constructor']) assert.equal(wordOf(none, null), '', String(none));
 });
 

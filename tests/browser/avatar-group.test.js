@@ -62,3 +62,14 @@ it('a face or a group the page hides stays hidden (CONTROL: it shows first)', ()
     expect(getComputedStyle(node).display, ON).to.equal('none');
   }
 });
+
+it('with the first face hidden the next one is whole and at the start (CONTROL: it was cut)', () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const [a, b, last] = place(`data-vera-avatar-group dir="${dir}"`);
+    expect(mask(b), `${ON}: ${dir}, CONTROL`).to.not.equal('none');
+    a.hidden = true;
+    expect([mask(b), getComputedStyle(b).marginInlineStart], `${ON}: ${dir}`).to.deep.equal(['none', '0px']);
+    expect(mask(last), `${ON}: ${dir}, the one after it`).to.not.equal('none');
+    box.remove();
+  }
+});

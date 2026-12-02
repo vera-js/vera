@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/alert/dist/development/vera-alert.js';
 import { defineAs } from '../../packages/components/alert/dist/development/vera-alert-element.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
 /** A sentinel for an absence: what is said after it is in the live region after it. */
 const sentinel = async (text) => {
@@ -77,7 +76,7 @@ describe('alert: a change is not news', () => {
     await sentinel('Two');
     expect(said()).to.deep.equal(['Warning: Full', 'One', 'Two']);
     alert.hidden = true;
-    await wait(50);
+    await frames();
     alert.hidden = false;
     await until(() => said().length === 4, 'CONTROL: shown again', 3000);
   });
@@ -145,4 +144,20 @@ describe('alert: dismissing', () => {
     box.querySelector('[data-vera-part="close"]').click();
     expect(document.activeElement.id).to.equal('mine');
   });
+});
+
+it('alert: what it writes on itself is given back, and the author\'s own role and name stay', async () => {
+  const marks = (node) => ['role', 'aria-labelledby', 'data-vera-alert'].map((name) => node.getAttribute(name));
+  const alert = place('<vera-alert><h3 id="t">Here</h3></vera-alert>');
+  expect(marks(alert), 'CONTROL').to.deep.equal(['group', 't', '']);
+  alert.remove();
+  await until(() => !alert.hasAttribute('data-vera-alert'), 'the release', 3000);
+  expect(marks(alert)).to.deep.equal([null, null, null]);
+  box.append(alert);
+  await until(() => alert.getAttribute('role') === 'group', 'placed again', 3000);
+  const own = place('<vera-alert role="note" aria-label="Mine"><h3>Here</h3></vera-alert>');
+  expect(marks(own)).to.deep.equal(['note', null, '']);
+  own.remove();
+  await until(() => !own.hasAttribute('data-vera-alert'), 'the release', 3000);
+  expect(own.getAttribute('role')).to.equal('note');
 });

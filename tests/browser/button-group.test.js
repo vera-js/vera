@@ -152,3 +152,18 @@ it('button-group: a group the page hides stays hidden (CONTROL: it shows first)'
   holder.remove();
   expect([shown, after]).to.deep.equal(['inline-flex', 'none']);
 });
+
+it('button-group: a hidden first or last button leaves the ends to the next one (CONTROL: shown, it has them)', () => {
+  for (const direction of ['', 'data-orientation="vertical"'])
+    for (const around of [['', ''], ['<span>', '</span>']]) {
+      const buttons = place(`<div data-vera-button-group ${direction} role="group" aria-label="G">${['a', 'b', 'c', 'd'].map((each) => `${around[0]}<button class="round">${each}</button>${around[1]}`).join('')}</div>`);
+      const start = corners(buttons[0]);
+      const end = corners(buttons[3]);
+      const what = `${direction} ${around[0]}`;
+      expect([corners(buttons[1]), corners(buttons[2])], `${what}: CONTROL`).to.deep.equal([[false, false, false, false], [false, false, false, false]]);
+      for (const i of [0, 3]) (around[0] === '' ? buttons[i] : buttons[i].parentElement).hidden = true;
+      expect([corners(buttons[1]), corners(buttons[2])], what).to.deep.equal([start, end]);
+      const at = getComputedStyle(buttons[1]);
+      expect([at.marginLeft, at.marginTop], `${what}: nor pulled out`).to.deep.equal(['0px', '0px']);
+    }
+});

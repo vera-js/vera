@@ -73,3 +73,23 @@ it('warns once when it opens with no name, and not with one (CONTROL)', async ()
     console.warn = warn;
   }
 });
+
+it('with two buttons it opens at the one that was used, whatever its id, and the page\'s own anchor names stay', async () => {
+  for (const id of ['p', ':r1:', 'é.1']) {
+    box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = `<style>.own{anchor-name:--page}</style><div style="position:absolute;left:120px;top:120px"><button class="own" style="display:block" popovertarget="${id}">A</button><button style="display:block;margin:80px 0 0 80px;anchor-name:--mine" popovertarget="${id}">B</button><div id="${id}" popover data-vera-popover aria-label="P">text</div></div>`;
+    const [a, b] = box.querySelectorAll('button');
+    const popup = document.getElementById(id);
+    for (const [button, what] of [[b, 'CONTROL: from B'], [a, 'from A after B'], [b, 'from B again']]) {
+      await open(button, popup);
+      expect(rect(popup).top, `${ON}: ${id}, ${what}, down`).to.be.closeTo(rect(button).bottom + 4, 1.5);
+      expect(rect(popup).left, `${ON}: ${id}, ${what}, across`).to.be.closeTo(rect(button).left + 4, 1.5);
+      const names = [a, b].map((node) => getComputedStyle(node).getPropertyValue('anchor-name').split(', '));
+      expect(names.map(([first]) => first), `${ON}: ${id}, ${what}`).to.deep.equal(['--page', '--mine']);
+      expect(names.map((each) => each.length), `${ON}: ${id}, ${what}, ours on the one used`).to.deep.equal(button === a ? [2, 1] : [1, 2]);
+      popup.hidePopover();
+      await until(() => !popup.matches(':popover-open'), 'closed', 3000);
+    }
+    box.remove();
+  }
+});
