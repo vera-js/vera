@@ -38,7 +38,7 @@ const SEGMENTER = /*@__PURE__*/ new Intl.Segmenter(undefined, { granularity: 'gr
 /** Tries for one line, and for one press: past them the text stays as it is. */
 const LINE_TRIES = 200;
 const PRESS_TRIES = 3000;
-/** And characters parsed for one press: about half a second of them. */
+/** And characters parsed for the tries and the lines of one press. The first read of each leaf and the last one are not in it. */
 const PRESS_CHARS = 3_000_000;
 
 type Range = [from: number, to: number];
