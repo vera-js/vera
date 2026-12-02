@@ -97,6 +97,7 @@ const PACKAGES = {
   '@vera-components/sortable-list': 'vera-components/sortable-list',
   '@vera-components/file-input': 'vera-components/file-input',
   '@vera-components/tag-input': 'vera-components/tag-input',
+  '@vera-components/calendar': 'vera-components/calendar',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

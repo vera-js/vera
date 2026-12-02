@@ -1,0 +1,338 @@
+/**
+ * **<vera-calendar>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * One month as a `<table role="grid">`, rendered in light DOM (the APG date grid). A day is the `<td>` itself, focusable:
+ * a button in every cell would be some thirty more nodes a month, a second accessible object inside the grid cell, and
+ * no keys the grid does not handle anyway. Every date is a day number (shared-utils' `date-math`), so no zone and no
+ * daylight saving moves one, and the reader's clock is read only for today.
+ */
+import { effect, html, isServer, signal, untrack } from '@verajs/core';
+import { adoptOwnSheet, dateOf, dayIn, dayOf, diagnostic, FIRST_DAY, isoOf, languageOf, LAST_DAY, monthOf, monthStart, parseDay, weekdayOf, weekIn } from '@verajs/shared-utils';
+import type { Week } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { LOOK, SHEET } from './calendar/sheet.js';
+
+/** What `define` hands the setup: the element, with its declared attributes and properties. */
+interface CalendarHost extends HTMLElement {
+  value: string | null;
+  min: string | null;
+  max: string | null;
+  month: string | null;
+  today: string | null;
+  firstDay: string | null;
+  previousLabel: string | null;
+  nextLabel: string | null;
+  unavailable: ((date: string) => boolean) | null;
+  isDisabled: boolean;
+  /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
+  _$calendarForm$?: ElementInternals;
+}
+
+/** The tag and the element's options, handed to core's `define` by `register.ts`. */
+export const options = {
+  tag: 'vera-calendar',
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label'],
+  props: { unavailable: null, isDisabled: false },
+  /** There is no native control under it to submit. */
+  formAssociated: true,
+  /** It renders no `<slot>`. */
+  ownsChildren: true,
+  methods: {
+    formResetCallback(this: CalendarHost) {
+      this.value = this.getAttribute('value');
+    },
+    formStateRestoreCallback(this: CalendarHost, state: unknown) {
+      if (typeof state === 'string') this.value = state;
+    },
+    /** Its own `disabled` and a `<fieldset disabled>` around it both arrive here. */
+    formDisabledCallback(this: CalendarHost, disabled: boolean) {
+      this.isDisabled = disabled;
+    },
+  },
+} as const;
+
+/** Why the value is about to change. */
+export type CalendarReason = 'pointer' | 'keyboard';
+/** `beforecalendarselect`'s detail. */
+export type CalendarSelectDetail = { value: string; previous: string | null; reason: CalendarReason };
+/** `calendarmonth`'s detail: the month now shown, `YYYY-MM`. */
+export type CalendarMonthDetail = { month: string };
+
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+/** A day in milliseconds: what `Intl` is given for a day number. */
+const MS = 864e5;
+
+const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
+/** The month a `YYYY-MM` names, else null. */
+const parseMonth = (value: string | null): number | null => {
+  const first = parseDay(`${value}-01`);
+  return first === null ? null : monthOf(first);
+};
+/** The reader's own date, by the reader's clock and zone. */
+const readersToday = (): number => {
+  const now = new Date();
+  return dayOf(now.getFullYear(), now.getMonth(), now.getDate());
+};
+/** The day may be chosen. */
+const selectable = (day: number, low: number, high: number, unavailable: CalendarHost['unavailable']): boolean =>
+  day >= low && day <= high && !(typeof unavailable === 'function' && unavailable(isoOf(day)));
+
+/** What one language needs: kept until the language changes, since a formatter is costly to make. */
+type Words = {
+  language: string | undefined;
+  week: Week;
+  heading: Intl.DateTimeFormat;
+  spoken: Intl.DateTimeFormat;
+  weekday: Intl.DateTimeFormat;
+  digits: Intl.NumberFormat;
+};
+/** Gregorian and UTC whatever the language's own calendar and the reader's zone: the dates are day numbers. */
+const formatter = (language: string | undefined, parts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
+  new Intl.DateTimeFormat(language, { calendar: 'gregory', timeZone: 'UTC', ...parts });
+const wordsIn = (language: string | undefined): Words => ({
+  language,
+  week: weekIn(language),
+  heading: formatter(language, { month: 'long', year: 'numeric' }),
+  spoken: formatter(language, { dateStyle: 'full' }),
+  weekday: formatter(language, { weekday: 'short' }),
+  digits: new Intl.NumberFormat(language),
+});
+
+/** Development: what the attributes hold that cannot be read. Each code is named literally at its call. */
+const warn = (host: CalendarHost): void => {
+  const subject = '<vera-calendar>';
+  for (const [name, value] of [['value', host.value], ['min', host.min], ['max', host.max], ['today', host.today]] as const)
+    if (value && parseDay(value) === null) console.warn(diagnostic('calendar', subject, 'calendar-bad-date', __DEV__ && PROSE['calendar-bad-date'](name, String(value))));
+  if (host.month && parseMonth(host.month) === null) console.warn(diagnostic('calendar', subject, 'calendar-bad-month', __DEV__ && PROSE['calendar-bad-month'](String(host.month))));
+  if (host.firstDay !== null && !DAYS.includes(host.firstDay))
+    console.warn(diagnostic('calendar', subject, 'calendar-bad-first-day', __DEV__ && PROSE['calendar-bad-first-day'](String(host.firstDay))));
+  const low = parseDay(host.min);
+  const high = parseDay(host.max);
+  if (low !== null && high !== null && low > high)
+    console.warn(diagnostic('calendar', subject, 'calendar-empty-range', __DEV__ && PROSE['calendar-empty-range'](isoOf(low), isoOf(high))));
+  const language = languageOf(host);
+  if (language !== undefined && !/^en\b/.test(language) && (host.previousLabel === null || host.nextLabel === null))
+    console.warn(diagnostic('calendar', subject, 'calendar-english-labels', __DEV__ && PROSE['calendar-english-labels'](language)));
+};
+
+export const setup = (host: CalendarHost) => {
+  const server = isServer();
+  host.setAttribute('data-vera-calendar', '');
+  /** A name on the element names the whole; the table is named by the month it shows. */
+  if (!host.hasAttribute('role') && (host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby'))) host.setAttribute('role', 'group');
+
+  /** Said here too: a server has no form callbacks. */
+  if (host.hasAttribute('disabled')) host.isDisabled = true;
+
+  const lowest = (): number => parseDay(host.min) ?? FIRST_DAY;
+  const highest = (): number => parseDay(host.max) ?? LAST_DAY;
+
+  const month = parseMonth(host.month);
+  const chosen = parseDay(host.value);
+  /** A server knows neither the reader's day nor, with no `lang`, the reader's language: it renders only what will match. */
+  if (server && ((month ?? chosen ?? parseDay(host.today)) === null || languageOf(host) === undefined)) return undefined;
+
+  /** The day holding the grid's one tab stop. The month shown is the one it is in. */
+  const at = signal(
+    month === null
+      ? (chosen ?? clamp(parseDay(host.today) ?? readersToday(), lowest(), highest()))
+      : chosen !== null && monthOf(chosen) === month
+        ? chosen
+        : monthStart(month),
+  );
+  /** Over a server's markup the first render must match it, so the reader's today is marked just after. */
+  const matching = signal(server || host.firstElementChild !== null);
+
+  let words: Words | undefined;
+  const speech = (): Words => {
+    const language = languageOf(host);
+    if (words === undefined || words.language !== language) words = wordsIn(language);
+    return words;
+  };
+  /** The first day of the week, Sunday 0. */
+  const weekStart = (week: Week): number => {
+    const given = DAYS.indexOf(host.firstDay ?? '');
+    return given === -1 ? week.first : given;
+  };
+
+  const show = (day: number): void => {
+    at.value = day;
+    host.month = isoOf(day).slice(0, 7);
+  };
+  /** A move of the user's: the app hears of a new month, to load what it shows there. */
+  const move = (day: number): void => {
+    const before = monthOf(at.value);
+    show(day);
+    if (monthOf(day) !== before) host.dispatchEvent(new CustomEvent('calendarmonth', { detail: { month: isoOf(day).slice(0, 7) } satisfies CalendarMonthDetail, bubbles: true }));
+  };
+  /** Days stop at the ends of the months that hold `min` and `max`, so every day shown can be reached. */
+  const step = (days: number): void => move(clamp(at.value + days, monthStart(monthOf(lowest())), dayIn(monthOf(highest()), 31)));
+  /** Months keep the date, or take the month's last; past the first or last month nothing moves. */
+  const page = (months: number): void => {
+    const now = monthOf(at.value);
+    const first = monthOf(lowest());
+    const last = monthOf(highest());
+    if (months < 0 ? now <= first : now >= last) return;
+    move(dayIn(clamp(now + months, first, last), dateOf(at.value)));
+  };
+  const choose = (day: number, reason: CalendarReason): void => {
+    const value = isoOf(day);
+    const previous = host.value;
+    if (host.isDisabled || value === previous || !selectable(day, lowest(), highest(), host.unavailable)) return;
+    const detail: CalendarSelectDetail = { value, previous, reason };
+    if (!host.dispatchEvent(new CustomEvent('beforecalendarselect', { detail, bubbles: true, cancelable: true }))) return;
+    host.value = value;
+    host.dispatchEvent(new Event('input', { bubbles: true }));
+    host.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  /** The day cell an event happened in. */
+  const cellOf = (event: Event): HTMLElement | null => (event.target as Element).closest<HTMLElement>('td[data-date]');
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const cell = cellOf(event);
+    if (cell === null || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const key = event.key;
+    const paging = key === 'PageUp' || key === 'PageDown';
+    if (event.shiftKey && !paging) return;
+    if (paging) page((key === 'PageUp' ? -1 : 1) * (event.shiftKey ? 12 : 1));
+    else if (key === 'ArrowUp') step(-7);
+    else if (key === 'ArrowDown') step(7);
+    else if (key === 'ArrowLeft' || key === 'ArrowRight') step((key === 'ArrowRight') === cell.matches(':dir(rtl)') ? -1 : 1);
+    else if (key === 'Home' || key === 'End') {
+      const into = (weekdayOf(at.value) - weekStart(speech().week) + 7) % 7;
+      step(key === 'Home' ? -into : 6 - into);
+    } else if (key === 'Enter' || key === ' ') {
+      if (!event.repeat) choose(at.value, 'keyboard');
+    } else return;
+    event.preventDefault();
+  };
+  const onClick = (event: MouseEvent): void => {
+    const cell = cellOf(event);
+    if (cell !== null) {
+      const day = parseDay(cell.getAttribute('data-date'));
+      if (day === null || host.isDisabled) return;
+      /** Where a press does not focus the cell, the tab stop still follows it. */
+      show(day);
+      /** detail 0: a click no pointer made, a screen reader's. */
+      choose(day, event.detail === 0 ? 'keyboard' : 'pointer');
+      return;
+    }
+    const part = (event.target as Element).closest('button')?.getAttribute('data-vera-part');
+    if (part === 'previous') page(-1);
+    else if (part === 'next') page(1);
+  };
+  /**
+   * The heading is live, so a month turned by a button is said once. Not while a day has focus: there the day itself is
+   * said, its month included, and the heading would be a second voice.
+   */
+  const live = (how: 'off' | 'polite'): void => host.querySelector('[data-vera-part="heading"]')?.setAttribute('aria-live', how);
+  const onFocusIn = (event: FocusEvent): void => {
+    const day = parseDay(cellOf(event)?.getAttribute('data-date'));
+    if (day === null) return;
+    live('off');
+    if (day !== at.value) show(day);
+  };
+  const onFocusOut = (): void => live('polite');
+
+  if (!server) {
+    const form = (host._$calendarForm$ ??= host.attachInternals?.());
+    let seen = host.value;
+    /** Both before the render (50), so a value or a month a script wrote is shown in that same render. */
+    effect(
+      () => {
+        const value = host.value;
+        const day = parseDay(value);
+        form?.setFormValue?.(day === null ? null : value);
+        if (value === seen) return;
+        seen = value;
+        if (day !== null) untrack(() => show(day));
+      },
+      { priority: 25 },
+    );
+    effect(
+      () => {
+        const asked = parseMonth(host.month);
+        if (asked === null) return;
+        untrack(() => {
+          if (asked !== monthOf(at.value)) show(dayIn(asked, dateOf(at.value)));
+        });
+      },
+      { priority: 26 },
+    );
+    effect(
+      () => {
+        adoptOwnSheet(host, SHEET, LOOK);
+        host.addEventListener('keydown', onKeyDown);
+        host.addEventListener('click', onClick);
+        host.addEventListener('focusin', onFocusIn);
+        host.addEventListener('focusout', onFocusOut);
+        return () => {
+          host.removeEventListener('keydown', onKeyDown);
+          host.removeEventListener('click', onClick);
+          host.removeEventListener('focusin', onFocusIn);
+          host.removeEventListener('focusout', onFocusOut);
+        };
+      },
+      { timing: 'layout' },
+    );
+    /** A render reuses the cells by place, so focus moves to the cell that now holds the tab stop's day. */
+    effect(
+      () => {
+        const cell = host.querySelector<HTMLElement>(`td[data-date="${isoOf(at.value)}"]`);
+        const focused = (host.getRootNode() as Document | ShadowRoot).activeElement ?? null;
+        if (cell !== null && focused !== null && focused !== cell && focused.localName === 'td' && host.contains(focused)) cell.focus();
+      },
+      { timing: 'layout' },
+    );
+    effect(() => {
+      matching.value = false;
+    });
+    if (__DEV__)
+      effect(() => {
+        const win = host.ownerDocument.defaultView;
+        if (win === null) return undefined;
+        const timer = win.setTimeout(() => warn(host), 0);
+        return () => win.clearTimeout(timer);
+      });
+  }
+
+  return () => {
+    const { week, heading, spoken, weekday, digits } = speech();
+    const stop = at.value;
+    const value = parseDay(host.value);
+    const today = parseDay(host.today) ?? (matching.value ? null : readersToday());
+    const low = lowest();
+    const high = highest();
+    const disabled = host.isDisabled;
+    const unavailable = host.unavailable;
+    const start = weekStart(week);
+    const shown = monthOf(stop);
+    const first = monthStart(shown);
+    const last = dayIn(shown, 31);
+    const title = heading.format(first * MS);
+
+    const names: unknown[] = [];
+    /** Day 3, 1970-01-04, was a Sunday. */
+    for (let i = 0; i < 7; i++) names.push(html`<th scope="col" data-vera-part="weekday">${weekday.format((3 + start + i) * MS)}</th>`);
+
+    /** Six rows whatever the month, so turning a page never moves what is under the calendar. */
+    const rows: unknown[] = [];
+    let day = first - ((weekdayOf(first) - start + 7) % 7);
+    for (let row = 0; row < 6; row++) {
+      const empty = day > last;
+      const cells: unknown[] = [];
+      /** One template for a day and for an empty cell: two would replace the node, and the focus in it, at each new month. */
+      for (let i = 0; i < 7; i++, day++) {
+        const inside = day >= first && day <= last;
+        cells.push(
+          html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${inside && day === value ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
+        );
+      }
+      rows.push(html`<tr aria-hidden=${empty ? 'true' : null}>${cells}</tr>`);
+    }
+
+    /** The two glyphs are mirrored characters: right to left, the text layout turns them. */
+    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= monthOf(high) ? 'true' : null}>›</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rows}</tbody></table>`;
+  };
+};
