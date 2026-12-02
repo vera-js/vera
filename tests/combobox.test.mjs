@@ -130,6 +130,18 @@ test('at rest: the list attribute is off, the list is after the label and closed
   assert.equal(same(host, markup.replace('Porto', 'Lima')), false, 'CONTROL: the comparison tells');
 });
 
+test('what the page wrote over ours since is the page\'s, and is not taken off (CONTROL: ours is)', async () => {
+  const host = await fresh(COMBOBOX());
+  const field = input();
+  assert.deepEqual([field.getAttribute('role'), field.getAttribute('autocomplete')], ['combobox', 'off'], 'CONTROL: ours');
+  field.setAttribute('role', 'searchbox');
+  field.setAttribute('aria-controls', 'mine');
+  host.remove();
+  await settle();
+  assert.deepEqual([field.getAttribute('role'), field.getAttribute('aria-controls')], ['searchbox', 'mine']);
+  assert.deepEqual([field.hasAttribute('autocomplete'), field.hasAttribute('aria-expanded')], [false, false], 'CONTROL');
+});
+
 test('autocomplete="off" is written where the author wrote none', async () => {
   await fresh(COMBOBOX());
   assert.equal(input().getAttribute('autocomplete'), 'off');
