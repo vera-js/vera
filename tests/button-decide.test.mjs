@@ -4,14 +4,14 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { APPEARANCES, flat, nameWarnings, pick, SCALES, VARIANTS } from '../packages/components/button/src/button/decide.ts';
+import { APPEARANCES, flat, nameWarnings, pick, SCALES, SHAPES, VARIANTS } from '../packages/components/button/src/button/decide.ts';
 
 test('pick takes a listed word and nothing else', () => {
   assert.equal(pick(VARIANTS, 'brand'), 'brand');
   assert.equal(pick(VARIANTS, 'Brand'), null, 'case is not guessed');
   assert.equal(pick(APPEARANCES, ''), null);
   assert.equal(pick(SCALES, null), null);
-  assert.deepEqual([VARIANTS, APPEARANCES, SCALES].map((list) => list.length), [3, 3, 3]);
+  assert.deepEqual([VARIANTS, APPEARANCES, SCALES, SHAPES].map((list) => list.length), [3, 3, 3, 2]);
 });
 
 test('flat collapses whitespace as the name computation does', () => {

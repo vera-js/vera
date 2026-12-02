@@ -13,7 +13,7 @@
  * - **`data-vera-look="none"`** on the host (mirrored onto the control) or on the control drops the look. The pending
  *   state is function, not look, so its mark and its hidden label stay.
  * - **Variant is intent** (`neutral`, `brand`, `danger`), **appearance is fill** (`filled`, `outlined`, `plain`), both
- *   through tokens with fallbacks; **scale** (`sm`, `md`, `lg`) sets the font size in em, and no scale leaves the
+ *   through tokens with fallbacks; **shape** (`square`, `circle`) is for a control with only an icon; **scale** (`sm`, `md`, `lg`) sets the font size in em, and no scale leaves the
  *   page's own. Every box is at least 24 × 24 CSS px (WCAG 2.5.8).
  * - **Forced colors** keep a visible boundary and focus ring in system colors; **reduced motion** turns the pending
  *   mark's spin into a slow pulse, never nothing.
@@ -51,6 +51,9 @@ export const LOOK =
   `${on('[data-vera-button="sm"]')}{font-size:.875em}` +
   `${on('[data-vera-button="md"]')}{font-size:1em}` +
   `${on('[data-vera-button="lg"]')}{font-size:1.125em}` +
+  /** An icon-only control: both sides the same definite size, which no flex or grid parent stretches (`aspect-ratio` it would). */
+  `${on('[data-vera-shape]')}{flex:none;inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
+  `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
   /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. */
   ':where([data-vera-button][data-vera-pending]){-webkit-text-fill-color:transparent}' +
   ':where([data-vera-button][data-vera-pending]) > :where(:not([data-vera-part="pending"])){visibility:hidden}' +

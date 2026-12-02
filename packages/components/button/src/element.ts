@@ -13,14 +13,14 @@ import { effect, isServer, signal, untrack } from '@verajs/core';
 import { want } from '@vera-hooks/announce';
 import { adoptOwnSheet, diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { APPEARANCES, nameWarnings, pick, SCALES, VARIANTS } from './button/decide.js';
+import { APPEARANCES, nameWarnings, pick, SCALES, SHAPES, VARIANTS } from './button/decide.js';
 import { readName } from './button/name.js';
 import { LOOK, SHEET } from './button/sheet.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-button',
-  attributes: ['variant', 'appearance', 'scale', 'pending', 'pending-label', 'done-label', 'data-vera-look'],
+  attributes: ['variant', 'appearance', 'scale', 'shape', 'pending', 'pending-label', 'done-label', 'data-vera-look'],
   /** Nothing is rendered: the control and everything in it are the author's, and the pending mark is written by hand. */
   foreignNodes: 'preserve',
   /**
@@ -35,6 +35,7 @@ interface ButtonHost extends HTMLElement {
   variant: string | null;
   appearance: string | null;
   scale: string | null;
+  shape: string | null;
   pending: string | null;
   pendingLabel: string | null;
   doneLabel: string | null;
@@ -70,6 +71,7 @@ const marking = (host: ButtonHost, control: Control): (() => void) => {
     ['data-vera-button', pick(SCALES, host.scale) ?? ''],
     ['data-vera-variant', pick(VARIANTS, host.variant)],
     ['data-vera-appearance', pick(APPEARANCES, host.appearance)],
+    ['data-vera-shape', pick(SHAPES, host.shape)],
   ];
   /** The host's look opt-out reaches the control, so every rule keys on the control alone. An author's own is theirs. */
   if (host.dataVeraLook !== null && !control.hasAttribute('data-vera-look')) marks.push(['data-vera-look', host.dataVeraLook]);

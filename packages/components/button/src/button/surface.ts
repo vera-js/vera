@@ -13,6 +13,7 @@ export const buttonSurface = {
     { name: 'variant', description: 'neutral (default), brand or danger: the intent, through tokens. Observed.' },
     { name: 'appearance', description: 'outlined (default), filled or plain: the fill. Observed.' },
     { name: 'scale', description: 'sm, md or lg: the font size in em; without it the page\'s own size. Observed.' },
+    { name: 'shape', description: 'square or circle: equal sides for a control with only an icon, at least 24 CSS px. Such a control still needs a name. Observed.' },
     {
       name: 'pending',
       description:

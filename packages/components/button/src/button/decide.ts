@@ -7,6 +7,7 @@
 export const VARIANTS = ['neutral', 'brand', 'danger'] as const;
 export const APPEARANCES = ['filled', 'outlined', 'plain'] as const;
 export const SCALES = ['sm', 'md', 'lg'] as const;
+export const SHAPES = ['square', 'circle'] as const;
 
 /** `value` when it is one of `allowed`, else null: an unknown word writes no mark, so no rule half-applies. */
 export const pick = <T extends string>(allowed: readonly T[], value: string | null): T | null =>

@@ -32,6 +32,7 @@ For a link, put the `href` on the `<a>`: an `href` on `<vera-button>` does nothi
 | `variant` | `neutral` (default), `brand`, `danger` | The intent, through tokens. |
 | `appearance` | `outlined` (default), `filled`, `plain` | The fill. |
 | `scale` | `sm`, `md`, `lg` | The font size in `em`; without it, the page's own size. |
+| `shape` | `square`, `circle` | An icon button: equal sides, at least 24 CSS px, whatever its container stretches. |
 | `pending` | boolean | The action is under way (below). |
 | `pending-label` | text, default `Loading` | Said once while pending, if the wait lasts. |
 | `done-label` | text | Said once when an announced wait ends. |
@@ -81,3 +82,15 @@ Production builds carry none of this.
 
 Your control is already a working button or link: it can be focused, pressed and submitted before `<vera-button>` is
 defined, and with no script at all.
+
+## Icon buttons
+
+`shape="square"` or `"circle"` around a button with only an icon. It needs a name, and development warns without one. With
+`@vera-components/tooltip`, one text is both its name and its tooltip:
+
+```html
+<vera-button shape="square" appearance="plain">
+  <button type="button" aria-labelledby="del"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" /></svg></button>
+</vera-button>
+<span id="del" data-vera-tooltip popover="manual">Delete</span>
+```

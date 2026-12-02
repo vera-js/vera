@@ -181,6 +181,40 @@ describe('vera-button', () => {
     }
   });
 
+  it('shape: equal sides at every scale, in a stretching row, a column and a grid; circle is round; CONTROL: without it the same place stretches', async () => {
+    const at = (attributes) => `<vera-button ${attributes}><button type="button" aria-label="Add">+</button></vera-button>`;
+    const wrap = await mount(
+      `<div style="display:flex;block-size:90px;align-items:stretch">${at('shape="square"')}${at('')}</div>
+       <div style="display:flex;flex-direction:column;inline-size:200px;align-items:stretch">${at('shape="circle"')}${at('')}</div>
+       <div style="display:grid;inline-size:200px;block-size:90px">${at('shape="square"')}</div>
+       <div>${['sm', 'md', 'lg'].map((scale) => at(`shape="square" scale="${scale}"`)).join('')}${at('shape="round"')}</div>`,
+    );
+    const box = (button) => button.getBoundingClientRect();
+    const shaped = [...wrap.querySelectorAll('[data-vera-shape]')];
+    expect(shaped.length, 'CONTROL: six shaped, the unknown word none').to.equal(6);
+    for (const button of shaped) {
+      expect(box(button).width, button.parentElement.outerHTML).to.be.closeTo(box(button).height, 0.5);
+      expect(box(button).width).to.be.at.least(24);
+    }
+    const [stretchedTall, stretchedWide] = wrap.querySelectorAll('button:not([data-vera-shape])');
+    expect(box(stretchedTall).height, 'CONTROL').to.equal(90);
+    expect(box(stretchedWide).width, 'CONTROL').to.equal(200);
+    expect(getComputedStyle(wrap.querySelector('[data-vera-shape="circle"]')).borderTopLeftRadius).to.equal('50%');
+    wrap.remove();
+  });
+
+  it('shape: pending keeps the box', async () => {
+    const wrap = await mount('<vera-button shape="square"><button type="button" aria-label="Save">S</button></vera-button>');
+    const button = wrap.querySelector('button');
+    const before = button.getBoundingClientRect();
+    wrap.firstElementChild.setAttribute('pending', '');
+    await settle();
+    expect(button.hasAttribute('data-vera-pending'), 'CONTROL').to.equal(true);
+    const during = button.getBoundingClientRect();
+    expect([during.width, during.height]).to.deep.equal([before.width, before.height]);
+    wrap.remove();
+  });
+
   it('the host is display: contents, and a hidden host leaves its button 0 × 0 and out of the tab order', async () => {
     const wrap = await mount('<vera-button><button type="button">Go</button></vera-button><vera-button hidden><button type="button">Gone</button></vera-button>');
     const [shown, gone] = wrap.querySelectorAll('vera-button');

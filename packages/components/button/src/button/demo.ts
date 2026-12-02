@@ -21,6 +21,11 @@ export const buttonDemo = {
         '<vera-button scale="sm"><button type="button">Small</button></vera-button> <vera-button scale="md"><button type="button">Medium</button></vera-button> <vera-button scale="lg"><button type="button">Large</button></vera-button>',
     },
     {
+      title: 'Shape: icon buttons, square and circle, at each scale',
+      markup:
+        '<vera-button shape="square" scale="sm"><button type="button" aria-label="Add">+</button></vera-button> <vera-button shape="square"><button type="button" aria-label="Add">+</button></vera-button> <vera-button shape="circle" scale="lg" variant="brand" appearance="filled"><button type="button" aria-label="Add">+</button></vera-button>',
+    },
+    {
       title: 'Pending',
       markup:
         '<vera-button variant="brand" appearance="filled" pending pending-label="Saving" done-label="Saved"><button type="button">Save changes</button></vera-button>',
