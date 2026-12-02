@@ -9,7 +9,7 @@
  * link stays a link. The element writes only marks onto the control and, while pending, one aria-hidden mark inside it, and
  * listens above it: the host's capture phase runs before any listener the author put on the control.
  */
-import { computed, effect, isServer, signal, untrack } from '@verajs/core';
+import { effect, isServer, signal, untrack } from '@verajs/core';
 import { want } from '@vera-hooks/announce';
 import type { Wanted } from '@vera-hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
@@ -196,15 +196,22 @@ export const setup = (host: ButtonHost) => {
   if (isServer()) return undefined;
   host.setAttribute('data-vera-button-host', '');
   const control = signal<Control | null>(null);
-  /** Whether, not what it says: `pending` written again with another value is the same wait. */
-  const waiting = computed(() => host.pending !== null);
-  let wait: Wanted | null = null;
+  let waiting: { at: Control; wait: Wanted; end: () => void } | null = null;
+  const stop = (): void => {
+    const was = waiting;
+    waiting = null;
+    was?.end();
+  };
   effect(
     () => {
       adoptOwnSheet(host, SHEET, LOOK);
-      return tracking(host, (found) => {
+      const off = tracking(host, (found) => {
         if (found !== untrack(() => control.value)) control.value = found;
       });
+      return () => {
+        off?.();
+        stop();
+      };
     },
     { timing: 'layout' },
   );
@@ -212,23 +219,28 @@ export const setup = (host: ButtonHost) => {
     const at = control.value;
     return at === null ? undefined : marking(host, at);
   });
+  /**
+   * One wait for as long as it is pending on the same control: no cleanup of its own, since `pending` written again with another value,
+   * or a label that changes, would end it and say it is done. The effect above ends it when the host goes.
+   */
   effect(() => {
-    const at = control.value;
-    if (at === null || !waiting.value) return undefined;
+    const at = host.pending === null ? null : control.value;
+    if (at === null) return stop();
+    const labels = labelsOf(host);
+    if (waiting?.at === at) return waiting.wait.change(...labels);
+    stop();
     const unmark = markIn(at);
     const off = pendingOn(host, at);
-    const own = (wait = want(at, ...untrack(() => labelsOf(host))));
-    return () => {
-      wait = null;
-      own.release();
-      off();
-      unmark();
+    const wait = want(at, ...labels);
+    waiting = {
+      at,
+      wait,
+      end: () => {
+        wait.release();
+        off();
+        unmark();
+      },
     };
-  });
-  /** A label that changes while it waits is the same wait: nothing is done yet. */
-  effect(() => {
-    const labels = labelsOf(host);
-    wait?.change(...labels);
   });
   if (__DEV__)
     effect(() => {

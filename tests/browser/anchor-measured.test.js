@@ -229,4 +229,18 @@ describe('anchor, measured path', () => {
     await frames(2);
     expect(layer.getAttribute('style')).to.equal(before);
   });
+
+  it('close() leaves no style attribute where there was none, and an empty one where there was one', () => {
+    for (const before of [null, '']) {
+      const { target, layer } = fixture(holder('height: 200px'), 40, 20);
+      cleanup.push(() => layer.remove());
+      if (before === null) layer.removeAttribute('style');
+      else layer.setAttribute('style', before);
+      const placed = anchor(layer, target);
+      placed.open();
+      expect(layer.style.position, 'CONTROL').to.equal('fixed');
+      placed.close();
+      expect(layer.getAttribute('style')).to.equal(before);
+    }
+  });
 });
