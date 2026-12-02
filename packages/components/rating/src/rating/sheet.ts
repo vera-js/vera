@@ -30,4 +30,6 @@ export const LOOK =
   `${ONE}::before,${ONE}::after{content:"";position:absolute;inset:6%;clip-path:var(--vera-rating-glyph,${STAR});background:${cut(FILL, 'var(--_vera-rating-edge)')}}` +
   `${ONE}::after{scale:.7;background:${cut(`calc((${FILL} - 15%)/.7)`, 'var(--_vera-rating-off)')}}` +
   /** The stars are backgrounds, which forced colors replace: system colors by name. */
-  `@media (forced-colors:active){${STARS}{forced-color-adjust:none;--_vera-rating-on:Highlight;--_vera-rating-edge:CanvasText;--_vera-rating-off:Canvas}}`;
+  `@media (forced-colors:active){${STARS}{forced-color-adjust:none;--_vera-rating-on:Highlight;--_vera-rating-edge:CanvasText;--_vera-rating-off:Canvas}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-rating][hidden]:not([hidden="until-found"])){display:none}';

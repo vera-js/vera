@@ -88,4 +88,6 @@ export const LOOK =
   /** The glyph is a background, which forced colors replace: system colors by name. */
   `${look('rating', LABEL)}{forced-color-adjust:none}` +
   `${glyphOf('before')}{background:CanvasText}${glyphOf('after')}{background:Canvas}` +
-  `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}}`;
+  `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-radio-group][hidden]:not([hidden="until-found"]),[data-vera-radio-group] :is(fieldset,label)[hidden]:not([hidden="until-found"])){display:none}';
