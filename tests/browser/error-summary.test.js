@@ -39,6 +39,8 @@ const place = async (inner, box = '<section data-vera-error-summary hidden tabin
   return holder.querySelector('[data-vera-error-summary]');
 };
 const press = async (element) => {
+  /** The mouse presses the window: a button below the fold is brought into it first. */
+  element.scrollIntoView({ block: 'nearest' });
   const r = element.getBoundingClientRect();
   await sendMouse({ type: 'click', position: [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)] });
 };

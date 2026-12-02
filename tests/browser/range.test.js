@@ -71,9 +71,14 @@ describe('following the slider', () => {
     await Promise.resolve();
     expect(read(), `${ON}: max`).to.deep.equal(['50', '50', 1]);
     control.max = '100';
+    control.min = '60';
+    await Promise.resolve();
+    expect(control.value, `${ON}: CONTROL: the engine moved it to the new min`).to.equal('60');
+    expect(read().slice(0, 2), `${ON}: min`).to.deep.equal(['60', '60']);
+    control.min = '0';
+    /** Chromium 159 left a value the new step no longer fits where it was; whatever the engine answers is followed. */
     control.step = '40';
     await Promise.resolve();
-    expect(control.value, `${ON}: CONTROL: the engine moved it onto the step`).to.not.equal('50');
     expect(read(), `${ON}: step`).to.deep.equal([control.value, control.value, Number(control.value) / 100]);
     const before = wrap.querySelector('span').textContent;
     control.value = '0';

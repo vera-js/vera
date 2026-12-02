@@ -99,11 +99,16 @@ test('novalidate and formnovalidate send the form unchecked; summarize checks it
   assert.equal(summarize(one.form), true);
   assert.equal(one.box.hidden, true);
   const two = place('<input required aria-label="A"><button formnovalidate id="draft" type="submit">Draft</button>');
+  /** The press is let through. jsdom's submit checks the form all the same (it reads novalidate, never formnovalidate), so the send is a browser row's. */
+  let refused;
+  document.addEventListener('click', (event) => (refused = event.defaultPrevented), { once: true });
   document.querySelector('#draft').click();
-  assert.equal(sent, 2);
+  assert.equal(refused, false);
   assert.equal(two.box.hidden, true);
+  document.addEventListener('click', (event) => (refused = event.defaultPrevented), { once: true });
   two.press();
-  assert.equal(two.box.hidden, false, 'CONTROL: the other button is checked');
+  assert.equal(refused, true, 'CONTROL: the other button is refused');
+  assert.equal(two.box.hidden, false, 'CONTROL: and checked');
 });
 
 test('a silent checkValidity, a canceled press and a form with no summary move nothing (CONTROL: the plain press does)', async () => {
@@ -119,9 +124,10 @@ test('a silent checkValidity, a canceled press and a form with no summary move n
   press();
   assert.equal(box.hidden, false, 'CONTROL');
   await settled();
-  const bare = place('<input required aria-label="A">', { box: '<section data-vera-error-summary="another" hidden></section>' });
+  const bare = place('<input required aria-label="A">', { box: '' });
+  document.body.insertAdjacentHTML('afterbegin', '<section data-vera-error-summary="another" hidden></section>');
   bare.press();
-  assert.equal(bare.box.hidden, true, "another form's summary is not this one's");
+  assert.equal(document.querySelector('section').hidden, true, "another form's summary is not this one's");
 });
 
 test("a summary outside the form is found by the form's id, a field named id included; a reset hides it", async () => {

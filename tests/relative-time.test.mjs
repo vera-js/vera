@@ -181,7 +181,7 @@ test('a time with no offset keeps the text as written and sets no timer (CONTROL
 test('a refresh that throws leaves the rest of the page ticking', async () => {
   await fresh(host(at(3 * 3_600_000)) + host(at(3 * 3_600_000)));
   const [first, second] = document.querySelectorAll('time');
-  Object.defineProperty(first, 'getAttribute', { value: () => { throw new Error('planted'); } });
+  Object.defineProperty(first, 'getAttribute', { configurable: true, value: () => { throw new Error('planted'); } });
   try {
     advance(3_600_000);
   } catch (error) {
@@ -194,6 +194,8 @@ test('a refresh that throws leaves the rest of the page ticking', async () => {
 });
 
 test('no timer while hidden; coming back reads everything; the last element takes the timer and the listener', async () => {
+  /** The page before lets its listener go first, or the count starts at minus one. */
+  await fresh();
   let listeners = 0;
   const { addEventListener, removeEventListener } = document;
   document.addEventListener = (type, ...rest) => ((listeners += type === 'visibilitychange' ? 1 : 0), addEventListener.call(document, type, ...rest));

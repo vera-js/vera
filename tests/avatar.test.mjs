@@ -161,8 +161,10 @@ test('which <img>: inside a <picture> yes; inside the status or another custom e
   assert.equal(avatar.querySelectorAll('img[data-vera-avatar]').length, 0);
   assert.ok(fallbackOf(avatar), 'CONTROL: no picture of its own, so the initials');
   avatar.insertAdjacentHTML('afterbegin', '<picture><source srcset="/a.webp"><img alt="Ada"></picture>');
-  await settle();
+  /** jsdom reads no <picture>, so it calls an <img> with no src complete; an engine is still loading the source's. */
   const first = avatar.querySelector('picture img');
+  Object.defineProperty(first, 'complete', { value: false });
+  await settle();
   assert.equal(first.getAttribute('data-vera-avatar'), 'loading', "its <picture>'s source is something to load");
   assert.equal(fallbackOf(avatar), null);
   const second = document.createElement('img');

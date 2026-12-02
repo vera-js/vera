@@ -10,11 +10,12 @@ import { expect } from '@esm-bundle/chai';
 import { sendMouse } from '@web/test-runner-commands';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
+import { hydration } from '../../packages/renderer/dist/development/vera-renderer-hydration.js';
 import '../../packages/components/avatar/dist/development/vera-avatar.js';
 import { ON } from './engine.js';
 import { frames, until } from './until.js';
 
-wire([renderer]);
+wire([renderer, hydration]);
 
 const said = [];
 const warn = console.warn;

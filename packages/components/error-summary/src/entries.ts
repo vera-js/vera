@@ -41,6 +41,7 @@ export const questionOf = (control: Element): Element => {
   if (legend !== undefined && view !== null && control.getBoundingClientRect().bottom - legend.getBoundingClientRect().top < view.innerHeight / 2) return legend;
   const question = (control as Control).labels?.[0];
   /** 2: the question comes before the control, one around it included. */
+  // eslint-disable-next-line no-bitwise -- compareDocumentPosition answers in the platform's own bitmask
   return question !== undefined && (control.compareDocumentPosition(question) & 2) !== 0 ? question : control;
 };
 

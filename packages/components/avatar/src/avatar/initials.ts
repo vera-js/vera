@@ -51,8 +51,10 @@ export const initialsOf = (name: string): string => {
 
 /** A name's hue, 0 to `HUES - 1`: the same name is the same color everywhere, however it was spaced or composed. */
 export const hueOf = (name: string): number => {
+  /* eslint-disable no-bitwise -- a string hash IS bitwise: each step is kept to 32 bits */
   let hash = 0;
   for (const char of name.trim().normalize()) hash = (Math.imul(hash, 31) + (char.codePointAt(0) as number)) >>> 0;
   /** The high bits are folded in, since `% 12` reads mostly the low ones. */
   return ((hash ^ (hash >>> 15)) >>> 0) % HUES;
+  /* eslint-enable no-bitwise */
 };

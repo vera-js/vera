@@ -307,15 +307,16 @@ describe('axe', () => {
     });
   });
 
-  it('no violations over the states; CONTROL: the same bar with no name is one', async () => {
+  it('no violations over the states; CONTROL: a button with no name is one', async () => {
     const wrap = await mount(
       `<vera-progress>${VALUE}${bar()}</vera-progress><vera-progress>${bar('')}</vera-progress><vera-progress shape="circle" variant="danger">${bar()}</vera-progress>` +
         '<vera-progress scale="lg" unit="megabyte"><label for="axe-p">Upload</label><span data-vera-part="value"></span><progress id="axe-p" value="5" max="10"></progress></vera-progress>',
     );
     const run = async () => (await window.axe.run(wrap)).violations.map((v) => v.id);
     expect(await run(), ON).to.deep.equal([]);
-    wrap.querySelector('progress').removeAttribute('aria-label');
-    expect(await run(), `${ON}: CONTROL`).to.deep.equal(['aria-progressbar-name']);
+    /** Not a bar with no name: axe's rule for that reads `[role="progressbar"]` alone, never a native <progress>. */
+    wrap.append(document.createElement('button'));
+    expect(await run(), `${ON}: CONTROL`).to.deep.equal(['button-name']);
     wrap.remove();
   });
 });
