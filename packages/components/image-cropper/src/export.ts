@@ -18,27 +18,25 @@ export type ToFileOptions = {
   name?: string;
 };
 
-const refuse = (code: string): Error => new Error(misuse('toFile()', code, __DEV__ && (PROSE[code] as () => readonly [string, string?])()));
-
 /** The crop of a `<vera-image-cropper>`, in whole pixels of the picture, rounded inward. Rejects where no such file can be made. */
 export const toFile = async (cropper: HTMLElement, { type = 'image/png', quality, max = Infinity, name = 'crop' }: ToFileOptions = {}): Promise<File> => {
   const { image, fields, missing } = partsIn(cropper);
-  if (missing !== '' || image === null) throw refuse('image-cropper-no-parts');
+  if (missing !== '' || image === null) throw new Error(misuse('toFile()', 'image-cropper-no-parts', __DEV__ && PROSE['image-cropper-no-parts']()));
   await image.decode();
   const { naturalWidth: across, naturalHeight: down } = image;
-  if (!(across > 0 && down > 0)) throw refuse('image-cropper-no-size');
+  if (!(across > 0 && down > 0)) throw new Error(misuse('toFile()', 'image-cropper-no-size', __DEV__ && PROSE['image-cropper-no-size']()));
   const { x, y, width, height } = pixels(fit(read(fields), '', { aspect: null, width: 0, height: 0 }), across, down);
   const scale = Math.min(1, max / Math.max(width, height));
   const canvas = cropper.ownerDocument.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext('2d');
-  if (context === null) throw refuse('image-cropper-no-file');
+  if (context === null) throw new Error(misuse('toFile()', 'image-cropper-no-file', __DEV__ && PROSE['image-cropper-no-file']()));
   context.imageSmoothingQuality = 'high';
   context.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height);
   /** A picture of another origin without CORS makes this throw, which rejects with the engine's own words. */
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
   /** An engine that cannot write a type answers a PNG without a word, and null for a canvas too large. */
-  if (blob === null || blob.type !== type) throw refuse('image-cropper-no-file');
+  if (blob === null || blob.type !== type) throw new Error(misuse('toFile()', 'image-cropper-no-file', __DEV__ && PROSE['image-cropper-no-file']()));
   return new File([blob], name, { type });
 };

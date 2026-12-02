@@ -63,7 +63,7 @@ for (const p of packages)
  * **…and carries no other package's SOURCE either.** A package whose build keeps nothing external (`@verajs/lite`) would
  * INLINE an undeclared import rather than leave a specifier, so the specifier rows above cannot see it; its source maps
  * can. Every source a bundle was built from is its own package's, the private shared ones' (`shared-utils`,
- * `shared-types`: inlined everywhere by design), or a dependency's — declared, or a declared dependency's own, since a
+ * `shared-types`: inlined everywhere by design; `components-utils`: in a component), or a dependency's — declared, or a declared dependency's own, since a
  * production build inlines what its dependencies import (core inlines `@verajs/inserts`).
  */
 const manifestDeps = (dir) => {
@@ -74,7 +74,7 @@ const manifestDeps = (dir) => {
 };
 /** A package's own directory, the shared ones, and its dependencies' directories, transitively. */
 const allowedFor = (p) => {
-  const allowed = new Set([p.dir, 'shared-utils', 'shared-types']);
+  const allowed = new Set([p.dir, 'shared-utils', 'shared-types', ...(p.dir.startsWith('components/') ? ['components-utils'] : [])]);
   const queue = [...manifestDeps(p.dir), ...(KNOWN_UNDECLARED[p.dir] ?? []).map((n) => n.slice('@verajs/'.length))];
   while (queue.length) {
     const dir = queue.shift();
