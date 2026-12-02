@@ -99,7 +99,7 @@ it('beside vera-field only the summary takes focus, by the pointer and by Enter'
 it('a link brings the question into view, not its field alone: a label above, a legend over a radio; a label after it hides no field (CONTROL: they were out of view)', async () => {
   const gap = '<div style="height:3000px"></div>';
   const box = await place(
-    `${gap}<label for="a" style="display:block;height:60px">Above</label><input id="a" required>${gap}<fieldset><legend>Pick one</legend><label><input type="radio" name="r" id="r" required> One</label></fieldset>${gap}<input id="b" required><label for="b" style="display:block;margin-top:40px">Below</label>${gap}`,
+    `${gap}<label for="a" style="display:block;height:60px">Above</label><input id="a" required>${gap}<fieldset><legend>Pick one</legend><label><input type="radio" name="r" id="r" required> One</label></fieldset>${gap}<fieldset><legend>Terms</legend><label><input type="checkbox" id="c" required> I agree</label></fieldset>${gap}<input id="b" required><label for="b" style="display:block;margin-top:40px">Below</label>${gap}`,
   );
   await press(holder.querySelector('#send'));
   await focused(box, 'the summary');
@@ -107,7 +107,7 @@ it('a link brings the question into view, not its field alone: a label above, a 
     const r = element.getBoundingClientRect();
     return r.top >= -1 && r.bottom <= innerHeight + 1;
   };
-  for (const [id, question] of [['a', 'label[for="a"]'], ['r', 'legend'], ['b', '#b']]) {
+  for (const [id, question] of [['a', 'label[for="a"]'], ['r', 'legend'], ['c', 'fieldset:nth-of-type(2) legend'], ['b', '#b']]) {
     /** From below, so a browser that scrolls the field alone stops with the question above the edge. */
     scrollTo(0, document.documentElement.scrollHeight);
     expect(inView(holder.querySelector(question)), `${ON}: CONTROL, ${id} is out of view`).to.equal(false);

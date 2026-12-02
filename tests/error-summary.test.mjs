@@ -172,6 +172,13 @@ test("a press on an icon with its own shadow root, inside the submit button, is 
   assert.equal(document.activeElement, box);
 });
 
+test('a list inside the container, not its child, is the one filled, and no second is added', () => {
+  const { box, press, lines } = place('<label>Name <input required></label>', { box: '<div data-vera-error-summary aria-labelledby="h"><h2 id="h">P</h2><div><ul></ul></div></div>' });
+  press();
+  assert.equal(lines().length, 1);
+  assert.equal(box.querySelectorAll('ul').length, 1);
+});
+
 test('a link to an id with a letter the URL encodes, or a bare percent sign, focuses its field', () => {
   for (const [id, href] of [['caf\u00e9', '#caf%C3%A9'], ['a%b', '#a%b'], ['a%20b', '#a%20b']]) {
     document.body.innerHTML = `<div data-vera-error-summary aria-label="p"><a href="${href}">x</a></div><input id="${id}">`;

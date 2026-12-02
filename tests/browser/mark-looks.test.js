@@ -120,6 +120,17 @@ it('color-swatch: the color over a checkerboard, at least 24px, a ring when sele
   expect(rect(small).width, `${ON}: the floor`).to.equal(24);
 });
 
+it('color-swatch: a span that only shows a color is drawn, with no pointer (CONTROL: a button has one); timeline: a list inside an event keeps the start', async () => {
+  const box = await place(`<span data-vera-color-swatch role="img" aria-label="Ink" ${PAINT}></span><button data-vera-color-swatch ${PAINT} aria-label="Ink"></button>`);
+  const [span, button] = box.children;
+  expect(style(span).backgroundImage, ON).to.contain('rgb(1, 2, 3)');
+  expect([Math.round(rect(span).width), Math.round(rect(span).height)], ON).to.deep.equal([32, 32]);
+  expect([style(span).cursor, style(button).cursor], `${ON}: CONTROL`).to.deep.equal(['auto', 'pointer']);
+  const wide = await place('<ol data-vera-timeline data-align="alternate" role="list"><li><p>x</p><ul><li>in</li></ul></li><li>y</li></ol>', 800);
+  expect(style(wide.querySelector('p')).textAlign, `${ON}: CONTROL, the event's own text`).to.equal('end');
+  expect(style(wide.querySelector('ul')).textAlign, ON).to.equal('start');
+});
+
 it('color-swatch: disabled is a line over the true color, never a fade (CONTROL: enabled has no line)', async () => {
   const box = await place(`<button data-vera-color-swatch ${PAINT} aria-label="Ink"></button><button disabled data-vera-color-swatch ${PAINT} aria-label="Ink"></button>`);
   const layers = [...box.children].map((swatch) => style(swatch).backgroundImage.split('gradient(').length - 1);
