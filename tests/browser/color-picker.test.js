@@ -188,6 +188,13 @@ it('after a reset to an empty field a text that is no color leaves it empty (CON
   expect(nonsense()).to.equal('');
 });
 
+it('a panel the page hides is hidden (CONTROL: it is there before)', async () => {
+  await place();
+  expect(part('panel').getClientRects().length > 0, 'CONTROL').to.equal(true);
+  part('panel').hidden = true;
+  expect(part('panel').getClientRects().length).to.equal(0);
+});
+
 it('a fieldset around it that is disabled and enabled again leaves the sliders on', async () => {
   box.innerHTML = '<fieldset disabled><vera-color-picker><input value="teal"></vera-color-picker></fieldset>';
   host = box.querySelector('vera-color-picker');

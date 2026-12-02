@@ -128,6 +128,14 @@ it('a scroll in a drag is followed', async () => {
   expect(Math.abs(values()[1] - 20) < 1, `${ON}: ${values()}`).to.equal(true);
 });
 
+it('a picture the page hides is hidden (CONTROL: it is there before)', async () => {
+  await place();
+  const image = area().querySelector('img');
+  expect(image.getClientRects().length > 0, 'CONTROL').to.equal(true);
+  image.hidden = true;
+  expect(image.getClientRects().length).to.equal(0);
+});
+
 it('a half-typed number is left alone until it is done', async () => {
   await place('min-width="200"');
   field('width').value = '6';

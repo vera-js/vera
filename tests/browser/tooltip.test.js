@@ -52,6 +52,61 @@ describe('tooltip: hover', () => {
     expect(isOpen($('ta')), 'one open').to.equal(false);
   });
 
+  it('a press cancels the wait and closes the open one, and it stays closed until the pointer has left (CONTROL: no press, it opens)', async () => {
+    const $ = place(TWO);
+    await move($('a'));
+    await wait(200);
+    await sendMouse({ type: 'click', position: center($('a')) });
+    await wait(600);
+    expect(isOpen($('ta')), 'a press in the wait').to.equal(false);
+    await away();
+    await wait(450);
+    await move($('a'));
+    await shown($('ta'));
+    await sendMouse({ type: 'click', position: center($('a')) });
+    await hidden($('ta'));
+    await wait(600);
+    expect(isOpen($('ta')), 'still on it').to.equal(false);
+    await away();
+    await wait(450);
+    await move($('a'));
+    await shown($('ta'));
+  });
+
+  it('data-delay is its own wait (CONTROL: the other waits the usual one)', async () => {
+    const $ = place(TWO);
+    $('ta').setAttribute('data-delay', '50');
+    await move($('b'));
+    await wait(250);
+    expect(isOpen($('tb')), 'CONTROL').to.equal(false);
+    await away();
+    await wait(450);
+    await move($('a'));
+    await shown($('ta'), 300);
+  });
+
+  it('an aria-hidden and a role the author wrote stay (CONTROL: ours goes)', async () => {
+    const $ = place(TWO);
+    $('tb').setAttribute('aria-hidden', 'false');
+    $('ta').setAttribute('role', 'note');
+    await move($('a'));
+    await shown($('ta'));
+    expect($('ta').getAttribute('role')).to.equal('note');
+    await move($('b'));
+    await shown($('tb'));
+    await away();
+    await hidden($('tb'));
+    expect($('tb').getAttribute('aria-hidden')).to.equal('false');
+    $('tb').removeAttribute('aria-hidden');
+    await wait(450);
+    await move($('b'));
+    await shown($('tb'));
+    expect($('tb').getAttribute('aria-hidden'), 'CONTROL').to.equal('true');
+    await away();
+    await hidden($('tb'));
+    expect($('tb').hasAttribute('aria-hidden')).to.equal(false);
+  });
+
   it('sits above its trigger, on its center', async () => {
     const $ = place(TWO);
     await move($('a'));
@@ -137,6 +192,17 @@ describe('tooltip: keyboard', () => {
     expect(isOpen($('ta'))).to.equal(true);
     $('a').blur();
     expect(isOpen($('ta'))).to.equal(false);
+  });
+
+  it('Escape in a composition is the composition\'s (CONTROL: a plain one closes it)', async () => {
+    const $ = place(TWO);
+    await move($('a'));
+    await shown($('ta'));
+    const press = (isComposing) => $('a').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing, bubbles: true, composed: true, cancelable: true }));
+    expect(press(true), 'not canceled').to.equal(true);
+    expect(isOpen($('ta'))).to.equal(true);
+    press(false);
+    expect(isOpen($('ta')), 'CONTROL').to.equal(false);
   });
 
   it('a focused trigger that leaves the document takes its bubble with it, with no pointer near it', async () => {

@@ -229,6 +229,24 @@ describe('vera-button', () => {
     wrap.remove();
   });
 
+  it('a mark the author wrote comes back, and one the page changed stays (CONTROL: ours goes)', async () => {
+    const wrap = await mount('<vera-button variant="danger" appearance="plain" pending><button data-vera-variant="mine">Save</button></vera-button>');
+    const host = wrap.firstElementChild;
+    const control = host.firstElementChild;
+    expect([control.getAttribute('data-vera-variant'), control.getAttribute('aria-disabled')], 'CONTROL').to.deep.equal(['danger', 'true']);
+    control.setAttribute('aria-disabled', 'false');
+    const theirs = control.getAttribute('data-vera-button');
+    expect(theirs).to.equal('');
+    host.removeAttribute('pending');
+    host.removeAttribute('variant');
+    await settle();
+    expect([control.getAttribute('data-vera-variant'), control.getAttribute('aria-disabled')]).to.deep.equal(['mine', 'false']);
+    host.remove();
+    await settle();
+    expect(control.hasAttribute('data-vera-button')).to.equal(false);
+    wrap.remove();
+  });
+
   it('the host is display: contents, and a hidden host leaves its button 0 × 0 and out of the tab order', async () => {
     const wrap = await mount('<vera-button><button type="button">Go</button></vera-button><vera-button hidden><button type="button">Gone</button></vera-button>');
     const [shown, gone] = wrap.querySelectorAll('vera-button');
