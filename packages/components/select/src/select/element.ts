@@ -304,12 +304,6 @@ const labelOf = (element: VeraSelect): string | null => {
 };
 
 /**
- * **Two icons are the same icon when they are the same template with the same values**, so a JSX
- * `<Badge id={c.id} />` built again on every render still compares equal while nothing it shows has
- * changed. The strings are compared by CONTENT, not identity: the dropdown keeps its options in a
- * store, which hands a stored template's `strings` back through a proxy (measured: identity lost).
- */
-/**
  * **A bubble's icon — the option's own, or a copy of it when it is a DOM node.** A template or a
  * string renders in two places at once, but a node is in one place only: rendered into the bubble it
  * would be pulled out of the open list (options written in markup, `slot="icon"`, are always nodes).
@@ -325,6 +319,12 @@ const pillIcon = (icon: unknown): unknown => {
   return copy;
 };
 
+/**
+ * **Two icons are the same icon when they are the same template with the same values**, so a JSX
+ * `<Badge id={c.id} />` built again on every render still compares equal while nothing it shows has
+ * changed. The strings are compared by CONTENT, not identity: the dropdown keeps its options in a
+ * store, which hands a stored template's `strings` back through a proxy (measured: identity lost).
+ */
 const sameIcon = (a: unknown, b: unknown): boolean => {
   if (a === b) return true;
   const x = a as { strings?: readonly string[]; values?: unknown[] } | null;
@@ -903,14 +903,6 @@ export class VeraSelect extends HTMLElement {
       };
 
       /**
-       * The search line takes focus when the menu opens. Registered before render(), like every
-       * hook — which is exactly why the focus itself is DEFERRED a frame: this effect runs in the
-       * flush that opens the menu, before the template commits data-state="open", so the input is
-       * still under the closed state's visibility:hidden and a real engine REFUSES the focus.
-       * jsdom focuses anything, so only a browser shows it; found by typing into the creatable
-       * demo card and watching every keystroke land on the trigger's typeahead instead.
-       */
-      /**
        * One guaranteed wiring pass after the first render, in BOTH modes.
        *
        * The `@slotchange` bindings below now cover every mode — light-DOM slots dispatch it on the
@@ -921,6 +913,14 @@ export class VeraSelect extends HTMLElement {
        */
       effect(() => refresh(), { owner: this });
 
+      /**
+       * The search line takes focus when the menu opens. Registered before render(), like every
+       * hook — which is exactly why the focus itself is DEFERRED a frame: this effect runs in the
+       * flush that opens the menu, before the template commits data-state="open", so the input is
+       * still under the closed state's visibility:hidden and a real engine REFUSES the focus.
+       * jsdom focuses anything, so only a browser shows it; found by typing into the creatable
+       * demo card and watching every keystroke land on the trigger's typeahead instead.
+       */
       effect(() => {
         if (!state.open) return;
         requestAnimationFrame(() => {
@@ -937,6 +937,25 @@ export class VeraSelect extends HTMLElement {
       effect(() => {
         if (state.open && state.active >= 0) /*@__NOINLINE__*/ reveal(root.querySelector?.('[part="option"][data-active]') ?? null);
       }, { owner: this });
+
+      const isDisabled = () => attrs()['disabled'] != null || entry.host.formDisabled;
+
+      /** A key on a button inside the trigger is that button's; Tab still closes an open list on its way out. */
+      const onTriggerKeydown = (event: KeyboardEvent) => {
+        if (event.key === 'Tab' || !(event.target as Element).closest?.('[part="pill-remove"],[part="clear"]')) handlers.onTriggerKeydown(event);
+      };
+
+      /** A pill by its own button: the button goes with it, so focus it had goes to the next one's, else the one before, else the trigger. */
+      const removePill = (event: Event, option: SelectOption) => {
+        event.stopPropagation();
+        const button = event.currentTarget as HTMLElement;
+        if (!isDisabled() && (button.getRootNode() as Document | ShadowRoot).activeElement === button) {
+          const pill = button.parentElement;
+          const other = (pill?.nextElementSibling ?? pill?.previousElementSibling)?.querySelector<HTMLElement>('[part="pill-remove"]');
+          (other ?? button.closest<HTMLElement>('[part="trigger"]'))?.focus();
+        }
+        select.pick(option);
+      };
 
       /** One option row. Icons are aria-hidden by contract — the label always says the whole thing. */
       const row = (option: SelectOption, index: number, active: number) => keyed(option.value, html`
@@ -980,17 +999,16 @@ export class VeraSelect extends HTMLElement {
                 <span part="pill">
                   ${option.iconBefore != null ? html`<span part="pill-icon" aria-hidden="true">${pillIcon(option.iconBefore)}</span>` : null}
                   ${option.label}
-                  <button
-                    part="pill-remove"
-                    type="button"
-                    aria-label=${(attrs()['remove-message'] ?? 'Remove {label}').replace('{label}', option.label)}
-                    @click=${(event: Event) => {
-                      event.stopPropagation();
-                      select.pick(option);
-                    }}
-                  >
-                    ✕
-                  </button>
+                  ${isDisabled()
+                    ? null
+                    : html`<button
+                        part="pill-remove"
+                        type="button"
+                        aria-label=${(attrs()['remove-message'] ?? 'Remove {label}').replace('{label}', option.label)}
+                        @click=${(event: Event) => removePill(event, option)}
+                      >
+                        ✕
+                      </button>`}
                 </span>
               `)
               )
@@ -1003,7 +1021,7 @@ export class VeraSelect extends HTMLElement {
          */
         const label = labelOf(this);
         const clearControl =
-          attrs()['clearable'] != null && state.value.length > 0 && attrs()['disabled'] == null && !entry.host.formDisabled
+          attrs()['clearable'] != null && state.value.length > 0 && !isDisabled()
             ? html`<button
               part="clear"
               type="button"
@@ -1037,7 +1055,7 @@ export class VeraSelect extends HTMLElement {
           : loading
             ? loadingMessage
             : searchable()
-              ? (attrs()['results-message'] ?? '{count} options').replace('{count}', String(count))
+              ? (attrs()['results-message'] ?? (count === 1 ? '{count} option' : '{count} options')).replace('{count}', String(count))
               : '';
         return html`
         <slot name="trigger" @slotchange=${refresh}>
@@ -1046,14 +1064,14 @@ export class VeraSelect extends HTMLElement {
             role="combobox"
             aria-haspopup="listbox"
             aria-controls=${`${entry.uid}-listbox`}
-            tabindex=${attrs()['disabled'] != null || entry.host.formDisabled ? '-1' : '0'}
+            tabindex=${isDisabled() ? '-1' : '0'}
             aria-label=${labelOf(this)}
             aria-required=${attrs()['required'] != null ? 'true' : null}
             aria-activedescendant=${state.open ? activeId : null}
             style=${ANCHOR_TIER ? `anchor-name: --_vera-anchor-${entry.uid}` : null}
             ${spread(select.triggerStamps())}
             @click=${handlers.onTriggerClick}
-            @keydown=${handlers.onTriggerKeydown}
+            @keydown=${onTriggerKeydown}
           >
             <slot name="value" @slotchange=${refresh}
               ><span part="value" data-placeholder=${attrs()['placeholder'] ?? 'Select…'}>${valueContent}</span></slot
