@@ -53,6 +53,8 @@ export const ENTRY = {
   'vera-components/pagination': ['components/pagination', 'vera-pagination'],
   'vera-components/breadcrumb': ['components/breadcrumb', 'vera-breadcrumb'],
   'vera-components/disclosure': ['components/disclosure', 'vera-disclosure'],
+  'vera-components/progress': ['components/progress', 'vera-progress'],
+  'vera-components/progress/element': ['components/progress', 'vera-progress-element'],
   'vera-components/tooltip': ['components/tooltip', 'vera-tooltip'],
   'vera-components/textarea': ['components/textarea', 'vera-textarea'],
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],

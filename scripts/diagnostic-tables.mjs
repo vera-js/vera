@@ -62,6 +62,7 @@ const LISTED = [
   { name: 'components/alert', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/radio-group', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/rating', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/progress', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

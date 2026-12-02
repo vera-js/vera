@@ -82,6 +82,7 @@
         "./packages/components/breadcrumb:build",
         "./packages/components/pagination:build",
         "./packages/components/steps:build",
+        "./packages/components/progress:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",
