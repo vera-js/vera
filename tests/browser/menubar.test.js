@@ -13,6 +13,14 @@ import { until as untilWithin } from './until.js';
 
 wire([renderer]);
 
+await new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = '/node_modules/axe-core/axe.min.js';
+  script.onload = resolve;
+  script.onerror = reject;
+  document.head.appendChild(script);
+});
+
 const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
 const settle = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 const menu = (name, items, more = '') =>
@@ -151,4 +159,15 @@ it('the open item is filled, and look none drops it (CONTROL: a closed one is no
   expect(getComputedStyle(host).display, 'CONTROL').to.equal('flex');
   host.setAttribute('data-vera-look', 'none');
   expect(getComputedStyle(host).display).to.not.equal('flex');
+});
+
+it('axe finds nothing, closed and open (CONTROL: it reports a bar item with no name)', async () => {
+  const violations = async () => (await globalThis.axe.run(box, { resultTypes: ['violations'], rules: { region: { enabled: false } } })).violations.map((found) => found.id);
+  await place();
+  expect(await violations(), ON).to.deep.equal([]);
+  $('File').click();
+  await until(() => open().join() === 'File', 'the menu');
+  expect(await violations(), `${ON}: open`).to.deep.equal([]);
+  $('Help').textContent = '';
+  expect((await violations()).length > 0, `${ON}: CONTROL`).to.equal(true);
 });
