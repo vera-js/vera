@@ -54,7 +54,7 @@ const ourSpan = (doc: Document, name: string): HTMLSpanElement => {
  * the native spinner does; `change` fires once, when the press ends (the native spinner fires `input` per step and
  * `change` on release). The repeat stops on release, cancel, lost capture or the input's blur, at a limit, and where the
  * page disables the input or makes it read-only mid-hold. A disabled or read-only input steps nothing. With Shift a step
- * is ten, by a press or by the arrow keys. The part the value can go no further with is marked `data-limit`, read at the
+ * is ten, by a press or by the arrow keys. A value at `max` or `min` marks that part `data-limit`, read at the
  * start, at each `input` and when the pointer comes to the parts. Side by side, each a 1.5em square: 24px on a 16px page, the WCAG 2.5.8 target, inside the box's
  * height. The listeners are the stepper's own, one set for both halves, the half read from the press's target. Returns
  * the release.
@@ -67,7 +67,10 @@ const parts = (input: HTMLInputElement): (() => void) => {
   const down = ourSpan(doc, 'step-down');
   const up = ourSpan(doc, 'step-up');
   holder.append(down, up);
-  /** `min` and `max` as numbers; an absent one is NaN, which no value reaches. */
+  /**
+   * `min` and `max` as numbers; an absent one is NaN, which no value reaches. At the limit, not at the last step: with steps
+   * that miss `max` (0 to 10 by 3, at 9) the part is unmarked and a press does nothing, as the native spinner's does.
+   */
   const mark = (): void => {
     const at = input.valueAsNumber;
     up.toggleAttribute('data-limit', at >= parseFloat(input.max));
