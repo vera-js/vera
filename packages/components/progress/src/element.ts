@@ -130,6 +130,17 @@ const formatter = (host: Element, language: string | undefined, unit: string): I
 const wholePercent = (position: number): number => Math.floor(position * 100 + 1e-9) / 100;
 
 /**
+ * The value text, written into the text node that is there: the observer hears a child that comes or goes, and not a text
+ * node's own data, so a value that changes many times a second does not bring a second pass each time.
+ */
+const writeText = (part: Element, text: string): void => {
+  const only = part.firstChild;
+  if (only !== null && only.nodeType === 3 && only.nextSibling === null) {
+    if ((only as Text).data !== text) (only as Text).data = text;
+  } else if (part.textContent !== text) part.textContent = text;
+};
+
+/**
  * **The author's value text, in step.** Empty while indeterminate. The language is resolved when there is a text to
  * write, so one changed above the host is followed at the next value; the text is written only when it differs.
  */
@@ -147,7 +158,7 @@ const write = (host: Element, served: Served, control: HTMLProgressElement): voi
     }
     text = served.format.format(unit === '' ? wholePercent(control.position) : control.value);
   }
-  if (part.textContent !== text) part.textContent = text;
+  writeText(part, text);
 };
 
 /**
