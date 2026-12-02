@@ -49,6 +49,8 @@ const serve = (host: HTMLElement): (() => void) => {
   /** The checkboxes made here: one unchecked is taken out, where the author's is only hidden. */
   const made = new Set<HTMLInputElement>();
   let madeList: HTMLElement | null = null;
+  /** The author's list we gave a role: the look takes its bullets, and Safari's accessibility tree its role with them. */
+  let roled: Element | null = null;
   let refusal: HTMLElement | null = null;
   /** Why the text in the field was not taken, until it is edited. */
   let refused = '';
@@ -344,6 +346,7 @@ const serve = (host: HTMLElement): (() => void) => {
   let resetting = 0;
   const onReset = (event: Event) => {
     if (entry === null || event.target !== entry.form) return;
+    win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
       refuse('');
       refresh('reset');
@@ -365,6 +368,11 @@ const serve = (host: HTMLElement): (() => void) => {
     entry?.removeAttribute(MARK);
   };
   const track = () => {
+    const list = ownNodes<HTMLElement>(host, '[data-vera-part="list"]')[0];
+    if (list !== undefined && !list.hasAttribute('role')) {
+      list.setAttribute('role', 'list');
+      roled = list;
+    }
     const found =
       ownNodes<HTMLInputElement>(host, 'input').find((node) => TYPED.test(node.type)) ??
       /** One an author put in a `<vera-input>` is found by its part. */
@@ -419,6 +427,7 @@ const serve = (host: HTMLElement): (() => void) => {
       row.removeAttribute(MARK);
     }
     served.clear();
+    roled?.removeAttribute('role');
     release();
     refusal?.remove();
     host.removeAttribute(`${MARK}-host`);

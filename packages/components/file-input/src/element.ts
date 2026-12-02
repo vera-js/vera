@@ -69,6 +69,8 @@ const serve = (host: HTMLElement): (() => void) => {
   /** The list the rows are in: the author's, else one made with the first row. */
   let list: Element | null = null;
   let madeList: HTMLElement | null = null;
+  /** The author's list we gave a role: the look takes its bullets, and Safari's accessibility tree its role with them. */
+  let roled: Element | null = null;
   let refusal: HTMLElement | null = null;
   /** True while our own `input` and `change` are dispatched. */
   let writing = false;
@@ -136,6 +138,10 @@ const serve = (host: HTMLElement): (() => void) => {
       madeList?.remove();
       madeList = null;
       theirs.setAttribute(MARK, '');
+      if (!theirs.hasAttribute('role')) {
+        theirs.setAttribute('role', 'list');
+        roled = theirs;
+      }
     }
     list = theirs ?? madeList;
     if (madeList !== null) {
@@ -352,7 +358,10 @@ const serve = (host: HTMLElement): (() => void) => {
   /** A reset reaches the form before the files go: read a task later. */
   let resetting = 0;
   const onReset = (event: Event) => {
-    if (input !== null && event.target === input.form) resetting = win.setTimeout(() => refresh('reset'), 0);
+    if (input !== null && event.target === input.form) {
+      win.clearTimeout(resetting);
+      resetting = win.setTimeout(() => refresh('reset'), 0);
+    }
   };
   const onPageShow = () => refresh('restore');
 
@@ -400,6 +409,7 @@ const serve = (host: HTMLElement): (() => void) => {
     input = null;
     madeList?.remove();
     list?.removeAttribute(MARK);
+    roled?.removeAttribute('role');
     refusal?.remove();
     host.removeAttribute('data-dragging');
     host.removeAttribute(`${MARK}-host`);
