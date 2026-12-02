@@ -29,6 +29,9 @@ until launch.
   document.
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` on the tooltip or around it
   drops the look and keeps the placement.
+- **Known gap, Firefox:** inside an ancestor moved or scaled with CSS (`transform`, `translate`, `scale`), Firefox 159
+  places an anchored popover where its trigger would be without the transform. Read on plain popovers and on
+  `<vera-menu>` and `<vera-select>`; this package uses the same placement and was not measured there itself.
 
 <!-- recipe -->
 ```js
