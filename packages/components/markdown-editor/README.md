@@ -31,7 +31,7 @@ document.body.innerHTML = `
 - **`aria-pressed`** on a button that has it follows the caret's line. Bold over two lines is not seen. In a code block only `code` is on, and only
   `code`, `indent` and `outdent` do something.
 - **Keys:** Ctrl+B, Ctrl+I, Ctrl+K for a link and Ctrl+Shift+X for strikethrough; the Command key on Apple platforms.
-- **Enter** in a list, a task or a quote starts the next one, and on an empty one ends it. Shift+Enter is a line break. The numbers of the items
+- **Enter** in a list, a task or a quote starts the next one. On an empty one it goes out one level, or ends the list. Shift+Enter is a line break. The numbers of the items
   after it are not changed: Markdown counts from the first.
 - **Tab leaves the textarea.** With `tab-indents` it indents in a list or a code block, and Escape lets the next Tab leave.
 - **Paste:** a web or mail address pasted over words is their link. Ctrl+Shift+V pastes as text.

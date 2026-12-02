@@ -293,18 +293,41 @@ const divider = ({ text, from, to }: MarkdownState): MarkdownChange => {
   return { from: last.to, to: last.to, insert, select: [at, at] };
 };
 
+/** The mark of the item after `line`. */
+const nextOf = ({ sign, list: kind }: Line): string => {
+  const number = parseInt(sign, 10);
+  return `${Number.isNaN(number) ? sign : `${number + 1}${sign.slice(-1)}`} ${kind === 'tasks' ? '[ ] ' : ''}`;
+};
+
+/** The item a nested one is in: the nearest above it that stands further out, with no plain line at the edge between. */
+const outerOf = (text: string, line: Line): Line | null => {
+  const depth = line.mark[0] - line.quoted;
+  for (let at = line.from; depth > 0 && at > 0; ) {
+    const above = lineAt(text, at - 1);
+    const own = above.mark[0] - above.quoted;
+    if (above.list !== null && own < depth) return above;
+    if (above.list === null && own === 0 && above.words < above.to) return null;
+    at = above.from;
+  }
+  return null;
+};
+
 /** Enter in an item or a quote: the next one, or on an empty one the end of it. Null: the browser's own line break. */
 export const entered = ({ text, from, to }: MarkdownState): MarkdownChange | null => {
   const line = lineAt(text, from);
   if ((line.list === null && line.quoted === line.from) || from < line.mark[1] || inside(fencesOf(text), from) !== undefined) return null;
   if (from === to && text.slice(line.mark[1], line.to).trim() === '') {
+    /** A nested one goes out to the item it is in. */
+    const outer = line.list === null ? null : outerOf(text, line);
+    if (outer !== null) {
+      const insert = `${text.slice(outer.quoted, outer.mark[0])}${nextOf(outer)}`;
+      return { from: line.quoted, to: line.to, insert, select: [line.quoted + insert.length, line.quoted + insert.length] };
+    }
     /** The item's mark goes and the quote stays; a quote with nothing in it ends. */
     const start = line.list === null ? line.from : line.quoted;
     return { from: start, to: line.to, insert: '', select: [start, start] };
   }
-  const number = parseInt(line.sign, 10);
-  const sign = Number.isNaN(number) ? line.sign : `${number + 1}${line.sign.slice(-1)}`;
-  const insert = `\n${text.slice(line.from, line.mark[0])}${line.list === null ? '' : `${sign} ${line.list === 'tasks' ? '[ ] ' : ''}`}`;
+  const insert = `\n${text.slice(line.from, line.mark[0])}${line.list === null ? '' : nextOf(line)}`;
   return { from, to, insert, select: [from + insert.length, from + insert.length] };
 };
 
@@ -341,6 +364,9 @@ export interface MarkdownMarks {
   on: ReadonlySet<string>;
 }
 
+/** A line longer than this has no marks read: it would be read again each frame. */
+const LONG = 10000;
+
 /** Read from the caret's line alone, and `fences`, which the caller may keep while the text is the same. */
 export const marksAt = ({ text, from, to }: MarkdownState, fences: [number, number][]): MarkdownMarks => {
   if (inside(fences, from) !== undefined) return { heading: 0, on: new Set(['code']) };
@@ -350,6 +376,6 @@ export const marksAt = ({ text, from, to }: MarkdownState, fences: [number, numb
   if (line.quoted > line.from) on.add('quote');
   if (line.heading > 0) on.add('heading');
   const [a, b] = [Math.max(from, line.words), Math.max(from, line.words, Math.min(to, line.to))];
-  for (const span of spansOf(text, line.words, line.to)) if (span.open[0] <= a && span.close[1] >= b) on.add(span.kind);
+  if (line.to - line.from < LONG) for (const span of spansOf(text, line.words, line.to)) if (span.open[0] <= a && span.close[1] >= b) on.add(span.kind);
   return { heading: line.heading, on };
 };

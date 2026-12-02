@@ -27,7 +27,8 @@ export interface Line {
 const QUOTE = /^ {0,3}>(?: ?>)* ?/;
 /** `***`, `- - -`: a divider, though it starts as an item does. */
 const DIVIDER = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
-const ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])(?:[ \t]+(\[[ xX]\](?:[ \t]+|$))?|$)/;
+/** With the space after the sign: "2026." at a line's end is words. */
+const ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(\[[ xX]\](?:[ \t]+|$))?/;
 const HEADING = /^[ \t]*(#{1,6})(?:[ \t]+|$)/;
 
 export const lineAt = (text: string, at: number): Line => {
@@ -63,7 +64,8 @@ export const fencesOf = (text: string): [from: number, to: number][] => {
   const found: [number, number][] = [];
   if (!text.includes('```') && !text.includes('~~~')) return found;
   let open: { from: number; sign: string } | null = null;
-  for (const line of text.matchAll(/^(?: {0,3}> ?)* {0,3}(`{3,}|~{3,})(.*)$/gm)) {
+  /** One way to match each space: a line of many quote marks is read once. So the quote's own space is counted to the next part. */
+  for (const line of text.matchAll(/^(?: {0,4}>)* {0,4}(`{3,}|~{3,})(.*)$/gm)) {
     const [, sign, info] = line;
     if (open === null) {
       /** Backticks after it make it inline code. */

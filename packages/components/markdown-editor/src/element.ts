@@ -75,15 +75,21 @@ const buttonOf = (host: Element, event: Event): HTMLElement | null => {
   return null;
 };
 
+/** The key's letter; where the layout has another alphabet's, the one a Latin layout has there. */
+const letterOf = ({ key, code }: KeyboardEvent): string => (key.length === 1 && key > '~' && /^Key[A-Z]$/.test(code) ? code.slice(3) : key).toLowerCase();
+
 /** `Mod-Shift-x` as the event has it, or '' with no Mod. AltGr, which is Control and Alt, is never Mod. */
 const keysOf = (event: KeyboardEvent, apple: boolean): string => {
   if (event.altKey || (apple ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey)) return '';
-  return `Mod-${event.shiftKey ? 'Shift-' : ''}${event.key.toLowerCase()}`;
+  return `Mod-${event.shiftKey ? 'Shift-' : ''}${letterOf(event)}`;
 };
 
 const stateOf = (field: HTMLTextAreaElement): MarkdownState => ({ text: field.value, from: field.selectionStart, to: field.selectionEnd });
 
-/** Writes the change through the browser's own editing, which undo knows; the setter is for an engine that refuses. False where the textarea takes none. */
+/**
+ * Writes the change through the browser's own editing, which undo knows. The setter is for an engine that has none: where the page heard of the
+ * edit and the text is as it was, the page refused it or put the text back. False where nothing was written.
+ */
 const write = (field: HTMLTextAreaElement, { from, to, insert, select }: MarkdownChange): boolean => {
   if (field.readOnly || field.matches(':disabled')) return false;
   const { value, maxLength } = field;
@@ -92,15 +98,27 @@ const write = (field: HTMLTextAreaElement, { from, to, insert, select }: Markdow
   if (maxLength >= 0 && next.length > maxLength && next.length > value.length) return false;
   if ((field.getRootNode() as Document | ShadowRoot).activeElement !== field) field.focus();
   field.setSelectionRange(from, to);
-  if (insert === '') field.ownerDocument.execCommand?.('delete');
-  else field.ownerDocument.execCommand?.('insertText', false, insert);
-  if (field.value === value && next !== value) {
+  const doc = field.ownerDocument;
+  const win = doc.defaultView as Window;
+  let heard = false;
+  const hear = (): void => {
+    heard = true;
+  };
+  /** First of all, so a page that stops the event is known too. */
+  for (const type of ['beforeinput', 'input']) win.addEventListener(type, hear, true);
+  try {
+    if (insert === '') doc.execCommand?.('delete');
+    else doc.execCommand?.('insertText', false, insert);
+  } finally {
+    for (const type of ['beforeinput', 'input']) win.removeEventListener(type, hear, true);
+  }
+  if (!heard && field.value === value) {
     field.setRangeText(insert, from, to);
     tellField(field, 'input');
   }
   /** The page's own `input` listener may have written the text meanwhile: its caret is its own then. */
   if (field.value === next) field.setSelectionRange(...select);
-  return true;
+  return field.value !== value;
 };
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
@@ -189,9 +207,10 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     const released = leaving;
     /** Shift comes before the Tab it changes. */
     if (event.key !== 'Shift') leaving = event.key === 'Escape';
+    /** Paste as text: with Option too on Apple platforms. */
+    plain = event.shiftKey && (event.ctrlKey || event.metaKey) && (letterOf(event) === 'v' || event.code === 'KeyV');
     const keys = keysOf(event, apple);
     if (keys !== '') {
-      plain = keys === 'Mod-Shift-v';
       const name = plugins().find((plugin) => plugin.keys !== undefined && Object.hasOwn(plugin.keys, keys))?.keys?.[keys] ?? (Object.hasOwn(KEYS, keys) ? KEYS[keys] : undefined);
       if (name === undefined) return;
       /** Taken even where there is nothing to do: Mod-B is a panel of some browsers. */

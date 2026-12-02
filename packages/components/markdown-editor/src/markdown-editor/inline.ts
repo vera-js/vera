@@ -22,7 +22,14 @@ interface Run {
 }
 
 const SPACE = /^\s?$/;
+/** From `]` to the end of a link's address. */
+const TAIL = /\]\((?:<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?[ \t]*\)/y;
 const PUNCTUATION = /[\p{P}\p{S}]/u;
+
+const tailAt = (text: string, at: number): RegExpExecArray | null => {
+  TAIL.lastIndex = at;
+  return TAIL.exec(text);
+};
 
 /** CommonMark's flanking rules: what stands beside a run says whether it opens, closes, or both. */
 const runAt = (text: string, from: number, end: number): Run => {
@@ -82,7 +89,7 @@ export const spansOf = (text: string, from: number, end: number): Span[] => {
     } else if (char === '[') brackets.push(at++);
     else if (char === ']') {
       const open = brackets.pop();
-      const address = open === undefined ? null : /^\]\((?:<[^<>]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/.exec(text.slice(at, end));
+      const address = open === undefined ? null : tailAt(text, at);
       if (open === undefined || address === null) at++;
       else {
         /** An image's is no link. */
