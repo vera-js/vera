@@ -4,7 +4,7 @@
  * so a page's own rule wins; `data-vera-look="none"` on the host drops the look and keeps the placement.
  *
  * **Placement is CSS only.** The container is a popover in the top layer, anchored by a per-instance anchor name the
- * element writes on the trigger (or on its one 0×0 point node in context mode) and hands over in `--_vera-menu-anchor`:
+ * element writes on the trigger (or on its one point node: at the pointer in context mode, over a transformed trigger) and hands over in `--_vera-menu-anchor`:
  * under the trigger at its inline start, flipping to the other block or inline side when it does not fit, its block size
  * clamped to the viewport and scrolling. Where an engine lacks anchor positioning the popover keeps the platform's own
  * centered placement. Entry and exit fade under `prefers-reduced-motion: no-preference` (`@starting-style`; the exit is

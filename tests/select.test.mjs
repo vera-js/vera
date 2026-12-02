@@ -100,6 +100,36 @@ test('shadow by default: parts render, the menu opens on click, a pick commits a
   assert.match(part(element, 'value').textContent, /Beta/);
 });
 
+/**
+ * The pills are rows drawn from a store array, so without keys an app that wires no `lists` is warned at each multi select,
+ * and taking one pill out moves focus on a later one to its neighbor.
+ */
+test('multi: the pills are keyed by value: with the middle one gone the last keeps its nodes and its focus, and nothing is said', async () => {
+  const said = [];
+  const { warn } = console;
+  console.warn = (...args) => said.push(String(args[0]));
+  try {
+    const element = await mount((el) => el.setAttribute('multi', ''));
+    element.value = ['a', 'b', 'g'];
+    await frame();
+    const removes = () => [...root(element).querySelectorAll('[part="pill-remove"]')];
+    assert.deepEqual(removes().map((button) => button.getAttribute('aria-label')), ['Remove Alpha', 'Remove Beta', 'Remove Gamma'], 'CONTROL: three pills');
+    const last = removes()[2];
+    last.focus();
+    assert.equal(root(element).activeElement, last, 'CONTROL: it has the focus');
+    element.value = ['a', 'g'];
+    await frame();
+    assert.equal(removes().length, 2);
+    assert.equal(removes()[1], last, 'the same node');
+    assert.equal(last.getAttribute('aria-label'), 'Remove Gamma');
+    assert.equal(root(element).activeElement, last, 'and it still has the focus');
+    assert.deepEqual(said.filter((line) => line.includes('lists-unwired')), []);
+    element.remove();
+  } finally {
+    console.warn = warn;
+  }
+});
+
 test('multi: stays open, toggles, marks aria-selected', async () => {
   const element = await mount((el) => el.setAttribute('multi', ''));
   part(element, 'trigger').click();

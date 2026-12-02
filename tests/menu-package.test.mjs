@@ -60,7 +60,12 @@ if (SCENARIO === 'ssr') {
     context.innerHTML = CONTEXT;
     document.body.append(context);
     flush();
-    out.states.context = [...new Set([...context.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
+    const inContext = () => [...new Set([...context.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
+    out.states.context = inContext();
+    /** The point node is made at the first open. jsdom has no popovers, so the open itself is a stub. */
+    context.querySelector('[slot="menu"]').showPopover = () => {};
+    context.querySelector('[slot="target"]').dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 10, clientY: 20 }));
+    out.states['context, opened'] = inContext();
     /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }

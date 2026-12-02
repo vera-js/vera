@@ -29,4 +29,5 @@ export const menuDemo = {
       markup: '<vera-menu data-vera-look="none"><button slot="trigger">Plain</button><div slot="menu"><button>One</button><button>Two</button></div></vera-menu>',
     },
   ],
+  interactive: [{ part: 'point', how: 'Right click the area: the menu opens at this node, made then.' }],
 } as const satisfies ComponentDemo;

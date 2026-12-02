@@ -32,7 +32,7 @@ import { keyed } from '@verajs/renderer/keyed';
 import { listbox, type SelectOption } from '@vera-hooks/listbox';
 import { slotted } from '@verajs/renderer/slots';
 import { SELECT_STYLES } from './styles.js';
-import { diagnostic } from '@verajs/shared-utils';
+import { createStandIn, diagnostic, type StandIn } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
 
@@ -89,6 +89,8 @@ type Internal = {
   follow: (() => void) | undefined;
   /** The pending frame of `follow`, 0 when none. */
   frame: number;
+  /** Over the trigger while open, where a transform makes the engine place the list without it; made at the first open. */
+  standIn: StandIn | undefined;
   /** What `selected` attributes declared — form reset restores THIS, not emptiness. */
   defaults: import('@vera-hooks/listbox').SelectOption[];
 };
@@ -173,6 +175,7 @@ const internal = (element: VeraSelect): Internal => {
       slottedTrigger: false,
       hideTimer: undefined,
       follow: undefined,
+      standIn: undefined,
       frame: 0,
       defaults: [],
     };
@@ -727,6 +730,21 @@ export class VeraSelect extends HTMLElement {
             try {
               if (next === 'open') {
                 menu.removeAttribute('data-side');
+                /** In the trigger: a node added to a light host would be taken for slot content. */
+                const trigger = root.querySelector?.('[part="trigger"]') as HTMLElement | null;
+                if (entry.standIn !== undefined && (entry.standIn.popup !== menu || entry.standIn.trigger !== trigger)) {
+                  entry.standIn.release();
+                  entry.standIn = undefined;
+                }
+                if (trigger !== null)
+                  (entry.standIn ??= createStandIn({
+                    popup: menu,
+                    trigger,
+                    parent: trigger,
+                    name: `--_vera-anchor-${entry.uid}`,
+                    use: (name) => menu.style.setProperty('position-anchor', name),
+                    part: 'point',
+                  })).over();
                 menu.showPopover?.();
                 menu.setAttribute('data-side', openSide(menu, root.querySelector?.('[part="trigger"]') ?? null));
                 /**
@@ -749,6 +767,7 @@ export class VeraSelect extends HTMLElement {
                 entry.hideTimer = setTimeout(() => {
                   try {
                     menu.hidePopover?.();
+                    entry.standIn?.closed();
                   } catch {
                     /* detached or already hidden - the UA force-hid it */
                   }
@@ -853,6 +872,8 @@ export class VeraSelect extends HTMLElement {
         clearTimeout(entry.hideTimer);
         clearTimeout(entry.timer); // the filter debounce must not fire on a detached element
         unfollow(entry); // a detached open list stops listening to the page
+        entry.standIn?.release();
+        entry.standIn = undefined;
       });
       const { state, handlers } = select;
 
@@ -954,7 +975,7 @@ export class VeraSelect extends HTMLElement {
         const valueContent =
           attrs()['multi'] != null
             ? state.value.map(
-                (option) => html`
+                (option) => keyed(option.value, html`
                 <span part="pill">
                   ${option.iconBefore != null ? html`<span part="pill-icon" aria-hidden="true">${pillIcon(option.iconBefore)}</span>` : null}
                   ${option.label}
@@ -970,7 +991,7 @@ export class VeraSelect extends HTMLElement {
                     ✕
                   </button>
                 </span>
-              `
+              `)
               )
             : labels;
         /**

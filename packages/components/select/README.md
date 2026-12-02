@@ -46,6 +46,15 @@ document.body.innerHTML = `
   </form>`;
 ```
 
+**A light select (`<vera-select light>`) on a page with cascade layers** (Tailwind v4 has them): say where `vera` goes,
+in your CSS, before the framework's import. Without it development warns (`layer-order`), and the component's defaults
+outrank your utilities. `@verajs/styles`' README has the whole story; a select in its shadow root needs none of this.
+
+```css
+@layer theme, base, vera, components, utilities;
+@import "tailwindcss";
+```
+
 ## The styling contract
 
 - **Works untouched**: each component carries its stylesheet; nothing to import, nothing to

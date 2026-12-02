@@ -17,7 +17,7 @@
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet, createStandIn, diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { PROSE } from './diagnostics.js';
@@ -100,10 +100,9 @@ export const setup = (host: MenuHost) => {
   menu.setAttribute('tabindex', '-1');
   if (!menu.hasAttribute('popover')) menu.setAttribute('popover', 'auto');
   menu.removeAttribute('hidden');
-  menu.style.setProperty('--_vera-menu-anchor', name);
+  const use = (anchorName: string) => menu.style.setProperty('--_vera-menu-anchor', anchorName);
+  use(name);
 
-  /** Context mode: one 0×0 anchor of ours, made once and moved to the pointer at each open. */
-  let point: HTMLElement | null = null;
   if (trigger !== null) {
     if (!trigger.id) trigger.id = `${id}-trigger`;
     trigger.setAttribute('aria-haspopup', 'menu');
@@ -112,11 +111,6 @@ export const setup = (host: MenuHost) => {
     trigger.style.setProperty('anchor-name', name);
     if (!menu.hasAttribute('aria-label')) menu.setAttribute('aria-labelledby', trigger.id);
   } else {
-    point = host.ownerDocument.createElement('span');
-    point.setAttribute('aria-hidden', 'true');
-    point.setAttribute('data-vera-part', 'point');
-    point.style.cssText = `position:fixed;inline-size:0;block-size:0;anchor-name:${name}`;
-    host.append(point);
     if (__DEV__ && !menu.hasAttribute('aria-label') && !menu.hasAttribute('aria-labelledby'))
       console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-label', __DEV__ && PROSE['menu-no-label']()));
   }
@@ -149,6 +143,12 @@ export const setup = (host: MenuHost) => {
   let pressed: string | null = null;
   const typeahead = createTypeahead();
 
+  /**
+   * Made at the first open that needs it: over a trigger a transform moves (Firefox anchors the menu where the trigger
+   * would be without it), and at the pointer in context mode, in the top layer so no transformed ancestor offsets it.
+   */
+  const standIn = createStandIn({ popup: menu, trigger, parent: host, name, use, part: 'point' });
+
   effect(() => {
     const roving = rovingFocus(menu, {
       items,
@@ -176,11 +176,16 @@ export const setup = (host: MenuHost) => {
         event.preventDefault();
         focusOnOpen = event.key === 'ArrowUp' ? 'last' : 'first';
         if (open()) focusEnd(focusOnOpen);
-        else menu.showPopover();
+        else {
+          standIn.over();
+          menu.showPopover();
+        }
       }
     };
     const onTriggerClick = (event: MouseEvent) => {
       focusOnOpen = event.detail === 0 ? 'first' : 'menu';
+      /** Before the platform's own `popovertarget` action, which runs after this event. */
+      if (!open()) standIn.over();
     };
 
     /**
@@ -190,8 +195,10 @@ export const setup = (host: MenuHost) => {
      */
     let held = false;
     let later = 0;
+    let pointAt: [x: number, y: number] = [0, 0];
     const show = () => {
       if (open()) menu.hidePopover();
+      standIn.at(...pointAt);
       menu.showPopover();
     };
     const onPress = (event: PointerEvent) => {
@@ -203,8 +210,7 @@ export const setup = (host: MenuHost) => {
     /** Placed at the pointer, or for a key at the focused element's block end, and focused by how it opened. */
     const place = (keyed: Element | null, x: number, y: number) => {
       const at = keyed?.getBoundingClientRect();
-      point!.style.left = `${at ? at.left : x}px`;
-      point!.style.top = `${at ? at.bottom : y}px`;
+      pointAt = at ? [at.left, at.bottom] : [x, y];
       focusOnOpen = at ? 'first' : 'menu';
     };
     /**
@@ -246,7 +252,7 @@ export const setup = (host: MenuHost) => {
         if (focusOnOpen === 'menu') menu.focus();
         else focusEnd(focusOnOpen);
         focusOnOpen = 'menu';
-      }
+      } else standIn.closed();
     };
 
     /** In the menu: from the menu itself the first arrow reaches an item; Tab closes and moves on; typing jumps. */
@@ -329,6 +335,7 @@ export const setup = (host: MenuHost) => {
       menu.removeEventListener('toggle', onToggle);
       menu.removeEventListener('keydown', onMenuKey);
       menu.removeEventListener('click', onMenuClick);
+      standIn.release();
       roving.release();
       if (open()) menu.hidePopover();
     };

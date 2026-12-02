@@ -28,7 +28,7 @@ export const menuSurface = {
   ],
   parts: [
     { name: 'menu', description: 'The slot="menu" container: role="menu", a popover, anchored to the trigger.' },
-    { name: 'point', description: 'With opener="context": the one 0×0 node the menu is anchored to, moved to the pointer at each open.' },
+    { name: 'point', description: 'The one node of ours the menu can be anchored to, made at the first open that needs it: at the pointer with opener="context", and over the trigger where the trigger or anything above it has a transform.' },
   ],
   states: [],
   customStates: [],

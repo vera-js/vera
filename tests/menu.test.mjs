@@ -164,11 +164,17 @@ test('a click outside any item, or on the menu itself, fires nothing', async () 
   drop(el);
 });
 
-test('context mode: the target and one point node are wired, and no trigger is needed', async () => {
+test('context mode: the target is wired with no trigger, and one point node is made at the first open, not before (CONTROL: it opened)', async () => {
   const el = await mount('<div slot="target">Area</div><div slot="menu" aria-label="Area"><button>One</button></div>', 'opener="context"');
-  const points = el.querySelectorAll('[data-vera-part="point"]');
-  assert.equal(points.length, 1);
-  assert.equal(points[0].getAttribute('aria-hidden'), 'true');
+  const points = () => el.querySelectorAll('[data-vera-part="point"]');
+  assert.equal(points().length, 0, 'nothing before an open');
+  let opened = 0;
+  menuOf(el).showPopover = () => opened++;
+  for (let i = 0; i < 2; i++)
+    el.querySelector('[slot="target"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 10, clientY: 20 }));
+  assert.equal(opened, 2, 'CONTROL: it opened');
+  assert.equal(points().length, 1, 'one node, used again');
+  assert.equal(points()[0].getAttribute('aria-hidden'), 'true');
   assert.equal(menuOf(el).getAttribute('role'), 'menu');
   assert.deepEqual(said.splice(0), []);
   drop(el);
