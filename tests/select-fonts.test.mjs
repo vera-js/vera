@@ -21,6 +21,9 @@ test('the first family of a stack', () => {
     ['  "A, B" , serif', 'A, B'],
     ['var(--font, "X", serif), y', 'var(--font, "X", serif)'],
     ['Segoe UI', 'Segoe UI'],
+    ['Micro\\ 5, serif', 'Micro 5'],
+    ['A\\,B, serif', 'A,B'],
+    ['"two \\\nlines", serif', 'two lines'],
     ['', ''],
   ])
     assert.equal(firstFamily(stack), first, stack);

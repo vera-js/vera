@@ -47,7 +47,7 @@ export const LOOK =
   `${on('[data-vera-variant="danger"]')}{--_vera-button-intent:${DANGER};--_vera-button-on:${ACCENT_FG}}` +
   /** Outlined is the default fill: a quiet control until the author asks for weight. */
   `${on()}{background:transparent;color:var(--_vera-button-intent);border-color:color-mix(in srgb,var(--_vera-button-intent) 35%,transparent)}` +
-  `${on('[data-vera-appearance="filled"]')}{background:var(--_vera-button-intent);color:var(--_vera-button-on);border-color:var(--_vera-button-intent)}` +
+  `${on('[data-vera-appearance="filled"]')}{background:var(--_vera-button-intent);color:var(--_vera-button-on);border-color:var(--_vera-button-intent);-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
   `${on('[data-vera-appearance="plain"]')}{border-color:transparent}` +
   `${on(':hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 10%,transparent)}` +
   `${on('[data-vera-appearance="filled"]:hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 90%,transparent)}` +

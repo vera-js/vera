@@ -22,10 +22,12 @@ export const quoteFamily = (name: string): string => `"${name.replace(/["\\]/g, 
 
 /** The first family of a stack, by its plain name. A comma in quotes or in parentheses parts nothing. */
 export const firstFamily = (stack: string): string => {
-  const first = (/^(?:"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|\((?:[^()]|\([^()]*\))*\)|[^,"'(])*/.exec(stack)?.[0] ?? '').trim();
+  const first = (/^(?:"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|\((?:[^()]|\([^()]*\))*\)|\\[^]|[^,"'(\\])*/.exec(stack)?.[0] ?? '').trim();
   const quoted = /^(["'])([^]*)\1$/.exec(first);
-  if (quoted === null) return first;
-  return (quoted[2] as string).replace(/\\(?:([\da-f]{1,6})\s?|([^]))/gi, (_, code: string | undefined, char: string) => (code === undefined ? char : String.fromCodePoint(Math.min(parseInt(code, 16), 0x10ffff))));
+  /** An escape is one character, by its code or itself; before a line break it is nothing. An unquoted name has them too. */
+  return (quoted === null ? first : (quoted[2] as string)).replace(/\\(?:([\da-f]{1,6})\s?|(\r\n|[^]))/gi, (_, code: string | undefined, char: string) =>
+    code === undefined ? (/[\n\r\f]/.test(char) ? '' : char) : String.fromCodePoint(Math.min(parseInt(code, 16), 0x10ffff)),
+  );
 };
 
 /** One height whatever the font, so no row moves as a font comes; what is taller is cut. */
