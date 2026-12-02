@@ -308,6 +308,13 @@ it('Tab after show("none") leaves past the trigger and closes the menu, as Tab i
   expect(focused(), ON).to.equal('after');
 });
 
+it('the check and the bullet have no words of their own (CONTROL: they are drawn)', async () => {
+  const el = await mount('<button slot="trigger">Actions</button><div slot="menu"><button role="menuitemcheckbox" aria-checked="true">A</button><button role="menuitemradio" aria-checked="true">B</button></div>');
+  const signs = [...menuOf(el).querySelectorAll('button')].map((each) => getComputedStyle(each, '::before').content);
+  expect(signs.map((sign) => sign.slice(0, 3)), `${ON}: CONTROL`).to.deep.equal(['"\u2713"', '"\u2022"']);
+  if (CSS.supports('content', '"x" / ""')) for (const sign of signs) expect(sign, ON).to.match(/ \/ ""$/);
+});
+
 it('show() opens a context menu at its target, and a menu shown with "menu" next opens by a press as before', async () => {
   const el = await mount(`<div slot="target" tabindex="0" style="width:200px;height:60px">Area</div><div slot="menu" aria-label="Area">${ITEMS}</div>`, 'opener="context"');
   el.show();

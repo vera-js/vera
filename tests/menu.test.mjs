@@ -202,6 +202,90 @@ test('two instances mint distinct ids', async () => {
   drop(b);
 });
 
+const CONTEXT = '<div slot="target">Area <input type="text"><input type="checkbox"><p contenteditable="true">Text</p></div><div slot="menu" aria-label="Area"><button>One</button></div>';
+const ask = (node) => {
+  const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 10, clientY: 20 });
+  node.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+test('focus a command moved elsewhere stays there; left in the menu, or lost, it goes to the trigger (CONTROL)', async () => {
+  const el = await mount();
+  const trigger = el.querySelector('[slot="trigger"]');
+  const field = el.parentElement.appendChild(doc.createElement('input'));
+  item(el, 'rename').focus();
+  item(el, 'rename').click();
+  assert.equal(doc.activeElement === trigger, true, 'CONTROL: it was in the menu');
+  doc.activeElement.blur();
+  item(el, 'rename').click();
+  assert.equal(doc.activeElement === trigger, true, 'CONTROL: it was nowhere');
+  item(el, 'rename').addEventListener('click', () => field.focus());
+  item(el, 'rename').focus();
+  item(el, 'rename').click();
+  assert.equal(doc.activeElement === field, true);
+  drop(el);
+});
+
+test('context mode leaves a text field its native menu, and a contextmenu the page took (CONTROL: elsewhere, and on a checkbox, ours opens)', async () => {
+  const el = await mount(CONTEXT, 'opener="context"');
+  let opened = 0;
+  menuOf(el).showPopover = () => opened++;
+  const target = el.querySelector('[slot="target"]');
+  assert.deepEqual([ask(target), ask(target.querySelector('[type="checkbox"]')), opened], [true, true, 2], 'CONTROL');
+  assert.deepEqual([ask(target.querySelector('[type="text"]')), ask(target.querySelector('p')), opened], [false, false, 2], 'fields');
+  const p = target.querySelector('[type="checkbox"]');
+  p.addEventListener('contextmenu', (event) => event.preventDefault());
+  ask(p);
+  assert.equal(opened, 2, 'taken');
+  drop(el);
+});
+
+test('a context menu held by the press does not open after the element is gone (CONTROL: before, it opens at the release)', async () => {
+  for (const gone of [false, true]) {
+    const el = await mount(CONTEXT, 'opener="context"');
+    let opened = 0;
+    menuOf(el).showPopover = () => opened++;
+    const target = el.querySelector('[slot="target"]');
+    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+    ask(target);
+    assert.equal(opened, 0, 'CONTROL: held');
+    if (gone) {
+      drop(el);
+      await settle();
+    }
+    doc.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 2 }));
+    await settle();
+    assert.equal(opened, gone ? 0 : 1);
+    if (!gone) drop(el);
+  }
+});
+
+test('a Space whose click never came says nothing about the next press: a pointer on a checkbox item closes (CONTROL: Space keeps it open)', async () => {
+  const el = await mount();
+  const trigger = el.querySelector('[slot="trigger"]');
+  const wrap = item(el, 'wrap');
+  const space = () => wrap.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+  wrap.focus();
+  space();
+  wrap.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+  assert.equal(doc.activeElement === wrap, true, 'CONTROL: kept open');
+  space();
+  wrap.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  assert.equal(doc.activeElement === trigger, true, 'closed, so focus is on the trigger');
+  drop(el);
+});
+
+test('an item added later has its role and its shortcut said once the menu opens (CONTROL: before, neither)', async () => {
+  const el = await mount();
+  const added = menuOf(el).appendChild(doc.createElement('button'));
+  added.innerHTML = 'Print <kbd>Ctrl+P</kbd>';
+  const read = () => [added.getAttribute('role'), added.getAttribute('aria-keyshortcuts'), added.querySelector('kbd').getAttribute('aria-hidden')];
+  assert.deepEqual(read(), [null, null, null], 'CONTROL');
+  menuOf(el).dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+  assert.deepEqual(read(), ['menuitem', 'Control+P', 'true']);
+  drop(el);
+});
+
 test('its listeners go with the element: a click after removal fires no menuaction (CONTROL: before removal it does)', async () => {
   const el = await mount();
   const log = heard(el);
