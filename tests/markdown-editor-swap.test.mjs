@@ -72,6 +72,18 @@ test('a load that fails leaves the textarea as it was, is told once and not aske
   assert.match(failures[0], /not there/);
 });
 
+test('an editor that throws as it starts leaves the textarea as it was, and is told once (CONTROL: the next one starts)', async () => {
+  open();
+  const before = host.innerHTML;
+  /** The first thing the live module reads of its textarea. */
+  Object.defineProperty(field, 'matches', { configurable: true, value: () => { throw new Error('as it starts'); } });
+  assert.deepEqual([await swap.load(), await swap.load()], [false, false]);
+  assert.deepEqual([failures.length, swap.live, host.innerHTML], [1, null, before]);
+  assert.match(failures[0], /as it starts/);
+  open();
+  assert.equal(await swap.load(), true, 'CONTROL');
+});
+
 test('nothing is loaded until it is near: in view, pointed at, focused, or load="eager" (CONTROL: out of view it is not)', async () => {
   for (const [name, near, attributes = {}] of [
     ['view', () => show(true)],
