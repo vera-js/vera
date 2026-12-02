@@ -173,6 +173,21 @@ it('the same color typed again after the field was emptied is taken', async () =
   expect([field().value, host.style.getPropertyValue('--vera-color')]).to.deep.equal(['#008080', '#008080']);
 });
 
+it('after a reset to an empty field a text that is no color leaves it empty (CONTROL: before it, the picked color comes back)', async () => {
+  await place('');
+  const nonsense = () => {
+    field().value = 'nothing';
+    field().dispatchEvent(new Event('input', { bubbles: true }));
+    field().dispatchEvent(new Event('change', { bubbles: true }));
+    return field().value;
+  };
+  slide('brightness', '100');
+  expect(nonsense(), 'CONTROL').to.equal('#ffffff');
+  box.querySelector('form').reset();
+  await until(() => host.style.getPropertyValue('--vera-color') === 'transparent', 'the reset');
+  expect(nonsense()).to.equal('');
+});
+
 it('a fieldset around it that is disabled and enabled again leaves the sliders on', async () => {
   box.innerHTML = '<fieldset disabled><vera-color-picker><input value="teal"></vera-color-picker></fieldset>';
   host = box.querySelector('vera-color-picker');
