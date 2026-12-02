@@ -13,6 +13,7 @@ const roving = rovingFocus(toolbar, {
 });
 roving.focus(button); // makes it the tab stop and focuses it
 roving.refresh();     // after you add or remove items while focus is elsewhere
+roving.refresh(button); // the same, and makes it the tab stop without focusing it (where Tab should land)
 roving.release();     // both listeners gone, every tabindex back as it was found
 ```
 

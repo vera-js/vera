@@ -76,6 +76,8 @@ export const ENTRY = {
   'vera-components/tag-input/element': ['components/tag-input', 'vera-tag-input-element'],
   'vera-components/file-input': ['components/file-input', 'vera-file-input'],
   'vera-components/file-input/element': ['components/file-input', 'vera-file-input-element'],
+  'vera-components/listbox': ['components/listbox', 'vera-listbox'],
+  'vera-components/listbox/element': ['components/listbox', 'vera-listbox-element'],
   'vera-components/calendar': ['components/calendar', 'vera-calendar'],
   'vera-components/calendar/element': ['components/calendar', 'vera-calendar-element'],
   'vera-components/tooltip': ['components/tooltip', 'vera-tooltip'],

@@ -98,6 +98,7 @@ const PACKAGES = {
   '@vera-components/file-input': 'vera-components/file-input',
   '@vera-components/tag-input': 'vera-components/tag-input',
   '@vera-components/calendar': 'vera-components/calendar',
+  '@vera-components/listbox': 'vera-components/listbox',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

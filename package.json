@@ -97,6 +97,7 @@
         "./packages/components/file-input:build",
         "./packages/components/tag-input:build",
         "./packages/components/calendar:build",
+        "./packages/components/listbox:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

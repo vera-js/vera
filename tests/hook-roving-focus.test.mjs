@@ -251,6 +251,25 @@ test('focus arriving by pointer or script (focusin) makes that item the one tab 
   assert.deepEqual(stops(items), ['-1', '-1', '0']);
 });
 
+test('refresh(item) makes it the tab stop and focuses nothing; one that is skipped or no item is the first reachable', () => {
+  const doc = page('<div id="g"><button>a</button><button>b</button><button disabled>c</button></div><button id="out">out</button>');
+  const g = doc.getElementById('g');
+  const items = [...g.children];
+  const roving = rovingFocus(g, { items: () => items, orientation: 'vertical' });
+  assert.deepEqual(stops(items), ['0', '-1', '-1'], 'CONTROL: the first one');
+  roving.refresh(items[1]);
+  assert.deepEqual(stops(items), ['-1', '0', '-1']);
+  assert.equal(doc.activeElement === doc.body, true);
+  roving.refresh();
+  assert.deepEqual(stops(items), ['-1', '0', '-1'], 'kept with none given');
+  roving.refresh(items[2]);
+  assert.deepEqual(stops(items), ['0', '-1', '-1'], 'skipped');
+  roving.refresh(items[1]);
+  roving.refresh(doc.getElementById('out'));
+  assert.deepEqual(stops(items), ['0', '-1', '-1'], 'no item of the group');
+  roving.release();
+});
+
 test('an item added after wiring: focusin or refresh() gives it -1, so the group keeps exactly ONE tab stop', () => {
   const doc = page(TOOLBAR);
   const container = doc.querySelector('#g');
