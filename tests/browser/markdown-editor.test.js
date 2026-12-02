@@ -152,8 +152,10 @@ it('aria-pressed follows the caret, and the page has its own back when the eleme
 it('a canceled beforeformat, a read-only or disabled textarea and a full one change nothing (CONTROL: a plain one does)', async () => {
   for (const [more, cancel, want] of [['', false, '**one**'], ['', true, 'one'], ['readonly', false, 'one'], ['disabled', false, 'one'], ['maxlength="5"', false, 'one']]) {
     box.replaceChildren();
-    const { host, field } = await place('one', '', more.startsWith('max') ? '' : more);
+    /** Set once it is served: a textarea that is off from the start cannot say when it is. */
+    const { host, field } = await place('one');
     if (more.startsWith('max')) field.maxLength = 5;
+    else if (more !== '') field.toggleAttribute(more, true);
     const seen = [];
     host.addEventListener('beforeformat', (event) => {
       seen.push([event.detail.name, event.detail.value]);
@@ -164,6 +166,39 @@ it('a canceled beforeformat, a read-only or disabled textarea and a full one cha
     expect(field.value, `${ON}: ${more} ${cancel}`).to.equal(want);
     expect(seen.length, `${ON}: ${more} ${cancel}`).to.equal(more === 'readonly' || more === 'disabled' ? 0 : 1);
   }
+});
+
+it('a page that refuses the edit, or puts the old text back, is not written over, and is told once at most (CONTROL: untouched, it is written)', async () => {
+  for (const how of ['plain', 'refused', 'put back']) {
+    const { host, field } = await place('one');
+    let inputs = 0;
+    let asked = 0;
+    field.addEventListener('beforeinput', (event) => {
+      asked++;
+      if (how === 'refused') event.preventDefault();
+    });
+    field.addEventListener('input', () => {
+      inputs++;
+      if (how === 'put back') field.value = 'one';
+    });
+    field.setSelectionRange(0, 3);
+    const done = host.format('bold');
+    /** An engine that asks nobody before a script's edit has nothing to refuse. */
+    const written = how === 'plain' || (how === 'refused' && asked === 0);
+    expect([done, field.value, inputs], `${ON}: ${how}`).to.deep.equal([written, written ? '**one**' : 'one', written || how === 'put back' ? 1 : 0]);
+  }
+});
+
+it('a shortcut is found by its place where the layout has another letter, and never with AltGr (CONTROL: a letter no key has)', async () => {
+  const { field } = await place('one');
+  const send = (more) => {
+    field.value = 'one';
+    select(field, 0, 3);
+    const mod = MOD === 'Meta' ? { metaKey: true } : { ctrlKey: true };
+    field.dispatchEvent(new KeyboardEvent('keydown', { ...mod, bubbles: true, cancelable: true, ...more }));
+    return field.value;
+  };
+  expect([send({ key: '\u0438', code: 'KeyB' }), send({ key: '\u0438', code: 'KeyQ' }), send({ key: 'b', code: 'KeyB', altKey: true })], ON).to.deep.equal(['**one**', 'one', 'one']);
 });
 
 it('an address pasted over words is their link, pasted files are offered, and a plugin goes first', async () => {
@@ -179,6 +214,13 @@ it('an address pasted over words is their link, pasted files are offered, and a 
   select(field, 4, 7);
   expect(paste((data) => data.setData('text/plain', 'plain')), `${ON}: CONTROL, the browser's`).to.equal(false);
   expect([paste((data) => data.setData('text/plain', 'https://a.b/c')), field.value], ON).to.deep.equal([true, 'one [two](https://a.b/c)']);
+  for (const more of [{}, { altKey: true }]) {
+    field.value = 'one';
+    select(field, 0, 3);
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'V', code: 'KeyV', shiftKey: true, metaKey: MOD === 'Meta', ctrlKey: MOD !== 'Meta', bubbles: true, cancelable: true, ...more }));
+    expect(paste((data) => data.setData('text/plain', 'https://a.b/c')), `${ON}: asked for as text ${JSON.stringify(more)}`).to.equal(false);
+  }
+  field.value = 'one two';
   const offered = [];
   host.addEventListener('beforefiles', (event) => {
     offered.push(event.detail.files.length, event.detail.at);

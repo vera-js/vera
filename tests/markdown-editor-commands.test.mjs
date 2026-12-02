@@ -94,6 +94,13 @@ const ENTERS = [
   ["```\n- a|\n```", "```\n- a|\n```"],
   ["  * a|", "  * a\n  * |"],
   ["- - -|", "- - -|"],
+  ["2026.|", "2026.|"],
+  ["We met in\n2026.|", "We met in\n2026.|"],
+  ["-|", "-|"],
+  ["- a\n  - |", "- a\n- |"],
+  ["1. a\n   - b\n   - |", "1. a\n   - b\n2. |"],
+  ["> - a\n>   - |", "> - a\n> - |"],
+  ["  - |", "|"],
   ["* * *|", "* * *|"],
 ];
 
@@ -134,6 +141,18 @@ test('what the caret\'s line says', () => {
     const state = read(marked);
     assert.equal([...marksAt(state, fencesOf(state.text)).on].sort().join(), want, marked);
   }
+});
+
+test('a long line of quote marks, and one of marks that pair with nothing, are read in no time (CONTROL: the fence is found)', () => {
+  const quoted = `\`\`\`\na\n\`\`\`\n${'> '.repeat(26)}x`;
+  const began = performance.now();
+  assert.deepEqual(fencesOf(quoted), [[0, 9]], 'CONTROL');
+  assert.ok(performance.now() - began < 100, `${performance.now() - began} ms`);
+  assert.deepEqual(fencesOf(quoted.replace('x', '> '.repeat(5000))), [[0, 9]]);
+  const text = '*a _b '.repeat(16000);
+  const from = performance.now();
+  marksAt({ text, from: 9, to: 9 }, []);
+  assert.ok(performance.now() - from < 50, `${performance.now() - from} ms a frame`);
 });
 
 const BITS = ['a', 'bc', ' ', '\n', '*', '**', '_', '~~', '`', '```', '- ', '1. ', '> ', '# ', '[', '](u)', '\\','  ', '- [ ] ', '---'];
