@@ -199,6 +199,18 @@ test('one tab stop for the tags, and the input keeps its own', async () => {
   done(el);
 });
 
+test('a reset and then a disconnect leave the plain list: no button comes back (CONTROL: they were there)', async () => {
+  const el = await mount();
+  const form = el.closest('form');
+  assert.equal(buttons(el).length, 2, 'CONTROL');
+  form.reset();
+  el.remove();
+  await settle();
+  assert.equal(el.querySelectorAll('[data-vera-part="remove"]').length, 0);
+  assert.equal(el.querySelectorAll('[type="checkbox"][hidden]').length, 0);
+  form.remove();
+});
+
 test('reset brings back a served tag and takes out an added one, told once', async () => {
   const el = await mount();
   buttons(el)[0].click();

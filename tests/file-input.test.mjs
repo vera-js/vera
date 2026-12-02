@@ -166,6 +166,29 @@ test('remove takes one out, moves focus next, then back, then to the input; it c
   el.closest('form').remove();
 });
 
+test('a reset and then a disconnect leave no list behind (CONTROL: the list was there)', async () => {
+  const el = await mount();
+  const form = el.closest('form');
+  drop(el, [file('a.txt')]);
+  assert.equal(el.querySelectorAll('[data-vera-part="list"]').length, 1, 'CONTROL');
+  form.dispatchEvent(new Event('reset', { bubbles: true }));
+  el.remove();
+  await settle();
+  assert.equal(el.querySelectorAll('[data-vera-part="list"]').length, 0);
+  form.remove();
+});
+
+test("a size follows the host's lang when it changes (CONTROL: it was the page's)", async () => {
+  const el = await mount();
+  drop(el, [file('a.txt', 1500)]);
+  const size = () => el.querySelector('[data-vera-part="size"]').textContent;
+  assert.match(size(), /1\.5/, 'CONTROL');
+  el.lang = 'de';
+  await settle();
+  assert.match(size(), /1,5/);
+  el.closest('form').remove();
+});
+
 test('object URLs are given back when a file goes, previews end, a reset comes, and the element leaves (CONTROL: they were made)', async () => {
   const el = await mount('previews');
   const images = () => drop(el, [file('a.png', 1, 'image/png'), file('b.png', 1, 'image/png'), file('c.txt')]);
