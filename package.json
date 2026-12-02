@@ -83,6 +83,7 @@
         "./packages/components/avatar-group:build",
         "./packages/components/nav:build",
         "./packages/components/inline-edit:build",
+        "./packages/components/image:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",
