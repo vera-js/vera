@@ -17,4 +17,6 @@ export interface ListboxHost extends HTMLElement {
   readonly willValidate?: boolean;
   /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
   _$listboxForm$?: ElementInternals;
+  /** The connected setup's own reading of the controls, for the two validity methods. */
+  _$listboxRead$?: () => void;
 }

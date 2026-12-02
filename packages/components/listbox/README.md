@@ -44,7 +44,8 @@ element.addEventListener('click', (event) => {
 ```
 
 Ctrl+A or a range is one click per control: several hundred rows are several hundred events. A value a script writes to
-`checked` raises none: the look follows at once, `aria-selected` when focus next enters, at a reset or at a change.
+`checked` raises none: the look follows at once, `aria-selected` and the validity when focus next enters, at a reset or at a change.
+After such a write, call `checkValidity()` on the element: it reads the controls.
 
 **Rows with no control** choose through events, with `selection="single"` or `"multiple"` on the element. `beforelistboxselect` can
 be canceled, then `listboxselect` follows; both bubble, with `{ items, reason }`. They have no form value.

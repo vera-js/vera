@@ -29,10 +29,13 @@ export const options = {
     formDisabledCallback(this: ListboxHost, disabled: boolean) {
       this.isDisabled = disabled;
     },
+    /** Both read the controls first: a value a script wrote to `checked` raises no event. */
     checkValidity(this: ListboxHost): boolean {
+      this._$listboxRead$?.();
       return this._$listboxForm$?.checkValidity?.() ?? true;
     },
     reportValidity(this: ListboxHost): boolean {
+      this._$listboxRead$?.();
       return this._$listboxForm$?.reportValidity?.() ?? true;
     },
   },
@@ -157,6 +160,8 @@ const serve = (host: ListboxHost): Served => {
     win.clearTimeout(timer);
     timer = win.setTimeout(sync, 0);
   };
+
+  host._$listboxRead$ = sync;
 
   /** Makes each row as asked: a click on its control, or one pair of events for rows with none. */
   const make = (want: ReadonlyMap<HTMLElement, boolean>, reason: ListboxReason): void => {
@@ -491,6 +496,7 @@ const serve = (host: ListboxHost): Served => {
       refresh();
     },
     release: () => {
+      host._$listboxRead$ = undefined;
       observer.disconnect();
       for (const each of [timer, blurred, settled]) win.clearTimeout(each);
       host.removeEventListener('click', onClick);
