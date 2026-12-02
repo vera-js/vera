@@ -38,8 +38,8 @@ export const LOOK =
   `${look(`${ITEM}:is(:disabled,[aria-disabled="true"])`)}{opacity:.5}` +
   `${look(`${ITEM} :where(kbd,vera-kbd)`)}{margin-inline-start:auto;color:${FG_MUTED};font-size:.85em}` +
   `${look(`${ITEM}[aria-checked]::before`)}{content:"";inline-size:1em;text-align:center}` +
-  `${look(`${ITEM}[aria-checked="true"]::before`)}{content:"\\2713"}` +
-  `${look(`${ITEM}[role="menuitemradio"][aria-checked="true"]::before`)}{content:"\\2022"}` +
+  `${look(`${ITEM}[aria-checked="true"]::before`)}{content:"\\2713";content:"\\2713" / ""}` +
+  `${look(`${ITEM}[role="menuitemradio"][aria-checked="true"]::before`)}{content:"\\2022";content:"\\2022" / ""}` +
   `${look(`${MENU} :where(hr)`)}{margin:4px 0;border:0;border-block-start:1px solid ${BORDER}}` +
   '@media (prefers-reduced-motion:no-preference){' +
   `${look(MENU)}{transition:opacity 120ms ease,display 120ms allow-discrete,overlay 120ms allow-discrete}` +

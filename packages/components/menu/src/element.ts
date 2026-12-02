@@ -63,6 +63,8 @@ const words = (item: Element): string => {
   for (const node of item.childNodes) if (!(node.nodeType === 1 && /^(kbd|vera-kbd)$/.test((node as Element).localName))) text += node.textContent ?? '';
   return text.trim();
 };
+/** What the user types in, whose native menu has paste and spelling: an input that holds text, a textarea, or rich text. */
+const WRITABLE = 'textarea,input:not([type="button"],[type="checkbox"],[type="color"],[type="file"],[type="image"],[type="radio"],[type="range"],[type="reset"],[type="submit"]),[contenteditable]:not([contenteditable="false"])';
 const inert = (item: Element): boolean => item.getAttribute('aria-disabled') === 'true';
 
 /** Modifier words, in any case, to ARIA's names; `Mod` is Meta on Apple platforms and Control elsewhere. */
@@ -148,14 +150,18 @@ export const setup = (host: MenuHost) => {
     return all;
   };
   const mac = /Mac|iPhone|iPad/.test(host.ownerDocument.defaultView?.navigator?.platform ?? '');
-  for (const item of items()) {
-    /** A shown shortcut is hidden from the item's name and, where it parses as words, said by `aria-keyshortcuts`. */
-    const shown = item.querySelector(':scope > kbd, :scope > vera-kbd');
-    if (shown === null) continue;
-    shown.setAttribute('aria-hidden', 'true');
-    const said = shortcut(shown.localName === 'vera-kbd' ? (shown.getAttribute('keys') ?? '') : (shown.textContent ?? ''), mac);
-    if (said !== null && !item.hasAttribute('aria-keyshortcuts')) item.setAttribute('aria-keyshortcuts', said);
-  }
+  /** The items as they are now: here, and at each opening, since the page may have added some. */
+  const dress = (): void => {
+    for (const item of items()) {
+      /** A shown shortcut is hidden from the item's name and, where it parses as words, said by `aria-keyshortcuts`. */
+      const shown = item.querySelector(':scope > kbd, :scope > vera-kbd');
+      if (shown === null) continue;
+      shown.setAttribute('aria-hidden', 'true');
+      const said = shortcut(shown.localName === 'vera-kbd' ? (shown.getAttribute('keys') ?? '') : (shown.textContent ?? ''), mac);
+      if (said !== null && !item.hasAttribute('aria-keyshortcuts')) item.setAttribute('aria-keyshortcuts', said);
+    }
+  };
+  dress();
   if (__DEV__ && menu.querySelector('a:not([href])') !== null)
     console.warn(diagnostic('menu', '<vera-menu>', 'menu-link-no-href', __DEV__ && PROSE['menu-link-no-href']()));
 
@@ -172,6 +178,8 @@ export const setup = (host: MenuHost) => {
   const standIn = /*@__NOINLINE__*/ createStandIn({ popup: menu, trigger, parent: host, name, use, part: 'point' });
 
   effect(() => {
+    const doc = host.ownerDocument;
+    const win = doc.defaultView as Window & typeof globalThis;
     const roving = rovingFocus(menu, {
       items,
       orientation: 'vertical',
@@ -191,9 +199,11 @@ export const setup = (host: MenuHost) => {
     const open = () => isPopoverOpen(menu);
     /** With its trigger as the source, so the platform ties the two as it does for a press. */
     const reveal = () => menu.showPopover(trigger === null ? undefined : { source: trigger });
-    const close = (refocus: boolean) => {
+    /** Focus goes back only from the menu, or from nowhere: a command that moved it (to a rename field, into a dialog) keeps it. */
+    const close = () => {
+      const back = menu.contains((menu.getRootNode() as Document | ShadowRoot).activeElement) || doc.activeElement === null || doc.activeElement === doc.body;
       if (open()) menu.hidePopover();
-      if (refocus) (trigger ?? target)?.focus();
+      if (back) (trigger ?? target)?.focus();
     };
 
     /** The trigger: the platform toggles the popover; the keys and the click only say where focus goes. */
@@ -224,6 +234,11 @@ export const setup = (host: MenuHost) => {
      * (the press began outside it), so it opens in a task after the release: measured on all three engines.
      */
     let held = false;
+    /** The native menu of a text field inside the target is the user's; a target that is itself one was given to us. */
+    const writes = (event: Event): boolean => {
+      const path = event.composedPath();
+      return path.slice(0, path.indexOf(target as Element)).some((node) => (node as Element).matches?.(WRITABLE));
+    };
     let later = 0;
     let pointAt: [x: number, y: number] = [0, 0];
     const show = () => {
@@ -260,24 +275,30 @@ export const setup = (host: MenuHost) => {
       if (!keyed || !(event.key === 'ContextMenu' || event.key === 'F10')) return;
       keyed = false;
       const at = event.target as Element;
-      later = setTimeout(() => {
+      if (writes(event)) return;
+      later = win.setTimeout(() => {
         if (heard) return;
         place(at, 0, 0);
         show();
-      }, 0) as unknown as number;
+      }, 0);
+    };
+    const onHeldEnd = () => {
+      later = win.setTimeout(show, 0);
     };
     const onContext = (event: MouseEvent) => {
-      event.preventDefault();
       heard = true;
+      if (event.defaultPrevented || writes(event)) return;
+      event.preventDefault();
       place(event.button === -1 ? (event.target as Element) : null, event.clientX, event.clientY);
       if (!held) return show();
-      host.ownerDocument.addEventListener('pointerup', () => (later = setTimeout(show, 0) as unknown as number), { once: true, capture: true });
+      doc.addEventListener('pointerup', onHeldEnd, { once: true, capture: true });
     };
 
     /** The popover opened or closed: focus by modality on open; back to the trigger when focus was inside on close. */
     const onToggle = (event: Event) => {
       const opened = (event as ToggleEvent).newState === 'open';
       if (opened) {
+        dress();
         focusAt(focusOnOpen);
         focusOnOpen = 'menu';
       } else standIn.closed();
@@ -285,12 +306,11 @@ export const setup = (host: MenuHost) => {
 
     /** In the menu: from the menu itself the first arrow reaches an item; Tab closes and moves on; typing jumps. */
     const onMenuKey = (event: KeyboardEvent) => {
-      const doc = menu.ownerDocument;
       if (event.key === 'Tab') {
-        close(true);
+        close();
         return;
       }
-      if (doc.activeElement === menu && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End')) {
+      if (event.target === menu && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End')) {
         event.preventDefault();
         focusEnd(event.key === 'ArrowUp' || event.key === 'End' ? 'last' : 'first');
         return;
@@ -315,7 +335,8 @@ export const setup = (host: MenuHost) => {
     /** An item chosen: its own click has run (it is this event); then `menuaction`, then close unless kept open. */
     const onMenuClick = (event: MouseEvent) => {
       const item = (event.target as Element).closest?.(ITEM);
-      const key = pressed;
+      /** A pointer's click has a count: a key whose click never came (it was let go elsewhere) says nothing about this one. */
+      const key = event.detail === 0 ? pressed : null;
       pressed = null;
       if (!item || !menu.contains(item)) return;
       if (inert(item)) {
@@ -336,9 +357,9 @@ export const setup = (host: MenuHost) => {
       }
       const reason: MenuActionReason = event.detail === 0 ? 'keyboard' : 'pointer';
       const detail: MenuActionDetail = { item, value: item.getAttribute('value') ?? words(item), checked, reason };
-      const go = host.dispatchEvent(new CustomEvent('menuaction', { detail, bubbles: true, cancelable: true }));
+      const go = host.dispatchEvent(new win.CustomEvent('menuaction', { detail, bubbles: true, cancelable: true }));
       const stay = !go || item.hasAttribute('data-keep-open') || (key === ' ' && checked !== null);
-      if (!stay) close(true);
+      if (!stay) close();
     };
 
     host._$menuShow$ = (where) => {
@@ -356,7 +377,7 @@ export const setup = (host: MenuHost) => {
     target?.addEventListener('pointerdown', onPress);
     target?.addEventListener('keydown', onKey);
     target?.addEventListener('keyup', onKeyUp);
-    if (target) host.ownerDocument.addEventListener('pointerup', onRelease, true);
+    if (target) doc.addEventListener('pointerup', onRelease, true);
     menu.addEventListener('toggle', onToggle);
     menu.addEventListener('keydown', onMenuKey);
     menu.addEventListener('click', onMenuClick);
@@ -368,8 +389,9 @@ export const setup = (host: MenuHost) => {
       target?.removeEventListener('pointerdown', onPress);
       target?.removeEventListener('keydown', onKey);
       target?.removeEventListener('keyup', onKeyUp);
-      host.ownerDocument.removeEventListener('pointerup', onRelease, true);
-      clearTimeout(later);
+      doc.removeEventListener('pointerup', onRelease, true);
+      doc.removeEventListener('pointerup', onHeldEnd, true);
+      win.clearTimeout(later);
       menu.removeEventListener('toggle', onToggle);
       menu.removeEventListener('keydown', onMenuKey);
       menu.removeEventListener('click', onMenuClick);

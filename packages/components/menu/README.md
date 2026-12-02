@@ -37,7 +37,8 @@ platform puts a popover), and its items are real buttons and links.
 **Focus follows how it opened.** A key (Enter, Space, ArrowDown) or a screen reader's click focuses the first item,
 ArrowUp the last; a pointer focuses the menu itself, so no item shows a focus ring until the first arrow moves to one.
 The arrows, Home and End move one tab stop, and typing jumps to the next item starting with the letters. Tab closes
-the menu and moves on from the trigger; Escape closes it and returns focus to the trigger.
+the menu and moves on from the trigger; Escape closes it and returns focus to the trigger. After a choice focus goes back to
+the trigger too, unless your handler moved it elsewhere.
 
 **Open state is the platform's.** A menu's being open is a moment, not app state, so the host reflects nothing: style an
 open menu with `vera-menu:has(> [slot="menu"]:popover-open)` and listen to the container's `toggle` event.
@@ -68,7 +69,8 @@ the platform puts a popover. `data-vera-look="none"` on the host drops the look 
 **Context menu.** `opener="context"` opens the menu from the `contextmenu` of the direct child marked `slot="target"`
 (required: the menu never takes the native menu of an element it was not given), at the pointer, with the menu focused.
 From the keyboard, Shift+F10 and the ContextMenu key on the focused target open it at the target with the first item
-focused, on every engine. Give the container an `aria-label`, since no trigger names it.
+focused, on every engine. A text field inside the target keeps its native menu (paste, spelling), and a `contextmenu` your
+page prevented opens nothing. Give the container an `aria-label`, since no trigger names it.
 
 Submenus are not in this version. Every name is in `custom-elements.json`.
 
