@@ -67,7 +67,7 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   /** The entries as we last left them. Another order is a move of the user's. */
   let left: HTMLElement[] = [];
   /** The author's "nothing chosen yet", and what its `hidden` was. */
-  let empty: { node: HTMLElement; was: boolean } | null = null;
+  let empty: { node: HTMLElement; was: HTMLElement['hidden'] } | null = null;
 
   const words = (key: keyof typeof WORDS, item: string): string =>
     (host.getAttribute(key) ?? WORDS[key]).replace('{item}', () => item).replace('{count}', () => String(entries.size));
@@ -111,6 +111,7 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     if (remove !== null && remove.disabled !== off) remove.disabled = off;
   };
 
+  const hasFocus = (node: HTMLElement): boolean => node.contains((node.getRootNode() as Document | ShadowRoot).activeElement);
   /** The entries in the order they stand. */
   const standing = (): HTMLElement[] => {
     const ours = new Set([...entries.values()].map(({ node }) => node));
@@ -120,7 +121,7 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   const arrange = (nodes: HTMLElement[]): void => {
     const now = standing();
     if (now.length === nodes.length && now.every((node, i) => node === nodes[i])) return;
-    const still = nodes.findIndex((node) => node.matches(':focus-within'));
+    const still = nodes.findIndex(hasFocus);
     nodes.forEach((node, i) => {
       if (i !== still) list.insertBefore(node, i < still ? nodes[still] : null);
     });
@@ -214,7 +215,7 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     const [box, { node }] = found;
     event.preventDefault();
     const next = (node.nextElementSibling ?? node.previousElementSibling) as HTMLElement | null;
-    const focused = node.matches(':focus-within');
+    const focused = hasFocus(node);
     box.click();
     if (entries.has(box) || !focused) return;
     /** Focus goes on: to the entry that took its place, else back to where choices are made. */

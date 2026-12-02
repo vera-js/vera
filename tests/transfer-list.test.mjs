@@ -228,7 +228,7 @@ test('rows that come, go and change are followed; a checked a script writes is r
   assert.deepEqual([data(), new win.FormData(form).getAll('other')], [[], ['newer']]);
   box('size').checked = true;
   box('size').dispatchEvent(new win.Event('focusin', { bubbles: true }));
-  assert.equal(labels().at(-1), 'Size');
+  assert.deepEqual(labels(), ['Size', 'New'], 'by the rows, since the user has chosen nothing yet');
 });
 
 test('a checkbox outside a row is the page\'s, and the note is hidden while something is chosen', async () => {

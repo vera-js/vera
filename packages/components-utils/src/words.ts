@@ -1,19 +1,4 @@
-/** The nearest `lang` around `element`, through shadow hosts; `undefined`, the reader's own, when it is absent or no language tag. */
-export const languageOf = (element: Element): string | undefined => {
-  let at: Element | null = element;
-  while (at !== null) {
-    const found: Element | null = at.closest('[lang]');
-    if (found !== null) {
-      try {
-        return Intl.getCanonicalLocales(found.getAttribute('lang') ?? '')[0];
-      } catch {
-        return undefined;
-      }
-    }
-    at = (at.getRootNode() as ShadowRoot).host ?? null;
-  }
-  return undefined;
-};
+import { languageOf } from './language.js';
 
 /**
  * **A user-facing string: the host's attribute, else the English default.** With a `count`, `<name>-<plural category>` (one,
