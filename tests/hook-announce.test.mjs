@@ -534,6 +534,63 @@ test('want(): two elements giving different done texts in one window: the first 
   assert.deepEqual(said(doc), ['Loading', 'First']);
 });
 
+test('change(): the same wait by another label: said once, with no done text until it ends, and then the newest one', () => {
+  const { doc, run } = page('<p></p>');
+  const p = doc.querySelector('p');
+  const wanted = want(p, 'Saving', { done: 'Saved' });
+  run();
+  wanted.change('Still saving', { done: 'All saved' });
+  run();
+  assert.deepEqual(said(doc), ['Saving', 'Still saving']);
+  wanted.change('Still saving', { done: 'Saved, 3 files' });
+  run();
+  assert.deepEqual(said(doc), ['Saving', 'Still saving'], 'the same label is not said again');
+  wanted.change('Nearly there', { done: 'Done' });
+  wanted.release();
+  run();
+  assert.deepEqual(said(doc), ['Saving', 'Still saving', 'Nearly there', 'Done'], 'a wait that was heard says its end, however soon it ends');
+});
+
+test('change(): before anything was said only the last label is, and a fast wait says nothing (CONTROL: release and want say the done text)', () => {
+  const { doc, run, advance } = page('<p></p><b></b>');
+  const p = doc.querySelector('p');
+  const fast = want(p, 'One', { done: 'Gone' });
+  fast.change('Two', { done: 'Gone' });
+  advance(20);
+  fast.release();
+  run();
+  assert.equal(said(doc), null);
+  const slow = want(p, 'One');
+  slow.change('Two');
+  run();
+  assert.deepEqual(said(doc), ['Two']);
+  slow.release();
+  run();
+  const b = doc.querySelector('b');
+  const old = want(b, 'Saving', { done: 'Saved' });
+  run();
+  old.release();
+  want(b, 'Still saving');
+  run();
+  assert.deepEqual(said(doc), ['Two', 'Saving', 'Saved', 'Still saving'], 'CONTROL');
+});
+
+test('change(): a label another element still holds stays its own, and the new one is a load of its own', () => {
+  const { doc, run } = page('<p></p><b></b>');
+  const [p, b] = [doc.querySelector('p'), doc.querySelector('b')];
+  const one = want(p, 'Loading', { done: 'Loaded' });
+  const two = want(b, 'Loading');
+  run();
+  one.change('Loading more', { done: 'More' });
+  run();
+  assert.deepEqual(said(doc), ['Loading', 'Loading more']);
+  two.release();
+  run();
+  one.release();
+  run();
+  assert.deepEqual(said(doc), ['Loading', 'Loading more', 'Loaded', 'More']);
+});
+
 test('want(): an iframe removed inside the window throws nothing', () => {
   const { doc, advance } = page('<iframe></iframe>');
   const frame = doc.querySelector('iframe');

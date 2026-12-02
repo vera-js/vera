@@ -105,6 +105,26 @@ test('pending: aria-disabled (never disabled), the mark shown, a press refused b
   assert.equal(button.querySelectorAll('[data-vera-part="pending"]').length, 1, 'pending again: one mark, never two');
 });
 
+test('pending-label and done-label: one wait, said once; a label changed meanwhile does not say it is done (CONTROL: it does when pending goes)', async () => {
+  const heard = () => [...document.querySelectorAll('[data-vera-announce="polite"] > *')].map((message) => message.textContent);
+  /** The hook's own window and grace, 150 ms each, and its write. */
+  const later = () => new Promise((resolve) => dom.window.setTimeout(resolve, 500));
+  const element = await mount('<vera-button pending pending-label="Saving" done-label="Saved"><button type="button">Save</button></vera-button>');
+  await later();
+  assert.deepEqual(heard(), ['Saving']);
+  element.setAttribute('pending-label', 'Still saving');
+  await settle();
+  element.setAttribute('done-label', 'Saved, 3 files');
+  await settle();
+  await later();
+  assert.deepEqual(heard(), ['Saving', 'Still saving']);
+  assert.equal(element.querySelector('button').getAttribute('aria-disabled'), 'true', 'and it refuses all the while');
+  element.removeAttribute('pending');
+  await settle();
+  await later();
+  assert.deepEqual(heard(), ['Saving', 'Still saving', 'Saved, 3 files'], 'CONTROL');
+});
+
 test("pending keeps an aria-disabled the author set as theirs", async () => {
   const element = await mount('<vera-button pending><button type="button" aria-disabled="false">Save</button></vera-button>');
   const button = element.querySelector('button');

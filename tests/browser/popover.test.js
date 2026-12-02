@@ -68,6 +68,34 @@ it('a press the page refuses leaves no stand-in shown, inside a transformed ance
   }
 });
 
+it('a press that does not open it leaves it where it is: Done inside it with the click refused, and a command of the page (CONTROL: it stands at its opener)', async () => {
+  for (const second of ['<button id="again" popovertarget="p" popovertargetaction="hide">Done</button>', '<button id="again" commandfor="p" command="--reset">Reset</button>']) {
+    const [button, popup] = place('', undefined, `<div style="block-size:60px">text</div>${second}`);
+    await open(button, popup);
+    const before = rect(popup);
+    expect(before.top, `${ON}: CONTROL`).to.be.closeTo(rect(button).bottom + 4, 1.5);
+    const again = box.querySelector('#again');
+    again.addEventListener('click', (event) => event.preventDefault());
+    again.focus();
+    await sendKeys({ press: 'Enter' });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(popup.matches(':popover-open'), `${ON}: still open`).to.equal(true);
+    expect([rect(popup).left, rect(popup).top], `${ON}: ${again.textContent}`).to.deep.equal([before.left, before.top]);
+    box.remove();
+  }
+});
+
+it("a press inside a button's own open shadow root is that button's, inside a transformed ancestor", async () => {
+  const [button, popup] = place('transform:translate(80px,40px)');
+  const icon = button.appendChild(document.createElement('span'));
+  icon.attachShadow({ mode: 'open' }).innerHTML = '<b>icon</b>';
+  icon.shadowRoot.querySelector('b').click();
+  await until(() => popup.matches(':popover-open'), 'opened', 3000);
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  expect(box.querySelectorAll('[data-vera-part="point"]:popover-open').length, `${ON}: its stand-in`).to.equal(1);
+  expect(rect(popup).left, `${ON}: across`).to.be.closeTo(rect(button).left + 4, 2);
+});
+
 it('a script opens it from a button inside a transformed ancestor, and nothing throws', async () => {
   const errors = [];
   const onError = (event) => errors.push(event.message);
