@@ -11,8 +11,8 @@
  * its `.` entry adopts its sheet once into the document on import (its one side effect) and exports `adopt(root)` for a
  * shadow root. It joins the same registries as a component, its README recipe included.
  *
- * It writes the anatomy `DESIGN.md` §2.5 describes and registers the package in the root build, `tsconfig.json`'s
- * paths, `tests/dist.mjs`, the docs-imports and recipes maps and the diagnostics tables. A component also gets its
+ * It writes the anatomy `DESIGN.md` §2.5 describes and registers the package in the root build,
+ * `tests/dist.mjs` (`tsconfig.json` maps it by a pattern), the docs-imports and recipes maps and the diagnostics tables. A component also gets its
  * declared surface, `src/<name>/surface.ts` (`as const satisfies ComponentSurface` from `@verajs/shared-types`: its tag,
  * the description given, and its one part, `root`), the `custom-elements.json` `scripts/generate-cem.mjs` writes
  * from it, and its demo, `src/<name>/demo.ts` (`ComponentDemo`: one default state, which the preview page shows and
@@ -539,7 +539,6 @@ if (SCENARIO === 'server') {
    */
   const edits = [
     { file: 'package.json', anchor: '"./packages/shared-types:build",', line: `        "./${dir}:build",`, where: 'before' },
-    { file: 'tsconfig.json', anchor: '"paths": {', line: `      "${own}": [\n        "./${dir}/src/${target}"\n      ],${component ? `\n      "${own}/element": [\n        "./${dir}/src/index.ts"\n      ],` : ''}` },
     { file: 'tests/dist.mjs', anchor: 'export const ENTRY = {', line: `  '${own.slice(1)}': ['${short}', '${filename}'],${component ? `\n  '${own.slice(1)}/element': ['${short}', '${filename}-element'],` : ''}` },
     { file: 'tests/docs-imports.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${own.slice(1)}',`, where: 'before' },
     { file: 'tests/docs-recipes.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${own.slice(1)}',`, where: 'before' },

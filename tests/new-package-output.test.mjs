@@ -71,7 +71,8 @@ test('importing the script where nothing set argv[1] (a script over stdin) runs 
 test('every registry edit the scaffold makes is anchored on a line its file still has', () => {
   for (const kind of ['component', 'attribute', 'hook']) {
     const { edits } = scaffold(kind, 'zz-output', '0.0.0', 'A scaffolded element.');
-    assert.ok(edits.length >= 5, `CONTROL: the ${kind} scaffold makes ${edits.length} registry edits`);
+    assert.ok(edits.length >= 4, `CONTROL: the ${kind} scaffold makes ${edits.length} registry edits`);
+    assert.ok(!edits.some(({ file }) => file === 'tsconfig.json'), `${kind}: the root tsconfig maps it by a pattern`);
     for (const { file, anchor } of edits)
       assert.ok(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').includes(anchor), `${kind}: ${file} no longer has the anchor ${JSON.stringify(anchor)}`);
   }

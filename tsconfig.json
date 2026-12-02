@@ -30,125 +30,38 @@
     "noEmit": true,
     "target": "ES2022",
     "paths": {
-      "@vera-components/alert": [
-        "./packages/components/alert/src/register.ts"
-      ],
-      "@vera-components/alert/element": [
-        "./packages/components/alert/src/index.ts"
-      ],
-      "@vera-components/toast": [
-        "./packages/components/toast/src/register.ts"
-      ],
-      "@vera-components/toast/element": [
-        "./packages/components/toast/src/index.ts"
-      ],
-      "@vera-components/tooltip": [
-        "./packages/components/tooltip/src/index.ts"
-      ],
-      "@vera-components/textarea": [
-        "./packages/components/textarea/src/index.ts"
-      ],
-      "@vera-components/checkbox": [
-        "./packages/components/checkbox/src/register.ts"
-      ],
-      "@vera-components/checkbox/element": [
-        "./packages/components/checkbox/src/index.ts"
-      ],
-      "@vera-components/tree": [
-        "./packages/components/tree/src/register.ts"
-      ],
-      "@vera-components/tree/element": [
-        "./packages/components/tree/src/index.ts"
-      ],
-      "@vera-components/toolbar": [
-        "./packages/components/toolbar/src/register.ts"
-      ],
-      "@vera-components/toolbar/element": [
-        "./packages/components/toolbar/src/index.ts"
-      ],
-      "@vera-components/dialog": [
-        "./packages/components/dialog/src/register.ts"
-      ],
-      "@vera-components/dialog/element": [
-        "./packages/components/dialog/src/index.ts"
-      ],
-      "@vera-components/menu": [
-        "./packages/components/menu/src/register.ts"
-      ],
-      "@vera-components/menu/element": [
-        "./packages/components/menu/src/index.ts"
-      ],
-      "@vera-hooks/typeahead": [
-        "./packages/hooks/typeahead/src/index.ts"
-      ],
-      "@vera-components/tabs": [
-        "./packages/components/tabs/src/register.ts"
-      ],
-      "@vera-components/tabs/element": [
-        "./packages/components/tabs/src/index.ts"
-      ],
-      "@vera-components/button": [
-        "./packages/components/button/src/register.ts"
-      ],
-      "@vera-components/button/element": [
-        "./packages/components/button/src/index.ts"
-      ],
-      "@vera-components/spinner": [
-        "./packages/components/spinner/src/register.ts"
-      ],
-      "@vera-components/spinner/element": [
-        "./packages/components/spinner/src/index.ts"
-      ],
-      "@vera-components/input": [
-        "./packages/components/input/src/register.ts"
-      ],
-      "@vera-components/input/element": [
-        "./packages/components/input/src/index.ts"
-      ],
-      "@vera-components/kbd": [
-        "./packages/components/kbd/src/register.ts"
-      ],
-      "@vera-components/kbd/element": [
-        "./packages/components/kbd/src/index.ts"
-      ],
-      "@vera-components/field": [
-        "./packages/components/field/src/register.ts"
-      ],
-      "@vera-components/field/element": [
-        "./packages/components/field/src/index.ts"
-      ],
-      "@vera-hooks/labeled": [
-        "./packages/hooks/labeled/src/index.ts"
-      ],
-      "@vera-hooks/roving-focus/internal": [
-        "./packages/hooks/roving-focus/src/internal.ts"
-      ],
-      "@vera-hooks/roving-focus": [
-        "./packages/hooks/roving-focus/src/index.ts"
-      ],
-      "@vera-hooks/announce": [
-        "./packages/hooks/announce/src/index.ts"
-      ],
-      "@vera-hooks/anchor": [
-        "./packages/hooks/anchor/src/index.ts"
-      ],
-      "@vera-components/icon": [
-        "./packages/components/icon/src/register.ts"
-      ],
-      "@vera-components/icon/element": [
-        "./packages/components/icon/src/index.ts"
-      ],
+      /**
+       * Patterns, so a new component or hook changes nothing here: this file is a build input of every package. The root
+       * package-lock.json is one too (wireit's default), so a new package still makes every build stale once. TypeScript takes an exact key first, then the longest text before the `*`,
+       * and of equals the first. `register.ts` is the plain entry where there is one; select's is its `index.ts`.
+       */
       "@vera-components/select": [
         "./packages/components/select/src/index.ts"
       ],
-      "@vera-components/select/elements": [
-        "./packages/components/select/src/elements.ts"
+      "@vera-components/*/element": [
+        "./packages/components/*/src/index.ts"
       ],
-      "@vera-hooks/listbox": [
-        "./packages/hooks/listbox/src/index.ts"
+      "@vera-components/*/elements": [
+        "./packages/components/*/src/elements.ts"
       ],
-      "@vera-hooks/light-dismiss": [
-        "./packages/hooks/light-dismiss/src/index.ts"
+      "@vera-components/*/export": [
+        "./packages/components/*/src/export.ts"
+      ],
+      "@vera-components/*/fonts": [
+        "./packages/components/*/src/fonts.ts"
+      ],
+      "@vera-components/*/stepper": [
+        "./packages/components/*/src/stepper.ts"
+      ],
+      "@vera-components/*": [
+        "./packages/components/*/src/register.ts",
+        "./packages/components/*/src/index.ts"
+      ],
+      "@vera-hooks/*/internal": [
+        "./packages/hooks/*/src/internal.ts"
+      ],
+      "@vera-hooks/*": [
+        "./packages/hooks/*/src/index.ts"
       ],
       "@verajs/autoloader": [
         "./packages/autoloader/src/index.ts"

@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { pathsFor } from '../scripts/tsconfig-paths.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean);
 const paths = ts.parseConfigFileTextToJson('tsconfig.json', readFileSync('tsconfig.json', 'utf8')).config.compilerOptions.paths;
@@ -34,9 +35,9 @@ export const specifiers = (text, name = 'x.ts') => {
   return found;
 };
 
-/** `file: specifier` for each workspace specifier in `sources` that `map` does not name. */
+/** `file: specifier` for each workspace specifier in `sources` that `map` names no existing file for. */
 export const unmapped = (sources, map) =>
-  sources.flatMap(([file, text]) => specifiers(text, file).filter((s) => packages.has(packageOf(s)) && !map[s]).map((s) => `${file}: ${s}`));
+  sources.flatMap(([file, text]) => specifiers(text, file).filter((s) => packages.has(packageOf(s)) && !pathsFor(map, s).some((target) => existsSync(target))).map((s) => `${file}: ${s}`));
 
 const sources = git('ls-files', '--', 'packages')
   .filter((f) => f.includes('/src/') && f.endsWith('.ts') && !f.endsWith('.d.ts'))
@@ -52,12 +53,39 @@ test('every workspace package a package source imports has a root tsconfig paths
 test('every paths entry points at a source file inside the package it names', () => {
   const wrong = [];
   for (const [specifier, targets] of Object.entries(paths)) {
+    if (specifier.includes('*')) continue;
     const dir = packages.get(packageOf(specifier));
     for (const target of targets) {
       const file = target.replace(/^\.\//, '');
       if (!dir || !file.startsWith(`${dir}/src/`) || !existsSync(file)) wrong.push(`${specifier} → ${target}`);
     }
   }
+  assert.deepEqual(wrong, []);
+});
+
+/**
+ * **A component or a hook has no line of its own**, so a new one leaves the root tsconfig, a build input of every
+ * package, as it was. (The lock file is an input too, and it does change.) `select` is the one exception: its plain entry
+ * is its `index.ts`; every other package's is its `register.ts` where it has one.
+ */
+test('components and hooks are mapped by patterns, and every one of them resolves to its source', () => {
+  const own = /^@vera-(?:components|hooks)\//;
+  assert.deepEqual(Object.keys(paths).filter((key) => own.test(key) && !key.includes('*')), ['@vera-components/select']);
+  const ours = [...packages].filter(([name]) => own.test(name));
+  assert.ok(ours.length >= 20, `CONTROL: ${ours.length} components and hooks`);
+  const wrong = [];
+  let entries = 0;
+  for (const [name, dir] of ours)
+    for (const key of Object.keys(JSON.parse(readFileSync(`${dir}/package.json`, 'utf8')).exports)) {
+      if (key.endsWith('.css') || key.endsWith('.json')) continue;
+      entries++;
+      const specifier = name + key.slice(1);
+      const file = ts.resolveModuleName(specifier, `${process.cwd()}/packages/x.ts`, { paths, pathsBasePath: process.cwd(), module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext }, ts.sys, undefined, undefined, ts.ModuleKind.ESNext).resolvedModule?.resolvedFileName;
+      const first = pathsFor(paths, specifier).find((target) => existsSync(target));
+      const plain = existsSync(`${dir}/src/register.ts`) && name !== '@vera-components/select' ? 'register.ts' : 'index.ts';
+      if (first === undefined || (key === '.' && !first.endsWith(`/src/${plain}`)) || !first.startsWith(`./${dir}/src/`) || !file?.replaceAll('\\', '/').endsWith(first.slice(1))) wrong.push(`${specifier}: ${first}, TypeScript: ${file}`);
+    }
+  assert.ok(entries > ours.length, `CONTROL: ${entries} entries of ${ours.length} packages`);
   assert.deepEqual(wrong, []);
 });
 

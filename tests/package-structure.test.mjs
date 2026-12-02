@@ -30,6 +30,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs';
 import { ROOT, packageDirs } from '../scripts/packages.mjs';
+import { pathsFor } from '../scripts/tsconfig-paths.mjs';
 import { posix } from '../scripts/fs-path.mjs';
 import ts from 'typescript';
 import { withoutComments } from './source-comments.mjs';
@@ -189,7 +190,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
 
   /** The registries, parsed where they are data. */
   if (manifest.scripts?.build !== undefined && !regs.build.includes(`./${dir}:build`)) say('build-edge', `root package.json's build does not depend on ./${dir}:build`);
-  if (!(regs.paths[own] ?? []).some((target) => target.startsWith(`./${dir}/src/`))) say('tsconfig-path', `tsconfig.json paths do not map ${own} into ./${dir}/src`);
+  if (!pathsFor(regs.paths, own).some((target) => target.startsWith(`./${dir}/src/`))) say('tsconfig-path', `tsconfig.json paths do not map ${own} into ./${dir}/src`);
   if (!regs.dist.includes(`['${short}',`)) say('dist-entry', `tests/dist.mjs ENTRY has no ['${short}', …] entry`);
   if (!regs.docsImports.includes(`'${own}'`)) say('docs-imports', `tests/docs-imports.test.mjs does not resolve '${own}'`);
   if (typeof files['README.md'] === 'string' && files['README.md'].includes('<!-- recipe -->') && !regs.docsRecipes.includes(`'${own}'`))
@@ -454,7 +455,6 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
     const registered = {
       ...regs,
       build: [...regs.build, `./${dir}:build`],
-      paths: { ...regs.paths, ...JSON.parse(`{${added('tsconfig.json').replace(/,\s*$/, '')}}`) },
       dist: `${regs.dist}\n${added('tests/dist.mjs')}`,
       docsImports: `${regs.docsImports}\n${added('tests/docs-imports.test.mjs')}`,
       docsRecipes: `${regs.docsRecipes}\n${added('tests/docs-recipes.test.mjs')}`,
