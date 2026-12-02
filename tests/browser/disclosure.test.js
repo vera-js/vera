@@ -85,12 +85,11 @@ it('the height moves where the engine can animate to auto and not under reduced 
     const closed = details.getBoundingClientRect().height;
     details.open = true;
     const first = details.getBoundingClientRect().height;
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await until(() => Math.abs(details.getBoundingClientRect().height - closed - 200) <= 1, `${ON}: CONTROL, it opened to its content`, 2000);
     const full = details.getBoundingClientRect().height;
-    expect(full, `${ON}: CONTROL, it opened to its content`).to.be.closeTo(closed + 200, 1);
     if (can && reducedMotion === 'no-preference') expect(first, `${ON}: it starts closed and moves`).to.be.below(full - 50);
     else expect(first, `${ON}: ${reducedMotion}, at once`).to.be.closeTo(full, 1);
-    if (can) expect(style(details, '::details-content').overflowY, `${ON}: ${reducedMotion}, settled`).to.equal('visible');
+    if (can) await until(() => style(details, '::details-content').overflowY === 'visible', `${ON}: ${reducedMotion}, nothing is clipped once settled`, 2000);
     made.splice(0).forEach((node) => node.remove());
   }
 });
