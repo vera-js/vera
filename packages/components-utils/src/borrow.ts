@@ -27,3 +27,27 @@ export const borrow = (): Borrowed => {
     },
   };
 };
+
+/** The same for properties of a node's own `style`, each written as often as it takes. An empty `style` that was not there goes too. */
+export const borrowStyle = (node: HTMLElement): { write: (name: string, value: string) => void; giveBack: () => void } => {
+  const styled = node.hasAttribute('style');
+  /** What each was, its priority, and ours as the engine writes it back. */
+  const taken = new Map<string, [string, string, string]>();
+  const { style } = node;
+  return {
+    write: (name, value) => {
+      const [was, priority] = taken.get(name) ?? [style.getPropertyValue(name), style.getPropertyPriority(name)];
+      style.setProperty(name, value);
+      taken.set(name, [was, priority, style.getPropertyValue(name)]);
+    },
+    giveBack: () => {
+      for (const [name, [was, priority, ours]] of taken) {
+        if (style.getPropertyValue(name) !== ours) continue;
+        if (was === '') style.removeProperty(name);
+        else style.setProperty(name, was, priority);
+      }
+      taken.clear();
+      if (!styled && node.getAttribute('style') === '') node.removeAttribute('style');
+    },
+  };
+};

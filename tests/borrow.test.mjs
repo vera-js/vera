@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { borrow } from '../packages/components-utils/src/borrow.ts';
+import { borrow, borrowStyle } from '../packages/components-utils/src/borrow.ts';
 
 const node = (html) => new JSDOM(html).window.document.body.firstElementChild;
 
@@ -52,4 +52,29 @@ test('given back once: a second call touches nothing', () => {
   el.title = 'ours';
   own.giveBack();
   assert.equal(el.title, 'ours');
+});
+
+test('a style: written often, it goes back to the first value, with its priority; one the page changed stays', () => {
+  const el = node('<b style="color: red !important; --mine: 1"></b>');
+  const own = borrowStyle(el);
+  for (const value of ['2', '3']) own.write('--mine', value);
+  own.write('color', 'blue');
+  own.write('--new', 'a');
+  own.write('--theirs', 'a');
+  assert.equal(el.style.getPropertyValue('--mine'), '3', 'CONTROL');
+  el.style.setProperty('--theirs', 'b');
+  own.giveBack();
+  assert.deepEqual(
+    [el.style.getPropertyValue('--mine'), el.style.getPropertyValue('color'), el.style.getPropertyPriority('color'), el.style.getPropertyValue('--new'), el.style.getPropertyValue('--theirs')],
+    ['1', 'red', 'important', '', 'b'],
+  );
+});
+
+test('a style attribute that was not there is gone again', () => {
+  const el = node('<b></b>');
+  const own = borrowStyle(el);
+  own.write('--a', '1');
+  assert.equal(el.hasAttribute('style'), true, 'CONTROL');
+  own.giveBack();
+  assert.equal(el.hasAttribute('style'), false);
 });
