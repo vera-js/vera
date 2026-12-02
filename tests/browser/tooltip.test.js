@@ -94,6 +94,14 @@ describe('tooltip: which element, which id', () => {
     expect($('ta').hasAttribute('aria-hidden')).to.equal(false);
   });
 
+  it('a name among several ids is a name: its bubble leaves the tree and takes no role', async () => {
+    const $ = place(`<h2 id="h">Title</h2><button id="a" aria-labelledby="h ta">x</button><span id="ta" data-vera-tooltip popover="manual">Tip</span>`);
+    await move($('a'));
+    await shown($('ta'));
+    expect($('ta').getAttribute('aria-hidden')).to.equal('true');
+    expect($('ta').hasAttribute('role')).to.equal(false);
+  });
+
   it('a plain button inside a region whose references name no tooltip shows nothing; one with its own does', async () => {
     const $ = place(`<section aria-describedby="ta"><div aria-labelledby="h"><h2 id="h">Region</h2><button id="plain">x</button> <button id="own" aria-describedby="to">y</button></div></section>
       <span id="ta" data-vera-tooltip popover="manual">Outer</span><span id="to" data-vera-tooltip popover="manual">Own</span>`);
