@@ -87,6 +87,18 @@ describe('vera-combobox', () => {
     expect(c.input.value, `${ON}: undone`).to.equal('fr');
   });
 
+  it('type="email": one undo after a choice brings the typed text back', async () => {
+    const c = await mount(COMBOBOX(' type="email"', '', '<option>ada@example.com</option><option>bob@example.com</option>'));
+    c.input.focus();
+    await sendKeys({ type: 'bo' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    expect(c.input.value, `${ON}: CONTROL, chosen`).to.equal('bob@example.com');
+    document.execCommand('undo');
+    expect(c.input.value, ON).to.equal('bo');
+  });
+
   it('CONTROL: a value written by the setter is not undone to the typed text', async () => {
     const c = await mount(COMBOBOX());
     c.input.focus();
@@ -157,6 +169,26 @@ describe('vera-combobox', () => {
     await until(c.isOpen, `${ON}: open again`, 2000);
     await press(c.$('.bare'));
     expect([c.focused(), c.isOpen(), blurs], `${ON}: CONTROL, a press elsewhere blurs and closes`).to.deep.equal([false, false, 1]);
+  });
+
+  it('a press on the label\'s text focuses the input and opens nothing; CONTROL: a press on the input opens', async () => {
+    const c = await mount(COMBOBOX());
+    let clicks = 0;
+    c.input.addEventListener('click', () => clicks++);
+    const text = document.createRange();
+    text.selectNodeContents(c.$('label').firstChild);
+    await press(text);
+    await until(c.focused, `${ON}: focused`, 2000);
+    await frame();
+    expect([clicks, c.isOpen()], `${ON}: the platform clicked the input`).to.deep.equal([1, false]);
+    await press(c.input);
+    await until(c.isOpen, `${ON}: CONTROL, open`, 2000);
+  });
+
+  it('a click on the input with no pointer before it, as a screen reader\'s, opens it', async () => {
+    const c = await mount(COMBOBOX());
+    c.input.click();
+    expect(c.isOpen(), ON).to.equal(true);
   });
 
   it('the label holds the same text open and closed, and no part of the list', async () => {

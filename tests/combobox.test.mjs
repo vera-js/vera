@@ -175,6 +175,94 @@ test('the datalist may come later, be replaced, and change', async () => {
   assert.ok(host.isConnected);
 });
 
+test('a missing datalist is looked for at each use, and the whole root is observed only while the user waits', async () => {
+  /** Each observer's live observations of the document that look for an id, which only this element's do. */
+  const roots = new Map();
+  const { observe, disconnect } = win.MutationObserver.prototype;
+  win.MutationObserver.prototype.observe = function (target, settings) {
+    if (target === document && settings.attributeFilter?.includes('id')) roots.set(this, settings);
+    return observe.call(this, target, settings);
+  };
+  win.MutationObserver.prototype.disconnect = function () {
+    roots.delete(this);
+    return disconnect.call(this);
+  };
+  try {
+    const host = await fresh('<vera-combobox><label>City <input list="late"></label></vera-combobox>');
+    assert.equal(roots.size, 0, 'idle');
+    await press('ArrowDown');
+    assert.equal(roots.size, 1, 'CONTROL: waiting');
+    await press('Escape');
+    assert.equal(roots.size, 0, 'done waiting');
+    document.body.insertAdjacentHTML('beforeend', '<div><datalist id="late"><option>Oslo</option></datalist></div>');
+    await settle();
+    assert.equal(isOpen(), false, 'idle, it opens nothing');
+    await press('ArrowDown');
+    assert.deepEqual([isOpen(), rows(), roots.size], [true, ['*Oslo'], 0], 'and the next key finds it');
+    $('datalist').parentNode.remove();
+    await press('Escape');
+    await press('ArrowDown');
+    assert.equal(roots.size, 1, 'CONTROL: waiting again');
+    host.remove();
+    await settle();
+    assert.equal(roots.size, 0);
+  } finally {
+    Object.assign(win.MutationObserver.prototype, { observe, disconnect });
+  }
+});
+
+test('a press on a label only focuses the input, the label around it or elsewhere; a click on the input opens, with no pointer before it', async () => {
+  for (const markup of [COMBOBOX(), COMBOBOX().replace('<label>City <input', '<input id="i"').replace('</label>', '<label for="i">City</label>')]) {
+    await fresh(markup);
+    let clicks = 0;
+    input().addEventListener('click', () => clicks++);
+    await click($('label'));
+    assert.deepEqual([clicks, isOpen()], [1, false], 'CONTROL: the platform did click the input');
+    await click(input());
+    assert.equal(isOpen(), true, 'CONTROL');
+  }
+  await fresh(COMBOBOX());
+  $('label').addEventListener('click', (event) => event.preventDefault(), { once: true });
+  await click($('label'));
+  await click(input());
+  assert.equal(isOpen(), true, 'a label press the page canceled is not remembered');
+});
+
+test('the open button\'s disabled: ours comes off with its reason or at the end, and the page\'s own stays', async () => {
+  const markup = COMBOBOX().replace('<datalist', '<button data-vera-part="trigger">Show</button><datalist');
+  let host = await fresh(markup);
+  const trigger = () => host.querySelector('button');
+  input().disabled = true;
+  await settle();
+  assert.equal(trigger().disabled, true, 'CONTROL: ours');
+  input().disabled = false;
+  await settle();
+  assert.equal(trigger().disabled, false);
+  trigger().disabled = true;
+  await settle();
+  assert.equal(trigger().disabled, true, 'the page disabled it while served');
+  input().readOnly = true;
+  await settle();
+  input().readOnly = false;
+  await settle();
+  assert.equal(trigger().disabled, true, 'and the input\'s own coming and going leaves that');
+  host.remove();
+  await settle();
+  assert.equal(trigger().disabled, true, 'and so does the end');
+  host = await fresh(markup.replace('<button', '<button disabled'));
+  trigger().disabled = false;
+  await settle();
+  host.remove();
+  await settle();
+  assert.equal(trigger().disabled, false, 'nor is what it was at first written back');
+  host = await fresh(markup);
+  input().disabled = true;
+  await settle();
+  host.remove();
+  await settle();
+  assert.equal(trigger().disabled, false, 'CONTROL: ours comes off at the end');
+});
+
 test('what a text finds: any part of the value or the label, case and marks aside, in document order', async () => {
   await fresh(COMBOBOX());
   for (const [text, found] of [
