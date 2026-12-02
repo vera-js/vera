@@ -54,6 +54,8 @@ const serve = (host: HTMLElement): (() => void) => {
   let refusal: HTMLElement | null = null;
   /** Why the text in the field was not taken, until it is edited. */
   let refused = '';
+  /** False once released: the page can take the element out inside any event it is told. */
+  let live = true;
   /** True while our own writes and events are under way. */
   let writing = false;
 
@@ -152,10 +154,10 @@ const serve = (host: HTMLElement): (() => void) => {
     host.dispatchEvent(new win.CustomEvent('taginputchange', { detail, bubbles: true }));
   };
 
-  /** As a press on the checkbox tells the page. */
-  const fire = (box: HTMLInputElement) => {
-    box.dispatchEvent(new win.Event('input', { bubbles: true, composed: true }));
-    box.dispatchEvent(new win.Event('change', { bubbles: true }));
+  /** A press on the checkbox, which ends as `on`: the platform's own `input` and `change`, and the click React listens for. A page may prevent it. */
+  const press = (box: HTMLInputElement, on: boolean) => {
+    if (box.checked === on) box.checked = !on;
+    box.click();
   };
   /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
   const write = (text: string) => Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!.call(entry, text);
@@ -212,6 +214,7 @@ const serve = (host: HTMLElement): (() => void) => {
     try {
       for (const tag of texts.map(tidy).filter((text) => text !== '')) {
         const why = faultOf(tag, reason);
+        if (!live) return entry!.setCustomValidity(page);
         if (why === '') {
           const box = addBox(tag);
           came.push(box);
@@ -227,12 +230,14 @@ const serve = (host: HTMLElement): (() => void) => {
       write([...left, ...(rest === '' ? [] : [rest])].join(`${[...separators()][0] ?? ','} `));
       refuse(fault);
       refresh(reason);
-      for (const box of came) fire(box);
+      for (const box of came) if (live) press(box, true);
+      if (!live) return;
       /** Last, so a framework holding the text, and a field reading the validity, find all of it in step. */
       entry!.dispatchEvent(new win.Event('input', { bubbles: true, composed: true }));
     } finally {
       writing = false;
     }
+    if (!live) return;
     refresh('page');
     const said = came.length === 0 ? '' : came.length === 1 ? words(host, 'added-message', '{tag} added', { tag: came[0].value }) : words(host, 'added-count-message', ['{count} added', '{count} added'], { count: came.length });
     if (said !== '' || fault !== '') announce(host, [said, fault].filter((text) => text !== '').join('. '));
@@ -242,7 +247,7 @@ const serve = (host: HTMLElement): (() => void) => {
   const remove = (box: HTMLInputElement, reason: TagInputReason, back: boolean) => {
     if (entry === null || entry.readOnly || entry.matches(':disabled') || box.matches(':disabled')) return;
     const detail: TagInputRemoveDetail = { tag: box.value, reason };
-    if (!host.dispatchEvent(new win.CustomEvent('beforetaginputremove', { detail, bubbles: true, cancelable: true }))) return;
+    if (!host.dispatchEvent(new win.CustomEvent('beforetaginputremove', { detail, bubbles: true, cancelable: true })) || !live || !served.has(box)) return;
     const buttons = pressable();
     const at = buttons.indexOf(served.get(box)!.button);
     const beside = back ? (buttons[at - 1] ?? buttons[at + 1]) : (buttons[at + 1] ?? buttons[at - 1]);
@@ -251,12 +256,12 @@ const serve = (host: HTMLElement): (() => void) => {
     const text = textOf(box);
     writing = true;
     try {
-      box.checked = false;
       /** Before its row goes, so the page hears it from the form. */
-      fire(box);
+      press(box, false);
     } finally {
       writing = false;
     }
+    if (!live) return;
     refresh(reason);
     if (!box.checked) announce(host, words(host, 'removed-message', '{tag} removed', { tag: text }));
   };
@@ -357,9 +362,12 @@ const serve = (host: HTMLElement): (() => void) => {
   const onFormData = (event: Event) => {
     const { formData } = event as FormDataEvent;
     if (entry === null || event.target !== entry.form || entry.name === '' || entry.value.trim() !== '') return;
-    const kept = formData.getAll(entry.name).filter((value) => value !== '');
-    formData.delete(entry.name);
-    for (const value of kept) formData.append(entry.name, value);
+    /** One entry is the field's own; another control's empty one of that name stays, and everything keeps its place. */
+    const all = [...formData] as [string, string][];
+    const own = all.map(([name, value]) => name === entry!.name && value === entry!.value).lastIndexOf(true);
+    if (own < 0) return;
+    for (const [name] of all) formData.delete(name);
+    all.forEach(([name, value], i) => i !== own && formData.append(name, value));
   };
 
   const release = () => {
@@ -408,6 +416,7 @@ const serve = (host: HTMLElement): (() => void) => {
   root.addEventListener('formdata', onFormData);
   win.addEventListener('pageshow', onPageShow);
   return () => {
+    live = false;
     win.clearTimeout(resetting);
     observer.disconnect();
     if (__DEV__) win.clearTimeout(timer);
