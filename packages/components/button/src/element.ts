@@ -221,7 +221,7 @@ export const setup = (host: ButtonHost) => {
   });
   /**
    * One wait for as long as it is pending on the same control: no cleanup of its own, since `pending` written again with another value,
-   * or a label that changes, would end it and say it is done. The effect above ends it when the host goes.
+   * or a label that changes, would make the mark again. The effect above ends it when the host goes.
    */
   effect(() => {
     const at = host.pending === null ? null : control.value;

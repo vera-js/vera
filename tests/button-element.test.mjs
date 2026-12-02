@@ -116,9 +116,12 @@ test('pending-label and done-label: one wait, said once; a label changed meanwhi
   await settle();
   element.setAttribute('done-label', 'Saved, 3 files');
   await settle();
-  /** Pending still, by another value. */
+  /** Pending still, by another value: a mark made again would start its turning again. */
+  const mark = element.querySelector('[data-vera-part="pending"]');
+  assert.ok(mark, 'CONTROL: the mark is there');
   element.setAttribute('pending', 'true');
   await settle();
+  assert.equal(element.querySelector('[data-vera-part="pending"]') === mark, true, 'the same mark');
   await later();
   assert.deepEqual(heard(), ['Saving', 'Still saving']);
   assert.equal(element.querySelector('button').getAttribute('aria-disabled'), 'true', 'and it refuses all the while');
