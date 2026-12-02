@@ -4,9 +4,8 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { adopt } from '../../packages/components/copy-button/dist/development/vera-copy-button.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, what, 3000);
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
 
 let box;
@@ -37,7 +36,7 @@ const press = async (markup) => {
   const ends = new AbortController();
   for (const type of ['copydone', 'copyfail']) box.addEventListener(type, (event) => (events.push([type, event.detail]), ends.abort()), { signal: ends.signal });
   button.click();
-  await until(() => button.hasAttribute('data-copied'), 'the feedback');
+  await until(() => button.hasAttribute('data-copied'), 'the feedback', 3000);
   return { button, events };
 };
 
@@ -46,7 +45,7 @@ describe('copy-button', () => {
     const { button, events } = await press('<button data-vera-copy-button data-copy="one">Copy</button>');
     expect(button.getAttribute('data-copied')).to.equal('true');
     expect(events).to.deep.equal([['copydone', { text: 'one' }]]);
-    await until(() => said().includes('Copied'), 'it to be said');
+    await until(() => said().includes('Copied'), 'it to be said', 3000);
     await press('<code id="k">two</code><button data-vera-copy-button data-copy="not me" data-copy-from="k">Copy</button>');
     await press('<input id="v" value="three"><button data-vera-copy-button data-copy-from="v">Copy</button>');
     expect(written).to.deep.equal(['one', 'two', 'three']);
@@ -57,11 +56,11 @@ describe('copy-button', () => {
     const button = box.firstElementChild;
     const before = button.getBoundingClientRect().width;
     button.click();
-    await until(() => button.hasAttribute('data-copied'), 'the feedback');
+    await until(() => button.hasAttribute('data-copied'), 'the feedback', 3000);
     expect(button.getBoundingClientRect().width).to.equal(before);
     expect(button.textContent).to.equal('Copy this');
     expect(getComputedStyle(button, '::after').content, 'CONTROL: a mark is drawn').to.contain('✓');
-    await until(() => !button.hasAttribute('data-copied'), 'the feedback to end');
+    await until(() => !button.hasAttribute('data-copied'), 'the feedback to end', 3000);
   });
 
   it('a label in an element of its own is unseen under the mark and still names the button', async () => {
@@ -75,7 +74,7 @@ describe('copy-button', () => {
     box.innerHTML = '<button data-vera-copy-button data-copy="one"><span></span></button>';
     const inner = box.querySelector('span').attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
     inner.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
-    await until(() => written.length > 0, 'it to copy');
+    await until(() => written.length > 0, 'it to copy', 3000);
     expect(written).to.deep.equal(['one']);
   });
 
@@ -98,17 +97,17 @@ describe('copy-button', () => {
     document.execCommand = () => true;
     const { button, events } = await press('<code id="k">two</code><button data-vera-copy-button data-copy-from="k">Copy</button>');
     expect(button.getAttribute('data-copied')).to.equal('false');
-    await until(() => events.length === 1, 'the event');
+    await until(() => events.length === 1, 'the event', 3000);
     expect(events[0][0]).to.equal('copyfail');
     expect(String(getSelection())).to.equal('two');
-    await until(() => said().includes('Could not copy'), 'it to be said');
+    await until(() => said().includes('Could not copy'), 'it to be said', 3000);
   });
 
   it('a canceled click and an aria-disabled button copy nothing; the next one does', async () => {
     box.innerHTML = '<button id="a" data-vera-copy-button data-copy="a">a</button><button id="b" aria-disabled="true" data-vera-copy-button data-copy="b">b</button><button id="c" data-vera-copy-button data-copy="c">c</button>';
     box.querySelector('#a').addEventListener('click', (event) => event.preventDefault());
     for (const id of ['a', 'b', 'c']) box.querySelector(`#${id}`).click();
-    await until(() => written.length > 0, 'the control to copy');
+    await until(() => written.length > 0, 'the control to copy', 3000);
     expect(written).to.deep.equal(['c']);
   });
 
@@ -120,7 +119,7 @@ describe('copy-button', () => {
       adopt(root);
       adopt(root);
       root.querySelector('button').click();
-      await until(() => root.querySelector('button').hasAttribute('data-copied'), `${mode} feedback`);
+      await until(() => root.querySelector('button').hasAttribute('data-copied'), `${mode} feedback`, 3000);
       expect(written, mode).to.deep.equal(['inside']);
     }
   });
@@ -129,7 +128,7 @@ describe('copy-button', () => {
     const { button } = await press('<button data-vera-copy-button data-copy="one">Copy</button>');
     await new Promise((resolve) => setTimeout(resolve, 1200));
     button.click();
-    await until(() => said().filter((text) => text === 'Copied').length === 2, 'it to be said twice');
+    await until(() => said().filter((text) => text === 'Copied').length === 2, 'it to be said twice', 3000);
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(button.getAttribute('data-copied'), 'past the first press\'s two seconds').to.equal('true');
     const errors = [];
@@ -146,7 +145,7 @@ describe('copy-button', () => {
     const dialog = box.querySelector('dialog');
     dialog.showModal();
     dialog.querySelector('button').click();
-    await until(() => dialog.querySelector('[data-vera-announce]')?.textContent === 'Copied', 'the modal\'s own region');
+    await until(() => dialog.querySelector('[data-vera-announce]')?.textContent === 'Copied', 'the modal\'s own region', 3000);
     dialog.close();
   });
 

@@ -7,9 +7,8 @@ import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/image-cropper/dist/development/vera-image-cropper.js';
 import { toFile } from '../../packages/components/image-cropper/dist/development/vera-image-cropper-export.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
 const SIDES = ['left', 'top', 'width', 'height'];
 
 /** 400 by 200, the left half red and the right half blue. */
@@ -37,7 +36,7 @@ const place = async (attributes = '', crop = [10, 10, 50, 50], more = '') => {
   box.innerHTML = `<form style="margin:0"><vera-image-cropper ${attributes}><div data-vera-part="picture"><img src="${src}" alt="" draggable="false"></div>
     ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}${more.replace('SRC', src)}</vera-image-cropper></form>`;
   host = box.querySelector('vera-image-cropper');
-  await until(() => frame() !== null && host.querySelector('img').naturalWidth === 400 && !host.style.getPropertyValue('--vera-crop-ratio').includes('auto'), 'the picture');
+  await until(() => frame() !== null && host.querySelector('img').naturalWidth === 400 && !host.style.getPropertyValue('--vera-crop-ratio').includes('auto'), 'the picture', 4000);
   events = [];
   for (const type of ['input', 'change']) host.addEventListener(type, (event) => events.push(`${type} ${event.target.getAttribute('data-vera-part')}`));
 };
@@ -183,7 +182,7 @@ it('taken out right after a form reset, it writes nothing more', async () => {
   const gone = host;
   box.querySelector('form').reset();
   gone.remove();
-  await until(() => !gone.hasAttribute('data-vera-image-cropper'), 'the release');
+  await until(() => !gone.hasAttribute('data-vera-image-cropper'), 'the release', 4000);
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(gone.style.length).to.equal(0);
 });
@@ -210,7 +209,7 @@ it('a form reset moves the frame back', async () => {
   type('left', '40');
   expect(host.style.getPropertyValue('--vera-crop-left'), 'CONTROL').to.equal('40');
   box.querySelector('form').reset();
-  await until(() => host.style.getPropertyValue('--vera-crop-left') === '10', 'the frame');
+  await until(() => host.style.getPropertyValue('--vera-crop-left') === '10', 'the frame', 4000);
 });
 
 it('the preview shows the crop alone', async () => {
@@ -247,6 +246,6 @@ it('taken out, the frame and what it wrote on itself are gone', async () => {
   await place();
   expect(host.style.length > 0, 'CONTROL').to.equal(true);
   host.remove();
-  await until(() => frame() === null, 'the release');
+  await until(() => frame() === null, 'the release', 4000);
   expect([host.hasAttribute('style'), values()]).to.deep.equal([false, [10, 10, 50, 50]]);
 });

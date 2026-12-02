@@ -9,7 +9,7 @@ import { renderer } from '@verajs/renderer';
 import '@vera-components/menu';
 import '../../packages/components/menubar/dist/development/vera-menubar.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
 wire([renderer]);
 
@@ -21,7 +21,6 @@ await new Promise((resolve, reject) => {
   document.head.appendChild(script);
 });
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
 const settle = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 const menu = (name, items, more = '') =>
   `<vera-menu><button type="button" slot="trigger" id="${name}" ${more}>${name}</button><div slot="menu" popover>${items.map((item) => `<button type="button" id="${item}">${item}</button>`).join('')}</div></vera-menu>`;
@@ -34,7 +33,7 @@ const open = () => [...box.querySelectorAll('[slot="menu"]:popover-open')].map((
 const place = async (attributes = '', view = '', more = '<button type="button" id="Help">Help</button>') => {
   box.innerHTML = `<button id="before">b</button><vera-menubar aria-label="Document" ${attributes}>${menu('File', ['New', 'Open'])}${menu('Edit', ['Undo', 'Redo'])}${menu('View', ['Zoom'], view)}${more}</vera-menubar><button id="after">a</button>`;
   host = box.querySelector('vera-menubar');
-  await until(() => $('File').getAttribute('role') === 'menuitem' && $('File').hasAttribute('popovertarget'), 'the bar and its menus');
+  await until(() => $('File').getAttribute('role') === 'menuitem' && $('File').hasAttribute('popovertarget'), 'the bar and its menus', 4000);
   await settle();
 };
 const over = (id) => {
@@ -68,21 +67,21 @@ it('Down opens on the first item and Up on the last; Right in a menu opens the n
   await place();
   $('File').focus();
   await sendKeys({ press: 'ArrowUp' });
-  await until(() => focused() === 'Open', 'the last item');
+  await until(() => focused() === 'Open', 'the last item', 4000);
   await sendKeys({ press: 'Escape' });
-  await until(() => open().length === 0 && focused() === 'File', 'the bar again');
+  await until(() => open().length === 0 && focused() === 'File', 'the bar again', 4000);
   await sendKeys({ press: 'ArrowDown' });
-  await until(() => focused() === 'New', 'the first item');
+  await until(() => focused() === 'New', 'the first item', 4000);
   await sendKeys({ press: 'ArrowRight' });
-  await until(() => open().join() === 'Edit', 'the next menu alone');
+  await until(() => open().join() === 'Edit', 'the next menu alone', 4000);
   await settle();
   expect(focused()).to.equal('Edit');
   await sendKeys({ press: 'ArrowDown' });
-  await until(() => focused() === 'Undo', 'Down to go in');
+  await until(() => focused() === 'Undo', 'Down to go in', 4000);
   await sendKeys({ press: 'ArrowLeft' });
-  await until(() => open().join() === 'File' && focused() === 'File', 'Left to go back');
+  await until(() => open().join() === 'File' && focused() === 'File', 'Left to go back', 4000);
   await sendKeys({ press: 'ArrowLeft' });
-  await until(() => open().length === 0 && focused() === 'Help', 'an item with no menu closes the open one');
+  await until(() => open().length === 0 && focused() === 'Help', 'an item with no menu closes the open one', 4000);
 });
 
 it('a mouse over another item switches only while one is open (CONTROL: with none open it opens nothing)', async () => {
@@ -92,9 +91,9 @@ it('a mouse over another item switches only while one is open (CONTROL: with non
   await settle();
   expect(open(), 'CONTROL').to.deep.equal([]);
   await sendMouse({ type: 'click', position: over('Edit') });
-  await until(() => open().join() === 'Edit', 'a press opens');
+  await until(() => open().join() === 'Edit', 'a press opens', 4000);
   await sendMouse({ type: 'move', position: over('File') });
-  await until(() => open().join() === 'File', 'the mouse to switch');
+  await until(() => open().join() === 'File', 'the mouse to switch', 4000);
   expect(focused()).to.equal('File');
 });
 
@@ -110,7 +109,7 @@ it('an aria-disabled item takes focus and opens nothing, a disabled one is passe
   expect(open()).to.deep.equal([]);
   $('View').removeAttribute('aria-disabled');
   $('View').click();
-  await until(() => open().join() === 'View', 'CONTROL: enabled, the same press opens');
+  await until(() => open().join() === 'View', 'CONTROL: enabled, the same press opens', 4000);
   await sendKeys({ press: 'Escape' });
   $('View').disabled = true;
   $('Edit').focus();
@@ -134,9 +133,9 @@ it('Tab from inside a menu closes it and leaves the bar', async () => {
   await place();
   $('File').focus();
   await sendKeys({ press: 'ArrowDown' });
-  await until(() => focused() === 'New', 'the first item');
+  await until(() => focused() === 'New', 'the first item', 4000);
   await sendKeys({ press: 'Tab' });
-  await until(() => open().length === 0, 'it to close');
+  await until(() => open().length === 0, 'it to close', 4000);
   /** WebKit's Tab passes buttons by on a Mac unless its setting says otherwise; on it only the closing is read. */
   if (!/webkit/i.test(ON)) expect(focused()).to.equal('after');
 });
@@ -147,18 +146,18 @@ it('right to left, Left goes on', async () => {
   await sendKeys({ press: 'ArrowLeft' });
   expect(focused()).to.equal('Edit');
   await sendKeys({ press: 'ArrowDown' });
-  await until(() => focused() === 'Undo', 'the first item');
+  await until(() => focused() === 'Undo', 'the first item', 4000);
   await sendKeys({ press: 'ArrowLeft' });
-  await until(() => open().join() === 'View', 'the next menu');
+  await until(() => open().join() === 'View', 'the next menu', 4000);
 });
 
 it('a menu added later is an item too, and the element taken out puts the roles back', async () => {
   await place();
   host.insertAdjacentHTML('beforeend', menu('More', ['Last']));
-  await until(() => $('More').getAttribute('role') === 'menuitem', 'its role');
+  await until(() => $('More').getAttribute('role') === 'menuitem', 'its role', 4000);
   expect($('More').getAttribute('tabindex')).to.equal('-1');
   host.remove();
-  await until(() => !host.hasAttribute('role'), 'the role to go');
+  await until(() => !host.hasAttribute('role'), 'the role to go', 4000);
   expect([...host.querySelectorAll(':scope>[role],:scope>*>[slot="trigger"][role]')].length).to.equal(0);
 });
 
@@ -167,23 +166,23 @@ it('an item that leaves the bar loses the role we gave it, and a role the page w
   const help = $('Help');
   expect([help.getAttribute('role'), $('Edit').getAttribute('role')], 'CONTROL').to.deep.equal(['menuitem', 'menuitem']);
   box.append(help);
-  await until(() => !help.hasAttribute('role'), 'the role to go');
+  await until(() => !help.hasAttribute('role'), 'the role to go', 4000);
   $('Edit').setAttribute('role', 'button');
   host.remove();
-  await until(() => !host.hasAttribute('role'), 'the bar to be put back');
+  await until(() => !host.hasAttribute('role'), 'the bar to be put back', 4000);
   expect(host.querySelector('#Edit').getAttribute('role')).to.equal('button');
 });
 
 it('a mouse that crosses a plain item still switches, until it leaves the bar (CONTROL: after that a hover opens nothing)', async () => {
   await place();
   await sendMouse({ type: 'click', position: over('File') });
-  await until(() => open().join() === 'File', 'a press opens');
+  await until(() => open().join() === 'File', 'a press opens', 4000);
   await sendMouse({ type: 'move', position: over('Help') });
-  await until(() => open().length === 0, 'a plain item to close it');
+  await until(() => open().length === 0, 'a plain item to close it', 4000);
   await sendMouse({ type: 'move', position: over('View') });
-  await until(() => open().join() === 'View', 'the next one to open');
+  await until(() => open().join() === 'View', 'the next one to open', 4000);
   await sendMouse({ type: 'move', position: over('Help') });
-  await until(() => open().length === 0, 'closed again');
+  await until(() => open().length === 0, 'closed again', 4000);
   await sendMouse({ type: 'move', position: over('before') });
   await sendMouse({ type: 'move', position: over('Edit') });
   await settle();
@@ -193,13 +192,13 @@ it('a mouse that crosses a plain item still switches, until it leaves the bar (C
 it('an item chosen with the mouse ends the switching: a hover then opens nothing (CONTROL: before it, a hover did)', async () => {
   await place();
   await sendMouse({ type: 'click', position: over('File') });
-  await until(() => open().join() === 'File', 'a press opens');
+  await until(() => open().join() === 'File', 'a press opens', 4000);
   await sendMouse({ type: 'move', position: over('Help') });
-  await until(() => open().length === 0, 'a plain item to close it');
+  await until(() => open().length === 0, 'a plain item to close it', 4000);
   await sendMouse({ type: 'move', position: over('Edit') });
-  await until(() => open().join() === 'Edit', 'CONTROL');
+  await until(() => open().join() === 'Edit', 'CONTROL', 4000);
   await sendMouse({ type: 'click', position: over('Undo') });
-  await until(() => open().length === 0, 'the choice to close it');
+  await until(() => open().length === 0, 'the choice to close it', 4000);
   await sendMouse({ type: 'move', position: over('File') });
   await settle();
   expect(open()).to.deep.equal([]);
@@ -209,16 +208,16 @@ it('Left from a menu whose trigger was disabled meanwhile goes to the item befor
   await place();
   $('View').focus();
   await sendKeys({ press: 'ArrowDown' });
-  await until(() => focused() === 'Zoom', 'the first item');
+  await until(() => focused() === 'Zoom', 'the first item', 4000);
   $('View').disabled = true;
   await sendKeys({ press: 'ArrowLeft' });
-  await until(() => focused() === 'Edit', 'the item before');
+  await until(() => focused() === 'Edit', 'the item before', 4000);
 });
 
 it('the open item is filled, and look none drops it (CONTROL: a closed one is not)', async () => {
   await place();
   $('File').click();
-  await until(() => open().join() === 'File', 'the menu');
+  await until(() => open().join() === 'File', 'the menu', 4000);
   const fill = (id) => getComputedStyle($(id)).backgroundColor;
   expect(fill('File') !== fill('Edit'), `${ON}: ${fill('File')}`).to.equal(true);
   expect(getComputedStyle(host).display, 'CONTROL').to.equal('flex');
@@ -231,7 +230,7 @@ it('axe finds nothing, closed and open (CONTROL: it reports a bar item with no n
   await place();
   expect(await violations(), ON).to.deep.equal([]);
   $('File').click();
-  await until(() => open().join() === 'File', 'the menu');
+  await until(() => open().join() === 'File', 'the menu', 4000);
   expect(await violations(), `${ON}: open`).to.deep.equal([]);
   $('Help').textContent = '';
   expect((await violations()).length > 0, `${ON}: CONTROL`).to.equal(true);

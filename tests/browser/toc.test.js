@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/toc/dist/development/vera-toc.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 3000);
 const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 let box;
@@ -21,7 +20,7 @@ const place = async (heights, { scroller = '', heading = '', list = '' } = {}) =
     <div id="view" style="block-size:200px;overflow:auto;position:relative;${scroller}">${ids.map((id, i) => `<section style="block-size:${heights[i]}px"><h2 id="${id}" style="margin:0;block-size:20px;font-size:12px;${heading}">${id}</h2></section>`).join('')}</div>`;
   toc = box.querySelector('vera-toc');
   view = box.querySelector('#view');
-  await until(() => current().length === 1, 'the first mark');
+  await until(() => current().length === 1, 'the first mark', 3000);
 };
 const current = () => [...toc.querySelectorAll('[aria-current="true"]')].map((link) => link.textContent);
 const scroll = async (top) => {
@@ -76,7 +75,7 @@ it('a followed link stays current though its heading cannot reach the top, until
   await scroll(view.scrollHeight);
   expect(current(), 'CONTROL: at the end it is the last').to.deep.equal(['t3']);
   toc.querySelector('[href="#t2"]').click();
-  await until(() => current()[0] === 't2', 'the followed one');
+  await until(() => current()[0] === 't2', 'the followed one', 3000);
   await new Promise((resolve) => setTimeout(resolve, 400));
   expect(current(), 'once still').to.deep.equal(['t2']);
   await scroll(0);
@@ -87,7 +86,7 @@ it('a link followed by key is current too, and a new link to a later heading is 
   await place([300, 300, 900]);
   toc.querySelector('[href="#t1"]').focus();
   await sendKeys({ press: 'Enter' });
-  await until(() => current()[0] === 't1', 'the followed one');
+  await until(() => current()[0] === 't1', 'the followed one', 3000);
   view.insertAdjacentHTML('beforeend', '<section style="block-size:500px"><h2 id="late" style="margin:0">late</h2></section>');
   toc.querySelector('ol').insertAdjacentHTML('beforeend', '<li><a href="#late">late</a></li>');
   await new Promise((resolve) => setTimeout(resolve, 400));
@@ -113,7 +112,7 @@ it('its mark goes when it leaves, and links are 24px targets', async () => {
   for (const link of toc.querySelectorAll('a')) expect(link.getBoundingClientRect().height).to.be.at.least(24);
   const link = toc.querySelector('[aria-current]');
   toc.remove();
-  await until(() => !link.hasAttribute('aria-current'), 'the mark to go');
+  await until(() => !link.hasAttribute('aria-current'), 'the mark to go', 3000);
 });
 
 /** Puts the list in again, as a page that connects it late does: its setup runs where the page is now. */
@@ -121,10 +120,10 @@ const again = async (change = () => {}) => {
   const parent = toc.parentNode;
   const next = toc.nextSibling;
   toc.remove();
-  await until(() => current().length === 0, 'the old mark to go');
+  await until(() => current().length === 0, 'the old mark to go', 3000);
   change();
   parent.insertBefore(toc, next);
-  await until(() => current().length > 0, 'a mark again');
+  await until(() => current().length > 0, 'a mark again', 3000);
   await frames();
 };
 
@@ -148,7 +147,7 @@ it('the address the page was opened at is held where its heading is in view (CON
   toc.remove();
   await scroll(0);
   box.prepend(toc);
-  await until(() => current().length > 0, 'a mark again');
+  await until(() => current().length > 0, 'a mark again', 3000);
   await frames();
   expect(current()).to.deep.equal(['t0']);
 });
@@ -176,5 +175,5 @@ it('a click the page canceled on the link holds nothing (CONTROL: the same click
   await frames();
   expect(current()).to.deep.equal(['t3']);
   link.click();
-  await until(() => current()[0] === 't2', 'CONTROL');
+  await until(() => current()[0] === 't2', 'CONTROL', 3000);
 });

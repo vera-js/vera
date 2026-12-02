@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendMouse, resetMouse } from '@web/test-runner-commands';
 import '../../packages/components/signature-pad/dist/development/vera-signature-pad.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
 
 let box;
@@ -24,7 +23,7 @@ const place = async (attributes = '', style = '') => {
     <button type="button" data-vera-part="undo" hidden>U</button><button type="button" data-vera-part="clear" hidden>C</button></vera-signature-pad></form>`;
   form = box.firstElementChild;
   host = form.firstElementChild;
-  await until(() => part('pad') !== null, 'the pad');
+  await until(() => part('pad') !== null, 'the pad', 4000);
 };
 /** A stroke along points given as parts of the pad's drawing, 0 to 1. */
 const stroke = (points, more = {}) => {
@@ -87,7 +86,7 @@ it('undo takes the last stroke, clear the rest and is said; the button keeps foc
   expect([host.value, paths().length]).to.deep.equal(['', 0]);
   expect(sent()).to.deep.equal(['']);
   expect(document.activeElement === part('clear'), 'focus').to.equal(true);
-  await until(() => said().includes('Signature cleared'), 'it to be said');
+  await until(() => said().includes('Signature cleared'), 'it to be said', 4000);
 });
 
 it('Ctrl+Z in the field is not taken (CONTROL: on the button it is)', async () => {
@@ -105,13 +104,13 @@ it('a reset goes back to the value attribute, and a value from a script is drawn
   stroke(LINE);
   expect(paths().length, 'CONTROL').to.equal(2);
   form.reset();
-  await until(() => paths().length === 1, 'the reset to be drawn');
+  await until(() => paths().length === 1, 'the reset to be drawn', 4000);
   expect(sent()).to.deep.equal(['M1 2L3 4Z']);
   fired = [];
   host.value = 'M1 2L3 4Z M5 6L7 8Z';
-  await until(() => paths().length === 2, 'the value to be drawn');
+  await until(() => paths().length === 2, 'the value to be drawn', 4000);
   host.value = 'M1 2"><img src=x>';
-  await until(() => paths().length === 0, 'a value that is no drawing to be none');
+  await until(() => paths().length === 0, 'a value that is no drawing to be none', 4000);
   expect(sent()).to.deep.equal(['']);
   expect(fired).to.deep.equal([]);
 });
@@ -143,7 +142,7 @@ it('another finger, the right button and a disabled pad draw nothing (CONTROL: t
   stroke(LINE);
   expect(paths().length, 'CONTROL').to.equal(1);
   host.setAttribute('disabled', '');
-  await until(() => part('clear').getAttribute('aria-disabled') === 'true', 'the buttons to say so');
+  await until(() => part('clear').getAttribute('aria-disabled') === 'true', 'the buttons to say so', 4000);
   stroke(LINE);
   expect(paths().length).to.equal(1);
   expect(sent()).to.deep.equal([]);
@@ -163,7 +162,7 @@ it('required-drawing blocks the form until something is drawn, focuses the field
   part('clear').click();
   expect(form.checkValidity(), 'cleared').to.equal(false);
   host.removeAttribute('required-drawing');
-  await until(() => form.checkValidity(), 'the attribute gone, nothing is asked');
+  await until(() => form.checkValidity(), 'the attribute gone, nothing is asked', 4000);
   expect(host.hasAttribute('tabindex')).to.equal(false);
 });
 
@@ -181,7 +180,7 @@ it('with required-drawing a press on the pad leaves focus where it was (CONTROL:
   expect(document.activeElement === before, `${ON}: after, on ${document.activeElement?.localName}`).to.equal(true);
   part('clear').click();
   form.requestSubmit();
-  await until(() => document.activeElement === field, 'CONTROL: a blocked submit to reach the field');
+  await until(() => document.activeElement === field, 'CONTROL: a blocked submit to reach the field', 4000);
 });
 
 it('a pad reset to nothing sends nothing, as one never drawn on (CONTROL: cleared, it sends an empty value)', async () => {
@@ -190,7 +189,7 @@ it('a pad reset to nothing sends nothing, as one never drawn on (CONTROL: cleare
   part('clear').click();
   expect(sent(), 'CONTROL').to.deep.equal(['']);
   form.reset();
-  await until(() => sent().length === 0, 'nothing to be sent');
+  await until(() => sent().length === 0, 'nothing to be sent', 4000);
 });
 
 it('disabled in the middle of a stroke drops the stroke (CONTROL: let go, it is kept)', async () => {
@@ -203,7 +202,7 @@ it('disabled in the middle of a stroke drops the stroke (CONTROL: let go, it is 
   at('pointerdown');
   expect(paths().length, 'CONTROL: it is under the pen').to.equal(2);
   host.setAttribute('disabled', '');
-  await until(() => paths().length === 1, 'it to go');
+  await until(() => paths().length === 1, 'it to go', 4000);
   fired = [];
   at('pointerup');
   expect([paths().length, fired.length]).to.deep.equal([1, 0]);
@@ -221,10 +220,10 @@ it('the element taken out leaves the markup as it was served, and put back it dr
   const parent = host.parentNode;
   const { value } = host;
   host.remove();
-  await until(() => part('pad') === null, 'the pad to go');
+  await until(() => part('pad') === null, 'the pad to go', 4000);
   expect([part('undo').hidden, part('undo').hasAttribute('aria-disabled')]).to.deep.equal([true, false]);
   parent.append(host);
-  await until(() => part('pad') !== null && paths().length === 1, 'the drawing to be back');
+  await until(() => part('pad') !== null && paths().length === 1, 'the drawing to be back', 4000);
   expect(host.value).to.equal(value);
   expect(sent()).to.deep.equal([value]);
 });

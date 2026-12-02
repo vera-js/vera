@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse, resetMouse } from '@web/test-runner-commands';
 import '../../packages/components/hover-card/dist/development/vera-hover-card.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (test, what) => untilWithin(test, `${ON}: ${what}`, 3000);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isOpen = (card) => card.matches(':popover-open');
 let box;
@@ -40,12 +39,12 @@ it('hover opens it after the delay, the pointer can cross into it, and leaving b
   await move(link);
   await wait(200);
   expect(isOpen(card), `${ON}: not at once`).to.equal(false);
-  await until(() => isOpen(card), 'opened');
+  await until(() => isOpen(card), 'opened', 3000);
   await move(card);
   await wait(LINGERED);
   expect(isOpen(card), `${ON}: the pointer is in the card`).to.equal(true);
   await away();
-  await until(() => !isOpen(card), 'closed');
+  await until(() => !isOpen(card), 'closed', 3000);
 });
 
 it('a pointer that only passes over opens nothing (CONTROL: one that stays does)', async () => {
@@ -55,7 +54,7 @@ it('a pointer that only passes over opens nothing (CONTROL: one that stays does)
   await wait(900);
   expect(isOpen(card), `${ON}: passed over`).to.equal(false);
   await move(link);
-  await until(() => isOpen(card), 'CONTROL: stayed');
+  await until(() => isOpen(card), 'CONTROL: stayed', 3000);
 });
 
 it('a touch opens nothing (CONTROL: the same event as a mouse does)', async () => {
@@ -65,7 +64,7 @@ it('a touch opens nothing (CONTROL: the same event as a mouse does)', async () =
   await wait(900);
   expect(isOpen(card), `${ON}: touch`).to.equal(false);
   over('mouse');
-  await until(() => isOpen(card), 'CONTROL: mouse');
+  await until(() => isOpen(card), 'CONTROL: mouse', 3000);
 });
 
 it('keyboard focus opens it; focus in the card keeps it; Escape closes it, returns focus, and it stays closed', async () => {
@@ -73,7 +72,7 @@ it('keyboard focus opens it; focus in the card keeps it; Escape closes it, retur
   first.focus();
   link.focus();
   expect(link.matches(':focus-visible'), `${ON}: CONTROL`).to.equal(true);
-  await until(() => isOpen(card), 'opened by focus');
+  await until(() => isOpen(card), 'opened by focus', 3000);
   inside.focus();
   await wait(LINGERED);
   expect(isOpen(card), `${ON}: focus is in the card`).to.equal(true);
@@ -88,22 +87,22 @@ it('focus leaving the link and the card closes it', async () => {
   const [first, link, last, card, inside] = place();
   first.focus();
   link.focus();
-  await until(() => isOpen(card), 'opened');
+  await until(() => isOpen(card), 'opened', 3000);
   inside.focus();
   last.focus();
-  await until(() => !isOpen(card), 'closed');
+  await until(() => !isOpen(card), 'closed', 3000);
 });
 
 it('a text selection in the card holds it open until it is gone', async () => {
   const [, link, , card] = place();
   await move(link);
-  await until(() => isOpen(card), 'opened');
+  await until(() => isOpen(card), 'opened', 3000);
   getSelection().selectAllChildren(card);
   await away();
   await wait(LINGERED);
   expect(isOpen(card), `${ON}: held`).to.equal(true);
   getSelection().removeAllRanges();
-  await until(() => !isOpen(card), 'let go');
+  await until(() => !isOpen(card), 'let go', 3000);
 });
 
 it('a popover opened by a button in the card, living outside it, holds it open', async () => {
@@ -111,31 +110,31 @@ it('a popover opened by a button in the card, living outside it, holds it open',
   const menu = Object.assign(document.createElement('div'), { id: 'menu', popover: 'manual', textContent: 'menu' });
   box.append(menu);
   await move(link);
-  await until(() => isOpen(card), 'opened');
+  await until(() => isOpen(card), 'opened', 3000);
   menu.showPopover();
   await away();
   await wait(LINGERED);
   expect(isOpen(card), `${ON}: held`).to.equal(true);
   menu.hidePopover();
-  await until(() => !isOpen(card), 'let go');
+  await until(() => !isOpen(card), 'let go', 3000);
 });
 
 it('a modal opened from the card holds it open; one around the link does not', async () => {
   const [, link, , card] = place();
   const modal = box.appendChild(document.createElement('dialog'));
   await move(link);
-  await until(() => isOpen(card), 'opened');
+  await until(() => isOpen(card), 'opened', 3000);
   modal.showModal();
   await away();
   await wait(LINGERED);
   expect(isOpen(card), `${ON}: held`).to.equal(true);
   modal.close();
-  await until(() => !isOpen(card), 'let go');
+  await until(() => !isOpen(card), 'let go', 3000);
   modal.append(link, card);
   modal.showModal();
   await wait(350);
   await move(link);
-  await until(() => isOpen(card), 'opened in the modal');
+  await until(() => isOpen(card), 'opened in the modal', 3000);
   await away();
-  await until(() => !isOpen(card), 'the modal around it does not hold it');
+  await until(() => !isOpen(card), 'the modal around it does not hold it', 3000);
 });

@@ -7,9 +7,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/inline-edit/dist/development/vera-inline-edit.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, what, 3000);
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
 const press = (node) => {
   const { left, top, width, height } = node.getBoundingClientRect();
@@ -23,7 +22,7 @@ const place = async (inner, attributes = '') => {
   box.innerHTML = `<vera-inline-edit ${attributes}>${inner}</vera-inline-edit><button type="button" id="after">After</button>`;
   const host = box.querySelector('vera-inline-edit');
   const field = host.querySelector('input,textarea');
-  await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served');
+  await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served', 3000);
   return { host, field };
 };
 const TITLE = '<input aria-label="Title" value="One">';
@@ -56,7 +55,7 @@ describe('inline-edit: saving', () => {
     });
     box.innerHTML = '<form><vera-inline-edit><input aria-label="Title" value="One"></vera-inline-edit></form><form id="plain"><input aria-label="Plain" value="One"></form>';
     const [field, plain] = box.querySelectorAll('input');
-    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served');
+    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served', 3000);
     plain.focus();
     await sendKeys({ press: 'Enter' });
     expect(submits, 'CONTROL: Enter submits a plain form').to.equal(1);
@@ -67,7 +66,7 @@ describe('inline-edit: saving', () => {
     await sendKeys({ press: 'Enter' });
     expect(saves, 'nothing changed since').to.have.length(1);
     expect(submits).to.equal(1);
-    await until(() => said().includes('Saved'), '"Saved" to be said');
+    await until(() => said().includes('Saved'), '"Saved" to be said', 3000);
   });
 
   it('leaving saves; save-on-blur="false" does not; an untouched field never does', async () => {
@@ -89,11 +88,11 @@ describe('inline-edit: saving', () => {
     const { host, field } = await place(TITLE + BUTTONS);
     await retype(field, 'Two');
     await press(host.querySelector('[data-vera-part="cancel"]'));
-    await until(() => field.value === 'One', 'the old value');
+    await until(() => field.value === 'One', 'the old value', 3000);
     expect(saves).to.deep.equal([]);
     await retype(field, 'Three');
     await press(host.querySelector('[data-vera-part="save"]'));
-    await until(() => saves.length > 0, 'the save');
+    await until(() => saves.length > 0, 'the save', 3000);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(saves).to.deep.equal([['One', 'Three']]);
   });
@@ -135,14 +134,14 @@ describe('inline-edit: a save that waits', () => {
     await sendKeys({ press: 'Enter' });
     expect(saves, 'one at a time').to.have.length(1);
     settle.reject(new Error('refused'));
-    await until(() => !field.readOnly, 'the field to unlock');
+    await until(() => !field.readOnly, 'the field to unlock', 3000);
     expect(host.hasAttribute('data-vera-saving')).to.equal(false);
     expect(field.value).to.equal('Two');
-    await until(() => said().includes('Not saved'), '"Not saved" to be said');
+    await until(() => said().includes('Not saved'), '"Not saved" to be said', 3000);
     await sendKeys({ press: 'Enter' });
     expect(saves).to.deep.equal([['One', 'Two'], ['One', 'Two']]);
     settle.resolve();
-    await until(() => !field.readOnly, 'the field to unlock again');
+    await until(() => !field.readOnly, 'the field to unlock again', 3000);
     await sendKeys({ press: 'Enter' });
     expect(saves, 'saved, so nothing is left to save').to.have.length(2);
   });
@@ -165,7 +164,7 @@ describe('inline-edit: putting back', () => {
   it('a reset makes the reset value the saved one', async () => {
     box.innerHTML = '<form><vera-inline-edit><input aria-label="Title" value="One"></vera-inline-edit></form>';
     const field = box.querySelector('input');
-    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served');
+    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served', 3000);
     await retype(field, 'Two');
     await sendKeys({ press: 'Enter' });
     box.querySelector('form').reset();
@@ -187,7 +186,7 @@ describe('inline-edit: the look', () => {
     const edge = getComputedStyle(field).borderTopColor;
     expect(rest[3]).to.be.at.least(24);
     await sendMouse({ type: 'move', position: [Math.round(rest[0] + 5), Math.round(rest[1] + 5)] });
-    await until(() => getComputedStyle(field).borderTopColor !== edge, 'CONTROL: the hover edge');
+    await until(() => getComputedStyle(field).borderTopColor !== edge, 'CONTROL: the hover edge', 3000);
     expect(rect()).to.deep.equal(rest);
     box.style.color = 'rgb(255, 255, 255)';
     expect(getComputedStyle(field).color, 'CONTROL: inherited at rest').to.equal('rgb(255, 255, 255)');
@@ -238,13 +237,13 @@ describe('inline-edit: a tap, a dialog and a submit button', () => {
     const dialog = box.querySelector('dialog');
     const field = box.querySelector('input');
     dialog.showModal();
-    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served');
+    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served', 3000);
     await retype(field, 'Two');
     await sendKeys({ press: 'Escape' });
     expect(field.value).to.equal('One');
     expect(dialog.open, `${ON}: still open`).to.equal(true);
     await sendKeys({ press: 'Escape' });
-    await until(() => !dialog.open, 'CONTROL: the dialog to close');
+    await until(() => !dialog.open, 'CONTROL: the dialog to close', 3000);
   });
 
   it('says that a save button would submit the form, and nothing about one that does not', async () => {
@@ -256,7 +255,7 @@ describe('inline-edit: a tap, a dialog and a submit button', () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(heard, 'type="button"').to.deep.equal([]);
       box.innerHTML = `<form><vera-inline-edit>${TITLE}<button data-vera-part="save">Save</button></vera-inline-edit></form>`;
-      await until(() => heard.some((line) => line.includes('inline-edit-submits')), 'the warning');
+      await until(() => heard.some((line) => line.includes('inline-edit-submits')), 'the warning', 3000);
     } finally {
       console.warn = warn;
     }

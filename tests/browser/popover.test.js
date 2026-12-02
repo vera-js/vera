@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/popover/dist/development/vera-popover.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (test, what) => untilWithin(test, `${ON}: ${what}`, 3000);
 const rect = (node) => node.getBoundingClientRect();
 let box;
 const place = (around = '', attributes = 'data-vera-popover aria-label="P"', inside = 'text') => {
@@ -20,7 +19,7 @@ const place = (around = '', attributes = 'data-vera-popover aria-label="P"', ins
 const open = async (button, popup) => {
   button.focus();
   await sendKeys({ press: 'Enter' });
-  await until(() => popup.matches(':popover-open'), 'opened');
+  await until(() => popup.matches(':popover-open'), 'opened', 3000);
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 };
 afterEach(() => box.remove());

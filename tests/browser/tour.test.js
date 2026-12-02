@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/tour/dist/development/vera-tour.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
 const START = '<button type="button" id="go" data-vera-part="start" hidden>Go</button>';
 const STEPS = `<ol><li id="s0"><h3>Data</h3><p>As a file.</p><a data-vera-part="target" href="#export">to</a></li>
@@ -25,7 +24,7 @@ const isFocused = (node) => document.activeElement === node;
 const place = async (inner = STEPS + START, attributes = '') => {
   box.innerHTML = `<button id="export">Export</button><input id="find" aria-label="Find"><vera-tour ${attributes}>${inner}</vera-tour>`;
   host = box.querySelector('vera-tour');
-  await until(() => host.hasAttribute('data-vera-tour') && !$('go').hidden, 'the start button to be shown');
+  await until(() => host.hasAttribute('data-vera-tour') && !$('go').hidden, 'the start button to be shown', 4000);
 };
 beforeEach(() => {
   events = [];
@@ -91,7 +90,7 @@ it("an open popover of the page closes on Escape and the tour stays (CONTROL: th
   list.textContent = 'a list';
   list.showPopover();
   await sendKeys({ press: 'Escape' });
-  await until(() => !list.matches(':popover-open'), 'the list to close');
+  await until(() => !list.matches(':popover-open'), 'the list to close', 4000);
   expect(panel() !== null, `${ON}: one press, one thing`).to.equal(true);
   await sendKeys({ press: 'Escape' });
   expect(panel(), 'CONTROL').to.equal(null);
@@ -119,7 +118,7 @@ it('a target far down is scrolled into view first, and the step does not cover i
   await place();
   $('export').style.cssText = 'position:absolute;top:3000px;left:200px';
   $('go').click();
-  await until(() => panel().hasAttribute('data-placement'), 'the placement');
+  await until(() => panel().hasAttribute('data-placement'), 'the placement', 4000);
   const [a, b] = [$('export').getBoundingClientRect(), panel().getBoundingClientRect()];
   expect(a.top >= 0 && a.bottom <= innerHeight, `${ON}: in view, at ${a.top}`).to.equal(true);
   expect(b.top >= a.bottom || b.bottom <= a.top || b.left >= a.right || b.right <= a.left, `${ON}: ${JSON.stringify([a, b])}`).to.equal(true);
@@ -146,7 +145,7 @@ it('data-stay-in keeps focus in the field and says the step', async () => {
   expect(isFocused($('find')), 'CONTROL').to.equal(false);
   part('next').click();
   expect(isFocused($('find')), `${ON}: focus`).to.equal(true);
-  await until(() => said().some((text) => text.includes('2 of 3') && text.includes('Type a name.')), 'it to be said');
+  await until(() => said().some((text) => text.includes('2 of 3') && text.includes('Type a name.')), 'it to be said', 4000);
 });
 
 it('the page can refuse a step, show its target first, or start at another one', async () => {
@@ -187,6 +186,6 @@ it('taken out while it runs: the nodes are home, the target is free and the star
   const first = $('s0');
   expect(first.querySelector('h3'), 'CONTROL').to.equal(null);
   host.remove();
-  await until(() => !host.hasAttribute('data-vera-tour'), 'the release');
+  await until(() => !host.hasAttribute('data-vera-tour'), 'the release', 4000);
   expect([first.querySelector('h3')?.textContent, panel(), go.hidden, $('export').hasAttribute('data-vera-tour-target')]).to.deep.equal(['Data', null, true, false]);
 });

@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/carousel/dist/development/vera-carousel.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
 
@@ -25,7 +24,7 @@ const place = async (attributes = '', slides = 4, style = '') => {
     <div data-vera-part="pages"></div></vera-carousel>`;
   host = box.firstElementChild;
   list = host.querySelector('ul');
-  await until(() => list.hasAttribute('data-vera-carousel-slides'), 'the list to be served');
+  await until(() => list.hasAttribute('data-vera-carousel-slides'), 'the list to be served', 4000);
   /** The observers' first reading is in, so it is no news later. */
   await wait(300);
 };
@@ -45,14 +44,14 @@ it('next and previous go a page, the change is fired and said once, and the end 
   expect(part('previous').getAttribute('aria-disabled')).to.equal('true');
   expect(part('next').hasAttribute('aria-disabled'), 'CONTROL').to.equal(false);
   part('next').click();
-  await until(() => changes.length === 1, 'the change');
+  await until(() => changes.length === 1, 'the change', 4000);
   expect(changes).to.deep.equal([[1, 4, 'button']]);
   expect(Math.round(list.scrollLeft)).to.equal(200);
-  await until(() => said().includes('Page 2 of 4'), 'it to be said');
+  await until(() => said().includes('Page 2 of 4'), 'it to be said', 4000);
   part('next').focus();
   part('next').click();
   part('next').click();
-  await until(() => current() === 3, 'two quick presses, from where the first was going');
+  await until(() => current() === 3, 'two quick presses, from where the first was going', 4000);
   await wait(200);
   expect(changes).to.deep.equal([[1, 4, 'button'], [3, 4, 'button']]);
   expect(part('next').getAttribute('aria-disabled')).to.equal('true');
@@ -66,29 +65,29 @@ it('next and previous go a page, the change is fired and said once, and the end 
 it('rewind goes round both ways', async () => {
   await place('rewind');
   part('previous').click();
-  await until(() => current() === 3, 'the last');
+  await until(() => current() === 3, 'the last', 4000);
   part('next').click();
-  await until(() => current() === 0, 'the first');
+  await until(() => current() === 0, 'the first', 4000);
 });
 
 it('a page button, goTo and the user\'s own scroll each say why; goTo is not said', async () => {
   await place('page-label="Screen {n} of {count}"');
   expect(part('pages').children[1].getAttribute('aria-label')).to.equal('Screen 2 of 4');
   part('pages').children[2].click();
-  await until(() => changes.length === 1, 'the button');
+  await until(() => changes.length === 1, 'the button', 4000);
   host.goTo(0);
-  await until(() => changes.length === 2, 'goTo');
+  await until(() => changes.length === 2, 'goTo', 4000);
   list.scrollLeft = 200;
-  await until(() => changes.length === 3, 'the scroll');
+  await until(() => changes.length === 3, 'the scroll', 4000);
   expect(changes).to.deep.equal([[2, 4, 'button'], [0, 4, 'script'], [1, 4, 'scroll']]);
-  await until(() => said().includes('Screen 2 of 4'), 'the scroll to be said');
+  await until(() => said().includes('Screen 2 of 4'), 'the scroll to be said', 4000);
   expect(said()).to.not.include('Screen 1 of 4');
 });
 
 it('right to left, next goes to the second slide', async () => {
   await place('dir="rtl"');
   part('next').click();
-  await until(() => current() === 1, 'the second page');
+  await until(() => current() === 1, 'the second page', 4000);
   const slide = list.children[1].getBoundingClientRect();
   expect(slide.left).to.be.closeTo(list.getBoundingClientRect().left, 1);
 });
@@ -101,7 +100,7 @@ it('several in view: fewer pages, nothing inert (CONTROL: one at a time, the oth
   expect([...list.children].map((slide) => slide.inert), 'CONTROL').to.deep.equal([false, true, true, true]);
   list.children[0].querySelector('a').focus();
   part('next').click();
-  await until(() => current() === 1, 'the second');
+  await until(() => current() === 1, 'the second', 4000);
   expect([...list.children].map((slide) => slide.inert), 'the first holds focus').to.deep.equal([false, false, true, true]);
 });
 
@@ -110,11 +109,11 @@ it('a change of size or a slide added changes the pages and fires nothing', asyn
   host.style.inlineSize = '300px';
   await wait(400);
   list.append(list.lastElementChild.cloneNode(true));
-  await until(() => part('pages').childElementCount === 5, 'the fifth page');
+  await until(() => part('pages').childElementCount === 5, 'the fifth page', 4000);
   await wait(300);
   expect(changes).to.deep.equal([]);
   part('next').click();
-  await until(() => changes.length === 1, 'CONTROL: a press fires');
+  await until(() => changes.length === 1, 'CONTROL: a press fires', 4000);
 });
 
 it('hidden at first (a tab panel), it works once it is shown; one page hides the buttons', async () => {
@@ -122,7 +121,7 @@ it('hidden at first (a tab panel), it works once it is shown; one page hides the
   expect(part('next').hidden, 'CONTROL: nothing to turn').to.equal(true);
   host.hidden = false;
   host.style.display = 'block';
-  await until(() => !part('next').hidden, 'the buttons');
+  await until(() => !part('next').hidden, 'the buttons', 4000);
   expect(part('pages').childElementCount).to.equal(4);
   expect(changes).to.deep.equal([]);
 });
@@ -154,7 +153,7 @@ it('page dots are 24px targets, hidden wins, and when it leaves what it wrote is
   const pages = part('pages');
   const next = part('next');
   host.remove();
-  await until(() => pages.childElementCount === 0, 'the page buttons to go');
+  await until(() => pages.childElementCount === 0, 'the page buttons to go', 4000);
   expect([list.querySelectorAll('[inert]').length, list.hasAttribute('role'), next.hidden]).to.deep.equal([0, false, true]);
 });
 
@@ -163,7 +162,7 @@ it('inside a scaled box next goes to the same place (CONTROL: at scale 1)', asyn
     await place('', 4, `transform:scale(${scale})`);
     expect(part('pages').childElementCount, `${ON}: pages at ${scale}`).to.equal(4);
     part('next').click();
-    await until(() => current() === 1, `the second page at ${scale}`);
+    await until(() => current() === 1, `the second page at ${scale}`, 4000);
     expect(Math.round(list.scrollLeft), `${ON}: at ${scale}`).to.equal(200);
   }
 });
@@ -171,11 +170,11 @@ it('inside a scaled box next goes to the same place (CONTROL: at scale 1)', asyn
 it('a hand on the list during a button\'s scroll makes the rest the user\'s (CONTROL: without it the reason is button)', async () => {
   await place();
   part('next').click();
-  await until(() => changes.length === 1, 'CONTROL');
+  await until(() => changes.length === 1, 'CONTROL', 4000);
   expect(changes[0][2], 'CONTROL').to.equal('button');
   part('next').click();
   list.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaX: 1 }));
-  await until(() => changes.length === 2, 'the second change');
+  await until(() => changes.length === 2, 'the second change', 4000);
   expect(changes[1][2]).to.equal('scroll');
 });
 
@@ -188,7 +187,7 @@ it('a change of size just before the user\'s own scroll does not silence it (CON
   await wait(50);
   list.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaX: 1 }));
   list.scrollLeft = 400;
-  await until(() => changes.length === 1, 'the change');
+  await until(() => changes.length === 1, 'the change', 4000);
   expect(changes[0]).to.deep.equal([2, 4, 'scroll']);
 });
 
@@ -196,9 +195,9 @@ it('an aria-disabled the page served on a button is back when the element leaves
   box.innerHTML = '<vera-carousel aria-label="C" style="display:block;inline-size:200px"><ul><li>1</li><li>2</li></ul><button type="button" data-vera-part="next" aria-disabled="true" hidden>N</button></vera-carousel>';
   host = box.firstElementChild;
   const next = part('next');
-  await until(() => next.getAttribute('aria-disabled') === null, 'CONTROL: the element took it off');
+  await until(() => next.getAttribute('aria-disabled') === null, 'CONTROL: the element took it off', 4000);
   host.remove();
-  await until(() => next.getAttribute('aria-disabled') === 'true', 'the served one');
+  await until(() => next.getAttribute('aria-disabled') === 'true', 'the served one', 4000);
 });
 
 it('a role the page wrote since stays when the element leaves (CONTROL: ours goes)', async () => {
@@ -206,6 +205,6 @@ it('a role the page wrote since stays when the element leaves (CONTROL: ours goe
   expect([host.getAttribute('role'), list.getAttribute('role')], 'CONTROL').to.deep.equal(['group', 'list']);
   list.setAttribute('role', 'listbox');
   host.remove();
-  await until(() => !host.hasAttribute('role'), 'CONTROL: the one that is ours to go');
+  await until(() => !host.hasAttribute('role'), 'CONTROL: the one that is ours to go', 4000);
   expect(list.getAttribute('role')).to.equal('listbox');
 });

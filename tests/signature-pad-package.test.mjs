@@ -44,6 +44,11 @@ if (SCENARIO === 'ssr') {
     flush();
     await Promise.resolve();
     out.rendered = element.querySelector('[data-vera-part="pad"]')?.getAttribute('aria-label') === 'Signature, empty';
+    /** A value a script writes is drawn, in the production build too: a bare read of it there is dropped. */
+    element.value = 'M1 2L3 4Z';
+    flush();
+    await Promise.resolve();
+    out.drawn = element.querySelector('[data-vera-part="pad"]')?.getAttribute('aria-label');
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/signature-pad');
     const element = document.createElement(TAG);
@@ -85,10 +90,11 @@ if (SCENARIO === 'ssr') {
   });
 
   test('defineAs registers under the caller\'s tag, and the element adds its pad', () => {
-    const { registered, untouched, rendered, said } = run('define-as');
+    const { registered, untouched, rendered, drawn, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
     assert.equal(rendered, true, 'the pad is in the element, and named');
+    assert.equal(drawn, 'Signature, drawn', 'a written value is drawn');
     assert.deepEqual(said, []);
   });
 

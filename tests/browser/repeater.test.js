@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/repeater/dist/development/vera-repeater.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
 const row = (index, value = '', id = `n${index}`) =>
   `<li><fieldset><legend>Item <span data-vera-part="number">${index + 1}</span></legend><input id="${id}" name="items[${index}][name]" value="${value}">
@@ -29,7 +28,7 @@ const place = async (attributes = '', count = 3) => {
     <template>${row(0, '', '{id}')}</template><button name="do" value="add" data-vera-part="add">A</button><button type="button" data-vera-part="undo" hidden>U</button></vera-repeater><button id="send">Send</button></form>`;
   form = box.firstElementChild;
   host = form.firstElementChild;
-  await until(() => part('add').type === 'button', 'the buttons to be served');
+  await until(() => part('add').type === 'button', 'the buttons to be served', 4000);
 };
 beforeEach(() => {
   changes = [];
@@ -68,7 +67,7 @@ it('a move keeps the typed value and both rows\' radios, counts the names, and k
   expect(sizes()).to.deep.equal(['l', 's', 'l']);
   expect(document.activeElement === button, `${ON}: focus`).to.equal(true);
   expect(changes).to.deep.equal([['move', 1]]);
-  await until(() => said().includes('Row 2 of 3.'), 'it to be said');
+  await until(() => said().includes('Row 2 of 3.'), 'it to be said', 4000);
   expect([part('earlier', 0), part('later', 2)].map((each) => each.getAttribute('aria-disabled'))).to.deep.equal(['true', 'true']);
 });
 
@@ -96,7 +95,7 @@ it('a change of the rows by the page, or a form reset, ends the undo (CONTROL: i
     part('remove', 1).click();
     expect(part('undo').hidden, 'CONTROL').to.equal(false);
     act();
-    await until(() => part('undo').hidden, 'it to go');
+    await until(() => part('undo').hidden, 'it to go', 4000);
   }
 });
 
@@ -122,7 +121,7 @@ it('Enter in a field sends the form by its own button, not by one of ours', asyn
   });
   rows()[0].querySelector('input').focus();
   await sendKeys({ press: 'Enter' });
-  await until(() => by.length === 1, 'the submit');
+  await until(() => by.length === 1, 'the submit', 4000);
   expect(by).to.deep.equal(['send']);
   expect(rows().length).to.equal(3);
 });
@@ -131,10 +130,10 @@ it('a move by somebody else is counted too, and a nested one follows its row', a
   box.innerHTML = `<form><vera-repeater name="items"><ol id="outer"><li><input name="items[0][name]"></li>
     <li><vera-repeater name="items[1][options]"><ul><li><input id="deep" name="items[1][options][0][label]"><button data-vera-part="remove">r</button></li></ul></vera-repeater></li></ol></vera-repeater></form>`;
   host = box.querySelector('vera-repeater');
-  await until(() => box.querySelector('[data-vera-part="remove"]').type === 'button', 'the nested one to be served');
+  await until(() => box.querySelector('[data-vera-part="remove"]').type === 'button', 'the nested one to be served', 4000);
   const outer = box.querySelector('#outer');
   outer.append(outer.firstElementChild);
-  await until(() => outer.querySelector('#deep').name === 'items[0][options][0][label]', 'the deep name');
+  await until(() => outer.querySelector('#deep').name === 'items[0][options][0][label]', 'the deep name', 4000);
   expect(outer.lastElementChild.firstElementChild.name).to.equal('items[1][name]');
   box.querySelector('[data-vera-part="remove"]').click();
   expect([outer.children.length, outer.querySelector('#deep')], 'only the nested row is removed').to.deep.equal([2, null]);
@@ -153,7 +152,7 @@ it('taken out, what the page changed meanwhile on a button stays the page\'s (CO
   theirs.setAttribute('aria-disabled', 'false');
   part('add').hidden = true;
   host.remove();
-  await until(() => !mine.hasAttribute('type'), 'the untouched one to be given back');
+  await until(() => !mine.hasAttribute('type'), 'the untouched one to be given back', 4000);
   expect([theirs.type, theirs.getAttribute('aria-disabled'), part('add').hidden]).to.deep.equal(['reset', 'false', true]);
 });
 
@@ -161,6 +160,6 @@ it('taken out, the buttons are submit buttons again', async () => {
   await place('min="3"');
   expect(part('remove', 0).getAttribute('aria-disabled'), 'CONTROL').to.equal('true');
   host.remove();
-  await until(() => part('add').type === 'submit', 'them to be given back');
+  await until(() => part('add').type === 'submit', 'them to be given back', 4000);
   expect([part('remove', 0).hasAttribute('type'), part('remove', 0).hasAttribute('aria-disabled'), part('undo').hidden]).to.deep.equal([false, false, true]);
 });

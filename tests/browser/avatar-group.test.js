@@ -33,7 +33,7 @@ it('overlaps each face by a quarter, in reading order, in both directions; an un
 it('the first face is whole, later ones are cut on the leading side, rounded ones straight', () => {
   const [a, b] = place('data-vera-avatar-group');
   expect(mask(a), `${ON}: CONTROL, the first`).to.equal('none');
-  /** The centre of the circle that is taken out: 10px of overlap less half a face, left of the item. */
+  /** The center of the circle that is taken out: 10px of overlap less half a face, left of the item. */
   expect(mask(b), `${ON}: ltr`).to.contain('radial-gradient');
   expect(mask(b), `${ON}: ltr, the center`).to.contain('-10px');
   box.remove();

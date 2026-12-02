@@ -2,9 +2,8 @@
 import { expect } from '@esm-bundle/chai';
 import { adopt } from '../../packages/components/image/dist/development/vera-image.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 3000);
 const svg = (size) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 9 9"><circle r="2"/></svg>`)}`;
 const GOOD = svg('width="9" height="9"');
 const SIZELESS = svg('');
@@ -26,32 +25,32 @@ afterEach(() => box.remove());
 it('the placeholder is behind a loading image and gone behind a loaded one', async () => {
   const { wrap, state } = place(markup(GOOD));
   expect(getComputedStyle(wrap).backgroundImage, 'CONTROL: there while it loads').to.contain('gradient');
-  await until(() => state() === 'loaded', 'the load');
+  await until(() => state() === 'loaded', 'the load', 3000);
   expect(getComputedStyle(wrap).backgroundImage).to.equal('none');
 });
 
 it('a failed image shows the fallback and keeps its name; a source that loads takes it away', async () => {
   const { img, fallback, state } = place(markup(BAD));
   expect(getComputedStyle(fallback).display, 'CONTROL: hidden at first').to.equal('none');
-  await until(() => state() === 'failed', 'the failure');
+  await until(() => state() === 'failed', 'the failure', 3000);
   expect(getComputedStyle(fallback).display).to.equal('grid');
   expect(getComputedStyle(img).opacity).to.equal('0');
   expect([img.alt, img.hidden, getComputedStyle(img).visibility]).to.deep.equal(['A', false, 'visible']);
   img.src = GOOD;
-  await until(() => state() === 'loaded', 'the new source');
+  await until(() => state() === 'loaded', 'the new source', 3000);
   expect(getComputedStyle(fallback).display).to.equal('none');
   expect(getComputedStyle(img).opacity).to.equal('1');
 });
 
 it('with no fallback a failed image is left in sight', async () => {
   const { img, state } = place(markup(BAD, ''));
-  await until(() => state() === 'failed', 'the failure');
+  await until(() => state() === 'failed', 'the failure', 3000);
   expect(getComputedStyle(img).opacity).to.equal('1');
 });
 
 it('an SVG with no size has loaded, not failed', async () => {
   const { state } = place(markup(SIZELESS));
-  await until(() => state() !== '', 'an end');
+  await until(() => state() !== '', 'an end', 3000);
   expect(state()).to.equal('loaded');
 });
 
@@ -60,19 +59,19 @@ it('images that ended before adopt are read by it: loaded, failed, and an SVG wi
   const holder = root.appendChild(document.createElement('div'));
   holder.innerHTML = [GOOD, BAD, SIZELESS].map((src) => markup(src)).join('');
   const wraps = [...root.querySelectorAll('[data-vera-image]')];
-  await until(() => wraps.every((wrap) => wrap.querySelector('img').complete), 'all three to end');
+  await until(() => wraps.every((wrap) => wrap.querySelector('img').complete), 'all three to end', 3000);
   await new Promise((resolve) => setTimeout(resolve, 100));
   const states = () => wraps.map((wrap) => wrap.getAttribute('data-vera-image'));
   expect(states(), 'CONTROL').to.deep.equal(['', '', '']);
   adopt(root);
-  await until(() => !states().includes(''), 'all three to be read');
+  await until(() => !states().includes(''), 'all three to be read', 3000);
   expect(states()).to.deep.equal(['loaded', 'failed', 'loaded']);
 });
 
 it('an image inside the fallback is not the picture, and look none drops the look only', async () => {
   const { wrap, fallback, state } = place(markup(BAD, `<i data-vera-part="fallback" hidden><img alt="" src="${GOOD}"></i>`));
-  await until(() => state() === 'failed', 'the failure');
-  await until(() => fallback.querySelector('img').complete, 'the inner image');
+  await until(() => state() === 'failed', 'the failure', 3000);
+  await until(() => fallback.querySelector('img').complete, 'the inner image', 3000);
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(state()).to.equal('failed');
   expect(getComputedStyle(fallback.querySelector('img')).opacity, 'in sight').to.equal('1');
@@ -93,7 +92,7 @@ it('a lazy image nobody has reached has no state at adopt (CONTROL: scrolled to,
   await new Promise((resolve) => setTimeout(resolve, 300));
   expect(wrap.getAttribute('data-vera-image')).to.equal('');
   wrap.scrollIntoView();
-  await until(() => wrap.getAttribute('data-vera-image') === 'failed', 'CONTROL: it was asked for (it is no image)');
+  await until(() => wrap.getAttribute('data-vera-image') === 'failed', 'CONTROL: it was asked for (it is no image)', 3000);
   scrollTo(0, 0);
 });
 

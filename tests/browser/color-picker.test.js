@@ -6,9 +6,8 @@ import { expect } from '@esm-bundle/chai';
 import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/color-picker/dist/development/vera-color-picker.js';
 import { ON } from './engine.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
 let box;
 let host;
 let events;
@@ -17,7 +16,7 @@ const part = (name) => host.querySelector(`[data-vera-part="${name}"]`);
 const place = async (value = '#3366ff', attributes = '', more = '') => {
   box.innerHTML = `<form style="margin:0"><vera-color-picker ${attributes}><input name="color" value="${value}" ${more}></vera-color-picker><button>Send</button></form>`;
   host = box.querySelector('vera-color-picker');
-  await until(() => part('hue') !== null, 'the panel');
+  await until(() => part('hue') !== null, 'the panel', 4000);
   events = [];
   for (const type of ['input', 'change']) host.addEventListener(type, (event) => events.push(`${type} ${event.target === field() ? field().value : 'RANGE'}`));
 };
@@ -135,13 +134,13 @@ it('a disabled or read-only field stops the sliders, and a reset is followed', a
   expect(part('hue').disabled, 'CONTROL').to.equal(false);
   for (const name of ['disabled', 'readOnly']) {
     field()[name] = true;
-    await until(() => part('hue').disabled, name);
+    await until(() => part('hue').disabled, name, 4000);
     field()[name] = false;
-    await until(() => !part('hue').disabled, `not ${name}`);
+    await until(() => !part('hue').disabled, `not ${name}`, 4000);
   }
   slide('hue', '0');
   box.querySelector('form').reset();
-  await until(() => part('hue').value === '225', 'the reset');
+  await until(() => part('hue').value === '225', 'the reset', 4000);
 });
 
 it('inside a part called "panel" of something else it serves its field (CONTROL: place() alone does)', async () => {
@@ -149,7 +148,7 @@ it('inside a part called "panel" of something else it serves its field (CONTROL:
   expect(part('hue') !== null, 'CONTROL').to.equal(true);
   box.innerHTML = '<div data-vera-part="panel"><vera-color-picker><input value="teal"></vera-color-picker></div>';
   host = box.querySelector('vera-color-picker');
-  await until(() => part('hue') !== null, 'the panel');
+  await until(() => part('hue') !== null, 'the panel', 4000);
 });
 
 it('a text that is no color, where there was none, leaves the field empty, and an empty one has no color to show', async () => {
@@ -184,7 +183,7 @@ it('after a reset to an empty field a text that is no color leaves it empty (CON
   slide('brightness', '100');
   expect(nonsense(), 'CONTROL').to.equal('#ffffff');
   box.querySelector('form').reset();
-  await until(() => host.style.getPropertyValue('--vera-color') === 'transparent', 'the reset');
+  await until(() => host.style.getPropertyValue('--vera-color') === 'transparent', 'the reset', 4000);
   expect(nonsense()).to.equal('');
 });
 
@@ -198,7 +197,7 @@ it('a panel the page hides is hidden (CONTROL: it is there before)', async () =>
 it('a fieldset around it that is disabled and enabled again leaves the sliders on', async () => {
   box.innerHTML = '<fieldset disabled><vera-color-picker><input value="teal"></vera-color-picker></fieldset>';
   host = box.querySelector('vera-color-picker');
-  await until(() => part('hue') !== null, 'the panel');
+  await until(() => part('hue') !== null, 'the panel', 4000);
   expect(part('hue').matches(':disabled'), 'CONTROL').to.equal(true);
   box.firstElementChild.disabled = false;
   expect(part('hue').matches(':disabled')).to.equal(false);
@@ -216,7 +215,7 @@ it('change is owed from where the gesture began, not from the last change', asyn
 it('in a label around everything a press on the area or the swatch leaves focus off the field (CONTROL: one on the label goes to it)', async () => {
   box.innerHTML = '<label><span id="words">Color</span><vera-color-picker><input value="#ff0000"></vera-color-picker></label>';
   host = box.querySelector('vera-color-picker');
-  await until(() => part('hue') !== null, 'the panel');
+  await until(() => part('hue') !== null, 'the panel', 4000);
   const press = async (node) => {
     const rect = node.getBoundingClientRect();
     await sendMouse({ type: 'click', position: [Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)] });
@@ -232,7 +231,7 @@ it('in a label around everything a press on the area or the swatch leaves focus 
 it('the sliders are in a group named as the field', async () => {
   box.innerHTML = '<vera-color-picker><label>Brand <input value="teal"></label></vera-color-picker>';
   host = box.querySelector('vera-color-picker');
-  await until(() => part('panel')?.getAttribute('aria-label') === 'Brand', 'the name');
+  await until(() => part('panel')?.getAttribute('aria-label') === 'Brand', 'the name', 4000);
   expect(part('panel').getAttribute('role')).to.equal('group');
 });
 
@@ -277,7 +276,7 @@ it('what the page wrote on the element meanwhile stays when it is taken out', as
   await place();
   host.style.setProperty('--vera-color', 'red');
   host.remove();
-  await until(() => part('panel') === null, 'the release');
+  await until(() => part('panel') === null, 'the release', 4000);
   expect([host.style.length, host.style.getPropertyValue('--vera-color')]).to.deep.equal([1, 'red']);
 });
 
@@ -285,6 +284,6 @@ it('taken out, the panel and what it wrote on itself are gone, and the field is 
   await place('teal');
   expect(host.style.length > 0, 'CONTROL').to.equal(true);
   host.remove();
-  await until(() => part('panel') === null, 'the release');
+  await until(() => part('panel') === null, 'the release', 4000);
   expect([host.hasAttribute('style'), field().value]).to.deep.equal([false, 'teal']);
 });
