@@ -38,7 +38,7 @@
     "@vera-hooks/labeled": "^0.1.0"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.1"
+    "@verajs/core": "^0.5.2"
   },
   "files": [
     "dist",

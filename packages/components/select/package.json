@@ -30,8 +30,8 @@
     }
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.1",
-    "@verajs/renderer": "^0.3.4"
+    "@verajs/core": "^0.5.2",
+    "@verajs/renderer": "^0.3.5"
   },
   "dependencies": {
     "@vera-hooks/listbox": "^0.1.0"

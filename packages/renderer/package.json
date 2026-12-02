@@ -1,6 +1,6 @@
 {
   "name": "@verajs/renderer",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "publishConfig": {
     "access": "public"
   },
@@ -172,7 +172,7 @@
   ],
   "sideEffects": false,
   "peerDependencies": {
-    "@verajs/core": "^0.5.1"
+    "@verajs/core": "^0.5.2"
   },
   "peerDependenciesMeta": {
     "@verajs/core": {

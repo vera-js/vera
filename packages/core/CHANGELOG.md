@@ -1,5 +1,12 @@
 # @verajs/core
 
+## 0.5.2
+
+### Patch Changes
+
+- dbba696: A hook whose re-run reads differ from its last run's could keep a broken link: a later write then missed it without any error, woke a hook that no longer read the key, or reported a TypeError from inside the engine. Every read is now linked at the key's current count.
+- 2bfc82c: Development only: two warnings name the fix that works today. `lists-unwired` says to key each row (`keyed(key, row)`, or `key={id}` in JSX) or to map a plain copy, and names automatic lists as experimental. `srcdoc-attribute` also names the JSX and TSX spellings of the property binding. Production bundles are unchanged.
+
 ## 0.5.1
 
 ### Patch Changes
