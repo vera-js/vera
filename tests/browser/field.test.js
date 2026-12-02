@@ -9,7 +9,7 @@ import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/field/dist/development/vera-field.js';
 import '../../packages/components/input/dist/development/vera-input.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
 wire([renderer]);
 
@@ -81,7 +81,8 @@ describe('vera-field', () => {
     f.addEventListener('click', cancel);
     ok.focus();
     await sendKeys({ press: 'Enter' });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(() => checked > 0, 'the click came', 2000);
+    await frames(2);
     expect([checked, visits], 'the click came and was canceled').to.deep.equal([1, 0]);
     f.removeEventListener('click', cancel);
     ok.focus();
