@@ -12,7 +12,7 @@ export type Command = {
   boxes: Element[];
   /** Its `value`, else its name. */
   value: string;
-  /** Its name and its keywords, folded, with a line break between: a typed text holds none, so it never matches across. */
+  /** Its name and its keywords, folded, with a line break between: a typed word holds none, so it never matches across. */
   text: string;
 };
 

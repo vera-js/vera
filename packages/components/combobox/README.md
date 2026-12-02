@@ -25,7 +25,7 @@ Firefox for Android shows none, so there it is a plain text field. While the ele
 attribute is off, so that one list opens; it is put back when the element leaves, and one a framework writes again is
 followed. The datalist may come later, change, or be replaced.
 
-**What is found**: suggestions whose value or label holds the text anywhere, in your order. Case and marks are left out of the comparison,
+**What is found**: suggestions whose value or label hold each word of the text, anywhere and in any word order. They are shown in your order. Case and marks are left out of the comparison,
 in the language of the nearest `lang`: `sao` finds "São Paulo". That errs towards one suggestion too many: in Swedish, `a`
 also finds "å". "ß" is not found by `ss`. At most 100 are drawn, and a last line says "100 of 412".
 

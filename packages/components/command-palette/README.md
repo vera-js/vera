@@ -30,7 +30,8 @@ and a button runs the listeners it has. The list is your first `<ul>` or `<ol>` 
 anything `hidden`, holds no commands.
 
 **The dialog** is the element's own child, or the one the element is in: your own, or a `<vera-dialog>`'s. It opens by the `shortcut`, by
-`show()`, or by anything else that calls `showModal()`. The text is cleared at each opening, and the input gets focus. The backdrop,
+`show()`, or by anything else that calls `showModal()`. The text is cleared at each opening, and the input gets focus (`close()` and `showModal()`
+of yours in one task are not seen as an opening; `show()` is). The backdrop,
 the rest of the page being inert, and giving focus back are the platform's. For a press outside that closes it, write
 `closedby="any"` where the engine has it.
 
@@ -47,8 +48,8 @@ plain list. Elsewhere use a link to a page that lists the commands.
 
 **Focus stays in the input and the first match is active at once**, so Enter runs it. Keys are left alone during a composition (an IME).
 
-**What is found**: commands whose name or `data-keywords` holds the text anywhere, case and marks aside, in the language of
-the nearest `lang`. The text in a `<kbd>` is not searched. The order stays yours. The active command is the first one with a word that
+**What is found**: commands whose name or `data-keywords` hold each word of the text, anywhere and in any order, case and marks
+aside, in the language of the nearest `lang`. The text in a `<kbd>` is not searched. The order stays yours. The active command is the first one with a word that
 begins with the text, else the first one: with "set", "Settings" is active under a "Reset" above it. "stg" finds nothing: there is no fuzzy match.
 
 **Running a command**, in order:
@@ -69,7 +70,7 @@ group's name is what tells. The element hides rows with `hidden`, and a rule of 
 `display` wins over that: add `[hidden] { display: none !important }`.
 
 **`shortcut`** is heard on the document. `mod` is Command on Apple systems and Control elsewhere. It needs `mod`, `ctrl`,
-`meta` or `alt`: a letter alone is typed into fields and spoken by accident. Pressed again it closes the dialog. It is left alone where the page canceled the key,
+`meta` or `alt`: a letter alone is typed into fields and spoken by accident. `mod+space` is the space bar. Pressed again it closes the dialog. It is left alone where the page canceled the key,
 during a composition, and while another modal dialog is open. It takes the key from the browser: Ctrl+K goes to the address or search
 bar in some, and your visitors lose that. With no `shortcut` there is none.
 

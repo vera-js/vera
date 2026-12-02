@@ -8,8 +8,8 @@
  */
 export const fold = (text: string, language: string | undefined): string => text.toLocaleLowerCase(language).normalize('NFD').replace(/\p{M}/gu, '');
 
-/** The rows whose `text`, folded already, holds `query`, in their own order. The spaces around it are a keyboard's, not the user's. */
+/** The rows whose `text`, folded already, holds each word of `query`, in their own order. People type words in any order: "push git" finds "Git: push". */
 export const matching = <R extends { text: string }>(rows: readonly R[], query: string, language: string | undefined): R[] => {
-  const wanted = fold(query.trim(), language);
-  return rows.filter((row) => row.text.includes(wanted));
+  const words = fold(query.trim(), language).split(/\s+/);
+  return rows.filter((row) => words.every((word) => row.text.includes(word)));
 };

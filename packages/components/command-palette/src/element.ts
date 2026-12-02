@@ -276,7 +276,10 @@ const serve = (host: PaletteHost) => {
     refresh();
   };
 
-  /** An Enter that ran a command, still held down: the dialog is closed, and the button that opened it has focus again. */
+  /**
+   * An Enter that ran a command, still held down: the dialog is closed, and the button that opened it has focus again. These two
+   * listeners outlive the element on purpose, since a command may take it out; the key let go, or pressed anew, takes them off.
+   */
   const onHeld = (event: KeyboardEvent): void => {
     if (event.key !== 'Enter') return;
     if (event.type === 'keyup' || !event.repeat) return letGo();
@@ -401,7 +404,6 @@ const serve = (host: PaletteHost) => {
     host._$paletteShow$ = undefined;
     watch.disconnect();
     win.clearTimeout(saying);
-    letGo();
     doc.removeEventListener('keydown', onShortcut);
     host.removeEventListener('keydown', onKeyDown);
     host.removeEventListener('input', onInput);
