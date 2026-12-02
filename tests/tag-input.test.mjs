@@ -115,6 +115,15 @@ test('a paste of many adds each, once announced and once told; a paste of one is
   done(el);
 });
 
+test('a tag shorter than the input\'s minlength is refused (CONTROL: one as long is added)', async () => {
+  const el = await mount('', 'name="t" minlength="3"');
+  enter(el, 'ab');
+  assert.deepEqual([held(el), refusal(el)], [['css', 'html'], 'ab is too short']);
+  enter(el, 'abc');
+  assert.deepEqual([held(el), refusal(el)], [['css', 'html', 'abc'], ''], 'CONTROL');
+  done(el);
+});
+
 test('refused: a duplicate, one over max, one the input\'s pattern refuses, one a listener refuses in its words; the form is held until it is edited', async () => {
   const el = await mount('max="3"', 'name="t" pattern="[a-z]+"');
   enter(el, 'Css');
