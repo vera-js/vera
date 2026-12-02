@@ -16,11 +16,11 @@ import { HEIGHT, outline, strokesIn, WIDTH } from './signature-pad/stroke.js';
 import type { Point } from './signature-pad/stroke.js';
 
 /** What outlives a setup, which runs again at every reconnect: `attachInternals` may be called once per element. */
-type Kept = { form?: ElementInternals; disabled: boolean; draw?: () => void };
+type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw?: () => void };
 /** A `_$…$` name the minifier leaves alone. */
 const KEPT = '_$veraSignaturePad$';
 type SignatureHost = HTMLElement & { value: string; [KEPT]?: Kept };
-const kept = (host: SignatureHost): Kept => (host[KEPT] ??= { disabled: false });
+const kept = (host: SignatureHost): Kept => (host[KEPT] ??= { disabled: false, touched: false });
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Attributes but `value` are read at use. */
 export const options = {
@@ -32,7 +32,10 @@ export const options = {
   ownsChildren: true,
   methods: {
     formResetCallback(this: SignatureHost) {
+      const own = kept(this);
+      own.touched = false;
       this.value = this.getAttribute('value') ?? '';
+      own.draw?.();
     },
     formStateRestoreCallback(this: SignatureHost, state: unknown) {
       if (typeof state === 'string') this.value = state;
@@ -85,23 +88,35 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
   let pointer: number | null = null;
   let live: SVGPathElement | null = null;
   let frame = 0;
-  /** Something was drawn once: a pad cleared again sends an empty value, one never touched sends none. */
-  let touched = false;
-  /** Our words on the field, so the page's own are never taken off. */
-  let asked = '';
+  /** The `tabindex` is ours: an invalid form control must be able to take focus, and this one hands it on. */
+  let ours = false;
 
   const path = (before: SVGPathElement | null): SVGPathElement => svg.insertBefore(doc.createElementNS(SVG, 'path'), before);
-  const ask = (message: string): void => {
-    if (field === null || message === asked) return;
-    const { validity, validationMessage, willValidate } = field;
-    /** A disabled field shows no message, and an empty required one may show the engine's: neither says whose ours is. */
-    const theirs = validity.customError && willValidate && !validity.valueMissing && validationMessage !== asked;
-    if (!theirs) field.setCustomValidity(message);
-    asked = message;
+  /** Said by the element, never on the field: its message is the page's. */
+  const ask = (required: boolean, none: boolean): void => {
+    if (required && !host.hasAttribute('tabindex')) {
+      host.setAttribute('tabindex', '-1');
+      ours = true;
+    } else if (!required && ours) {
+      host.removeAttribute('tabindex');
+      ours = false;
+    }
+    if (required && none) form?.setValidity?.({ valueMissing: true }, word('required-label', 'Draw your signature'), field ?? pad);
+    else form?.setValidity?.({});
+  };
+  /** The stroke under the pen goes, and the pointer is nobody's. */
+  const drop = (): void => {
+    pointer = null;
+    win.cancelAnimationFrame(frame);
+    frame = 0;
+    points = [];
+    live?.remove();
+    live = null;
   };
 
   /** What the value says, drawn, and given to the form; a path already right is left alone, and so is the one under the pen. */
   const draw = (): void => {
+    if (own.disabled) drop();
     const all = strokes();
     const drawn = [...svg.children].filter((node) => node !== live);
     all.forEach((data, i) => {
@@ -110,10 +125,11 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
     });
     for (const extra of drawn.slice(all.length)) extra.remove();
     const none = all.length === 0;
-    touched ||= !none;
+    /** A pad cleared again sends an empty value, one never drawn on sends none. */
+    own.touched ||= !none;
     const value = all.join(' ');
-    form?.setFormValue?.(touched ? value : null, value);
-    ask(none && host.hasAttribute('required-drawing') && !own.disabled ? word('required-label', 'Draw your signature') : '');
+    form?.setFormValue?.(own.touched ? value : null, value);
+    ask(host.hasAttribute('required-drawing'), none);
     pad.setAttribute('aria-label', `${word('pad-label', 'Signature')}, ${none ? word('empty-label', 'empty') : word('drawn-label', 'drawn')}`);
     /** `aria-disabled`, not `disabled`: the button that cleared the pad keeps focus. */
     for (const button of buttons) {
@@ -121,6 +137,11 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
       if (none || own.disabled) button.setAttribute('aria-disabled', 'true');
       else button.removeAttribute('aria-disabled');
     }
+  };
+
+  /** The field is where a blocked submit leaves the user: the pad cannot be used from a keyboard. */
+  const onFocus = (event: FocusEvent): void => {
+    if (event.target === host) field?.focus();
   };
 
   /** A change of the user's: drawn and in the form before the page hears of it. */
@@ -171,13 +192,8 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
   /** A cancel keeps what was drawn: a stroke is not lost because the system took the pointer. */
   const onEnd = (event: PointerEvent): void => {
     if (event.pointerId !== pointer) return;
-    pointer = null;
-    win.cancelAnimationFrame(frame);
-    frame = 0;
     const drawn = data();
-    points = [];
-    live?.remove();
-    live = null;
+    drop();
     commit([...strokes(), drawn]);
   };
 
@@ -206,6 +222,7 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
     button.addEventListener('keydown', onKey);
   }
   const changes = new win.MutationObserver(draw);
+  host.addEventListener('focus', onFocus);
   changes.observe(host, { attributeFilter: ['required-drawing', 'required-label', 'pad-label', 'empty-label', 'drawn-label'] });
   own.draw = draw;
   draw();
@@ -222,7 +239,8 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
       if (disabled === null) button.removeAttribute('aria-disabled');
       else button.setAttribute('aria-disabled', disabled);
     }
-    ask('');
+    host.removeEventListener('focus', onFocus);
+    ask(false, false);
     pad.remove();
   };
 };
