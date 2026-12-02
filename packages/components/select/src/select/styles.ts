@@ -160,7 +160,7 @@ export const SELECT_STYLES = /* css */ `
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 1px 4px 1px 8px;
+    padding: 0 0 0 8px;
     border-radius: 999px;
     background: color-mix(in srgb, ${ACCENT} 14%, transparent);
     font-size: 0.92em;
@@ -173,8 +173,8 @@ export const SELECT_STYLES = /* css */ `
   :where([part='pill-remove']) {
     display: grid;
     place-items: center;
-    inline-size: 16px;
-    block-size: 16px;
+    inline-size: 24px;
+    block-size: 24px;
     border: 0;
     border-radius: 999px;
     padding: 0;
@@ -192,8 +192,8 @@ export const SELECT_STYLES = /* css */ `
     place-items: center;
     flex-shrink: 0;
     margin-inline-start: auto;
-    inline-size: 18px;
-    block-size: 18px;
+    inline-size: 24px;
+    block-size: 24px;
     border: 0;
     border-radius: 999px;
     padding: 0;
@@ -416,5 +416,12 @@ export const SELECT_STYLES = /* css */ `
   }
   :where([part='overflow'][data-state='hidden']) {
     display: none;
+  }
+  /* Backgrounds go, and the active row is nothing else. */
+  @media (forced-colors: active) {
+    :where([part='option'][data-active]) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
 `;

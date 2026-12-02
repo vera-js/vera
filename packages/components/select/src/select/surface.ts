@@ -60,7 +60,7 @@ export const selectSurface = {
     {
       name: 'results-message',
       description:
-        'The screen-reader announcement after filtering; {count} interpolates. Default "{count} options".',
+        'The screen-reader announcement after filtering; {count} interpolates. Default "{count} options", or "1 option".',
     },
     {
       name: 'aria-label',
