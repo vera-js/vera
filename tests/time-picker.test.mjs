@@ -255,10 +255,11 @@ test('a datalist replaces the made times: its labels, a taken slot that is reach
   await press('Enter');
   assert.equal(input().value, '13:05', 'CONTROL');
   await click(trigger());
+  await press('ArrowUp');
   $('datalist').insertAdjacentHTML('beforeend', '<option value="17:00" label="Last"></option>');
   await settle();
   assert.equal(texts().at(-1), 'Last', 'followed while open');
-  assert.equal(focused(), 'Late', 'and focus is on the same time');
+  assert.equal(focused(), spoken('10:40'), 'and focus is on the same time, not on the one in the input');
 });
 
 test('the list attribute is given back when the element goes, and not over one the page wrote since', async () => {

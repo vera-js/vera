@@ -1,5 +1,6 @@
 /**
  * **@vera-components/time-picker: its two entries, as a page and a server meet them.** `.` registers <vera-time-picker> once
+ * however many copies load; `./element` registers nothing at import, and its `defineAs` registers under the caller's tag; a
  * server importing `.` through `@verajs/ssr` sends the host and leaves what is in it to the client.
  */
 import { test } from 'node:test';

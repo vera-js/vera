@@ -112,11 +112,12 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
     return slots.length > 0;
   };
 
-  const focused = (): boolean => items.includes((picker.popup.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement);
-  /** The input's own time, else the nearest, else the first; in the middle of the list, and nothing but the list scrolls. */
-  const focus = () => {
-    const at = minutesOf(input.value);
-    const exact = slots.findIndex(({ time }) => time === input.value);
+  /** The focused time; undefined where focus is not on one. */
+  const focused = (): string | undefined => slots[items.indexOf((picker.popup.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement)]?.time;
+  /** The time that is `value`, else the nearest, else the first; in the middle of the list, and nothing but the list scrolls. */
+  const focus = (value: string) => {
+    const at = minutesOf(value);
+    const exact = slots.findIndex(({ time }) => time === value);
     const near = at === null ? 0 : nearestOf(slots.map((slot) => slot.at), at, passesMidnight(minutesOf(input.min), minutesOf(input.max)));
     const item = items[exact >= 0 ? exact : near];
     if (item === undefined) return;
@@ -141,12 +142,12 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
       if (__DEV__) console.warn(diagnostic('time-picker', `<${host.localName}>`, 'time-picker-no-times', __DEV__ && PROSE['time-picker-no-times']()));
       return false;
     },
-    focus,
+    focus: () => focus(input.value),
     follow: () => {
-      const inside = focused();
+      const before = focused();
       if (!draw()) picker.close('off');
       /** The focused time was made again with the list. */
-      else if (inside && !focused()) focus();
+      else if (before !== undefined && focused() === undefined) focus(before);
     },
   });
   const { popup } = picker;
@@ -155,7 +156,10 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
   const roving = rovingFocus(popup, { items: () => items, orientation: 'vertical', wrap: false });
 
   /** The option an event came from, in this list. */
-  const optionOf = (event: Event): HTMLElement | undefined => items.find((item) => event.composedPath().includes(item));
+  const optionOf = (event: Event): HTMLElement | undefined => {
+    const path = event.composedPath();
+    return items.find((item) => path.includes(item));
+  };
   const choose = (item: HTMLElement, event: Event) => {
     const slot = slots[items.indexOf(item)]!;
     if (slot.taken || picker.off()) return;
