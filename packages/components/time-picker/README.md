@@ -23,7 +23,8 @@ With no script the input is there and works. An exact minute that is not in the 
 script's write to `value` alone is seen at the next opening. A disabled or read-only input never opens it.
 
 **The times** are made at each opening, one each `interval` minutes (30 where it is absent or not a positive number), from
-`min` to `max`. Without a `min` they start at midnight. A `min` later than `max` passes midnight, as it does in the platform.
+`min` to `max`. Without a `min` they start at midnight, or, where `step` is more than a minute, count from the `value`
+attribute as the platform does. A `min` later than `max` passes midnight, as it does in the platform.
 A time that the input's own `step` refuses is left out. Seconds are not offered, so a value with seconds is none of the
 times, and stays until somebody chooses. With no time to offer, the list does not open.
 
@@ -55,7 +56,7 @@ The input does not know a taken slot: a time typed there is yours to check.
 | Enter, Space | a time | writes it to the input and closes |
 | Escape | the list | closes; nothing changes |
 
-The same character twice goes to its next match, as in a `<select>`, so "22" does not find 22:00: "22:" does.
+In a 24-hour list "22" finds 22:00. In a 12-hour one it goes to the next time that starts with 2: type "22:".
 
 Focus goes to the input's own time, else to the nearest one, which is not selected (of two as near, the earlier), else to the
 first. It comes back to the button, or to the input when a key there opened it. The rest of the press that chose is canceled, so a
@@ -65,7 +66,8 @@ held Enter does not submit the form. A press outside, or focus leaving the eleme
 follow a switch of the system's that a page cannot read, so the two can still differ: `hour-cycle="h23"` or `hour-cycle="h12"` sets the list's.
 
 **Words.** The button and the list are called "Choose time" and the input's label: "Choose time, Start". `trigger-label` replaces
-the first part. A `<button data-vera-part="trigger">` of yours is used in place of ours, and you name it. Put the `<label>`
+the first part. A `<button data-vera-part="trigger">` of yours is used in place of ours, and you name it. Leave its `type` out or write `button`: a submit button
+does not open a popover. Put the `<label>`
 inside the element, or use `for`: with a label around the whole element, the button's words are part of the input's name.
 
 **The engine's own picker.** The look hides its button by `::-webkit-calendar-picker-indicator`. An engine that has another kind

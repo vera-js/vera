@@ -33,11 +33,11 @@ export const passesMidnight = (min: number | null, max: number | null): boolean 
 export const inRange = (at: number, min: number | null, max: number | null): boolean =>
   passesMidnight(min, max) ? at >= min! || at <= max! : at >= (min ?? 0) && at <= (max ?? DAY);
 
-/** Every `interval` minutes, counted from `min`, up to and with `max`. Whole minutes only, each below a day's 1,440. */
-export const timesBetween = (min: number | null, max: number | null, interval: number): number[] => {
+/** Every `interval` minutes, counted from `from` (`min`, else midnight), up to and with `max`. Whole minutes only, each below a day's 1,440. */
+export const timesBetween = (min: number | null, max: number | null, interval: number, from = min ?? 0): number[] => {
   const last = passesMidnight(min, max) ? max! + DAY : (max ?? DAY - 1);
   const times: number[] = [];
-  for (let at = Math.ceil(min ?? 0); at <= last; at += interval) times.push(at % DAY);
+  for (let at = Math.ceil(from); at <= last; at += interval) times.push(at % DAY);
   return times;
 };
 

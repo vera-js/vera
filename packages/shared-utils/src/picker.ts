@@ -16,7 +16,7 @@ import { createStandIn, isPopoverOpen } from './stand-in.js';
 /**
  * Why a picker closed, so the caller can decide what to keep. `chosen` is the caller's own `close()`; `trigger` a press on
  * the button; `outside` a press elsewhere; `focus` focus leaving the element; `off` an input that was disabled or made
- * read-only; `released` a picker let go. `unknown` is anything that cannot be seen from a page: a script's `hidePopover()`,
+ * read-only, or a caller with nothing left to offer; `released` a picker let go. `unknown` is anything that cannot be seen from a page: a script's `hidePopover()`,
  * another popover opening, a phone's back gesture.
  */
 export type PickerClosed = 'chosen' | 'escape' | 'trigger' | 'outside' | 'focus' | 'off' | 'released' | 'unknown';
@@ -158,16 +158,18 @@ export const createPicker = (options: PickerOptions): Picker => {
   const label = (): string => labelName(input, [trigger, popup]);
 
   /** Named after the input, so two pickers on one page have two names: "Choose time, Start". */
-  const popupNameIsOurs = !popup.hasAttribute('aria-label') && !popup.hasAttribute('aria-labelledby');
-  let said = '';
+  /** The popover's name as we wrote it. One the author or the page wrote is left alone, whenever it came. */
+  let said: string | null = null;
   const rename = () => {
     const named = label();
-    said = `${words()}${named === '' ? '' : `, ${named}`}`;
-    if (own === null) trigger.setAttribute('aria-label', said);
-    if (popupNameIsOurs) popup.setAttribute('aria-label', said);
+    const name = `${words()}${named === '' ? '' : `, ${named}`}`;
+    if (own === null) trigger.setAttribute('aria-label', name);
+    if (popup.hasAttribute('aria-labelledby') || popup.getAttribute('aria-label') !== said) return;
+    popup.setAttribute('aria-label', name);
+    said = name;
   };
   undo.push(() => {
-    if (popupNameIsOurs && popup.getAttribute('aria-label') === said) popup.removeAttribute('aria-label');
+    if (said !== null && popup.getAttribute('aria-label') === said) popup.removeAttribute('aria-label');
   });
 
   /** Where focus goes back to: the input when a key in it opened the popover, else the button. */

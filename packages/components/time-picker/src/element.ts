@@ -68,9 +68,12 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
       spare.value = time;
       return inRange(at, min, max) && !spare.validity.stepMismatch;
     };
+    const interval = intervalOf(host.getAttribute('interval'));
+    /** With no `min` the platform counts `step` from the value attribute, so times from midnight could all be refused. */
+    const base = min === null && Number(input.step) > 60 ? minutesOf(input.defaultValue) : null;
     const all =
       from === null
-        ? timesBetween(min, max, intervalOf(host.getAttribute('interval'))).map((at) => ({ time: timeOf(at), at, label: spoken(at), taken: false }))
+        ? timesBetween(min, max, interval, base === null ? undefined : base % interval).map((at) => ({ time: timeOf(at), at, label: spoken(at), taken: false }))
         : Array.from(from.options).flatMap((option) => {
             const at = minutesOf(option.value);
             /** Whole minutes, in the form the input's value is compared in. */
@@ -174,8 +177,8 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
     if (item !== undefined) choose(item, event);
   };
   /** One buffer each, for what is read and for `HH:MM`: "2" and "14" both find 2:00 PM. */
-  const spoken = createTypeahead();
-  const written = createTypeahead();
+  const spoken = createTypeahead({ doubled: true });
+  const written = createTypeahead({ doubled: true });
   const onKeyDown = (event: KeyboardEvent) => {
     const { key } = event;
     const item = optionOf(event);
