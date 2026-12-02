@@ -135,17 +135,17 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     if (was !== null && field.value !== was) tellField(field, 'change');
   };
 
+  /** No color any more: nonsense typed next does not bring the old one back, and the same text typed again is read again. */
+  const forget = (): void => {
+    known = false;
+    text = null;
+  };
   const onField = (event: Event): void => {
     /** Our own writes are drawn already: the text is the one we stand for. */
     if (field.value !== text && (read() || field.value.trim() === '')) draw();
     if (event.type !== 'change') return;
     began = null;
-    if (field.value.trim() === '') {
-      known = false;
-      /** The same text typed again is read again. */
-      text = null;
-      return;
-    }
+    if (field.value.trim() === '') return forget();
     /** Done typing: one form of text, or the last color where it was none, or nothing where there was no color yet. */
     const now = known ? toText(color, format()) : '';
     if (field.value === now) return;
@@ -255,7 +255,8 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   };
 
   const sync = (): void => {
-    read();
+    if (field.value.trim() === '') forget();
+    else read();
     draw();
   };
   let timer = 0;
