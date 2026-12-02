@@ -61,6 +61,29 @@ it('steps: a row and a column, the states told apart by their signs, and a line 
   expect(style(items[1], '::before').backgroundColor, `${ON}: the current one is filled`).to.not.equal(style(items[3], '::before').backgroundColor);
   expect(items.map((item) => style(item, '::after').content !== 'none'), `${ON}: lines across`).to.deep.equal([false, true, true, true]);
   expect(column.map((item) => style(item, '::after').content !== 'none'), `${ON}: lines down`).to.deep.equal([true, true, true, false]);
+  /** Where the lines are: an absolute box's computed insets are used pixels. */
+  const px = (node, pseudo, name) => parseFloat(style(node, pseudo)[name]);
+  const width = rect(items[1]).width;
+  expect(px(items[1], '::after', 'top') + 1, `${ON}: across, at the marker's middle`).to.be.closeTo(px(items[1], '::before', 'height') / 2, 1);
+  expect(px(items[1], '::after', 'left'), `${ON}: across, from the middle of the one before`).to.be.closeTo(-width / 2, 1);
+  expect(px(items[1], '::after', 'width'), `${ON}: across, as long as an item`).to.be.closeTo(width, 1);
+  expect(px(column[1], '::after', 'left') + 1, `${ON}: down, under the marker's middle`).to.be.closeTo(px(column[1], '::before', 'width') / 2, 1);
+  expect(px(column[1], '::after', 'top'), `${ON}: down, from the marker's end`).to.be.closeTo(px(column[1], '::before', 'height'), 1);
+  expect(px(column[1], '::after', 'height'), `${ON}: down, to the item's end`).to.be.closeTo(rect(column[1]).height - px(column[1], '::before', 'height'), 1);
+  expect(style(across).isolation, `${ON}: the markers' z-index stays inside the list`).to.equal('isolate');
+});
+
+it('a list of the author\'s inside an item is the page\'s: no look reaches it (CONTROL: the outer list has it)', async () => {
+  const inner = '<ul><li><a href="#x">One</a></li><li><a href="#y" aria-current="page">Two</a></li></ul>';
+  const box = await place(
+    `<nav data-vera-breadcrumb aria-label="a"><ol><li><a href="#a">A</a></li><li>${inner}</li></ol></nav><nav data-vera-pagination aria-label="b"><ul><li><a href="#1">1</a></li><li>${inner}</li></ul></nav><div>${inner}</div>`,
+  );
+  const look = (list) => [style(list).display, style(list.querySelector('a')).display, style(list.lastElementChild, '::before').content, style(list.querySelector('[aria-current]')).fontWeight];
+  const plain = look(box.querySelector('div > ul'));
+  for (const nav of box.querySelectorAll('nav')) {
+    expect(style(nav.firstElementChild).display, `${ON}: CONTROL, the outer list`).to.equal('flex');
+    expect(look(nav.querySelector('li ul')), `${ON}: the inner one`).to.deep.equal(plain);
+  }
 });
 
 it('assistive technology hears no drawn sign', async () => {
