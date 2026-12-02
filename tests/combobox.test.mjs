@@ -634,6 +634,20 @@ test('a form\'s reset closes the list and takes our message off, a task later', 
   assert.deepEqual([input().value, input().validity.valid, isOpen()], ['', true, false]);
 });
 
+test('a reset the page canceled leaves a refused text refused (CONTROL: one it lets through takes it off)', async () => {
+  await fresh(`<form>${COMBOBOX(' strict')}</form>`);
+  await type('zz');
+  await commit();
+  $('form').addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  $('form').reset();
+  await settle();
+  await type('zzz');
+  assert.deepEqual([input().value, input().validity.valid], ['zzz', false]);
+  $('form').reset();
+  await settle();
+  assert.deepEqual([input().value, input().validity.valid], ['', true], 'CONTROL');
+});
+
 test('a press outside closes it; one refused in beforetoggle is not taken for open', async () => {
   const host = await fresh(`${COMBOBOX()}<p>outside</p>`);
   await click(input());
