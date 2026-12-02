@@ -35,8 +35,8 @@ const anchor = (popup: HTMLElement, trigger: HTMLElement): void => {
   const holder = popup as unknown as Holder;
   let standIn = holder[STAND_IN] as StandIn | undefined;
   if (standIn?.trigger !== trigger) {
-    /** An id may hold what a CSS name may not (React's ":r1:"). */
-    const name = `--vera-popover-${popup.id.replace(/[^\w-]/g, (each) => `_${each.charCodeAt(0)}_`)}`;
+    /** An id may hold what a CSS name may not (React's ":r1:"). "_" is written out too, so no two ids share a name. */
+    const name = `--vera-popover-${popup.id.replace(/[^a-zA-Z0-9-]/g, (each) => `_${each.charCodeAt(0)}_`)}`;
     if (standIn?.trigger) mark(standIn.trigger, name, false);
     standIn?.release();
     mark(trigger, name, true);
