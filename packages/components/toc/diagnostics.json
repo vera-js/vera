@@ -1,0 +1,19 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "toc-no-heading",
+      "params": [
+        "id"
+      ],
+      "message": "links to {id}, and nothing on the page has that id.",
+      "fix": "Give the heading that id, or take the link out."
+    },
+    {
+      "code": "toc-no-links",
+      "params": [],
+      "message": "holds no link to a part of this page, so nothing is ever current.",
+      "fix": "Write the list inside it: <nav aria-label=\"On this page\"><ol><li><a href=\"#intro\">Intro</a></li></ol></nav>."
+    }
+  ]
+}

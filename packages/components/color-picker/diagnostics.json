@@ -1,0 +1,11 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "color-picker-no-field",
+      "params": [],
+      "message": "has no text field, so there is nothing to pick for.",
+      "fix": "Write one in it: <label>Color <input name=\"color\" value=\"#3366ff\"></label>."
+    }
+  ]
+}

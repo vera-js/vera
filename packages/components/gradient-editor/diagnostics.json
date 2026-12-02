@@ -1,0 +1,11 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "gradient-editor-no-field",
+      "params": [],
+      "message": "has no text field, so there is nothing to edit.",
+      "fix": "Write one in it: <label>Background <input name=\"bg\" value=\"linear-gradient(90deg, #f00, #00f)\"></label>."
+    }
+  ]
+}

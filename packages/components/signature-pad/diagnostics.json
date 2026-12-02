@@ -1,0 +1,17 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "signature-pad-no-field",
+      "params": [],
+      "message": "holds no text field, so who cannot draw, or has no script, has no way to sign.",
+      "fix": "Write <label>Type your full name <input name=\"signed-by\" autocomplete=\"name\"></label> in it."
+    },
+    {
+      "code": "signature-pad-required-drawing",
+      "params": [],
+      "message": "requires a drawing, which nobody can make from a keyboard (WCAG 2.1.1).",
+      "fix": "Take required-drawing off, or offer another way to sign beside this one."
+    }
+  ]
+}

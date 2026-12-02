@@ -1,0 +1,29 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "inline-edit-late-wait",
+      "params": [],
+      "message": "was given a promise after its save event ended, so the save did not wait for it.",
+      "fix": "Call event.detail.waitUntil(promise) in the listener itself, before any await."
+    },
+    {
+      "code": "inline-edit-no-field",
+      "params": [],
+      "message": "holds no text field, so there is nothing to edit.",
+      "fix": "Write an <input> of a text type or a <textarea> inside it. A select, a checkbox, a radio and a date are not served."
+    },
+    {
+      "code": "inline-edit-no-name",
+      "params": [],
+      "message": "holds a field with no name, so a screen reader says only its value.",
+      "fix": "Wrap it in a <label>, or give it aria-label."
+    },
+    {
+      "code": "inline-edit-submits",
+      "params": [],
+      "message": "has a save or cancel button that also submits the form around it.",
+      "fix": "Give it type=\"button\"."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "tour-no-heading",
+      "params": [],
+      "message": "has a step with no heading, so the step has no name of its own for a screen reader.",
+      "fix": "Start the step with a heading: <li><h3>Export</h3>…</li>."
+    },
+    {
+      "code": "tour-no-steps",
+      "params": [],
+      "message": "holds no list of steps, so it cannot start.",
+      "fix": "Write an <ol> in it, each <li> a step, or mark another box data-vera-part=\"steps\"."
+    },
+    {
+      "code": "tour-no-target",
+      "params": [
+        "href"
+      ],
+      "message": "has a step about {href}, which is not in the page or is not shown, so the step is in the middle of the window.",
+      "fix": "Show the target in a beforetourstep listener, or leave the step out."
+    }
+  ]
+}

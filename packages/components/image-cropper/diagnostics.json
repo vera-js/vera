@@ -1,0 +1,31 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "image-cropper-no-file",
+      "params": [],
+      "message": "got no file of that type from the engine: it cannot write the type, or the picture is too large for it.",
+      "fix": "Ask for image/png or image/jpeg, with a max."
+    },
+    {
+      "code": "image-cropper-no-parts",
+      "params": [],
+      "message": "was given an element without the parts of an image cropper.",
+      "fix": "Pass the <vera-image-cropper> itself."
+    },
+    {
+      "code": "image-cropper-no-size",
+      "params": [],
+      "message": "cannot crop a picture with no size of its own, as an SVG without width and height.",
+      "fix": "Give the SVG both."
+    },
+    {
+      "code": "image-cropper-parts",
+      "params": [
+        "missing"
+      ],
+      "message": "lacks {missing}, so there is no frame to drag.",
+      "fix": "Write <div data-vera-part=\"picture\"><img …></div> and four number inputs marked data-vera-part=\"left\", \"top\", \"width\" and \"height\"."
+    }
+  ]
+}

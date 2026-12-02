@@ -1,0 +1,17 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "menubar-navigation",
+      "params": [],
+      "message": "holds links only, which is navigation: a menu bar takes the arrow keys and the link list from screen reader users.",
+      "fix": "Use <nav> with a list of links, or @vera-components/nav."
+    },
+    {
+      "code": "menubar-no-name",
+      "params": [],
+      "message": "has no name, so a screen reader does not say what it is the menu bar of.",
+      "fix": "Give it aria-label=\"Document\", or aria-labelledby with the id of a heading."
+    }
+  ]
+}
