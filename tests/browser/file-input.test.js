@@ -109,3 +109,18 @@ it('targets are 24px or more, and look none drops the look (CONTROL: the border 
   el.setAttribute('data-vera-look', 'none');
   expect(getComputedStyle(el).borderTopStyle, `${ON}: none`).to.equal('none');
 });
+
+it('file-input: what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
+  for (const [markup, selector] of [
+    ['<vera-file-input><label>F <input type="file"></label></vera-file-input>', 'vera-file-input'],
+  ]) {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = markup;
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const node = box.querySelector(selector);
+    expect(getComputedStyle(node).display, `${ON}: CONTROL, ${selector}`).to.not.equal('none');
+    node.hidden = true;
+    expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
+    box.remove();
+  }
+});

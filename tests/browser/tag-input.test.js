@@ -92,3 +92,18 @@ it('each tag has a named button and a checkbox that is not rendered; axe is clea
   const box = el.querySelector('[data-vera-part="remove"]').getBoundingClientRect();
   expect(Math.min(box.width, box.height), `${ON}: the target`).to.be.at.least(24);
 });
+
+it('tag-input: what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
+  for (const [markup, selector] of [
+    ['<vera-tag-input><label>T <input name="t"></label></vera-tag-input>', 'vera-tag-input'],
+  ]) {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = markup;
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const node = box.querySelector(selector);
+    expect(getComputedStyle(node).display, `${ON}: CONTROL, ${selector}`).to.not.equal('none');
+    node.hidden = true;
+    expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
+    box.remove();
+  }
+});
