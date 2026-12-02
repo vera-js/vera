@@ -170,6 +170,40 @@ test('changes due within a second of each other are one wake', async () => {
   assert.deepEqual([...document.querySelectorAll('time')].map((time) => time.textContent), Array(4).fill('6 minutes ago'));
 });
 
+test('clock="manual" sets no timer, and update() writes by the clock or by the time it is given (CONTROL: the shared clock ticks)', async () => {
+  await fresh(host(at(5 * MINUTE), ' clock="manual"'));
+  const el = $('vera-relative-time');
+  const text = () => $('time').textContent;
+  assert.deepEqual([text(), queue.size], ['5 minutes ago', 0]);
+  advance(10 * MINUTE);
+  assert.equal(text(), '5 minutes ago', 'nothing moved it');
+  el.update();
+  assert.equal(text(), '15 minutes ago');
+  el.update(START + 2 * HOUR);
+  assert.equal(text(), '2 hours ago', "the page's own time");
+  el.setAttribute('threshold', '40');
+  await settle();
+  assert.equal(text(), '2 hours ago', 'which stays through a change of an attribute');
+  el.update(new Date(START + 3 * HOUR));
+  assert.equal(text(), '3 hours ago', 'a Date too');
+  el.update(NaN);
+  assert.equal(text(), '15 minutes ago', 'no time at all is the clock');
+  advance(0);
+  assert.equal(queue.size, 0);
+  el.removeAttribute('clock');
+  await settle();
+  advance(0);
+  assert.equal(queue.size, 1, 'CONTROL: back on the shared clock');
+  advance(MINUTE);
+  assert.equal(text(), '16 minutes ago', 'CONTROL');
+  el.update(START);
+  assert.equal(text(), '16 minutes ago', 'the shared clock takes no time from the page');
+  el.setAttribute('clock', 'manual');
+  await settle();
+  advance(0);
+  assert.equal(queue.size, 0, 'and off it again');
+});
+
 test('a time with no offset keeps the text as written and sets no timer (CONTROL: with one it is counted)', async () => {
   await fresh(host('2026-12-02T10:00:00'));
   assert.equal(text(), 'written');
