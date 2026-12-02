@@ -171,6 +171,43 @@ describe('anchor, measured path', () => {
    * layer is observed by the same ResizeObserver as the target, so its own resize re-places it. Read on a centered
    * placement, where a stale width shows as an off-center layer.
    */
+  it("a squeezed layer never grows past its own max-height when room comes back, from a sheet, a percentage, inline, or with padding outside it (CONTROL: with none it grows)", async () => {
+    const own = Math.round(innerHeight * 0.6);
+    for (const [css, inline, edges] of [
+      [`max-height: ${own}px; box-sizing: border-box`, '', 0],
+      ['max-height: 60%; box-sizing: border-box', '', 0],
+      ['box-sizing: border-box', `${own}px`, 0],
+      [`max-height: ${own}px; padding: 10px`, '', 20],
+      ['box-sizing: border-box', '', null],
+    ]) {
+      const sheet = document.createElement('style');
+      sheet.textContent = `.own-cap { overflow: auto; ${css} }`;
+      document.head.append(sheet);
+      const { target, layer } = fixture(holder(`height: ${innerHeight}px`), 40, Math.round(innerHeight / 2) - 15);
+      layer.className = 'own-cap';
+      layer.style.height = '';
+      layer.style.maxHeight = inline;
+      layer.innerHTML = '<div style="height: 3000px"></div>';
+      const placed = anchor(layer, target, { squeeze: true });
+      placed.open();
+      const what = `${css} ${inline}`;
+      const squeezed = layer.getBoundingClientRect().height;
+      expect(squeezed < own, `CONTROL, ${what}: squeezed to ${squeezed}`).to.equal(true);
+      target.style.top = '4px';
+      window.dispatchEvent(new Event('resize'));
+      await frames(4);
+      const { height, top } = layer.getBoundingClientRect();
+      if (edges === null) expect(height > own + 1, `CONTROL, no cap: ${height}`).to.equal(true);
+      else near(height, own + edges, `${what}: its own cap, all of it`);
+      near(top, target.getBoundingClientRect().bottom + 4, `${what}: on its target`);
+      placed.close();
+      expect(layer.style.maxHeight, what).to.equal(inline);
+      layer.remove();
+      target.remove();
+      sheet.remove();
+    }
+  });
+
   it('a squeezed layer whose content comes to fit is re-placed by its own resize, centered again', async () => {
     const { target, layer } = fixture(holder(`height: ${innerHeight}px`), 200, Math.round(innerHeight / 2));
     cleanup.push(() => layer.remove());
