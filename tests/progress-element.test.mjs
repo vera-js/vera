@@ -109,6 +109,16 @@ test("an opt-out and an inline style the author wrote on the bar stay theirs thr
   assert.equal(control.getAttribute('data-vera-look'), 'mine');
 });
 
+test('a mark the page wrote over ours while it was served is left to the page (CONTROL: one it did not touch goes back)', async () => {
+  await fresh(`<vera-progress variant="neutral" data-vera-look="none">${bar(' data-vera-variant="theirs"')}</vera-progress>`);
+  const control = $('progress');
+  assert.equal(control.getAttribute('data-vera-variant'), 'neutral', 'CONTROL: served');
+  control.setAttribute('data-vera-look', 'page');
+  $('vera-progress').remove();
+  await settle();
+  assert.deepEqual([control.getAttribute('data-vera-look'), control.getAttribute('data-vera-variant')], ['page', 'theirs']);
+});
+
 test('a bar inside another component is that component\'s; the first of the host\'s own is served, and one swapped in later too', async () => {
   await fresh(`<vera-progress>${VALUE}<x-other><progress value="0.9"></progress>${VALUE}</x-other><p>${bar(' value="0.2"')}</p></vera-progress>`);
   const [other, mine] = document.querySelectorAll('progress');
