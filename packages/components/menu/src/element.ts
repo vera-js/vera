@@ -195,7 +195,8 @@ export const setup = (host: MenuHost) => {
     const onTriggerKey = (event: KeyboardEvent) => {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
-        if (inert(event.currentTarget as Element)) return;
+        /** A menu a script opened is still gone into. */
+        if (inert(event.currentTarget as Element) && !open()) return;
         focusOnOpen = event.key === 'ArrowUp' ? 'last' : 'first';
         if (open()) focusEnd(focusOnOpen);
         else {

@@ -246,6 +246,13 @@ it('an aria-disabled trigger takes focus and opens nothing, by a press, a click 
     await frame();
     expect([isOpen(el), focused()], ON).to.deep.equal([false, 'trigger']);
   }
+  el.show('none');
+  await until(() => isOpen(el), `${ON}: a script opens it`, 2000);
+  await sendKeys({ press: 'ArrowDown' });
+  expect(focused(), `${ON}: and Down goes in`).to.equal('rename');
+  await sendKeys({ press: 'Escape' });
+  await until(() => !isOpen(el), `${ON}: closed`, 2000);
+  trigger.focus();
   trigger.removeAttribute('aria-disabled');
   await sendKeys({ press: 'ArrowDown' });
   await until(() => isOpen(el), `${ON}: CONTROL`, 2000);
