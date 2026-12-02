@@ -33,7 +33,7 @@ the second the order is the one things were ticked in, and the default entry has
 
 **What the form has** is your checkboxes, as always: they keep their names, and with no script they submit in the order of the page. With it
 their values come in the order of the entries, `cols=size&cols=name`, put in as the form's data is made (the `formdata` event), so a submit and
-`new FormData(form).getAll('cols')` both have it. Every other field keeps its place. `form.elements` is in the order of the page.
+`new FormData(form).getAll('cols')` both have it. Every other field keeps its place, but for one outside the element, before it, with the same name and the same value as one of yours: the two cannot be told apart. `form.elements` is in the order of the page.
 
 **The order it starts in** is the page's, or your `data-place="1"` on each checkbox; those with none come after. From the user's first
 choice or move the order is theirs, and a new row comes at the end. A form reset goes back to the served one.

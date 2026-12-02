@@ -130,23 +130,33 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   const sync = (): void => {
     const boxes = boxesIn(host, list);
     const now = standing();
-    if (now.length === left.length && now.some((node, i) => node !== left[i])) theirs = true;
+    /** Of those that were there and are: one may have come or gone in the same task. */
+    const stayed = left.filter((node) => now.includes(node));
+    if (now.filter((node) => left.includes(node)).some((node, i) => node !== stayed[i])) theirs = true;
     const ticked = new Set(boxes.filter((box) => box.checked));
     for (const [box, { node }] of [...entries])
       if (!ticked.has(box)) {
         entries.delete(box);
         node.remove();
       }
-    const kept = standing();
+    const order = standing();
     const added: HTMLElement[] = [];
     for (const box of ticked) {
       let entry = entries.get(box);
-      if (entry === undefined) entries.set(box, (entry = make()));
+      if (entry === undefined) {
+        entries.set(box, (entry = make()));
+        added.push(entry.node);
+      }
       fill(box, entry);
-      /** A new one, or ours that a page took out as it drew the list again. */
-      if (entry.node.parentNode !== list) added.push(entry.node);
     }
-    arrange(theirs ? [...kept, ...added] : inPlace([...ticked]).map((box) => (entries.get(box) as Entry).node));
+    /** Ours that a page took out as it drew the list again: each goes back after the one it stood after. */
+    const ours = new Set([...entries.values()].map(({ node }) => node));
+    left
+      .filter((node) => ours.has(node))
+      .forEach((node, i, all) => {
+        if (!order.includes(node)) order.splice(i === 0 ? 0 : order.indexOf(all[i - 1]) + 1, 0, node);
+      });
+    arrange(theirs ? [...order, ...added] : inPlace([...ticked]).map((box) => (entries.get(box) as Entry).node));
     left = standing();
     const note = host.querySelector<HTMLElement>(part('empty'));
     if (note !== (empty?.node ?? null)) {
@@ -225,7 +235,7 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
       /** A listener after this one may have canceled it. */
       if (event.defaultPrevented) return;
       theirs = false;
-      left = [];
+      left = standing();
       sync();
     }, 0);
   };
