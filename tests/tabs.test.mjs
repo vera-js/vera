@@ -191,6 +191,9 @@ test('tabs with no value: one put before the selected one leaves it selected, an
   list.prepend(Object.assign(doc.createElement('button'), { type: 'button', textContent: 'Zero' }));
   await settle();
   assert.deepEqual([chosen(el), el.getAttribute('value'), shown(el), log], ['Two', '2', ['P2'], []]);
+  assert.deepEqual([panel.getAttribute('role'), panel.hasAttribute('hidden'), panel.getAttribute('aria-labelledby') === tabsOf(el)[0].id], ['tabpanel', true, true], 'the new pair is wired');
+  const ids = [...el.querySelectorAll('[id]')].map((node) => node.id);
+  assert.deepEqual([ids.length, new Set(ids).size], [6, 6], ids.join(', '));
   drop(el);
 });
 
@@ -203,21 +206,45 @@ test('a panel added later is wired, and an aria-controls of the author\'s stays 
   assert.equal(panel.hasAttribute('role'), false, 'CONTROL');
   el.append(panel);
   await settle();
-  assert.deepEqual([panel.getAttribute('role'), panel.getAttribute('aria-labelledby') === tabsOf(el)[0].id, shown(el)], ['tabpanel', true, ['Pa']]);
+  const wired = () => assert.deepEqual([panel.getAttribute('role'), panel.getAttribute('aria-labelledby') === tabsOf(el)[0].id, shown(el)], ['tabpanel', true, ['Pa']]);
+  wired();
+  panel.remove();
+  await settle();
+  assert.equal(tabsOf(el)[0].getAttribute('aria-controls'), 'late-a', "the author's, kept after its panel went");
+  panel.removeAttribute('role');
+  el.append(panel);
+  await settle();
+  wired();
   drop(el);
 });
 
-test('a value written before its tab is there selects it when it comes, and says nothing; a user\'s choice in between stays', async () => {
-  for (const pressed of [false, true]) {
+test('tabs paired by order: one removed leaves the others with their own panels (CONTROL: Two had P2)', async () => {
+  const el = await mount('<div slot="tabs"><button type="button">One</button><button type="button">Two</button><button type="button">Three</button></div><div>P1</div><div>P2</div><div>P3</div>');
+  const [one, two] = tabsOf(el);
+  two.click();
+  await settle();
+  assert.deepEqual(shown(el), ['P2'], 'CONTROL');
+  one.remove();
+  await settle();
+  assert.deepEqual([chosen(el), shown(el)], ['Two', ['P2']], 'its panel not yet removed');
+  el.querySelector(':scope > div:not([slot])').remove();
+  await settle();
+  assert.deepEqual([chosen(el), shown(el)], ['Two', ['P2']]);
+  said.length = 0;
+  drop(el);
+});
+
+test('a value written before its tab is there selects it when it comes, and says nothing; a user\'s press in between stays, on the selected tab too', async () => {
+  for (const pressed of [null, 'B', 'A']) {
     const el = await mount(TABS + PANELS, 'value="late"');
     const log = heard(el);
     assert.equal(chosen(el), 'A', 'the first meanwhile');
-    if (pressed) tabsOf(el)[1].click();
+    if (pressed !== null) tabsOf(el).find((tab) => tab.textContent === pressed).click();
     log.length = 0;
     el.insertAdjacentHTML('beforeend', '<section data-value="late">Pl</section>');
     el.querySelector('[slot="tabs"]').insertAdjacentHTML('beforeend', '<button type="button" value="late">Late</button>');
     await settle();
-    assert.deepEqual([chosen(el), shown(el), log], pressed ? ['B', ['Pb'], []] : ['Late', ['Pl'], []]);
+    assert.deepEqual([chosen(el), shown(el), log], pressed === null ? ['Late', ['Pl'], []] : [pressed, [`P${pressed.toLowerCase()}`], []]);
     drop(el);
   }
 });
