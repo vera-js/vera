@@ -207,26 +207,29 @@ describe('inline-edit: the look', () => {
 
 describe('inline-edit: a tap, a dialog and a submit button', () => {
   /** A tap as touch sends it: the pointer is up a task before the mouse events, and a button that takes no focus. */
-  const tap = async (field, target) => {
+  const tap = async (field, target, between = 20) => {
     const fire = (Type, name) => target.dispatchEvent(new Type(name, { bubbles: true, composed: true, cancelable: true }));
     fire(PointerEvent, 'pointerdown');
     fire(PointerEvent, 'pointerup');
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    if (between > 0) await new Promise((resolve) => setTimeout(resolve, between));
     fire(MouseEvent, 'mousedown');
     field.blur();
+    /** Long enough for a timer the pointer left behind to run while the button is still down. */
+    await new Promise((resolve) => setTimeout(resolve, 20));
     fire(MouseEvent, 'mouseup');
     target.click();
     await new Promise((resolve) => setTimeout(resolve, 20));
   };
 
-  it('a tap on cancel saves nothing (CONTROL: the same tap outside saves)', async () => {
+  for (const [when, between] of [['a task later', 20], ['at once, with the first timer still to run', 0]])
+    it(`a tap on cancel, its mouse events ${when}, saves nothing (CONTROL: the same tap outside saves)`, async () => {
     const { host, field } = await place(TITLE + BUTTONS);
     await retype(field, 'Two');
-    await tap(field, host.querySelector('[data-vera-part="cancel"]'));
+    await tap(field, host.querySelector('[data-vera-part="cancel"]'), between);
     expect(saves).to.deep.equal([]);
     expect(field.value).to.equal('One');
     await retype(field, 'Three');
-    await tap(field, box.querySelector('#after'));
+    await tap(field, box.querySelector('#after'), between);
     expect(saves, 'CONTROL').to.deep.equal([['One', 'Three']]);
   });
 

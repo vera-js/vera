@@ -115,3 +115,66 @@ it('its mark goes when it leaves, and links are 24px targets', async () => {
   toc.remove();
   await until(() => !link.hasAttribute('aria-current'), 'the mark to go');
 });
+
+/** Puts the list in again, as a page that connects it late does: its setup runs where the page is now. */
+const again = async (change = () => {}) => {
+  const parent = toc.parentNode;
+  const next = toc.nextSibling;
+  toc.remove();
+  await until(() => current().length === 0, 'the old mark to go');
+  change();
+  parent.insertBefore(toc, next);
+  await until(() => current().length > 0, 'a mark again');
+  await frames();
+};
+
+it('a mark the page was served with is taken over, so there is one; "page" is left (CONTROL: two before)', async () => {
+  await place([300, 300, 900]);
+  await again(() => {
+    toc.querySelector('[href="#t1"]').setAttribute('aria-current', 'true');
+    toc.querySelector('[href="#t2"]').setAttribute('aria-current', 'true');
+    toc.querySelector('nav').insertAdjacentHTML('beforeend', '<a id="here" href="/elsewhere" aria-current="page">Here</a>');
+    expect(current(), 'CONTROL').to.have.length(2);
+  });
+  expect(current()).to.deep.equal(['t0']);
+  expect(toc.querySelector('#here').getAttribute('aria-current')).to.equal('page');
+});
+
+it('the address the page was opened at is held where its heading is in view (CONTROL), and not where it is not', async () => {
+  await place([400, 60, 60, 60]);
+  await scroll(view.scrollHeight);
+  await again(() => history.replaceState(null, '', '#t2'));
+  expect(current(), 'CONTROL: in view, so held, though the line says the last').to.deep.equal(['t2']);
+  toc.remove();
+  await scroll(0);
+  box.prepend(toc);
+  await until(() => current().length > 0, 'a mark again');
+  await frames();
+  expect(current()).to.deep.equal(['t0']);
+});
+
+it('an id written encoded in the address and plain in the link is the same id', async () => {
+  await place([400, 60, 60, 60]);
+  await scroll(view.scrollHeight);
+  const link = toc.querySelector('[href="#t2"]');
+  await again(() => {
+    view.querySelector('#t2').id = 'a(b)';
+    link.setAttribute('href', '#a(b)');
+    history.replaceState(null, '', '#a%28b%29');
+  });
+  expect(link.hash, 'CONTROL: the two are written differently').to.not.equal(location.hash);
+  expect(current()).to.deep.equal(['t2']);
+});
+
+it('a click the page canceled on the link holds nothing (CONTROL: the same click, not canceled, does)', async () => {
+  await place([400, 60, 60, 60]);
+  await scroll(view.scrollHeight);
+  const link = toc.querySelector('[href="#t2"]');
+  link.addEventListener('click', (event) => event.preventDefault(), { once: true });
+  link.click();
+  await frames();
+  await frames();
+  expect(current()).to.deep.equal(['t3']);
+  link.click();
+  await until(() => current()[0] === 't2', 'CONTROL');
+});
