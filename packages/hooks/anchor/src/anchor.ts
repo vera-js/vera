@@ -32,16 +32,28 @@ const isContainingBlock = (style: CSSStyleDeclaration): boolean =>
   /paint|layout|strict|content/.test(style.contain) ||
   /transform|filter|perspective/.test(style.willChange);
 
+/** In the top layer as an open popover or a modal dialog. Development only. */
+const onTop = (element: Element): boolean => {
+  try {
+    return element.matches(':is(:popover-open,:modal)');
+  } catch {
+    return false;
+  }
+};
+
 /**
  * The first ancestor that clips the layer: one at or above the layer's containing block whose overflow is not visible
- * (an element between the layer and its containing block clips nothing of it). Development only.
+ * (an element between the layer and its containing block clips nothing of it). In the top layer nothing above clips, so the
+ * walk ends at the first element that is in it. Development only.
  */
 const clipper = (layer: Element, view: Window): Element | null => {
   let found = false;
+  if (onTop(layer)) return null;
   for (let node = layer.parentElement; node !== null; node = node.parentElement) {
     const style = view.getComputedStyle(node);
     found ||= isContainingBlock(style);
     if (found && (style.overflowX !== 'visible' || style.overflowY !== 'visible')) return node;
+    if (onTop(node)) return null;
   }
   return null;
 };
@@ -52,6 +64,16 @@ const clipper = (layer: Element, view: Window): Element | null => {
  * right-to-left document resolves by dropping `left` (the layer sat against the right edge).
  */
 const WRITTEN = ['position', 'left', 'top', 'right', 'bottom', 'margin', 'max-height', 'max-width', 'min-width', 'min-height'] as const;
+
+/** An axis of the layer's own cap: its computed value, and what is drawn outside it (padding and borders, in a content box). */
+type Cap = { own: string; edges: number };
+const UNCAPPED: Cap = { own: 'none', edges: 0 };
+const capOf = (own: string, outer: number, inner: string): Cap => ({ own: own || 'none', edges: outer - parseFloat(inner) || 0 });
+/** The most the axis measures by its own cap: none, or a formula with a percentage, reads as no limit. */
+const limitOf = ({ own, edges }: Cap, whole: number): number => {
+  const length = parseFloat(own);
+  return Number.isNaN(length) ? Infinity : (own.endsWith('%') ? (length * whole) / 100 : length) + edges;
+};
 
 export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptions = {}): Anchored => {
   let active = false;
@@ -65,8 +87,17 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
   let originY = 0;
   let scaleX = 1;
   let scaleY = 1;
+  /** The layer's own caps, read at each open before anything is written. */
+  let tall = UNCAPPED;
+  let wide = UNCAPPED;
 
   const write = (property: string, value: string) => layer.style.setProperty(property, value);
+  /** The page's own inline value again, or none. */
+  const putBack = (property: string) => {
+    const [value, priority] = saved![property]!;
+    if (value) layer.style.setProperty(property, value, priority);
+    else layer.style.removeProperty(property);
+  };
 
   const viewport = (win: Window): Rect => {
     const visual = win.visualViewport;
@@ -85,11 +116,12 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     /**
      * The layer's natural size, measured with our caps LEFT ON: taking them off let a squeezed layer's content stop
      * overflowing, and the browser clamped its scroll to the top. A capped axis reads its natural length as the
-     * scrolled content plus the borders (`scrollHeight` + `offsetHeight - clientHeight`), through the block's scale.
+     * scrolled content plus the borders (`scrollHeight` + `offsetHeight - clientHeight`), no more than the layer's own cap
+     * allows, through the block's scale.
      */
     const box = layer.getBoundingClientRect();
-    const height = layer.style.getPropertyValue('max-height') ? (layer.scrollHeight + layer.offsetHeight - layer.clientHeight) * scaleY : box.height;
-    const width = layer.style.getPropertyValue('max-width') ? (layer.scrollWidth + layer.offsetWidth - layer.clientWidth) * scaleX : box.width;
+    const height = layer.style.getPropertyValue('max-height') ? Math.min(layer.scrollHeight + layer.offsetHeight - layer.clientHeight, limitOf(tall, view.innerHeight)) * scaleY : box.height;
+    const width = layer.style.getPropertyValue('max-width') ? Math.min(layer.scrollWidth + layer.offsetWidth - layer.clientWidth, limitOf(wide, view.innerWidth)) * scaleX : box.width;
     /** The sheet's direction read: `:dir()`, in the floor, with no style object made per frame. */
     const rtl = target.matches(':dir(rtl)');
     const placed = place(target.getBoundingClientRect(), { width, height }, viewport(view), options, rtl);
@@ -97,9 +129,13 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     write('top', `${(placed.y - originY) / scaleY}px`);
     const vertical = placed.side === 'top' || placed.side === 'bottom';
     /** A cap no longer needed comes off (a flip to the roomier side); one still needed is rewritten, never removed first. */
-    if (placed.max !== undefined) write(vertical ? 'max-height' : 'max-width', `${placed.max / (vertical ? scaleY : scaleX)}px`);
-    else layer.style.removeProperty(vertical ? 'max-height' : 'max-width');
-    layer.style.removeProperty(vertical ? 'max-width' : 'max-height');
+    if (placed.max !== undefined) {
+      const room = `${placed.max / (vertical ? scaleY : scaleX)}px`;
+      const { own } = vertical ? tall : wide;
+      /** The smaller of the two, by the engine: the layer's own may be a percentage. */
+      write(vertical ? 'max-height' : 'max-width', own === 'none' ? room : `min(${own}, ${room})`);
+    } else putBack(vertical ? 'max-height' : 'max-width');
+    putBack(vertical ? 'max-width' : 'max-height');
     if (options.size === 'match') {
       write(vertical ? 'min-width' : 'min-height', `${vertical ? placed.width / scaleX : placed.height / scaleY}px`);
       layer.style.removeProperty(vertical ? 'min-height' : 'min-width');
@@ -139,11 +175,7 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
 
   const restore = () => {
     if (!saved) return;
-    for (const property of WRITTEN) {
-      const [value, priority] = saved[property]!;
-      if (value) layer.style.setProperty(property, value, priority);
-      else layer.style.removeProperty(property);
-    }
+    for (const property of WRITTEN) putBack(property);
     saved = null;
     layer.removeAttribute('data-placement');
   };
@@ -157,6 +189,9 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     active = true;
     saved = {};
     for (const property of WRITTEN) saved[property] = [layer.style.getPropertyValue(property), layer.style.getPropertyPriority(property)];
+    const style = view.getComputedStyle(layer);
+    tall = capOf(style.maxHeight, layer.offsetHeight, style.height);
+    wide = capOf(style.maxWidth, layer.offsetWidth, style.width);
     /** Measure the containing block: at (0, 0), the layer lands at its origin, at its scale. */
     write('position', 'fixed');
     write('margin', '0');
