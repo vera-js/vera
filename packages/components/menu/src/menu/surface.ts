@@ -20,7 +20,9 @@ export const menuSurface = {
       description: "Bubbling and cancelable, fired after the item's own click. value is the item's value attribute, else its text; checked is a checkbox or radio item's state after the choice. Canceling keeps the menu open; it cannot undo the click.",
     },
   ],
-  methods: [],
+  methods: [
+    { name: 'show', description: "show(focus = 'first'): opens the menu as its trigger does, in context mode at the target. focus is 'first', 'last', 'menu' (the menu itself, as a pointer opens it) or 'none' (focus stays where it is). Open already, it moves focus only." },
+  ],
   slots: [
     { name: 'trigger', description: 'A direct child <button> that opens the menu (popovertarget). Not used with opener="context".' },
     { name: 'menu', description: 'A direct child container of the items: <button>, <a href>, <hr>, and groups (role="group" or <fieldset>).' },

@@ -42,6 +42,9 @@ the menu and moves on from the trigger; Escape closes it and returns focus to th
 **Open state is the platform's.** A menu's being open is a moment, not app state, so the host reflects nothing: style an
 open menu with `vera-menu:has(> [slot="menu"]:popover-open)` and listen to the container's `toggle` event.
 
+**From a script,** `menu.show(focus)` opens it as its trigger does, in context mode at the target. `focus` is `'first'` (the
+default), `'last'`, `'menu'` (the menu itself) or `'none'` (focus stays where it is). On an open menu it moves focus only.
+
 **Disabled items.** A natively `disabled` item is skipped. An `aria-disabled="true"` item stays reachable, so a reader
 hears that it exists, and does nothing: prefer it for a command whose absence needs explaining.
 

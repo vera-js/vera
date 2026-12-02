@@ -23,12 +23,28 @@ import { createTypeahead } from '@vera-hooks/typeahead';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './menu/styles.js';
 
-/** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
-export const options = { tag: 'vera-menu', attributes: ['opener'], ownsChildren: true } as const;
+/** Where focus goes as the menu opens: an item, the menu itself, or nowhere (it stays where it is). */
+export type MenuFocus = 'first' | 'last' | 'menu' | 'none';
+
+/** The tag, the element's declared attributes and its method, handed to core's `define` by `register.ts`. */
+export const options = {
+  tag: 'vera-menu',
+  attributes: ['opener'],
+  ownsChildren: true,
+  methods: {
+    /** Opens the menu as a press on its trigger does; open already, it moves focus only. */
+    show(this: MenuHost, focus: MenuFocus = 'first') {
+      this._$menuShow$?.(focus);
+    },
+  },
+} as const;
 
 /** What `define` hands the setup: the element, with its declared attribute as a prop. */
 interface MenuHost extends HTMLElement {
   opener: string | null;
+  show(focus?: MenuFocus): void;
+  /** The connected setup's own opening, for `show()`. `_$`, so no build mangles it. */
+  _$menuShow$?: (focus: MenuFocus) => void;
 }
 
 /** Why an item was chosen. */
@@ -138,7 +154,7 @@ export const setup = (host: MenuHost) => {
     console.warn(diagnostic('menu', '<vera-menu>', 'menu-link-no-href', __DEV__ && PROSE['menu-link-no-href']()));
 
   /** Where focus goes when the menu opens: set by the gesture that opens it, read at the popover's `toggle`. */
-  let focusOnOpen: 'first' | 'last' | 'menu' = 'menu';
+  let focusOnOpen: MenuFocus = 'menu';
   /** The key that is about to click an item (Enter or Space), read by the click it causes. */
   let pressed: string | null = null;
   const typeahead = createTypeahead();
@@ -161,6 +177,10 @@ export const setup = (host: MenuHost) => {
       const all = reachable();
       const item = end === 'first' ? all[0] : all[all.length - 1];
       if (item) roving.focus(item);
+    };
+    const focusAt = (where: MenuFocus) => {
+      if (where === 'menu') menu.focus();
+      else if (where !== 'none') focusEnd(where);
     };
     /** Open as the popover's own `toggle` last said: no selector the engine might not parse. */
     let shown = false;
@@ -249,8 +269,7 @@ export const setup = (host: MenuHost) => {
       const opened = (event as ToggleEvent).newState === 'open';
       shown = opened;
       if (opened) {
-        if (focusOnOpen === 'menu') menu.focus();
-        else focusEnd(focusOnOpen);
+        focusAt(focusOnOpen);
         focusOnOpen = 'menu';
       } else standIn.closed();
     };
@@ -313,6 +332,17 @@ export const setup = (host: MenuHost) => {
       if (!stay) close(true);
     };
 
+    host._$menuShow$ = (where) => {
+      if (open()) return focusAt(where);
+      if (target !== null) {
+        place(target, 0, 0);
+        focusOnOpen = where;
+        return show();
+      }
+      focusOnOpen = where;
+      standIn.over();
+      menu.showPopover();
+    };
     trigger?.addEventListener('keydown', onTriggerKey);
     trigger?.addEventListener('click', onTriggerClick);
     target?.addEventListener('contextmenu', onContext);
@@ -324,6 +354,7 @@ export const setup = (host: MenuHost) => {
     menu.addEventListener('keydown', onMenuKey);
     menu.addEventListener('click', onMenuClick);
     return () => {
+      host._$menuShow$ = undefined;
       trigger?.removeEventListener('keydown', onTriggerKey);
       trigger?.removeEventListener('click', onTriggerClick);
       target?.removeEventListener('contextmenu', onContext);
