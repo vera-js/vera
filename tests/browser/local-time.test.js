@@ -7,6 +7,7 @@ import { wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/local-time/dist/development/vera-local-time.js';
 import { ON } from './engine.js';
+import { until } from './until.js';
 
 wire([renderer]);
 
@@ -44,7 +45,7 @@ describe('vera-local-time', () => {
       wrap.lang = 'en';
       wrap.innerHTML = `<vera-local-time date-style="long" weekday="short" time-zone="UTC"><time datetime="${MOMENT}">written</time></vera-local-time>`;
       document.body.append(wrap);
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await until(() => said.length > 0 && wrap.querySelector('time').textContent !== 'written', `${ON}: it was written anew`, 2000);
       expect(wrap.querySelector('time').textContent, ON).to.equal('December 2, 2026');
       wrap.remove();
     } finally {
