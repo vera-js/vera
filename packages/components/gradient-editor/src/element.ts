@@ -211,7 +211,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     if (g === null) return;
     const at = positions(g);
     while (rows.length > g.items.length) rows.pop()?.node.remove();
-    while (rows.length < g.items.length) rows.push({ node: make('li', 'stop', list), shape: '-', color: null, places: [], units: [], remove: null });
+    while (rows.length < g.items.length) rows.push(newRow());
     let stops = 0;
     let hints = 0;
     g.items.forEach((item, i) => fill(rows[i] as Row, g, item, at[i] as (number | null)[], item.color === null ? ++hints : ++stops));
@@ -309,12 +309,14 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     return between(asked, probe, a, b, part, clause(g, 'in')?.replace(/^in\s+/i, '') ?? '');
   };
   const inserted = (g: Gradient, to: number): Moved => insert(g, to, colorAt(g, to));
-  /** A row for the new stop, made by the next draw. */
-  const addRow = (index: number): Row => {
-    const row: Row = { node: make('li', 'stop', list), shape: '-', color: null, places: [], units: [], remove: null };
-    rows.splice(index, 0, row);
+  const newRow = (): Row => ({ node: make('li', 'stop', list), shape: '-', color: null, places: [], units: [], remove: null });
+  /** The new stop's row, filled by the next draw. A band it parts has one more after it, for its other half. */
+  const addRow = (index: number, more: number): Row => {
+    const row = newRow();
+    rows.splice(index, 0, row, ...Array.from({ length: more - 1 }, newRow));
     return row;
   };
+  const added = (g: Gradient, text: string): number => (read(text) as Gradient).items.length - g.items.length;
   const focusRow = (row: Row | undefined): void => (row?.places[0] ?? row?.color ?? row?.remove)?.focus({ preventScroll: true });
   const onAdd = (): void => {
     const g = read(field.value);
@@ -324,7 +326,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     }
     const { text, index } = inserted(g, widest(g));
     if (!supports(text)) return;
-    const row = addRow(index);
+    const row = addRow(index, added(g, text));
     write(text);
     settle();
     focusRow(row);
@@ -443,7 +445,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
       if (row === undefined) {
         const { text, index } = inserted(g, barAt(event));
         if (!supports(text)) return false;
-        row = addRow(index);
+        row = addRow(index, added(g, text));
         write(text);
       }
       base = { text: field.value, rows: [...rows] };

@@ -58,7 +58,8 @@ const whenSeen = (win: Window & typeof globalThis, draw: (node: HTMLElement) => 
       const node = target as HTMLElement;
       sight.unobserve(node);
       const menu = isSeen(node) ? null : node.closest('[part="menu"]');
-      if (menu === null) draw(node);
+      /** Open and not seen yet: a page's own transition. */
+      if (menu === null || menu.getAttribute('data-state') === 'open') draw(node);
       else wait(node, menu);
     }
   });

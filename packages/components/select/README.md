@@ -80,7 +80,8 @@ select.options = fontOptions(select.options);
 
 - **The fonts are yours:** declared in your page with `@font-face`, or on the reader's computer. Nothing is asked of a font service.
 - **A font is loaded once its row is in sight** in the open menu. The whole file is then fetched; `preview: (option) => '"Inter Names"'` draws it in a small subset you made,
-  and null leaves the preview out. An option with an `iconAfter` keeps it, a picture of the name for one.
+  and null leaves the preview out. An option with an `iconAfter` keeps it, a picture of the name for one. So does one that
+  has a preview of ours: to change `sample` or `preview`, start from your own options again.
 - **`sample`** is the preview's text, the same for all. Without it, the font's name.
 - **A saved font that is no longer offered:** `fontOptions(options, { value: saved })`, then `select.value = saved`. It is added first, as "Not available here" (`missing`), and
   never swapped for another.
