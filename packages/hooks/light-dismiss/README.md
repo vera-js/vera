@@ -35,4 +35,6 @@ document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); // a p
 
 The element may be any `HTMLElement`; `LifecycleElement` is the type of one core's `init()` sets up.
 
+An Escape pressed while text is being composed (an IME) is left to the input method.
+
 It imports nothing from `@verajs/core`: it reaches core only through the element's structural cleanup contract.
