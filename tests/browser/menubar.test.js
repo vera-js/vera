@@ -118,6 +118,18 @@ it('an aria-disabled item takes focus and opens nothing, a disabled one is passe
   expect(focused()).to.equal('Help');
 });
 
+it('an aria-disabled plain button of the bar hears no press (CONTROL: enabled, it does)', async () => {
+  await place();
+  let pressed = 0;
+  $('Help').addEventListener('click', () => pressed++);
+  $('Help').setAttribute('aria-disabled', 'true');
+  $('Help').click();
+  expect(pressed).to.equal(0);
+  $('Help').removeAttribute('aria-disabled');
+  $('Help').click();
+  expect(pressed, 'CONTROL').to.equal(1);
+});
+
 it('Tab from inside a menu closes it and leaves the bar', async () => {
   await place();
   $('File').focus();

@@ -107,12 +107,10 @@ export const setup = (host: HTMLElement) => {
         if (to !== undefined && to !== from) go(to);
       };
 
-      /** First, in capture: an `aria-disabled` item takes focus and opens nothing, by a press or by its arrows. */
+      /** In capture, before the page's own: an `aria-disabled` button or link of the bar does nothing. A menu's trigger is the menu's to refuse. */
       const onDisabled = (event: Event): void => {
-        const { key } = event as KeyboardEvent;
-        if (event.type === 'keydown' && key !== 'ArrowDown' && key !== 'ArrowUp') return;
         const item = itemAt(event);
-        if (item === null || !off(item)) return;
+        if (item === null || !off(item) || menuOf(item) !== null) return;
         event.preventDefault();
         event.stopPropagation();
       };
@@ -130,10 +128,12 @@ export const setup = (host: HTMLElement) => {
       };
       track();
       /** A menu or an item added later, or a trigger rendered after its menu. */
-      const observer = new win.MutationObserver(track);
+      const observer = new win.MutationObserver((records) => {
+        /** Not what changes inside a menu. */
+        if (records.some(({ target }) => target === host || target.parentNode === host)) track();
+      });
       observer.observe(host, { childList: true, subtree: true });
       host.addEventListener('click', onDisabled, true);
-      host.addEventListener('keydown', onDisabled, true);
       host.addEventListener('keydown', onKey);
       host.addEventListener('pointerover', onOver);
       /** Development: a task later, so a framework that appends the menus after the host has run. */
@@ -143,7 +143,6 @@ export const setup = (host: HTMLElement) => {
         observer.disconnect();
         roving.release();
         host.removeEventListener('click', onDisabled, true);
-        host.removeEventListener('keydown', onDisabled, true);
         host.removeEventListener('keydown', onKey);
         host.removeEventListener('pointerover', onOver);
         for (const node of roled) node.removeAttribute('role');
