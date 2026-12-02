@@ -3,7 +3,6 @@
  * technology reads, the current item told by more than color, targets of 24px, and steps in both orientations.
  */
 import { expect } from '@esm-bundle/chai';
-import { a11ySnapshot } from '@web/test-runner-commands';
 import '../../packages/components/breadcrumb/dist/development/vera-breadcrumb.js';
 import '../../packages/components/pagination/dist/development/vera-pagination.js';
 import '../../packages/components/steps/dist/development/vera-steps.js';
@@ -86,12 +85,16 @@ it('a list of the author\'s inside an item is the page\'s: no look reaches it (C
   }
 });
 
-it('assistive technology hears no drawn sign', async () => {
-  await place(crumbs('data-vera-breadcrumb data-separator="slash"') + steps('data-vera-steps'));
-  const flat = [];
-  const walk = (node) => (flat.push(node), (node.children ?? []).forEach(walk));
-  walk(await a11ySnapshot({}));
-  const names = flat.map((node) => node.name ?? '').join(' | ');
-  expect(names, `${ON}: CONTROL, the links are there`).to.contain('Shop');
-  expect(/[/✓!]/.test(names), `${ON}: ${names}`).to.equal(false);
+/** No row reads the engine's accessibility tree (Playwright dropped it): what the engine computed for each sign is read. */
+it('every drawn sign has empty alternative text where the engine takes one, and is drawn where it does not (CONTROL: a sign with none has none)', async () => {
+  const box = await place(crumbs('data-vera-breadcrumb data-separator="slash"') + steps('data-vera-steps'));
+  const signs = [...box.querySelectorAll('*')].map((node) => style(node, '::before').content).filter((content) => !['none', 'normal', '""'].includes(content));
+  expect(signs.length, `${ON}: CONTROL, signs are drawn`).to.be.at.least(4);
+  const plain = document.head.appendChild(document.createElement('style'));
+  made.push(plain);
+  plain.textContent = '.plain-sign::before{content:"x"}';
+  const bare = box.appendChild(document.createElement('i'));
+  bare.className = 'plain-sign';
+  expect(style(bare, '::before').content, `${ON}: CONTROL`).to.equal('"x"');
+  if (CSS.supports('content', '"x" / ""')) for (const sign of signs) expect(sign, ON).to.match(/ \/ ""$/);
 });
