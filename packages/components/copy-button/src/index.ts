@@ -1,0 +1,123 @@
+/**
+ * **@vera-components/copy-button: a copy on the button you write, with no element of its own.** Importing it adopts the
+ * sheet into the document and listens there once for a click on a `[data-vera-copy-button]` (its one side effect);
+ * nothing is set up per button, so buttons can be added, swapped and served. `adopt(root)` adopts the sheet into a shadow
+ * root, and listens there too, for a closed one. Nothing happens where there is no document (a server).
+ */
+import { announce } from '@vera-hooks/announce';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { LOOK, SHEET } from './sheet.js';
+
+/** The detail of `copydone` and `copyfail`, both fired on the button and bubbling. */
+export type CopyDoneDetail = { text: string };
+export type CopyFailDetail = { error: unknown };
+
+/** On a root: it is listened to. On a click: it is handled, so a root and its document never copy twice. */
+const LISTENING = '_$veraCopyListening$';
+const HANDLED = '_$veraCopyHandled$';
+/** On a button: the timer that ends its feedback. */
+const TIMER = '_$veraCopyTimer$';
+
+const FEEDBACK_MS = 2000;
+
+type Marked = { [LISTENING]?: true; [HANDLED]?: true; [TIMER]?: number };
+
+/** The element `data-copy-from` names, in the button's own root first. */
+const sourceOf = (button: Element): HTMLElement | null => {
+  const id = button.getAttribute('data-copy-from');
+  if (id === null) return null;
+  return (button.getRootNode() as Document | ShadowRoot).getElementById(id) ?? button.ownerDocument.getElementById(id);
+};
+
+const isControl = (el: Element): el is HTMLInputElement => ['input', 'textarea', 'select'].includes(el.localName);
+
+const textOf = (button: Element, source: HTMLElement | null): string =>
+  source === null ? (button.getAttribute('data-copy') ?? '') : isControl(source) ? source.value : (source.textContent ?? '');
+
+/** The way for a page with no clipboard API (plain http) or a refused one: a success only if our listener was asked. */
+const copyByCommand = (doc: Document, text: string): boolean => {
+  let asked = false;
+  const onCopy = (event: ClipboardEvent): void => {
+    if (event.clipboardData === null) return;
+    event.clipboardData.setData('text/plain', text);
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    asked = true;
+  };
+  doc.addEventListener('copy', onCopy, true);
+  try {
+    doc.execCommand('copy');
+  } catch {
+    /* An engine without it: nothing was asked, which is the answer. */
+  }
+  doc.removeEventListener('copy', onCopy, true);
+  return asked;
+};
+
+/**
+ * Leaves the source's text selected, so the user's own copy key works where ours was refused. Focus stays where it is, so
+ * a field is left alone: what is selected in a field without focus is not what the copy key takes.
+ */
+const select = (source: HTMLElement): void => {
+  if (!isControl(source)) source.ownerDocument.defaultView?.getSelection()?.selectAllChildren(source);
+};
+
+/** Shows how it went on the button for two seconds, and says it once. */
+const show = (button: HTMLElement, copied: boolean): void => {
+  const win = button.ownerDocument.defaultView;
+  const marked = button as Marked;
+  win?.clearTimeout(marked[TIMER]);
+  button.setAttribute('data-copied', String(copied));
+  const timer = win?.setTimeout(() => button.removeAttribute('data-copied'), FEEDBACK_MS);
+  if (timer !== undefined) marked[TIMER] = timer;
+  announce(button, copied ? (button.getAttribute('data-copied-label') ?? 'Copied') : (button.getAttribute('data-failed-label') ?? 'Could not copy'));
+};
+
+const copy = async (button: HTMLElement): Promise<void> => {
+  const source = sourceOf(button);
+  const text = textOf(button, source);
+  if (text === '') {
+    if (__DEV__) console.warn(diagnostic('copy-button', '[data-vera-copy-button]', 'copy-button-nothing', __DEV__ && PROSE['copy-button-nothing']()));
+    show(button, false);
+    button.dispatchEvent(new CustomEvent<CopyFailDetail>('copyfail', { detail: { error: new Error('nothing to copy') }, bubbles: true }));
+    return;
+  }
+  let error: unknown;
+  try {
+    const { clipboard } = button.ownerDocument.defaultView?.navigator ?? {};
+    if (clipboard === undefined) throw new Error('no clipboard');
+    await clipboard.writeText(text);
+  } catch (refused) {
+    if (!copyByCommand(button.ownerDocument, text)) error = refused;
+  }
+  show(button, error === undefined);
+  if (error === undefined) button.dispatchEvent(new CustomEvent<CopyDoneDetail>('copydone', { detail: { text }, bubbles: true }));
+  else {
+    if (source !== null) select(source);
+    button.dispatchEvent(new CustomEvent<CopyFailDetail>('copyfail', { detail: { error }, bubbles: true }));
+  }
+};
+
+const onClick = (event: Event): void => {
+  const marked = event as Event & Marked;
+  if (event.defaultPrevented || marked[HANDLED]) return;
+  const button = (event.composedPath()[0] as Element).closest?.('[data-vera-copy-button]');
+  if (button == null || button.getAttribute('aria-disabled') === 'true') return;
+  marked[HANDLED] = true;
+  if (__DEV__ && (button as HTMLButtonElement).type === 'submit' && (button as HTMLButtonElement).form !== null)
+    console.warn(diagnostic('copy-button', '[data-vera-copy-button]', 'copy-button-submits', __DEV__ && PROSE['copy-button-submits']()));
+  void copy(button as HTMLElement);
+};
+
+/** Adopts the look into `root` (a document or a shadow root) and listens there, once. */
+export const adopt = (root: Document | ShadowRoot): void => {
+  adoptOwnSheet(root, SHEET, LOOK);
+  const marked = root as Marked;
+  if (marked[LISTENING]) return;
+  marked[LISTENING] = true;
+  root.addEventListener('click', onClick);
+};
+
+if (typeof document !== 'undefined') adopt(document);

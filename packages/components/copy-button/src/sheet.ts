@@ -1,0 +1,21 @@
+/**
+ * **@vera-components/copy-button's look, one rule set**, keyed on its own mark (`data-vera-copy-button`), never a bare
+ * element, at zero specificity (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ *
+ * The button's own shape is the author's (a plain button, or one inside `<vera-button>`): this draws only the two seconds
+ * of feedback, a mark over the label, which stays in place unseen, so the width never changes. The mark's alt text is
+ * empty: what happened is announced, and the button's name never changes.
+ */
+import { DANGER, SUCCESS } from '@verajs/components-utils';
+
+/** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
+export const SHEET = '_$veraCopyButtonLook$';
+
+const ON = '[data-vera-copy-button]:not([data-vera-look="none"])[data-copied]';
+
+export const LOOK =
+  `:where(${ON}){position:relative;-webkit-text-fill-color:transparent}` +
+  `:where(${ON})>:where(*){visibility:hidden}` +
+  `:where(${ON})::after{content:"\\2713" / "";position:absolute;inset:0;display:grid;place-items:center;-webkit-text-fill-color:${SUCCESS}}` +
+  `:where(${ON}[data-copied="false"])::after{content:"!" / "";-webkit-text-fill-color:${DANGER}}` +
+  `@media (forced-colors:active){:where(${ON})::after{-webkit-text-fill-color:ButtonText}}`;

@@ -1,0 +1,27 @@
+# @vera-components/copy-button
+
+`[data-vera-copy-button]`: a button you write that copies text, with no element of its own and nothing per button. Private
+until launch.
+
+<!-- recipe -->
+```js
+import '@vera-components/copy-button';
+
+document.body.innerHTML = `
+  <button type="button" data-vera-copy-button data-copy="npm i @verajs/core">Copy</button>
+  <code id="key">abc-123</code>
+  <button type="button" data-vera-copy-button data-copy-from="key" aria-label="Copy the key">⧉</button>`;
+```
+
+- **What is copied:** `data-copy-from` names an element by id (a field's value, a password field's
+  included, else the element's text); without it, the text in `data-copy`.
+- **Feedback:** for two seconds the button carries `data-copied="true"` (or `"false"`) and shows a mark over its label,
+  whose width does not change. "Copied" is said once, and the button keeps its name. `data-copied-label` and
+  `data-failed-label` change the words.
+- **Where the clipboard is missing or refused** the older copy command is tried. If that fails too, the text of the
+  `data-copy-from` element (not a field) is left selected for the user's own copy key; from a field,
+  selecting is left to the user. Focus does not move.
+- **Events** on the button, bubbling: `copydone` (`detail.text`) and `copyfail` (`detail.error`). Give it `type="button"` inside a form. To keep it from copying,
+  cancel the click, or set `aria-disabled="true"`.
+- **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the click).
+- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.

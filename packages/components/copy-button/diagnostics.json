@@ -1,0 +1,17 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "copy-button-nothing",
+      "params": [],
+      "message": "was pressed with nothing to copy: no data-copy text, and data-copy-from names no element or an empty one.",
+      "fix": "Give it data-copy=\"the text\", or data-copy-from=\"the id\" of an element with text or a value."
+    },
+    {
+      "code": "copy-button-submits",
+      "params": [],
+      "message": "is a submit button in a form, so pressing it to copy also submits the form.",
+      "fix": "Give it type=\"button\"."
+    }
+  ]
+}

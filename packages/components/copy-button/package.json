@@ -1,0 +1,132 @@
+{
+  "name": "@vera-components/copy-button",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A button that copies a text or an element's text, says so once, and works where the clipboard is refused",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/copy-button"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-copy-button.min.js",
+  "types": "./dist/development/vera-copy-button.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-copy-button.d.ts",
+      "development": "./dist/development/vera-copy-button.js",
+      "default": "./dist/vera-copy-button.min.js"
+    },
+    "./copy-button.css": "./dist/vera-copy-button.css"
+  },
+  "sideEffects": [
+    "./dist/development/vera-copy-button.js",
+    "./dist/vera-copy-button.min.js",
+    "./dist/vera-copy-button.css"
+  ],
+  "dependencies": {
+    "@vera-hooks/announce": "^0.1.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "vera": {
+    "kind": "attribute"
+  },
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types",
+        "build:css"
+      ]
+    },
+    "build:development": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/attribute-css.mjs packages/components/copy-button",
+      "dependencies": [
+        "build:production",
+        "../../hooks/announce:build:production"
+      ],
+      "files": [
+        "dist/*.min.js",
+        "../../../scripts/attribute-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
+      ]
+    }
+  },
+  "filename": "vera-copy-button"
+}
