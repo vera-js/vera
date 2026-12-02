@@ -1,0 +1,45 @@
+# @vera-components/menubar
+
+`<vera-menubar>`: a row of menus for an application (File, Edit, View), over the menus you have. Private until launch.
+
+**Not for a site's navigation.** A menu bar takes the arrow keys and the list of links from screen reader users. For pages, use
+`<nav>` with links, or `@vera-components/nav`. Development warns when a bar holds links only.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/menu';
+import '@vera-components/menubar';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-menubar aria-label="Document">
+    <vera-menu>
+      <button type="button" slot="trigger">File</button>
+      <div slot="menu" popover><button type="button" value="new">New</button><button type="button" value="open">Open</button></div>
+    </vera-menu>
+    <vera-menu>
+      <button type="button" slot="trigger">Edit</button>
+      <div slot="menu" popover><button type="button" value="undo">Undo</button></div>
+    </vera-menu>
+    <button type="button">Help</button>
+  </vera-menubar>`;
+document.querySelector('vera-menubar').addEventListener('menuaction', (event) => console.log(event.detail.value));
+```
+
+- **Each child is an item:** a `<vera-menu>`, or a plain button or link. What a menu does, its `menuaction` and its own keys are
+  `@vera-components/menu`'s. It is yours to import: the bar does not.
+- **With no script** it is a row of buttons. Written with `popover` and `popovertarget` they open their menus, and Tab reaches each.
+  The `menubar` and `menuitem` roles come with the script, so nobody is told of arrow keys that are not there.
+- **Keys on the bar:** one Tab stop. Left and Right go along it and around, Home and End to its ends, a letter to the next item that
+  starts with it. Enter, Space and Down open on the first item, Up on the last.
+- **Keys in a menu:** Left and Right go to the next menu of the bar and open it, with focus on its item in the bar; Down goes in. Escape
+  closes. A field inside a menu keeps its own arrows.
+- **A mouse** opens by a press. While a menu is open, going over another item switches to it. A touch does not.
+- **Disabled:** a `disabled` item is passed over. An `aria-disabled="true"` one takes focus and opens nothing.
+- **Right to left** swaps Left and Right.
+- **Too narrow:** the bar wraps onto a second line.
+- **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the look of the bar; the menus keep their own.
+- **Not in this version:** submenus, a "More" item, a vertical bar, opening by a press that is held and let go on an item. Not tried by hand
+  yet: Safari with VoiceOver, where another library's menu bar has an open fault.

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-menubar.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-menubar",
+          "name": "VeraMenubar",
+          "description": "A row of menus for an application, over the menus you have: one Tab stop, the arrows along the bar and across open menus, and hover that switches only while one is open.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "root",
+              "description": "The element's one rendered part."
+            }
+          ],
+          "cssProperties": [],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

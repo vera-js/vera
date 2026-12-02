@@ -1,0 +1,154 @@
+/**
+ * **<vera-menubar> over real <vera-menu>s in the three engines**: one Tab stop, the APG's keys along the bar and across open menus, a
+ * mouse that switches only while one is open, disabled items, right to left, and the roles put back. It needs menu's `show(focus)`.
+ */
+import { expect } from '@esm-bundle/chai';
+import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/menu';
+import '../../packages/components/menubar/dist/development/vera-menubar.js';
+import { ON } from './engine.js';
+import { until as untilWithin } from './until.js';
+
+wire([renderer]);
+
+const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
+const settle = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const menu = (name, items, more = '') =>
+  `<vera-menu><button type="button" slot="trigger" id="${name}" ${more}>${name}</button><div slot="menu" popover>${items.map((item) => `<button type="button" id="${item}">${item}</button>`).join('')}</div></vera-menu>`;
+
+let box;
+let host;
+const $ = (id) => box.querySelector(`#${id}`);
+const focused = () => document.activeElement?.id;
+const open = () => [...box.querySelectorAll('[slot="menu"]:popover-open')].map((node) => node.parentElement.firstElementChild.id);
+const place = async (attributes = '', view = '', more = '<button type="button" id="Help">Help</button>') => {
+  box.innerHTML = `<button id="before">b</button><vera-menubar aria-label="Document" ${attributes}>${menu('File', ['New', 'Open'])}${menu('Edit', ['Undo', 'Redo'])}${menu('View', ['Zoom'], view)}${more}</vera-menubar><button id="after">a</button>`;
+  host = box.querySelector('vera-menubar');
+  await until(() => $('File').getAttribute('role') === 'menuitem' && $('File').hasAttribute('popovertarget'), 'the bar and its menus');
+  await settle();
+};
+const over = (id) => {
+  const rect = $(id).getBoundingClientRect();
+  return [Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)];
+};
+beforeEach(() => {
+  box = document.body.appendChild(document.createElement('div'));
+  box.style.paddingBlockEnd = '200px';
+});
+afterEach(async () => {
+  await resetMouse();
+  box.remove();
+});
+
+it('it is a menubar of menuitems with one Tab stop, and the arrows go around it with nothing opened', async () => {
+  await place();
+  expect([host.getAttribute('role'), $('Help').getAttribute('role')]).to.deep.equal(['menubar', 'menuitem']);
+  expect(['File', 'Edit', 'View', 'Help'].map((id) => $(id).getAttribute('tabindex'))).to.deep.equal(['0', '-1', '-1', '-1']);
+  $('File').focus();
+  for (const [press, to] of [['ArrowRight', 'Edit'], ['End', 'Help'], ['ArrowRight', 'File'], ['ArrowLeft', 'Help'], ['Home', 'File']]) {
+    await sendKeys({ press });
+    expect(focused(), `${ON}: ${press}`).to.equal(to);
+  }
+  await sendKeys({ press: 'v' });
+  expect(focused(), `${ON}: a letter`).to.equal('View');
+  expect(open()).to.deep.equal([]);
+});
+
+it('Down opens on the first item and Up on the last; Right in a menu opens the next with focus on the bar, and Down then goes in', async () => {
+  await place();
+  $('File').focus();
+  await sendKeys({ press: 'ArrowUp' });
+  await until(() => focused() === 'Open', 'the last item');
+  await sendKeys({ press: 'Escape' });
+  await until(() => open().length === 0 && focused() === 'File', 'the bar again');
+  await sendKeys({ press: 'ArrowDown' });
+  await until(() => focused() === 'New', 'the first item');
+  await sendKeys({ press: 'ArrowRight' });
+  await until(() => open().join() === 'Edit', 'the next menu alone');
+  await settle();
+  expect(focused()).to.equal('Edit');
+  await sendKeys({ press: 'ArrowDown' });
+  await until(() => focused() === 'Undo', 'Down to go in');
+  await sendKeys({ press: 'ArrowLeft' });
+  await until(() => open().join() === 'File' && focused() === 'File', 'Left to go back');
+  await sendKeys({ press: 'ArrowLeft' });
+  await until(() => open().length === 0 && focused() === 'Help', 'an item with no menu closes the open one');
+});
+
+it('a mouse over another item switches only while one is open (CONTROL: with none open it opens nothing)', async () => {
+  await place();
+  await sendMouse({ type: 'move', position: over('File') });
+  await sendMouse({ type: 'move', position: over('Edit') });
+  await settle();
+  expect(open(), 'CONTROL').to.deep.equal([]);
+  await sendMouse({ type: 'click', position: over('Edit') });
+  await until(() => open().join() === 'Edit', 'a press opens');
+  await sendMouse({ type: 'move', position: over('File') });
+  await until(() => open().join() === 'File', 'the mouse to switch');
+  expect(focused()).to.equal('File');
+});
+
+it('an aria-disabled item takes focus and opens nothing, a disabled one is passed over', async () => {
+  await place('', 'aria-disabled="true"');
+  $('Edit').focus();
+  await sendKeys({ press: 'ArrowRight' });
+  expect(focused()).to.equal('View');
+  await sendKeys({ press: 'ArrowDown' });
+  await sendKeys({ press: 'Enter' });
+  $('View').click();
+  await settle();
+  expect(open()).to.deep.equal([]);
+  $('View').removeAttribute('aria-disabled');
+  $('View').click();
+  await until(() => open().join() === 'View', 'CONTROL: enabled, the same press opens');
+  await sendKeys({ press: 'Escape' });
+  $('View').disabled = true;
+  $('Edit').focus();
+  await sendKeys({ press: 'ArrowRight' });
+  expect(focused()).to.equal('Help');
+});
+
+it('Tab from inside a menu closes it and leaves the bar', async () => {
+  await place();
+  $('File').focus();
+  await sendKeys({ press: 'ArrowDown' });
+  await until(() => focused() === 'New', 'the first item');
+  await sendKeys({ press: 'Tab' });
+  await until(() => open().length === 0, 'it to close');
+  /** WebKit's Tab passes buttons by on a Mac unless its setting says otherwise; on it only the closing is read. */
+  if (!/webkit/i.test(ON)) expect(focused()).to.equal('after');
+});
+
+it('right to left, Left goes on', async () => {
+  await place('dir="rtl"');
+  $('File').focus();
+  await sendKeys({ press: 'ArrowLeft' });
+  expect(focused()).to.equal('Edit');
+  await sendKeys({ press: 'ArrowDown' });
+  await until(() => focused() === 'Undo', 'the first item');
+  await sendKeys({ press: 'ArrowLeft' });
+  await until(() => open().join() === 'View', 'the next menu');
+});
+
+it('a menu added later is an item too, and the element taken out puts the roles back', async () => {
+  await place();
+  host.insertAdjacentHTML('beforeend', menu('More', ['Last']));
+  await until(() => $('More').getAttribute('role') === 'menuitem', 'its role');
+  expect($('More').getAttribute('tabindex')).to.equal('-1');
+  host.remove();
+  await until(() => !host.hasAttribute('role'), 'the role to go');
+  expect([...host.querySelectorAll(':scope>[role],:scope>*>[slot="trigger"][role]')].length).to.equal(0);
+});
+
+it('the open item is filled, and look none drops it (CONTROL: a closed one is not)', async () => {
+  await place();
+  $('File').click();
+  await until(() => open().join() === 'File', 'the menu');
+  const fill = (id) => getComputedStyle($(id)).backgroundColor;
+  expect(fill('File') !== fill('Edit'), `${ON}: ${fill('File')}`).to.equal(true);
+  expect(getComputedStyle(host).display, 'CONTROL').to.equal('flex');
+  host.setAttribute('data-vera-look', 'none');
+  expect(getComputedStyle(host).display).to.not.equal('flex');
+});

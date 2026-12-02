@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/menubar': ['components/menubar', 'vera-menubar'],
+  'vera-components/menubar/element': ['components/menubar', 'vera-menubar-element'],
   'vera-components/signature-pad': ['components/signature-pad', 'vera-signature-pad'],
   'vera-components/signature-pad/element': ['components/signature-pad', 'vera-signature-pad-element'],
   'vera-components/carousel': ['components/carousel', 'vera-carousel'],
