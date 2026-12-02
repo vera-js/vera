@@ -123,10 +123,13 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
 
   undo.push(put(input, MARK, 'input'), give(input, 'role', 'combobox'), give(input, 'aria-autocomplete', 'list'), give(input, 'autocomplete', 'off'));
   undo.push(put(input, 'aria-controls', list.id), put(input, 'aria-expanded', 'false'));
-  const locked = trigger?.disabled ?? false;
+  /** The button is disabled because the input cannot be edited, and not by the page. */
+  let disabledByUs = false;
   if (trigger !== null) {
     undo.push(put(trigger, MARK, 'trigger'), give(trigger, 'type', 'button'), give(trigger, 'tabindex', '-1'), give(trigger, 'aria-controls', list.id));
-    undo.push(put(trigger, 'aria-expanded', 'false'), () => (trigger.disabled = locked));
+    undo.push(put(trigger, 'aria-expanded', 'false'), () => {
+      if (disabledByUs) trigger.disabled = false;
+    });
   }
 
   /** The id the author's `list` attribute named: the attribute is off while served, and a framework may write it again. */
@@ -135,6 +138,8 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   let source: HTMLElement | null = null;
   /** What `connect` last looked for; undefined before the first time. */
   let sought: string | null | undefined;
+  /** The whole root is watched, for a datalist that is named and missing. */
+  let waiting = false;
   let rows: Row[] = [];
   let matched: Row[] = [];
   let shown: Row[] = [];
@@ -161,6 +166,8 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   let saying = 0;
   let highlighting = 0;
   let resetting = 0;
+  /** Set from a label's click until the task is over: the platform clicks the input within it. */
+  let byLabel = 0;
   let count = 0;
   let placed: Anchored | null = null;
   const refusal = createRefusal(input);
@@ -215,18 +222,21 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
 
   /**
    * Finds the source, and watches it and, for a datalist, the place it is in, so one replaced is followed. One that is
-   * named and not there yet is waited for in the whole root, until it comes.
+   * named and not there is looked for at each use; only while the user waits for it is the whole root watched.
    */
   const connect = (): void => {
     const at = rich ?? (named === null ? null : root.getElementById(named));
     const found = at !== null && (rich !== null || at.localName === 'datalist') ? at : null;
-    if (found === source && sought === named) return;
+    const waits = found === null && wanted && Boolean(named);
+    const moved = found !== source || sought !== named;
+    if (!moved && waits === waiting) return;
     source = found;
     sought = named;
-    stale = true;
+    waiting = waits;
+    stale ||= moved;
     watch.disconnect();
     if (found === null) {
-      if (named) watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
+      if (waits) watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
       return;
     }
     watch.observe(found, {
@@ -373,6 +383,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     wanted = everything = due = false;
     said = '';
     hide();
+    if (waiting) connect();
   };
   const dismiss = lightDismiss(host, stop);
 
@@ -528,7 +539,20 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     committed = true;
     judge();
   };
+  /**
+   * A click on a label of the input's, and not on the input in it: the click the platform then gives the input is to focus
+   * it. Told by the order of the two, since a screen reader's click on the input has no pointer before it either.
+   */
+  const onRootClick = (event: Event): void => {
+    const path = event.composedPath();
+    if (path.includes(input) || ![...(input.labels ?? [])].some((label) => path.includes(label))) return;
+    win.clearTimeout(byLabel);
+    byLabel = win.setTimeout(() => {
+      byLabel = 0;
+    }, 0);
+  };
   const onInputClick = (): void => {
+    if (byLabel !== 0) return;
     rest();
     setActive(null);
     if (!isOpen(list)) ask(false);
@@ -579,8 +603,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     }
     if (rich === null && !list.isConnected) host.append(list);
     connect();
-    const disabled = locked || input.disabled || input.readOnly;
-    if (trigger !== null && trigger.disabled !== disabled) trigger.disabled = disabled;
+    if (trigger !== null) {
+      const locked = input.disabled || input.readOnly;
+      if (locked && !trigger.disabled) trigger.disabled = disabledByUs = true;
+      else if (!locked && disabledByUs) trigger.disabled = disabledByUs = false;
+    }
     if (off()) stop();
     else if (wanted) update();
     judge();
@@ -598,6 +625,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   trigger?.addEventListener('pointerdown', keepFocus);
   trigger?.addEventListener('click', onTriggerClick);
   root.addEventListener('reset', onReset);
+  root.addEventListener('click', onRootClick, true);
   refresh();
 
   return {
@@ -610,6 +638,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     release: () => {
       stop();
       win.clearTimeout(resetting);
+      win.clearTimeout(byLabel);
       watch.disconnect();
       input.removeEventListener('keydown', onKeyDown);
       input.removeEventListener('beforeinput', onBeforeInput);
@@ -623,6 +652,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
       trigger?.removeEventListener('pointerdown', keepFocus);
       trigger?.removeEventListener('click', onTriggerClick);
       root.removeEventListener('reset', onReset);
+      root.removeEventListener('click', onRootClick, true);
       refusal.clear();
       for (const node of [...taken.keys()]) letGo(node);
       for (const each of undo) each();

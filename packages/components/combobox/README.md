@@ -42,7 +42,7 @@ until the user presses an arrow. With `auto-highlight` the first match becomes a
 | Tab | closes, and leaves the text as it is |
 | Left, Right, Home, End | the caret's; nothing is active any more |
 
-A press on the input opens the list too. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
+A press on the input opens the list too; one on its label only focuses the input. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
 left alone during a composition (an IME), and the suggestions follow the text all the same.
 
 **An open button** is yours to write, after the label, and to name:
