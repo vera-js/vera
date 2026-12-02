@@ -59,8 +59,9 @@ export const setup = (host: HTMLElement) => {
   const required = new WeakSet<Element>();
   const readonly = new WeakSet<Element>();
   const invalid = new WeakSet<Element>();
+  /** What the page wrote over ours is the page's. */
   const unmark = (fieldset: Element | null, ours: WeakSet<Element>, name: string) => {
-    if (fieldset !== null && ours.delete(fieldset)) fieldset.removeAttribute(name);
+    if (fieldset !== null && ours.delete(fieldset) && fieldset.getAttribute(name) === 'true') fieldset.removeAttribute(name);
   };
   const mark = (fieldset: Element, ours: WeakSet<Element>, name: string) => {
     if (fieldset.hasAttribute(name)) return;
@@ -78,7 +79,7 @@ export const setup = (host: HTMLElement) => {
     else radio.setAttribute(name, id);
     pointed.set(radio, { ...pointed.get(radio), [name]: id as string });
   };
-  /** The fieldset's role and state, and each card's name and description: run at connect and whenever a child comes or goes. */
+  /** The fieldset's role and state, and each card's name and description: run at connect, whenever a child comes or goes, and when `required` or `readonly` is written. */
   const wire = () => {
     const fieldset = host.querySelector('fieldset');
     if (fieldset === null) return;
@@ -189,7 +190,7 @@ export const setup = (host: HTMLElement) => {
       const win = doc.defaultView as Window & typeof globalThis;
       wire();
       const observer = new win.MutationObserver(wire);
-      observer.observe(host, { childList: true, subtree: true, attributeFilter: ['readonly'] });
+      observer.observe(host, { childList: true, subtree: true, attributeFilter: ['readonly', 'required'] });
       /** A reset reaches the form, not the radios, and is not composed: it is heard on the host's own root. */
       const root = host.getRootNode();
       const onReset = (event: Event) => {
@@ -213,8 +214,6 @@ export const setup = (host: HTMLElement) => {
       host.addEventListener('change', onChange);
       /** `invalid` does not bubble. */
       host.addEventListener('invalid', onInvalid, true);
-      /** `required` may be written later: the role's state is read again when focus arrives. */
-      host.addEventListener('focusin', wire);
       root.addEventListener('reset', onReset);
       return () => {
         observer.disconnect();
@@ -227,7 +226,6 @@ export const setup = (host: HTMLElement) => {
         host.removeEventListener('input', onInput);
         host.removeEventListener('change', onChange);
         host.removeEventListener('invalid', onInvalid, true);
-        host.removeEventListener('focusin', wire);
         root.removeEventListener('reset', onReset);
       };
     },
