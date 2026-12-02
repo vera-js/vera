@@ -207,6 +207,7 @@ const serve = (host: HTMLElement): (() => void) => {
     const left: string[] = [];
     const came: HTMLInputElement[] = [];
     let fault = '';
+    const typed = entry!.value;
     /** A custom error of the page's is not about a piece: it stands aside while each is judged. */
     setValidity('');
     const page = entry!.validity.customError ? entry!.validationMessage : '';
@@ -214,7 +215,11 @@ const serve = (host: HTMLElement): (() => void) => {
     try {
       for (const tag of texts.map(tidy).filter((text) => text !== '')) {
         const why = faultOf(tag, reason);
-        if (!live) return entry!.setCustomValidity(page);
+        /** What was typed is the user's: a piece of it was written to be judged. */
+        if (!live) {
+          write(typed);
+          return entry!.setCustomValidity(page);
+        }
         if (why === '') {
           const box = addBox(tag);
           came.push(box);
@@ -239,7 +244,9 @@ const serve = (host: HTMLElement): (() => void) => {
     }
     if (!live) return;
     refresh('page');
-    const said = came.length === 0 ? '' : came.length === 1 ? words(host, 'added-message', '{tag} added', { tag: came[0].value }) : words(host, 'added-count-message', ['{count} added', '{count} added'], { count: came.length });
+    /** Without one whose click the page prevented: it is no tag. */
+    const stayed = came.filter((box) => box.checked);
+    const said = stayed.length === 0 ? '' : stayed.length === 1 ? words(host, 'added-message', '{tag} added', { tag: stayed[0].value }) : words(host, 'added-count-message', ['{count} added', '{count} added'], { count: stayed.length });
     if (said !== '' || fault !== '') announce(host, [said, fault].filter((text) => text !== '').join('. '));
   };
 

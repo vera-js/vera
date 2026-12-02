@@ -49,7 +49,8 @@ element.addEventListener('beforetaginputadd', (event) => {
 Focus goes to a neighbor, then to the input. The tags are one Tab stop: arrows, Home and End move among them, the arrow past the
 last goes to the input, and the arrow back from the start of the input to the last tag, right to left included.
 
-**Events.** `input` and `change` from each checkbox that changed, as a press on it fires them; `taginputchange` once per change
+**Events.** `click`, `input` and `change` from each checkbox that changed, as a press on it fires them (to refuse a tag, cancel
+`beforetaginputadd`: its text then stays in the field, and one whose click you prevent is lost); `taginputchange` once per change
 (`added`, `removed`, `tags`, `reason`); `beforetaginputadd` per tag and `beforetaginputremove`, cancelable. One announcement per change,
 the refusal included, none for a reset.
 
