@@ -515,7 +515,7 @@ class Template {
           /** A bound `srcdoc` ATTRIBUTE renders its value as an HTML document: markup injection by construction. */
           kind = REFUSED;
           if (__DEV__)
-            console.warn(diagnostic('renderer', `<${local}>`, 'srcdoc-attribute', __DEV__ && SHARED.srcdocAttribute('.srcdoc=${…}')));
+            console.warn(diagnostic('renderer', `<${local}>`, 'srcdoc-attribute', __DEV__ && SHARED.srcdocAttribute("`.srcdoc=${…}` (in JSX, `.srcdoc={…}`; in TSX, which cannot parse the dot, spread it: `{...{ '.srcdoc': … }}`)")));
         } else if (kind === ATTR && INLINE_HANDLER.test(real)) {
           /** A bound inline handler runs its value as code: refused, as spread and the server refuse it. */
           kind = REFUSED;

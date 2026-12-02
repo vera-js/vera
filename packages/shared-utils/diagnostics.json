@@ -262,7 +262,7 @@
         "property"
       ],
       "message": "binds the `srcdoc` attribute, which renders its value as an HTML document — refused.",
-      "fix": "If the markup is trusted and sanitized, bind the property: `{property}`."
+      "fix": "If the markup is trusted and sanitized, bind the property: {property}."
     },
     {
       "code": "style-object",

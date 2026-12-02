@@ -91,7 +91,7 @@ export const sayRefused = (element: Element, bound: string) => {
     console.warn(diagnostic('lite', where, 'script-property', __DEV__ && SHARED.scriptProperty(bound)));
   else if (/^[.!]__proto__$/.test(bound)) console.warn(diagnostic('lite', where, 'proto-binding', __DEV__ && SHARED.protoBinding(bound)));
   else if (/^[@.!?]/.test(bound)) return;
-  else if (bound === 'srcdoc') console.warn(diagnostic('lite', where, 'srcdoc-attribute', __DEV__ && SHARED.srcdocAttribute('.srcdoc=${…}')));
+  else if (bound === 'srcdoc') console.warn(diagnostic('lite', where, 'srcdoc-attribute', __DEV__ && SHARED.srcdocAttribute('`.srcdoc=${…}`')));
   else if (INLINE_HANDLER.test(bound))
     console.warn(
       diagnostic('lite', where, 'handler-attribute',

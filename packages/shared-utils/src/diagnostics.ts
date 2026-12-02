@@ -109,10 +109,10 @@ export const protoBinding: Prose = (written) => [
   `binds \`${written}\`, which would replace the element's own prototype and destroy it — no property write does this, and no use of it is legitimate.`,
   'The binding is ignored.',
 ];
-/** The renderer and spread: a bound `srcdoc` ATTRIBUTE. `property` is the emitter's spelling of the property binding. */
+/** The renderer and spread: a bound `srcdoc` ATTRIBUTE. `property` is the emitter's spelling(s) of the property binding, in backticks. */
 export const srcdocAttribute: Prose = (property) => [
   'binds the `srcdoc` attribute, which renders its value as an HTML document — refused.',
-  `If the markup is trusted and sanitized, bind the property: \`${property}\`.`,
+  `If the markup is trusted and sanitized, bind the property: ${property}.`,
 ];
 /** Every emitter and the server: a bound URL on a `<script>` (`src`, SVG's `href`). `written` is the binding as written. */
 export const scriptSource: Prose = (written) => [

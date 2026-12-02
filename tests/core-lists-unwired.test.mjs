@@ -71,7 +71,9 @@ test('a store array mapped to TEMPLATES in a render warns once — across two ma
   assert.equal(el.querySelectorAll('li').length, 3, 'CONTROL: the rows rendered');
   assert.equal(warnings.length, 1, 'once per page');
   assert.match(warnings[0], /^\[vera\]/);
-  assert.match(warnings[0], /wire\(\[renderer, lists\]\)/, 'it names the fix');
+  assert.match(warnings[0], /keyed\(key, row\) or key=\{id\} in JSX/, 'it names the fix: keying, in both spellings');
+  assert.match(warnings[0], /\[\.\.\.state\.rows\]\.map/, 'and the way to match by position on purpose');
+  assert.match(warnings[0], /experimental/, 'automatic lists are named as experimental, after the fixes');
   el.remove();
 });
 

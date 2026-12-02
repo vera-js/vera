@@ -294,6 +294,23 @@ const out = transformJsx('const view = <x-row .rows={data} ?busy={loading} @sele
 console.log(out.includes('.rows=${data}') && out.includes('?busy=${loading}') && out.includes('@select=${onPick}'));
 ```
 
+**The same two spellings set an `<iframe>`'s `srcdoc` property.** A bound `srcdoc` *attribute* renders its value as an HTML document,
+so it is refused (`srcdoc-attribute`). For markup you trust and have sanitized, bind the property:
+
+| File | Write |
+| --- | --- |
+| `.jsx` | `<iframe .srcdoc={doc} />` |
+| `.tsx` (the parser cannot read the dot) | `<iframe {...{ '.srcdoc': doc }} />` |
+
+<!-- recipe -->
+```js
+import { transformJsx } from '@verajs/jsx';
+
+const jsx = transformJsx('const view = (doc) => <iframe .srcdoc={doc} />;', 'view.jsx');
+const tsx = transformJsx("const view = (doc) => <iframe {...{ '.srcdoc': doc }} />;", 'view.tsx');
+console.log(jsx.includes('.srcdoc=${doc}') && tsx.includes("spread({ '.srcdoc': doc })"));
+```
+
 **This is the only way to hand a custom element structured data.** `rows={data}` is an *attribute*,
 and an attribute can carry a string — so an array arrives as `"1,2,3"`. `.rows={data}` gives the
 element the array. React has no equivalent because React has no custom elements to hand it to.

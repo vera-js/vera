@@ -151,7 +151,7 @@ class Binding {
         if (why === 1) console.warn(diagnostic('spread', at, 'spread-unsafe-name', __DEV__ && PROSE['spread-unsafe-name'](written)));
         else if (why === 2) console.warn(diagnostic('spread', at, 'spread-inner-html', __DEV__ && PROSE['spread-inner-html'](written)));
         else if (why === 3) console.warn(diagnostic('spread', at, 'proto-binding', __DEV__ && SHARED.protoBinding(written)));
-        else if (why === 4) console.warn(diagnostic('spread', at, 'srcdoc-attribute', __DEV__ && SHARED.srcdocAttribute("'.srcdoc': trusted")));
+        else if (why === 4) console.warn(diagnostic('spread', at, 'srcdoc-attribute', __DEV__ && SHARED.srcdocAttribute("`'.srcdoc': trusted`")));
         else if (why === 6) console.warn(diagnostic('spread', at, 'script-source', __DEV__ && SHARED.scriptSource(written)));
         else if (why === 7) console.warn(diagnostic('spread', at, 'script-property', __DEV__ && SHARED.scriptProperty(written)));
         else if (why === 8) console.warn(diagnostic('spread', at, 'base-href', __DEV__ && SHARED.baseHref(written)));

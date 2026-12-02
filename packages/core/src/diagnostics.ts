@@ -50,7 +50,7 @@ export const PROSE: Record<string, Prose> = {
   ],
   'lists-unwired': () => [
     'returned templates, but no list module is wired, so its rows are matched by position: reorder the array and a row\'s DOM state (a focused input, a typed value) and its component state show against another item.',
-    'Wire the automatic lists once at your entry — wire([renderer, lists]) with lists from @verajs/renderer/keyed — or key each row with keyed(key, row). To match by position on purpose (rows with no state), map a plain copy: [...state.rows].map(…).',
+    'Key each row, keyed(key, row) or key={id} in JSX, so a row keeps its DOM state when the array is reordered. To match by position on purpose (rows with no state), map a plain copy: [...state.rows].map(…). Automatic lists (lists from @verajs/renderer/keyed) key them for you, but are experimental and may change.',
   ],
   'lists-no-renderer': () => [
     'is an automatic list, but the full renderer is not wired, so the list cannot commit its own rows: every row\'s change re-renders the whole parent instead.',
