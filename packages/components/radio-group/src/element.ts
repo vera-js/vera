@@ -165,8 +165,8 @@ export const setup = (host: HTMLElement) => {
     clear(radio);
   };
 
-  /** A failed check marks the group, not one radio; the next choice, or a reset, takes the mark off. */
   let resetting: ReturnType<typeof setTimeout> | undefined;
+  /** A failed check marks the group, not one radio; the next choice, or a reset, takes the mark off. */
   const onInvalid = (event: Event) => {
     const fieldset = host.querySelector('fieldset');
     /** A check after a reset, in the same task: the mark is this check's. */
