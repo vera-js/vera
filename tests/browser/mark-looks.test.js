@@ -120,6 +120,14 @@ it('color-swatch: the color over a checkerboard, at least 24px, a ring when sele
   expect(rect(small).width, `${ON}: the floor`).to.equal(24);
 });
 
+it('color-swatch: disabled is a line over the true color, never a fade (CONTROL: enabled has no line)', async () => {
+  const box = await place(`<button data-vera-color-swatch ${PAINT} aria-label="Ink"></button><button disabled data-vera-color-swatch ${PAINT} aria-label="Ink"></button>`);
+  const layers = [...box.children].map((swatch) => style(swatch).backgroundImage.split('gradient(').length - 1);
+  expect(layers, ON).to.deep.equal([2, 3]);
+  expect(style(box.children[1]).opacity, ON).to.equal('1');
+  expect(style(box.children[1]).backgroundImage, ON).to.contain('rgb(1, 2, 3)');
+});
+
 it('forced colors: a swatch keeps its color and its ring, where a plain box loses its shadow (CONTROL); WebKit has no emulation, so it reads the rule', async () => {
   const box = await place(`<button data-vera-color-swatch ${PAINT} aria-label="Ink" aria-pressed="true"></button><p style="box-shadow:0 0 0 2px red">x</p>`);
   const [swatch, plain] = box.children;

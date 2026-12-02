@@ -172,6 +172,14 @@ test("a press on an icon with its own shadow root, inside the submit button, is 
   assert.equal(document.activeElement, box);
 });
 
+test('a link to an id with a letter the URL encodes, or a bare percent sign, focuses its field', () => {
+  for (const [id, href] of [['caf\u00e9', '#caf%C3%A9'], ['a%b', '#a%b'], ['a%20b', '#a%20b']]) {
+    document.body.innerHTML = `<div data-vera-error-summary aria-label="p"><a href="${href}">x</a></div><input id="${id}">`;
+    document.querySelector('a').click();
+    assert.equal(document.activeElement.id, id);
+  }
+});
+
 test('in a shadow root: the press, the link and the reset', async () => {
   const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
   adopt(root);
