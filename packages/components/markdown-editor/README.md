@@ -23,8 +23,18 @@ document.body.innerHTML = `
   </form>`;
 ```
 
-- **The textarea is the editor.** Its text is plain Markdown, and the form, the label, validation, reset and restore are its own. With no
+- **The textarea stays the form's.** Its text is plain Markdown, and the form, the label, validation, reset and restore are its own. With no
   script it is a textarea, and the buttons do nothing.
+- **The live editor** takes the textarea's place to the eye, and styles the text as you write: bold is bold, and the signs are out of sight but where
+  the caret is (`symbols` keeps them in sight). It is CodeMirror 6, in an entry of its own, `@vera-components/markdown-editor/live`, which the
+  element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. A press on a button before it
+  is there waits for it.
+- **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
+  `live` entry in the page's import map.
+- **Where it cannot load** the textarea stays, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
+- **The textarea is written before the page hears of a change**, so read it, and listen to its `input` and `change`, as before. A value your script
+  writes on it is taken in when the editor is focused, a command runs or the form is submitted. What the textarea's own undo knew is gone once the
+  editor is in its place.
 - **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link`, `heading` (`value` is the
   level, 1 to 6, or 0 for plain text; 2 without one), `bullets`, `numbers`, `tasks`, `quote`, `divider`, `indent` and `outdent`. A second press takes
   a format off, and what was selected stays selected. `<vera-toolbar>` around the buttons gives them the arrow keys.
@@ -43,5 +53,5 @@ document.body.innerHTML = `
 - **`format(name, value)` and `insert(text, at)`** do the same from a script.
 - **Plugins:** `editor.plugins = [{ name: 'mark', commands: { mark: (state) => change }, keys: { 'Mod-Shift-h': 'mark' }, paste: (data, state) => change }]`.
   `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing.
-- **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), text styled while it is written, rich text pasted
-  as Markdown. Not tried by hand yet: Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.
+- **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), tables drawn as tables, rich text pasted
+  as Markdown. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.

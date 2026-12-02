@@ -22,5 +22,9 @@ export const markdownEditorDemo = {
       title: 'Tab indents in the list, and a dropped file never opens',
       markup: `<label for="md-two">Text</label> <vera-markdown-editor tab-indents accepts-files>${BAR}<textarea id="md-two" rows="6" cols="50">1. One\n2. Two</textarea></vera-markdown-editor>`,
     },
+    {
+      title: 'The signs stay in sight, and the editor is there at once',
+      markup: `<label for="md-three">Text</label> <vera-markdown-editor symbols load="eager">${BAR}<textarea id="md-three" rows="6" cols="50">## A heading\n\nSome **bold** words.</textarea></vera-markdown-editor>`,
+    },
   ],
 } as const satisfies ComponentDemo;
