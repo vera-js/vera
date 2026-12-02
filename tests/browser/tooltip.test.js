@@ -130,6 +130,17 @@ describe('tooltip: keyboard', () => {
     expect(isOpen($('ta'))).to.equal(false);
   });
 
+  it('a focused trigger that leaves the document takes its bubble with it, with no pointer near it', async () => {
+    const $ = place(`<input id="first">${TWO}`);
+    $('first').focus();
+    await sendKeys({ press: 'ArrowRight' });
+    $('b').focus();
+    expect(isOpen($('tb')), 'CONTROL: open from focus').to.equal(true);
+    $('b').remove();
+    await hidden($('tb'));
+    expect($('tb').hasAttribute('aria-hidden'), 'the name is readable again').to.equal(false);
+  });
+
   it('Escape closes only the tooltip inside a modal dialog, and the next one closes the dialog', async () => {
     const $ = place(`<dialog id="d"><button id="a" aria-describedby="ta">Save</button><span id="ta" data-vera-tooltip popover="manual">Saves</span></dialog>`);
     $('d').showModal();
