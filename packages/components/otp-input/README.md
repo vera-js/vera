@@ -43,12 +43,12 @@ element.addEventListener('otpcomplete', (event) => verify(event.detail.value));
 **`autosubmit`** then submits the form with `form.requestSubmit()`, so it is validated and `submit` fires. It does so a task later, once the `input` event
 has reached your form, once per completion, and not when you cancel `otpcomplete`. Nor while the form is busy: `aria-busy="true"` on it, or its first
 submit button `disabled` or `aria-disabled="true"` (as a pending `<vera-button>` is). Mark it busy in your `submit` handler, or Enter sends it again. The
-button's own `name` and `value` are not sent. It is off by default: a page that moves on by itself can surprise its reader.
+first submit button is the submitter, so its `name` and `value` are sent as with Enter. It is off by default: a page that moves on by itself can surprise its reader.
 
 **Look.** The boxes are the input's own background, sized from its text, so the digits sit in them at any text size. The box with the caret is lit while the
 input has focus, the last one when the code is full. Room is left at the end for a password manager's badge. A code reads left to right on a
 right-to-left page too. Shared tokens only, zero specificity, and `data-vera-look="none"` drops it all. A page rule that sets the input's padding, font or
 letter-spacing moves the digits off their boxes: leave those out, or drop the look. Letters need a monospace font. A browser may paint an
-autofilled input with its own background, over the boxes.
+autofilled input with its own background, over the boxes: a frame around the code is drawn then.
 
 **Not in this version:** wider gaps between groups, hiding the code, and reading it from a message by script (WebOTP).

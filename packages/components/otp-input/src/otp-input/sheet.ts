@@ -52,6 +52,8 @@ export const LOOK =
   `${input(':disabled')}{opacity:.5;cursor:not-allowed}` +
   `${input(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${lit()}{background:${boxes('ring', '2px', AT, STEP)},${BOXES};outline:0}` +
+  /** An engine may replace an autofilled input's background with its own, the boxes with it: one frame around the characters is left. */
+  `${input(':autofill')}{box-shadow:0 0 0 1px ${BORDER_CONTROL}}` +
   `@media (forced-colors:active){${input()}{forced-color-adjust:none;--_vera-otp-line:CanvasText;--_vera-otp-fill:Canvas;--_vera-otp-ring:Highlight;color:CanvasText}` +
   `${input()}::placeholder{color:GrayText}${input(':focus-visible')}{outline-color:Highlight}${input(':disabled')}{--_vera-otp-line:GrayText;color:GrayText;opacity:1}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */

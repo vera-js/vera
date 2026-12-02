@@ -36,11 +36,11 @@ const warn = (host: HTMLElement, entry: HTMLInputElement | null) => {
   if (labelName(entry) === '') console.warn(diagnostic('otp-input', subject, 'otp-input-unnamed', __DEV__ && PROSE['otp-input-unnamed']()));
 };
 
-/** The form is on its way, or Enter would not send it: it says it is busy, or its first submit button is off or pending. */
-const busy = (form: HTMLFormElement): boolean => {
-  const button = [...form.elements].find((node) => (node as HTMLButtonElement).type === 'submit');
-  return form.getAttribute('aria-busy') === 'true' || (button !== undefined && (button.matches(':disabled') || button.getAttribute('aria-disabled') === 'true'));
-};
+/** The button Enter presses. */
+const submitterOf = (form: HTMLFormElement): HTMLElement | undefined => [...(form.elements as HTMLCollectionOf<HTMLElement>)].find((node) => (node as HTMLButtonElement).type === 'submit');
+/** The form is on its way, or Enter would not send it: it says it is busy, or that button is off or pending. */
+const busy = (form: HTMLFormElement, button: HTMLElement | undefined): boolean =>
+  form.getAttribute('aria-busy') === 'true' || (button !== undefined && (button.matches(':disabled') || button.getAttribute('aria-disabled') === 'true'));
 
 const serve = (host: HTMLElement): (() => void) => {
   const doc = host.ownerDocument;
@@ -71,7 +71,9 @@ const serve = (host: HTMLElement): (() => void) => {
 
   const submit = () => {
     const form = entry?.form;
-    if (form && isFull(entry!.value) && host.hasAttribute('autosubmit') && !busy(form)) form.requestSubmit();
+    if (!form || !isFull(entry!.value) || !host.hasAttribute('autosubmit')) return;
+    const button = submitterOf(form);
+    if (!busy(form, button)) form.requestSubmit(button);
   };
   /**
    * Tells the page once the code is complete. `typed`: the edit was announced (`beforeinput`, a composition), so `held`
