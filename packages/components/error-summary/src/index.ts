@@ -84,11 +84,14 @@ export const summarize = (form: HTMLFormElement): boolean => {
   return false;
 };
 
+/** The pressed element that matches: along the event's own path, since a press may land in a shadow root inside it (an icon's). */
+const pressed = <T extends Element>(event: Event, selector: string): T | undefined =>
+  event.composedPath().find((node): node is T => (node as Node).nodeType === 1 && (node as Element).matches(selector));
+
 const onClick = (event: Event): void => {
   if (event.defaultPrevented) return;
-  const node = event.composedPath()[0] as Element;
-  const link = node.closest?.('[data-vera-error-summary] a[href^="#"]');
-  if (link != null) {
+  const link = pressed(event, '[data-vera-error-summary] a[href^="#"]');
+  if (link !== undefined) {
     const { ctrlKey, metaKey, shiftKey } = event as MouseEvent;
     if (ctrlKey || metaKey || shiftKey) return;
     const root = link.getRootNode() as Document | ShadowRoot;
@@ -98,9 +101,9 @@ const onClick = (event: Event): void => {
     if (control !== null && root.activeElement === control) event.preventDefault();
     return;
   }
-  const submitter = node.closest?.('button,input') as HTMLButtonElement | null | undefined;
+  const submitter = pressed<HTMLButtonElement>(event, 'button,input');
   const form = submitter?.form;
-  if (submitter == null || form == null || !['submit', 'image'].includes(submitter.type)) return;
+  if (submitter === undefined || form == null || !['submit', 'image'].includes(submitter.type)) return;
   if (form.noValidate || submitter.formNoValidate) return;
   const box = boxOf(form);
   if (box === undefined) return;

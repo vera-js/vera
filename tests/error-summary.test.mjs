@@ -162,6 +162,16 @@ test("a server's own list: its links focus their fields; a link elsewhere is the
   assert.equal(document.activeElement.id, 'email');
 });
 
+test("a press on an icon with its own shadow root, inside the submit button, is the button's", async () => {
+  const { box, form } = place('<label>Name <input required></label>');
+  const icon = form.querySelector('button:not([type])').appendChild(document.createElement('span'));
+  const inner = icon.attachShadow({ mode: 'open' }).appendChild(document.createElement('i'));
+  inner.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+  await settled();
+  assert.equal(box.hidden, false);
+  assert.equal(document.activeElement, box);
+});
+
 test('in a shadow root: the press, the link and the reset', async () => {
   const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
   adopt(root);
