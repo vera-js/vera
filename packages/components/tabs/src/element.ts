@@ -120,6 +120,8 @@ export const setup = (host: TabsHost) => {
   const controls = new WeakMap<Element, string>();
   /** Puts the tab stop on the selected tab while focus is elsewhere; none while disconnected. */
   let home: (() => void) | undefined;
+  /** The panel shown, hidden where its tab is taken out before it. */
+  let showing: Element | null = null;
   /** The panels this element gave `tabindex="0"`, so it takes back only its own. */
   const focusable = new WeakSet<Element>();
 
@@ -174,6 +176,8 @@ export const setup = (host: TabsHost) => {
       if (i === index) panel.removeAttribute('hidden');
       else panel.setAttribute('hidden', UNTIL_FOUND && host.findable !== 'false' ? 'until-found' : '');
     }
+    if (showing !== null && showing.parentNode === host && !paired.includes(showing)) showing.setAttribute('hidden', '');
+    showing = paired[index] ?? null;
     if (current !== null && host.getAttribute('value') !== current) host.setAttribute('value', current);
     home?.();
     if (__DEV__ && UNTIL_FOUND) {
