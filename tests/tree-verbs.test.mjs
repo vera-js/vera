@@ -248,7 +248,24 @@ test('filter: an item the page takes out of the tree takes no hidden with it', a
   assert.equal(out.hasAttribute('hidden'), false);
 });
 
-test('filter: a lazy branch is neither loaded nor searched; one the user opens has its items filtered', async () => {
+test('filter: a branch that matches by its own name shows all its items, at its own state; one around a match is opened; only matches are counted', async () => {
+  const el = await mount(FILES.replace('<li id="menu">', '<li id="menu" hidden>'));
+  assert.equal(el.filter('components'), 1, 'its items do not match and are not counted');
+  assert.equal(byId('components').getAttribute('aria-expanded'), 'false', 'nothing matches inside: it stays closed');
+  byId('components').focus();
+  key(byId('components'), 'ArrowRight');
+  assert.deepEqual(shown(el), ['src', 'components', 'tree'], 'all its items, and not the one the author hid');
+  assert.equal(position('tree'), '3/1/1');
+  el.filter('');
+  assert.equal(el.filter('src'), 1);
+  assert.deepEqual(shown(el), ['src', 'index', 'components'], 'every level below it, the closed branch closed');
+  assert.equal(el.filter('e'), 5, 'index, components, Tree, README and LICENSE');
+  assert.equal(byId('components').getAttribute('aria-expanded'), 'true', 'matching by its name AND around a match: opened');
+  assert.equal(el.filter('tree'), 1);
+  assert.deepEqual(shown(el), ['src', 'components', 'tree'], 'CONTROL: a branch that does not match by its name shows the matches only');
+});
+
+test('filter: a lazy branch is neither loaded nor searched; one the user opens shows what arrives, and focus passes over an item the author hid', async () => {
   const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li><li id="local"><span>local</span></li></ul>');
   const asked = [];
   el.addEventListener('treeload', (event) => asked.push(event.detail.item.id));
@@ -258,7 +275,7 @@ test('filter: a lazy branch is neither loaded nor searched; one the user opens h
   byId('lazy').focus();
   key(byId('lazy'), 'ArrowRight');
   assert.deepEqual(asked, ['lazy'], 'CONTROL: the user opening it asks');
-  byId('lazy').querySelector('ul').innerHTML = '<li id="x"><span>x</span></li><li id="y"><span>remote y</span></li>';
+  byId('lazy').querySelector('ul').innerHTML = '<li id="x" hidden><span>x</span></li><li id="y"><span>y</span></li>';
   await settle();
   assert.deepEqual(shown(el), ['lazy', 'y']);
   assert.equal(focusedId(), 'y', 'focus goes to the first new item that is shown');
@@ -468,6 +485,71 @@ test('rename: a label written in two texts, or none, is refused and said once; a
   assert.equal(el.rename(byId('c')), false, 'inside a closed branch');
   assert.equal(el.rename(byId('outside')), false);
   assert.equal(el.rename(byId('b')), true, 'CONTROL');
+});
+
+test('rename: the name is written in the text the label has at that moment, rendered again while the field was open or in an uncanceled beforetreerename', async () => {
+  const el = await mount();
+  const log = events(el);
+  const span = byId('readme').querySelector('span');
+  el.rename(byId('readme'));
+  type(field(el), 'ONE.md');
+  span.textContent = 'README.md';
+  key(field(el), 'Enter');
+  assert.equal(span.textContent, 'ONE.md', 'a new text node');
+  el.rename(byId('readme'));
+  type(field(el), 'TWO.md');
+  const fresh = doc.createElement('span');
+  fresh.textContent = 'ONE.md';
+  span.replaceWith(fresh);
+  key(field(el), 'Enter');
+  assert.equal(fresh.textContent, 'TWO.md', 'a new label');
+  el.addEventListener('beforetreerename', () => (fresh.textContent = 'TWO.md'), { once: true });
+  el.rename(byId('readme'));
+  type(field(el), 'THREE.md');
+  key(field(el), 'Enter');
+  assert.equal(fresh.textContent, 'THREE.md', 'a render inside the event');
+  assert.equal(log.filter((line) => line.startsWith('treerename')).length, 3, 'CONTROL: each was written and said');
+});
+
+test('rename: where the one text is gone by then, nothing is written and treerename is not fired', async () => {
+  const el = await mount();
+  const log = events(el);
+  const span = byId('readme').querySelector('span');
+  el.rename(byId('readme'));
+  type(field(el), 'NOTES.md');
+  span.innerHTML = 'README<b>.md</b>';
+  key(field(el), 'Enter');
+  assert.deepEqual(log, ['beforetreerename readme README.md NOTES.md']);
+  assert.equal(span.textContent, 'README.md');
+  const license = byId('license');
+  el.addEventListener('beforetreerename', () => license.remove(), { once: true });
+  el.rename(license);
+  type(field(el), 'x');
+  key(field(el), 'Enter');
+  assert.equal(license.textContent, 'LICENSE', 'an item taken out in the event');
+  assert.equal(log.length, 2);
+  el.rename(byId('index'));
+  type(field(el), 'x.ts');
+  key(field(el), 'Enter');
+  assert.equal(log.length, 4, 'CONTROL: one text, both events');
+});
+
+test('rename: an item the page moves closes its field and keeps nothing (CONTROL: leaving it does keep)', async () => {
+  const el = await mount();
+  const log = events(el);
+  el.rename(byId('readme'));
+  type(field(el), 'NOTES.md');
+  el.querySelector(':scope > ul').append(byId('readme'));
+  await settle();
+  assert.deepEqual(log, []);
+  assert.equal(field(el) === null, true);
+  assert.equal(byId('readme').querySelector('span').textContent, 'README.md');
+  assert.equal(byId('readme').querySelector('span').hasAttribute('hidden'), false);
+  el.rename(byId('readme'));
+  type(field(el), 'NOTES.md');
+  byId('outside').focus();
+  await settle();
+  assert.equal(log.length, 2);
 });
 
 test('rename: in a filtered tree the renamed item stays until the next filter', async () => {

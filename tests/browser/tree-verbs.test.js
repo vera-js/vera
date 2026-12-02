@@ -160,6 +160,25 @@ it('rename: a press elsewhere keeps a valid name; a press in the field keeps the
   expect(focusedId(), `${ON}: focus is where the press was`).to.equal('license');
 });
 
+it('rename: an item the page moves closes its field and keeps nothing, and focus is in the tree (CONTROL: focus moved elsewhere keeps the name)', async () => {
+  const el = await mount();
+  let kept = 0;
+  el.addEventListener('treerename', () => kept++);
+  el.rename(el.querySelector('#readme'));
+  document.activeElement.value = 'NOTES.md';
+  el.querySelector('ul').append(el.querySelector('#readme'));
+  await frame();
+  expect(kept, ON).to.equal(0);
+  expect(labelOf('readme').textContent, ON).to.equal('README.md');
+  expect(el.querySelector('input') === null, `${ON}: the field is gone`).to.equal(true);
+  expect(el.contains(document.activeElement), `${ON}: now ${focusedId()}`).to.equal(true);
+  el.rename(el.querySelector('#readme'));
+  document.activeElement.value = 'NOTES.md';
+  el.parentElement.querySelector('.after').focus();
+  await frame();
+  expect(kept, `CONTROL on ${ON}`).to.equal(1);
+});
+
 it('rename: a link item\'s field is not in the link: a press in it goes nowhere', async () => {
   const el = await mount();
   const at = location.href;
