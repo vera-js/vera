@@ -55,7 +55,7 @@ export const LOOK =
   `${on()}{--_vera-range-tone:${ACCENT};--_vera-range-track:${BORDER};--_vera-range-edge:${BORDER_CONTROL};--_vera-range-face:${SURFACE};` +
   `--_vera-range-scale:1.25em;--_vera-range-toward:to right;` +
   /** The input's own font is smaller than the text around it, and the sizes are in em. The box is at least a 24px target. */
-  `appearance:none;box-sizing:border-box;font:inherit;inline-size:100%;block-size:max(24px,${SIZE});margin:0;padding:0;border:0;vertical-align:middle;` +
+  `appearance:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box;font:inherit;inline-size:100%;block-size:max(24px,${SIZE});margin:0;padding:0;border:0;vertical-align:middle;` +
   `background:linear-gradient(${TOWARD},var(${TICKS},transparent 0,transparent 0)) 50%/100% 60% no-repeat}` +
   `${on('[data-vera-range="sm"]')}{--_vera-range-scale:1em}` +
   `${on('[data-vera-range="lg"]')}{--_vera-range-scale:1.5em}` +
