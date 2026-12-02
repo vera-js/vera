@@ -27,7 +27,7 @@ document.body.innerHTML = `
 ```
 
 **Pairing.** A panel is found by key: its `data-value` matching a tab's `value`, or the id a tab's `aria-controls`
-names. With no keys, panels pair with tabs in order, skipping headings. A tab without `value` is keyed by its position.
+names. With no keys, panels pair with tabs in order, skipping headings, and a pair stays together when others come or go. A tab without `value` is keyed by its position.
 
 **Selecting.** A press, or an arrow key (with `activation="manual"`, arrows only move focus and Enter or Space
 selects), fires `beforetabchange`, cancelable, then `tabchange`, both bubbling, with

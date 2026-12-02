@@ -68,6 +68,8 @@ export const setup = (host: TabsHost) => {
     return;
   }
   const id = `vt${++uid.n}`;
+  /** Counted, not a tab's place: one put before the others would take an id already given. */
+  let minted = 0;
   const anchor = `--_vera-tabs-${id}`;
   list.setAttribute('role', 'tablist');
   list.setAttribute('data-vera-part', 'tablist');
@@ -96,14 +98,17 @@ export const setup = (host: TabsHost) => {
     let found = false;
     for (let index = 0; index < all.length; index++) {
       const named = all[index].getAttribute('aria-controls');
-      const panel = byKey.get(keyOf(all[index], index)) ?? (named === null ? undefined : byId.get(named)) ?? null;
-      if (panel !== null) found = true;
+      const key = byKey.get(keyOf(all[index], index));
+      const panel = key ?? (named === null ? undefined : byId.get(named)) ?? null;
+      /** An id this element wrote keeps a pair made by order together; it is no key of the author's. */
+      if (panel !== null && (key !== undefined || named !== controls.get(all[index]))) found = true;
       keyed.push(panel);
     }
     if (found) return keyed;
     if (__DEV__ && ordered.length !== all.length && first('tabs-count-mismatch'))
       console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-count-mismatch', __DEV__ && PROSE['tabs-count-mismatch'](String(all.length), String(ordered.length))));
-    return all.map((_, index) => ordered[index] ?? null);
+    const left = ordered.filter((panel) => !keyed.includes(panel));
+    return keyed.map((panel) => panel ?? left.shift() ?? null);
   };
 
   let current: string | null = null;
@@ -139,16 +144,18 @@ export const setup = (host: TabsHost) => {
       if (__DEV__ && tab.localName !== 'button' && first('tabs-not-button'))
         console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-not-button', __DEV__ && PROSE['tabs-not-button']()));
       const panel = paired[i];
-      if (!tab.id) tab.id = `${id}-tab-${i}`;
+      if (!tab.id) tab.id = `${id}-tab-${minted++}`;
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', String(i === index));
       if (panel === null) {
         if (tab.getAttribute('aria-controls') === controls.get(tab)) tab.removeAttribute('aria-controls');
         continue;
       }
-      if (!panel.id) panel.id = `${id}-panel-${i}`;
-      tab.setAttribute('aria-controls', panel.id);
-      controls.set(tab, panel.id);
+      if (!panel.id) panel.id = `${id}-panel-${minted++}`;
+      if (tab.getAttribute('aria-controls') !== panel.id) {
+        tab.setAttribute('aria-controls', panel.id);
+        controls.set(tab, panel.id);
+      }
       panel.setAttribute('role', 'tabpanel');
       panel.setAttribute('aria-labelledby', tab.id);
       /**
@@ -178,7 +185,11 @@ export const setup = (host: TabsHost) => {
 
   /** A user's selection: `beforetabchange` (not cancelable for a find), then the change, then `tabchange`. */
   const choose = (key: string, reason: TabChangeReason) => {
-    if (key === current) return;
+    if (key === current) {
+      /** The user is on it by their own press: a `value` still waiting for its tab no longer takes it from them. */
+      asked = null;
+      return;
+    }
     const detail: TabChangeDetail = { value: key, previous: current, reason };
     if (!host.dispatchEvent(new CustomEvent('beforetabchange', { detail, bubbles: true, cancelable: reason !== 'find' }))) return;
     asked = null;
@@ -204,7 +215,7 @@ export const setup = (host: TabsHost) => {
     if (value !== null && value !== current) {
       asked = value;
       apply();
-      if (selected !== null) reveal(selected);
+      if (selected !== null && current === value) reveal(selected);
     }
   });
 
