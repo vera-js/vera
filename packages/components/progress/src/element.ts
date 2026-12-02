@@ -32,7 +32,7 @@ export const options = {
  */
 const HEARD = ['value', 'max', 'variant', 'shape', 'scale', 'unit', 'lang', 'data-vera-look'];
 
-/** What the element serves now: a plain holder that outlives a move, so a moved bar is not announced again. */
+/** What the element serves now. It outlives the effect, which runs again when the host is moved to another window, so a bar said once is not said there again. */
 type Served = {
   control: HTMLProgressElement | null;
   value: Element | null;

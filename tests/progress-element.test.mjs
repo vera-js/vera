@@ -252,7 +252,7 @@ test('nothing is said without done-label, nor for a bar served full', async () =
   assert.deepEqual(said(), ['Control'], 'CONTROL: only the third speaks');
 });
 
-test('a bar completed and removed in one task is said; a bar moved after it was said is not said again', async () => {
+test('a bar completed and removed in one task is said; a bar moved in its page after it was said, then written again, is not said again', async () => {
   await fresh(`<vera-progress id="a" done-label="First">${bar(' value="0"')}</vera-progress><vera-progress id="b" done-label="Second">${bar(' value="0"')}</vera-progress><div></div>`);
   $('#a progress').value = 1;
   $('#a').remove();
@@ -266,7 +266,7 @@ test('a bar completed and removed in one task is said; a bar moved after it was 
   $('#b progress').setAttribute('value', '1');
   await settle();
   advance(LATER);
-  assert.equal($('#b progress').hasAttribute('data-vera-progress'), true, 'CONTROL: served again where it moved');
+  assert.equal($('#b progress').hasAttribute('data-vera-progress'), true, 'CONTROL: still served where it moved');
   assert.deepEqual(said(), ['First', 'Second']);
 });
 
