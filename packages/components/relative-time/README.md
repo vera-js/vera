@@ -45,6 +45,14 @@ Every element in a document shares one timer, set for the nearest change, so "3 
 after it appeared. Changes due within a second of each other are written together. There is no timer while the
 page is hidden (everything is read again on return, and when the window takes focus) or while nothing is left to change.
 
+**Your own clock.** `clock="manual"` takes an element off the shared one. Call `update()` when its words should change, as often as you
+like, or `update(now)` with a `Date` or milliseconds to count from a time of yours: a server's, where the reader's clock is wrong, or a
+fixed one in a test. That time is kept until the next call.
+
+```js
+for (const each of document.querySelectorAll('vera-relative-time[clock="manual"]')) each.update(serverNow());
+```
+
 ## Who can read the full date
 
 `with-title` puts the full date in the `<time>`'s `title`, unless it has its own. It is off by default because a `title`

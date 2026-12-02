@@ -18,10 +18,25 @@ export const options = {
   tag: 'vera-relative-time',
   /** Nothing is rendered: the `<time>` is the author's, so light slots never park it. */
   ownsChildren: true,
+  methods: {
+    /** Writes the words again: by the reader's clock, or with `clock="manual"` by `now`, the page's own time. */
+    update(this: RelativeTimeHost, now?: Date | number): void {
+      this._$relativeTimeUpdate$?.(now);
+    },
+  },
 } as const;
 
+/** What `define` hands the setup. */
+export interface RelativeTimeHost extends HTMLElement {
+  /** The connected setup's own. Read only here; `_$`, so no build mangles it. */
+  _$relativeTimeUpdate$?: (now?: Date | number) => void;
+}
+
 /** What the observer hears, on the host and on the `<time>`. */
-const HEARD = ['datetime', 'threshold', 'with-title', 'lang'];
+const HEARD = ['clock', 'datetime', 'threshold', 'with-title', 'lang'];
+
+/** Off the page's shared clock: the page says when, and may say what time it is. */
+const isManual = (host: Element): boolean => host.getAttribute('clock') === 'manual';
 
 /** The live regions that could speak each change of the words. */
 const LIVE = '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],[role="log"],output';
@@ -48,8 +63,10 @@ const warn = (host: Element, time: HTMLTimeElement | null): void => {
 };
 
 /** The words kept true while connected. Returns the release. */
-const telling = (host: Element): (() => void) | undefined => {
+const telling = (host: RelativeTimeHost): (() => void) | undefined => {
   const doc = host.ownerDocument;
+  /** The time the page gave, in epoch milliseconds. */
+  let given = NaN;
   /** The `<time>` we gave a title, and what that title was made for, so a tick builds no formatter for it. */
   let titled: Element | null = null;
   let titleFor = '';
@@ -77,7 +94,7 @@ const telling = (host: Element): (() => void) | undefined => {
     /** A whole day was read as UTC and is written as UTC, so no zone moves it. */
     const timeZone = timed ? undefined : 'UTC';
     const limit = (thresholdOf(host) ?? 30) * DAY;
-    const now = new Date();
+    const now = isManual(host) && Number.isFinite(given) ? new Date(given) : new Date();
     const { count, unit, next } = timed ? reading(now.getTime() - at, limit) : dayReading(at, now, limit);
     /** "yesterday" is a calendar day, so only a whole day says it: 30 hours ago can be two days back. */
     const auto = count === 0 || (!timed && unit === 'day');
@@ -99,13 +116,18 @@ const telling = (host: Element): (() => void) | undefined => {
     HEARD,
     (time) => {
       const next = write(time);
-      if (next === Infinity) unfollow(doc, tick);
+      if (next === Infinity || isManual(host)) unfollow(doc, tick);
       else follow(doc, tick, next);
     },
     __DEV__ ? (time) => warn(host, time) : undefined,
   );
   if (served === undefined) return undefined;
+  host._$relativeTimeUpdate$ = (now) => {
+    given = now === undefined ? NaN : Number(now);
+    served.pass();
+  };
   return () => {
+    host._$relativeTimeUpdate$ = undefined;
     served.release();
     unfollow(doc, tick);
     title(null, '', String);
@@ -116,7 +138,7 @@ const telling = (host: Element): (() => void) | undefined => {
  * The setup: no render (the `<time>` is the author's). One effect, before paint, so the author's date is not painted
  * first once the script is there. A server does nothing: the author's text is the page's until the reader's clock is known.
  */
-export const setup = (host: HTMLElement) => {
+export const setup = (host: RelativeTimeHost) => {
   if (isServer()) return undefined;
   effect(() => telling(host), { timing: 'layout' });
   return undefined;
