@@ -9,7 +9,7 @@
  * link stays a link. The element writes only marks onto the control and, while pending, one aria-hidden mark inside it, and
  * listens above it: the host's capture phase runs before any listener the author put on the control.
  */
-import { effect, isServer, signal, untrack } from '@verajs/core';
+import { computed, effect, isServer, signal, untrack } from '@verajs/core';
 import { want } from '@vera-hooks/announce';
 import type { Wanted } from '@vera-hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
@@ -196,6 +196,8 @@ export const setup = (host: ButtonHost) => {
   if (isServer()) return undefined;
   host.setAttribute('data-vera-button-host', '');
   const control = signal<Control | null>(null);
+  /** Whether, not what it says: `pending` written again with another value is the same wait. */
+  const waiting = computed(() => host.pending !== null);
   let wait: Wanted | null = null;
   effect(
     () => {
@@ -212,7 +214,7 @@ export const setup = (host: ButtonHost) => {
   });
   effect(() => {
     const at = control.value;
-    if (at === null || host.pending === null) return undefined;
+    if (at === null || !waiting.value) return undefined;
     const unmark = markIn(at);
     const off = pendingOn(host, at);
     const own = (wait = want(at, ...untrack(() => labelsOf(host))));

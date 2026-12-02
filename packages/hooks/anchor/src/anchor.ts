@@ -56,6 +56,8 @@ const WRITTEN = ['position', 'left', 'top', 'right', 'bottom', 'margin', 'max-he
 export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptions = {}): Anchored => {
   let active = false;
   let saved: Record<string, [string, string]> | null = null;
+  /** Whether the layer had a `style` of its own: an empty one left behind would be ours. */
+  let styled = false;
   let frame = 0;
   let view: (Window & typeof globalThis) | null = null;
   let roots: EventTarget[] = [];
@@ -145,6 +147,7 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
       else layer.style.removeProperty(property);
     }
     saved = null;
+    if (!styled && layer.getAttribute('style') === '') layer.removeAttribute('style');
     layer.removeAttribute('data-placement');
   };
 
@@ -156,6 +159,7 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
       console.warn(diagnostic('anchor', `<${layer.localName}>`, 'anchor-layer-hidden', __DEV__ && PROSE['anchor-layer-hidden']()));
     active = true;
     saved = {};
+    styled = layer.hasAttribute('style');
     for (const property of WRITTEN) saved[property] = [layer.style.getPropertyValue(property), layer.style.getPropertyPriority(property)];
     /** Measure the containing block: at (0, 0), the layer lands at its origin, at its scale. */
     write('position', 'fixed');
