@@ -34,7 +34,7 @@ const TEXTS = [
 const NODE = { bold: 'StrongEmphasis', italic: 'Emphasis', strike: 'Strikethrough' };
 const KINDS = Object.keys(NODE);
 const HIDDEN = new Set(['EmphasisMark', 'StrikethroughMark', 'LinkMark']);
-const KEPT = /^(?:Link|Image|InlineCode|Autolink|BulletList|OrderedList|ListItem|Blockquote|Task|Table.*|FencedCode|ATXHeading\d|Paragraph|HorizontalRule)$/;
+const KEPT = /^(?:Link|Image|InlineCode|Autolink|BulletList|OrderedList|ListItem|Blockquote|Task|Table.*|FencedCode|ATXHeading\d|Paragraph|HorizontalRule|Entity)$/;
 
 /** Each character on the screen with its styles, and the structure around them. */
 const look = (text) => {
@@ -113,7 +113,9 @@ const judge = (text, kind, from, to) => {
     const on = !picked.every((each) => each[kind]);
     if (picked.some(({ i }) => now.chars[i][kind] !== on)) return `${on ? 'not all on' : 'not all off'}: ${result}`;
   } else if (before.chars.some((each, i) => isLetter(each.char) && now.chars[i][kind] && !each[kind] && !whole(each.at))) return `only signs were chosen, and a letter gained it: ${result}`;
-  const exact = plainly(text, kind, from, to, before);
+  /** A selection that begins or ends inside an emoji's two halves holds it. */
+  const half = (at) => /[\uDC00-\uDFFF]/.test(text[at] ?? '');
+  const exact = plainly(text, kind, half(from) ? from - 1 : from, half(to) ? to + 1 : to, before);
   for (const [i, each] of before.chars.entries()) {
     if (each.at >= from && each.at < to) continue;
     if (!isLetter(each.char) || now.chars[i][kind] === each[kind]) continue;

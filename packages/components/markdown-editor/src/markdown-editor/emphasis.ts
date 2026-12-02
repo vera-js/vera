@@ -429,6 +429,11 @@ export const emphasized = (text: string, from: number, to: number, kind: Emphasi
     if (done.real !== leaf.real) edits.push({ from: leaf.at, to: leaf.end, insert: done.real });
   }
   if (edits.length === 0 || select === null) return null;
+  /** What was selected and cannot be styled (a list's number, a code block) stays selected. */
+  if (!caret) {
+    if (LETTER.test(text.slice(from, parts[0].leaf.at))) select = [from, select[1]];
+    if (LETTER.test(text.slice(parts[parts.length - 1].leaf.end, to))) select = [select[0], moved(edits, to, true)];
+  }
 
   /** The leaves were parsed alone: the blocks they are in are read once more, as they will stand. */
   let [top, bottom] = [edits[0].from, edits[edits.length - 1].to];
