@@ -12,7 +12,7 @@ import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/avatar/dist/development/vera-avatar.js';
 import { ON } from './engine.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
 wire([renderer]);
 
@@ -81,7 +81,8 @@ describe('vera-avatar: the picture', () => {
     const [bad, good] = wrap.querySelectorAll('img');
     document.body.append(wrap);
     await until(() => bad.complete && good.complete, 'both pictures settled', 4000);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    /** Their events are a task after `complete`. */
+    await frames(2);
     let late = 0;
     for (const img of [bad, good]) for (const type of ['load', 'error']) img.addEventListener(type, () => (late += 1));
     for (const img of [bad, good]) {
@@ -104,7 +105,7 @@ describe('vera-avatar: the picture', () => {
     const [heard, read] = wrap.querySelectorAll('img');
     await stateIs(heard, 'loaded');
     await until(() => read.complete, 'the bare one settled', 4000);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await frames(2);
     const avatar = document.createElement('vera-avatar');
     avatar.append(read);
     wrap.append(avatar);
