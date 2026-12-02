@@ -107,6 +107,12 @@ export const setup = (host: TabsHost) => {
   };
 
   let current: string | null = null;
+  /** The selected tab itself: one with no `value` is keyed by its place, which another tab can take. */
+  let selected: Element | null = null;
+  /** A `value` written before its tab is there: the tab is selected when it comes, unless the user has chosen meanwhile. */
+  let asked: string | null = null;
+  /** The panel id this element wrote on a tab: another `aria-controls` is the author's key, its panel perhaps still to come. */
+  const controls = new WeakMap<Element, string>();
   /** Puts the tab stop on the selected tab while focus is elsewhere; none while disconnected. */
   let home: (() => void) | undefined;
   /** The panels this element gave `tabindex="0"`, so it takes back only its own. */
@@ -116,9 +122,18 @@ export const setup = (host: TabsHost) => {
   const apply = () => {
     const all = tabs();
     const paired = panels(all);
-    let index = all.findIndex((tab, i) => keyOf(tab, i) === current && (tab as HTMLButtonElement).disabled !== true);
+    const live = (tab: Element | undefined): boolean => tab !== undefined && (tab as HTMLButtonElement).disabled !== true;
+    let index = -1;
+    if (asked !== null) {
+      index = all.findIndex((tab, i) => keyOf(tab, i) === asked);
+      if (index >= 0) asked = null;
+      if (!live(all[index])) index = -1;
+    }
+    if (index < 0 && selected !== null && live(selected)) index = all.indexOf(selected);
+    if (index < 0) index = all.findIndex((tab, i) => keyOf(tab, i) === current && live(tab));
     if (index < 0) index = all.findIndex((tab) => !off(tab));
     current = index < 0 ? null : keyOf(all[index], index);
+    selected = all[index] ?? null;
     for (let i = 0; i < all.length; i++) {
       const tab = all[i];
       if (__DEV__ && tab.localName !== 'button' && first('tabs-not-button'))
@@ -128,11 +143,12 @@ export const setup = (host: TabsHost) => {
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', String(i === index));
       if (panel === null) {
-        tab.removeAttribute('aria-controls');
+        if (tab.getAttribute('aria-controls') === controls.get(tab)) tab.removeAttribute('aria-controls');
         continue;
       }
       if (!panel.id) panel.id = `${id}-panel-${i}`;
       tab.setAttribute('aria-controls', panel.id);
+      controls.set(tab, panel.id);
       panel.setAttribute('role', 'tabpanel');
       panel.setAttribute('aria-labelledby', tab.id);
       /**
@@ -165,19 +181,30 @@ export const setup = (host: TabsHost) => {
     if (key === current) return;
     const detail: TabChangeDetail = { value: key, previous: current, reason };
     if (!host.dispatchEvent(new CustomEvent('beforetabchange', { detail, bubbles: true, cancelable: reason !== 'find' }))) return;
+    asked = null;
+    selected = null;
     current = key;
     apply();
     host.dispatchEvent(new CustomEvent('tabchange', { detail, bubbles: true }));
   };
 
-  current = host.value;
+  /** Scrolls the list's own box alone: `scrollIntoView` would scroll the page too. */
+  const reveal = (tab: Element): void => {
+    if (list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight) return;
+    const [at, box] = [tab.getBoundingClientRect(), list.getBoundingClientRect()];
+    list.scrollLeft += at.left < box.left ? at.left - box.left : Math.max(0, at.right - box.right);
+    list.scrollTop += at.top < box.top ? at.top - box.top : Math.max(0, at.bottom - box.bottom);
+  };
+
+  asked = host.value;
   apply();
   /** The `value` attribute or property: a write from code shows its tab and fires nothing. */
   effect(() => {
     const value = host.value;
     if (value !== null && value !== current) {
-      current = value;
+      asked = value;
       apply();
+      if (selected !== null) reveal(selected);
     }
   });
 
@@ -219,15 +246,18 @@ export const setup = (host: TabsHost) => {
     };
     /** Tabs added, removed, renamed or disabled later: the wiring is applied again; a disabled selected tab hands over. */
     const observer = new MutationObserver(() => {
-      const before = current;
+      const [before, node, waiting] = [current, selected, asked];
       apply();
-      if (before !== null && current !== null && current !== before)
+      /** Not where the selected tab only has another place, nor where a `value` written before has found its tab. */
+      if (before !== null && current !== null && current !== before && selected !== node && asked === waiting)
         host.dispatchEvent(new CustomEvent('tabchange', { detail: { value: current, previous: before, reason: 'disabled' }, bubbles: true }));
     });
     list.addEventListener('click', onClick);
     list.addEventListener('focusout', onFocusOut);
     host.addEventListener('beforematch', onMatch);
     observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'value'] });
+    /** The panels are the host's children, and may come after their tabs. */
+    observer.observe(host, { childList: true });
     return () => {
       home = undefined;
       observer.disconnect();
