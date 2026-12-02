@@ -112,7 +112,7 @@ const write = (field: HTMLTextAreaElement, { from, to, insert, select }: Markdow
   } finally {
     for (const type of ['beforeinput', 'input']) win.removeEventListener(type, hear, true);
   }
-  if (!heard && field.value === value) {
+  if (!heard && next !== value && field.value === value) {
     field.setRangeText(insert, from, to);
     tellField(field, 'input');
   }
