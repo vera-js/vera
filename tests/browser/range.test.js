@@ -76,6 +76,8 @@ describe('following the slider', () => {
     expect(control.value, `${ON}: CONTROL: the engine moved it to the new min`).to.equal('60');
     expect(read().slice(0, 2), `${ON}: min`).to.deep.equal(['60', '60']);
     control.min = '0';
+    /** Its own change is read first, or that read would mend the text. */
+    await Promise.resolve();
     /** Chromium 159 left a value the new step no longer fits where it was, so the text is spoiled first: only a read after the step puts it right. */
     wrap.querySelector('span').firstChild.data = 'spoiled';
     await Promise.resolve();
