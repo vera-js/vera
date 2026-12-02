@@ -184,10 +184,19 @@ test('clock="manual" sets no timer, and update() writes by the clock or by the t
   el.setAttribute('threshold', '40');
   await settle();
   assert.equal(text(), '2 hours ago', 'which stays through a change of an attribute');
+  const section = document.body.appendChild(document.createElement('section'));
+  section.append(el);
+  await settle();
+  assert.equal(text(), '2 hours ago', 'and through a move in the page');
   el.update(new Date(START + 3 * HOUR));
   assert.equal(text(), '3 hours ago', 'a Date too');
   el.update(NaN);
   assert.equal(text(), '15 minutes ago', 'no time at all is the clock');
+  el.update(START + 2 * HOUR);
+  assert.equal(text(), '2 hours ago', 'CONTROL');
+  el.update(1e17);
+  assert.equal(text(), '15 minutes ago', 'nor is a number no Date can hold');
+  el.update(START + 2 * HOUR);
   advance(0);
   assert.equal(queue.size, 0);
   el.removeAttribute('clock');
@@ -202,6 +211,8 @@ test('clock="manual" sets no timer, and update() writes by the clock or by the t
   await settle();
   advance(0);
   assert.equal(queue.size, 0, 'and off it again');
+  assert.equal(text(), '16 minutes ago', 'where no time given before it counts');
+  section.remove();
 });
 
 test('a time with no offset keeps the text as written and sets no timer (CONTROL: with one it is counted)', async () => {
