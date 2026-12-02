@@ -84,6 +84,7 @@
         "./packages/components/nav:build",
         "./packages/components/inline-edit:build",
         "./packages/components/image:build",
+        "./packages/components/toc:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

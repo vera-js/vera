@@ -85,6 +85,7 @@ const PACKAGES = {
   '@vera-components/nav': 'vera-components/nav',
   '@vera-components/inline-edit': 'vera-components/inline-edit',
   '@vera-components/image': 'vera-components/image',
+  '@vera-components/toc': 'vera-components/toc',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

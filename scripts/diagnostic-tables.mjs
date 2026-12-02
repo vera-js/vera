@@ -64,6 +64,7 @@ const LISTED = [
   { name: 'components/hover-card', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/copy-button', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/inline-edit', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/toc', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },
