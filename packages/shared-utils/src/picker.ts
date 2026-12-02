@@ -78,6 +78,8 @@ export type Picker = {
 
 const SVG = 'http://www.w3.org/2000/svg';
 const TRIGGER = 'button[data-vera-part="trigger"]';
+/** The inputs whose own picker Space opens in an engine. In every other one Space is text. */
+const SPACE_OPENS = /^(?:date|time|month|week)/;
 
 /** The button's icon, in the text's color. */
 const glyph = (doc: Document, icon: string): SVGElement => {
@@ -268,12 +270,12 @@ export const createPicker = (options: PickerOptions): Picker => {
   };
   /**
    * The keys that open the engine's own picker in a date or time field: Space, Alt+ArrowDown and F4, in one engine or
-   * another. They open this one instead, so a field has one.
+   * another. They open this one instead, so a field has one. Space is left alone in a field that takes text.
    */
   const onKeyDown = (event: KeyboardEvent) => {
     const { key } = event;
     if (event.composedPath()[0] !== input || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || off()) return;
-    if (event.altKey ? key !== 'ArrowDown' : key !== ' ' && key !== 'F4') return;
+    if (event.altKey ? key !== 'ArrowDown' : key !== 'F4' && !(key === ' ' && SPACE_OPENS.test(input.type))) return;
     event.preventDefault();
     if (event.repeat) return;
     if (shown()) return focus();
