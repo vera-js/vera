@@ -78,7 +78,7 @@ describe('toast: who puts it there', () => {
   });
 
   it('one the page hides is not drawn (CONTROL: it is before)', async () => {
-    place('<vera-toast><div data-duration="Infinity">One</div></vera-toast>');
+    place('<vera-toast><div data-duration="none">One</div></vera-toast>');
     const child = region.firstElementChild;
     await is(child, 'shown');
     expect(seen(child), 'CONTROL').to.equal(true);
