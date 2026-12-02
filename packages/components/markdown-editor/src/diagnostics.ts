@@ -1,8 +1,10 @@
-/** **@vera-components/markdown-editor's diagnostics: DEVELOPMENT ONLY prose.** */
+/** **@vera-components/markdown-editor's diagnostics: DEVELOPMENT ONLY prose.** `defined-twice` is shared-utils'. */
 import type { Prose } from '@verajs/shared-utils';
 
-/**
- * This package's own codes, none yet. `defined-twice` is shared-utils' (one text for every component, one code in one
- * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
- */
-export const PROSE: Record<string, Prose> = {};
+export const PROSE: Record<string, Prose> = {
+  'markdown-editor-no-textarea': () => ['holds no <textarea>, so it does nothing.', 'Write one in it, with its label: it is the editor, and the form\'s.'],
+  'markdown-editor-unknown-command': (name) => [
+    `has a button with data-format="${name}", which is no command, so it does nothing.`,
+    'Write one of the README\'s, or add the command with a plugin before the element connects.',
+  ],
+};

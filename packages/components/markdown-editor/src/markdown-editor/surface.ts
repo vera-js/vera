@@ -6,14 +6,23 @@ import type { ComponentSurface } from '@verajs/shared-types';
  * the element is added here in the same change, and renaming one is a breaking change.
  */
 export const markdownEditorSurface = {
-  tag: "vera-markdown-editor",
-  description: "a Markdown editor over the textarea you write: formatting buttons, keys, list continuation and paste, with the textarea still the form's",
-  attributes: [],
-  properties: [],
-  events: [],
-  methods: [],
+  tag: 'vera-markdown-editor',
+  description: 'A Markdown editor over your own textarea: formatting buttons, keys, lists that continue and links by paste, with undo kept and the textarea still the form\'s.',
+  attributes: [
+    { name: 'tab-indents', description: 'Tab and Shift+Tab indent in a list or a code block. Escape lets the next Tab leave. Without it Tab always leaves.' },
+    { name: 'accepts-files', description: 'A file dropped on the textarea fires beforefiles, and never opens in place of the page.' },
+  ],
+  properties: [{ name: 'plugins', type: 'MarkdownPlugin[]', description: 'Objects with commands, keys and paste of your own, read when they are used.' }],
+  events: [
+    { name: 'beforeformat', detail: '{ name: string; value: string | undefined; change: MarkdownChange }', description: 'Bubbling, cancelable, before a command changes the text.' },
+    { name: 'beforefiles', detail: '{ files: File[]; at: number }', description: 'Bubbling, cancelable: files were pasted, or dropped with accepts-files. Cancel it to take them, then call insert().' },
+  ],
+  methods: [
+    { name: 'format', description: 'format(name, value?) runs a command as a press on its button does. False where it had nothing to do.' },
+    { name: 'insert', description: 'insert(text, at?) puts text in at a place, or over the selection. False where the textarea takes none.' },
+  ],
   slots: [],
-  parts: [{ name: 'root', description: 'The element\'s one rendered part.' }],
+  parts: [],
   states: [],
   customStates: [],
   tokens: [],
