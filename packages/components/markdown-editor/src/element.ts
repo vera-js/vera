@@ -31,11 +31,11 @@ export type MarkdownFilesDetail = { files: File[]; at: number };
 
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraMarkdown$';
-interface Controls {
+export interface Controls {
   format: (name: string, value?: string) => boolean;
   insert: (text: string, at?: number) => boolean;
 }
-interface MarkdownHost extends HTMLElement {
+export interface MarkdownHost extends HTMLElement {
   plugins?: MarkdownPlugin[];
   [CONTROLS]?: Controls;
 }
