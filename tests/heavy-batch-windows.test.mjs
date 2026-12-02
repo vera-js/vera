@@ -32,10 +32,18 @@ test('awakeCommand holds the system and display awake until the given process ex
   const [file, args] = awakeCommand(4242);
   assert.equal(file, 'powershell');
   const script = args.at(-1);
-  assert.match(script, /SetThreadExecutionState\(0x80000003\)/);
+  assert.match(script, /SetThreadExecutionState\(\[uint32\]2147483651\)/);
   assert.match(script, /Wait-Process -Id 4242 /);
   assert.ok(args.includes('-NonInteractive') && args.includes('Hidden'));
   assert.match(awakeCommand('7; Remove-Item C:\\').at(-1).at(-1), /Wait-Process -Id NaN /, 'a non-number never reaches the script');
+});
+
+test('on Windows the command itself runs: PowerShell 5.1 reads 0x80000003 as a negative number and refuses it (CONTROL: it does)', { skip: process.platform !== 'win32', timeout: 60000 }, () => {
+  /** A process that has ended, so the command ends at once. */
+  const [file, args] = awakeCommand(spawnSync(process.execPath, ['-e', '']).pid);
+  const said = (script) => spawnSync(file, [...args.slice(0, -1), script], { encoding: 'utf8' }).stderr.trim();
+  assert.equal(said(args.at(-1)), '');
+  assert.match(said(args.at(-1).replace('[uint32]2147483651', '0x80000003')), /UInt32/, 'CONTROL');
 });
 
 /**
@@ -74,7 +82,7 @@ test('CONTROL: unlocked, the batch starts and the awake helper is launched with 
   const { out, err, awake } = runAsWindows(UNLOCKED);
   assert.equal(out, 'STARTED', err);
   assert.ok(Array.isArray(awake), 'powershell was started');
-  assert.match(awake.at(-1), /SetThreadExecutionState\(0x80000003\)/);
+  assert.match(awake.at(-1), /SetThreadExecutionState\(\[uint32\]2147483651\)/);
   assert.match(awake.at(-1), /Wait-Process -Id \d+ /);
 });
 

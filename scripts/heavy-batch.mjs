@@ -51,7 +51,7 @@ export const lockedFrom = (listing) => {
 const sessionLocked = () => lockedFrom(spawnSync('tasklist', ['/FI', 'IMAGENAME eq LogonUI.exe', '/NH'], { encoding: 'utf8' }).stdout);
 /**
  * The command that holds a Windows machine awake while process `pid` lives: `SetThreadExecutionState` with
- * `ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED` (0x80000003) on a PowerShell thread that then waits on `pid`;
+ * `ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED` (0x80000003, written as a number: 5.1 reads the hex as a negative one) on a PowerShell thread that then waits on `pid`;
  * the state ends with that thread.
  *
  * @param {number} pid The batch's process
@@ -65,7 +65,7 @@ export const awakeCommand = (pid) => [
     '-WindowStyle',
     'Hidden',
     '-Command',
-    `Add-Type -Namespace Vera -Name Awake -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [void][Vera.Awake]::SetThreadExecutionState(0x80000003); Wait-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue`,
+    `Add-Type -Namespace Vera -Name Awake -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [void][Vera.Awake]::SetThreadExecutionState([uint32]2147483651); Wait-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue`,
   ],
 ];
 
