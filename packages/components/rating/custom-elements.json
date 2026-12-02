@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-rating.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-rating",
+          "name": "VeraRating",
+          "description": "Shows a rating as stars beside the author's own words: <vera-rating value=\"3.7\" max=\"5\">3.7 out of 5</vera-rating>. The words stay the content, so a screen reader and a page with no script have them; the stars are decoration, filled to the value. Choosing a rating is <vera-radio-group appearance=\"rating\">.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "root",
+              "description": "The element's one rendered part."
+            }
+          ],
+          "cssProperties": [],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

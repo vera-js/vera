@@ -78,6 +78,7 @@ const PACKAGES = {
   '@vera-components/toast': 'vera-components/toast',
   '@vera-components/alert': 'vera-components/alert',
   '@vera-components/radio-group': 'vera-components/radio-group',
+  '@vera-components/rating': 'vera-components/rating',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

@@ -45,6 +45,8 @@ export const ENTRY = {
   'vera-components/alert/element': ['components/alert', 'vera-alert-element'],
   'vera-components/toast': ['components/toast', 'vera-toast'],
   'vera-components/toast/element': ['components/toast', 'vera-toast-element'],
+  'vera-components/rating': ['components/rating', 'vera-rating'],
+  'vera-components/rating/element': ['components/rating', 'vera-rating-element'],
   'vera-components/radio-group': ['components/radio-group', 'vera-radio-group'],
   'vera-components/radio-group/element': ['components/radio-group', 'vera-radio-group-element'],
   'vera-components/tooltip': ['components/tooltip', 'vera-tooltip'],

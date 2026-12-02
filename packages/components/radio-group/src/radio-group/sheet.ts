@@ -17,6 +17,7 @@
  * labels touch, so a pointer crossing the row is always on one.
  */
 import { ACCENT, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
+import { STAR } from '@verajs/shared-utils';
 
 export const SHEET = '_$veraRadioGroup$';
 
@@ -33,8 +34,7 @@ const at = (state: string): string => `:where(label:has(> input[type="radio"]${s
 const RADIO = ':where(label > input[type="radio"])';
 const FIELDSET = ':where(fieldset)';
 
-/** A five-pointed star, unless the page gives another shape. */
-const GLYPH = 'var(--vera-radio-group-glyph,polygon(50% 2%,62% 37%,98% 38%,69% 60%,79% 95%,50% 74%,21% 95%,31% 60%,2% 38%,38% 37%))';
+const GLYPH = `var(--vera-radio-group-glyph,${STAR})`;
 const FILLED = `{--_vera-radio-edge:${ACCENT};--_vera-radio-inside:${ACCENT}}`;
 const EMPTY = `{--_vera-radio-edge:${FG_MUTED};--_vera-radio-inside:${SURFACE}}`;
 const CHOSEN = ':is(:has(> input:checked),:has(~ label > input:checked))';
