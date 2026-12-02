@@ -65,6 +65,9 @@ const pieces = (text: string, from: number, to: number, commas: boolean): Span[]
   return out;
 };
 
+/** Whether it can take one token's place: "10%, blue" would be more than was asked for. */
+export const isToken = (text: string): boolean => [true, false].every((commas) => pieces(text, 0, text.length, commas)?.length === 1) && text.trim() !== '';
+
 export const slice = ({ text }: Gradient, { from, to }: Span): string => text.slice(from, to);
 const isPlace = (word: string): boolean => NUMBER.test(word) || MATH.test(word);
 
@@ -197,20 +200,30 @@ export const move = (was: Gradient, index: number, k: number, to: number): Moved
 export const remove = (was: Gradient, index: number): string | null => {
   const stop = (was.items[index] as Item).color !== null;
   if (stop && was.items.filter(({ color }) => color !== null).length < 3) return null;
-  const g = stop ? spaced(was, false) : was;
+  /** A hint too: the engine counts it where it spaces the stops. */
+  const g = spaced(was, false);
   const kept = g.items.flatMap((_, i) => (i === index ? [] : [i]));
   const isHint = (i: number | undefined): boolean => i === undefined || (g.items[i] as Item).color === null;
   const stay = kept.filter((i, n) => !isHint(i) || (!isHint(kept[n - 1]) && !isHint(kept[n + 1])));
   const edits = g.items.flatMap((item, i): [Span, string][] => {
-    if (stay.includes(i)) return [];
+    /** One edit for those that go together. */
+    if (stay.includes(i) || (i > 0 && !stay.includes(i - 1))) return [];
+    const next = stay.find((each) => each > i) ?? g.items.length;
     const before = g.items[i - 1] ?? g.line;
-    return [[before === null ? { from: item.from, to: (g.items[i + 1] as Item).from } : { from: before.to, to: item.to }, '']];
+    return [[before === null ? { from: item.from, to: (g.items[next] as Item).from } : { from: before.to, to: (g.items[next - 1] as Item).to }, '']];
   });
   return write(g.text, edits);
 };
 
 /** A stop of `color` at `to`, 0 to 1. */
 export const insert = (was: Gradient, to: number, color: string): Moved => {
+  /** In the middle of a band it parts it: before or after it an edge of the band would move. */
+  const band = positions(was).findIndex(([a, b]) => typeof a === 'number' && typeof b === 'number' && a < to && to < b);
+  if (band >= 0) {
+    const item = was.items[band] as Item;
+    const [own, a, b] = [item.color as Span, ...item.places].map((each) => slice(was, each));
+    return { text: write(was.text, [[item, `${own} ${a}, ${color} ${percent(to)}, ${own} ${b}`]]), index: band + 1 };
+  }
   /** The last that lies at or before it. */
   const place = (g: Gradient): number => positions(g).reduce((found, each, i) => (typeof each.at(-1) === 'number' && (each.at(-1) as number) <= to ? i : found), -1);
   const g = spaced(was, place(was) === was.items.length - 1);
@@ -255,11 +268,17 @@ const clauses = (g: Gradient): Map<Clause, Span> => {
   const out = new Map<Clause, Span>();
   if (g.line === null) return out;
   let key: Clause = '';
-  for (const word of pieces(g.text, g.line.from, g.line.to, false) as Span[]) {
-    const name = slice(g, word).toLowerCase();
+  const words = pieces(g.text, g.line.from, g.line.to, false) as Span[];
+  const names = words.map((word) => slice(g, word).toLowerCase());
+  /** Where an `in` ends: its space, and "longer hue" or the like. An angle or a shape can come after it. */
+  let end = -1;
+  words.forEach((word, i) => {
+    const name = names[i] as string;
     if (name === 'to' || name === 'from' || name === 'at' || name === 'in') key = name;
+    else if (i === end) key = '';
+    if (name === 'in') end = i + (names[i + 3] === 'hue' ? 4 : 2);
     out.set(key, { from: out.get(key)?.from ?? word.from, to: word.to });
-  }
+  });
   return out;
 };
 export const clause = (g: Gradient, key: Clause): string | null => {

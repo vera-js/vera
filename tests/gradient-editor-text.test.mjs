@@ -80,7 +80,7 @@ test('a stop comes and goes, and no other moves', () => {
   assert.equal(remove(read('linear-gradient(red, 20%, blue)'), 1), 'linear-gradient(red, blue)', 'a hint alone');
   assert.equal(remove(read('linear-gradient(red,  20%,lime,blue)'), 0), 'linear-gradient(lime 60%,blue)', 'whatever the spaces are');
   assert.equal(remove(read('linear-gradient(90deg,red,  20%,lime,blue)'), 1), 'linear-gradient(90deg,red,lime 60%,blue)');
-  assert.equal(remove(read('linear-gradient(red, 20%  ,lime,   40%,blue)'), 2), 'linear-gradient(red, 20%  ,blue)');
+  assert.equal(remove(read('linear-gradient(red, 20%  ,lime,   40%,blue)'), 2), 'linear-gradient(red,blue)', 'the hints on both its sides');
   assert.equal(remove(read('linear-gradient(red, 20%, blue)'), 0), null, 'the last two stay');
 });
 

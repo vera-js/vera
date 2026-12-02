@@ -2,11 +2,15 @@
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
+/** What a color is written on to be read back. Made once: a drag asks at each move. */
+export type Canvas = CanvasRenderingContext2D | null;
+export const canvas = (doc: Document): Canvas => doc.createElement('canvas').getContext('2d');
+
 /** As a canvas writes it back: "#rrggbb" and "rgba(" are the older, sRGB colors. '' where it is none, or one that depends on where it stands. */
-const canonical = (doc: Document, text: string): string => {
+const canonical = (asked: () => Canvas, text: string): string => {
   if (HEX.test(text)) return text.toLowerCase();
   if (/currentcolor|var\(|light-dark\(/i.test(text)) return '';
-  const context = doc.createElement('canvas').getContext('2d');
+  const context = asked();
   if (context === null) return '';
   /** A text the engine does not take leaves what was there: two different ones tell. */
   const [one, two] = ['#000', '#fff'].map((before) => {
@@ -18,8 +22,8 @@ const canonical = (doc: Document, text: string): string => {
 };
 
 /** The "#rrggbb" a native color input can hold without a loss; null for one with opacity, a wider one, or none. */
-export const plain = (doc: Document, text: string): string | null => {
-  const found = canonical(doc, text);
+export const plain = (asked: () => Canvas, text: string): string | null => {
+  const found = canonical(asked, text);
   return HEX.test(found) ? found : null;
 };
 
@@ -28,11 +32,10 @@ export const plain = (doc: Document, text: string): string | null => {
  * Resolved by the engine to a hex where that is sRGB, since a server that checks the field may not know `color-mix()`; else left to it.
  * `probe` is a node of ours in the page, with no color of its own.
  */
-export const between = (probe: HTMLElement, a: string, b: string, part: number, space: string): string => {
+export const between = (asked: () => Canvas, probe: HTMLElement, a: string, b: string, part: number, space: string): string => {
   if (part <= 0 || a === b) return a;
-  const doc = probe.ownerDocument;
-  const win = doc.defaultView as Window & typeof globalThis;
-  const older = [a, b].every((each) => /^(?:#|rgba)/.test(canonical(doc, each)));
+  const win = probe.ownerDocument.defaultView as Window & typeof globalThis;
+  const older = [a, b].every((each) => /^(?:#|rgba)/.test(canonical(asked, each)));
   const mix = `color-mix(in ${space || (older ? 'srgb' : 'oklab')}, ${a}, ${b} ${Number((part * 100).toFixed(1))}%)`;
   if (!win.CSS?.supports('color', mix)) return a;
   if (!older || (space !== '' && space.toLowerCase() !== 'srgb')) return mix;

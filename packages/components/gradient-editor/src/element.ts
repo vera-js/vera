@@ -9,9 +9,10 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, dragOn, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { between, plain } from './gradient-editor/color.js';
+import { between, canvas, plain } from './gradient-editor/color.js';
+import type { Canvas } from './gradient-editor/color.js';
 import { CHECKS, LOOK, SHEET } from './gradient-editor/sheet.js';
-import { along, around, clause, drawable, insert, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from './gradient-editor/text.js';
+import { along, around, clause, drawable, insert, isToken, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from './gradient-editor/text.js';
 import type { Gradient, Item, Kind, Moved } from './gradient-editor/text.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
@@ -74,8 +75,8 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     const node = make('input', name, parent);
     node.type = type;
     node.setAttribute('form', '');
-    if (type === 'number') node.step = 'any';
-    if (type === 'text') node.spellcheck = false;
+    node.step = 'any';
+    node.spellcheck = false;
     return node;
   };
   const labeled = <T extends Control>(control: T, name: string): T => {
@@ -125,6 +126,9 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   for (const select of [kind, space]) select.setAttribute('form', '');
 
   const marks = borrow();
+  /** Only for a color that is no hex. */
+  let drawn: Canvas | undefined;
+  const asked = (): Canvas => (drawn === undefined ? (drawn = canvas(doc)) : drawn);
   /** In the list's order, which is the text's but for the length of a gesture. */
   let rows: Row[] = [];
   let base: Base | null = null;
@@ -139,17 +143,17 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   const put = (control: HTMLInputElement | HTMLSelectElement, value: string): void => {
     if (control !== typing && control.value !== value) control.value = value;
   };
-  /** The row's controls, made again only where their kind changed. */
+  /** The row's controls, made again only where there are more or fewer. A kind that changes keeps the node, and its focus. */
   const fill = (row: Row, g: Gradient, item: Item, at: (number | null)[], number: number): void => {
     const color = item.color === null ? null : slice(g, item.color);
-    const hex = color === null ? null : plain(doc, color);
+    const hex = color === null ? null : plain(asked, color);
     const tokens = item.places.map((place) => slice(g, place));
     /** A place the engine gives can be written; a lone `var()` has none. */
     if (tokens.length === 0 && !item.locked) tokens.push(at[0] === null || at[0] === undefined ? '%' : `${Number((at[0] * 100).toFixed(1))}%`);
     const amounts = tokens.map((each) => (each === '%' ? ['', '', '%'] : AMOUNT.exec(each)));
     const colorType = color === null ? '' : row.color === typing && typing !== null ? row.color!.type : hex === null ? 'text' : 'color';
     const types = amounts.map((each, k) => (row.places[k] === typing && typing !== null ? row.places[k]!.type : each === null ? 'text' : 'number'));
-    const shape = [colorType, ...types].join();
+    const shape = `${color === null} ${types.length}`;
     if (row.shape !== shape) {
       const focused = [row.color, ...row.places, row.remove].findIndex((each) => each !== null && each.matches(':focus'));
       row.shape = shape;
@@ -159,6 +163,10 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
       row.remove = button('remove', '×', row.node);
       if (focused >= 0) ([row.color, ...row.places, row.remove][focused] ?? row.remove).focus({ preventScroll: true });
     }
+    if (row.color !== null && row.color.type !== colorType) row.color.type = colorType;
+    row.places.forEach((place, k) => {
+      if (place.type !== types[k]) place.type = types[k] as string;
+    });
     row.node.toggleAttribute('data-midpoint', color === null);
     if (row.color !== null) {
       put(row.color, hex !== null && colorType === 'color' ? hex : (color as string));
@@ -260,12 +268,12 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     base = null;
     typing = null;
     draw();
-    const active = (host.getRootNode() as Document | ShadowRoot).activeElement;
-    rows.forEach(({ node }, i) => {
-      if (list.children[i] !== node) list.insertBefore(node, list.children[i] ?? null);
-    });
-    /** A moved node loses focus. */
-    if (active !== null && list.contains(active)) (active as HTMLElement).focus({ preventScroll: true });
+    /** The others move around the row with focus: a moved node loses it, and a Tab may be on its way out of it. */
+    const still = rows.findIndex(({ node }) => node.matches(':focus-within'));
+    if (rows.some(({ node }, i) => list.children[i] !== node))
+      rows.forEach(({ node }, i) => {
+        if (i !== still) list.insertBefore(node, i < still ? (rows[still] as Row).node : null);
+      });
     const was = began;
     began = null;
     if (was !== null && field.value !== was) tellField(field, 'change');
@@ -282,7 +290,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     const g = standing(from.text, from.rows);
     const index = from.rows.indexOf(row);
     const moved = g === null ? null : move(g, index, k, to);
-    if (g === null || moved === null) return;
+    if (g === null || moved === null || !supports(moved.text)) return;
     rows = [...from.rows];
     if (moved.index !== index) {
       /** The stops trade places; the hints keep theirs. */
@@ -298,7 +306,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
 
   const colorAt = (g: Gradient, to: number): string => {
     const [a, b, part] = around(g, to);
-    return between(probe, a, b, part, clause(g, 'in')?.replace(/^in\s+/i, '') ?? '');
+    return between(asked, probe, a, b, part, clause(g, 'in')?.replace(/^in\s+/i, '') ?? '');
   };
   const inserted = (g: Gradient, to: number): Moved => insert(g, to, colorAt(g, to));
   /** A row for the new stop, made by the next draw. */
@@ -370,7 +378,9 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
       if (k < 0) {
         const text = value.trim();
         if (text !== '' && (win.CSS?.supports === undefined || win.CSS.supports('color', text))) write(setColor(g, index, text));
-      } else if (control.type === 'text') write(setPlace(g, index, k, value.trim()));
+      } else if (control.type === 'text') {
+        if (isToken(value)) write(setPlace(g, index, k, value.trim()));
+      }
       else if (value !== '') {
         if (row.units[k] === '%') shift(from, row, k, Number(value) / 100);
         else write(setPlace(g, index, k, `${value}${row.units[k]}`));
@@ -393,6 +403,10 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
       if (!off()) edit(event.target as HTMLInputElement | HTMLSelectElement);
     } else settle();
   };
+  /** Typed and typed back: the engine tells of no change, and the gesture is over all the same. */
+  const onLeave = (): void => {
+    if (typing !== null && held === null) settle();
+  };
   const onField = (event: Event): void => {
     if (event.target !== field) return;
     if (event.type === 'input') {
@@ -413,7 +427,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   };
 
   /** Which row a press took, and which of its places; what Escape brings back; and whether it is far enough off to go. */
-  let held: { row: Row; k: number; was: Base; away: boolean } | null = null;
+  let held: { row: Row; k: number; was: Base; away: boolean; made: boolean } | null = null;
   const barAt = ({ clientX }: PointerEvent): number => {
     const { left, width } = bar.getBoundingClientRect();
     return Math.min(Math.max((clientX - left) / width, 0), 1);
@@ -425,6 +439,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
       const was: Base = { text: field.value, rows: [...rows] };
       const [i, k] = (event.target as HTMLElement).dataset['at']?.split(' ').map(Number) ?? [];
       let row = rows[i ?? -1];
+      const made = row === undefined;
       if (row === undefined) {
         const { text, index } = inserted(g, barAt(event));
         if (!supports(text)) return false;
@@ -432,7 +447,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
         write(text);
       }
       base = { text: field.value, rows: [...rows] };
-      held = { row, k: k ?? 0, was, away: false };
+      held = { row, k: k ?? 0, was, away: false, made };
       /** The bar has no focus of its own: the keys go on in the list. */
       (row.places[held.k] ?? row.places[0] ?? row.remove)?.focus({ preventScroll: true });
       return true;
@@ -454,11 +469,12 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     },
     end: (back) => {
       if (held === null) return;
-      const { row, was, away } = held;
+      const { row, was, away, made } = held;
       held = null;
       bar.removeAttribute('data-away');
       for (const handle of bar.children) handle.removeAttribute('data-held');
-      if (back) {
+      /** One this press made, let go off the bar, never was. */
+      if (back || (away && made)) {
         for (const each of rows) if (!was.rows.includes(each)) each.node.remove();
         rows = [...was.rows];
         write(was.text);
@@ -512,6 +528,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     panel.addEventListener(type, onControl);
   }
   panel.addEventListener('click', onClick);
+  panel.addEventListener('focusout', onLeave);
   return () => {
     win.clearTimeout(naming);
     dropReset();

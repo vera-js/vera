@@ -106,3 +106,17 @@ test('one attribute alone, or the nodes asked for, can be given back first', () 
   own.giveBack();
   assert.equal(b.hasAttribute('title'), false);
 });
+
+test('isOurs: written and as it was left, and not once the page has written it or it is given back', () => {
+  const el = node('<b title="mine" lang="de"></b>');
+  const own = borrow();
+  own.write(el, 'title', 'ours');
+  own.write(el, 'lang', 'de');
+  assert.deepEqual([own.isOurs(el, 'title'), own.isOurs(el, 'lang'), own.isOurs(el, 'role')], [true, false, false]);
+  el.title = 'theirs';
+  assert.equal(own.isOurs(el, 'title'), false);
+  own.write(el, 'title', 'ours');
+  assert.equal(own.isOurs(el, 'title'), true, 'CONTROL: written again');
+  own.giveBack();
+  assert.deepEqual([own.isOurs(el, 'title'), el.title], [false, 'theirs']);
+});

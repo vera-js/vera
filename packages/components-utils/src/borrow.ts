@@ -6,6 +6,8 @@
 export type Borrowed = {
   /** Writes the attribute where it differs; null takes it off. */
   write: (node: Element, name: string, value: string | null) => void;
+  /** Whether the attribute is written and still as it was left. */
+  isOurs: (node: Element, name: string) => boolean;
   /** Gives one attribute back. */
   undo: (node: Element, name: string) => void;
   /** Gives back what was written, on the nodes `which` answers true for or on all. */
@@ -29,6 +31,10 @@ export const borrow = (): Borrowed => {
     if (node.getAttribute(name) === record.ours) put(node, name, record.was);
   };
   return {
+    isOurs: (node, name) => {
+      const record = taken.get(node)?.get(name);
+      return record !== undefined && node.getAttribute(name) === record.ours;
+    },
     undo,
     write: (node, name, value) => {
       const now = node.getAttribute(name);

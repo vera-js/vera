@@ -20,10 +20,11 @@ document.body.innerHTML = `
 - **The value** is your field's text, sent with the form, and works with no script. Check it on your server: it is free text.
 - **Only the token you edit is written.** Midpoints, px, `var()`, `in oklch`, `to top right`, a center, comments and other layers stay as they were typed. The first
   gradient in the text is the one that is edited. Three edits write more than one token, so that no other stop moves on the page: a stop that passes another changes places with
-  it, and a stop that comes, goes or passes first has the positions the engine was spacing written down.
+  it, and a stop that comes, goes or passes first has the positions the engine was spacing written down. A band, and any stop of a gradient with a length in it, does not change
+  places: past another it is drawn as the engine draws `red 90%, blue 80%`.
 - **The list is the editor:** a color, a position and a remove button a stop, for every key and at any zoom. A position keeps the unit it was typed in. The bar and the
   dial are for the pointer, and out of the accessibility tree.
-- **On the bar** a press makes a stop of the color that is there, and it goes on with the pointer. Let go far above or below, a stop is removed; on the way there it
+- **On the bar** a press makes a stop of the color that is there (beside a midpoint, the color as if there were none; in a band it parts the band), and it goes on with the pointer. Let go far above or below, a stop is removed; on the way there it
   only looks gone. Escape puts the text back. On the dial Shift goes by 15 degrees.
 - **The last two stops stay.** After a removal a button brings the stop back, until the text changes.
 - **A color** is the browser's own color input where that holds it without a loss, and a text where it does not: opacity, `oklch()`, `var()`.
@@ -35,7 +36,7 @@ document.body.innerHTML = `
 - **A text that is no gradient** is left as typed, with the list away. One that is no background at all has `aria-invalid` once you are done.
 - **An empty field:** "Add a stop" starts with `linear-gradient(#000000, #ffffff)`.
 - **Types the text cannot have** are off in the list: a conic has no px. A new type drops the angle, and the center where it has none.
-- **Events are the field's own:** `input` while it moves, `change` when it is done. The controls' stay inside; they belong to no form.
+- **Events are the field's own:** `input` while it moves, `change` when it is done. The controls' stay inside, and none of them is sent.
 - **A disabled or read-only field** stops all of it. A form reset is followed. After `field.value = …` in a script, fire `input` on the field.
 - **Words:** every one is an attribute, `{n}` the stop's number and `{unit}` its unit: `color-text`, `position-text`, `midpoint-text`, `remove-text`,
   `remove-midpoint-text`, `add-text`, `undo-text`, `kind-text`, `kinds-text` (six, with commas between), `angle-text`, `across-text`, `down-text`, `space-text`, `auto-text`.

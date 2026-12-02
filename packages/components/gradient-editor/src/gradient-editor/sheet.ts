@@ -42,6 +42,7 @@ export const LOOK =
   `${look('color')}:where([type="color"]){flex:none;inline-size:44px;padding:2px}` +
   `${look('angle', 'across', 'down')}{inline-size:6em}` +
   `${look('remove')}{flex:none;inline-size:28px}` +
+  `:where(${LOOKED}${PANEL} :is(input,select,button):disabled){opacity:.5}` +
   `${look('add', 'undo', 'remove')}:where(:enabled:hover){background:${HOVER}}` +
   `:where(${LOOKED}${PANEL} :is(input,select,button):focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${look('options')}{display:flex;flex-wrap:wrap;gap:8px 12px;padding-block-start:8px;border-block-start:1px solid ${BORDER};justify-self:stretch}` +
