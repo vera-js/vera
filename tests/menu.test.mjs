@@ -214,3 +214,24 @@ test('its listeners go with the element: a click after removal fires no menuacti
   assert.equal(log.length, 1);
   holder.remove();
 });
+
+test('show() on an element with no menu, or removed, does nothing (CONTROL: with one it opens the popover)', async () => {
+  const calls = [];
+  const { prototype } = dom.window.HTMLElement;
+  prototype.showPopover = function () {
+    calls.push(this.getAttribute('slot'));
+  };
+  const empty = await mount('');
+  empty.show();
+  assert.deepEqual(calls, []);
+  drop(empty);
+  const el = await mount();
+  el.show('none');
+  assert.deepEqual(calls, ['menu'], 'CONTROL');
+  drop(el);
+  await settle();
+  el.show();
+  assert.deepEqual(calls, ['menu']);
+  delete prototype.showPopover;
+  said.length = 0;
+});

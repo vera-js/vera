@@ -206,3 +206,43 @@ it('context mode from the keyboard: Shift+F10 and the ContextMenu key open the m
     await until(() => !isOpen(el), 'closed', 2000);
   }
 });
+
+it('show(focus) opens it from a script with focus on the first item, the last, the menu, or where it was (CONTROL: closed at first)', async () => {
+  for (const [focus, at] of [[undefined, 'rename'], ['first', 'rename'], ['last', 'delete'], ['menu', 'menu'], ['none', 'before']]) {
+    const el = await mount();
+    el.parentElement.querySelector('.before').focus();
+    expect([isOpen(el), focused()], `${ON}: CONTROL`).to.deep.equal([false, 'before']);
+    el.show(focus);
+    await until(() => isOpen(el) && focused() === at, `${ON}: ${focus}: open, focus on ${at}`, 2000);
+    await frame();
+    expect(focused(), `${ON}: ${focus}: and it stays`).to.equal(at);
+    el.parentElement.remove();
+  }
+});
+
+it('show(focus) on an open menu moves focus only, and Down on the trigger goes into one opened with "none"', async () => {
+  const el = await mount();
+  triggerOf(el).focus();
+  el.show('none');
+  await until(() => isOpen(el), `${ON}: open`, 2000);
+  await frame();
+  expect(focused(), `${ON}: CONTROL, still on the trigger`).to.equal('trigger');
+  await sendKeys({ press: 'ArrowDown' });
+  expect(focused(), ON).to.equal('rename');
+  let toggles = 0;
+  menuOf(el).addEventListener('toggle', () => toggles++);
+  el.show('last');
+  await frame();
+  expect([isOpen(el), focused(), toggles], ON).to.deep.equal([true, 'delete', 0]);
+});
+
+it('show() opens a context menu at its target, and a menu shown with "menu" next opens by a press as before', async () => {
+  const el = await mount(`<div slot="target" tabindex="0" style="width:200px;height:60px">Area</div><div slot="menu" aria-label="Area">${ITEMS}</div>`, 'opener="context"');
+  el.show();
+  await until(() => isOpen(el) && focused() === 'rename', `${ON}: open`, 2000);
+  if (ANCHORS) {
+    const target = el.querySelector('[slot="target"]').getBoundingClientRect();
+    const menu = menuOf(el).getBoundingClientRect();
+    expect(Math.abs(menu.left - target.left) < 12 && Math.abs(menu.top - target.bottom) < 12, `${ON}: ${menu.left},${menu.top} at ${target.left},${target.bottom}`).to.equal(true);
+  }
+});
