@@ -7,6 +7,7 @@ export * from './markup-grammar.js';
 export * from './namespaces.js';
 export * from './own-nodes.js';
 export * from './own-validity.js';
+export * from './picker.js';
 export * from './define-checks.js';
 export * from './dev-values.js';
 export * from './utils.js';

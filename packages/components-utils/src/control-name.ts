@@ -19,40 +19,44 @@ const titleOf = (svg: Element): string => {
   return '';
 };
 
-/** The name content gives (accname's "name from content"), for one subtree, leaving `control` out. */
-const fromContent = (node: Node, control: Element): string => {
+/** The name content gives (accname's "name from content"), for one subtree, leaving out the nodes in `leave`. */
+const fromContent = (node: Node, leave: readonly Element[]): string => {
   let out = '';
   for (const child of node.childNodes) {
     if (child.nodeType === 3) out += child.textContent ?? '';
     else if (child.nodeType === 1) {
       const el = child as Element;
-      if (el === control || skipped(el)) continue;
+      if (leave.includes(el) || skipped(el)) continue;
       const label = el.getAttribute('aria-label');
       if (label !== null && flatText(label) !== '') out += ` ${label} `;
       else if (el.localName === 'img') out += ` ${el.getAttribute('alt') ?? ''} `;
       else if (el.localName === 'svg') out += ` ${titleOf(el)} `;
-      else out += ` ${fromContent(el, control)} `;
+      else out += ` ${fromContent(el, leave)} `;
     }
   }
   return out;
 };
 
-/** The control's accessible name from its labels, flattened; `''` when it has none. */
-export const labelName = (control: HTMLInputElement | HTMLProgressElement): string => {
+/**
+ * The control's accessible name from its labels, flattened; `''` when it has none. `without` is what else in a label is
+ * not to be read: a button we put there is named after this name, and would otherwise be in it.
+ */
+export const labelName = (control: HTMLInputElement | HTMLProgressElement, without: readonly Element[] = []): string => {
+  const leave = [control, ...without];
   const ids = control.getAttribute('aria-labelledby');
   if (ids !== null) {
     const root = control.getRootNode() as Document | ShadowRoot;
     let name = '';
     for (const id of ids.split(/\s+/)) {
       const target = id === '' ? null : root.getElementById(id);
-      if (target !== null) name += ` ${fromContent(target, control)} `;
+      if (target !== null) name += ` ${fromContent(target, leave)} `;
     }
     if (flatText(name) !== '') return flatText(name);
   }
   const label = flatText(control.getAttribute('aria-label') ?? '');
   if (label !== '') return label;
   let fromLabels = '';
-  for (const each of control.labels ?? []) fromLabels += ` ${fromContent(each, control)} `;
+  for (const each of control.labels ?? []) fromLabels += ` ${fromContent(each, leave)} `;
   const labeled = flatText(fromLabels);
   return labeled !== '' ? labeled : flatText(control.getAttribute('title') ?? '');
 };
