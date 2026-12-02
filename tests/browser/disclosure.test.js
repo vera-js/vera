@@ -35,6 +35,13 @@ it('the sheet is adopted into the document on import and into a shadow root by a
   expect(root.adoptedStyleSheets.length).to.equal(1);
 });
 
+it('an accordion whose first details is hidden draws no line over the one that shows first (CONTROL: shown, the second has one)', async () => {
+  const [first, second] = await place('<div data-vera-accordion><details><summary>A</summary></details><details><summary>B</summary></details></div>');
+  expect(style(second).borderBlockStartWidth, `${ON}: CONTROL`).to.equal('1px');
+  first.hidden = true;
+  expect(style(second).borderBlockStartWidth, ON).to.equal('0px');
+});
+
 it('styles a marked details and an accordion\'s direct ones; an unmarked one, a nested one and look none are the page\'s (CONTROL: they differ)', async () => {
   const [marked, plain, none] = await place(one('data-vera-disclosure') + one('') + one('data-vera-disclosure data-vera-look="none"'));
   const chevron = (details) => style(details.firstElementChild, '::after').content;
