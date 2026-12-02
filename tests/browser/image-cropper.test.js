@@ -36,7 +36,7 @@ const place = async (attributes = '', crop = [10, 10, 50, 50], more = '') => {
   box.innerHTML = `<form style="margin:0"><vera-image-cropper ${attributes}><div data-vera-part="picture"><img src="${src}" alt="" draggable="false"></div>
     ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}${more.replace('SRC', src)}</vera-image-cropper></form>`;
   host = box.querySelector('vera-image-cropper');
-  await until(() => frame() !== null && host.querySelector('img').naturalWidth === 400 && !host.style.getPropertyValue('--vera-crop-ratio').includes('auto'), 'the picture', 4000);
+  await until(() => frame() !== null && host.querySelector('img').naturalWidth === 400 && !host.style.getPropertyValue('--vera-image-cropper-ratio').includes('auto'), 'the picture', 4000);
   events = [];
   for (const type of ['input', 'change']) host.addEventListener(type, (event) => events.push(`${type} ${event.target.getAttribute('data-vera-part')}`));
 };
@@ -208,9 +208,9 @@ it('the whole picture: a touch on the frame scrolls, on a handle it does not', a
 it('a form reset moves the frame back', async () => {
   await place();
   type('left', '40');
-  expect(host.style.getPropertyValue('--vera-crop-left'), 'CONTROL').to.equal('40');
+  expect(host.style.getPropertyValue('--vera-image-cropper-left'), 'CONTROL').to.equal('40');
   box.querySelector('form').reset();
-  await until(() => host.style.getPropertyValue('--vera-crop-left') === '10', 'the frame', 4000);
+  await until(() => host.style.getPropertyValue('--vera-image-cropper-left') === '10', 'the frame', 4000);
 });
 
 it('the preview shows the crop alone', async () => {

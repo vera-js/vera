@@ -22,7 +22,7 @@ export const LOOK =
   `${part('bar')}{position:relative;touch-action:none;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background-size:auto,16px 16px}` +
   `${part('handle')}{position:absolute;box-sizing:border-box;inline-size:14px;inset-block:-4px;translate:-50%;touch-action:none;cursor:ew-resize}` +
   `${part('bar')}[data-away] [data-held]{opacity:0}` +
-  `${part('dial')}{position:relative;flex:none;inline-size:24px;block-size:24px;touch-action:none;rotate:var(--vera-gradient-angle)}` +
+  `${part('dial')}{position:relative;flex:none;inline-size:24px;block-size:24px;touch-action:none;rotate:var(--_vera-gradient-editor-angle)}` +
   /** From the middle to the rim, up at 0. */
   `${part('dial')}::before{content:"";position:absolute;inset:2px calc(50% - 1px) 50%;background:currentColor}` +
   `${part('dial')}[data-empty]::before{display:none}` +

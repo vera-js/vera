@@ -53,8 +53,8 @@ export const toText = (color: Hsva, format: Format): string => {
   if (format === 'oklch') {
     const [l, c, h] = toOklch(rgba);
     /** A gray's hue is noise of the last digits. */
-    const gray = round(c, 4) === 0;
-    return `oklch(${round(l, 4)} ${gray ? 0 : round(c, 4)} ${gray ? 0 : round(h, 2)}${tail})`;
+    const hueless = round(c, 4) === 0;
+    return `oklch(${round(l, 4)} ${hueless ? 0 : round(c, 4)} ${hueless ? 0 : round(h, 2)}${tail})`;
   }
   const last = pair(color.a);
   return `#${pair(rgba.r)}${pair(rgba.g)}${pair(rgba.b)}${last === 'ff' ? '' : last}`;

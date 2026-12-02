@@ -9,7 +9,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, dragOn, labelName, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { between, canvas, plain } from './gradient-editor/color.js';
+import { between, canvas, plain, START } from './gradient-editor/color.js';
 import type { Canvas } from './gradient-editor/color.js';
 import { CHECKS, LOOK, SHEET } from './gradient-editor/sheet.js';
 import { along, around, clause, drawable, insert, isToken, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from './gradient-editor/text.js';
@@ -38,8 +38,6 @@ const WORDS = {
 } as const;
 const KINDS = ['linear', 'radial', 'conic', 'repeating-linear', 'repeating-radial', 'repeating-conic'] as const;
 const SPACES = ['srgb', 'srgb-linear', 'oklab', 'oklch', 'lab', 'lch', 'hsl', 'hwb', 'display-p3'] as const;
-/** What an empty field starts with. */
-const START = 'linear-gradient(#000000, #ffffff)';
 /** How far from the bar a stop is let go to be removed. */
 const OFF = 56;
 const AMOUNT = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%|[a-z]*)$/i;
@@ -237,7 +235,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     /** A corner or a `calc()` is shown, and stays until another is given. */
     angle.placeholder = amount === null ? (turn ?? clause(g, 'to') ?? '') : '';
     const degrees = amount === null ? null : Number(amount[1]) * ({ turn: 360, rad: 180 / Math.PI, grad: 0.9 }[unit.toLowerCase()] ?? 1);
-    dial.style.setProperty('--vera-gradient-angle', `${degrees ?? 0}deg`);
+    dial.style.setProperty('--_vera-gradient-editor-angle', `${degrees ?? 0}deg`);
     dial.toggleAttribute('data-empty', degrees === null);
 
     const center = clause(g, 'at');

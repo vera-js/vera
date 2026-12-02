@@ -31,5 +31,5 @@ export const inlineEditSurface = {
   ],
   states: [{ on: 'vera-inline-edit', attribute: 'data-vera-saving', values: ['(present while a save waits)'] }],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-border-control', '--vera-fg', '--vera-focus', '--vera-radius', '--vera-surface'],
+  tokens: ['--vera-border-control', '--vera-fg', '--vera-focus', '--vera-radius', '--vera-surface'],
 } as const satisfies ComponentSurface;

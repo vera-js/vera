@@ -44,7 +44,7 @@ it('the sliders stand at the field\'s color and say it, and one that moves write
   expect(part('hue').getAttribute('aria-valuetext')).to.equal('225°, #3366ff');
   slide('hue', '0');
   expect(events).to.deep.equal(['input #ff3333', 'change #ff3333']);
-  expect(getComputedStyle(host).getPropertyValue('--vera-color')).to.equal('#ff3333');
+  expect(getComputedStyle(host).getPropertyValue('--vera-color-picker-color')).to.equal('#ff3333');
 });
 
 it('gray and black keep the hue (CONTROL: another color typed has its own)', async () => {
@@ -153,13 +153,13 @@ it('inside a part called "panel" of something else it serves its field (CONTROL:
 
 it('a text that is no color, where there was none, leaves the field empty, and an empty one has no color to show', async () => {
   await place('');
-  expect(host.style.getPropertyValue('--vera-color')).to.equal('transparent');
+  expect(host.style.getPropertyValue('--vera-color-picker-color')).to.equal('transparent');
   field().value = 'nothing';
   field().dispatchEvent(new Event('input', { bubbles: true }));
   field().dispatchEvent(new Event('change', { bubbles: true }));
   expect(field().value).to.equal('');
   slide('brightness', '100');
-  expect(host.style.getPropertyValue('--vera-color'), 'CONTROL').to.equal('#ffffff');
+  expect(host.style.getPropertyValue('--vera-color-picker-color'), 'CONTROL').to.equal('#ffffff');
 });
 
 it('the same color typed again after the field was emptied is taken', async () => {
@@ -169,7 +169,7 @@ it('the same color typed again after the field was emptied is taken', async () =
     field().dispatchEvent(new Event('input', { bubbles: true }));
     field().dispatchEvent(new Event('change', { bubbles: true }));
   }
-  expect([field().value, host.style.getPropertyValue('--vera-color')]).to.deep.equal(['#008080', '#008080']);
+  expect([field().value, host.style.getPropertyValue('--vera-color-picker-color')]).to.deep.equal(['#008080', '#008080']);
 });
 
 it('after a reset to an empty field a text that is no color leaves it empty (CONTROL: before it, the picked color comes back)', async () => {
@@ -183,7 +183,7 @@ it('after a reset to an empty field a text that is no color leaves it empty (CON
   slide('brightness', '100');
   expect(nonsense(), 'CONTROL').to.equal('#ffffff');
   box.querySelector('form').reset();
-  await until(() => host.style.getPropertyValue('--vera-color') === 'transparent', 'the reset', 4000);
+  await until(() => host.style.getPropertyValue('--vera-color-picker-color') === 'transparent', 'the reset', 4000);
   expect(nonsense()).to.equal('');
 });
 
@@ -274,10 +274,10 @@ it('a scroll in a drag is followed', async () => {
 
 it('what the page wrote on the element meanwhile stays when it is taken out', async () => {
   await place();
-  host.style.setProperty('--vera-color', 'red');
+  host.style.setProperty('--vera-color-picker-color', 'red');
   host.remove();
   await until(() => part('panel') === null, 'the release', 4000);
-  expect([host.style.length, host.style.getPropertyValue('--vera-color')]).to.deep.equal([1, 'red']);
+  expect([host.style.length, host.style.getPropertyValue('--vera-color-picker-color')]).to.deep.equal([1, 'red']);
 });
 
 it('taken out, the panel and what it wrote on itself are gone, and the field is as it was', async () => {

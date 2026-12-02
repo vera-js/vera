@@ -153,9 +153,6 @@
           ],
           "cssProperties": [
             {
-              "name": "--vera-accent"
-            },
-            {
               "name": "--vera-border"
             },
             {

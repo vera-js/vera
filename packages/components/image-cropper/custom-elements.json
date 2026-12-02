@@ -62,6 +62,27 @@
           "cssProperties": [
             {
               "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-image-cropper-edge"
+            },
+            {
+              "name": "--vera-image-cropper-height"
+            },
+            {
+              "name": "--vera-image-cropper-left"
+            },
+            {
+              "name": "--vera-image-cropper-ratio"
+            },
+            {
+              "name": "--vera-image-cropper-shade"
+            },
+            {
+              "name": "--vera-image-cropper-top"
+            },
+            {
+              "name": "--vera-image-cropper-width"
             }
           ],
           "vera-states": [],

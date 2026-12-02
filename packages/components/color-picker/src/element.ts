@@ -19,7 +19,7 @@ export const options = { tag: 'vera-color-picker', ownsChildren: true } as const
 
 const MARK = 'data-vera-color-picker';
 const WORDS = { 'saturation-text': 'Saturation', 'brightness-text': 'Brightness', 'hue-text': 'Hue', 'alpha-text': 'Opacity', 'pick-text': 'Pick from the screen' } as const;
-const SETS = ['--vera-color', '--vera-color-opaque', '--vera-color-hue', '--vera-color-x', '--vera-color-y'] as const;
+const SETS = ['--vera-color-picker-color', '--_vera-color-picker-opaque', '--_vera-color-picker-hue', '--_vera-color-picker-x', '--_vera-color-picker-y'] as const;
 type Channel = keyof Hsva;
 /** What each range counts to: the hue in degrees, the others in percent. */
 const FULL: Record<Channel, number> = { s: 100, v: 100, h: 360, a: 100 };

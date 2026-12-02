@@ -14,6 +14,9 @@
  * - its surface's `tokens` lists exactly the custom properties its look reads (the shared constants it imports, and
  *   any name it writes), so the manifest tells an app every name it can set.
  *
+ * Three lists hold what is not a fault, each with its reason, and each refused when it no longer applies: DATA (files whose
+ * raw colors are values, by their exact count), READS_OF (another component's token a look must read) and DRAWS_NOTHING.
+ *
  * A component not yet moved onto the tokens is listed in NOT_YET, by name, and skipped; a listed component that already
  * passes is refused, so the list only shrinks.
  */
@@ -63,13 +66,13 @@ const RAW_COLOR =
 const FOLLOWS_TEXT = /^var\(--vera-[a-z-]+,color-mix\(in [a-z]+,currentColor [0-9.]+%,transparent\)\)$/i;
 
 /** What a component's sources break, as readable lines (empty: it is on the tokens). */
-export const breaches = (component, files, tokens) => {
+export const breaches = (component, files, tokens, { data = new Map(), readsOf = [] } = {}) => {
   const out = [];
   for (const [file, raw] of files) {
     /** Each shared default is removed before the raw-color scan, so only colors outside them remain. */
     let rest = raw;
     for (const name of new Set([...raw.matchAll(/--vera-([a-z][a-z0-9-]*)/g)].map((m) => m[1]))) {
-      if (!tokens.has(name) && !name.startsWith(`${component}-`)) out.push(`${file}: --vera-${name} is not a shared token nor ${component}'s own`);
+      if (!tokens.has(name) && !name.startsWith(`${component}-`) && !readsOf.includes(name)) out.push(`${file}: --vera-${name} is not a shared token nor ${component}'s own`);
     }
     for (const read of tokenReads(raw)) {
       const shared = tokens.get(read.name);
@@ -83,6 +86,11 @@ export const breaches = (component, files, tokens) => {
       rest = rest.split(read.whole).join('');
     }
     for (const value of tokens.values()) if (value !== null) rest = rest.split(value).join('');
+    if (data.has(file)) {
+      const count = [...rest.matchAll(new RegExp(RAW_COLOR, 'g'))].length;
+      if (count !== data.get(file)) out.push(`${file}: ${count} raw colors, ${data.get(file)} are listed as values`);
+      continue;
+    }
     const color = RAW_COLOR.exec(rest);
     if (color) out.push(`${file}: a raw color ${JSON.stringify(color[0])} outside a shared token`);
   }
@@ -106,6 +114,24 @@ export const readNames = (files) => {
 
 /** Components whose look has not moved onto the tokens yet (W106/W108). A name leaves this list in its look's commit. */
 const NOT_YET = [];
+
+/**
+ * Files whose raw colors are values and no theme: what a color is compared with, a ramp that shows every hue, the squares
+ * under what has opacity, and a handle's white and black edges, which must show on any color. The exact count, so one more is asked about.
+ */
+const DATA = new Map([
+  ['packages/components/color-picker/src/color-picker/color.ts', 2],
+  ['packages/components/color-picker/src/color-picker/parse.ts', 2],
+  ['packages/components/color-picker/src/color-picker/sheet.ts', 16],
+  ['packages/components/gradient-editor/src/gradient-editor/color.ts', 4],
+  ['packages/components/gradient-editor/src/gradient-editor/sheet.ts', 4],
+]);
+
+/** Another component's token a look must read: the group's overlap follows its avatars' size. */
+const READS_OF = { 'avatar-group': ['avatar-size'] };
+
+/** An attribute that only places what others draw, so it reads no token. */
+const DRAWS_NOTHING = ['button-group'];
 
 /** Each component's look sources: every .ts under src except its demo and surface (data) and diagnostics (prose). */
 const lookFiles = (name) => {
@@ -156,11 +182,25 @@ test('CONTROL: breaches() names a wrong default, an unknown token, and a raw col
   ]);
 });
 
+test('every file and name in the exemptions exists', () => {
+  const files = components.flatMap((name) => lookFiles(name).map(([file]) => file));
+  assert.deepEqual([...DATA.keys()].filter((file) => !files.includes(file)), []);
+  assert.deepEqual([...Object.keys(READS_OF), ...DRAWS_NOTHING].filter((name) => !components.includes(name)), []);
+  assert.deepEqual([...DATA].filter(([, count]) => count === 0), [], 'a file with no raw color needs no entry');
+});
+
+test('CONTROL: a listed file is held to its count, and a listed token is the only one let through', () => {
+  const data = new Map([['a.ts', 2]]);
+  const count = (text, more = {}) => breaches('demo', [['a.ts', text]], tokens, { data, ...more }).length;
+  assert.deepEqual([count('#000 #fff'), count('#000 #fff #ccc'), count('#000')], [0, 1, 1]);
+  assert.deepEqual([count('#000 #fff var(--vera-other-size)', { readsOf: ['other-size'] }), count('#000 #fff var(--vera-other-size)')], [0, 1]);
+});
+
 for (const name of components)
   test(`${name}: its look reads the shared tokens with the shared defaults, and no raw color`, async (t) => {
     const files = lookFiles(name);
     assert.ok(files.length > 0, `${name}: no look sources read, so an empty breach list would mean nothing`);
-    const found = breaches(name, files, tokens);
+    const found = breaches(name, files, tokens, { data: DATA, readsOf: READS_OF[name] });
     if (NOT_YET.includes(name)) {
       assert.notDeepEqual(found, [], `${name} is in NOT_YET but already on the tokens: take it off the list`);
       return t.skip(`not yet on the tokens (${found.length} to move)`);
@@ -172,7 +212,7 @@ for (const name of components)
     if (folder === undefined) {
       const kind = JSON.parse(readFileSync(join(ROOT, 'packages/components', name, 'package.json'), 'utf8')).vera?.kind;
       assert.equal(kind, 'attribute', `${name}: no src/*/surface.ts, and it is not an attribute`);
-      assert.ok(readNames(files).length > 0, `CONTROL: ${name}'s look reads a token`);
+      assert.equal(readNames(files).length === 0, DRAWS_NOTHING.includes(name), `CONTROL: ${name}'s look reads a token, or is listed as drawing nothing`);
       return;
     }
     const surface = Object.values(await import(pathToFileURL(join(src, folder, 'surface.ts')).href))[0];

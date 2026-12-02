@@ -19,6 +19,7 @@ const GONE = '[hidden]:not([hidden="until-found"])';
 /** After the first that is there: a hidden face cuts nobody. */
 const LATER = `>li:nth-child(n+2 of :not(${GONE}))`;
 /** What `<vera-avatar>` reads for its size, so one property sizes both; never under the 24px target of the "+N" button. */
+/** A mask reads only the opacity of its colors: `CanvasText` is an opaque one. */
 const SIZE = 'max(24px,var(--vera-avatar-size,2.5em))';
 const OVERLAP = 'var(--_vera-avatar-group-overlap)';
 /** From the item's leading edge to the center of the face before it (negative is outside), and the side that edge is on. */
@@ -28,10 +29,10 @@ export const LOOK =
   `${at()}{display:flex;margin:0;padding:0;list-style:none;isolation:isolate;--_vera-avatar-group-overlap:calc(${SIZE}*.25)}` +
   `${at('>li')}{flex:none;display:grid;position:relative}` +
   `${at(LATER)}{margin-inline-start:calc(${OVERLAP}*-1);` +
-  `mask:radial-gradient(circle calc(${SIZE}/2 + 2px) at calc(${CENTER}) 50%,transparent 98%,#000)}` +
-  `${at(`${LATER}:dir(rtl)`)}{mask:radial-gradient(circle calc(${SIZE}/2 + 2px) at calc(100% - (${CENTER})) 50%,transparent 98%,#000)}` +
-  `${at(LATER, ROUNDED)}{mask:linear-gradient(to right,transparent calc(${OVERLAP} + 2px),#000 0)}` +
-  `${at(`${LATER}:dir(rtl)`, ROUNDED)}{mask:linear-gradient(to left,transparent calc(${OVERLAP} + 2px),#000 0)}` +
+  `mask:radial-gradient(circle calc(${SIZE}/2 + 2px) at calc(${CENTER}) 50%,transparent 98%,CanvasText)}` +
+  `${at(`${LATER}:dir(rtl)`)}{mask:radial-gradient(circle calc(${SIZE}/2 + 2px) at calc(100% - (${CENTER})) 50%,transparent 98%,CanvasText)}` +
+  `${at(LATER, ROUNDED)}{mask:linear-gradient(to right,transparent calc(${OVERLAP} + 2px),CanvasText 0)}` +
+  `${at(`${LATER}:dir(rtl)`, ROUNDED)}{mask:linear-gradient(to left,transparent calc(${OVERLAP} + 2px),CanvasText 0)}` +
   `${at('>li:focus-within')}{mask:none;z-index:1}` +
   `${at('>li>button')}{box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};padding:0;border:1px solid ${BORDER_CONTROL};border-radius:50%;` +
   `background:${HOVER};color:${FG};font:inherit;font-weight:600;cursor:pointer}` +

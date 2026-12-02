@@ -89,10 +89,10 @@
           ],
           "cssProperties": [
             {
-              "name": "--vera-accent"
+              "name": "--vera-border-control"
             },
             {
-              "name": "--vera-border-control"
+              "name": "--vera-color-picker-color"
             },
             {
               "name": "--vera-focus"

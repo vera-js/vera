@@ -1,5 +1,8 @@
 /** **What the engine says of a color's text**: whether a native color input can hold it, and the color between two. */
 
+/** What an empty field starts with. */
+export const START = 'linear-gradient(#000000, #ffffff)';
+
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** What a color is written on to be read back. Made once: a drag asks at each move. */
@@ -40,9 +43,9 @@ export const between = (asked: () => Canvas, probe: HTMLElement, a: string, b: s
   if (!win.CSS?.supports('color', mix)) return a;
   if (!older || (space !== '' && space.toLowerCase() !== 'srgb')) return mix;
   probe.style.color = mix;
-  const [, r, g, blue, alpha] = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)$/.exec(win.getComputedStyle(probe).color) ?? [];
+  const [, r, g, third, alpha] = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)$/.exec(win.getComputedStyle(probe).color) ?? [];
   probe.style.color = '';
-  if (blue === undefined) return mix;
-  const channels = [r, g, blue, ...(alpha === undefined || Number(alpha) === 1 ? [] : [alpha])];
+  if (third === undefined) return mix;
+  const channels = [r, g, third, ...(alpha === undefined || Number(alpha) === 1 ? [] : [alpha])];
   return `#${channels.map((each) => Math.round(Math.min(Math.max(Number(each), 0), 1) * 255).toString(16).padStart(2, '0')).join('')}`;
 };

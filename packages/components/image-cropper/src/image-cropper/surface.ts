@@ -28,5 +28,5 @@ export const imageCropperSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-accent'],
+  tokens: ['--vera-accent', '--vera-image-cropper-edge', '--vera-image-cropper-height', '--vera-image-cropper-left', '--vera-image-cropper-ratio', '--vera-image-cropper-shade', '--vera-image-cropper-top', '--vera-image-cropper-width'],
 } as const satisfies ComponentSurface;

@@ -9,7 +9,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrowStyle, dragOn, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { partsIn, read, SIDES } from './image-cropper/parts.js';
+import { NUMBERS, partsIn, read, SIDES } from './image-cropper/parts.js';
 import type { Fields } from './image-cropper/parts.js';
 import { drag, fit } from './image-cropper/rect.js';
 import type { Crop, Limits } from './image-cropper/rect.js';
@@ -43,9 +43,9 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   };
   const styles = borrowStyle(host);
   const draw = (crop: Crop): void => {
-    for (const side of SIDES) styles.write(`--vera-crop-${side}`, String(crop[side]));
+    for (const side of SIDES) styles.write(NUMBERS[side], String(crop[side]));
     const { naturalWidth: across, naturalHeight: down } = image;
-    styles.write('--vera-crop-ratio', across > 0 && down > 0 ? String((crop.width * across) / (crop.height * down)) : 'auto');
+    styles.write(NUMBERS.ratio, across > 0 && down > 0 ? String((crop.width * across) / (crop.height * down)) : 'auto');
     frame.toggleAttribute('data-whole', two(crop.width) === 100 && two(crop.height) === 100);
   };
   /** Writes the fields whose number differs ("50.0" is 50) and says so as a typed change does. */

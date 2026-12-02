@@ -34,7 +34,8 @@ document.body.innerHTML = `
   Numbers that break either are put right once the picture has loaded, with an `input` event, and when a typed one is done.
 - **Events are the fields' own:** `input` while it moves, `change` when it is let go. Listen on the element.
 - **Preview:** an `<img>` of the same picture in `data-vera-part="preview"`. Give that box a width; CSS does the rest. The numbers are on the element
-  as `--vera-crop-left`, `-top`, `-width`, `-height` and `-ratio`.
+  as `--vera-image-cropper-left`, `-top`, `-width`, `-height` and `-ratio`; it writes them, the page reads them. Yours to set are
+  `--vera-image-cropper-shade`, over what is cut away, and `--vera-image-cropper-edge`, around a handle.
 - **A file in the page:** `toFile(element, { type, quality, max, name })` from `@vera-components/image-cropper/export`. Whole pixels, rounded inward, never larger
   than in the picture. It rejects where the engine cannot write the type, where others give a PNG under that name. A picture of another
   origin needs `crossorigin`.

@@ -3,6 +3,14 @@ import type { Crop } from './rect.js';
 
 export const SIDES = ['left', 'top', 'width', 'height'] as const;
 export type Side = (typeof SIDES)[number];
+/** The crop's numbers on the element, for the sheet and for the page. */
+export const NUMBERS = {
+  left: '--vera-image-cropper-left',
+  top: '--vera-image-cropper-top',
+  width: '--vera-image-cropper-width',
+  height: '--vera-image-cropper-height',
+  ratio: '--vera-image-cropper-ratio',
+} as const;
 export type Fields = Record<Side, HTMLInputElement>;
 
 const part = <T extends Element>(host: Element, name: string): T | null => host.querySelector<T>(`[data-vera-part="${name}"]`);

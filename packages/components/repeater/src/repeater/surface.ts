@@ -41,5 +41,5 @@ export const repeaterSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-focus'],
+  tokens: ['--vera-focus'],
 } as const satisfies ComponentSurface;

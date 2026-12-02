@@ -4,6 +4,7 @@
  * print needs no script. The look is at zero specificity and `data-vera-look="none"` drops it.
  */
 import { ACCENT } from '@verajs/components-utils';
+import { NUMBERS } from './parts.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraImageCropperLook$';
@@ -12,7 +13,7 @@ const HOST = '[data-vera-image-cropper]';
 const LOOKED = `${HOST}:not([data-vera-look="none"])`;
 const FRAME = '[data-vera-part="frame"]';
 const PREVIEW = '[data-vera-part="preview"]';
-const part = (name: string): string => `var(--vera-crop-${name})`;
+const part = (name: keyof typeof NUMBERS): string => `var(${NUMBERS[name]})`;
 
 const HANDLES: readonly (readonly [string, string])[] = [
   ['n', 'inset:0 0 auto;margin:auto;cursor:ns-resize'],
@@ -38,8 +39,8 @@ export const LOOK =
   HANDLES.map(([name, rule]) => `${HOST} [data-handle="${name}"]{${rule}}`).join('') +
   `${HOST} ${PREVIEW}{position:relative;overflow:hidden;aspect-ratio:${part('ratio')}}` +
   `${HOST} ${PREVIEW}>img{position:absolute;max-width:none;width:calc(10000%/${part('width')});height:calc(10000%/${part('height')});left:calc(-100%*${part('left')}/${part('width')});top:calc(-100%*${part('top')}/${part('height')})}` +
-  `:where(${LOOKED} ${FRAME}){border:2px solid ${ACCENT};box-shadow:0 0 0 100vmax rgb(0 0 0/.5)}` +
-  `:where(${LOOKED} [data-handle])::after{content:"";position:absolute;inset:6px;background:${ACCENT};border:2px solid #fff;box-sizing:border-box}` +
+  `:where(${LOOKED} ${FRAME}){border:2px solid ${ACCENT};box-shadow:0 0 0 100vmax var(--vera-image-cropper-shade,rgb(0 0 0/.5))}` +
+  `:where(${LOOKED} [data-handle])::after{content:"";position:absolute;inset:6px;background:${ACCENT};border:2px solid var(--vera-image-cropper-edge,#fff);box-sizing:border-box}` +
   /** Forced colors drop the shade and the backgrounds: a border stays. */
   `@media (forced-colors:active){:where(${LOOKED} [data-handle])::after{border-color:Highlight;background:Canvas}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */

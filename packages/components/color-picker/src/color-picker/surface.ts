@@ -35,5 +35,5 @@ export const colorPickerSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-border-control', '--vera-focus', '--vera-radius'],
+  tokens: ['--vera-border-control', '--vera-color-picker-color', '--vera-focus', '--vera-radius'],
 } as const satisfies ComponentSurface;

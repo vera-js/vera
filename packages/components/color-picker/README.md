@@ -32,5 +32,5 @@ document.body.innerHTML = `
 - **A disabled or read-only field** stops all of it. A form reset is followed. After `field.value = …` in a script, fire `input` on the field.
 - **The screen's colors:** a button, only where the engine has `EyeDropper`.
 - **Words:** `saturation-text`, `brightness-text`, `hue-text`, `alpha-text` and `pick-text`, read when it is served.
-- **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. The color is on the element as `--vera-color`.
+- **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. The color is on the element as `--vera-color-picker-color`.
 - **Not in this version:** a popup (put it in a popover of yours), an OKLCH area, a list of swatches. Not tried by hand yet: a screen reader.

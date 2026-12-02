@@ -51,5 +51,5 @@ export const gradientEditorSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-border', '--vera-border-control', '--vera-fg', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-surface'],
+  tokens: ['--vera-border', '--vera-border-control', '--vera-fg', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-surface'],
 } as const satisfies ComponentSurface;
