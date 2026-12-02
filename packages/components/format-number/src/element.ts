@@ -86,8 +86,8 @@ const telling = (host: Element): (() => void) | undefined => {
         format = make(standing(make, asked));
         key = now;
       }
-      /** A string is in the specification and not yet in TypeScript's type for it, but for a literal one. */
-      writeText(data, format.format(value as `${number}`));
+      /** A string keeps every digit. The specification takes one; TypeScript's ES2022 library does not say so. */
+      writeText(data, format.format(value as unknown as number));
     },
     __DEV__ ? warn : undefined,
   );
