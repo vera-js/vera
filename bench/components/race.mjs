@@ -13,12 +13,14 @@
  * builds: the React arms bundled by esbuild with NODE_ENV=production and minified; Vera's arms load the bundles a
  * checkout built (`VERA_ROOT`, its `dist/*.min.js`, through the import map its components page writes).
  *
- * BAR (written before the data): per engine, each Vera arm's median <= the fastest competitor's median. CONTROL, every
+ * BAR (written before the data): per engine, each Vera arm's median <= the fastest competitor's median. A race with a
+ * `shell` (an empty custom element around the same markup, never counted as a competitor) also reads bar (a),
+ * 2026-12-01: the Vera arm's median minus the shell's <= 10% of the floor's. CONTROL, every
  * sample: when the clock stops, N of the race's controls are already rendered (counted in that same task, through
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox> [samples per arm] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button> [samples per arm] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  */
 import { createServer } from 'node:http';
@@ -52,10 +54,27 @@ const RAMP_MS = Number(process.env.RAMP_MS ?? 100);
 const ISOLATION = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' };
 const LAUNCH = {
   headless: false,
-  ...(ENGINE === 'firefox' ? { firefoxUserPrefs: { 'privacy.reduceTimerPrecision': false, 'privacy.reduceTimerPrecision.unconditional': false } } : {}),
+  /**
+   * VERA_FIREFOX_NO_A11Y=1 also turns Firefox's accessibility engine off (`accessibility.force_disabled`): the control
+   * for whether a cost is accessible-tree updates, which on Windows something (an IME, a UIA client) often has on, as it
+   * would for a real user there. The race's role count is Playwright's own computation, unaffected.
+   */
+  ...(ENGINE === 'firefox'
+    ? {
+        firefoxUserPrefs: {
+          'privacy.reduceTimerPrecision': false,
+          'privacy.reduceTimerPrecision.unconditional': false,
+          ...(process.env.VERA_FIREFOX_NO_A11Y === '1' ? { 'accessibility.force_disabled': 1 } : {}),
+        },
+      }
+    : {}),
 };
 const OUT = join(HERE, '.out');
 mkdirSync(OUT, { recursive: true });
+/** The settle before t0 in ms (100; VERA_RACE_SETTLE_MS to drain work a page leaves pending). */
+const SETTLE_MS = Number(process.env.VERA_RACE_SETTLE_MS ?? 100);
+/** Foreign bytes: a module of about 60 KB that defines and exports, and calls nothing. */
+writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
 /** A React arm's entry: `items(h, n)` builds the n elements, `wrap(h, items)` the root they render in. */
 const reactEntry = (imports, items, wrap = 'h("div", null, items)') => `import { createElement as h } from 'react';
@@ -102,6 +121,10 @@ const fileList = (open, close, leaf, branch) => {
   return open + write(FILE_TREE) + close;
 };
 const VERA_TREE = `<vera-tree>${fileList('<ul aria-label="Files">', '</ul>', (name) => `<li><span>${name}</span></li>`, (name, kids) => `<li aria-expanded="true"><span>${name}</span><ul>${kids}</ul></li>`)}</vera-tree>`;
+
+/** The toolbar race's five buttons, the same names in every arm. */
+const TOOL_NAMES = ['Bold', 'Italic', 'Underline', 'Undo', 'Redo'];
+const TOOL_BUTTONS = TOOL_NAMES.map((name) => `<button type="button">${name}</button>`).join('');
 
 /**
  * Each race: N, the control (role and name every sample must hold N of), Vera's arms (markup, the components they
@@ -193,17 +216,226 @@ const node = ({ node, nodeState }) => nodeState.isBranch
     /** The platform has no tree, so the floor is the same list with the roles written by hand. */
     floor: fileList('<ul role="tree" aria-label="Files">', '</ul>', (name) => `<li role="treeitem"><span>${name}</span></li>`, (name, kids) => `<li role="treeitem" aria-expanded="true"><span>${name}</span><ul role="group">${kids}</ul></li>`),
   },
+  /**
+   * A formatting toolbar of five buttons, N of them. Radix and React Aria have real toolbars (roving focus, the role);
+   * Chakra's and MUI's button groups and Shoelace's `sl-button-group` are layout and a group role, so each of those is
+   * given `role="toolbar"` and the name as its docs allow, and the bar reads against what they cost to create. The empty
+   * shell is bar (a): a custom element with no work around the same buttons, so ours minus it is
+   * Vera's own cost.
+   */
+  toolbar: {
+    n: 100,
+    role: 'toolbar',
+    /** Per control: the five buttons, so the count follows the race's N. */
+    items: { role: 'button', each: TOOL_NAMES.length },
+    atStop: '[role="toolbar"]',
+    name: 'Formatting',
+    vera: {
+      'vera toolbar': { load: ['toolbar'], ran: ['[data-vera-toolbar]'], markup: `<vera-toolbar aria-label="Formatting">${TOOL_BUTTONS}</vera-toolbar>` },
+      'vera toolbar (A/A)': { load: ['toolbar'], ran: ['[data-vera-toolbar]'], markup: `<vera-toolbar aria-label="Formatting">${TOOL_BUTTONS}</vera-toolbar>` },
+      ...(process.env.VERA_RACE_LOOK_NONE === '1'
+        ? {
+            /** The template shell: Vera's own page (import map, core, renderer, styles, flush) around an empty custom element, so the runtime is paid and cancels. */
+            'shell (vera page)': {
+              load: [],
+              ran: ['x-toolbar-shell'],
+              define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
+              markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
+            },
+            /** The template shell after one untimed mount and flush (a warm flush): first execution paid before t0. */
+            'shell (vera page, warm)': {
+              warm: true,
+              load: [],
+              ran: ['x-toolbar-shell'],
+              define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
+              markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
+            },
+            /** Vera's three modules imported and evaluated, nothing called (no wire, no flush). */
+            'shell (vera imports only)': {
+              importsOnly: true,
+              load: [],
+              ran: ['x-toolbar-shell'],
+              define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
+              markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
+            },
+            /** The bare page plus ~60 KB of foreign module code, evaluated, nothing called. */
+            'shell (bare + foreign)': {
+              bare: true,
+              foreign: true,
+              load: [],
+              ran: ['x-toolbar-shell'],
+              define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
+              markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
+            },
+            /** Vera's same modules by direct URL, NO import map on the page: the map, or a multi-module graph. */
+            'shell (vera direct, no map)': {
+              direct: true,
+              noMap: true,
+              load: [],
+              ran: ['x-toolbar-shell'],
+              define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
+              markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
+            },
+            /** The foreign module on a page with no import map. */
+            'shell (foreign, no map)': {
+              bare: true,
+              foreign: true,
+              noMap: true,
+              load: [],
+              ran: ['x-toolbar-shell'],
+              define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
+              markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
+            },
+            /** The same inline-module page with NO Vera import: the page's shape without the runtime (flush is a no-op). */
+            'shell (bare page)': {
+              bare: true,
+              load: [],
+              ran: ['x-toolbar-shell'],
+              define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
+              markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
+            },
+            /** A Vera element with the toolbar's options and a setup that does nothing: core's per-element cost alone. */
+            'vera empty element': {
+              load: [],
+              ran: ['x-vera-empty'],
+              define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['orientation', 'toggles'], ownsChildren: true }, () => {});",
+              markup: `<x-vera-empty role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-vera-empty>`,
+            },
+            'vera toolbar (look none)': { load: ['toolbar'], ran: ['[data-vera-toolbar]'], markup: `<vera-toolbar aria-label="Formatting" data-vera-look="none">${TOOL_BUTTONS}</vera-toolbar>` },
+          }
+        : {}),
+    },
+    shell: `customElements.define('x-toolbar-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify(`<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`)}.repeat(n);
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      /** The two with a real toolbar (roving focus, the toolbar role). */
+      'radix Toolbar': reactEntry(
+        `import * as Toolbar from '@radix-ui/react-toolbar';\nconst NAMES = ${JSON.stringify(TOOL_NAMES)};`,
+        `h(Toolbar.Root, { key: i, 'aria-label': 'Formatting' }, NAMES.map((name) => h(Toolbar.Button, { key: name }, name)))`,
+      ),
+      'react-aria Toolbar': reactEntry(
+        `import { Toolbar, Button } from 'react-aria-components';\nconst NAMES = ${JSON.stringify(TOOL_NAMES)};`,
+        `h(Toolbar, { key: i, 'aria-label': 'Formatting' }, NAMES.map((name) => h(Button, { key: name }, name)))`,
+      ),
+      'mui ButtonGroup': reactEntry(
+        `import Button from '@mui/material/Button';\nimport ButtonGroup from '@mui/material/ButtonGroup';\nconst NAMES = ${JSON.stringify(TOOL_NAMES)};`,
+        `h(ButtonGroup, { key: i, role: 'toolbar', 'aria-label': 'Formatting' }, NAMES.map((name) => h(Button, { key: name }, name)))`,
+      ),
+      'chakra Group': reactEntry(
+        `import { ChakraProvider, defaultSystem, Button, Group } from '@chakra-ui/react';\nconst NAMES = ${JSON.stringify(TOOL_NAMES)};`,
+        `h(Group, { key: i, attached: true, role: 'toolbar', 'aria-label': 'Formatting' }, NAMES.map((name) => h(Button, { key: name }, name)))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-button-group': `import '@shoelace-style/shoelace/dist/components/button-group/button-group.js';
+import '@shoelace-style/shoelace/dist/components/button/button.js';
+await customElements.whenDefined('sl-button-group');
+await customElements.whenDefined('sl-button');
+window.mount = async (n) => {
+  const box = document.createElement('div');
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('sl-button-group');
+    el.setAttribute('role', 'toolbar');
+    el.setAttribute('aria-label', 'Formatting');
+    el.innerHTML = ${JSON.stringify(TOOL_NAMES.map((name) => `<sl-button>${name}</sl-button>`).join(''))};
+    box.append(el);
+  }
+  document.body.append(box);
+  /** The group and every button inside it: a button renders its own native button in its shadow root. */
+  await Promise.all([...box.querySelectorAll('sl-button-group, sl-button')].map((el) => el.updateComplete));
+};
+window.ready = true;`,
+    },
+    floor: `<div role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</div>`,
+  },
+  /**
+   * A filled brand button, as each library writes its primary action. Vera's wraps the author's own `<button>`; the
+   * floor is that `<button>` with no look and no script, and the shell is an empty custom element around it.
+   */
+  button: {
+    n: 300,
+    role: 'button',
+    atStop: 'button',
+    name: 'Save changes',
+    vera: {
+      'vera button': {
+        load: ['button'],
+        ran: ['vera-button[data-vera-button-host]', 'button[data-vera-button]'],
+        markup: `<vera-button variant="brand" appearance="filled"><button type="button">Save changes</button></vera-button>`,
+      },
+      /** The A/A: the same arm on its own pages, so the noise between two identical arms is read in the same run. */
+      'vera button (A/A)': {
+        load: ['button'],
+        ran: ['vera-button[data-vera-button-host]', 'button[data-vera-button]'],
+        markup: `<vera-button variant="brand" appearance="filled"><button type="button">Save changes</button></vera-button>`,
+      },
+      ...(process.env.VERA_RACE_LOOK_NONE === '1'
+        ? {
+            /** The template shell: Vera's own page around an empty custom element, so the runtime is paid and cancels. */
+            'shell (vera page)': {
+              load: [],
+              ran: ['x-button-shell'],
+              define: "customElements.define('x-button-shell', class extends HTMLElement {});",
+              markup: `<x-button-shell><button type="button">Save changes</button></x-button-shell>`,
+            },
+            /** A Vera element with button's declared attributes and a setup that does nothing: core's cost per element. */
+            'vera empty element': {
+              load: [],
+              ran: ['x-vera-empty'],
+              define: `const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['variant', 'appearance', 'scale', 'pending', 'pending-label', 'done-label', 'data-vera-look'], foreignNodes: 'preserve', ownsChildren: true }, () => {});`,
+              markup: `<x-vera-empty variant="brand" appearance="filled"><button type="button">Save changes</button></x-vera-empty>`,
+            },
+          }
+        : {}),
+    },
+    shell: `customElements.define('x-button-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = '<x-button-shell><button type="button">Save changes</button></x-button-shell>'.repeat(n);
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      'mui Button': reactEntry(`import Button from '@mui/material/Button';`, `h(Button, { key: i, variant: 'contained' }, 'Save changes')`),
+      'chakra Button': reactEntry(
+        `import { ChakraProvider, defaultSystem, Button } from '@chakra-ui/react';`,
+        `h(Button, { key: i, colorPalette: 'purple', variant: 'solid' }, 'Save changes')`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-button': shoelaceEntry('button/button.js', 'sl-button', `el.variant = 'primary'; el.textContent = 'Save changes';`),
+    },
+    floor: `<button type="button">Save changes</button>`,
+  },
 };
 const race = RACES[RACE];
-if (race === undefined) throw new Error(`usage: node components/race.mjs <${Object.keys(RACES).join('|')}> [samples] [engine]`);
-const { n: N } = race;
+if (race === undefined) throw new Error(`usage: node components/race.mjs <${Object.keys(RACES).join('|')}> [samples] [engine] [n]`);
+/** How many of each control a page mounts: the race's own, or more where a small effect needs it to rise above the A/A. */
+const N = Number(process.argv[5] ?? race.n);
 
 /** The repo root's esbuild (the bench's own skipped its install script). */
 const esbuild = createRequire(join(REPO, 'package.json'))('esbuild');
 const versionOf = (pkg) => JSON.parse(readFileSync(join(BENCH, 'node_modules', pkg, 'package.json'), 'utf8')).version;
 const fileOf = (arm) => `${RACE}-${arm.replace(/[^a-z0-9]+/gi, '-')}`;
 
-for (const [arm, source] of Object.entries(race.competitors)) {
+/** The arms built from an entry: the competitors, and the shell where the race has one. */
+const SHELL = 'empty element (shell)';
+/** A control (VERA_RACE_LOOK_NONE): the template shell as one esbuild bundle of the built runtime, no import map. */
+const VERA_BUNDLE =
+  process.env.VERA_RACE_LOOK_NONE === '1' && race.shell
+    ? {
+        'shell (vera bundle)': `import { wire, flush } from ${JSON.stringify(join(VERA_ROOT, 'packages/core/dist/vera.min.js').replaceAll('\\', '/'))};
+import { renderer } from ${JSON.stringify(join(VERA_ROOT, 'packages/renderer/dist/vera-renderer.min.js').replaceAll('\\', '/'))};
+import { styles } from ${JSON.stringify(join(VERA_ROOT, 'packages/styles/dist/vera-styles.min.js').replaceAll('\\', '/'))};
+wire([renderer, styles]);
+${race.shell.replace('document.body.append(box);', 'document.body.append(box); flush();')}`,
+      }
+    : {};
+const BUILT = { ...race.competitors, ...(race.shell ? { [SHELL]: race.shell } : {}), ...VERA_BUNDLE };
+for (const [arm, source] of Object.entries(BUILT)) {
   writeFileSync(join(OUT, `${fileOf(arm)}.entry.js`), source);
   await esbuild.build({
     entryPoints: [join(OUT, `${fileOf(arm)}.entry.js`)],
@@ -219,15 +451,23 @@ for (const [arm, source] of Object.entries(race.competitors)) {
 
 /** Vera's page: the checkout's components-page import map, renderer and styles wired, the arm's components loaded. */
 const veraMap = /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(VERA_ROOT, 'examples/components/index.html'), 'utf8'))[1];
-const veraPage = ({ load, markup }) =>
-  `<!DOCTYPE html><script type="importmap">${veraMap}</script><body><script type="module">
-const { wire, flush } = await import('@verajs/core');
+const veraPage = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, noMap = false }) =>
+  `<!DOCTYPE html>${noMap ? '' : `<script type="importmap">${veraMap}</script>`}<body><script type="module">
+${direct ? `const { wire, flush } = await import('/packages/core/dist/vera.min.js');
+const { renderer } = await import('/packages/renderer/dist/vera-renderer.min.js');
+const { styles } = await import('/packages/styles/dist/vera-styles.min.js');
+wire([renderer, styles]);` : bare ? `const flush = () => {};${foreign ? "\nawait import('/out/foreign.js');" : ''}` : importsOnly ? `await import('@verajs/core');
+await import('@verajs/renderer');
+await import('@verajs/styles');
+const flush = () => {};` : `const { wire, flush } = await import('@verajs/core');
 const { renderer } = await import('@verajs/renderer');
 const { styles } = await import('@verajs/styles');
-wire([renderer, styles]);
+wire([renderer, styles]);`}
 ${load.map((name) => `await import('@vera-components/${name}');`).join('\n')}
+${define}
 const ONE = ${JSON.stringify(markup)};
-window.mount = (n) => { const box = document.createElement('div'); box.innerHTML = ONE.repeat(n); document.body.append(box); flush(); };
+${warm ? "{ const b = document.createElement('div'); b.innerHTML = ONE; document.body.append(b); flush(); b.remove(); }" : ''}
+window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = ONE.repeat(n); s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); s.push(performance.now()); window.steps = s; };
 window.ready = true;
 </script>`;
 const competitorPage = (arm) =>
@@ -236,7 +476,7 @@ const competitorPage = (arm) =>
     : `<!DOCTYPE html><body><script type="module" src="/out/${fileOf(arm)}.js"></script>`;
 const PAGES = {
   ...Object.fromEntries(Object.entries(race.vera).map(([arm, spec]) => [arm, veraPage(spec)])),
-  ...Object.fromEntries(Object.keys(race.competitors).map((arm) => [arm, competitorPage(arm)])),
+  ...Object.fromEntries(Object.keys(BUILT).map((arm) => [arm, competitorPage(arm)])),
   'html floor': `<!DOCTYPE html><body><script type="module">
 window.mount = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ${JSON.stringify(race.floor)}.replaceAll('§', i); const box = document.createElement('div'); box.innerHTML = s; document.body.append(box); };
 window.ready = true;
@@ -278,6 +518,12 @@ for (let i = order.length - 1; i > 0; i--) {
 
 const engine = { chromium, firefox, webkit }[ENGINE];
 const times = Object.fromEntries(Object.keys(PAGES).map((arm) => [arm, []]));
+/** Per Vera-page arm, each sample's [innerHTML, append, flush, layout] in ms (printed under VERA_RACE_STEPS=1). */
+const stepTimes = {};
+/** Per arm, the sheets its first sample's page carried before t0 (printed under VERA_RACE_SHEETS=1). */
+const sheetsSeen = {};
+/** Per arm, a second timed mount on the same page (VERA_RACE_SECOND=1). */
+const secondTimes = {};
 const failed = [];
 const ticks = [];
 /** Firefox gets a fresh browser per page (its process reuse carries state between pages); the others a fresh page. */
@@ -292,14 +538,27 @@ try {
     page.on('pageerror', (e) => said.push(e.message));
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-    const { ms, seen, isolated, tick } = await page.evaluate(async ([n, selector, ramp]) => {
-      await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settled, 100))));
+    const { ms, seen, isolated, tick, steps, sheets, second } = await page.evaluate(async ([n, selector, ramp, settle, again]) => {
+      await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settled, settle))));
       const ramped = performance.now() + ramp;
       while (performance.now() < ramped);
+      const rules = (sheet) => { try { return [...sheet.cssRules].map((rule) => rule.cssText).join(' '); } catch { return '(unreadable)'; } };
+      const sheets = `adopted ${document.adoptedStyleSheets?.length ?? 0} [${[...(document.adoptedStyleSheets ?? [])].map(rules).join(' | ').slice(0, 400)}] styleSheets ${document.styleSheets.length} [${[...document.styleSheets].map(rules).join(' | ').slice(0, 400)}]`;
       const t0 = performance.now();
       await window.mount(n);
       void document.body.offsetHeight;
       const t1 = performance.now();
+      /** Read before a second mount, which would record its own steps over these. */
+      const s = window.steps;
+      let second = null;
+      if (again) {
+        const t2 = performance.now();
+        await window.mount(n);
+        void document.body.offsetHeight;
+        second = performance.now() - t2;
+        /** The second mount's box goes, so the controls below count the first mount alone. */
+        document.body.lastElementChild.remove();
+      }
       /**
        * Counted in the same task as the clock's stop, with nothing able to run in between: the controls the timed work
        * rendered, through every shadow root, so a library that renders after the clock (a later microtask or frame)
@@ -318,23 +577,30 @@ try {
         if (now > last) tick = Math.min(tick, now - last);
         last = now;
       }
-      return { ms: t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick };
-    }, [N, race.atStop, RAMP_MS]);
+      /** The mount's own steps where the page records them (Vera's page): innerHTML, append, flush, then the forced layout. */
+      const steps = Array.isArray(s) ? [s[1] - s[0], s[2] - s[1], s[3] - s[2], t1 - s[3]] : null;
+      return { ms: t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second };
+    }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1']);
     if (!isolated) failed.push(`${arm}: the page is not cross-origin isolated`);
     ticks.push(tick);
     if (seen !== N) failed.push(`${arm}: ${seen} of ${race.atStop} rendered when the clock stopped`);
-    const named = await page.getByRole(race.role, { name: race.name, exact: true }).count();
-    if (named !== N || said.length) failed.push(`${arm}: ${named} named "${race.role}" roles${said.length ? `; ${said[0]}` : ''}`);
+    /** `name: null` counts the role with any name or none: a control some arm leaves unnamed (Shoelace's split divider). */
+    const named = await page.getByRole(race.role, race.name === null ? {} : { name: race.name, exact: true }).count();
+    if (named !== N || said.length) failed.push(`${arm}: ${named} ${race.name === null ? '' : 'named '}"${race.role}" roles${said.length ? `; ${said[0]}` : ''}`);
     /** A race whose control is a container (a tree) also counts what it holds, so an arm that rendered an empty shell fails. */
     if (race.items) {
       const held = await page.getByRole(race.items.role).count();
-      if (held !== race.items.count) failed.push(`${arm}: ${held} of ${race.items.count} "${race.items.role}" roles`);
+      const want = race.items.count ?? race.items.each * N;
+      if (held !== want) failed.push(`${arm}: ${held} of ${want} "${race.items.role}" roles`);
     }
     for (const mark of race.vera[arm]?.ran ?? []) {
       const set = await page.locator(mark).count();
       if (set !== N) failed.push(`${arm}: ${set} of ${mark}, so its setup did not run on every element`);
     }
     times[arm].push(ms);
+    if (second !== null) (secondTimes[arm] ??= []).push(second);
+    if (steps) (stepTimes[arm] ??= []).push(steps);
+    if (process.env.VERA_RACE_SHEETS === '1' && !(arm in sheetsSeen)) sheetsSeen[arm] = sheets;
     await page.close();
     if (ENGINE === 'firefox') await browser.close();
   }
@@ -353,10 +619,23 @@ console.log(`cross-origin isolated; the clock's smallest step ${(Math.max(...tic
 console.log(`versions: react ${versionOf('react')}, @mui/material ${versionOf('@mui/material')}, @chakra-ui/react ${versionOf('@chakra-ui/react')}, @shoelace-style/shoelace ${versionOf('@shoelace-style/shoelace')}`);
 for (const [arm, ms] of Object.entries(m).sort((a, b) => a[1] - b[1]))
   console.log(`  ${arm.padEnd(22)} ${ms.toFixed(2).padStart(8)} ms   (min ${Math.min(...times[arm]).toFixed(2)}, max ${Math.max(...times[arm]).toFixed(2)})`);
+for (const [arm, xs] of Object.entries(secondTimes)) console.log(`  second ${arm.padEnd(22)} ${[...xs].sort((a, b) => a - b)[xs.length >> 1].toFixed(2)} ms`);
+for (const [arm, text] of Object.entries(sheetsSeen)) console.log(`  sheets ${arm.padEnd(22)} ${text}`);
+if (process.env.VERA_RACE_STEPS === '1')
+  for (const [arm, rows] of Object.entries(stepTimes)) {
+    const mid = (k) => [...rows.map((r) => r[k])].sort((a, b) => a - b)[rows.length >> 1];
+    console.log(`  steps ${arm.padEnd(22)} innerHTML ${mid(0).toFixed(2)}  append ${mid(1).toFixed(2)}  flush ${mid(2).toFixed(2)}  layout ${mid(3).toFixed(2)}`);
+  }
 const fastest = Math.min(...COMPETITORS.map((arm) => m[arm]));
 /** A failed control voids the verdict: an arm that rendered nothing in time reads fast (a plant read 35x "BEATS"). */
 for (const arm of Object.keys(race.vera))
   console.log(
     `BAR ${arm} <= fastest competitor (${fastest.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : m[arm] <= fastest ? 'BEATS' : 'LOSES'} (${(fastest / m[arm]).toFixed(1)}x)`,
   );
-console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${N} "${race.role}" roles named "${race.name}"${race.items ? `, and ${race.items.count} "${race.items.role}" roles` : ''}`);
+if (race.shell)
+  for (const arm of Object.keys(race.vera)) {
+    const own = m[arm] - m[SHELL];
+    const limit = 0.1 * m['html floor'];
+    console.log(`BAR(a) ${arm} - shell = ${own.toFixed(2)} <= 10% of the floor (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
+  }
+console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${N} "${race.role}" roles${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
