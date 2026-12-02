@@ -1,12 +1,13 @@
 /**
- * **`filter(text)`: the tree shows the items whose label holds the text, and the branches around them, open.** It hides by
+ * **`filter(text)`: the tree shows the items whose label holds the text, the branches around them, open, and everything in
+ * a branch that matches by its own name, as open as it was.** It hides by
  * the `hidden` attribute on the author's `<li>`, opens by `aria-expanded` and the group's `hidden`, and remembers each, so
  * an empty text, or the element going, gives back what was there. An item the author hid is the author's: it is neither
  * compared nor shown. No `treetoggle` is fired for what a filter opens and closes: nobody opened it, and it closes again.
  */
 import { flatText, languageOf } from '@verajs/shared-utils';
 import type { Wired } from '../types.js';
-import { expanded, focusNear, groupOf, labelOf, reachable } from './items.js';
+import { expanded, focusNear, groupOf, labelOf } from './items.js';
 
 /** Opens a branch (`null`) or closes it with the `hidden` its group had. */
 const setOpen = (item: Element, group: Element, hidden: string | null): void => {
@@ -50,7 +51,7 @@ export const unsift = (wired: Wired): void => {
  * One pass over the tree for the text the filter has. `fresh` is a new text, which decides every branch again; after a
  * change to the items only a branch that matches for the first time is opened.
  *
- * @return How many items match, the branches around them not counted
+ * @return How many items match: the branches around them, and what a matching branch shows with it, are not counted
  */
 export const sift = (wired: Wired, fresh: boolean): number => {
   const { host, tree } = wired;
@@ -62,15 +63,19 @@ export const sift = (wired: Wired, fresh: boolean): number => {
   const plain = (text: string): string => text.normalize().toLocaleLowerCase(language);
   const needle = plain(wired.text);
   let matched = 0;
-  const walk = (list: Element): boolean => {
+  /** `all`: a branch around the list matches by its name. Answers whether a match is in it. */
+  const walk = (list: Element, all: boolean): boolean => {
+    let found = false;
     const shown: Element[] = [];
     for (const item of list.children) {
       if (item.localName !== 'li' || (item.hasAttribute('hidden') && !hid.has(item))) continue;
       const group = groupOf(item);
-      const inside = group !== null && walk(group);
       const matches = plain(flatText(labelOf(item)?.textContent ?? '')).includes(needle);
       if (matches) matched++;
-      if (matches || inside || item === wired.kept) {
+      const inside = group !== null && walk(group, all || matches);
+      const holds = matches || inside || item === wired.kept;
+      if (holds) found = true;
+      if (holds || all) {
         shown.push(item);
         if (hid.delete(item)) item.removeAttribute('hidden');
       } else {
@@ -91,9 +96,9 @@ export const sift = (wired: Wired, fresh: boolean): number => {
       shown[index].setAttribute('aria-posinset', String(index + 1));
       shown[index].setAttribute('aria-setsize', String(shown.length));
     }
-    return shown.length > 0;
+    return found;
   };
-  walk(tree);
+  walk(tree, false);
   return matched;
 };
 
@@ -103,7 +108,7 @@ export const settleFocus = (wired: Wired): void => {
   wired.roving?.refresh();
   const active = (tree.getRootNode() as Document).activeElement ?? null;
   const item = active === tree ? (wired.parked ? tree : null) : active !== null && tree.contains(active) ? active.closest('li') : null;
-  const list = reachable(wired);
+  const list = wired.visible();
   if (item !== null && !list.includes(item as HTMLElement)) focusNear(wired, item);
   if (list.length > 0) unpark(wired);
 };

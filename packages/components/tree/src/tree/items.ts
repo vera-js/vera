@@ -35,14 +35,11 @@ export const nameNodeOf = (label: Element): Text | null => {
   return found;
 };
 
-/** Whether neither the item nor anything around it, up to the tree, is `hidden`. */
-export const isShown = (tree: Element, item: Element): boolean => {
-  for (let at: Element | null = item; at !== null && at !== tree; at = at.parentElement) if (at.hasAttribute('hidden')) return false;
-  return true;
+/** Whether the item or anything around it, up to the tree, is `hidden`. */
+export const isHidden = (tree: Element, item: Element): boolean => {
+  for (let at: Element | null = item; at !== null && at !== tree; at = at.parentElement) if (at.hasAttribute('hidden')) return true;
+  return false;
 };
-
-/** The items a user can reach now: outside every closed branch, and not hidden. */
-export const reachable = ({ tree, visible }: Wired): HTMLElement[] => visible().filter((item) => isShown(tree, item));
 
 /**
  * Focus on `item`, or where it cannot be reached on the branch around it that can, else on the next item that can, else
@@ -50,7 +47,7 @@ export const reachable = ({ tree, visible }: Wired): HTMLElement[] => visible().
  */
 export const focusNear = (wired: Wired, item: Element): void => {
   const { tree } = wired;
-  const list = reachable(wired);
+  const list = wired.visible();
   let to: Element | undefined;
   for (let at: Element | null = item; to === undefined && at !== null && at !== tree; at = at.parentElement) to = list.find((other) => other === at);
   /** 4: Node.DOCUMENT_POSITION_FOLLOWING. */

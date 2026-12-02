@@ -33,12 +33,12 @@ export const treeSurface = {
       description: 'A lazy branch (its group marked data-vera-lazy and empty) opened, bubbling and cancelable: fill its group with items; until then the item is aria-busy.',
     },
     { name: 'beforetreerename', detail: '{ item: Element, name: string, previous: string }', description: 'Before a name is written, bubbling and cancelable: canceled, the old label stays and nothing more happens.' },
-    { name: 'treerename', detail: '{ item: Element, name: string, previous: string }', description: 'After the name was written into the label, bubbling.' },
+    { name: 'treerename', detail: '{ item: Element, name: string, previous: string }', description: 'The name was written into the label, bubbling. Not fired where the label\'s one text was gone by then.' },
   ],
   methods: [
     {
       name: 'filter',
-      description: 'filter(text): number. Shows the items whose label holds the text, in the tree\'s language and whatever the case, and the branches around them, open; answers how many match. An empty text, or none, brings back what was shown and open, and answers 0.',
+      description: 'filter(text): number. Shows the items whose label holds the text, in the tree\'s language and whatever the case, the branches around them, open, and all the items of a branch that matches; answers how many match. An empty text, or none, brings back what was shown and open, and answers 0.',
     },
     { name: 'rename', description: 'rename(item): boolean. Opens a field in the place of a shown item\'s label; answers whether it is open.' },
   ],

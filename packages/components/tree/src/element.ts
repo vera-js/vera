@@ -20,7 +20,7 @@ import { createTypeahead } from '@vera-hooks/typeahead';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { filterTree, settleFocus, sift, unsift } from './tree/filter.js';
-import { expanded, focusNear, groupOf, isShown, labelOf, reachable } from './tree/items.js';
+import { expanded, focusNear, groupOf, isHidden, labelOf } from './tree/items.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
 import type { Wired } from './types.js';
@@ -137,12 +137,15 @@ export const setup = (host: TreeHost) => {
   };
   wire(tree, 1);
 
-  /** Every item not inside a collapsed group, in document order. A hidden one is among them, and is skipped. */
+  /**
+   * The items a user can reach now, in document order: every item not inside a collapsed group, not `hidden` and not
+   * inside one that is. The first list, at connect, is made without reading `hidden` on every item (`skip` looks then).
+   */
   const visible = (): HTMLElement[] => {
     const out: HTMLElement[] = [];
     const walk = (list: Element) => {
       for (const child of list.children) {
-        if (child.localName !== 'li') continue;
+        if (child.localName !== 'li' || (wired.roving !== undefined && child.hasAttribute('hidden'))) continue;
         out.push(child as HTMLElement);
         const group = groupOf(child);
         if (group !== null && expanded(child)) walk(group);
@@ -159,17 +162,16 @@ export const setup = (host: TreeHost) => {
 
   effect(() => {
     /**
-     * Skipped: an item that is `hidden`, or inside one. The hook asks this of the items a move passes, and at connect of
-     * the first only, so a tree pays nothing per item for it. An item is an `<li>`, which is never natively disabled, and
-     * an `aria-disabled` one is reachable as the APG asks. Passing `skip` also keeps the hook's default
-     * (`matches(':disabled')`) out of a server render, where the SSR DOM refuses that pseudo-class and the tree's markup
-     * would be empty. Under a filter the hook is given only what it shows, so one that shows nothing is an empty group,
-     * not a group the hook warns about.
+     * Skipped: at connect, where `visible` has not read `hidden`, an item that is hidden or inside one. The hook asks it up
+     * to the first item that is not, to place the tab stop, so a tree pays no read per item. From then on `visible` leaves
+     * such items out and nothing is skipped: an item is an `<li>`, which is never natively disabled, and an `aria-disabled`
+     * one is reachable as the APG asks. Passing `skip` also keeps the hook's default (`matches(':disabled')`) out of a
+     * server render, where the SSR DOM refuses that pseudo-class and the tree's markup would be empty.
      */
     const roving = rovingFocus(tree, {
-      items: () => (wired.text === '' ? visible() : reachable(wired)),
+      items: visible,
       orientation: 'vertical',
-      skip: (item) => !isShown(tree, item),
+      skip: (item) => wired.roving === undefined && /*@__NOINLINE__*/ isHidden(tree, item),
     });
     wired.roving = roving;
     /** A filter outlives a run of this effect (the selection changed, the tree moved to another window). */
@@ -234,7 +236,7 @@ export const setup = (host: TreeHost) => {
         if (group === null) return;
         if (!expanded(item)) toggle(item, true, 'keyboard');
         else {
-          const child = reachable(wired).find((other) => other.parentElement === group);
+          const child = visible().find((other) => other.parentElement === group);
           if (child) roving.focus(child);
         }
       } else if (key === 'ArrowLeft') {
@@ -251,7 +253,7 @@ export const setup = (host: TreeHost) => {
         else if (selecting) choose(item, 'keyboard', key === ' ');
         else if (group !== null) toggle(item, !expanded(item), 'keyboard');
       } else if (key.length === 1 && key !== ' ') {
-        const all = reachable(wired);
+        const all = visible();
         const index = typeahead.type(key, event.timeStamp, all.map((other) => ({ label: labelOf(other)?.textContent?.trim() ?? '' })), Math.max(0, all.indexOf(item as HTMLElement)));
         if (index >= 0) roving.focus(all[index]);
       } else if (key === 'F2' && host.hasAttribute('renamable')) {
@@ -299,6 +301,8 @@ export const setup = (host: TreeHost) => {
       for (const record of records) {
         if (record.type !== 'childList') continue;
         for (const node of record.removedNodes) {
+          /** An item the page took out or moved closes its rename, and keeps nothing: nobody left the field. */
+          if (wired.field !== null && node.contains(wired.field.input) && !wired.field.focused()) wired.field.close();
           if (held !== null && node.nodeType === 1 && (node === held || node.contains(held)) && (doc.activeElement === doc.body || doc.activeElement === null)) {
             lost = sibling(record.nextSibling, 'nextSibling') ?? sibling(record.previousSibling, 'previousSibling');
             parent = (record.target as Element).closest('li');
@@ -323,13 +327,12 @@ export const setup = (host: TreeHost) => {
        * records' lists is the step if a large tree with live labels shows the cost.
        */
       wire(tree, 1);
-      /** An item the page took out takes its open rename with it: not every engine blurs the field then. */
-      if (wired.field !== null && !tree.contains(wired.field.input)) wired.field.close();
       if (wired.text !== '') sift(wired, false);
       roving.refresh();
-      if (handoff !== null && !isShown(tree, handoff)) {
+      /** The first of the arrivals that can be reached: the author may have hidden the first one. */
+      if (handoff !== null) {
         const group = handoff.parentElement;
-        handoff = reachable(wired).find((other) => other.parentElement === group) ?? null;
+        handoff = visible().find((other) => other.parentElement === group) ?? null;
       }
       const next = !dropped ? handoff : lost?.isConnected ? lost : parent?.isConnected && tree.contains(parent) ? parent : (visible()[0] ?? null);
       if (next) focusNear(wired, next);

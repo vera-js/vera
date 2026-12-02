@@ -14,14 +14,14 @@ export type Sifted = {
   readonly opened: Set<Element>;
 };
 
-/** An open rename. `close` puts the label back and keeps nothing; `leave` keeps the name where it is valid and changed. */
-export type RenameField = { readonly item: Element; readonly input: HTMLInputElement; readonly close: () => void; readonly leave: () => void };
+/** An open rename. `focused`: the field has the focus. `close` puts the label back and keeps nothing; `leave` keeps the name where it is valid and changed. */
+export type RenameField = { readonly item: Element; readonly input: HTMLInputElement; readonly focused: () => boolean; readonly close: () => void; readonly leave: () => void };
 
 /** One connected tree, as its two methods find it on the host. */
 export type Wired = {
   readonly host: HTMLElement;
   readonly tree: HTMLElement;
-  /** Every item outside a closed branch, hidden ones included, in document order. */
+  /** The items a user can reach now, in document order: outside every closed branch, not `hidden` and not inside one that is. */
   readonly visible: () => HTMLElement[];
   /** The roles and positions, over a list and all below it. */
   readonly wire: (list: Element, level: number) => void;

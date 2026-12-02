@@ -63,7 +63,7 @@ fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason
 
 **Filter.** `tree.filter(text)` hides the items whose label does not hold the text, in the language of the nearest `lang` and
 whatever the case, and answers how many match. The branches around a match stay, open. A branch that matches by its own name shows
-only those of its items that match too. `tree.filter('')` brings back what was shown and open before, also where somebody opened or closed a
+all its items, as open as it was unless a match is inside; the count is of the matches only. `tree.filter('')` brings back what was shown and open before, also where somebody opened or closed a
 branch meanwhile.
 
 ```js
@@ -98,7 +98,8 @@ The name is selected up to its last extension, a branch's whole. Spaces around a
 `readme.md` beside `README.md` is yours to refuse. After Enter and Escape the item has the focus; after leaving, it stays where the user went.
 
 The host fires `beforetreerename`, bubbling and cancelable, with `detail: { item, name, previous }`, then writes the name into the label and fires
-`treerename`. Cancel the first to render the name yourself, or to refuse it: the old label is back by then. Saving is yours, and so is a link's
+`treerename`. `treerename` means that the element wrote the name into the label: where the page took the item out by then, or left its label with no one
+text to write in, only the first is fired. Cancel the first to render the name yourself, or to refuse it: the old label is back by then. Saving is yours, and so is a link's
 `href`: a renamed link is the link it was. In a filtered tree the renamed item stays until the next `filter`.
 
 - **What is renamed is the label's one text.** The whole label is out of sight meanwhile, an icon in it too, and comes back as it was. An
@@ -108,8 +109,7 @@ The host fires `beforetreerename`, bubbling and cancelable, with `detail: { item
   `change` events do bubble.
 - Your words: `rename-label` ("Rename {name}"), `rename-empty-message` ("A name is needed"), `rename-taken-message` ("{name} is already taken") and
   `rename-undone-message` ("Not renamed. {message}").
-- An item you remove, or the element going, closes the field and keeps nothing. An item you move while it is renamed takes the focus from its field,
-  which counts as leaving.
+- An item you remove or move, or the element going, closes the field and keeps nothing. A label you render again meanwhile is written as it is then.
 
 **Not tested** for these two: any screen reader, touch, an IME's own composition (its events are imitated), a framework's render in answer to
 `beforetreerename`.
@@ -117,7 +117,7 @@ The host fires `beforetreerename`, bubbling and cancelable, with `detail: { item
 **Lazy branches.** Serve a branch closed with an empty `<ul data-vera-lazy>`. Opening it fires `treeload`, bubbling and
 cancelable, with `detail: { item }`; the item is `aria-busy` until your items arrive in its group. Then the count is
 announced (`loaded-message` on the host, default `"{count} items"`), and if the branch had focus it moves to the first
-new item. Under a filter that is the first one shown, and the count is still of all that arrived.
+new item that is shown. The count is of all that arrived.
 
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
 each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.

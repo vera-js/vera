@@ -11,7 +11,7 @@ import { announce } from '@vera-hooks/announce';
 import { diagnostic, flatText } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { RenameField, TreeRenameDetail, Wired } from '../types.js';
-import { focusNear, groupOf, labelOf, nameNodeOf, reachable } from './items.js';
+import { focusNear, groupOf, labelOf, nameNodeOf } from './items.js';
 
 /** The host's `rename(item)`: whether the item's field is open. */
 export const renameItem = (wired: Wired, item: Element): boolean => {
@@ -21,7 +21,7 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
     return true;
   }
   wired.field?.leave();
-  if (wired.roving === undefined || !reachable(wired).includes(item as HTMLElement)) return false;
+  if (wired.roving === undefined || !wired.visible().includes(item as HTMLElement)) return false;
   const label = labelOf(item);
   const text = label && nameNodeOf(label);
   if (label === null || text === null) {
@@ -77,11 +77,18 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
     const { CustomEvent } = doc.defaultView ?? window;
     const detail = { item, name, previous } satisfies TreeRenameDetail;
     if (!host.dispatchEvent(new CustomEvent('beforetreerename', { detail, bubbles: true, cancelable: true }))) return;
+    /**
+     * The text the label has NOW: the page may have rendered it again while the field was open, or just now in the event.
+     * Gone, or in two pieces, there is nothing to write in, and `treerename` would say what the label does not.
+     */
+    const now = tree.contains(item) ? labelOf(item) : null;
+    const node = now && nameNodeOf(now);
+    if (node === null) return;
     /** The spaces the author wrote around the name stay. */
-    text.data = text.data.replace(text.data.trim(), () => name);
+    node.data = node.data.replace(node.data.trim(), () => name);
     host.dispatchEvent(new CustomEvent('treerename', { detail, bubbles: true }));
   };
-  const field: RenameField = { item, input, close, leave };
+  const field: RenameField = { item, input, focused, close, leave };
 
   input.addEventListener('keydown', (event) => {
     /** An Enter or Escape while composing (an IME) is the composition's. 229 is the composing keyCode. */
@@ -107,14 +114,16 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
     input.removeAttribute('aria-invalid');
   });
   /**
-   * Decided a microtask later: an item being removed blurs its field first on some engines, and is gone by then, and the
-   * window losing focus leaves the field the active element, which is not leaving it.
+   * Decided two microtasks later: an item the page removes or moves may blur its field before the tree's observer is
+   * queued, and the observer, which closes the field then, has to come first. The window losing focus leaves the field the
+   * active element, which is not leaving it.
    */
   input.addEventListener('blur', () =>
-    queueMicrotask(() => {
-      if (!tree.contains(input)) close();
-      else if (!focused()) leave();
-    })
+    queueMicrotask(() =>
+      queueMicrotask(() => {
+        if (!focused()) leave();
+      })
+    )
   );
 
   wired.field = field;
