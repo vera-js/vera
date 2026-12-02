@@ -32,15 +32,19 @@ const scrollerOf = (node: Element, page: Element, win: Window): Element => {
   return page;
 };
 
-/** A heading's id from a link to this page, else null. */
-const idOf = (link: HTMLAnchorElement): string | null => {
-  const { hash } = link;
-  if (hash.length < 2 || link.href.split('#')[0] !== link.ownerDocument.URL.split('#')[0]) return null;
+/** The id a `#…` names. It may be written encoded in one place and plain in another. */
+const idIn = (hash: string): string => {
   try {
     return decodeURIComponent(hash.slice(1));
   } catch {
     return hash.slice(1);
   }
+};
+
+/** A heading's id from a link to this page, else null. */
+const idOf = (link: HTMLAnchorElement): string | null => {
+  const { hash } = link;
+  return hash.length < 2 || link.href.split('#')[0] !== link.ownerDocument.URL.split('#')[0] ? null : idIn(hash);
 };
 
 /** A length in px, else 0 (`auto`). A percentage is of the scroller's height. */
@@ -55,11 +59,15 @@ const following = (host: HTMLElement): (() => void) | undefined => {
   const page = doc.scrollingElement ?? doc.documentElement;
   let links: HTMLAnchorElement[] = [];
   let current: HTMLAnchorElement | null = null;
+  /** Links that came marked by the server or the author. Ours is the one mark, so they give theirs up at the first of ours. */
+  let served: HTMLAnchorElement[] = [];
   let scroller = page;
   /** What the scroll is heard on: the page's is heard on the document. */
   let heard: EventTarget | null = null;
   /** The link just followed: current although its heading may not reach the line, until a later scroll. */
   let held: HTMLAnchorElement | null = null;
+  /** Held because of the address alone, so only if the page is really there: a reload may have put it back elsewhere. */
+  let opening = false;
   let still = true;
   let stillTimer = 0;
   let frame = 0;
@@ -81,6 +89,8 @@ const following = (host: HTMLElement): (() => void) | undefined => {
   };
 
   const mark = (link: HTMLAnchorElement | null): void => {
+    for (const each of served) if (each !== link) each.removeAttribute('aria-current');
+    served = [];
     if (link === current) return;
     if (current?.getAttribute('aria-current') === 'true') current.removeAttribute('aria-current');
     current = link;
@@ -106,10 +116,17 @@ const following = (host: HTMLElement): (() => void) | undefined => {
     });
     if (found.length === 0) return mark(null);
     follow(scrollerOf(found[0].heading, page, win));
-    if (held !== null && found.some(({ link }) => link === held)) return mark(held);
     const height = scroller.clientHeight;
+    const start = scroller === page ? 0 : scroller.getBoundingClientRect().top;
+    const followed = found.find(({ link }) => link === held);
+    if (opening && followed !== undefined) {
+      const { top } = followed.heading.getBoundingClientRect();
+      if (top < start - ROUNDING || top > start + height) held = null;
+    }
+    opening = false;
+    if (held !== null && followed !== undefined) return mark(held);
     const padding = px(win.getComputedStyle(scroller).scrollPaddingTop, height);
-    let line = (scroller === page ? 0 : scroller.getBoundingClientRect().top) + padding;
+    let line = start + padding;
     /** Near the end the line slides to the bottom, so a last section too short to reach the top has its turn. */
     const most = scroller.scrollHeight - height;
     if (most > 0) {
@@ -139,6 +156,7 @@ const following = (host: HTMLElement): (() => void) | undefined => {
   };
   const hold = (link: HTMLAnchorElement | undefined): void => {
     held = link ?? null;
+    opening = false;
     still = false;
     rest();
     soon();
@@ -157,26 +175,30 @@ const following = (host: HTMLElement): (() => void) | undefined => {
     soon();
   };
   const onClick = (event: MouseEvent): void => {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    /** A router that cancels the link and scrolls by itself is followed by its scroll. */
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const path = event.composedPath();
     const link = links.find((each) => path.includes(each));
     if (link !== undefined && headingOf(link) !== null) hold(link);
   };
   /** A link elsewhere on the page, Back, and the address the page was opened at. */
   const onHash = (): void => {
-    const link = win.location.hash.length < 2 ? undefined : links.find((each) => each.hash === win.location.hash && headingOf(each) !== null);
+    const { hash } = win.location;
+    const link = hash.length < 2 ? undefined : links.find((each) => idOf(each) === idIn(hash) && headingOf(each) !== null);
     if (link !== undefined) hold(link);
   };
 
   const gather = (): void => {
     links = [...host.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((link) => idOf(link) !== null);
     if (current !== null && !links.includes(current)) mark(null);
+    served = links.filter((link) => link !== current && link.getAttribute('aria-current') === 'true');
     soon();
   };
 
   host.setAttribute('data-vera-toc', '');
   gather();
   onHash();
+  opening = held !== null;
   const observer = new win.MutationObserver(gather);
   observer.observe(host, { childList: true, subtree: true, attributeFilter: ['href'] });
   /** An image or a font that arrives moves the headings with no scroll. */
