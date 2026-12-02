@@ -117,3 +117,16 @@ it('breadcrumb, pagination, steps: what the author hides is hidden, though the l
     box.remove();
   }
 });
+
+it('breadcrumb and steps: an item the page hides at either end takes its separator or line with it (CONTROL: before, it has them)', async () => {
+  const box = await place(crumbs('data-vera-breadcrumb') + steps('data-vera-steps') + steps('data-vera-steps data-orientation="vertical"'));
+  const [nav, across, down] = box.children;
+  const drawn = (list, pseudo) => [...list.children].filter((item) => !item.hidden).map((item) => style(item, pseudo).content !== 'none');
+  const trail = nav.firstElementChild;
+  expect([drawn(trail, '::before'), drawn(across, '::after'), drawn(down, '::after')], `${ON}: CONTROL`).to.deep.equal([[false, true, true], [false, true, true, true], [true, true, true, false]]);
+  trail.firstElementChild.hidden = true;
+  across.firstElementChild.hidden = true;
+  down.lastElementChild.hidden = true;
+  expect([drawn(trail, '::before'), drawn(across, '::after'), drawn(down, '::after')], ON).to.deep.equal([[false, true], [false, true, true], [true, true, false]]);
+  expect(style(down.children[2]).paddingBlockEnd, `${ON}: the last that shows ends the list`).to.equal('0px');
+});
