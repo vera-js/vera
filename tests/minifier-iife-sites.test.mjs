@@ -79,6 +79,7 @@ const PINS = {
    * served or changed, and the two of its pending state. Toolbar's other two run at a key or a press: the caret of a text
    * field, and the pressed state of a toggle. Tooltip's other one builds a rule of its sheet, at load. None runs per frame.
    */
+  'packages/components-utils/dist/vera-components-utils.min.js': 0, // private, inlined into the components and never shipped
   'packages/components/alert/dist/vera-alert-element.min.js': 4,
   'packages/components/alert/dist/vera-alert.min.js': 4,
   'packages/components/button/dist/vera-button-element.min.js': 5,
@@ -89,8 +90,8 @@ const PINS = {
   'packages/components/toolbar/dist/vera-toolbar-element.min.js': 3,
   'packages/components/toolbar/dist/vera-toolbar.min.js': 3,
   'packages/components/tooltip/dist/vera-tooltip.min.js': 2,
-  'packages/components/menu/dist/vera-menu-element.min.js': 2,
-  'packages/components/menu/dist/vera-menu.min.js': 2,
+  'packages/components/menu/dist/vera-menu-element.min.js': 1,
+  'packages/components/menu/dist/vera-menu.min.js': 1,
   'packages/components/tabs/dist/vera-tabs-element.min.js': 1,
   'packages/components/tabs/dist/vera-tabs.min.js': 1,
   'packages/components/select/dist/vera-select.min.js': 3,

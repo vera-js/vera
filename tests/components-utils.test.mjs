@@ -55,7 +55,10 @@ test('CONTROL: each of those rules can fail', () => {
   assert.deepEqual([count('packages/core', false, unlisted), count('packages/components/menu', true, listed), count('packages/hooks/anchor', false, unlisted)], [0, 0, 0]);
 });
 
-/** The names a package's sources export, re-exports by name included. */
+/**
+ * The names a package's sources export, re-exports by name included. Every file is read, so `export * from` needs no
+ * following; a default export and a destructured one are not seen.
+ */
 const exported = (dir) =>
   new Set(
     sources(dir).flatMap((text) => [
