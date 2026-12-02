@@ -63,7 +63,7 @@ describe('inline-edit: saving', () => {
     await retype(field, 'Two');
     await sendKeys({ press: 'Enter' });
     expect(saves).to.deep.equal([['One', 'Two']]);
-    expect(document.activeElement).to.equal(field);
+    expect(document.activeElement === field, 'focus stays in the field').to.equal(true);
     await sendKeys({ press: 'Enter' });
     expect(saves, 'nothing changed since').to.have.length(1);
     expect(submits).to.equal(1);
