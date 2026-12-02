@@ -339,6 +339,48 @@ test('an Enter that confirms an IME candidate, or one the app canceled, is no su
   f.remove();
 });
 
+test('the click an Enter causes decides for it: canceled, no focus moves (CONTROL: uncanceled, it does)', async () => {
+  const f = document.createElement('form');
+  f.innerHTML = '<input id="here"><vera-field><label>A</label><input required></vera-field><button>Send</button>';
+  document.body.append(f);
+  await flush();
+  const here = f.querySelector('#here');
+  /** Enter as a browser runs it: the keydown, then a click on the form's first submit button. */
+  const enter = async (cancel) => {
+    here.focus();
+    here.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, composed: true }));
+    const button = f.querySelector('button');
+    if (cancel) button.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    button.click();
+    f.checkValidity();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return document.activeElement?.id;
+  };
+  assert.equal(await enter(true), 'here');
+  assert.notEqual(await enter(false), 'here', 'CONTROL');
+  f.remove();
+});
+
+test('a submit press that clicks another submit button, canceled, is still the attempt: focus moves', async () => {
+  const f = document.createElement('form');
+  f.innerHTML = '<input id="here"><vera-field><label>A</label><input id="bad" required></vera-field><button id="a">A</button><button id="b">B</button>';
+  document.body.append(f);
+  await flush();
+  let canceled = 0;
+  f.querySelector('#b').addEventListener('click', (event) => {
+    event.preventDefault();
+    canceled++;
+  });
+  f.querySelector('#a').addEventListener('click', () => f.querySelector('#b').click());
+  f.querySelector('#here').focus();
+  f.querySelector('#a').click();
+  f.checkValidity();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(canceled, 1, 'CONTROL: the other button was pressed');
+  assert.equal(document.activeElement?.id, 'bad');
+  f.remove();
+});
+
 /**
  * What the count says, in order: every message the announcer writes (a new node in a live region), read by an
  * observer, so a message a later one replaced is still counted once.
