@@ -43,6 +43,9 @@ loading.release();                                         //   unless released 
   again. Core components release from an effect's cleanup, which runs as the element is removed. **Limit:** under a
   scheduler that runs effects late (`frameBudget`, a long task), a replacement arriving more than a settle window
   after its predecessor left is a new load: the done text, then the label again.
+- **`change(label, { done })`** goes on with the same wait by another label: the old one ends with no done text, the new one is
+  said (at once where the old one was), and the new `done` is the wait's. `release()` and a new `want()` are two loads, so they say
+  the first one's done text between. Where another element holds the old label too, it stays that element's.
 - **Inside an `aria-busy="true"` owner** (any composed ancestor, read when the window closes) nothing is said: the
   owner speaks for what is busy inside it. `underBusy(element)` is that test, for a component that needs it too.
 - **A page that empties `body`** (a router swap) gets its region back on the next announcement, still exactly one.

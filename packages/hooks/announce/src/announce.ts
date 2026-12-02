@@ -267,40 +267,74 @@ const settle = (record: AnnounceRecord): void => {
 export const want = (element: Element, label: string, options: WantOptions = {}): Wanted => {
   const doc = element.ownerDocument;
   const win = doc.defaultView;
-  if (win === null) return { release: () => {} };
+  if (win === null) return { release: () => {}, change: () => {} };
   const record = recordOf(doc);
-  const entry = record.said.get(label);
-  if (entry !== undefined) {
-    /**
-     * No holder in the document and no grace running: either a replacement whose predecessor's cleanup (its
-     * `release()`) has not run yet, which is how core orders a swap, or a load abandoned without `release()`. Only the
-     * window's close can tell them apart, so join now and let it decide.
-     */
-    if (entry.end === 0 && !held(entry.holders)) {
-      entry.stale = true;
-      if (record.window === 0) record.window = win.setTimeout(() => record.settle(record), SETTLE_MS);
-    }
-    entry.holders.add(element);
-  } else {
-    let elements = record.wanted.get(label);
-    if (elements === undefined) record.wanted.set(label, (elements = new Set()));
-    elements.add(element);
-    if (options.done !== undefined && !record.doneFor.has(label)) record.doneFor.set(label, options.done);
-    if (record.window === 0) record.window = win.setTimeout(() => record.settle(record), SETTLE_MS);
-  }
-  return {
-    release: () => {
-      const set = record.wanted.get(label);
-      if (set !== undefined && set.delete(element) && set.size === 0) {
-        record.wanted.delete(label);
-        record.doneFor.delete(label);
+  let name = label;
+  let released = false;
+  const join = (done: string | undefined): void => {
+    const entry = record.said.get(name);
+    if (entry !== undefined) {
+      /**
+       * No holder in the document and no grace running: either a replacement whose predecessor's cleanup (its
+       * `release()`) has not run yet, which is how core orders a swap, or a load abandoned without `release()`. Only the
+       * window's close can tell them apart, so join now and let it decide.
+       */
+      if (entry.end === 0 && !held(entry.holders)) {
+        entry.stale = true;
+        if (record.window === 0) record.window = win.setTimeout(() => record.settle(record), SETTLE_MS);
       }
-      const now = record.said.get(label);
-      if (now === undefined || !now.holders.delete(element) || now.end !== 0 || held(now.holders)) return;
-      now.end = win.setTimeout(() => {
-        now.end = 0;
-        if (record.said.get(label) === now && !held(now.holders)) end(record, label, now);
-      }, SETTLE_MS);
+      entry.holders.add(element);
+      return;
+    }
+    let elements = record.wanted.get(name);
+    if (elements === undefined) record.wanted.set(name, (elements = new Set()));
+    elements.add(element);
+    if (done !== undefined && !record.doneFor.has(name)) record.doneFor.set(name, done);
+    if (record.window === 0) record.window = win.setTimeout(() => record.settle(record), SETTLE_MS);
+  };
+  const leave = (): void => {
+    const own = name;
+    const set = record.wanted.get(own);
+    if (set !== undefined && set.delete(element) && set.size === 0) {
+      record.wanted.delete(own);
+      record.doneFor.delete(own);
+    }
+    const now = record.said.get(own);
+    if (now === undefined || !now.holders.delete(element) || now.end !== 0 || held(now.holders)) return;
+    now.end = win.setTimeout(() => {
+      now.end = 0;
+      if (record.said.get(own) === now && !held(now.holders)) end(record, own, now);
+    }, SETTLE_MS);
+  };
+  join(options.done);
+  return {
+    change: (to, { done } = {}) => {
+      if (released) return;
+      const now = record.said.get(name);
+      const alone = now !== undefined && now.holders.size === 1 && now.holders.has(element);
+      if (to === name) {
+        /** A done text others share stays the first one given. */
+        if (alone) now.done = done;
+        else if (record.wanted.get(name)?.size === 1 && done !== undefined) record.doneFor.set(name, done);
+        else if (record.wanted.get(name)?.size === 1) record.doneFor.delete(name);
+        return;
+      }
+      if (alone) {
+        record.said.delete(name);
+        /** The wait was heard, so its end is said however soon it comes: the new label is said now, not after a window. */
+        if (!record.said.has(to)) {
+          if (!underBusy(element)) announce(element, to);
+          record.said.set(to, { holders: new Set([element]), done, by: element, end: 0, stale: false });
+          name = to;
+          return;
+        }
+      } else leave();
+      name = to;
+      join(done);
+    },
+    release: () => {
+      released = true;
+      leave();
     },
   };
 };

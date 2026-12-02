@@ -11,6 +11,7 @@
  */
 import { effect, isServer, signal, untrack } from '@verajs/core';
 import { want } from '@vera-hooks/announce';
+import type { Wanted } from '@vera-hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
@@ -139,10 +140,7 @@ const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
   };
   host.addEventListener('click', refuse, true);
   win?.addEventListener('submit', onSubmit, true);
-  const done = host.doneLabel;
-  const wanted = want(control, host.pendingLabel ?? 'Loading', done === null || done === '' ? {} : { done });
   return () => {
-    wanted.release();
     host.removeEventListener('click', refuse, true);
     win?.removeEventListener('submit', onSubmit, true);
     if (mark !== null) (mark as HTMLElement).hidden = true;
@@ -150,6 +148,9 @@ const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
     if (!theirs && control.getAttribute('aria-disabled') === 'true') control.removeAttribute('aria-disabled');
   };
 };
+
+/** What the wait is called now, and what is said at its end. */
+const labelsOf = ({ pendingLabel, doneLabel }: ButtonHost): [string, { done?: string }] => [pendingLabel ?? 'Loading', doneLabel === null || doneLabel === '' ? {} : { done: doneLabel }];
 
 /** Development: the warnings this host and its control call for. Each code is named literally at its call. */
 const warn = (host: ButtonHost, control: Control | null): void => {
@@ -195,6 +196,7 @@ export const setup = (host: ButtonHost) => {
   if (isServer()) return undefined;
   host.setAttribute('data-vera-button-host', '');
   const control = signal<Control | null>(null);
+  let wait: Wanted | null = null;
   effect(
     () => {
       adoptOwnSheet(host, SHEET, LOOK);
@@ -213,10 +215,18 @@ export const setup = (host: ButtonHost) => {
     if (at === null || host.pending === null) return undefined;
     const unmark = markIn(at);
     const off = pendingOn(host, at);
+    const own = (wait = want(at, ...untrack(() => labelsOf(host))));
     return () => {
+      wait = null;
+      own.release();
       off();
       unmark();
     };
+  });
+  /** A label that changes while it waits is the same wait: nothing is done yet. */
+  effect(() => {
+    const labels = labelsOf(host);
+    wait?.change(...labels);
   });
   if (__DEV__)
     effect(() => {

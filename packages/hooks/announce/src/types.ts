@@ -16,9 +16,15 @@ export type WantOptions = {
   done?: string;
 };
 
-/** A registration made by `want()`: `release()` takes it back, and is safe to call more than once. */
+/** A registration made by `want()`. */
 export type Wanted = {
+  /** Takes it back; safe to call more than once. */
   release: () => void;
+  /**
+   * The same wait by another label: the old one ends with no done text, and `options` are the wait's from now on. Where the old one was
+   * said, the new one is said at once. A label another element holds too stays that element's.
+   */
+  change: (label: string, options?: WantOptions) => void;
 };
 
 /**

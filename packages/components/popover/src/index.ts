@@ -3,7 +3,7 @@
  * opens, closes, light-dismisses and stacks it, before any script. Importing it adopts the sheet and listens once on the
  * document for a marked popover opening; `adopt(root)` does the same for a shadow root. Nothing runs per popover at load.
  */
-import { adoptOwnSheet, createStandIn, markAnchor } from '@verajs/components-utils';
+import { adoptOwnSheet, createStandIn, isPopoverOpen, markAnchor } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import type { StandIn } from '@verajs/components-utils';
 import { PROSE } from './diagnostics.js';
@@ -42,6 +42,16 @@ const anchor = (popup: HTMLElement, trigger: HTMLElement, pressed: boolean): voi
   else use(name);
 };
 
+/** The popover this press opens, if it opens one: an open one is closed by it, or kept, and stays where it is. */
+const openedBy = (button: HTMLButtonElement | undefined): HTMLElement | null => {
+  const { command, commandForElement } = (button ?? {}) as { command?: string; commandForElement?: HTMLElement | null };
+  const popup =
+    (button?.popoverTargetAction === 'hide' ? null : (button?.popoverTargetElement as HTMLElement | null | undefined)) ??
+    (command === 'toggle-popover' || command === 'show-popover' ? commandForElement : null) ??
+    null;
+  return popup === null || isPopoverOpen(popup) ? null : popup;
+};
+
 /** A marked popover with an id, in its button's own root: anchor names are scoped to a tree. */
 const anchors = (popup: HTMLElement, trigger: Element): boolean =>
   popup.hasAttribute('data-vera-popover') && popup.id !== '' && trigger.getRootNode() === popup.getRootNode();
@@ -50,10 +60,11 @@ const onEvent = (event: Event): void => {
   const root = event.currentTarget as unknown as Holder;
   const node = event.composedPath()[0] as HTMLElement;
   if (event.type === 'click') {
-    const button = node.closest?.('[popovertarget],[commandfor]') as HTMLButtonElement | null | undefined;
-    root[PRESSED] = button ?? undefined;
-    const popup = (button?.popoverTargetElement ?? (button as { commandForElement?: Element | null } | null | undefined)?.commandForElement) as HTMLElement | null | undefined;
-    if (button != null && popup != null && anchors(popup, button) && button.getRootNode() === event.currentTarget) anchor(popup, button, true);
+    /** Along the path: the press may begin in an icon's own shadow root. A button in another root is that root's. */
+    const button = event.composedPath().find((each) => (each as Element).matches?.('[popovertarget],[commandfor]') && (each as Node).getRootNode() === event.currentTarget) as HTMLButtonElement | undefined;
+    root[PRESSED] = button;
+    const popup = openedBy(button);
+    if (button !== undefined && popup !== null && anchors(popup, button)) anchor(popup, button, true);
     setTimeout(() => {
       root[PRESSED] = undefined;
     }, 0);
