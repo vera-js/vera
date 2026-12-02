@@ -101,6 +101,7 @@ const PACKAGES = {
   '@vera-components/listbox': 'vera-components/listbox',
   '@vera-components/date-picker': 'vera-components/date-picker',
   '@vera-components/combobox': 'vera-components/combobox',
+  '@vera-components/otp-input': 'vera-components/otp-input',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

@@ -1,0 +1,54 @@
+# @vera-components/otp-input
+
+`<vera-otp-input>`: one native input of yours for a one-time code, with a box drawn behind each character. Private until launch.
+
+**Not yet run on any engine.** Phones are not tested at all: autofill from a message on iOS and Android, touch keyboards and
+screen readers.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/otp-input';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <label>Code from the text message
+      <vera-otp-input>
+        <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
+      </vera-otp-input>
+    </label>
+  </form>`;
+```
+
+**It is one input, and it is yours.** It is never moved, copied or split, so autofill, paste, undo, the caret, reset, `required` and
+the label are the browser's, and with no script it is a working field. Write `maxlength` (the number of boxes), `autocomplete="one-time-code"`,
+and `inputmode="numeric"` for digits. Never `type="number"`: it drops leading zeros. Use `pattern` for what the code must be: `minlength` is
+not checked on a value a script wrote.
+
+**Paste and drop.** `maxlength` would cut a pasted "123-456" to "123-45". So a paste or a drop that holds something the code does not is
+cleaned first: with `inputmode="numeric"` it keeps the digits, otherwise letters and digits. Full-width characters become plain ones. It goes in
+through the browser's own editing, so undo works. When nothing would be left, the paste is the browser's, and you see what you pasted. What is
+typed is never filtered and a value is never rewritten afterwards. To use a rule of your own, cancel `beforeinput` in a listener on the input.
+
+**When it is complete.** `otpcomplete` bubbles, with the code in `event.detail.value`, when an edit first fills the input, and again after it was
+shorter. Changing a character of a full code does not repeat it. A `value` your script writes fires no event in any browser, so `otpcomplete` does
+not follow it.
+
+```js
+element.addEventListener('otpcomplete', (event) => verify(event.detail.value));
+```
+
+**`autosubmit`** then submits the form with `form.requestSubmit()`, so it is validated and `submit` fires. It does so a task later, once the `input` event
+has reached your form, once per completion, and not when you cancel `otpcomplete`. Nor while the form is busy: `aria-busy="true"` on it, or its first
+submit button `disabled` or `aria-disabled="true"` (as a pending `<vera-button>` is). Mark it busy in your `submit` handler, or Enter sends it again. The
+button's own `name` and `value` are not sent. It is off by default: a page that moves on by itself can surprise its reader.
+
+**Look.** The boxes are the input's own background, sized from its text, so the digits sit in them at any text size. The box with the caret is lit while the
+input has focus, the last one when the code is full. Room is left at the end for a password manager's badge. A code reads left to right on a
+right-to-left page too. Shared tokens only, zero specificity, and `data-vera-look="none"` drops it all. A page rule that sets the input's padding, font or
+letter-spacing moves the digits off their boxes: leave those out, or drop the look. Letters need a monospace font. A browser may paint an
+autofilled input with its own background, over the boxes.
+
+**Not in this version:** wider gaps between groups, hiding the code, and reading it from a message by script (WebOTP).

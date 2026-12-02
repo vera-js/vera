@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-otp-input.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-otp-input",
+          "name": "VeraOtpInput",
+          "description": "One native input of yours for a one-time code, wired in place: a box is drawn behind each character, the active one is lit, a pasted code is cleaned before maxlength cuts it, and an event says when the code is complete.",
+          "attributes": [
+            {
+              "name": "autosubmit",
+              "description": "Present: a completed code submits the form as requestSubmit() does, once per completion, unless otpcomplete was canceled or the form is busy."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host or the input: no look at all, and the behavior stays."
+            }
+          ],
+          "members": [],
+          "events": [
+            {
+              "name": "otpcomplete",
+              "type": {
+                "text": "CustomEvent<{ value: string }>"
+              },
+              "description": "When an edit first fills the input to its maxlength, and again after it was shorter; bubbling and cancelable. Canceling it stops autosubmit."
+            }
+          ],
+          "slots": [],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

@@ -232,6 +232,19 @@ from another machine, or after that is undone, has a variable changed.
   comes back "hello" on Chromium and Firefox (pinned: their own deletion does) and either answer on macOS WebKit, with
   the setter as its control. Safari itself was not measured (Playwright's build and synthetic keys only): whether a
   native keystroke closes the undo step there is open. (Headless, 2026-11-22.)
+- **In an input, `1ch` plus the `letter-spacing` is the digits' pitch, and `execCommand('insertText')` is cut by
+  `maxlength` and undone.** Six digits in Consolas at 16 and 32px with `letter-spacing: 1.5em` sat within about 0.5px
+  of `1ch + 1.5em` on all three engines, by their painted ink, and `scrollLeft` stayed 0 at the sixth. `insertText` of
+  "123456" over a selected "9" with `maxlength="6"` fired one `input`, and undo brought "9" back; "123-456" was cut to
+  "123-45". Dividing the input's `clientWidth` read a drift of up to 24px that the ink does not have. Consequence:
+  `<vera-otp-input>` draws its boxes from `ch` and the spacing, never from a width read by script, and puts a cleaned
+  paste in with `insertText`. Not measured: the command called inside `beforeinput`, page zoom, iOS. (Playwright's
+  Chromium 159, Firefox 159 and WebKit 27.2, Windows 11, headless, 2026-12-02.)
+- **`selectionchange` reaches the document for an input's caret on all three engines, and a `value` a script writes
+  fires none on WebKit.** Keys that move the caret and `setSelectionRange` were heard at the document on all three; at
+  focus only Chromium fired it at the input. Consequence: `<vera-otp-input>` listens at the document, and reads the
+  caret at `input` and at focus too. (Playwright's Chromium 159, Firefox 159 and WebKit 27.2, Windows 11, headless,
+  2026-12-02.)
 - **HTML folds case by ASCII only, everywhere a name or keyword is folded.** `createElement`, `tagName`, attribute
   names (set or parsed), parsed tag names, `getElementsByTagName` and a selector's `i` flag fold A–Z and nothing else:
   `createElement('x-\u212A')` (the Kelvin sign) keeps it, `setAttribute('\u212Aey')` is not `key`,

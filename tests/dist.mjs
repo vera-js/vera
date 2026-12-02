@@ -72,6 +72,8 @@ export const ENTRY = {
   'vera-components/table': ['components/table', 'vera-table'],
   'vera-components/sortable-list': ['components/sortable-list', 'vera-sortable-list'],
   'vera-components/sortable-list/element': ['components/sortable-list', 'vera-sortable-list-element'],
+  'vera-components/otp-input': ['components/otp-input', 'vera-otp-input'],
+  'vera-components/otp-input/element': ['components/otp-input', 'vera-otp-input-element'],
   'vera-components/tag-input': ['components/tag-input', 'vera-tag-input'],
   'vera-components/tag-input/element': ['components/tag-input', 'vera-tag-input-element'],
   'vera-components/file-input': ['components/file-input', 'vera-file-input'],
