@@ -111,6 +111,17 @@ test('a reset canceled as late as on the window keeps the errors, a server\'s st
   }
 });
 
+test('a page that cancels a reset, asks, and resets from inside its listener hides the errors (CONTROL: shown before)', async () => {
+  const { host, field: f } = await field('<label>A</label><input required><small data-vera-part="error">Required.</small>');
+  host.checkValidity();
+  assert.deepEqual(shown(f), ['Required.'], 'CONTROL');
+  host.addEventListener('reset', (event) => (event.preventDefault(), host.reset()), { once: true });
+  host.reset();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(shown(f), []);
+  host.remove();
+});
+
 test('a check that fails right after a reset, in the same task, shows its error (CONTROL: the reset alone hides it)', async () => {
   const { host, field: f } = await field('<label>A</label><input required><small data-vera-part="error">Required.</small>');
   host.checkValidity();
@@ -342,6 +353,7 @@ test('a part data-when="server" stands through connect with no aria-invalid, hid
   host.remove();
   const again = await field('<label>Email</label><input><small data-vera-part="error" data-when="server">Taken.</small>');
   again.host.dispatchEvent(new dom.window.Event('reset', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(shown(again.field), [], 'a reset clears it');
   again.host.remove();
 });
