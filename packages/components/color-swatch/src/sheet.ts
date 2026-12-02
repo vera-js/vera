@@ -6,6 +6,7 @@
  * - **The color is `--vera-color-swatch-color`**, painted over a checkerboard, so a transparent one shows how much.
  * - **Selected** (`:checked`, or a button's `aria-pressed="true"`) is a ring outside the color, with a gap: text color on the
  *   page's background, so it never depends on the swatch's color. The focus ring goes outside both.
+ * - **Disabled** is a line across it, never a fade, which would show another color.
  * - **Forced colors** would replace the color, which is the whole content, so the swatch opts out and names system colors for
  *   its edge and rings. It prints its color for the same reason.
  */
@@ -20,14 +21,19 @@ const swatch = (state = ''): string => `:where(:is(button${MARK},label${MARK}>in
 const SELECTED = ':is(:checked,[aria-pressed="true"])';
 const COLOR = 'var(--vera-color-swatch-color,transparent)';
 const SIZE = 'max(24px,var(--vera-color-swatch-size,2em))';
+/** The color over its checkerboard, with `over` on top. */
+const painted = (over = ''): string => `${over}linear-gradient(${COLOR},${COLOR}),repeating-conic-gradient(${BORDER} 0 25%,${SURFACE} 0 50%) 0 0/12px 12px`;
+/** A line from corner to corner, edged with the page's background so it shows on any color. */
+const line = (edge: string, ink: string): string =>
+  `linear-gradient(to top right,transparent calc(50% - 2px),${edge} calc(50% - 2px) calc(50% - 1px),${ink} calc(50% - 1px) calc(50% + 1px),${edge} calc(50% + 1px) calc(50% + 2px),transparent calc(50% + 2px)),`;
 const ring = (gap: string, line: string): string => `box-shadow:0 0 0 2px ${gap},0 0 0 4px ${line}`;
 
 export const LOOK =
   `:where(label${MARK}){display:inline-flex;align-items:center;gap:.5em;min-block-size:24px;cursor:pointer}` +
   `${swatch()}{appearance:none;flex:none;box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};margin:0;padding:0;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};font-size:inherit;cursor:pointer;` +
-  `background:linear-gradient(${COLOR},${COLOR}),repeating-conic-gradient(${BORDER} 0 25%,${SURFACE} 0 50%) 0 0/12px 12px;forced-color-adjust:none;print-color-adjust:exact}` +
+  `background:${painted()};forced-color-adjust:none;print-color-adjust:exact}` +
   `${swatch(SELECTED)}{${ring(BG, FG)}}` +
   `${swatch(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${swatch(`${SELECTED}:focus-visible`)}{outline-offset:6px}` +
-  `${swatch(':disabled')}{opacity:.4;cursor:default}` +
-  `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(':focus-visible')}{outline-color:Highlight}}`;
+  `${swatch(':disabled')}{background:${painted(line(BG, FG))};cursor:default}` +
+  `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(':disabled')}{background:${painted(line('Canvas', 'GrayText'))}}${swatch(':focus-visible')}{outline-color:Highlight}}`;

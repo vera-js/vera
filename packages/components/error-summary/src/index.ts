@@ -11,7 +11,7 @@
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { allValid, entries } from './entries.js';
+import { allValid, entries, questionOf } from './entries.js';
 import { LOOK, SHEET } from './sheet.js';
 
 /** A root's key for "listening", shared by every copy of this package: a `_$…$` name the minifier leaves alone. */
@@ -88,17 +88,33 @@ export const summarize = (form: HTMLFormElement): boolean => {
 const pressed = <T extends Element>(event: Event, selector: string): T | undefined =>
   event.composedPath().find((node): node is T => (node as Node).nodeType === 1 && (node as Element).matches(selector));
 
+/** The element a link's hash names, as written or decoded (`#caf%C3%A9`). */
+const targetOf = (link: Element): HTMLElement | null => {
+  const root = link.getRootNode() as Document | ShadowRoot;
+  const id = (link.getAttribute('href') as string).slice(1);
+  const found = root.getElementById(id);
+  if (found !== null) return found;
+  try {
+    return root.getElementById(decodeURIComponent(id));
+  } catch {
+    /** A bare percent sign: it names nothing. */
+    return null;
+  }
+};
+
 const onClick = (event: Event): void => {
   if (event.defaultPrevented) return;
   const link = pressed(event, '[data-vera-error-summary] a[href^="#"]');
   if (link !== undefined) {
     const { ctrlKey, metaKey, shiftKey } = event as MouseEvent;
     if (ctrlKey || metaKey || shiftKey) return;
-    const root = link.getRootNode() as Document | ShadowRoot;
-    const control = root.getElementById((link.getAttribute('href') as string).slice(1));
-    control?.focus();
+    const control = targetOf(link);
+    control?.focus({ preventScroll: true });
     /** One that cannot take focus yet is left to the browser's own navigation, which opens a closed `<details>` around it. */
-    if (control !== null && root.activeElement === control) event.preventDefault();
+    if (control === null || (link.getRootNode() as Document | ShadowRoot).activeElement !== control) return;
+    event.preventDefault();
+    /** The question, not the field alone: a browser stops at the field's edge, with the label above it out of view. */
+    questionOf(control).scrollIntoView?.();
     return;
   }
   const submitter = pressed<HTMLButtonElement>(event, 'button,input');

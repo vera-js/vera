@@ -24,11 +24,18 @@ const shownError = (element: Element): string => {
   return '';
 };
 
-/** What names a radio's question, not its answer. */
+/** What holds a radio's question, where its label is an answer. */
 const groupOf = (control: Control): Element | null => (control.type === 'radio' ? control.closest('fieldset,[role="radiogroup"]') : null);
+const legendOf = (group: Element | null): Element | undefined => [...(group?.children ?? [])].find((child) => child.localName === 'legend');
 const nameOf = (control: Control, group: Element | null): string => {
-  const legend = [...(group?.children ?? [])].find((child) => child.localName === 'legend');
-  return flatText(legend?.textContent ?? '') || (group === null ? '' : labelName(group as Control)) || labelName(control);
+  return flatText(legendOf(group)?.textContent ?? '') || (group === null ? '' : labelName(group as Control)) || labelName(control);
+};
+
+/** What to bring into view for a control: its legend or label where that comes before it, else the control. */
+export const questionOf = (control: Element): Element => {
+  const question = legendOf(groupOf(control as Control)) ?? (control as Control).labels?.[0];
+  /** 2: the question comes before the control, one around it included. */
+  return question !== undefined && (control.compareDocumentPosition(question) & 2) !== 0 ? question : control;
 };
 
 /**

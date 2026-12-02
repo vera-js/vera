@@ -21,13 +21,14 @@ root.innerHTML = `
 ```
 
 **In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element. The container and its
-heading are yours; the list is its child `<ul>` or `<ol>` (one is added when there is none), and its items are replaced at each
-refused submit. Outside the form, give the container the form's id: `data-vera-error-summary="checkout"`.
+heading are yours; the list is its child `<ul>` or `<ol>` (one is added when there is none), and its items are ours: they are
+replaced at each refused submit, so a framework must not render them. Outside the form, give the container the form's id: `data-vera-error-summary="checkout"`.
 
 **What happens on a submit button**, or Enter in a field, which presses the form's first one:
 
 - The platform's own validity decides. An invalid form is not sent and shows no browser bubble (`native-messages` on a
-  `<vera-field>` included); the list is filled and focus moves to the container. A link focuses its field.
+  `<vera-field>` included); the list is filled and focus moves to the container. A link focuses its field and brings
+  the label or legend above it into view (under a sticky header, give those a `scroll-margin-top`).
 - **The message** is the error part that `<vera-field>` shows, or any visible `[data-vera-part="error"]` the field names with
   `aria-describedby` or `aria-errormessage`; else your `setCustomValidity` text; else the browser's sentence after the field's
   label ("Email: Please fill out this field."). It is written as text, never HTML. Without `<vera-field>`, show the message beside
