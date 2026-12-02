@@ -22,7 +22,7 @@ const LISTENING = '_$veraTooltipOn$';
  * What the document holds, shared by every copy of this package on the page (so one tooltip is open at a time). Its
  * shape is a protocol: a later copy reads an earlier one's, so members are only ever added.
  */
-interface State {
+type State = {
   /** The open tooltip and its trigger, or neither. */
   tip?: HTMLElement | undefined;
   trigger?: Element | undefined;
@@ -34,7 +34,7 @@ interface State {
   warm: number;
   /** Watches for the open pair leaving the document; connected only while one is open. */
   gone?: MutationObserver | undefined;
-}
+};
 
 type Holder = Record<string, unknown>;
 

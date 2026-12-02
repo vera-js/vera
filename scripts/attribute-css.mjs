@@ -29,7 +29,9 @@ export const capture = async (bundle) => {
       said.push(text);
     }
   }
-  const stand = { nodeType: 9, adoptedStyleSheets: [], defaultView: { CSSStyleSheet: Sheet } };
+  /** An attribute package may also listen (a tooltip): on the document and its root element, which hear nothing here. */
+  const addEventListener = () => {};
+  const stand = { nodeType: 9, adoptedStyleSheets: [], defaultView: { CSSStyleSheet: Sheet }, documentElement: { addEventListener }, addEventListener };
   stand.getRootNode = () => stand;
   const had = Object.getOwnPropertyDescriptor(globalThis, 'document');
   Object.defineProperty(globalThis, 'document', { value: stand, configurable: true, writable: true });
