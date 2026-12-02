@@ -243,9 +243,10 @@ const reads = (text: string, before: Reading, next: string, parse: Parse, bit: n
   return j === next.length;
 };
 
-/** What is left of one press's tries. */
+/** What is left of one press's tries, and whether one may take in a letter nobody selected: not where only signs were. */
 interface Budget {
   left: number;
+  letters: boolean;
 }
 
 /** One line's part of the press: on, or off. Null where no way of writing it reads back. */
@@ -310,7 +311,7 @@ const onLine = (text: string, before: Reading, from: number, to: number, kind: E
     }
   let count = 0;
   /** Every way of writing it comes before a letter nobody selected. */
-  for (const dear of [false, true])
+  for (const dear of budget.letters ? [false, true] : [false])
     for (const { sign, extra } of ways)
       for (const { runs, cost } of tries) {
         if (cost >= LETTER_COST !== dear) continue;
@@ -411,10 +412,11 @@ export const emphasized = (text: string, from: number, to: number, kind: Emphasi
       }
     return found;
   };
-  const styled = all(LETTER) ?? all(/\S/);
+  const letters = all(LETTER);
+  const styled = letters ?? all(/\S/);
   if (styled === undefined) return null;
 
-  const budget: Budget = { left: PRESS_TRIES };
+  const budget: Budget = { left: PRESS_TRIES, letters: letters !== undefined };
   const edits: Edit[] = [];
   let select: Range | null = null;
   for (const { leaf, a, b } of parts) {
