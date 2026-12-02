@@ -1,9 +1,10 @@
 /**
- * **The accessible name a form control takes from its labels, computed (development only).** A reading of the accname
+ * **The accessible name a form control takes from its labels, computed.** A reading of the accname
  * steps for an `<input>` or a `<progress>`: `aria-labelledby` (each id's text), then `aria-label`, then its `<label>`s (a wrapping one and
  * every `<label for>`, through the control's own `labels`), then `title`. A label's text skips `hidden` and
  * `aria-hidden="true"` subtrees and the control itself, and takes an element's `aria-label`, an image's `alt` and an
- * SVG's `<title>` in place of its children. It is a check that tells "no name" from a name, not the engine's
+ * SVG's `<title>` in place of its children. Most callers are development checks; error-summary ships it, to say which field
+ * a browser's sentence is about. It is a check that tells "no name" from a name, not the engine's
  * computation: a component's browser rows compare it with the engine's accessibility tree on their corpus.
  */
 

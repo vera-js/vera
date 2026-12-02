@@ -1,0 +1,49 @@
+# @vera-components/chip
+
+A look for your own chip: a label someone can remove, or a filter they can select. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/chip';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <span data-vera-chip>Design <button type="button" aria-label="Remove Design"></button></span>
+  <fieldset>
+    <legend>Size</legend>
+    <label data-vera-chip><input type="checkbox" name="size" value="s"> Small</label>
+    <label data-vera-chip><input type="checkbox" name="size" value="m" checked> Medium</label>
+  </fieldset>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element and no script after the
+sheet.
+
+**A removable chip** holds your own `<button type="button">`, with a name that says what goes ("Remove Design", not "Remove"). Leave
+it empty for a drawn ×, which is not read. The button and the input are direct children of the chip.
+
+**Removing is yours, and so is the focus.** The focused button leaves with its chip, and focus would fall to the page's start. Only
+the code that removes the chip knows when it has gone (at once, or after a server agreed), so move focus there: to the next chip's
+button, else the one before, else whatever adds chips.
+
+```js
+list.addEventListener('click', (event) => {
+  const chip = event.target.closest('button')?.closest('[data-vera-chip]');
+  if (!chip) return;
+  const next = chip.nextElementSibling ?? chip.previousElementSibling;
+  chip.remove();
+  (next?.querySelector('button') ?? input).focus();
+});
+```
+
+**A filter chip** is a checkbox (any number) or a radio (one) in a `<label>`, in a `<fieldset>` with a `<legend>`. It is in the form,
+works from the keyboard and tells its state, all natively. Selected is a check and a thicker edge, not color alone. An engine with
+no `:has()` does not fade a disabled one.
+
+**At the start**, a glyph or an avatar: `<img data-vera-part="start" alt="">` or `<span data-vera-part="start" aria-hidden="true">`.
+
+**In a list**, write `<ul role="list">` if you take its markers away: Safari is said to stop announcing such a list (not tested).
+
+**Look.** Every rule has zero specificity, so yours win; a drawn sign weighs one pseudo-element. `data-vera-look="none"` on the chip
+drops it.

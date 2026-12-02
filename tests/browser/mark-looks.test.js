@@ -1,0 +1,156 @@
+/**
+ * **chip, timeline, color-swatch and error-summary in the engines: their looks.** Each on its marked nodes only, states told by
+ * more than color, targets of 24px, right to left, the list's own width, and forced colors.
+ */
+import { expect } from '@esm-bundle/chai';
+import { a11ySnapshot, emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
+import '../../packages/components/chip/dist/development/vera-chip.js';
+import '../../packages/components/color-swatch/dist/development/vera-color-swatch.js';
+import '../../packages/components/error-summary/dist/development/vera-error-summary.js';
+import '../../packages/components/timeline/dist/development/vera-timeline.js';
+import { ENGINE, ON } from './engine.js';
+
+const made = [];
+afterEach(async () => {
+  for (const node of made.splice(0)) node.remove();
+  if (ENGINE?.name !== 'WebKit') await emulateMedia({ forcedColors: 'none' });
+});
+const place = async (markup, width = 640) => {
+  const box = document.body.appendChild(document.createElement('div'));
+  box.style.cssText = `inline-size:${width}px;font:16px/1.25 sans-serif`;
+  box.innerHTML = markup;
+  made.push(box);
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  return box;
+};
+const style = (node, pseudo) => getComputedStyle(node, pseudo);
+const rect = (node) => node.getBoundingClientRect();
+const press = async (node) => {
+  const r = rect(node);
+  await sendMouse({ type: 'click', position: [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)] });
+};
+const NONE = 'data-vera-look="none"';
+
+it('chip: the remove button is a 24px target with a drawn sign; none under look none, with no mark or on a nested button (CONTROL)', async () => {
+  const chip = (attributes) => `<span ${attributes}>Design <button type="button" aria-label="Remove Design"></button></span>`;
+  const box = await place(chip('data-vera-chip') + chip(`data-vera-chip ${NONE}`) + chip('') + '<span data-vera-chip>A <i><button aria-label="b"></button></i></span>');
+  const [marked, none, plain, nested] = [...box.querySelectorAll('button')];
+  const sign = (button) => style(button, '::before').content;
+  expect([plain, none, nested].map(sign), `${ON}: CONTROL`).to.deep.equal(['none', 'none', 'none']);
+  expect(sign(marked), ON).to.contain('×');
+  expect(Math.min(rect(marked).width, rect(marked).height), `${ON}: the target`).to.be.at.least(24);
+});
+
+it('a filter chip: a press on its text selects it, its input is as large as the chip, and nothing moves; a key press rings it', async () => {
+  const box = await place('<label data-vera-chip><input type="checkbox"> <span>Small</span></label>');
+  const [label] = box.children;
+  const [input, text] = label.children;
+  const at = rect(label);
+  expect([rect(input).width, rect(input).height].map(Math.round), `${ON}: the input covers it`).to.deep.equal([at.width, at.height].map(Math.round));
+  expect(at.height, `${ON}: the target`).to.be.at.least(24);
+  const edge = style(input).borderTopColor;
+  expect(style(input, '::before').content, `${ON}: CONTROL, no check`).to.equal('none');
+  await press(text);
+  expect(input.checked, ON).to.equal(true);
+  expect(style(input, '::before').content, `${ON}: the check`).to.equal('""');
+  expect(style(input).borderTopColor, `${ON}: the edge`).to.not.equal(edge);
+  expect(rect(label).width, `${ON}: as wide`).to.be.closeTo(at.width, 0.1);
+  input.focus();
+  await sendKeys({ press: 'Space' });
+  expect(input.checked, `${ON}: CONTROL, the key arrived`).to.equal(false);
+  expect(style(input).outlineStyle, `${ON}: the ring`).to.equal('solid');
+});
+
+it('a disabled filter chip is faded (CONTROL: an enabled one is not)', async () => {
+  const box = await place('<label data-vera-chip><input type="radio" disabled> A</label><label data-vera-chip><input type="radio"> B</label>');
+  expect([...box.children].map((label) => style(label).opacity), ON).to.deep.equal(['0.5', '1']);
+});
+
+const ITEMS = '<li data-status="complete">A</li><li aria-current="true">B</li><li data-status="error">C</li><li>D<ol><li>inner</li></ol></li>';
+
+it('timeline: signs by state, a line from each marker but the last, and a nested list is the page\'s (CONTROL)', async () => {
+  const [list, plain] = (await place(`<ol data-vera-timeline role="list">${ITEMS}</ol><ol>${ITEMS}</ol>`)).children;
+  const items = [...list.children];
+  const sign = (item) => style(item, '::before').content;
+  expect(sign(plain.children[0]), `${ON}: CONTROL, unmarked`).to.equal('none');
+  expect(sign(items[0]), `${ON}: complete`).to.contain('✓');
+  expect(sign(items[2]), `${ON}: error`).to.contain('!');
+  expect(sign(items[3]), `${ON}: to come`).to.equal('""');
+  expect(style(items[1], '::before').backgroundColor, `${ON}: the current one is filled`).to.not.equal(style(items[3], '::before').backgroundColor);
+  expect(items.map((item) => style(item, '::after').content !== 'none'), `${ON}: lines`).to.deep.equal([true, true, true, false]);
+  expect(sign(list.querySelector('ol > li > ol > li')), `${ON}: nested`).to.equal('none');
+  expect(style(list.querySelector('ol ol')).listStyleType, `${ON}: nested`).to.equal(style(plain.querySelector('ol ol')).listStyleType);
+});
+
+it('timeline: alternating sides by the list\'s own width, in both directions; one column when narrow (CONTROL)', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const markup = `<ol data-vera-timeline data-align="alternate" role="list" dir="${dir}">${ITEMS}</ol>`;
+    const [wide] = (await place(markup, 800)).children;
+    const [narrow] = (await place(markup, 400)).children;
+    const centers = (list) => [...list.children].map((item) => Math.round(rect(item).left - rect(list).left));
+    expect(rect(wide).width, `${ON}: ${dir}, containment keeps the width`).to.be.closeTo(800, 0.5);
+    expect(centers(narrow), `${ON}: ${dir}, CONTROL, narrow`).to.deep.equal([0, 0, 0, 0]);
+    expect(centers(wide), `${ON}: ${dir}, wide`).to.deep.equal(dir === 'ltr' ? [0, 400, 0, 400] : [400, 0, 400, 0]);
+    /** Each marker's middle and each line's is the list's middle: an absolute box's computed insets are used pixels. */
+    for (const item of [...wide.children].slice(0, 3))
+      for (const pseudo of ['::before', '::after']) {
+        const s = style(item, pseudo);
+        expect(rect(item).left - rect(wide).left + parseFloat(s.left) + parseFloat(s.width) / 2, `${ON}: ${dir} ${pseudo}`).to.be.closeTo(400, 1);
+      }
+  }
+});
+
+const PAINT = 'style="--vera-color-swatch-color:rgb(1 2 3)"';
+
+it('color-swatch: the color over a checkerboard, at least 24px, a ring when selected; look none is the page\'s (CONTROL)', async () => {
+  const box = await place(
+    `<button data-vera-color-swatch ${PAINT} aria-label="Ink"></button><button data-vera-color-swatch ${PAINT} aria-label="Ink" aria-pressed="true"></button>` +
+      `<label data-vera-color-swatch ${PAINT}><input type="radio" checked> Ink</label><button data-vera-color-swatch ${NONE} ${PAINT} aria-label="Ink"></button>` +
+      '<button data-vera-color-swatch style="--vera-color-swatch-size:4px" aria-label="Small"></button>',
+  );
+  const [idle, pressed, none, small] = box.querySelectorAll('button');
+  const radio = box.querySelector('input');
+  expect(style(none).backgroundImage, `${ON}: CONTROL`).to.equal('none');
+  for (const node of [idle, pressed, radio]) {
+    expect(style(node).backgroundImage, ON).to.contain('rgb(1, 2, 3)').and.to.contain('conic-gradient');
+    expect(Math.round(rect(node).width), `${ON}: the size`).to.equal(32);
+  }
+  expect(style(idle).boxShadow, `${ON}: CONTROL, not selected`).to.equal('none');
+  for (const node of [pressed, radio]) expect(style(node).boxShadow, `${ON}: selected`).to.not.equal('none');
+  expect(rect(small).width, `${ON}: the floor`).to.equal(24);
+});
+
+it('forced colors: a swatch keeps its color and its ring, where a plain box loses its shadow (CONTROL); WebKit has no emulation, so it reads the rule', async () => {
+  const box = await place(`<button data-vera-color-swatch ${PAINT} aria-label="Ink" aria-pressed="true"></button><p style="box-shadow:0 0 0 2px red">x</p>`);
+  const [swatch, plain] = box.children;
+  if (ENGINE?.name === 'WebKit') {
+    const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText);
+    expect(rules.some((text) => text.includes('forced-colors') && text.includes('data-vera-color-swatch')), ON).to.equal(true);
+    return;
+  }
+  expect(style(plain).boxShadow, `${ON}: CONTROL, before`).to.not.equal('none');
+  await emulateMedia({ forcedColors: 'active' });
+  expect(matchMedia('(forced-colors:active)').matches, `${ON}: CONTROL, emulated`).to.equal(true);
+  expect(style(plain).boxShadow, `${ON}: CONTROL`).to.equal('none');
+  expect(style(swatch).backgroundImage, ON).to.contain('rgb(1, 2, 3)');
+  expect(style(swatch).boxShadow, ON).to.not.equal('none');
+});
+
+it('error-summary: a container with hidden is hidden, one without is drawn, and look none is the page\'s (CONTROL)', async () => {
+  const summary = (attributes) => `<section data-vera-error-summary ${attributes} aria-label="Problem"><ul><li><a href="#x">Enter it</a></li></ul></section>`;
+  const [hidden, shown, none] = (await place(summary('hidden') + summary('') + summary(NONE))).children;
+  expect(style(hidden).display, ON).to.equal('none');
+  expect(style(none).borderTopStyle, `${ON}: CONTROL`).to.equal('none');
+  expect(style(shown).borderTopStyle, ON).to.equal('solid');
+  expect(rect(shown.querySelector('a')).height, `${ON}: the target`).to.be.at.least(24);
+});
+
+it('assistive technology hears no drawn sign', async () => {
+  await place(`<span data-vera-chip>Design <button type="button" aria-label="Remove Design"></button></span><ol data-vera-timeline role="list">${ITEMS}</ol>`);
+  const flat = [];
+  const walk = (node) => (flat.push(node), (node.children ?? []).forEach(walk));
+  walk(await a11ySnapshot({}));
+  const names = flat.map((node) => node.name ?? '').join(' | ');
+  expect(names, `${ON}: CONTROL, the button is there`).to.contain('Remove Design');
+  expect(/[×✓!]/.test(names), `${ON}: ${names}`).to.equal(false);
+});
