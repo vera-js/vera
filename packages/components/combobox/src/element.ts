@@ -585,10 +585,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   };
   /** A reset reaches the form before its values are back: read a task later. */
   const onReset = (event: Event): void => {
-    if (event.target !== input.form) return;
+    /** A page that asks first cancels this one after it has reset from inside its own listener: that one's timer stands. */
+    if (event.target !== input.form || event.defaultPrevented) return;
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
-      /** The page canceled it, so nothing was reset. Asked here: a listener after this one may have done it. */
+      /** Asked again: a listener after this one may have canceled it, and then nothing was reset. */
       if (event.defaultPrevented) return;
       stop();
       committed = false;
