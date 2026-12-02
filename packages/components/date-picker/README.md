@@ -58,7 +58,8 @@ Its `unavailable` function works as ever, but the input does not know it: a day 
 on the calendar are overwritten by the input's. A `<button data-vera-part="trigger">` of yours is used too, and you name it.
 
 **Words.** The button and the calendar are called "Choose date" and the input's label: "Choose date, Departure".
-`trigger-label` replaces the first part.
+`trigger-label` replaces the first part. A `<label>` goes around the input alone, or points at it with `for`: around the
+whole element it would hold our button too, and the button's name would be read in the input's.
 
 **The engine's own picker.** The look hides its button by `::-webkit-calendar-picker-indicator`. Firefox documents no way to hide its own, so
 expect two there. Safari on a Mac may open its own calendar at a press in the field, whatever is hidden. A tap on the input is left to the engine, and our button opens ours. None of this is tested yet.
