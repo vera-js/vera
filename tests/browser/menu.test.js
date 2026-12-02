@@ -260,10 +260,20 @@ it('an aria-disabled trigger takes focus and opens nothing, by a press, a click 
   const trigger = triggerOf(el);
   trigger.setAttribute('aria-disabled', 'true');
   trigger.focus();
-  for (const act of [() => sendMouse({ type: 'click', position: center(trigger) }), () => sendKeys({ press: 'Enter' }), () => sendKeys({ press: 'ArrowDown' }), () => sendKeys({ press: 'ArrowUp' })]) {
-    await act();
+  /** Where a press leaves focus is the engine's: WebKit gives a pressed button none. The page's own plain button says which. */
+  const plain = el.parentElement.querySelector('.before');
+  plain.focus();
+  await sendMouse({ type: 'click', position: center(plain) });
+  const keeps = document.activeElement === plain;
+  trigger.focus();
+  await sendMouse({ type: 'click', position: center(trigger) });
+  await frame();
+  expect([isOpen(el), document.activeElement === trigger], `${ON}: a press`).to.deep.equal([false, keeps]);
+  trigger.focus();
+  for (const press of ['Enter', 'ArrowDown', 'ArrowUp']) {
+    await sendKeys({ press });
     await frame();
-    expect([isOpen(el), focused()], ON).to.deep.equal([false, 'trigger']);
+    expect([isOpen(el), focused()], `${ON}: ${press}`).to.deep.equal([false, 'trigger']);
   }
   el.show('none');
   await until(() => isOpen(el), `${ON}: a script opens it`, 2000);
