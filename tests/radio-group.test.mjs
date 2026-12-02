@@ -237,6 +237,19 @@ test('a reset canceled as late as on the window leaves the invalid mark (CONTROL
   drop(el);
 });
 
+test('a page that cancels a reset, asks, and resets from inside its listener takes the mark off (CONTROL: on before)', async () => {
+  const el = await mount(`<legend>Plan</legend>${radios({ a: 'required' })}`);
+  const fieldset = el.querySelector('fieldset');
+  const form = el.closest('form');
+  form.checkValidity();
+  assert.equal(fieldset.getAttribute('aria-invalid'), 'true', 'CONTROL');
+  form.addEventListener('reset', (event) => (event.preventDefault(), form.reset()), { once: true });
+  form.reset();
+  await settle();
+  assert.equal(fieldset.hasAttribute('aria-invalid'), false);
+  drop(el);
+});
+
 test('a check that fails right after a reset, in the same task, keeps the mark (CONTROL: the reset alone takes it off)', async () => {
   const el = await mount(`<legend>Plan</legend>${radios({ a: 'required' })}`);
   const fieldset = el.querySelector('fieldset');
