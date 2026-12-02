@@ -37,4 +37,6 @@ export const LOOK =
   `${part('remove')}::before{content:"\\00d7";content:"\\00d7" / ""}` +
   `${part('refusal', ':not([hidden])')}{margin:.75em 0 0;color:${DANGER}}` +
   `@media (prefers-reduced-motion:no-preference){${host()}{transition:border-color .15s,background-color .15s}}` +
-  `@media (forced-colors:active){${host('[data-dragging]')}{border-color:Highlight}${INPUT}:focus-visible,${part('remove')}:focus-visible{outline-color:Highlight}}`;
+  `@media (forced-colors:active){${host('[data-dragging]')}{border-color:Highlight}${INPUT}:focus-visible,${part('remove')}:focus-visible{outline-color:Highlight}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-file-input-host][hidden]:not([hidden="until-found"])){display:none}';
