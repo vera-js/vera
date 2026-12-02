@@ -1,0 +1,162 @@
+/**
+ * **Opening a layer by hover and focus, delegated**: one listener set per root and nothing per trigger. Two packages use it:
+ * tooltip (a text bubble) and hover-card (a preview the pointer and Tab can enter). Each owns what a trigger is, what is
+ * shown and how it looks; this owns the timing, one open at a time, Escape, and a pair that leaves the document.
+ *
+ * The state lives on the document under the package's own key, so two copies of one package share it. Its shape is a
+ * protocol: a later copy reads an earlier one's, so members are only ever added.
+ */
+export type HoverState = {
+  /** The open layer and its trigger, or neither. */
+  tip?: HTMLElement | undefined;
+  trigger?: Element | undefined;
+  /** The trigger under the pointer, open or not: moving inside it starts nothing (an Escape there stays closed). */
+  over?: Element | undefined;
+  /** The one pending open or close. */
+  timer?: number | undefined;
+  /** `performance.now()` until which the next hover opens at once. */
+  warm: number;
+  /** Watches for the open pair leaving the document; connected only while one is open. */
+  gone?: MutationObserver | undefined;
+};
+
+export type HoverLayer = {
+  /** The document's key for the state, and a root's key for "listening": `_$…$` names the minifier leaves alone. */
+  state: string;
+  listening: string;
+  /** Milliseconds: before a hover opens, while the next opens at once after a close, and before a leave closes. */
+  delay: number;
+  warm: number;
+  linger: number;
+  /** The nearest trigger of an event's node, and the layer it opens. */
+  triggerOf: (node: Element) => Element | undefined;
+  layerOf: (trigger: Element) => HTMLElement | undefined;
+  /** Shows it, the trigger as its source; false where it cannot be shown. */
+  show: (layer: HTMLElement, trigger: Element) => boolean;
+  /** Hides it and takes off what `show` wrote. */
+  hide: (layer: HTMLElement) => void;
+  /** Whether something the layer opened holds it open (a list, a dialog, a selection). Absent: never. */
+  holds?: (layer: HTMLElement, trigger: Element) => boolean;
+  /** Whether focus may go on into the layer, which then closes only when focus leaves both. Absent: focus closes it. */
+  enters?: boolean;
+  /** Milliseconds a keyboard focus waits. Absent: none. */
+  focusDelay?: number;
+};
+
+type Holder = Record<string, unknown>;
+
+/** Returns `listen(root)`, which listens in a document or a shadow root, once. */
+export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => void) => {
+  /** True while Escape hands focus back to the trigger, whose `focusin` runs inside `focus()` and must not open it again. */
+  let returning = false;
+  const stateOf = (doc: Document): HoverState => ((doc as unknown as Holder)[own.state] ??= { warm: 0 }) as HoverState;
+
+  const close = (state: HoverState): void => {
+    const { tip } = state;
+    clearTimeout(state.timer);
+    state.gone?.disconnect();
+    state.tip = state.trigger = state.gone = state.timer = undefined;
+    if (tip === undefined) return;
+    state.warm = performance.now() + own.warm;
+    own.hide(tip);
+  };
+
+  const open = (state: HoverState, trigger: Element): void => {
+    const tip = own.layerOf(trigger);
+    if (tip === undefined || !trigger.isConnected || typeof tip.showPopover !== 'function') return;
+    if (state.tip === tip && state.trigger === trigger) return;
+    close(state);
+    if (!own.show(tip, trigger)) return;
+    state.tip = tip;
+    state.trigger = trigger;
+    state.gone = new MutationObserver(() => {
+      if (!trigger.isConnected || !tip.isConnected) close(state);
+    });
+    state.gone.observe(trigger.getRootNode(), { childList: true, subtree: true });
+  };
+
+  /** Closes after the linger, or looks again after it while something the layer opened is still there. */
+  const leave = (state: HoverState): void => {
+    state.timer = setTimeout(() => {
+      if (state.tip !== undefined && state.trigger !== undefined && own.holds?.(state.tip, state.trigger) === true) leave(state);
+      else close(state);
+    }, own.linger) as unknown as number;
+  };
+
+  /** The pointer is now on `trigger` (none: on nothing of ours, or out of the window). */
+  const point = (state: HoverState, trigger: Element | undefined): void => {
+    /** Back on the open one, from the layer or before the linger ran out. */
+    if (trigger !== undefined && trigger === state.trigger) {
+      clearTimeout(state.timer);
+      state.over = trigger;
+      return;
+    }
+    if (trigger === state.over) return;
+    state.over = trigger;
+    clearTimeout(state.timer);
+    if (trigger !== undefined) {
+      const warm = state.tip !== undefined || performance.now() < state.warm;
+      if (warm) open(state, trigger);
+      else state.timer = setTimeout(open, own.delay, state, trigger) as unknown as number;
+    } else if (state.tip !== undefined && !state.trigger?.matches(':focus-visible') && !(own.enters === true && state.tip.matches(':focus-within'))) leave(state);
+  };
+
+  /**
+   * Every listener. The node is the path's first, not `target`: an event from an adopted shadow root is heard by the root
+   * and then by the document, and both must read the same node, so the second hearing changes nothing.
+   */
+  const onEvent = (event: Event): void => {
+    const node = event.composedPath()[0] as Element;
+    const state = stateOf((node.ownerDocument ?? node) as Document);
+    switch (event.type) {
+      case 'pointerover':
+        if ((event as PointerEvent).pointerType !== 'touch') point(state, state.tip?.contains(node) ? state.trigger : own.triggerOf(node));
+        break;
+      case 'pointerleave':
+        /** Left the window. Any other leave is followed by the `pointerover` that says where to, so `pointerout` is not heard. */
+        point(state, undefined);
+        break;
+      case 'focusin': {
+        const trigger = own.triggerOf(node);
+        if (!returning && trigger?.matches(':focus-visible')) {
+          if (own.focusDelay === undefined) open(state, trigger);
+          else {
+            clearTimeout(state.timer);
+            state.timer = setTimeout(open, own.focusDelay, state, trigger) as unknown as number;
+          }
+        }
+        break;
+      }
+      case 'focusout': {
+        const { tip, trigger } = state;
+        const next = (event as FocusEvent).relatedTarget as Element | null;
+        if (own.enters === true) {
+          if (tip === undefined) clearTimeout(state.timer);
+          else if (trigger !== state.over && (tip.contains(node) || trigger?.contains(node)) && !(next !== null && (tip.contains(next) || trigger?.contains(next)))) leave(state);
+        } else if (trigger !== undefined && trigger !== state.over && trigger.contains(node)) close(state);
+        break;
+      }
+      default:
+        /** `preventDefault` keeps a modal dialog around the trigger open: its close is this key's default action. */
+        if ((event as KeyboardEvent).key === 'Escape' && state.tip !== undefined) {
+          event.preventDefault();
+          const { tip, trigger } = state;
+          const inside = tip.matches(':focus-within');
+          close(state);
+          if (inside) {
+            returning = true;
+            (trigger as HTMLElement | undefined)?.focus({ preventScroll: true });
+            returning = false;
+          }
+        }
+    }
+  };
+
+  return (root) => {
+    const holder = root as unknown as Holder;
+    if (holder[own.listening] === true) return;
+    holder[own.listening] = true;
+    for (const type of ['pointerover', 'focusin', 'focusout', 'keydown']) root.addEventListener(type, onEvent);
+    if (root.nodeType === 9) (root as Document).documentElement.addEventListener('pointerleave', onEvent);
+  };
+};
