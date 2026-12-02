@@ -87,6 +87,22 @@ test('an input listener that takes the element out at the press leaves no timer 
   assert.equal(input.value, '1');
 });
 
+test('a press the page ends inside a repeat says change once (CONTROL: the repeat had begun)', async () => {
+  wire([stepper]);
+  const host = await mount('<vera-input><input aria-label="n" type="number" value="0"></vera-input>');
+  const input = host.querySelector('input');
+  const up = host.querySelector('[data-vera-part="step-up"]');
+  let changes = 0;
+  input.addEventListener('change', () => changes++);
+  input.addEventListener('input', () => {
+    if (input.value === '2') pointer(up, 'pointerup', 1);
+  });
+  pointer(up, 'pointerdown', 1);
+  await later(700);
+  assert.equal(input.value, '2', 'CONTROL');
+  assert.equal(changes, 1);
+});
+
 test('step="ANY" steps by one, as "any" does, with no throw', async () => {
   wire([stepper]);
   const host = await mount('<vera-input><input aria-label="n" type="number" value="0.5" step="ANY"></vera-input>');

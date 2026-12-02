@@ -447,16 +447,17 @@ test('the parts stand in one order, whichever option came first (CONTROL: all fr
   }
 });
 
-test('caps-lock-hint: the Caps Lock key itself is read at its keyup, not its keydown (CONTROL: another key at once)', async () => {
+test('caps-lock-hint: while the hint shows, the Caps Lock key going down is not read, its keyup is; while it does not, its keydown may show it', async () => {
   const element = await mount('<label>Password <vera-input caps-lock-hint><input type="password"></vera-input></label>');
   const input = element.querySelector('input');
   const hint = part(element, 'caps-lock');
   const key = (type, name, on) => input.dispatchEvent(new dom.window.KeyboardEvent(type, { key: name, bubbles: true, modifierCapsLock: on }));
   input.focus();
+  assert.equal(hint.hidden, true, 'CONTROL');
   key('keydown', 'CapsLock', true);
-  assert.equal(hint.hidden, true, 'going down it may turn it off');
+  assert.equal(hint.hidden, false, 'turned on: an engine may send no keyup for it');
+  key('keydown', 'CapsLock', false);
+  assert.equal(hint.hidden, false, 'shown: the keydown is not read');
   key('keyup', 'CapsLock', false);
-  assert.equal(hint.hidden, true);
-  key('keydown', 'a', true);
-  assert.equal(hint.hidden, false, 'CONTROL');
+  assert.equal(hint.hidden, true, 'the keyup is');
 });
