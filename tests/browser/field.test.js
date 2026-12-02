@@ -66,6 +66,30 @@ describe('vera-field', () => {
     f.remove();
   });
 
+  it('Enter whose click the page cancels moves no focus, though the page checks the form (CONTROL: uncanceled, it does)', async () => {
+    const f = form('<input id="ok" value="x"><vera-field><label>Email</label><input required id="email"></vera-field><button>Send</button>');
+    await flush();
+    const [ok, email] = f.querySelectorAll('input');
+    let visits = 0;
+    let checked = 0;
+    email.addEventListener('focus', () => visits++);
+    const cancel = (event) => {
+      event.preventDefault();
+      f.checkValidity();
+      checked++;
+    };
+    f.addEventListener('click', cancel);
+    ok.focus();
+    await sendKeys({ press: 'Enter' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect([checked, visits], 'the click came and was canceled').to.deep.equal([1, 0]);
+    f.removeEventListener('click', cancel);
+    ok.focus();
+    await sendKeys({ press: 'Enter' });
+    await until(() => visits === 1, 'CONTROL: the field takes focus', 2000);
+    f.remove();
+  });
+
   it('after a user\'s failed submit, the first invalid control in tree order is focused and its error shows', async () => {
     const f = form('<input id="ok" value="x"><vera-field><label>Email</label><input required id="email"><small data-vera-part="error" data-when="valueMissing">Enter your email.</small></vera-field><input required id="later"><button>Send</button>');
     f.addEventListener('submit', (event) => event.preventDefault());
