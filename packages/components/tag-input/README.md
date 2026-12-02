@@ -32,7 +32,7 @@ empty one is submitted as `topic=` with no script, so a server skips empties; wi
 
 **Adding.** Enter (the form is submitted only when the input is empty), a separator (`separators`, default `,`), or a paste holding a
 separator or a line break. A composition is never interrupted. Ends are trimmed. A tag already there (in any case), one over `max`,
-one the input's own `type`, `pattern` or `maxlength` refuses, or one you cancel stays in the input with the reason, shown in the `refusal`
+one the input's own `type`, `pattern`, `minlength` or `maxlength` refuses, or one you cancel stays in the input with the reason, shown in the `refusal`
 part and as the input's custom validity, so the form does not submit it. Nothing is added on leaving the field: a tag appearing
 between a press and its release would move the submit button from under the pointer.
 

@@ -21,6 +21,7 @@ export const tagInputSurface = {
     { name: 'duplicate-message', description: 'Default "{tag} is already there".' },
     { name: 'max-message', description: 'Default "No more can be added: the most is {max}".' },
     { name: 'long-message', description: 'A tag over the input\'s maxlength; {tag}. Default "{tag} is too long".' },
+    { name: 'short-message', description: 'A tag under the input\'s minlength; {tag}. Default "{tag} is too short".' },
     { name: 'invalid-message', description: 'A tag a listener refused without words; {tag}. Default "{tag} cannot be added".' },
     { name: 'required-message', description: 'Default "Add at least one".' },
     { name: 'data-vera-look', description: '"none" on the host: no look at all, and the behavior stays.' },

@@ -112,8 +112,9 @@ const serve = (host: HTMLElement): (() => void) => {
   const refresh = (reason: TagInputReason) => {
     const before = checked;
     const all = boxes();
+    const here = new Set(all);
     for (const [box, tag] of served)
-      if (!all.includes(box) || (made.has(box) && !box.checked)) {
+      if (!here.has(box) || (made.has(box) && !box.checked)) {
         tag.button.remove();
         box.hidden = false;
         tag.row.removeAttribute(MARK);
@@ -147,8 +148,9 @@ const serve = (host: HTMLElement): (() => void) => {
     checked = all.filter((box) => box.isConnected && box.checked);
     roving.refresh();
     hold();
-    const added = checked.filter((box) => !before.includes(box)).map((box) => box.value);
-    const removed = before.filter((box) => !checked.includes(box)).map((box) => box.value);
+    const [was, now] = [new Set(before), new Set(checked)];
+    const added = checked.filter((box) => !was.has(box)).map((box) => box.value);
+    const removed = before.filter((box) => !now.has(box)).map((box) => box.value);
     if (added.length === 0 && removed.length === 0) return;
     const detail: TagInputChangeDetail = { added, removed, tags: tags(), reason };
     host.dispatchEvent(new win.CustomEvent('taginputchange', { detail, bubbles: true }));
@@ -162,7 +164,7 @@ const serve = (host: HTMLElement): (() => void) => {
   /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
   const write = (text: string) => Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!.call(entry, text);
 
-  /** Why `tag` cannot be added; '' when it can. The field's own `type`, `pattern` and `maxlength` judge each tag, with their own words. */
+  /** Why `tag` cannot be added; '' when it can. The field's own `type`, `pattern`, `minlength` and `maxlength` judge each tag; the lengths are ours to ask, since no written value is too long or short to the platform. */
   const faultOf = (tag: string, reason: TagInputReason): string => {
     const most = Number(host.getAttribute('max') ?? '');
     if (!host.hasAttribute('duplicates') && checked.some((box) => sameAs(box.value) === sameAs(tag))) return words(host, 'duplicate-message', '{tag} is already there', { tag });
@@ -171,6 +173,7 @@ const serve = (host: HTMLElement): (() => void) => {
     entry!.setCustomValidity('');
     if (!entry!.validity.valid) return entry!.validationMessage || words(host, 'invalid-message', '{tag} cannot be added', { tag });
     if (entry!.maxLength >= 0 && tag.length > entry!.maxLength) return words(host, 'long-message', '{tag} is too long', { tag });
+    if (tag.length < entry!.minLength) return words(host, 'short-message', '{tag} is too short', { tag });
     const detail: TagInputAddDetail = { tag, reason, message: '' };
     if (host.dispatchEvent(new win.CustomEvent('beforetaginputadd', { detail, bubbles: true, cancelable: true }))) return '';
     return detail.message || words(host, 'invalid-message', '{tag} cannot be added', { tag });
