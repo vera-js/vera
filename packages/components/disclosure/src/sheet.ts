@@ -39,7 +39,8 @@ export const LOOK =
   `${served('', `${SUMMARY}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${served('[data-vera-disclosure="box"]')}{border:1px solid ${BORDER};border-radius:${RADIUS}}` +
   `:where(${GROUP}){border:1px solid ${BORDER};border-radius:${RADIUS}}` +
-  `:where(${GROUP}>details:not([data-vera-look="none"])~details){border-block-start:1px solid ${BORDER}}` +
+  /** After one that shows: a hidden first one leaves the edge to the group's own. */
+  `:where(${GROUP}>details:not([data-vera-look="none"],[hidden])~details){border-block-start:1px solid ${BORDER}}` +
   `${served('', '>:not(summary)')}{margin-inline:.75em}` +
   `@media (prefers-reduced-motion:no-preference){${served('', SUMMARY)}::after{transition:transform .16s ease}` +
   '@supports (interpolate-size:allow-keywords) and selector(::details-content){' +
