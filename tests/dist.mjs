@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/carousel': ['components/carousel', 'vera-carousel'],
+  'vera-components/carousel/element': ['components/carousel', 'vera-carousel-element'],
   'vera-components/toc': ['components/toc', 'vera-toc'],
   'vera-components/toc/element': ['components/toc', 'vera-toc-element'],
   'vera-components/image': ['components/image', 'vera-image'],

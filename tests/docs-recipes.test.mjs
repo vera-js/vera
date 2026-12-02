@@ -68,6 +68,7 @@ const PACKAGES = {
   '@vera-components/inline-edit': 'vera-components/inline-edit',
   '@vera-components/image': 'vera-components/image',
   '@vera-components/toc': 'vera-components/toc',
+  '@vera-components/carousel': 'vera-components/carousel',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -288,6 +289,7 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/carousel/README.md': 1,
   'packages/components/toc/README.md': 1,
   'packages/components/image/README.md': 1,
   'packages/components/inline-edit/README.md': 1,

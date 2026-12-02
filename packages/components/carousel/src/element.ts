@@ -1,0 +1,273 @@
+/**
+ * **<vera-carousel>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * The slides are the author's list, scrolled and snapped by the engine: touch, the trackpad and focus in a slide move it as they move
+ * any scroller. The element works out the pages it can stop at, runs the author's two buttons and says the change. Nothing is
+ * cloned, moved or drawn by script.
+ */
+import { effect, isServer } from '@verajs/core';
+import { announce } from '@vera-hooks/announce';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import { nearest, pagesOf } from './carousel/pages.js';
+import { LOOK, SHEET } from './carousel/sheet.js';
+import { PROSE } from './diagnostics.js';
+
+/** Why the page changed: a button of the element's, the user's own scroll, or `goTo`. */
+export type CarouselReason = 'button' | 'scroll' | 'script';
+/** `carouselchange`'s detail: the page now shown, from 0, of how many. */
+export type CarouselChangeDetail = { index: number; pages: number; reason: CarouselReason };
+
+/** Where a served host keeps its `goTo`: a `_$…$` name the minifier leaves alone. */
+const GO = '_$veraCarouselGo$';
+type CarouselHost = HTMLElement & { [GO]?: (index: number) => void };
+
+/** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
+export const options = {
+  tag: 'vera-carousel',
+  ownsChildren: true,
+  methods: {
+    /** Scrolls to a page, from 0. Out of range is the nearest one. */
+    goTo(this: CarouselHost, index: number) {
+      this[GO]?.(index);
+    },
+  },
+} as const;
+
+/** A scroll that has been still this long has ended. `scrollend` is newer than the engines served. */
+const STILL_MS = 150;
+const MARK = 'data-vera-carousel';
+
+/** The host's own part: not a nested carousel's, and not one inside a slide, where a calendar has a `previous` and a `next` too. */
+const own = <T extends HTMLElement>(host: HTMLElement, part: string, list: HTMLElement | null): T | null => {
+  for (const found of host.querySelectorAll<T>(`[data-vera-part="${part}"]`)) if (found.closest(`[${MARK}]`) === host && !list?.contains(found)) return found;
+  return null;
+};
+const partsOf = (host: HTMLElement) => {
+  const list = own(host, 'slides', null) ?? host.querySelector<HTMLElement>(':scope>:is(ul,ol)');
+  return { list, previous: own<HTMLButtonElement>(host, 'previous', list), next: own<HTMLButtonElement>(host, 'next', list), picker: own(host, 'pages', list) };
+};
+type Parts = ReturnType<typeof partsOf>;
+
+const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }: Parts): (() => void) => {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView as Window & typeof globalThis;
+  const undo: (() => void)[] = [];
+  let pages: number[] = [];
+  let index = -1;
+  /** Where a press is taking it, so a second press goes on from there and not from where the scroll is. */
+  let target: number | null = null;
+  let reason: CarouselReason = 'scroll';
+  /** The boxes changed size: the engine snaps again by itself, and that is no move of anybody's. */
+  let resized = true;
+  let timer = 0;
+
+  const rtl = (): boolean => win.getComputedStyle(list).direction === 'rtl';
+  const slides = (): HTMLElement[] => [...list.children] as HTMLElement[];
+  /** Right to left the engine counts down from 0. */
+  const scrolled = (): number => Math.abs(list.scrollLeft);
+
+  const measure = (): void => {
+    const box = list.getBoundingClientRect();
+    const right = rtl();
+    const at = scrolled();
+    const pad = parseFloat(win.getComputedStyle(list).scrollPaddingInlineStart) || 0;
+    pages = pagesOf(
+      slides().flatMap((slide) => {
+        const { left, right: end, width } = slide.getBoundingClientRect();
+        return width === 0 ? [] : [{ start: (right ? box.right - end : left - box.left) + at - pad, size: width }];
+      }),
+      list.clientWidth,
+      list.scrollWidth - list.clientWidth,
+    );
+  };
+
+  const label = (n: number): string => (host.getAttribute('page-label') ?? 'Page {n} of {count}').replace('{n}', String(n + 1)).replace('{count}', String(pages.length));
+
+  const onPage = (event: Event): void => {
+    const button = (event.target as Element).closest('button');
+    const at = button === null || picker === null ? -1 : [...picker.children].indexOf(button);
+    if (at >= 0) go(at, 'button');
+  };
+
+  /** Only a change is written: the host is observed. */
+  const set = (node: Element, name: string, value: string | null): void => {
+    if (node.getAttribute(name) === value) return;
+    if (value === null) node.removeAttribute(name);
+    else node.setAttribute(name, value);
+  };
+
+  const draw = (): void => {
+    const rewind = host.hasAttribute('rewind');
+    const few = pages.length < 2;
+    for (const [button, end] of [[previous, 0], [next, pages.length - 1]] as const) {
+      if (button === null) continue;
+      if (button.hidden !== few) button.hidden = few;
+      set(button, 'aria-disabled', !rewind && index === end ? 'true' : null);
+    }
+    if (picker !== null) {
+      while (picker.childElementCount > (few ? 0 : pages.length)) picker.lastElementChild!.remove();
+      while (picker.childElementCount < (few ? 0 : pages.length)) {
+        const button = picker.appendChild(doc.createElement('button'));
+        button.type = 'button';
+        button.setAttribute('data-vera-part', 'page');
+      }
+      [...picker.children].forEach((button, n) => {
+        set(button, 'aria-label', label(n));
+        set(button, 'aria-current', n === index ? 'true' : null);
+      });
+    }
+    /** One slide at a time: the others are out of sight, so out of the Tab order too. Never the one with focus. */
+    const all = slides();
+    const single = !few && pages.length === all.length;
+    const active = (host.getRootNode() as Document | ShadowRoot).activeElement;
+    all.forEach((slide, n) => {
+      const off = single && n !== index && !slide.contains(active);
+      if (slide.hasAttribute('inert') === off) return;
+      if (off) slide.setAttribute(`${MARK}-inert`, '');
+      if (off || slide.hasAttribute(`${MARK}-inert`)) slide.toggleAttribute('inert', off);
+      if (!off) slide.removeAttribute(`${MARK}-inert`);
+    });
+  };
+
+  /** The scroll is still: what is shown now is the page, and a change of it is said once. */
+  const settle = (): void => {
+    timer = 0;
+    target = null;
+    measure();
+    const was = index;
+    index = pages.length === 0 ? -1 : nearest(pages, scrolled());
+    draw();
+    if (was !== -1 && index !== was && index !== -1 && !resized) {
+      if (reason !== 'script') announce(host, label(index), { key: MARK });
+      const detail: CarouselChangeDetail = { index, pages: pages.length, reason };
+      host.dispatchEvent(new win.CustomEvent('carouselchange', { detail, bubbles: true }));
+    }
+    reason = 'scroll';
+    resized = false;
+  };
+  const soon = (): void => {
+    win.clearTimeout(timer);
+    timer = win.setTimeout(settle, STILL_MS);
+  };
+
+  const go = (to: number, why: CarouselReason): void => {
+    measure();
+    if (pages.length === 0) return;
+    target = Math.max(0, Math.min(pages.length - 1, Math.trunc(to) || 0));
+    reason = why;
+    resized = false;
+    const still = win.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+    list.scrollTo({ left: pages[target] * (rtl() ? -1 : 1), behavior: still ? 'instant' : 'smooth' });
+    soon();
+  };
+  const step = (by: 1 | -1): void => {
+    const from = target ?? index;
+    const to = from + by;
+    if (to >= 0 && to < pages.length) go(to, 'button');
+    else if (host.hasAttribute('rewind')) go(by > 0 ? 0 : pages.length - 1, 'button');
+  };
+  const onPrevious = (event: Event): void => {
+    if (!event.defaultPrevented) step(-1);
+  };
+  const onNext = (event: Event): void => {
+    if (!event.defaultPrevented) step(1);
+  };
+  const onResize = (): void => {
+    resized = true;
+    soon();
+  };
+
+  /** A list with no bullets is no list to Safari's accessibility tree unless it says so. */
+  if (!list.hasAttribute('role') && /^[ou]l$/.test(list.localName)) {
+    list.setAttribute('role', 'list');
+    undo.push(() => list.removeAttribute('role'));
+  }
+  list.setAttribute(`${MARK}-slides`, '');
+  for (const button of [previous, next])
+    if (button !== null) {
+      const { hidden } = button;
+      undo.push(() => {
+        button.hidden = hidden;
+        button.removeAttribute('aria-disabled');
+      });
+    }
+  host[GO] = (to) => go(to, 'script');
+  const sizes = win.ResizeObserver === undefined ? null : new win.ResizeObserver(onResize);
+  sizes?.observe(list);
+  const changes = new win.MutationObserver(onResize);
+  changes.observe(list, { childList: true });
+  changes.observe(host, { attributeFilter: ['rewind', 'page-label', 'dir'] });
+  list.addEventListener('scroll', soon, { passive: true });
+  previous?.addEventListener('click', onPrevious);
+  next?.addEventListener('click', onNext);
+  picker?.addEventListener('click', onPage);
+  settle();
+  return () => {
+    win.clearTimeout(timer);
+    sizes?.disconnect();
+    changes.disconnect();
+    list.removeEventListener('scroll', soon);
+    previous?.removeEventListener('click', onPrevious);
+    next?.removeEventListener('click', onNext);
+    picker?.removeEventListener('click', onPage);
+    picker?.replaceChildren();
+    host[GO] = undefined;
+    list.removeAttribute(`${MARK}-slides`);
+    for (const slide of slides())
+      if (slide.hasAttribute(`${MARK}-inert`)) {
+        slide.removeAttribute('inert');
+        slide.removeAttribute(`${MARK}-inert`);
+      }
+    for (const each of undo) each();
+  };
+};
+
+/** The setup: no render (the children are the author's). One effect, before paint, adopts the look and serves the list. */
+export const setup = (host: HTMLElement) => {
+  if (isServer()) return undefined;
+  effect(
+    () => {
+      const win = host.ownerDocument.defaultView;
+      if (win === null) return undefined;
+      adoptOwnSheet(host, SHEET, LOOK);
+      host.setAttribute(MARK, '');
+      const named = host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby');
+      const grouped = named && !host.hasAttribute('role');
+      if (grouped) host.setAttribute('role', 'group');
+      let list: HTMLElement | null = null;
+      let release: (() => void) | null = null;
+      /** A renderer may append the list after the host, or swap it or a button: what is served is found again. */
+      let seen: Parts | null = null;
+      const track = (): void => {
+        const found = partsOf(host);
+        if (seen !== null && found.list === seen.list && found.previous === seen.previous && found.next === seen.next && found.picker === seen.picker) return;
+        seen = found;
+        release?.();
+        list = found.list;
+        release = list === null ? null : serve(host, list, found);
+      };
+      track();
+      const observer = new win.MutationObserver(track);
+      observer.observe(host, { childList: true, subtree: true });
+      let timer = 0;
+      /** Development: a task later, so a framework that appends the list after the host has run. */
+      if (__DEV__)
+        timer = win.setTimeout(() => {
+          const subject = `<${host.localName}>`;
+          if (list === null) console.warn(diagnostic('carousel', subject, 'carousel-no-slides', __DEV__ && PROSE['carousel-no-slides']()));
+          if (!host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby')) console.warn(diagnostic('carousel', subject, 'carousel-no-name', __DEV__ && PROSE['carousel-no-name']()));
+        }, 0);
+      return () => {
+        if (__DEV__) win.clearTimeout(timer);
+        observer.disconnect();
+        release?.();
+        host.removeAttribute(MARK);
+        if (grouped) host.removeAttribute('role');
+      };
+    },
+    { timing: 'layout' },
+  );
+  return undefined;
+};

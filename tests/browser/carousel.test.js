@@ -1,0 +1,159 @@
+/**
+ * **<vera-carousel> in the three engines**: pages from real layout, the author's buttons, quick presses, right to left, a change of size,
+ * what is said and how often, and no key or button taken from what is inside a slide.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys } from '@web/test-runner-commands';
+import '../../packages/components/carousel/dist/development/vera-carousel.js';
+import { ON } from './engine.js';
+import { until as untilWithin } from './until.js';
+
+const until = (predicate, what) => untilWithin(predicate, `${ON}: ${what}`, 4000);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
+
+let box;
+let host;
+let list;
+let changes;
+const part = (name) => host.querySelector(`:scope > [data-vera-part="${name}"]`);
+const current = () => [...part('pages').children].findIndex((button) => button.getAttribute('aria-current') === 'true');
+const place = async (attributes = '', slides = 4, style = '') => {
+  box.innerHTML = `<vera-carousel aria-label="C" ${attributes} style="display:block;inline-size:200px;${style}">
+    <ul>${Array.from({ length: slides }, (_, i) => `<li style="block-size:40px"><a href="#${i}">${i}</a></li>`).join('')}</ul>
+    <button type="button" data-vera-part="previous" hidden>P</button><button type="button" data-vera-part="next" hidden>N</button>
+    <div data-vera-part="pages"></div></vera-carousel>`;
+  host = box.firstElementChild;
+  list = host.querySelector('ul');
+  await until(() => list.hasAttribute('data-vera-carousel-slides'), 'the list to be served');
+  /** The observers' first reading is in, so it is no news later. */
+  await wait(300);
+};
+beforeEach(() => {
+  changes = [];
+  box = document.body.appendChild(document.createElement('div'));
+  box.addEventListener('carouselchange', (event) => changes.push([event.detail.index, event.detail.pages, event.detail.reason]));
+});
+afterEach(() => {
+  box.remove();
+  for (const live of document.querySelectorAll('[data-vera-announce]')) live.replaceChildren();
+});
+
+it('next and previous go a page, the change is fired and said once, and the end is aria-disabled and keeps focus', async () => {
+  await place();
+  expect([part('previous').hidden, part('next').hidden], 'shown').to.deep.equal([false, false]);
+  expect(part('previous').getAttribute('aria-disabled')).to.equal('true');
+  expect(part('next').hasAttribute('aria-disabled'), 'CONTROL').to.equal(false);
+  part('next').click();
+  await until(() => changes.length === 1, 'the change');
+  expect(changes).to.deep.equal([[1, 4, 'button']]);
+  expect(Math.round(list.scrollLeft)).to.equal(200);
+  await until(() => said().includes('Page 2 of 4'), 'it to be said');
+  part('next').focus();
+  part('next').click();
+  part('next').click();
+  await until(() => current() === 3, 'two quick presses, from where the first was going');
+  await wait(200);
+  expect(changes).to.deep.equal([[1, 4, 'button'], [3, 4, 'button']]);
+  expect(part('next').getAttribute('aria-disabled')).to.equal('true');
+  expect(document.activeElement === part('next'), 'focus').to.equal(true);
+  part('next').click();
+  await wait(400);
+  expect(current(), 'the end stays').to.equal(3);
+  expect(said().filter((text) => text === 'Page 4 of 4')).to.have.length(1);
+});
+
+it('rewind goes round both ways', async () => {
+  await place('rewind');
+  part('previous').click();
+  await until(() => current() === 3, 'the last');
+  part('next').click();
+  await until(() => current() === 0, 'the first');
+});
+
+it('a page button, goTo and the user\'s own scroll each say why; goTo is not said', async () => {
+  await place('page-label="Screen {n} of {count}"');
+  expect(part('pages').children[1].getAttribute('aria-label')).to.equal('Screen 2 of 4');
+  part('pages').children[2].click();
+  await until(() => changes.length === 1, 'the button');
+  host.goTo(0);
+  await until(() => changes.length === 2, 'goTo');
+  list.scrollLeft = 200;
+  await until(() => changes.length === 3, 'the scroll');
+  expect(changes).to.deep.equal([[2, 4, 'button'], [0, 4, 'script'], [1, 4, 'scroll']]);
+  await until(() => said().includes('Screen 2 of 4'), 'the scroll to be said');
+  expect(said()).to.not.include('Screen 1 of 4');
+});
+
+it('right to left, next goes to the second slide', async () => {
+  await place('dir="rtl"');
+  part('next').click();
+  await until(() => current() === 1, 'the second page');
+  const slide = list.children[1].getBoundingClientRect();
+  expect(slide.left).to.be.closeTo(list.getBoundingClientRect().left, 1);
+});
+
+it('several in view: fewer pages, nothing inert (CONTROL: one at a time, the others are, and never the one with focus)', async () => {
+  await place('', 4, '--vera-carousel-slide:40%');
+  expect(part('pages').childElementCount).to.equal(2);
+  expect(list.querySelectorAll('[inert]').length).to.equal(0);
+  await place();
+  expect([...list.children].map((slide) => slide.inert), 'CONTROL').to.deep.equal([false, true, true, true]);
+  list.children[0].querySelector('a').focus();
+  part('next').click();
+  await until(() => current() === 1, 'the second');
+  expect([...list.children].map((slide) => slide.inert), 'the first holds focus').to.deep.equal([false, false, true, true]);
+});
+
+it('a change of size or a slide added changes the pages and fires nothing', async () => {
+  await place();
+  host.style.inlineSize = '300px';
+  await wait(400);
+  list.append(list.lastElementChild.cloneNode(true));
+  await until(() => part('pages').childElementCount === 5, 'the fifth page');
+  await wait(300);
+  expect(changes).to.deep.equal([]);
+  part('next').click();
+  await until(() => changes.length === 1, 'CONTROL: a press fires');
+});
+
+it('hidden at first (a tab panel), it works once it is shown; one page hides the buttons', async () => {
+  await place('hidden');
+  expect(part('next').hidden, 'CONTROL: nothing to turn').to.equal(true);
+  host.hidden = false;
+  host.style.display = 'block';
+  await until(() => !part('next').hidden, 'the buttons');
+  expect(part('pages').childElementCount).to.equal(4);
+  expect(changes).to.deep.equal([]);
+});
+
+it('a control inside a slide keeps its keys, and its parts named next and previous are its own', async () => {
+  await place();
+  list.firstElementChild.insertAdjacentHTML('beforeend', '<input id="text" value="abc"><button type="button" data-vera-part="next" id="inner">x</button>');
+  await wait(300);
+  const input = list.querySelector('#text');
+  input.focus();
+  input.setSelectionRange(0, 0);
+  await sendKeys({ press: 'ArrowRight' });
+  expect(input.selectionStart).to.equal(1);
+  list.querySelector('#inner').click();
+  await wait(300);
+  expect([current(), changes.length]).to.deep.equal([0, 0]);
+});
+
+it('page dots are 24px targets, hidden wins, and when it leaves what it wrote is gone', async () => {
+  await place();
+  for (const button of part('pages').children) {
+    const { width, height } = button.getBoundingClientRect();
+    expect(Math.min(width, height)).to.be.at.least(24);
+  }
+  expect(getComputedStyle(list).display, 'CONTROL').to.equal('flex');
+  list.hidden = true;
+  expect(getComputedStyle(list).display).to.equal('none');
+  list.hidden = false;
+  const pages = part('pages');
+  const next = part('next');
+  host.remove();
+  await until(() => pages.childElementCount === 0, 'the page buttons to go');
+  expect([list.querySelectorAll('[inert]').length, list.hasAttribute('role'), next.hidden]).to.deep.equal([0, false, true]);
+});

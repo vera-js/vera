@@ -1,0 +1,42 @@
+# @vera-components/carousel
+
+`<vera-carousel>`: your own list of slides, scrolled and snapped by the browser, with your own buttons. Nothing is cloned or moved.
+Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/carousel';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-carousel aria-label="Rooms">
+    <ul><li>Garden room</li><li>Sea room</li><li>Attic</li></ul>
+    <button type="button" data-vera-part="previous" hidden>Previous</button>
+    <button type="button" data-vera-part="next" hidden>Next</button>
+    <div data-vera-part="pages"></div>
+  </vera-carousel>`;
+```
+
+With no script it is a plain list and the buttons stay hidden.
+
+- **The slides** are the children of the first `<ul>` or `<ol>` that is a child of the element, or of your `data-vera-part="slides"`.
+  Touch, the trackpad, and Tab to a link in a slide move it, as they move any scroller.
+- **How wide:** `--vera-carousel-slide` (`100%` without it; `40%` shows two and a half) and `--vera-carousel-gap`.
+- **Pages** are the places it can stop: each starts at the first slide the one before did not show whole. They are worked out again when
+  the size or the slides change.
+- **The buttons** are yours, with your words or icon and a name. At an end one is `aria-disabled` and keeps focus. `rewind` makes next go
+  to the start from the end, and previous to the end from the start. Both are hidden when there is one page.
+- **`data-vera-part="pages"`**, an empty box of yours, gets a button for each page, named "Page 2 of 4", the current one with
+  `aria-current="true"`. `page-label="Screen {n} of {count}"` gives your own words. They are buttons, not tabs.
+- **`goTo(index)`** scrolls to a page, from 0.
+- **`carouselchange`** bubbles once the scroll has been still for 150 ms on another page: `detail` is `{ index, pages, reason }`, `reason`
+  `button`, `scroll` or `script`. A change of size or of the slides fires nothing.
+- **Said to a screen reader:** the page's name, once, after a button or the user's own scroll.
+- **One slide at a time:** the others are `inert` once the scroll is still, never one that holds focus. With several in view none
+  is: focus brings a slide into sight. Whether the browser's find reaches an inert slide was not tested.
+- **Reduced motion:** the buttons jump.
+- **Right to left** follows the list's direction.
+- **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the look of the page dots; the scrolling stays.
+- **Not in this version:** autoplay, an endless loop, dragging with a mouse, a vertical one.
