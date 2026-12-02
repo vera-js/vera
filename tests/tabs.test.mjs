@@ -234,6 +234,18 @@ test('tabs paired by order: one removed leaves the others with their own panels 
   drop(el);
 });
 
+test('the selected tab removed before its panel: the panel is hidden, and only the next tab\'s shows (CONTROL: it was shown)', async () => {
+  for (const inner of [TABS + PANELS, '<div slot="tabs"><button type="button">One</button><button type="button">Two</button></div><section>Pa</section><section>Pb</section>']) {
+    const el = await mount(inner);
+    assert.deepEqual(shown(el), ['Pa'], 'CONTROL');
+    tabsOf(el)[0].remove();
+    await settle();
+    assert.deepEqual(shown(el), ['Pb']);
+    said.length = 0;
+    drop(el);
+  }
+});
+
 test('a value written before its tab is there selects it when it comes, and says nothing; a user\'s press in between stays, on the selected tab too', async () => {
   for (const pressed of [null, 'B', 'A']) {
     const el = await mount(TABS + PANELS, 'value="late"');
