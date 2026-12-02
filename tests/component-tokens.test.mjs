@@ -1,6 +1,6 @@
 /**
  * **Every component's look reads the shared tokens, with the shared defaults** (Brian, 2026-11-25: "super modern, sleek,
- * elegant... completely customizable"; the contract is `packages/shared-utils/src/tokens.ts`). Read from each
+ * elegant... completely customizable"; the contract is `packages/components-utils/src/tokens.ts`). Read from each
  * component's source, comments stripped:
  *
  * - every `--vera-*` name is one of the shared fifteen, a component's own (`--vera-<component>-…`), or private
@@ -26,7 +26,7 @@ import { withoutComments } from './source-comments.mjs';
 import { posix } from '../scripts/fs-path.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TOKENS_SOURCE = join(ROOT, 'packages/shared-utils/src/tokens.ts');
+const TOKENS_SOURCE = join(ROOT, 'packages/components-utils/src/tokens.ts');
 
 /** The shared tokens, read from tokens.ts's own constants: name → its full `var(--vera-name,default)` text. */
 export const sharedTokens = (text) => {
@@ -93,11 +93,11 @@ export const breaches = (component, files, tokens) => {
 const constants = new Map(
   [...readFileSync(TOKENS_SOURCE, 'utf8').matchAll(/export const ([A-Z_]+) = ['`]var\(--vera-([a-z-]+),/g)].map(([, constant, name]) => [constant, `--vera-${name}`]),
 );
-/** The custom properties a component's look reads: the token constants it imports from shared-utils, and every name it writes. */
+/** The custom properties a component's look reads: the token constants it imports from components-utils, and every name it writes. */
 export const readNames = (files) => {
   const names = new Set();
   for (const [, text] of files) {
-    for (const [, list] of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'@verajs\/shared-utils'/g))
+    for (const [, list] of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'@verajs\/components-utils'/g))
       for (const item of list.split(',').map((s) => s.trim())) if (constants.has(item)) names.add(constants.get(item));
     for (const [name] of text.matchAll(/--vera-[a-z][a-z0-9-]*/g)) names.add(name);
   }
@@ -165,7 +165,7 @@ for (const name of components)
       assert.notDeepEqual(found, [], `${name} is in NOT_YET but already on the tokens: take it off the list`);
       return t.skip(`not yet on the tokens (${found.length} to move)`);
     }
-    assert.deepEqual(found, [], `${name}: move these onto packages/shared-utils/src/tokens.ts`);
+    assert.deepEqual(found, [], `${name}: move these onto packages/components-utils/src/tokens.ts`);
     const src = join(ROOT, 'packages/components', name, 'src');
     const folder = readdirSync(src).find((entry) => existsSync(join(src, entry, 'surface.ts')));
     /** An attribute has no element and so no surface (package-structure's rule); a component without one is a find. */

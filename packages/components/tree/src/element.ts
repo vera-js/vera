@@ -12,7 +12,8 @@
  * them, and lazy branches loaded by a cancelable `treeload`.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { announce } from '@vera-hooks/announce';

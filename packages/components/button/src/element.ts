@@ -11,7 +11,8 @@
  */
 import { effect, isServer, signal, untrack } from '@verajs/core';
 import { want } from '@vera-hooks/announce';
-import { adoptOwnSheet, diagnostic, quoted } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { APPEARANCES, nameWarnings, pick, SCALES, SHAPES, VARIANTS } from './button/decide.js';
 import { readName } from './button/name.js';

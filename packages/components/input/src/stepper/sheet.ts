@@ -6,7 +6,7 @@
  * stepper, not two, and an input it does not serve keeps the native one.
  */
 
-import { HOVER, RADIUS } from '@verajs/shared-utils';
+import { HOVER, RADIUS } from '@verajs/components-utils';
 import { box, part } from '../input/selectors.js';
 
 /** The inner number input of a box the stepper serves (the reset's own key, 0,2,1, and the type). */

@@ -12,7 +12,8 @@
  * rule before any script ran. It renders words (`platform="windows"` spells Meta as Win), and the client re-spells once.
  */
 import { effect, html, isServer, signal } from '@verajs/core';
-import { adoptOwnSheet, diagnostic, quoted, RADIUS } from '@verajs/shared-utils';
+import { adoptOwnSheet, RADIUS } from '@verajs/components-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { platformOf, spellKeys, type Platform } from './kbd/spell.js';
 

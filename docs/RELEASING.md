@@ -162,8 +162,11 @@ mean to publish before it has ever shipped.
   and CI takes over from the second. See *Adding a package* below.
 - **Never bump a version by hand.** `changeset version` also updates the internal dependency ranges
   between packages; editing a version field alone silently desynchronizes them.
-- **`shared-types` and `shared-utils` are `private: true`** and inlined into every build. They must
-  never be published.
+- **`shared-types`, `shared-utils` and `components-utils` are `private: true`** and inlined into the builds that
+  use them. They must never be published.
+- **Before the first publish of a component** (not built yet): a check that compares each published component's
+  `.min.js` with the one on npm, and is red where they differ and no changeset names the component. A change to an
+  inlined helper reaches every component that uses it, and nothing else says so.
 
 ## Verifying a release
 

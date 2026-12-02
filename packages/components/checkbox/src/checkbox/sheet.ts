@@ -19,7 +19,7 @@
  * background, so there the input takes `forced-color-adjust: none` and every color is a system color: the box edge
  * `ButtonText`, the glyph `CanvasText`, the ring `Highlight`, disabled `GrayText`.
  */
-import { ACCENT, ACCENT_FG, BORDER_CONTROL, FOCUS, HOVER, SURFACE } from '@verajs/shared-utils';
+import { ACCENT, ACCENT_FG, BORDER_CONTROL, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
 
 /** The adoption keys: one per tag, so each look is adopted once per root and only where its tag is used. */
 export const CHECKBOX_SHEET = '_$veraCheckbox$';

@@ -209,6 +209,9 @@
       ],
       "@verajs/shared-utils": [
         "./packages/shared-utils/src/index.ts"
+      ],
+      "@verajs/components-utils": [
+        "./packages/components-utils/src/index.ts"
       ]
     }
   },

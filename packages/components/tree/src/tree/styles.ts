@@ -13,7 +13,7 @@
  * forced colors the chevron keeps the text color, which the system has already forced. `data-vera-guides` on the host draws a
  * guide line down each group. The focused item and a selected one are marked; forced colors use `Highlight`.
  */
-import { BORDER, FOCUS, HOVER, RADIUS } from '@verajs/shared-utils';
+import { BORDER, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
 
 export const SHEET = '_$veraTree$';
 

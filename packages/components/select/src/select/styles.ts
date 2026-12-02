@@ -19,7 +19,7 @@
  * Selectors target `[part="…"]` directly: the part attribute doubles as the light-DOM styling
  * hook, so there is one name per node, not a part name and a class name to keep in lockstep.
  */
-import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SHADOW, SURFACE } from '@verajs/shared-utils';
+import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /**
  * IN-SHEET COMMENTARY, RELOCATED — a comment inside a template literal is STRING DATA to

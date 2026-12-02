@@ -3,7 +3,7 @@
  * into the document (its one side effect); `adopt(root)` adopts it into a shadow root, once however often it is
  * called. Nothing happens where there is no document (a server) or no constructable sheets.
  */
-import { adoptOwnSheet } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
 import { LOOK, SHEET } from './sheet.js';
 
 /** Adopts the look into `root` (a document or a shadow root), once. */

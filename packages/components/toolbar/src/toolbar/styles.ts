@@ -8,7 +8,7 @@
  * color, so state shows without the author styling it; forced colors use `Highlight`. No glyph is drawn: a non-ASCII
  * character in `content` costs every engine a font fallback on first render.
  */
-import { BORDER, HOVER } from '@verajs/shared-utils';
+import { BORDER, HOVER } from '@verajs/components-utils';
 
 export const SHEET = '_$veraToolbar$';
 

@@ -1,13 +1,8 @@
 export * from './adopt-property.js';
-export * from './control-name.js';
 export * from './diagnostic.js';
 export * as SHARED from './diagnostics.js';
 export * from './markup-grammar.js';
-export * from './message-of.js';
 export * from './namespaces.js';
-export * from './own-sheet.js';
-export * from './stand-in.js';
-export * from './tokens.js';
 export * from './define-checks.js';
 export * from './dev-values.js';
 export * from './utils.js';

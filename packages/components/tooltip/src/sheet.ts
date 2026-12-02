@@ -7,7 +7,7 @@
  * - **The look**, zero specificity and dropped by `data-vera-look="none"` on the tooltip or around it: the page's text
  *   and background colors swapped, so it stands out in both themes with no token of its own.
  */
-import { BG, FG, RADIUS, SHADOW } from '@verajs/shared-utils';
+import { BG, FG, RADIUS, SHADOW } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTooltipLook$';

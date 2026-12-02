@@ -18,7 +18,8 @@
  * an item: that composite moves its own focus.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus, type RovingFocus } from '@vera-hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './toolbar/styles.js';

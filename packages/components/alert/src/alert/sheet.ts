@@ -8,7 +8,7 @@
  *   when there is one, so it is part of the heading's text and of the name the heading gives the box.
  * - **Color is never the only sign**: the edge is colored, the word is said, and the author's own text says what happened.
  */
-import { ACCENT, BORDER, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SUCCESS, SURFACE, WARNING } from '@verajs/shared-utils';
+import { ACCENT, BORDER, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SUCCESS, SURFACE, WARNING } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraAlertLook$';

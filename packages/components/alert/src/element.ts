@@ -9,7 +9,8 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, diagnostic, messageOf } from '@verajs/shared-utils';
+import { adoptOwnSheet, messageOf } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { speechOf, wordOf } from './alert/decide.js';
 import { moveOn } from './alert/focus.js';

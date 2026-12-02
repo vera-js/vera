@@ -16,7 +16,8 @@
  * `change`: a form control inside a panel fires a bubbling `change` through the host.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './tabs/styles.js';

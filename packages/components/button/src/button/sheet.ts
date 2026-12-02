@@ -19,7 +19,7 @@
  *   mark's spin into a slow pulse, never nothing.
  */
 
-import { ACCENT, ACCENT_FG, DANGER, FG, FOCUS, RADIUS, SURFACE } from '@verajs/shared-utils';
+import { ACCENT, ACCENT_FG, DANGER, FG, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the button's rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraButtonLook$';

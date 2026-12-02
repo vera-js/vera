@@ -219,13 +219,13 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   }
   /**
    * **Peers and dependencies are exactly what `src/` imports, both ways** (d7, 2026-11-20): a peer nothing imports makes
-   * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*) are
+   * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils) are
    * inlined, so they are neither.
    */
   const imported = new Set();
   for (const [, text] of sources)
     for (const match of code(text).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@(?:verajs|vera-components|vera-hooks|codemirror)\/[a-z0-9-]+)/g))
-      if (!/^@verajs\/shared-/.test(match[1])) imported.add(match[1]);
+      if (!/^@verajs\/(?:shared-|components-utils$)/.test(match[1])) imported.add(match[1]);
   const peers = Object.keys(manifest.peerDependencies ?? {});
   const dependencies = Object.keys(manifest.dependencies ?? {});
   for (const peer of peers)
@@ -338,7 +338,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     manifest: { name: own, version: '0.1.0', private: true, scripts: { build: 'wireit' }, vera: { kind: 'attribute' }, exports: { '.': good.manifest.exports['.'], './zz-plant.css': './dist/vera-zz-plant.css' }, sideEffects: [dev, min, './dist/vera-zz-plant.css'], files: ['dist'] },
     files: {
       LICENSE: true, 'README.md': '<!-- recipe -->',
-      'src/index.ts': "import { adoptOwnSheet } from '@verajs/shared-utils';\nimport { LOOK, SHEET } from './sheet.js';\nexport const adopt = (root) => adoptOwnSheet(root, SHEET, LOOK);\nif (typeof document !== 'undefined') adopt(document);",
+      'src/index.ts': "import { adoptOwnSheet } from '@verajs/components-utils';\nimport { LOOK, SHEET } from './sheet.js';\nexport const adopt = (root) => adoptOwnSheet(root, SHEET, LOOK);\nif (typeof document !== 'undefined') adopt(document);",
       'src/sheet.ts': "export const SHEET = '_$veraZzPlantLook$';\nexport const LOOK = ':where([data-vera-zz-plant]){}';",
     },
   };
@@ -409,6 +409,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['a component with no recipe', withFiles({ 'README.md': '# no recipe here' }), { ...registered }],
     /** What the import rule must NOT count: shared-* is inlined, and a comment is not an import. */
     ['a shared-utils import', withFiles({ 'src/diagnostics.ts': "import { diagnostic } from '@verajs/shared-utils';" }), registered, 0],
+    ['a components-utils import', withFiles({ 'src/diagnostics.ts': "import { messageOf } from '@verajs/components-utils';" }), registered, 0],
     ['an import inside a comment', withFiles({ 'src/diagnostics.ts': "// import { css } from '@verajs/styles';" }), registered, 0],
     /** An attribute: the mark is the only way to be one, and it has no element. */
     ['an attribute with a ./element entry', withAttribute({ exports: { ...sheetAttribute.manifest.exports, './element': good.manifest.exports['./element'] } }), registered],
@@ -418,7 +419,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['an attribute with a surface', withAttribute({}, { 'src/zz-plant/surface.ts': "export const zzPlantSurface = { tag: 'vera-zz-plant' } as const;" }), registered],
     /** customElements with no surface also trips no-surface: two. */
     ['an attribute naming a customElements manifest', withAttribute({ customElements: 'custom-elements.json' }), registered, 2],
-    ['an attribute with no adopt', withAttribute({}, { 'src/index.ts': "import { adoptOwnSheet } from '@verajs/shared-utils';\nimport { LOOK, SHEET } from './sheet.js';\nadoptOwnSheet(document, SHEET, LOOK);" }), registered],
+    ['an attribute with no adopt', withAttribute({}, { 'src/index.ts': "import { adoptOwnSheet } from '@verajs/components-utils';\nimport { LOOK, SHEET } from './sheet.js';\nadoptOwnSheet(document, SHEET, LOOK);" }), registered],
     ['an attribute with sideEffects false', withAttribute({ sideEffects: false }), registered],
     ['an attribute with no recipe', withAttribute({}, { 'README.md': '# none' }), registered],
     /** Also a peer src/ never imports: two. */

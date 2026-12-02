@@ -14,7 +14,7 @@
  * positioning the selected tab draws its own underline and nothing slides. Reduced motion: no slide. Forced colors: the
  * indicator is `Highlight`, and the selected tab is also bold.
  */
-import { ACCENT, BORDER, FG, FG_MUTED, RADIUS } from '@verajs/shared-utils';
+import { ACCENT, BORDER, FG, FG_MUTED, RADIUS } from '@verajs/components-utils';
 
 export const SHEET = '_$veraTabs$';
 

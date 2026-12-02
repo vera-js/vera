@@ -32,7 +32,8 @@ import { keyed } from '@verajs/renderer/keyed';
 import { listbox, type SelectOption } from '@vera-hooks/listbox';
 import { slotted } from '@verajs/renderer/slots';
 import { SELECT_STYLES } from './styles.js';
-import { createStandIn, diagnostic, type StandIn } from '@verajs/shared-utils';
+import { createStandIn, type StandIn } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
 

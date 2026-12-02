@@ -5,7 +5,8 @@
  * hover. Importing it installs one listener set on the document; `adopt(root)` does the same for a shadow root, because
  * a move between two elements of one shadow tree never reaches the document.
  */
-import { adoptOwnSheet, warnOnce } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sheet.js';
 

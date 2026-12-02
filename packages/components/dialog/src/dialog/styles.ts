@@ -16,7 +16,7 @@
  * every engine; the **exit** runs where the engine can transition `display` and `overlay`, and is instant elsewhere
  * (Firefox). Reduced motion: no animation.
  */
-import { BORDER, FG, RADIUS, SHADOW, SURFACE } from '@verajs/shared-utils';
+import { BORDER, FG, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraDialog$';
 /** The document's sheet: the scroll lock. */

@@ -9,7 +9,8 @@
  * the input, and the look is drawn on the input itself; a switch is the same input with the switch semantics added.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, diagnostic, labelName } from '@verajs/shared-utils';
+import { adoptOwnSheet, labelName } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { CHECKBOX_LOOK, CHECKBOX_SHEET, SWITCH_LOOK, SWITCH_SHEET } from './checkbox/sheet.js';
 

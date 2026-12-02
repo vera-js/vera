@@ -9,7 +9,8 @@
  * this library, so a page of a thousand fields has one set of listeners per root, not per field.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, diagnostic, quoted } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { labeled } from '@vera-hooks/labeled';
 import type { LabeledWiring } from '@vera-hooks/labeled';

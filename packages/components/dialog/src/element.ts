@@ -10,7 +10,8 @@
  * framework's bound state stays in step. Every user close goes through the platform's cancelable `cancel`.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOCK, LOCK_SHEET, LOOK, SHEET } from './dialog/styles.js';
 

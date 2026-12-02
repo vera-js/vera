@@ -14,7 +14,8 @@
  */
 import { effect, html, isServer } from '@verajs/core';
 import { underBusy, want } from '@vera-hooks/announce';
-import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { ARC, SHEET } from './spinner/sheet.js';
 

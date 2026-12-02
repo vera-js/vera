@@ -1,5 +1,5 @@
 /** **The stepper's behavior**: the parts, their presses and the steps they make. */
-import { adoptOwnSheet } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
 import { LOOK, SHEET } from './sheet.js';
 
 /** The repeat while a step part is held, as a native spinner does: a first pause, then a steady rate (ms). */

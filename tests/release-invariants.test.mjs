@@ -90,9 +90,9 @@ test('no workflow reaches for an NPM_TOKEN', () => {
   assert.deepEqual(offenders, [], `these reference NPM_TOKEN, which the release design forbids: ${offenders.join(', ')}`);
 });
 
-/** *"`shared-types` and `shared-utils` are `private: true` and inlined into every build."* */
-test('the two inlined packages are still private', () => {
-  for (const name of ['@verajs/shared-types', '@verajs/shared-utils']) {
+/** *"`shared-types`, `shared-utils` and `components-utils` are `private: true`"* and inlined. */
+test('the three inlined packages are still private', () => {
+  for (const name of ['@verajs/shared-types', '@verajs/shared-utils', '@verajs/components-utils']) {
     const found = manifests.find((m) => m.json.name === name);
     assert.ok(found, `${name} is named in the release invariants and no longer exists`);
     assert.equal(found.json.private, true, `${name} must be private: true — it is inlined, never published`);
@@ -102,15 +102,15 @@ test('the two inlined packages are still private', () => {
 /**
  * **…and no package's type declarations name them, published or not yet.** A `.d.ts` that kept
  * `import type { … } from '@verajs/shared-types'` would hand every TypeScript consumer an import nobody can install, so
- * `rollup-plugin-dts` inlines both into each package's declarations. Read from the built `dist` of every package but
- * those two, private ones included (a component not yet published ships the same declarations the day it is); every
+ * `rollup-plugin-dts` inlines them into each package's declarations. Read from the built `dist` of every package but
+ * those three, private ones included (a component not yet published ships the same declarations the day it is); every
  * package whose manifest names a `types` entry must have its declarations there, or the row read nothing for it.
  */
 test('no package\'s .d.ts imports a private, inlined package', () => {
-  const PRIVATE = /(["'])@verajs\/shared-(?:types|utils)(?:\/[^"']*)?\1/;
+  const PRIVATE = /(["'])@verajs\/(?:shared-types|shared-utils|components-utils)(?:\/[^"']*)?\1/;
   const offenders = [];
   let count = 0;
-  const inlined = new Set(['@verajs/shared-types', '@verajs/shared-utils']);
+  const inlined = new Set(['@verajs/shared-types', '@verajs/shared-utils', '@verajs/components-utils']);
   const declaring = manifests.filter(({ json }) => !inlined.has(json.name));
   for (const { file, json } of declaring) {
     const dir = file.slice(0, -'package.json'.length);

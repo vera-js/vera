@@ -25,7 +25,7 @@
  *   two system colors, so it is still seen to move.
  */
 
-import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/shared-utils';
+import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
 import { box, inner, part } from './selectors.js';
 
 /** The root's key for the input's rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */

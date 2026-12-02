@@ -17,7 +17,8 @@
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, createStandIn, diagnostic, isPopoverOpen } from '@verajs/shared-utils';
+import { adoptOwnSheet, createStandIn, isPopoverOpen } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { PROSE } from './diagnostics.js';

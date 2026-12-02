@@ -10,7 +10,7 @@
  *   the region again (above a modal) renders every toast anew, and without the mark each would enter again.
  * - `data-vera-look="none"` on the region drops the look and keeps the layout and the state rules.
  */
-import { BORDER, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SUCCESS, SURFACE, WARNING } from '@verajs/shared-utils';
+import { BORDER, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SUCCESS, SURFACE, WARNING } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraToastLook$';

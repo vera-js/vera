@@ -74,7 +74,7 @@ export const scaffold = (kind, name, coreVersion, description) => {
 
   /** One build entry's three conditions. */
   const entry = (file) => ({ types: `./dist/development/${file}.d.ts`, development: `./dist/development/${file}.js`, default: `./dist/${file}.min.js` });
-  const files = ['src/**/*{.js,.ts}', '../../shared-types/src/**/*{.js,.ts}', '../../shared-utils/src/**/*{.js,.ts}', 'tsconfig.json', '../../../tsconfig.json', 'rollup.config.js', '../../../defaultRollupConfig.js'];
+  const files = ['src/**/*{.js,.ts}', '../../shared-types/src/**/*{.js,.ts}', ...(shelved ? ['../../components-utils/src/**/*{.js,.ts}'] : []), '../../shared-utils/src/**/*{.js,.ts}', 'tsconfig.json', '../../../tsconfig.json', 'rollup.config.js', '../../../defaultRollupConfig.js'];
   const step = (mode, output, extra = {}) => ({ command: 'rollup -c', ...(mode === 'types' ? {} : { clean: 'if-file-deleted' }), env: { MODE: mode }, files, output, ...extra });
 
   /** An attribute's look also ships as a file, written from its built bundle (`scripts/attribute-css.mjs`), for a `<link>`. */
@@ -139,7 +139,7 @@ ${component
 ];
 `;
 
-  const tsconfig = { extends: '../../../tsconfig.json', include: ['src/**/*', '../../core/src/**/*', '../../renderer/src/**/*', '../../styles/src/**/*', '../../inserts/src/**/*', '../../shared-utils/src/**/*', '../../shared-types/src/**/*', '../../hooks/*/src/**/*'] };
+  const tsconfig = { extends: '../../../tsconfig.json', include: ['src/**/*', '../../core/src/**/*', '../../renderer/src/**/*', '../../styles/src/**/*', '../../inserts/src/**/*', ...(shelved ? ['../../components-utils/src/**/*'] : []), '../../shared-utils/src/**/*', '../../shared-types/src/**/*', '../../hooks/*/src/**/*'] };
 
   /** The surface's export: `datePickerSurface` for `date-picker`, as select's is `selectSurface`. */
   const surfaceName = `${name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())}Surface`;
@@ -248,7 +248,7 @@ export const ${surfaceName.replace(/Surface$/, 'Demo')} = {
  * into the document (its one side effect); \`adopt(root)\` adopts it into a shadow root, once however often it is
  * called. Nothing happens where there is no document (a server) or no constructable sheets.
  */
-import { adoptOwnSheet } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
 import { LOOK, SHEET } from './sheet.js';
 
 /** Adopts the look into \`root\` (a document or a shadow root), once. */

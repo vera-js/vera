@@ -16,7 +16,7 @@
  *   same; **zero specificity** (`:where`), so any rule a page writes wins; `data-vera-look="none"` on the field drops
  *   all of it; `[hidden]` is never overridden (the errors not shown are hidden, and stay so).
  */
-import { DANGER, FG, FG_MUTED } from '@verajs/shared-utils';
+import { DANGER, FG, FG_MUTED } from '@verajs/components-utils';
 
 /** The root's key for the field's rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraFieldLook$';
