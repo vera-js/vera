@@ -50,11 +50,17 @@ export const setup = (host: HTMLElement) => {
       if (win === null) return undefined;
       adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
-      const roled: Element[] = [];
+      /** What has a role of ours, and which. */
+      const roled = new Map<Element, string>();
       const role = (node: Element, name: string): void => {
         if (node.hasAttribute('role')) return;
         node.setAttribute('role', name);
-        roled.push(node);
+        roled.set(node, name);
+      };
+      /** A role the page has written since is the page's. */
+      const unrole = (node: Element): void => {
+        if (node.getAttribute('role') === roled.get(node)) node.removeAttribute('role');
+        roled.delete(node);
       };
       role(host, 'menubar');
 
@@ -67,10 +73,18 @@ export const setup = (host: HTMLElement) => {
       /** Another item is the bar's now: its menu opens with focus left on the item, or, where it has none to open, the open one closes. */
       const follow = (item: Element): void => {
         const was = open();
-        if (was === null || was === item) return;
+        if (was === item || (was === null && !switching)) return;
         const next = item.parentElement as MenuHost;
         if (menuOf(item) !== null && next.show !== undefined && !off(item) && !item.matches(':disabled')) next.show('none');
-        else menuOf(was)?.hidePopover();
+        else if (was !== null) menuOf(was)?.hidePopover();
+      };
+      /** A hover closed the open menu over an item with none to open: until the mouse, focus or a press says otherwise it still switches. */
+      let switching = false;
+      const stop = (): void => {
+        switching = false;
+      };
+      const onLeave = (event: FocusEvent): void => {
+        if (!host.contains(event.relatedTarget as Node | null)) stop();
       };
       const roving = rovingFocus(host, { items, orientation: 'horizontal', onMove: follow });
       const go = (item: HTMLElement): void => {
@@ -103,8 +117,12 @@ export const setup = (host: HTMLElement) => {
         if (from === null || !menuOf(from)?.contains(target) || target.matches('input,textarea,select,[contenteditable]')) return;
         event.preventDefault();
         const by = (event.key === 'ArrowRight') === host.matches(':dir(rtl)') ? -1 : 1;
-        const to = all[(all.indexOf(from) + by + all.length) % all.length];
-        if (to !== undefined && to !== from) go(to);
+        /** Counted with the disabled ones in: the open one's own item may have become one. */
+        const whole = items();
+        let at = whole.indexOf(from);
+        do at = (at + by + whole.length) % whole.length;
+        while (whole[at] !== from && whole[at].matches(':disabled'));
+        if (whole[at] !== from) go(whole[at]);
       };
 
       /** In capture, before the page's own: an `aria-disabled` button or link of the bar does nothing. A menu's trigger is the menu's to refuse. */
@@ -117,13 +135,19 @@ export const setup = (host: HTMLElement) => {
 
       /** A mouse with no button down, and only while a menu is open: a hover opens nothing by itself. */
       const onOver = (event: PointerEvent): void => {
-        if (event.pointerType !== 'mouse' || event.buttons !== 0 || open() === null) return;
+        if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
+        const was = open();
+        if (was === null && !switching) return;
         const item = itemAt(event);
-        if (item !== null && !item.matches(':disabled') && open() !== item) go(item);
+        if (item === null || item === was || item.matches(':disabled')) return;
+        switching = true;
+        go(item);
       };
 
       const track = (): void => {
-        for (const item of items()) role(item, 'menuitem');
+        const now = items();
+        for (const node of [...roled.keys()]) if (node !== host && !now.includes(node as HTMLElement)) unrole(node);
+        for (const item of now) role(item, 'menuitem');
         roving.refresh();
       };
       track();
@@ -136,6 +160,10 @@ export const setup = (host: HTMLElement) => {
       host.addEventListener('click', onDisabled, true);
       host.addEventListener('keydown', onKey);
       host.addEventListener('pointerover', onOver);
+      host.addEventListener('pointerleave', stop);
+      host.addEventListener('pointerdown', stop);
+      host.addEventListener('keydown', stop, true);
+      host.addEventListener('focusout', onLeave);
       /** Development: a task later, so a framework that appends the menus after the host has run. */
       const timer = __DEV__ ? win.setTimeout(() => warn(host), 0) : 0;
       return () => {
@@ -145,7 +173,11 @@ export const setup = (host: HTMLElement) => {
         host.removeEventListener('click', onDisabled, true);
         host.removeEventListener('keydown', onKey);
         host.removeEventListener('pointerover', onOver);
-        for (const node of roled) node.removeAttribute('role');
+        host.removeEventListener('pointerleave', stop);
+        host.removeEventListener('pointerdown', stop);
+        host.removeEventListener('keydown', stop, true);
+        host.removeEventListener('focusout', onLeave);
+        for (const node of [...roled.keys()]) unrole(node);
         host.removeAttribute(MARK);
       };
     },

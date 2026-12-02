@@ -36,7 +36,8 @@ document.querySelector('vera-menubar').addEventListener('menuaction', (event) =>
   starts with it. Enter, Space and Down open on the first item, Up on the last.
 - **Keys in a menu:** Left and Right go to the next menu of the bar and open it, with focus on its item in the bar; Down goes in. Escape
   closes. A field inside a menu keeps its own arrows.
-- **A mouse** opens by a press. While a menu is open, going over another item switches to it. A touch does not.
+- **A mouse** opens by a press. While a menu is open, going over another item switches to it; going over
+  one with no menu closes it, and the next one with a menu opens, until the mouse leaves the bar. A touch does not.
 - **Disabled:** a `disabled` item is passed over. An `aria-disabled="true"` one takes focus and opens nothing.
 - **Right to left** swaps Left and Right.
 - **Too narrow:** the bar wraps onto a second line.
