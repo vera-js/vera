@@ -79,6 +79,7 @@
         "./packages/components/copy-button:build",
         "./packages/components/button-group:build",
         "./packages/components/hover-card:build",
+        "./packages/components/popover:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

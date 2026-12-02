@@ -1,0 +1,32 @@
+# @vera-components/popover
+
+A place and a look for the `popover` you write. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/popover';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <button type="button" popovertarget="filters">Filters</button>
+  <div id="filters" popover data-vera-popover aria-label="Filters">
+    …
+    <button type="button" popovertarget="filters" popovertargetaction="hide">Done</button>
+  </div>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element: the platform opens it,
+closes it on Escape or a press outside, and stacks a nested one, before any script runs.
+
+**Name it** with `aria-label` or `aria-labelledby`; development warns when it opens without one. A heading inside does not name it.
+
+**Placement.** Below the button that opened it, from the button's start. `data-placement` is `block-start`, `inline-start` or
+`inline-end`. It flips when there is no room, and is never taller than the window: it scrolls. Where the engine has no anchor
+positioning it opens in the middle, as the platform does. The popover needs an `id`, and the button must be in the same tree.
+
+**Not in this version:** refusing a close (the platform's `beforetoggle` cannot be canceled on hide), an arrow, and a modal, which
+is `<vera-dialog>`.
+
+**Look.** Every look rule has zero specificity, so yours win. `data-vera-look="none"` on the popover or around it drops them and
+keeps the placement.

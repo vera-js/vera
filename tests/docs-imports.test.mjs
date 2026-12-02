@@ -80,6 +80,7 @@ const PACKAGES = {
   '@vera-components/copy-button': 'vera-components/copy-button',
   '@vera-components/button-group': 'vera-components/button-group',
   '@vera-components/hover-card': 'vera-components/hover-card',
+  '@vera-components/popover': 'vera-components/popover',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

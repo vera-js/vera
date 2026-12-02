@@ -1,0 +1,11 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "popover-no-name",
+      "params": [],
+      "message": "opened with no name, so a screen reader may enter it without saying what it is.",
+      "fix": "Write aria-label on it, or aria-labelledby with the id of its heading."
+    }
+  ]
+}
