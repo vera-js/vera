@@ -128,6 +128,14 @@ it('color-swatch: disabled is a line over the true color, never a fade (CONTROL:
   expect(style(box.children[1]).backgroundImage, ON).to.contain('rgb(1, 2, 3)');
 });
 
+it('forced colors: a selected filter chip has the thicker edge, an unselected one the thin (CONTROL: forced colors are on)', async function () {
+  if (ENGINE?.name === 'WebKit') return this.skip();
+  const box = await place('<label data-vera-chip><input type="checkbox"> Small</label><label data-vera-chip><input type="checkbox" checked> Medium</label>');
+  await emulateMedia({ forcedColors: 'active' });
+  expect(matchMedia('(forced-colors:active)').matches, `${ON}: CONTROL, emulated`).to.equal(true);
+  expect([...box.querySelectorAll('input')].map((input) => style(input).borderTopWidth), ON).to.deep.equal(['1px', '2px']);
+});
+
 it('forced colors: a swatch keeps its color and its ring, where a plain box loses its shadow (CONTROL); WebKit has no emulation, so it reads the rule', async () => {
   const box = await place(`<button data-vera-color-swatch ${PAINT} aria-label="Ink" aria-pressed="true"></button><p style="box-shadow:0 0 0 2px red">x</p>`);
   const [swatch, plain] = box.children;
