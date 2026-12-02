@@ -6,7 +6,7 @@
  * key and at any zoom, and a bar that only the pointer uses. An edit writes one token of the text (`gradient-editor/text.ts`).
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, dragOn, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, dragOn, labelName, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { between, canvas, plain } from './gradient-editor/color.js';
@@ -552,29 +552,17 @@ export const setup = (host: HTMLElement) => {
       if (win === null) return undefined;
       adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
-      let field: HTMLInputElement | null = null;
-      let release: (() => void) | null = null;
-      /** A renderer may append the field after the host, or swap it. */
-      const track = (): void => {
-        const found = fieldIn(host);
-        if (found === field) return;
-        release?.();
-        field = found;
-        release = field === null ? null : serve(host, field);
-      };
-      track();
-      const observer = new win.MutationObserver(track);
-      observer.observe(host, { childList: true, subtree: true });
-      let timer = 0;
-      /** Development: a task later, so a framework that appends the field after the host has run. */
-      if (__DEV__)
-        timer = win.setTimeout(() => {
+      const release = serveFound(
+        host,
+        () => ({ field: fieldIn(host) }),
+        ({ field }) => (field === null ? null : serve(host, field)),
+        ({ field }) => {
+          if (!__DEV__) return;
           if (field === null) console.warn(diagnostic('gradient-editor', `<${host.localName}>`, 'gradient-editor-no-field', __DEV__ && PROSE['gradient-editor-no-field']()));
-        }, 0);
+        },
+      );
       return () => {
-        if (__DEV__) win.clearTimeout(timer);
-        observer.disconnect();
-        release?.();
+        release();
         host.removeAttribute(MARK);
       };
     },

@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, onReset } from '@verajs/components-utils';
+import { adoptOwnSheet, onReset, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { nameAt } from './repeater/names.js';
@@ -309,23 +309,12 @@ export const setup = (host: HTMLElement) => {
       if (win === null) return undefined;
       adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
-      let list: HTMLElement | null = null;
-      let release: (() => void) | null = null;
-      /** A renderer may append the rows' box after the host, or swap it. */
-      const track = (): void => {
-        const found = rowsIn(host);
-        if (found === list) return;
-        release?.();
-        list = found;
-        release = list === null ? null : serve(host, list);
-      };
-      track();
-      const observer = new win.MutationObserver(track);
-      observer.observe(host, { childList: true, subtree: true });
-      let timer = 0;
-      /** Development: a task later, so a framework that appends the rows after the host has run. */
-      if (__DEV__)
-        timer = win.setTimeout(() => {
+      const release = serveFound(
+        host,
+        () => ({ list: rowsIn(host) }),
+        ({ list }) => (list === null ? null : serve(host, list)),
+        ({ list }) => {
+          if (!__DEV__) return;
           const subject = `<${host.localName}>`;
           if (list === null) return console.warn(diagnostic('repeater', subject, 'repeater-no-rows', __DEV__ && PROSE['repeater-no-rows']()));
           const template = [...host.children, ...list.children].some((child) => child.localName === 'template');
@@ -335,11 +324,10 @@ export const setup = (host: HTMLElement) => {
           const row = list.firstElementChild;
           if (row?.querySelector('input:is([type="checkbox"],[type="radio"])[name$="[]"]') && row.querySelectorAll('[name]').length > 1)
             console.warn(diagnostic('repeater', subject, 'repeater-flat-box', __DEV__ && PROSE['repeater-flat-box']()));
-        }, 0);
+        },
+      );
       return () => {
-        if (__DEV__) win.clearTimeout(timer);
-        observer.disconnect();
-        release?.();
+        release();
         host.removeAttribute(MARK);
       };
     },

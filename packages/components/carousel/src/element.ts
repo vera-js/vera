@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { nearest, pagesOf } from './carousel/pages.js';
 import { LOOK, SHEET } from './carousel/sheet.js';
@@ -249,33 +249,19 @@ export const setup = (host: HTMLElement) => {
       const named = host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby');
       const grouped = named && !host.hasAttribute('role');
       if (grouped) host.setAttribute('role', 'group');
-      let list: HTMLElement | null = null;
-      let release: (() => void) | null = null;
-      /** A renderer may append the list after the host, or swap it or a button: what is served is found again. */
-      let seen: Parts | null = null;
-      const track = (): void => {
-        const found = partsOf(host);
-        if (seen !== null && found.list === seen.list && found.previous === seen.previous && found.next === seen.next && found.picker === seen.picker) return;
-        seen = found;
-        release?.();
-        list = found.list;
-        release = list === null ? null : serve(host, list, found);
-      };
-      track();
-      const observer = new win.MutationObserver(track);
-      observer.observe(host, { childList: true, subtree: true });
-      let timer = 0;
-      /** Development: a task later, so a framework that appends the list after the host has run. */
-      if (__DEV__)
-        timer = win.setTimeout(() => {
+      const release = serveFound(
+        host,
+        () => partsOf(host),
+        (found) => (found.list === null ? null : serve(host, found.list, found)),
+        ({ list }) => {
+          if (!__DEV__) return;
           const subject = `<${host.localName}>`;
           if (list === null) console.warn(diagnostic('carousel', subject, 'carousel-no-slides', __DEV__ && PROSE['carousel-no-slides']()));
           if (!host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby')) console.warn(diagnostic('carousel', subject, 'carousel-no-name', __DEV__ && PROSE['carousel-no-name']()));
-        }, 0);
+        },
+      );
       return () => {
-        if (__DEV__) win.clearTimeout(timer);
-        observer.disconnect();
-        release?.();
+        release();
         host.removeAttribute(MARK);
         if (grouped && host.getAttribute('role') === 'group') host.removeAttribute('role');
       };

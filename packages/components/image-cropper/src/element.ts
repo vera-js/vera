@@ -6,7 +6,7 @@
  * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, dragOn, onReset, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, dragOn, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { partsIn, read, SIDES } from './image-cropper/parts.js';
@@ -149,31 +149,24 @@ export const setup = (host: HTMLElement) => {
       if (win === null) return undefined;
       adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
-      let now: readonly unknown[] = [];
-      let release: (() => void) | null = null;
-      /** A renderer may append the parts after the host, or swap one. */
-      const track = (): void => {
-        const { picture, image, fields, missing } = partsIn(host);
-        const found = [picture, image, ...SIDES.map((side) => fields[side])];
-        if (found.every((node, i) => node === now[i]) && now.length > 0) return;
-        release?.();
-        now = found;
-        release = missing === '' ? serve(host, picture as HTMLElement, image as HTMLImageElement, fields) : null;
-      };
-      track();
-      const observer = new win.MutationObserver(track);
-      observer.observe(host, { childList: true, subtree: true });
-      let timer = 0;
-      /** Development: a task later, so a framework that appends the parts after the host has run. */
-      if (__DEV__)
-        timer = win.setTimeout(() => {
+      const release = serveFound(
+        host,
+        () => {
+          const { picture, image, fields } = partsIn(host);
+          return { picture, image, ...fields };
+        },
+        () => {
+          const { picture, image, fields, missing } = partsIn(host);
+          return missing === '' ? serve(host, picture as HTMLElement, image as HTMLImageElement, fields) : null;
+        },
+        () => {
+          if (!__DEV__) return;
           const { missing } = partsIn(host);
           if (missing !== '') console.warn(diagnostic('image-cropper', `<${host.localName}>`, 'image-cropper-parts', __DEV__ && PROSE['image-cropper-parts'](missing)));
-        }, 0);
+        },
+      );
       return () => {
-        if (__DEV__) win.clearTimeout(timer);
-        observer.disconnect();
-        release?.();
+        release();
         host.removeAttribute(MARK);
       };
     },

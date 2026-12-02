@@ -8,7 +8,7 @@
  */
 import { effect, isServer, untrack } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './signature-pad/sheet.js';
@@ -257,31 +257,19 @@ export const setup = (element: HTMLElement) => {
       if (win === null) return undefined;
       adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
-      let release: (() => void) | null = null;
-      /** A renderer may append the field or a button after the host, or swap one: what is served is found again. */
-      let seen: Parts | null = null;
-      const track = (): void => {
-        const found = partsOf(host);
-        if (seen !== null && found.field === seen.field && found.undo === seen.undo && found.clear === seen.clear) return;
-        seen = found;
-        release?.();
-        release = serve(host, found);
-      };
-      track();
-      const observer = new win.MutationObserver(track);
-      observer.observe(host, { childList: true, subtree: true });
-      let timer = 0;
-      /** Development: a task later, so a framework that appends the field after the host has run. */
-      if (__DEV__)
-        timer = win.setTimeout(() => {
+      const release = serveFound(
+        host,
+        () => partsOf(host),
+        (found) => serve(host, found),
+        ({ field }) => {
+          if (!__DEV__) return;
           const subject = `<${host.localName}>`;
-          if (partsOf(host).field === null) console.warn(diagnostic('signature-pad', subject, 'signature-pad-no-field', __DEV__ && PROSE['signature-pad-no-field']()));
+          if (field === null) console.warn(diagnostic('signature-pad', subject, 'signature-pad-no-field', __DEV__ && PROSE['signature-pad-no-field']()));
           if (host.hasAttribute('required-drawing')) console.warn(diagnostic('signature-pad', subject, 'signature-pad-required-drawing', __DEV__ && PROSE['signature-pad-required-drawing']()));
-        }, 0);
+        },
+      );
       return () => {
-        if (__DEV__) win.clearTimeout(timer);
-        observer.disconnect();
-        release?.();
+        release();
         host.removeAttribute(MARK);
       };
     },
