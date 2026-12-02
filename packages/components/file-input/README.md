@@ -36,7 +36,7 @@ it. A message you set with `setCustomValidity` is left alone while it stands. `a
 the system gives the file; a file with no known type passes any type. Check on the server too.
 
 **The list** is made after your markup at the first file, or is an empty `<ul data-vera-part="list">` of yours, left to the
-element to fill. Names are text, never HTML. Sizes follow the nearest `lang`. Removing one moves focus to the next file's button, then the
+element to fill. Names are text, never HTML. Sizes follow the nearest `lang`, read again when the host's own changes, not an ancestor's. Removing one moves focus to the next file's button, then the
 previous one's, then the input. `previews` shows image files through object URLs, each given back when its file goes, on a reset
 and when the element leaves. A page with a Content-Security-Policy needs `img-src blob:`.
 

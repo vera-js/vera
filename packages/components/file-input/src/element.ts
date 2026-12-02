@@ -26,6 +26,7 @@ type Row = {
   key: string;
   file: File;
   li: HTMLLIElement;
+  size: HTMLElement;
   reason: HTMLElement;
   remove: HTMLButtonElement;
   image: HTMLImageElement | null;
@@ -112,7 +113,6 @@ const serve = (host: HTMLElement): (() => void) => {
     const name = make('bdi', 'name');
     name.textContent = file.webkitRelativePath || file.name;
     const size = make('span', 'size');
-    size.textContent = formatSize(file.size, languageOf(host));
     const reason = make('span', 'reason');
     reason.hidden = true;
     const remove = make('button', 'remove');
@@ -120,7 +120,7 @@ const serve = (host: HTMLElement): (() => void) => {
     remove.hidden = !writes;
     remove.setAttribute('aria-label', words(host, 'remove-label', 'Remove {name}', { name: file.name }));
     li.append(name, size, reason, remove);
-    return { key, file, li, reason, remove, image: null, url: '', undrawable: false };
+    return { key, file, li, size, reason, remove, image: null, url: '', undrawable: false };
   };
 
   /** The author's own list, else ours, empty and hidden while there is no file. */
@@ -155,11 +155,14 @@ const serve = (host: HTMLElement): (() => void) => {
     const limit = parseSize(host.getAttribute('max-size') ?? '');
     const most = Number(host.getAttribute('max-files') ?? '');
     let first = most > 0 && rows.length > most ? words(host, 'max-files-message', 'Too many files: the most is {max}', { max: most }) : '';
+    const language = languageOf(host);
     for (const row of rows) {
       const { name, size } = row.file;
+      const shown = formatSize(size, language);
+      if (row.size.textContent !== shown) row.size.textContent = shown;
       let fault = '';
       if (!accepts(control.accept, row.file)) fault = words(host, 'type-message', '{name} is not an accepted type', { name });
-      else if (limit !== null && size > limit) fault = words(host, 'size-message', '{name} is larger than {max}', { name, max: formatSize(limit, languageOf(host)) });
+      else if (limit !== null && size > limit) fault = words(host, 'size-message', '{name} is larger than {max}', { name, max: formatSize(limit, language) });
       if (row.reason.textContent !== fault) row.reason.textContent = fault;
       row.reason.hidden = fault === '';
       row.li.toggleAttribute('data-invalid', fault !== '');
@@ -347,8 +350,9 @@ const serve = (host: HTMLElement): (() => void) => {
   };
 
   /** A reset reaches the form before the files go: read a task later. */
+  let resetting = 0;
   const onReset = (event: Event) => {
-    if (input !== null && event.target === input.form) win.setTimeout(() => refresh('reset'), 0);
+    if (input !== null && event.target === input.form) resetting = win.setTimeout(() => refresh('reset'), 0);
   };
   const onPageShow = () => refresh('restore');
 
@@ -375,6 +379,7 @@ const serve = (host: HTMLElement): (() => void) => {
   win.addEventListener('pageshow', onPageShow);
   return () => {
     turn++;
+    win.clearTimeout(resetting);
     observer.disconnect();
     if (__DEV__) win.clearTimeout(timer);
     host.removeEventListener('input', onPick, true);

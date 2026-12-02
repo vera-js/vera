@@ -341,9 +341,10 @@ const serve = (host: HTMLElement): (() => void) => {
   };
 
   /** A reset reaches the form before its values are back: read a task later. */
+  let resetting = 0;
   const onReset = (event: Event) => {
     if (entry === null || event.target !== entry.form) return;
-    win.setTimeout(() => {
+    resetting = win.setTimeout(() => {
       refuse('');
       refresh('reset');
     }, 0);
@@ -399,6 +400,7 @@ const serve = (host: HTMLElement): (() => void) => {
   root.addEventListener('formdata', onFormData);
   win.addEventListener('pageshow', onPageShow);
   return () => {
+    win.clearTimeout(resetting);
     observer.disconnect();
     if (__DEV__) win.clearTimeout(timer);
     host.removeEventListener('keydown', onKeyDown);
