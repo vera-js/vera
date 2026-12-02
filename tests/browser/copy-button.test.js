@@ -82,9 +82,10 @@ describe('copy-button', () => {
     refuse = true;
     const given = [];
     document.execCommand = () => {
-      const data = new DataTransfer();
-      document.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, cancelable: true }));
-      given.push(data.getData('text/plain'));
+      /** Read from the event: Firefox gives it a copy of the one it is made with. */
+      const event = new ClipboardEvent('copy', { clipboardData: new DataTransfer(), cancelable: true });
+      document.dispatchEvent(event);
+      given.push(event.clipboardData.getData('text/plain'));
       return true;
     };
     const { button } = await press('<button data-vera-copy-button data-copy="one">Copy</button>');

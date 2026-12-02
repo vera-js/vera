@@ -202,8 +202,8 @@ describe('tooltip: keyboard', () => {
   it('opens at once on keyboard focus and closes on blur', async () => {
     const $ = place(`<input id="first">${TWO}`);
     $('first').focus();
-    /** WebKit leaves buttons out of the Tab order by default, so the key sets the modality and focus() moves. */
-    await sendKeys({ press: 'ArrowRight' });
+    /** WebKit leaves buttons out of the Tab order by default, so the key sets the modality and focus() moves. Tab, since in Firefox no other key does after a click on a button. */
+    await sendKeys({ press: 'Tab' });
     $('a').focus();
     expect($('a').matches(':focus-visible'), 'CONTROL: keyboard focus').to.equal(true);
     expect(isOpen($('ta'))).to.equal(true);
@@ -227,7 +227,7 @@ describe('tooltip: keyboard', () => {
   it('a focused trigger that leaves the document takes its bubble with it, with no pointer near it', async () => {
     const $ = place(`<input id="first">${TWO}`);
     $('first').focus();
-    await sendKeys({ press: 'ArrowRight' });
+    await sendKeys({ press: 'Tab' });
     $('b').focus();
     expect(isOpen($('tb')), 'CONTROL: open from focus').to.equal(true);
     $('b').remove();

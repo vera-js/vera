@@ -1578,6 +1578,16 @@ from another machine, or after that is undone, has a variable changed.
   reads the attribute, and takes off an empty one only where there was none (`borrowStyle`, the anchor hook); a fixture that
   needs an element with no `style` reads the attribute before it removes it. (Web Test Runner with Playwright's Chromium 159,
   Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
+- **After a click on a button, only Tab makes a script's `focus()` `:focus-visible` in Firefox.** A button was clicked, an input focused by
+  script, a key pressed there, and another button focused by script: after ArrowRight, `x` or Shift it matched `:focus-visible` on Chromium and WebKit
+  and not on Firefox; after Tab it matched on all three, and so did ArrowRight after that. With no click before, or a click on text, ArrowRight was
+  enough on all three. Consequence: a row that needs keyboard focus presses Tab; a tooltip opened by `:focus-visible` may stay closed in Firefox for somebody who
+  clicks a button and goes on with the arrow keys of a toolbar, where script moves focus (not measured there). (Web Test Runner with
+  Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
+- **A page-made `ClipboardEvent` has a copy of its `DataTransfer` in Firefox.** `new ClipboardEvent('copy', { clipboardData: data })`: what a listener set was
+  in `event.clipboardData` on all three engines, and in `data` on Chromium and WebKit only. Consequence: a row reads the event's. (The same runs.)
+- **Playwright's WebKit on Windows has no color input.** `input.type = 'color'` read back as `text` there, and as `color` on Chromium and Firefox
+  (control: `range` was kept on all three). Safari on a Mac was not measured. Consequence: a row about a color input asks the engine first. (The same runs.)
 
 ## Competitors, as their own benchmark entries write them
 
