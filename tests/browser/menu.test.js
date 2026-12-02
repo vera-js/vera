@@ -236,6 +236,21 @@ it('show(focus) on an open menu moves focus only, and Down on the trigger goes i
   expect([isOpen(el), focused(), toggles], ON).to.deep.equal([true, 'delete', 0]);
 });
 
+it('an aria-disabled trigger takes focus and opens nothing, by a press, a click from a key or the arrows (CONTROL: enabled, it opens)', async () => {
+  const el = await mount();
+  const trigger = triggerOf(el);
+  trigger.setAttribute('aria-disabled', 'true');
+  trigger.focus();
+  for (const act of [() => sendMouse({ type: 'click', position: center(trigger) }), () => sendKeys({ press: 'Enter' }), () => sendKeys({ press: 'ArrowDown' }), () => sendKeys({ press: 'ArrowUp' })]) {
+    await act();
+    await frame();
+    expect([isOpen(el), focused()], ON).to.deep.equal([false, 'trigger']);
+  }
+  trigger.removeAttribute('aria-disabled');
+  await sendKeys({ press: 'ArrowDown' });
+  await until(() => isOpen(el), `${ON}: CONTROL`, 2000);
+});
+
 it('two show() calls in one task: the last says where focus goes, the menu opens once and one stand-in at most is showing', async () => {
   const el = await mount();
   el.parentElement.style.transform = 'translate(20px, 10px)';
