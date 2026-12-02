@@ -1,0 +1,186 @@
+/**
+ * **The Markdown commands over a plain object**, so it is proven that none knows a textarea: each one's text and selection, a second
+ * press that gives the first back, Enter, an address pasted over words, what the caret's line says, and random texts.
+ * `|` is the caret; `[[` and `]]` are the selection.
+ */
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { extendSeeds } from './fuzz-seeds.mjs';
+
+/** The sources name each other as the build writes them. */
+registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith('./') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context) });
+const { entered, formatted, marksAt, pastedLink } = await import('../packages/components/markdown-editor/src/markdown-editor/commands.ts');
+const { fencesOf } = await import('../packages/components/markdown-editor/src/markdown-editor/lines.ts');
+
+const read = (marked) => {
+  if (marked.includes('|')) return { text: marked.replace('|', ''), from: marked.indexOf('|'), to: marked.indexOf('|') };
+  const from = marked.indexOf('[[');
+  const text = marked.replace('[[', '');
+  return { text: text.replace(']]', ''), from, to: text.indexOf(']]') };
+};
+const show = ({ text, from, to }) => (from === to ? `${text.slice(0, from)}|${text.slice(from)}` : `${text.slice(0, from)}[[${text.slice(from, to)}]]${text.slice(to)}`);
+const after = (state, change) =>
+  change === null ? state : { text: state.text.slice(0, change.from) + change.insert + state.text.slice(change.to), from: change.select[0], to: change.select[1] };
+
+/** Command, value, before, after; then the text after a second press: the first one's when left out, not asked when null. */
+const CASES = [
+  ['bold', undefined, 'a [[word]] b', 'a **[[word]]** b'],
+  ['bold', undefined, 'a [[ word ]]b', 'a  **[[word]]** b', 'a  [[word]] b'],
+  ['bold', undefined, 'a wo|rd b', 'a **wo|rd** b'],
+  ['bold', undefined, 'a |word b', 'a **|word** b'],
+  ['bold', undefined, 'a word| b', 'a **word|** b'],
+  ['bold', undefined, 'a | b', 'a **|** b'],
+  ['bold', undefined, '|', '**|**'],
+  ['bold', undefined, 'a **two wo|rds** b', 'a two wo|rds b', 'a two **wo|rds** b'],
+  ['bold', undefined, 'a [[**word**]] b', 'a [[word]] b', 'a **[[word]]** b'],
+  ['bold', undefined, '[[x **in** y]]', '**[[x in y]]**', '[[x in y]]'],
+  ['bold', undefined, '[[x **in]] y** z', '**[[x in]] y** z', '[[x in]] y z'],
+  ['italic', undefined, 'a **[[word]]** b', 'a ***[[word]]*** b'],
+  ['bold', undefined, '*[[word]]*', '***[[word]]***'],
+  ['bold', undefined, '- [[one\n- two]]', '- **[[one**\n- **two]]**'],
+  ['strike', undefined, '[[gone]]', '~~[[gone]]~~'],
+  ['italic', undefined, '_[[word]]_', '[[word]]', '*[[word]]*'],
+  ['italic', undefined, '|', '*|*'],
+  ['code', undefined, '[[x]]', '`[[x]]`'],
+  ['code', undefined, '[[a `b` c]]', '``[[a `b` c]]``'],
+  ['code', undefined, '[[a\nb]]', '```\n[[a\nb]]\n```'],
+  ['link', undefined, 'see [[this]]', 'see [this]([[url]])', null],
+  ['link', undefined, '[[https://a.b/c]]', '[|](https://a.b/c)', null],
+  ['link', undefined, '[wo|rds](https://a.b)', 'wo|rds', null],
+  ['link', undefined, '|', '[|](url)', null],
+  ['heading', '2', 'ti|tle', '## ti|tle'],
+  ['heading', '3', '# ti|tle', '### ti|tle', 'ti|tle'],
+  ['heading', '2', '|', '## |'],
+  ['heading', '2', '- ti|tle', '- ## ti|tle'],
+  ['bullets', undefined, '[[a\n\nb]]', '- [[a\n\n- b]]'],
+  ['bullets', undefined, '|', '- |'],
+  ['numbers', undefined, '- [[a\n- b]]', '1. [[a\n2. b]]', '[[a\nb]]'],
+  ['tasks', undefined, '- a|', '- [ ] a|', 'a|'],
+  ['bullets', undefined, '> a|', '> - a|'],
+  ['quote', undefined, '[[a\n\nb]]', '> [[a\n> \n> b]]'],
+  ['indent', undefined, '- a|', '  - a|', '    - a|'],
+  ['outdent', undefined, '  - a|', '- a|', '- a|'],
+  ['divider', undefined, 'a|b', 'ab\n\n---\n|', null],
+  ['divider', undefined, 'a\n|', 'a\n\n---\n|', null],
+  ['divider', undefined, '- a|', '- a\n\n---\n|', null],
+  ['bold', undefined, '```\n[[x]]\n```', '```\n[[x]]\n```'],
+  ['indent', undefined, 'plain|', 'plain|', 'plain|'],
+];
+
+test('each command leaves the text and the selection it should, and a second press takes it back', () => {
+  assert.ok(new Set(CASES.map(([name]) => name)).size === 13, 'CONTROL: every command');
+  for (const [name, value, before, want, back = before] of CASES) {
+    const press = (marked) => show(after(read(marked), formatted(read(marked), name, value)));
+    assert.equal(press(before), want, `${name}: ${before}`);
+    if (back !== null) assert.equal(press(want), back, `${name} again: ${want}`);
+  }
+});
+
+const ENTERS = [
+  ["- a|", "- a\n- |"],
+  ["- a|b", "- a\n- |b"],
+  ["1. a|", "1. a\n2. |"],
+  ["9) a|", "9) a\n10) |"],
+  ["- [x] a|", "- [x] a\n- [ ] |"],
+  ["> a|", "> a\n> |"],
+  ["> - a|", "> - a\n> - |"],
+  ["- a\n- |", "- a\n|"],
+  ["> |", "|"],
+  ["> - |", "> |"],
+  ["a|", "a|"],
+  ["---|", "---|"],
+  ["|- a", "|- a"],
+  ["```\n- a|\n```", "```\n- a|\n```"],
+  ["  * a|", "  * a\n  * |"],
+  ["- - -|", "- - -|"],
+  ["2026.|", "2026.|"],
+  ["We met in\n2026.|", "We met in\n2026.|"],
+  ["-|", "-|"],
+  ["- a\n  - |", "- a\n- |"],
+  ["1. a\n   - b\n   - |", "1. a\n   - b\n2. |"],
+  ["> - a\n>   - |", "> - a\n> - |"],
+  ["  - |", "|"],
+  ["* * *|", "* * *|"],
+];
+
+test('Enter starts the next item or line of a quote, ends an empty one, and is the browser\'s anywhere else', () => {
+  for (const [before, want] of ENTERS) assert.equal(show(after(read(before), entered(read(before)))), want, before);
+});
+
+const PASTES = [
+  ["x [[w]] y", "https://a.b", "x [w](https://a.b)| y"],
+  ["[[w]]", "plain", "[[w]]"],
+  ["|w", "https://a.b", "|w"],
+  ["`[[w]]`", "https://a.b", "`[[w]]`"],
+  ["[[w]]", "https://a.b/(x)", "[w](<https://a.b/(x)>)|"],
+  ["[[w]]", "javascript:alert(1)", "[[w]]"],
+];
+
+test('an address pasted over words is their link; any other paste is left alone', () => {
+  for (const [before, pasted, want] of PASTES) assert.equal(show(after(read(before), pastedLink(read(before), pasted))), want, `${pasted} on ${before}`);
+});
+
+const MARKS = [
+  ["**a|**", "bold"],
+  ["***a|***", "bold,italic"],
+  ["snake_ca|se_x", ""],
+  ["2 * 3 | * 4", ""],
+  ["\\*a|\\*", ""],
+  ["- [x] **a|**", "bold,tasks"],
+  ["`**a|**`", "code"],
+  ["# a|", "heading"],
+  ["```\n**a|**", "code"],
+  ["[a|](b_c_d)", "link"],
+  ["![a|](b)", ""],
+  ["> a|", "quote"],
+];
+
+test('what the caret\'s line says', () => {
+  for (const [marked, want] of MARKS) {
+    const state = read(marked);
+    assert.equal([...marksAt(state, fencesOf(state.text)).on].sort().join(), want, marked);
+  }
+});
+
+test('a long line of quote marks, and one of marks that pair with nothing, are read in no time (CONTROL: the fence is found)', () => {
+  const quoted = `\`\`\`\na\n\`\`\`\n${'> '.repeat(26)}x`;
+  const began = performance.now();
+  assert.deepEqual(fencesOf(quoted), [[0, 9]], 'CONTROL');
+  assert.ok(performance.now() - began < 100, `${performance.now() - began} ms`);
+  assert.deepEqual(fencesOf(quoted.replace('x', '> '.repeat(5000))), [[0, 9]]);
+  const text = '*a _b '.repeat(16000);
+  const from = performance.now();
+  marksAt({ text, from: 9, to: 9 }, []);
+  assert.ok(performance.now() - from < 50, `${performance.now() - from} ms a frame`);
+});
+
+const BITS = ['a', 'bc', ' ', '\n', '*', '**', '_', '~~', '`', '```', '- ', '1. ', '> ', '# ', '[', '](u)', '\\','  ', '- [ ] ', '---'];
+const NAMES = [...new Set(CASES.map(([name]) => name))];
+
+test('random texts: a change lies in the text, its selection in the new one, and bold, italic and strike change marks alone', () => {
+  const seeds = extendSeeds([7, 1848, 90210]);
+  let changed = 0;
+  for (const seed of seeds) {
+    let state = seed;
+    const below = (n) => (state = (state * 48271) % 2147483647) % n;
+    for (let i = 0; i < 3000; i++) {
+      let text = '';
+      for (let left = below(12); left >= 0; left--) text += BITS[below(BITS.length)];
+      const ends = [below(text.length + 1), below(text.length + 1)].sort((a, b) => a - b);
+      const before = { text, from: ends[0], to: ends[1] };
+      for (const name of [...NAMES, 'enter']) {
+        const change = name === 'enter' ? entered(before) : formatted(before, name);
+        if (change === null) continue;
+        changed++;
+        const which = `seed ${seed}: ${name} on ${JSON.stringify(before)}`;
+        const next = after(before, change);
+        assert.ok(change.from <= change.to && change.to <= text.length, which);
+        assert.ok(next.from >= 0 && next.from <= next.to && next.to <= next.text.length, which);
+        const words = (each) => each.replace(/[\s*_~]/g, '');
+        if (name === 'bold' || name === 'italic' || name === 'strike') assert.equal(words(next.text), words(text), which);
+      }
+    }
+  }
+  assert.ok(changed > 20000 * seeds.length, `CONTROL: ${changed} changes`);
+});

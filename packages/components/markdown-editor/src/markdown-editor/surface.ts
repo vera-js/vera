@@ -1,0 +1,31 @@
+import type { ComponentSurface } from '@verajs/shared-types';
+
+/**
+ * **<vera-markdown-editor>'s declared surface: every name a consumer can depend on, as data.** `custom-elements.json` is generated
+ * from it (`scripts/generate-cem.mjs`; the gate's `--check` refuses a manifest that disagrees), so a name added to
+ * the element is added here in the same change, and renaming one is a breaking change.
+ */
+export const markdownEditorSurface = {
+  tag: 'vera-markdown-editor',
+  description: 'A Markdown editor over your own textarea: formatting buttons, keys, lists that continue and links by paste, with undo kept and the textarea still the form\'s.',
+  attributes: [
+    { name: 'tab-indents', description: 'Tab and Shift+Tab indent in a list or a code block. Escape lets the next Tab leave. Without it Tab always leaves.' },
+    { name: 'symbols', description: 'Shows the Markdown signs, which are out of sight but where the caret is.' },
+    { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
+    { name: 'accepts-files', description: 'A file dropped on the textarea fires beforefiles, and never opens in place of the page.' },
+  ],
+  properties: [{ name: 'plugins', type: 'MarkdownPlugin[]', description: 'Objects with commands, keys and paste of your own, read when they are used.' }],
+  events: [
+    { name: 'beforeformat', detail: '{ name: string; value: string | undefined; change: MarkdownChange }', description: 'Bubbling, cancelable, before a command changes the text.' },
+    { name: 'beforefiles', detail: '{ files: File[]; at: number }', description: 'Bubbling, cancelable: files were pasted, or dropped with accepts-files. Cancel it to take them, then call insert().' },
+  ],
+  methods: [
+    { name: 'format', description: 'format(name, value?) runs a command as a press on its button does. False where it had nothing to do.' },
+    { name: 'insert', description: 'insert(text, at?) puts text in at a place, or over the selection. False where the textarea takes none.' },
+  ],
+  slots: [],
+  parts: [{ name: 'editor', description: 'The live editor, in the place of the textarea.' }],
+  states: [],
+  customStates: [],
+  tokens: [],
+} as const satisfies ComponentSurface;

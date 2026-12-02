@@ -1,0 +1,26 @@
+import { defaultRollupConfig } from '../../../defaultRollupConfig.js';
+import pkg from './package.json' with { type: 'json' };
+
+/**
+ * The framework stays external: its registry and stores must be the app's own (two copies would split them). CodeMirror too, since two copies of
+ * its state do not work together, and `./live` by its own name, so an app's bundler makes a lazy chunk of it.
+ */
+const external = [
+  '@verajs/core',
+  '@vera-components/markdown-editor/live',
+  '@codemirror/commands',
+  '@codemirror/lang-markdown',
+  '@codemirror/language',
+  '@codemirror/state',
+  '@codemirror/view',
+  '@lezer/common',
+];
+const mangle = /^_[a-z]/;
+
+export default [
+  /** `.` registers (`src/register.ts`); `./element` is the options and setup with no side effect (`src/index.ts`). */
+  defaultRollupConfig(pkg.filename, external, mangle, { input: 'src/register.ts', alwaysExternal: external }),
+  defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
+  /** `./live`: CodeMirror over the textarea, loaded by the element when it is near. */
+  defaultRollupConfig(`${pkg.filename}-live`, external, mangle, { input: 'src/live/live.ts', alwaysExternal: external }),
+];
