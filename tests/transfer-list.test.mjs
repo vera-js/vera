@@ -114,6 +114,29 @@ test('rows that stream in take their data-place until the first choice of the us
   assert.deepEqual(data(), ['b', 'a', 'c', 'd']);
 });
 
+test('a page that draws its list again, all of it or one entry, keeps the order of the user (CONTROL: it was moved before)', async () => {
+  await mount(row('a', 'A', ' checked') + row('b', 'B', ' checked') + row('c', 'C', ' checked'));
+  const list = entries()[0].parentElement;
+  list.append(entries()[0]);
+  await settle();
+  assert.deepEqual(labels(), ['B', 'C', 'A'], 'CONTROL');
+  list.replaceChildren();
+  await settle();
+  assert.deepEqual([labels(), data()], [['B', 'C', 'A'], ['b', 'c', 'a']]);
+  entries()[1].remove();
+  await settle();
+  assert.deepEqual(labels(), ['B', 'C', 'A'], 'one alone goes back to its place');
+});
+
+test('a move and a removal in one task: the move stays', async () => {
+  await mount(row('a', 'A', ' checked') + row('b', 'B', ' checked') + row('c', 'C', ' checked'));
+  const list = entries()[0].parentElement;
+  list.prepend(entries()[2]);
+  box('b').closest('li').remove();
+  await settle();
+  assert.deepEqual([labels(), data()], [['C', 'A'], ['c', 'a']]);
+});
+
 test('a reset keeps focus in an entry that stays', async () => {
   await mount(row('a', 'A', ' checked') + row('b', 'B', ' checked'));
   entries()[0].parentElement.append(entries()[0]);
