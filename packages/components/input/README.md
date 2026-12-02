@@ -110,7 +110,11 @@ document.body.innerHTML = '<label>Quantity <vera-input><input type="number" valu
 A press steps by the input's `step` (by 1 under `step="any"`), within its `min` and `max`, and held, repeats after a
 pause, as the browser's own spinner does: `input` fires per step that moved the value, and `change` once, when the
 press ends. The parts are a pointer's way only, never focused (a press keeps focus in the input): the input is a
-spinbutton, and the keyboard steps it with the arrow keys. A disabled or read-only input steps nothing. Each part is
+spinbutton, and the keyboard steps it with the arrow keys. A disabled or read-only input steps nothing, and one that
+becomes so while a part is held stops there. **Shift** makes a step ten steps, by a press or an arrow key; **Alt** makes
+it a tenth, under `step="any"` only, since elsewhere a tenth is off the step. The part that can go no further is marked
+`data-limit`, and a hold ends there. The mark is read at the start, at each `input` event and when the pointer comes to
+the parts, so a value or a limit set by a script shows at the next of those. Each part is
 1.5em square, 24px on a 16px page. With `data-vera-look="none"` on the host the parts are unstyled and the browser's
 spinner stays.
 

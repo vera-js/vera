@@ -157,6 +157,37 @@ describe('vera-input: the stepper, wired', () => {
     wrap.remove();
   });
 
+  it('an input in a disabled fieldset steps nothing (CONTROL: once it is enabled, it steps)', async () => {
+    const wrap = await mount('<fieldset disabled><label>n <vera-input><input type="number" value="1"></vera-input></label></fieldset>');
+    const input = wrap.querySelector('input');
+    const up = wrap.querySelector('[data-vera-part="step-up"]');
+    await press(up);
+    const off = input.value;
+    wrap.querySelector('fieldset').disabled = false;
+    await press(up);
+    expect(input.value, 'CONTROL: enabled, it steps').to.equal(String(Number(off) + 1));
+    expect(off, `${ON}: in the disabled fieldset`).to.equal('1');
+    wrap.remove();
+  });
+
+  it('Shift+arrow is ten steps, with one input and one change, clamped at max; Alt is a tenth under step="any" alone (CONTROL: a plain arrow is one)', async () => {
+    const wrap = await mount('<label>n <vera-input><input type="number" value="0" max="15"></vera-input></label><label>a <vera-input><input type="number" value="0.2" step="any"></vera-input></label>');
+    const [whole, any] = wrap.querySelectorAll('input');
+    whole.focus();
+    await sendKeys({ press: 'ArrowUp' });
+    expect(whole.value, 'CONTROL: one step').to.equal('1');
+    const seen = count(whole);
+    await sendKeys({ press: 'Shift+ArrowUp' });
+    expect(whole.value, `${ON}: ten`).to.equal('11');
+    expect(seen, `${ON}: one input, one change`).to.deep.equal({ input: 1, change: 1 });
+    await sendKeys({ press: 'Shift+ArrowUp' });
+    expect(whole.value, `${ON}: clamped`).to.equal('15');
+    any.focus();
+    await sendKeys({ press: 'Alt+ArrowUp' });
+    expect(any.value, `${ON}: a tenth, and no rounding tail`).to.equal('0.3');
+    wrap.remove();
+  });
+
   it('a disabled or read-only input steps nothing (CONTROL: an enabled one steps)', async () => {
     const wrap = await mount('<label>a <vera-input><input type="number" value="1" disabled></vera-input></label><label>b <vera-input><input type="number" value="1" readonly></vera-input></label><label>c <vera-input><input type="number" value="1"></vera-input></label>');
     const [disabled, readonly, enabled] = wrap.querySelectorAll('vera-input');
