@@ -27,6 +27,11 @@
       "types": "./dist/development/vera-select-elements.d.ts",
       "development": "./dist/development/vera-select-elements.js",
       "default": "./dist/vera-select-elements.min.js"
+    },
+    "./fonts": {
+      "types": "./dist/development/vera-select-fonts.d.ts",
+      "development": "./dist/development/vera-select-fonts.js",
+      "default": "./dist/vera-select-fonts.min.js"
     }
   },
   "peerDependencies": {

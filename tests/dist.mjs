@@ -108,6 +108,7 @@ export const ENTRY = {
   'vera-components/icon/element': ['components/icon', 'vera-icon-element'],
   'vera-components/select': ['components/select', 'vera-select'],
   'vera-components/select/elements': ['components/select', 'vera-select-elements'],
+  'vera-components/select/fonts': ['components/select', 'vera-select-fonts'],
   'vera-hooks/listbox': ['hooks/listbox', 'vera-listbox'],
   'vera-hooks/light-dismiss': ['hooks/light-dismiss', 'vera-light-dismiss'],
   'cms/content': ['cms', 'vera-cms-content'],

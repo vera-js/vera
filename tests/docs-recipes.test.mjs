@@ -34,6 +34,7 @@ const blocks = [...README.matchAll(/```(\w+)\n([\s\S]*?)```/g)].map(([, lang, bo
 
 const PACKAGES = {
   '@vera-components/select': 'vera-components/select',
+  '@vera-components/select/fonts': 'vera-components/select/fonts',
   '@vera-hooks/light-dismiss': 'vera-hooks/light-dismiss',
   '@vera-hooks/listbox': 'vera-hooks/listbox',
   '@vera-hooks/labeled': 'vera-hooks/labeled',

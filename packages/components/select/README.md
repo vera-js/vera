@@ -55,6 +55,39 @@ outrank your utilities. `@verajs/styles`' README has the whole story; a select i
 @import "tailwindcss";
 ```
 
+## A select of fonts
+
+`@vera-components/select/fonts` adds a preview to each option. The option's value is the whole stack, as it goes into CSS; its label is the plain name, in
+your page's own font, so a symbol font can still be read, and a screen reader hears the name alone.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/select';
+import { fontOptions } from '@vera-components/select/fonts';
+
+wire([renderer, styles]);
+document.body.innerHTML = `
+  <vera-select name="heading-font" searchable aria-label="Heading font">
+    <option value='"Inter", sans-serif' selected>Inter</option>
+    <option value="Georgia, serif">Georgia</option>
+  </vera-select>`;
+const select = document.querySelector('vera-select');
+select.options = fontOptions(select.options);
+```
+
+- **The fonts are yours:** declared in your page with `@font-face`, or on the reader's computer. Nothing is asked of a font service.
+- **A font is loaded once its row is in sight** in the open menu. The whole file is then fetched; `preview: (option) => '"Inter Names"'` draws it in a small subset you made,
+  and null leaves the preview out. An option with an `iconAfter` keeps it, a picture of the name for one.
+- **`sample`** is the preview's text, the same for all. Without it, the font's name.
+- **A saved font that is no longer offered:** `fontOptions(options, { value: saved })`, then `select.value = saved`. It is added first, as "Not available here" (`missing`), and
+  never swapped for another.
+- **Applying it:** `target.style.setProperty('font-family', select.value)`. Set it so, never by writing a string of CSS.
+- **`quoteFamily(name)`** writes a family's name as CSS takes it, `Micro 5` or a real family called `serif`; **`firstFamily(stack)`** reads the first one back.
+- **Not here:** weights and styles (other controls of yours), trying a font out as the arrows move, the fonts of the computer. The browser rows have not run.
+
 ## The styling contract
 
 - **Works untouched**: each component carries its stylesheet; nothing to import, nothing to

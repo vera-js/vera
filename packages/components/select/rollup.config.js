@@ -2,7 +2,7 @@ import { defaultRollupConfig } from '../../../defaultRollupConfig.js';
 import pkg from './package.json' with { type: 'json' };
 
 /**
- * Two entries, one implementation:
+ * Two entries with one implementation, and `./fonts` beside them:
  *
  * - `vera-select` — imports the classes and **registers** the tags. The normal import.
  * - `vera-select-elements` — the classes with **no side effects**, for consumers who must control
@@ -31,4 +31,6 @@ export default [
     input: 'src/elements.ts',
     alwaysExternal: external,
   }),
+  /** `./fonts` is plain functions over the options: apart, since few selects are of fonts. */
+  defaultRollupConfig(`${pkg.filename}-fonts`, external, mangle, { input: 'src/fonts.ts', alwaysExternal: external }),
 ];

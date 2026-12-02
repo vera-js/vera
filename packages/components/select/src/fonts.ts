@@ -1,0 +1,93 @@
+/**
+ * **`@vera-components/select/fonts`: a select of fonts.** Each option's value is the whole stack, as it goes into CSS, and its label the plain
+ * name, in the page's own font. Beside it, for the eye alone, is a preview in the font. So a symbol font, or one with no such letters,
+ * still has a name that can be read. The fonts are the page's: nothing is asked of anybody here, and a font that the page declares is
+ * loaded only once its row is in sight.
+ */
+import type { SelectOption } from '@vera-hooks/listbox';
+
+export type FontOptions = {
+  /** The preview's text. The font's name where there is none. */
+  sample?: string;
+  /** The stack a preview is drawn in, where it is not the option's own: a small subset of the font. Null for no preview. */
+  preview?: (option: SelectOption) => string | null;
+  /** A saved stack. Where no option has it, one is added for it, so it is never swapped for another font. */
+  value?: string;
+  /** What is said of that one. Default "Not available here". */
+  missing?: string;
+};
+
+/** A family's name as CSS takes it, whatever is in it: `Micro 5`, `Ahem!`, a real family called `serif`. Not for a generic one. */
+export const quoteFamily = (name: string): string => `"${name.replace(/["\\]/g, '\\$&').replace(/[\n\r\f]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `)}"`;
+
+/** The first family of a stack, by its plain name. A comma in quotes or in parentheses parts nothing. */
+export const firstFamily = (stack: string): string => {
+  const first = (/^(?:"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|\((?:[^()]|\([^()]*\))*\)|[^,"'(])*/.exec(stack)?.[0] ?? '').trim();
+  const quoted = /^(["'])([^]*)\1$/.exec(first);
+  if (quoted === null) return first;
+  return (quoted[2] as string).replace(/\\(?:([\da-f]{1,6})\s?|([^]))/gi, (_, code: string | undefined, char: string) => (code === undefined ? char : String.fromCodePoint(Math.min(parseInt(code, 16), 0x10ffff))));
+};
+
+/** One height whatever the font, so no row moves as a font comes; what is taller is cut. */
+const PREVIEW = 'display:block;block-size:1.75em;line-height:1.75;max-inline-size:12em;overflow:hidden;white-space:nowrap';
+
+/** Whether it is drawn. A menu that is closed by `visibility` has boxes, and its fonts would load. */
+const isSeen = (node: HTMLElement): boolean => node.checkVisibility?.({ visibilityProperty: true }) ?? true;
+
+/** Draws each node once it is near the eye, with one observer for all. */
+const whenSeen = (win: Window & typeof globalThis, draw: (node: HTMLElement) => void): ((node: HTMLElement) => void) => {
+  if (win.IntersectionObserver === undefined) return draw;
+  /** Rows in a menu that was not drawn yet, by their menu. */
+  const waiting = new WeakMap<Element, Set<HTMLElement>>();
+  const wait = (node: HTMLElement, menu: Element): void => {
+    const nodes = waiting.get(menu);
+    if (nodes !== undefined) return void nodes.add(node);
+    const all = new Set([node]);
+    waiting.set(menu, all);
+    const opened = new win.MutationObserver(() => {
+      if (menu.getAttribute('data-state') !== 'open') return;
+      opened.disconnect();
+      waiting.delete(menu);
+      for (const each of all) sight.observe(each);
+    });
+    opened.observe(menu, { attributeFilter: ['data-state'] });
+  };
+  const sight = new win.IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      const node = target as HTMLElement;
+      sight.unobserve(node);
+      const menu = isSeen(node) ? null : node.closest('[part="menu"]');
+      if (menu === null) draw(node);
+      else wait(node, menu);
+    }
+  });
+  return (node) => sight.observe(node);
+};
+
+/**
+ * The options with a preview each. One that has an `iconAfter` keeps it: a picture of the name, or your own.
+ *
+ * @example select.options = fontOptions(select.options)
+ */
+export const fontOptions = (options: readonly SelectOption[], { sample, preview, value = '', missing = 'Not available here' }: FontOptions = {}): SelectOption[] => {
+  const all = [...options];
+  if (value !== '' && all.every((option) => option.value !== value)) all.unshift({ value, label: firstFamily(value), description: missing });
+  /** A server has no font to show. */
+  if (typeof document === 'undefined') return all;
+  const win = document.defaultView;
+  if (win === null) return all;
+  const families = new WeakMap<HTMLElement, string>();
+  const show = whenSeen(win, (node) => node.style.setProperty('font-family', families.get(node) as string));
+  return all.map((option) => {
+    const family = option.iconAfter == null ? (preview === undefined ? option.value : preview(option)) : null;
+    if (family === null || family === '') return option;
+    const node = document.createElement('span');
+    node.style.cssText = PREVIEW;
+    node.translate = false;
+    node.textContent = sample ?? option.label;
+    families.set(node, family);
+    show(node);
+    return { ...option, iconAfter: node };
+  });
+};
