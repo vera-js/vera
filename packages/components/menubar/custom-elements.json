@@ -12,17 +12,30 @@
           "tagName": "vera-menubar",
           "name": "VeraMenubar",
           "description": "A row of menus for an application, over the menus you have: one Tab stop, the arrows along the bar and across open menus, and hover that switches only while one is open.",
-          "attributes": [],
+          "attributes": [
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" drops the look of the bar and its items; the menus keep their own. Read by the sheet."
+            }
+          ],
           "members": [],
           "events": [],
           "slots": [],
-          "cssParts": [
+          "cssParts": [],
+          "cssProperties": [
             {
-              "name": "root",
-              "description": "The element's one rendered part."
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
             }
           ],
-          "cssProperties": [],
           "vera-states": [],
           "vera-custom-states": []
         }

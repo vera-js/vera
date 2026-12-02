@@ -12,17 +12,33 @@
           "tagName": "vera-toc",
           "name": "VeraToc",
           "description": "Links to the headings of a page, yours, with the one being read marked as current: after a jump, at the last short sections and under a fixed header too.",
-          "attributes": [],
+          "attributes": [
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" drops the look; the current link is still marked. Read by the sheet."
+            }
+          ],
           "members": [],
           "events": [],
           "slots": [],
-          "cssParts": [
+          "cssParts": [],
+          "cssProperties": [
             {
-              "name": "root",
-              "description": "The element's one rendered part."
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
             }
           ],
-          "cssProperties": [],
           "vera-states": [],
           "vera-custom-states": []
         }
