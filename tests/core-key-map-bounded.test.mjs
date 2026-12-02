@@ -84,7 +84,7 @@ const child = (mode, K = 10000) => JSON.parse(execFileSync(process.execPath, [..
  * beside the full suite's other processes moves with the machine. A fixed 0.4 MB bar failed once under the full suite
  * (selector 1.33 vs none 0.78) and passed 3 of 3 alone. The bar is now growth over the control's median by at most
  * max(0.4 MB, 3 × the spread of the control's three readings). POWER: with the sweep disabled (a mutant core), the
- * dictionary and the selector arms still fail it (~1.4 MB unbounded).
+ * dictionary and the selector arms still fail it (~1.4 MB on the heap total; +0.73…+1.02 MB of new + old space).
  *
  * **Read in new and old space only** (2026-12-01): the selector row went red in CI at 1.36 MB against the control's
  * 0.79, with the sweep bounded (in 40 isolated runs its key map held 1,299 keys against a next sweep at 2,100, the same
@@ -113,7 +113,7 @@ test('a dictionary whose keys come and go stays bounded; cells with readers are 
   assert.ok(none.rows === 1000 && live.rows === 1000 && dict.rows === 1000, `CONTROL: every run kept 1000 rows (${JSON.stringify({ none, live, dict })})`);
   /** The retained control: 10 000 more rows that stay, each with its key, value and live cell, must show as growth. */
   assert.ok(live.grew - none.grew > 1, `CONTROL: the instrument sees kept cells (live ${live.grew.toFixed(2)} MB vs none ${none.grew.toFixed(2)})`);
-  /** Unbounded, 10 000 deleted keys left ~1.4 MB of cells; bounded, about the control's. */
+  /** Unbounded, 10 000 deleted keys left +1.02 MB of cells in new + old space (~1.4 MB on the heap total); bounded, about the control's. */
   assert.ok(dict.grew - none.grew <= margin(none), `a deleted dictionary's cells are swept (dict ${show(dict)} vs none ${show(none)}, margin ${margin(none).toFixed(2)})`);
 });
 
