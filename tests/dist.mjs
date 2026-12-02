@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/inline-edit': ['components/inline-edit', 'vera-inline-edit'],
+  'vera-components/inline-edit/element': ['components/inline-edit', 'vera-inline-edit-element'],
   'vera-components/nav': ['components/nav', 'vera-nav'],
   'vera-components/avatar-group': ['components/avatar-group', 'vera-avatar-group'],
   'vera-components/popover': ['components/popover', 'vera-popover'],

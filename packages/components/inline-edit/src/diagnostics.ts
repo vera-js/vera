@@ -1,0 +1,17 @@
+/** **@vera-components/inline-edit's diagnostics: DEVELOPMENT ONLY prose.** `defined-twice` is shared-utils'. */
+import type { Prose } from '@verajs/shared-utils';
+
+export const PROSE: Record<string, Prose> = {
+  'inline-edit-no-field': () => [
+    'holds no text field, so there is nothing to edit.',
+    'Write an <input> of a text type or a <textarea> inside it. A select, a checkbox, a radio and a date are not served.',
+  ],
+  'inline-edit-no-name': () => [
+    'holds a field with no name, so a screen reader says only its value.',
+    'Wrap it in a <label>, or give it aria-label.',
+  ],
+  'inline-edit-late-wait': () => [
+    'was given a promise after its save event ended, so the save did not wait for it.',
+    'Call event.detail.waitUntil(promise) in the listener itself, before any await.',
+  ],
+};

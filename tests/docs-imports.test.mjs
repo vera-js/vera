@@ -83,6 +83,7 @@ const PACKAGES = {
   '@vera-components/popover': 'vera-components/popover',
   '@vera-components/avatar-group': 'vera-components/avatar-group',
   '@vera-components/nav': 'vera-components/nav',
+  '@vera-components/inline-edit': 'vera-components/inline-edit',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

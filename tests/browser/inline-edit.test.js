@@ -1,0 +1,206 @@
+/**
+ * **<vera-inline-edit> in the three engines: what jsdom cannot answer.** Real keys and a real pointer: which of Enter,
+ * Escape, leaving and the author's own buttons saves or puts back, what a waiting save locks, and that neither hover nor
+ * focus moves the page.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import '../../packages/components/inline-edit/dist/development/vera-inline-edit.js';
+import { ON } from './engine.js';
+import { until as untilWithin } from './until.js';
+
+const until = (predicate, what) => untilWithin(predicate, what, 3000);
+const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
+const press = (node) => {
+  const { left, top, width, height } = node.getBoundingClientRect();
+  return sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+};
+
+let box;
+let saves;
+/** The host and its field, ready: the field carries the element's mark. */
+const place = async (inner, attributes = '') => {
+  box.innerHTML = `<vera-inline-edit ${attributes}>${inner}</vera-inline-edit><button type="button" id="after">After</button>`;
+  const host = box.querySelector('vera-inline-edit');
+  const field = host.querySelector('input,textarea');
+  await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served');
+  return { host, field };
+};
+const TITLE = '<input aria-label="Title" value="One">';
+const BUTTONS = '<button type="button" data-vera-part="save">Save</button><button type="button" data-vera-part="cancel">Cancel</button>';
+/** Replaces the field's text with real keys. */
+const retype = async (field, text) => {
+  field.focus();
+  field.select();
+  await sendKeys({ type: text });
+  expect(field.value, `CONTROL ${ON}: the keys reached the field`).to.equal(text);
+};
+const record = (event) => saves.push([event.detail.previous, event.detail.value]);
+
+beforeEach(() => {
+  saves = [];
+  box = document.body.appendChild(document.createElement('div'));
+  box.addEventListener('inlineeditsave', record);
+});
+afterEach(() => {
+  box.remove();
+  for (const live of document.querySelectorAll('[data-vera-announce]')) live.replaceChildren();
+});
+
+describe('inline-edit: saving', () => {
+  it('Enter saves a changed value once, says so, keeps focus, and never submits the form', async () => {
+    let submits = 0;
+    box.addEventListener('submit', (event) => {
+      event.preventDefault();
+      submits++;
+    });
+    box.innerHTML = '<form><vera-inline-edit><input aria-label="Title" value="One"></vera-inline-edit></form><form id="plain"><input aria-label="Plain" value="One"></form>';
+    const [field, plain] = box.querySelectorAll('input');
+    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served');
+    plain.focus();
+    await sendKeys({ press: 'Enter' });
+    expect(submits, 'CONTROL: Enter submits a plain form').to.equal(1);
+    await retype(field, 'Two');
+    await sendKeys({ press: 'Enter' });
+    expect(saves).to.deep.equal([['One', 'Two']]);
+    expect(document.activeElement).to.equal(field);
+    await sendKeys({ press: 'Enter' });
+    expect(saves, 'nothing changed since').to.have.length(1);
+    expect(submits).to.equal(1);
+    await until(() => said().includes('Saved'), '"Saved" to be said');
+  });
+
+  it('leaving saves; save-on-blur="false" does not; an untouched field never does', async () => {
+    const first = await place(TITLE);
+    first.field.focus();
+    await press(box.querySelector('#after'));
+    expect(saves).to.deep.equal([]);
+    await retype(first.field, 'Two');
+    await press(box.querySelector('#after'));
+    expect(saves).to.deep.equal([['One', 'Two']]);
+    const second = await place(TITLE, 'save-on-blur="false"');
+    await retype(second.field, 'Three');
+    await press(box.querySelector('#after'));
+    expect(saves).to.have.length(1);
+    expect(second.field.value).to.equal('Three');
+  });
+
+  it('a press on save saves once, and a press on cancel puts the value back and saves nothing', async () => {
+    const { host, field } = await place(TITLE + BUTTONS);
+    await retype(field, 'Two');
+    await press(host.querySelector('[data-vera-part="cancel"]'));
+    await until(() => field.value === 'One', 'the old value');
+    expect(saves).to.deep.equal([]);
+    await retype(field, 'Three');
+    await press(host.querySelector('[data-vera-part="save"]'));
+    await until(() => saves.length > 0, 'the save');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(saves).to.deep.equal([['One', 'Three']]);
+  });
+
+  it('an invalid value is not saved: it stays, and invalid fires', async () => {
+    const { field } = await place('<input aria-label="Title" value="One" required>');
+    let invalid = 0;
+    field.addEventListener('invalid', () => invalid++);
+    field.focus();
+    field.select();
+    await sendKeys({ press: 'Backspace' });
+    await sendKeys({ press: 'Enter' });
+    expect(saves).to.deep.equal([]);
+    expect(invalid).to.equal(1);
+    expect(field.value).to.equal('');
+  });
+
+  it('in a textarea Enter is a new line and Control or Meta with Enter saves', async () => {
+    const { field } = await place('<textarea aria-label="Notes">One</textarea>');
+    await retype(field, 'Two');
+    await sendKeys({ press: 'Enter' });
+    expect(field.value).to.equal('Two\n');
+    expect(saves).to.deep.equal([]);
+    await sendKeys({ press: 'ControlOrMeta+Enter' });
+    expect(saves).to.deep.equal([['One', 'Two\n']]);
+  });
+});
+
+describe('inline-edit: a save that waits', () => {
+  it('locks the field until the promise settles; rejected, the text stays and can be saved again', async () => {
+    const { host, field } = await place(TITLE);
+    let settle;
+    box.addEventListener('inlineeditsave', (event) => event.detail.waitUntil(new Promise((resolve, reject) => (settle = { resolve, reject }))));
+    await retype(field, 'Two');
+    await sendKeys({ press: 'Enter' });
+    expect(field.readOnly).to.equal(true);
+    expect(field.getAttribute('aria-busy')).to.equal('true');
+    expect(host.hasAttribute('data-vera-saving')).to.equal(true);
+    await sendKeys({ press: 'Enter' });
+    expect(saves, 'one at a time').to.have.length(1);
+    settle.reject(new Error('refused'));
+    await until(() => !field.readOnly, 'the field to unlock');
+    expect(host.hasAttribute('data-vera-saving')).to.equal(false);
+    expect(field.value).to.equal('Two');
+    await until(() => said().includes('Not saved'), '"Not saved" to be said');
+    await sendKeys({ press: 'Enter' });
+    expect(saves).to.deep.equal([['One', 'Two'], ['One', 'Two']]);
+    settle.resolve();
+    await until(() => !field.readOnly, 'the field to unlock again');
+    await sendKeys({ press: 'Enter' });
+    expect(saves, 'saved, so nothing is left to save').to.have.length(2);
+  });
+});
+
+describe('inline-edit: putting back', () => {
+  it('Escape puts the saved value back and is taken; with nothing changed it is left alone', async () => {
+    const { field } = await place(TITLE);
+    const taken = [];
+    box.addEventListener('keydown', (event) => event.key === 'Escape' && taken.push(event.defaultPrevented));
+    await retype(field, 'Two');
+    await sendKeys({ press: 'Escape' });
+    expect(field.value).to.equal('One');
+    await sendKeys({ press: 'Escape' });
+    expect(taken).to.deep.equal([true, false]);
+    await press(box.querySelector('#after'));
+    expect(saves).to.deep.equal([]);
+  });
+
+  it('a reset makes the reset value the saved one', async () => {
+    box.innerHTML = '<form><vera-inline-edit><input aria-label="Title" value="One"></vera-inline-edit></form>';
+    const field = box.querySelector('input');
+    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served');
+    await retype(field, 'Two');
+    await sendKeys({ press: 'Enter' });
+    box.querySelector('form').reset();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await retype(field, 'Three');
+    await sendKeys({ press: 'Escape' });
+    expect(field.value).to.equal('One');
+  });
+});
+
+describe('inline-edit: the look', () => {
+  it('is 24px tall or more, the same box at rest, hovered and focused, with its text in the page color on the surface', async () => {
+    const { field } = await place(TITLE);
+    const rect = () => {
+      const { x, y, width, height } = field.getBoundingClientRect();
+      return [x, y, width, height];
+    };
+    const rest = rect();
+    const edge = getComputedStyle(field).borderTopColor;
+    expect(rest[3]).to.be.at.least(24);
+    await sendMouse({ type: 'move', position: [Math.round(rest[0] + 5), Math.round(rest[1] + 5)] });
+    await until(() => getComputedStyle(field).borderTopColor !== edge, 'CONTROL: the hover edge');
+    expect(rect()).to.deep.equal(rest);
+    box.style.color = 'rgb(255, 255, 255)';
+    expect(getComputedStyle(field).color, 'CONTROL: inherited at rest').to.equal('rgb(255, 255, 255)');
+    field.focus();
+    expect(rect()).to.deep.equal(rest);
+    expect(getComputedStyle(field).color).to.not.equal('rgb(255, 255, 255)');
+  });
+
+  it('look none drops it', async () => {
+    const { field } = await place('<input aria-label="Title" value="One"><i></i>');
+    const { backgroundColor } = getComputedStyle(field);
+    expect(backgroundColor, 'CONTROL').to.equal('rgba(0, 0, 0, 0)');
+    field.setAttribute('data-vera-look', 'none');
+    expect(getComputedStyle(field).backgroundColor).to.not.equal(backgroundColor);
+  });
+});

@@ -82,6 +82,7 @@
         "./packages/components/popover:build",
         "./packages/components/avatar-group:build",
         "./packages/components/nav:build",
+        "./packages/components/inline-edit:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

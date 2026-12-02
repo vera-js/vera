@@ -1,6 +1,6 @@
 /**
  * **The accessible name a form control takes from its labels, computed (development only).** A reading of the accname
- * steps for an `<input>`: `aria-labelledby` (each id's text), then `aria-label`, then its `<label>`s (a wrapping one and
+ * steps for an `<input>` or a `<textarea>`: `aria-labelledby` (each id's text), then `aria-label`, then its `<label>`s (a wrapping one and
  * every `<label for>`, through the control's own `labels`), then `title`. A label's text skips `hidden` and
  * `aria-hidden="true"` subtrees and the control itself, and takes an element's `aria-label`, an image's `alt` and an
  * SVG's `<title>` in place of its children. It is a check that tells "no name" from a name, not the engine's
@@ -37,7 +37,7 @@ const fromContent = (node: Node, control: Element): string => {
 };
 
 /** The control's accessible name from its labels, flattened; `''` when it has none. */
-export const labelName = (control: HTMLInputElement): string => {
+export const labelName = (control: HTMLInputElement | HTMLTextAreaElement): string => {
   const ids = control.getAttribute('aria-labelledby');
   if (ids !== null) {
     const root = control.getRootNode() as Document | ShadowRoot;
