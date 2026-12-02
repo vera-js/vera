@@ -81,3 +81,28 @@ it('an image inside the fallback is not the picture, and look none drops the loo
   expect(getComputedStyle(wrap).position).to.equal('static');
   expect(fallback.hidden).to.equal(false);
 });
+
+it('a lazy image nobody has reached has no state at adopt (CONTROL: scrolled to, it loads)', async () => {
+  const root = box.attachShadow({ mode: 'open' });
+  const holder = root.appendChild(document.createElement('div'));
+  holder.style.cssText = 'padding-top:20000px';
+  const lazy = new URL('/node_modules/axe-core/package.json', location.href).href;
+  holder.innerHTML = `<span data-vera-image><img loading="lazy" alt="A" width="40" height="40" src="${lazy}"></span>`;
+  const wrap = holder.firstElementChild;
+  adopt(root);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(wrap.getAttribute('data-vera-image')).to.equal('');
+  wrap.scrollIntoView();
+  await until(() => wrap.getAttribute('data-vera-image') === 'failed', 'CONTROL: it was asked for (it is no image)');
+  scrollTo(0, 0);
+});
+
+it('a link round the picture keeps its focus ring, and what the page hides stays hidden, but not until found', () => {
+  const { wrap } = place(markup(GOOD));
+  expect(getComputedStyle(wrap).overflow, 'nothing clips a ring').to.equal('visible');
+  expect(getComputedStyle(wrap).display, 'CONTROL').to.equal('inline-block');
+  wrap.setAttribute('hidden', 'until-found');
+  expect(getComputedStyle(wrap).display).to.not.equal('none');
+  wrap.hidden = true;
+  expect(getComputedStyle(wrap).display).to.equal('none');
+});
