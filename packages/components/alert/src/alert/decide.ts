@@ -7,12 +7,12 @@
 export const WORDS: Readonly<Record<string, string>> = { info: 'Information', success: 'Success', warning: 'Warning', danger: 'Error' };
 
 /**
- * **The word, with its colon**: the author's `variant-label` when there is one (an empty one says nothing), else the
+ * **The word, with its colon** unless it ends in punctuation of its own: the author's `variant-label` when there is one (an empty one says nothing), else the
  * English word for the severity, else none.
  */
 export const wordOf = (variant: string | null, label: string | null): string => {
   const word = label ?? (variant !== null && Object.hasOwn(WORDS, variant) ? (WORDS[variant] as string) : '');
-  return word.trim() === '' ? '' : `${word.trim()}:`;
+  return word.trim().replace(/[^\p{P}]$/u, '$&:');
 };
 
 /**

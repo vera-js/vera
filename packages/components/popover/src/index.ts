@@ -17,15 +17,29 @@ const PRESSED = '_$veraPopoverPressed$';
 
 type Holder = Record<string, unknown>;
 
-/** The popover's anchor is the button that opened it; its name is what the stand-in, when needed, is compared with. */
+/** Puts our name on the button or takes it off. The page's own names stay, a style sheet's too, which an inline one would hide. */
+const mark = (trigger: HTMLElement, name: string, on: boolean): void => {
+  const { style } = trigger;
+  const own = style.getPropertyValue('anchor-name') || (on ? getComputedStyle(trigger).getPropertyValue('anchor-name') : '');
+  const names = own.split(/\s*,\s*/).filter((each) => each !== '' && each !== 'none' && each !== name);
+  if (on) names.push(name);
+  if (names.length === 0) style.removeProperty('anchor-name');
+  else style.setProperty('anchor-name', names.join(', '));
+};
+
+/**
+ * The popover's anchor is the button that opened it; its name is what the stand-in, when needed, is compared with. Only that
+ * button has it: of two anchors with one name the later in the tree is used.
+ */
 const anchor = (popup: HTMLElement, trigger: HTMLElement): void => {
   const holder = popup as unknown as Holder;
   let standIn = holder[STAND_IN] as StandIn | undefined;
   if (standIn?.trigger !== trigger) {
+    /** An id may hold what a CSS name may not (React's ":r1:"). */
+    const name = `--vera-popover-${popup.id.replace(/[^\w-]/g, (each) => `_${each.charCodeAt(0)}_`)}`;
+    if (standIn?.trigger) mark(standIn.trigger, name, false);
     standIn?.release();
-    const name = `--vera-popover-${popup.id}`;
-    const own = trigger.style.getPropertyValue('anchor-name');
-    if (!own.split(/\s*,\s*/).includes(name)) trigger.style.setProperty('anchor-name', own === '' || own === 'none' ? name : `${own}, ${name}`);
+    mark(trigger, name, true);
     const use = (which: string): void => popup.style.setProperty('position-anchor', which);
     standIn = createStandIn({ popup, trigger, parent: popup.parentNode as Node, name, use, part: 'point' });
     holder[STAND_IN] = standIn;

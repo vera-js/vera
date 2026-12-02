@@ -16,7 +16,8 @@ export const SHEET = '_$veraAvatarGroupLook$';
 const at = (inside = '', more = ''): string => `:where([data-vera-avatar-group]:not([data-vera-look="none"])${more}${inside})`;
 const ROUNDED = '[data-shape="rounded"]';
 const GONE = '[hidden]:not([hidden="until-found"])';
-const LATER = '>li+li';
+/** After the first that is there: a hidden face cuts nobody. */
+const LATER = `>li:nth-child(n+2 of :not(${GONE}))`;
 /** What `<vera-avatar>` reads for its size, so one property sizes both; never under the 24px target of the "+N" button. */
 const SIZE = 'max(24px,var(--vera-avatar-size,2.5em))';
 const OVERLAP = 'var(--_vera-avatar-group-overlap)';

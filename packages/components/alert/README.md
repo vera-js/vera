@@ -19,8 +19,8 @@ document.body.innerHTML = `
 ```
 
 - **Severity is a word as well as a color.** `variant` is `info`, `success`, `warning` or `danger`, said as "Information:",
-  "Success:", "Warning:" or "Error:" before the title. `variant-label` gives your own word or your page's language; empty
-  says none. The word is never shown, never copied, and adds no node to your markup.
+  "Success:", "Warning:" or "Error:" before the title. `variant-label` gives your own word or your page's language, with a
+  colon after it unless it ends in punctuation of its own; empty says none. The word is never shown, never copied, and adds no node to your markup.
 - **Served with the page, it says nothing**; a screen reader meets it in its place. **Added later**, or shown again by
   removing `hidden`, it is said once, politely, through `@vera-hooks/announce`. `announce="none"`, `"polite"` or
   `"assertive"` decides instead. The box itself is never a live region.

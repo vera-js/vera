@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, messageOf } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, messageOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { speechOf, wordOf } from './alert/decide.js';
@@ -51,7 +51,6 @@ const warn = (host: AlertHost, word: string): void => {
 
 export const setup = (host: AlertHost, served: boolean): undefined => {
   if (isServer()) return undefined;
-  host.setAttribute('data-vera-alert', '');
   /** Said when it appears: as it connects the first time, and each time `hidden` comes off. */
   let first = true;
 
@@ -66,11 +65,12 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
   const onClick = (event: MouseEvent): void => {
     const close = (event.target as Element).closest('[data-vera-part="close"]');
     if (close === null || !host.contains(close) || event.defaultPrevented) return;
-    if (!host.dispatchEvent(new CustomEvent('beforealertclose', { bubbles: true, cancelable: true }))) return;
+    const win = host.ownerDocument.defaultView as Window & typeof globalThis;
+    if (!host.dispatchEvent(new win.CustomEvent('beforealertclose', { bubbles: true, cancelable: true }))) return;
     const root = host.getRootNode() as Document | ShadowRoot;
     if (host.contains(root.activeElement)) moveOn(host);
     host.hidden = true;
-    host.dispatchEvent(new CustomEvent('alertclose', { bubbles: true }));
+    host.dispatchEvent(new win.CustomEvent('alertclose', { bubbles: true }));
   };
 
   /** The severity word's mark, on the heading when there is one (so the heading's own text says it), else on the box. */
@@ -89,11 +89,13 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
       adoptOwnSheet(host, SHEET, LOOK);
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
+      const own = borrow();
+      own.write(host, 'data-vera-alert', '');
       const heading = headingOf(host);
-      if (!host.hasAttribute('role')) host.setAttribute('role', 'group');
+      if (!host.hasAttribute('role')) own.write(host, 'role', 'group');
       if (heading !== null && !host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby')) {
         if (heading.id === '') heading.id = `va${++uid.n}`;
-        host.setAttribute('aria-labelledby', heading.id);
+        own.write(host, 'aria-labelledby', heading.id);
       }
       /** Once: this effect runs again when `variant` changes or the alert goes to another window, and neither is a new message. (A move in the page runs nothing.) */
       if (first) say(served);
@@ -109,6 +111,7 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
       return () => {
         shown.disconnect();
         host.removeEventListener('click', onClick);
+        own.giveBack();
       };
     },
     { timing: 'layout' },

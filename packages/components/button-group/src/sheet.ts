@@ -24,6 +24,9 @@ const buttons = (direction: string, place: string, more = ''): string =>
 const square = (...corners: string[]): string => corners.map((at) => `border-${at}-radius:0;--_vera-group-${at}:0;`).join('');
 
 const GONE = '[hidden]:not([hidden="until-found"])';
+/** Counted among the buttons that are there: a hidden first one leaves the edge to the next. */
+const LATER = `:nth-child(n+2 of :not(${GONE}))`;
+const EARLIER = `:nth-last-child(n+2 of :not(${GONE}))`;
 const ROW = ':not([data-orientation="vertical"])';
 const COLUMN = '[data-orientation="vertical"]';
 
@@ -31,10 +34,10 @@ export const LOOK =
   `:where(${GROUP}){display:inline-flex;align-items:stretch;isolation:isolate}` +
   `:where(${GROUP}${COLUMN}){flex-direction:column}` +
   `${buttons('', '*')}{position:relative}` +
-  `${buttons(ROW, ':not(:first-child)')}{${square('start-start', 'end-start')}margin-inline-start:-1px;--_vera-group-before:-1px}` +
-  `${buttons(ROW, ':not(:last-child)')}{${square('start-end', 'end-end')}}` +
-  `${buttons(COLUMN, ':not(:first-child)')}{${square('start-start', 'start-end')}margin-block-start:-1px;--_vera-group-above:-1px}` +
-  `${buttons(COLUMN, ':not(:last-child)')}{${square('end-start', 'end-end')}}` +
+  `${buttons(ROW, LATER)}{${square('start-start', 'end-start')}margin-inline-start:-1px;--_vera-group-before:-1px}` +
+  `${buttons(ROW, EARLIER)}{${square('start-end', 'end-end')}}` +
+  `${buttons(COLUMN, LATER)}{${square('start-start', 'start-end')}margin-block-start:-1px;--_vera-group-above:-1px}` +
+  `${buttons(COLUMN, EARLIER)}{${square('end-start', 'end-end')}}` +
   `${buttons('', '*', ':hover')}{z-index:1}` +
   `${buttons('', '*', '[aria-pressed="true"]')}{z-index:2}` +
   `${buttons('', '*', ':focus-visible')}{z-index:3}` +
