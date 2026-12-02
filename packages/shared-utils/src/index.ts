@@ -2,6 +2,7 @@ export * from './adopt-property.js';
 export * from './date-math.js';
 export * from './diagnostic.js';
 export * as SHARED from './diagnostics.js';
+export * from './finding.js';
 export * from './language.js';
 export * from './markup-grammar.js';
 export * from './message-of.js';
