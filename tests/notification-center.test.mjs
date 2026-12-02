@@ -176,6 +176,34 @@ test('rows are the list items of the element: not those of a list in a row or in
   assert.deepEqual(count(), ['1', '1 unread']);
 });
 
+test('the items of a menu or of tabs are not rows (CONTROL: with role="list" they are)', async () => {
+  for (const [role, rows] of [['menu', 0], ['tablist', 0], ['list', 1]]) {
+    const el = await fresh(INBOX(''));
+    el.querySelector('[data-vera-part="popup"]').insertAdjacentHTML('afterbegin', `<ul role="${role}" id="other"><li data-unread>Settings<ul><li data-unread>Sound</li></ul></li></ul>`);
+    await settle();
+    assert.equal($$('[data-vera-notification-center="row"]').length, rows, role);
+    assert.equal(part('empty').hidden, rows > 0, role);
+  }
+});
+
+test('the link of an unread row is described by its word, beside what the author wrote there, and not once it is read', async () => {
+  await fresh(INBOX(`<li id="a" data-unread><a href="#1" aria-describedby="mine">One</a> ${READ}</li><li id="b" data-unread><a href="#2">Two</a> <b data-vera-part="unread">New</b></li>${ROW('c', '')}`));
+  const described = (name) => (row(name).querySelector('a').getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+  const words = (name) => described(name).map((id) => document.getElementById(id)?.textContent ?? id);
+  assert.deepEqual([words('a'), words('b'), words('c')], [['mine', 'Unread'], ['New'], []]);
+  await click(readOf('a'));
+  row('b').removeAttribute('data-unread');
+  await settle();
+  assert.deepEqual([described('a'), row('b').querySelector('a').hasAttribute('aria-describedby')], [['mine'], false]);
+  row('a').setAttribute('data-unread', '');
+  await settle();
+  assert.deepEqual(words('a'), ['mine', 'Unread'], 'CONTROL');
+  const link = row('a').querySelector('a');
+  host().remove();
+  await settle();
+  assert.equal(link.getAttribute('aria-describedby'), 'mine', 'given back as a token');
+});
+
 test('the row\'s button: asked first, then the mark, the count and the event; focus goes to the row\'s link', async () => {
   await fresh(INBOX(ROW('a') + ROW('b')));
   const log = heard();
@@ -409,6 +437,25 @@ test('a list written again says only what is new in it: the same by id, by link,
   await Promise.resolve();
   $('ul').innerHTML = ROW('b') + ROW('a');
   assert.deepEqual(await announced(), ['New notification: About b'], 'and one that was waiting to be said is not lost');
+});
+
+test('a long list swapped for another asks each row\'s key once (CONTROL: the rows were asked)', async () => {
+  const many = (from) => Array.from({ length: 60 }, (_, i) => `<li data-unread><a href="#${from + i}">${from + i}</a></li>`).join('');
+  await fresh(INBOX(many(0)));
+  const own = win.Element.prototype.querySelector;
+  let asked = 0;
+  win.Element.prototype.querySelector = function (selector) {
+    if (this.localName === 'li' && selector === 'a[href]') asked++;
+    return own.call(this, selector);
+  };
+  try {
+    $('ul').innerHTML = many(1000);
+    await settle();
+  } finally {
+    win.Element.prototype.querySelector = own;
+  }
+  assert.ok(asked >= 120, `CONTROL: ${asked}`);
+  assert.ok(asked < 1000, `${asked} asks for 60 rows swapped for 60`);
 });
 
 test('a row that arrives in the same task as a press is not missed', async () => {
