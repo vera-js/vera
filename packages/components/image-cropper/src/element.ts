@@ -48,17 +48,23 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     host.style.setProperty('--vera-crop-ratio', across > 0 && down > 0 ? String((crop.width * across) / (crop.height * down)) : 'auto');
     frame.toggleAttribute('data-whole', two(crop.width) === 100 && two(crop.height) === 100);
   };
-  /** Writes the fields that differ and says so as a typed change does. */
+  /** By the prototype's setter: React keeps one of its own on the input, and ignores an `input` event after a write through it. */
+  const setter = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!;
+  /** As the engine's own: `input` leaves a shadow root, `change` does not. */
+  const tell = (field: HTMLInputElement, type: 'input' | 'change'): void => {
+    field.dispatchEvent(new win.Event(type, { bubbles: true, composed: type === 'input' }));
+  };
+  /** Writes the fields whose number differs ("50.0" is 50) and says so as a typed change does. */
   const write = (crop: Crop, type: 'input' | 'change'): void => {
     const changed: HTMLInputElement[] = [];
     for (const side of SIDES) {
-      const value = String(two(crop[side]));
-      if (fields[side].value === value) continue;
-      fields[side].value = value;
+      const value = two(crop[side]);
+      if (fields[side].valueAsNumber === value) continue;
+      setter.call(fields[side], String(value));
       changed.push(fields[side]);
     }
     /** All four are written before anyone hears of one. */
-    for (const field of changed) field.dispatchEvent(new win.Event(type, { bubbles: true }));
+    for (const field of changed) tell(field, type);
   };
 
   let writing = false;
@@ -114,8 +120,8 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     if (frame.hasPointerCapture(pointer)) frame.releasePointerCapture(pointer);
     const changed = SIDES.filter((side, i) => fields[side].value !== values[i]);
     writing = true;
-    if (back) SIDES.forEach((side, i) => (fields[side].value = values[i] as string));
-    for (const side of changed) fields[side].dispatchEvent(new win.Event(back ? 'input' : 'change', { bubbles: true }));
+    if (back) SIDES.forEach((side, i) => setter.call(fields[side], values[i]));
+    for (const side of changed) tell(fields[side], back ? 'input' : 'change');
     writing = false;
     draw(fit(read(fields), '', limits()));
   };
@@ -142,8 +148,11 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   };
   const root = host.getRootNode();
   /** The fields have their first values a moment after the event. */
+  let timer = 0;
   const onReset = (event: Event): void => {
-    if (event.target === fields.left.form) win.setTimeout(redraw, 0);
+    if (event.target !== fields.left.form) return;
+    win.clearTimeout(timer);
+    timer = win.setTimeout(redraw, 0);
   };
   const styles = SETS.map((name) => [`--vera-crop-${name}`, host.style.getPropertyValue(`--vera-crop-${name}`)] as const);
   const observer = new win.MutationObserver(redraw);
@@ -159,6 +168,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) frame.addEventListener(type, onUp);
   return () => {
     held = null;
+    win.clearTimeout(timer);
     doc.removeEventListener('keydown', onKey, true);
     observer.disconnect();
     frame.remove();

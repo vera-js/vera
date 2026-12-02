@@ -31,7 +31,7 @@ document.body.innerHTML = `
 - **The frame:** drag it to move, its eight handles to size. Escape puts the crop back. While it is the whole picture there is nothing to move, and
   a phone scrolls past it. A disabled or read-only field stops it.
 - **`ratio`** is width over height, `1` or `1.5`. **`min-width`** is in pixels of the picture: the crop is never narrower, unless the picture is.
-  Numbers that break either are put right once the picture has loaded, and when a typed one is done.
+  Numbers that break either are put right once the picture has loaded, with an `input` event, and when a typed one is done.
 - **Events are the fields' own:** `input` while it moves, `change` when it is let go. Listen on the element.
 - **Preview:** an `<img>` of the same picture in `data-vera-part="preview"`. Give that box a width; CSS does the rest. The numbers are on the element
   as `--vera-crop-left`, `-top`, `-width`, `-height` and `-ratio`.
