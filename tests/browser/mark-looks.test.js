@@ -203,3 +203,14 @@ it('chip, color-swatch: what the author hides is hidden, though the look sets a 
     box.remove();
   }
 });
+
+it('timeline: events the page hides are not counted: the last that shows has no line, and the sides alternate (CONTROL: before)', async () => {
+  const [list] = (await place(`<ol data-vera-timeline data-align="alternate" role="list">${ITEMS}</ol>`, 800)).children;
+  const shown = () => [...list.children].filter((item) => !item.hidden);
+  const lines = () => shown().map((item) => style(item, '::after').content !== 'none');
+  const sides = () => shown().map((item) => Math.round(rect(item).left - rect(list).left));
+  expect([lines(), sides()], `${ON}: CONTROL`).to.deep.equal([[true, true, true, false], [0, 400, 0, 400]]);
+  list.children[1].hidden = true;
+  list.children[3].hidden = true;
+  expect([lines(), sides()], ON).to.deep.equal([[true, false], [0, 400]]);
+});
