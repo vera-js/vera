@@ -48,7 +48,6 @@ const center = (node) => {
   return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
 };
 const press = (node) => sendMouse({ type: 'click', position: center(node) });
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 it('the arrows wrap past both ends, focus goes with the choice, and each move fires input and change once', async () => {
   const el = await mount();
@@ -112,19 +111,21 @@ it('deselect: a press on the chosen one, and Space on it, clear it with one inpu
   await until(() => chosen(el) === null, `${ON}: the press cleared it`, 2000);
   expect(log.splice(0), `${ON}: once`).to.deep.equal(['input:b', 'change:b']);
   await press(id('b'));
-  await wait(50);
+  await until(() => log.length === 2, `${ON}: the next press was told`, 2000);
+  await frame();
+  await frame();
   expect(chosen(el), `${ON}: and the next press chooses it`).to.equal('b');
   log.length = 0;
   id('b').focus();
   await sendKeys({ press: 'Space' });
-  await wait(50);
-  expect(chosen(el), `${ON}: Space cleared it`).to.equal(null);
+  await until(() => chosen(el) === null && log.length >= 2, `${ON}: Space cleared it`, 2000);
   expect(log, `${ON}: Space, once`).to.deep.equal(['input:b', 'change:b']);
   el.removeAttribute('deselect');
   id('b').checked = true;
   await press(id('b'));
   await sendKeys({ press: 'Space' });
-  await wait(50);
+  await frame();
+  await frame();
   expect(chosen(el), `${ON}: CONTROL`).to.equal('b');
 });
 
@@ -162,7 +163,9 @@ it('segmented: the pill, or the segment\'s own fill, is on the chosen one, in a 
     const fieldset = el.querySelector('fieldset');
     for (const v of [one, two]) {
       await press(id(v));
-      await wait(250);
+      await frame();
+      await Promise.all(document.getAnimations().map(({ finished }) => finished.catch(() => {})));
+      await frame();
       const label = id(v).closest('label');
       const after = getComputedStyle(fieldset, '::after');
       if (CSS.supports('anchor-scope:--a') && CSS.supports('top:anchor(top)')) {
