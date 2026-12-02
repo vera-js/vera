@@ -18,11 +18,11 @@ root.innerHTML = `
 **For links only.** Touch opens nothing and the link is followed, so everything in the card must also be on the page it goes to.
 For a button, use a popover it opens.
 
-**Opening and closing.** It opens after 600 ms, at once within 300 ms of another closing, and closes 300 ms after the pointer leaves,
+**Opening and closing.** It opens after 600 ms (`data-delay` on the card is its own wait, in milliseconds), at once within 300 ms of another closing, and closes 300 ms after the pointer leaves,
 which is the time to cross to the card. One is open at a time. It stays open while a press that began in it is down, a text
 selection is in it, or a list, popover or modal opened from it is open.
 
-**Keyboard.** A link focused by the keyboard opens its card after the same 600 ms. Escape closes it, returning focus to the link
+**Keyboard.** A link focused by the keyboard opens its card after the same wait. Escape closes it, returning focus to the link
 if it was in the card. It closes when focus leaves both.
 
 **Placement.** Below the link; `data-placement` on the card is `block-start`, `inline-start` or `inline-end`. It flips when there

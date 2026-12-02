@@ -26,7 +26,7 @@ export type HoverLayer = {
   /** The document's key for the state, and a root's key for "listening": `_$…$` names the minifier leaves alone. */
   state: string;
   listening: string;
-  /** Milliseconds: before a hover opens (a layer's own `data-delay` wins), while the next opens at once after a close, and before a leave closes. */
+  /** Milliseconds: before a hover opens (a layer's own `data-delay` wins, over `focusDelay` too), while the next opens at once after a close, and before a leave closes. */
   delay: number;
   warm: number;
   linger: number;
@@ -85,6 +85,11 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
     }, own.linger) as unknown as number;
   };
 
+  const waitOf = (trigger: Element, usual: number): number => {
+    const given = parseFloat(own.layerOf(trigger)?.getAttribute('data-delay') ?? '');
+    return given >= 0 ? given : usual;
+  };
+
   /** The pointer is now on `trigger` (none: on nothing of ours, or out of the window). */
   const point = (state: HoverState, trigger: Element | undefined): void => {
     /** Back on the open one, from the layer or before the linger ran out. */
@@ -99,10 +104,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
     if (trigger !== undefined) {
       const warm = state.tip !== undefined || performance.now() < state.warm;
       if (warm) open(state, trigger);
-      else {
-        const given = parseFloat(own.layerOf(trigger)?.getAttribute('data-delay') ?? '');
-        state.timer = setTimeout(open, given >= 0 ? given : own.delay, state, trigger) as unknown as number;
-      }
+      else state.timer = setTimeout(open, waitOf(trigger, own.delay), state, trigger) as unknown as number;
     } else if (state.tip !== undefined && !state.trigger?.matches(':focus-visible') && !(own.enters === true && state.tip.matches(':focus-within'))) leave(state);
   };
 
@@ -135,7 +137,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
           if (own.focusDelay === undefined) open(state, trigger);
           else {
             clearTimeout(state.timer);
-            state.timer = setTimeout(open, own.focusDelay, state, trigger) as unknown as number;
+            state.timer = setTimeout(open, waitOf(trigger, own.focusDelay), state, trigger) as unknown as number;
           }
         }
         break;
