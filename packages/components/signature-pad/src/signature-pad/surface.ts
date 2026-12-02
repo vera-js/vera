@@ -1,0 +1,42 @@
+import type { ComponentSurface } from '@verajs/shared-types';
+
+/**
+ * **<vera-signature-pad>'s declared surface: every name a consumer can depend on, as data.** `custom-elements.json` is generated
+ * from it (`scripts/generate-cem.mjs`; the gate's `--check` refuses a manifest that disagrees), so a name added to
+ * the element is added here in the same change, and renaming one is a breaking change.
+ */
+export const signaturePadSurface = {
+  tag: 'vera-signature-pad',
+  description:
+    'Your own field for a typed name, with a pad to draw a signature beside it: strokes kept as paths, so a resize, a zoom and a print keep them, with undo and clear.',
+  attributes: [
+    { name: 'name', description: 'The name the drawing is sent under. Without it the drawing is not sent.' },
+    { name: 'value', description: 'The drawing it starts with, and goes back to at a reset: path data from an earlier value. Observed.' },
+    { name: 'disabled', description: 'Nothing is drawn, undone, cleared or sent. A disabled fieldset around it does the same.' },
+    { name: 'pen-width', description: "The pen's width in the pad's units (1000 by 400). Default 8. Read at each stroke." },
+    { name: 'thinning', description: 'How much pressure, or speed where there is none, changes the width: 0 not at all. Default 1. Read at each stroke.' },
+    { name: 'required-drawing', description: 'The text field is invalid until something is drawn. Development warns: a drawing cannot be made from a keyboard.' },
+    { name: 'required-label', description: "The field's message then. Default: Draw your signature." },
+    { name: 'pad-label', description: "The pad's name. Default: Signature." },
+    { name: 'empty-label', description: "Said after the pad's name while nothing is drawn. Default: empty." },
+    { name: 'drawn-label', description: "Said after the pad's name once something is drawn. Default: drawn." },
+    { name: 'cleared-label', description: 'Said once when it is cleared. Default: Signature cleared.' },
+    { name: 'undone-label', description: 'Said once at an undo. Default: Last stroke removed.' },
+    { name: 'data-vera-look', description: '"none" drops the border, corners and surface of the pad; it still draws. Read by the sheet.' },
+  ],
+  properties: [{ name: 'value', type: 'string', description: 'The drawing: the data of one SVG path a stroke, in a box of 1000 by 400, or an empty string. Anything but path letters and numbers is drawn as nothing.' }],
+  events: [
+    { name: 'input', detail: 'none', description: 'Bubbling, from the element, after a stroke, an undo or a clear. The text field fires its own.' },
+    { name: 'change', detail: 'none', description: 'Bubbling, right after input.' },
+  ],
+  methods: [],
+  slots: [],
+  parts: [
+    { name: 'undo', description: 'Yours: the button that takes the last stroke off. Write it hidden; the element shows it.' },
+    { name: 'clear', description: 'Yours: the button that takes all of them off, as undo.' },
+    { name: 'pad', description: 'The box to draw in, made by the element, before the first of the two buttons that is its child.' },
+  ],
+  states: [],
+  customStates: [],
+  tokens: ['--vera-border-control', '--vera-radius', '--vera-surface'],
+} as const satisfies ComponentSurface;

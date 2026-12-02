@@ -86,6 +86,7 @@
         "./packages/components/image:build",
         "./packages/components/toc:build",
         "./packages/components/carousel:build",
+        "./packages/components/signature-pad:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

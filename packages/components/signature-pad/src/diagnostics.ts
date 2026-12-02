@@ -1,0 +1,13 @@
+/** **@vera-components/signature-pad's diagnostics: DEVELOPMENT ONLY prose.** `defined-twice` is shared-utils'. */
+import type { Prose } from '@verajs/shared-utils';
+
+export const PROSE: Record<string, Prose> = {
+  'signature-pad-no-field': () => [
+    'holds no text field, so who cannot draw, or has no script, has no way to sign.',
+    'Write <label>Type your full name <input name="signed-by" autocomplete="name"></label> in it.',
+  ],
+  'signature-pad-required-drawing': () => [
+    'requires a drawing, which nobody can make from a keyboard (WCAG 2.1.1).',
+    'Take required-drawing off, or offer another way to sign beside this one.',
+  ],
+};
