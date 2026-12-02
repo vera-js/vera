@@ -201,6 +201,18 @@ test('autosubmit: once per completion, a task later, and not when canceled (CONT
   form.remove();
 });
 
+test('autosubmit sends the first submit button, as Enter does (CONTROL: with none it still sends)', async () => {
+  for (const [rest, name] of [['', null], ['<button type="button">x</button><button name="how" value="code">Send</button><button name="how" value="later">Later</button>', 'code']]) {
+    const { form, input } = await mount('autosubmit', CODE, rest);
+    const sent = [];
+    form.addEventListener('submit', (event) => sent.push(event.submitter?.value ?? null));
+    input.value = '123456';
+    input.dispatchEvent(new dom.window.InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText' }));
+    await settle();
+    assert.deepEqual(sent, [name]);
+  }
+});
+
 test('autosubmit sends nothing while the form is busy (CONTROL: not busy, it sends)', async () => {
   const { form, input } = await mount('autosubmit', CODE, '<button>Verify</button>');
   const button = form.querySelector('button');

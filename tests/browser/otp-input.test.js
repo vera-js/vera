@@ -43,13 +43,14 @@ const codes = (el) => {
   return log;
 };
 const lit = (el) => (el.getAttribute('data-vera-otp-input-host') === 'lit' ? Number(el.style.getPropertyValue('--_vera-otp-lit')) : null);
-/** Puts `text` on the clipboard as a user does: selected in another field and copied by keys. */
-const copy = async (text) => {
-  const from = put('input');
-  from.value = text;
-  from.focus();
-  from.select();
-  await sendKeys({ press: 'ControlOrMeta+c' });
+/**
+ * A paste as the engine announces it. Made, not by keys: those go through the machine's own clipboard, whose content is
+ * the user's. What follows it, the cleaned edit and its undo, is the engine's own.
+ */
+const paste = (node, data) => {
+  const event = new InputEvent('beforeinput', { inputType: 'insertFromPaste', data, bubbles: true, cancelable: true, composed: true });
+  node.dispatchEvent(event);
+  return event.defaultPrevented;
 };
 /** What `name` (a system color) computes to here, where no color is forced. */
 const system = (name) => {
@@ -78,21 +79,16 @@ it('typing completes the code once; the arrows and a script move the lit box; af
   expect(log, ON).to.deep.equal(['123456']);
 });
 
-it('a pasted "123-456" keeps its six digits and undo brings back what was there (CONTROL: a plain input keeps "123-45")', async () => {
+it('a pasted "123-456" keeps its six digits and undo brings back what was there (CONTROL: one with nothing to clean is left to the browser)', async () => {
   const { el, input } = await mount();
   const log = codes(el);
-  const plain = put('input');
-  plain.maxLength = 6;
-  await copy('123-456');
-  plain.focus();
-  await sendKeys({ press: 'ControlOrMeta+v' });
-  expect(plain.value, `${ON}: CONTROL, the clipboard works and maxlength cuts`).to.equal('123-45');
   input.focus();
+  expect([paste(input, '123456'), input.value], `${ON}: CONTROL`).to.deep.equal([false, '']);
   await sendKeys({ type: '9' });
   input.select();
   let inputs = 0;
   input.addEventListener('input', () => inputs++);
-  await sendKeys({ press: 'ControlOrMeta+v' });
+  expect(paste(input, '123-456'), ON).to.equal(true);
   expect([input.value, inputs, log], `${ON}: pasted`).to.deep.equal(['123456', 1, ['123456']]);
   await sendKeys({ press: 'ControlOrMeta+z' });
   expect(input.value, `${ON}: undone`).to.equal('9');
