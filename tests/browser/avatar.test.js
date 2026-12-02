@@ -296,6 +296,33 @@ describe('vera-avatar: in a page', () => {
     wrap.remove();
   });
 
+  it("with hydration wired, the author's nodes beside the fallback are kept, over the server's markup too, and through a removal and a return", async () => {
+    for (const inner of ['<span data-vera-part="status">Online</span>', '<img alt="Ada">'])
+      for (const served of ['', '<span data-vera-part="fallback" aria-hidden="true">AL</span>']) {
+        said.length = 0;
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `<vera-avatar name="Ada Lovelace">${inner}${served}</vera-avatar>`;
+        const host = wrap.firstElementChild;
+        const theirs = host.firstElementChild;
+        document.body.append(wrap);
+        const settle = async () => {
+          flush();
+          await Promise.resolve();
+          flush();
+        };
+        await settle();
+        const read = () => [theirs.parentNode === host, host.querySelectorAll('[data-vera-part="fallback"]').length, fallbackOf(wrap)?.textContent];
+        expect(read(), `${ON}: ${inner} ${served}`).to.deep.equal([true, 1, 'AL']);
+        host.remove();
+        await settle();
+        wrap.append(host);
+        await settle();
+        expect(read(), `${ON}: back, ${inner} ${served}`).to.deep.equal([true, 1, 'AL']);
+        expect(said, ON).to.deep.equal([]);
+        wrap.remove();
+      }
+  });
+
   it('axe finds nothing over every state', async () => {
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
