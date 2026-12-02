@@ -2,7 +2,7 @@
  * **<vera-transfer-list> over the author's two lists**, through its built bundle in jsdom, both builds: an entry for each ticked
  * row, what the form has and in which order, reset, a refused choice, the remove button and focus, the author's template,
  * a disabled row, rows that come and go, what is said, and what is given back. `<vera-listbox>` and
- * `<vera-sortable-list>` around the lists are for browser rows, not written yet.
+ * `<vera-sortable-list>` around the lists are the browser's rows (`tests/browser/transfer-list.test.js`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
