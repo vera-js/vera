@@ -81,6 +81,7 @@ const LISTED = [
   { name: 'components/time-picker', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/notification-center', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/command-palette', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/transfer-list', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

@@ -30,6 +30,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
  * exports every shared text and never ships, so it is checked through the renderer's, which inlines it.
  */
 const MIGRATED = [
+  ['components/transfer-list', 'dist/*.min.js'],
   ['components/alert', 'dist/*.min.js'],
   ['components/toast', 'dist/*.min.js'],
   ['components/rating', 'dist/*.min.js'],

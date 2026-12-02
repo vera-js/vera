@@ -1,0 +1,69 @@
+# @vera-components/transfer-list
+
+`<vera-transfer-list>`: a choice whose order matters (the columns of a table, the steps of a job), over your own list of checkboxes
+and your own second list. Private until launch. **Not built or run on any engine yet.**
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/transfer-list';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <vera-transfer-list>
+      <ul aria-label="Columns">
+        <li><label><input type="checkbox" name="cols" value="name" checked data-place="2"> Name</label></li>
+        <li><label><input type="checkbox" name="cols" value="size" checked data-place="1"> Size</label></li>
+        <li><label><input type="checkbox" name="cols" value="date"> Date</label></li>
+      </ul>
+      <ol data-vera-part="chosen" aria-label="Chosen columns"></ol>
+    </vera-transfer-list>
+  </form>`;
+```
+
+**Does the order matter?** If not, use `<vera-listbox>` alone: one list is easier than two. There are no Add and Remove buttons
+between the lists either: ticking a row is choosing it.
+
+**Ticking makes an entry** at the end of the list marked `data-vera-part="chosen"`, and unticking takes it away. Nothing of yours
+moves. Put the first list in a `<vera-listbox>` for one Tab stop and typing to jump, and the second in a `<vera-sortable-list>`, as
+its direct child, so its entries can be dragged and moved by keys. This element imports neither: import them yourself. Without
+the second the order is the one things were ticked in, and the default entry's handle does nothing, so write an entry without one.
+
+**What the form has.** With no script, the checkboxes submit under their own `name`, in the order of the page. With it, each entry has a
+hidden field of that name and the values come in the order of the entries: `cols=size&cols=name`. The `name` is off the checkboxes
+meanwhile, and goes back when the element goes. Read the order by `new FormData(form).getAll('cols')`.
+
+**The order it starts in** is the page's, or your `data-place="1"` on each checkbox; those with none come after. A form reset goes back to it.
+
+**Events** are the platform's, and the sortable list's. Cancel a checkbox's `click` to refuse a choice; `change` follows one. The order
+moving is `sortablechange`. A `checked` that a script writes raises nothing: its entry comes when focus next enters, or at any change to the rows.
+
+**An entry of your own** is the `<li>` in a `<template data-vera-part="entry">`. `data-vera-part="label"` is given the row's name, `{item}` in an
+`aria-label` is too, and a `<button data-vera-part="remove">` unticks the row. Step buttons (`earlier`, `later`) go there too, and are worth
+having: they need no explaining.
+
+```html
+<template data-vera-part="entry">
+  <li>
+    <button type="button" data-vera-part="handle" aria-label="Move {item}"></button>
+    <span data-vera-part="label"></span>
+    <button type="button" data-vera-part="earlier" aria-label="Move {item} up">↑</button>
+    <button type="button" data-vera-part="later" aria-label="Move {item} down">↓</button>
+    <button type="button" data-vera-part="remove" aria-label="Remove {item}">×</button>
+  </li>
+</template>
+```
+
+A row's name is its `data-vera-label`, else its checkbox's label without what is marked `data-vera-part="description"`. A disabled checkbox that is
+ticked keeps its entry, submits nothing, and its remove button is disabled.
+
+**Words.** `move-text`, `remove-text`, `added-message` and `removed-message`, English by default, with `{item}` and, in the messages, `{count}`. An empty message
+says nothing. A note marked `data-vera-part="empty"` is hidden while something is chosen.
+
+**Look.** Zero specificity, and `data-vera-look="none"` drops it. The two lists stand side by side where both have 14em, else one
+above the other. A checkbox outside any `<li>` (a "select all" of yours) is left alone.
+
+**Not yet:** a limit on how many, a filter of its own (hide rows yourself; the listbox passes them over), and several hundred rows
+ticked at once, which is one pass for each.
