@@ -177,6 +177,10 @@ for (const name of components)
     }
     /** A package with two tags has two surfaces over one look: together they name what it reads. Which tag reads which is not seen. */
     const declared = new Set();
-    for (const folder of folders) for (const token of Object.values(await import(pathToFileURL(join(src, folder, 'surface.ts')).href))[0].tokens) declared.add(token);
+    for (const folder of folders) {
+      const listed = Object.values(await import(pathToFileURL(join(src, folder, 'surface.ts')).href))[0].tokens;
+      assert.equal(new Set(listed).size, listed.length, `${name}/${folder}: a token is listed twice`);
+      for (const token of listed) declared.add(token);
+    }
     assert.deepEqual([...declared].sort(), readNames(files), `${name}: its surfaces' tokens lists are not what its look reads`);
   });

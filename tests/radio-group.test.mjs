@@ -56,8 +56,8 @@ test('the fieldset is a radiogroup, with aria-required while a radio is required
   assert.equal(fieldset.getAttribute('role'), 'radiogroup');
   assert.equal(fieldset.hasAttribute('aria-required'), false);
   get(el, 'a').required = true;
-  el.dispatchEvent(new Event('focusin'));
-  assert.equal(fieldset.getAttribute('aria-required'), 'true');
+  await settle();
+  assert.equal(fieldset.getAttribute('aria-required'), 'true', 'a late required is followed, with no focus');
   assert.deepEqual([...el.querySelectorAll('input')].map((radio) => [radio.hasAttribute('tabindex'), radio.hasAttribute('aria-checked')]), [[false, false], [false, false], [false, false]]);
   assert.deepEqual(said.splice(0), []);
   drop(el);
@@ -159,6 +159,10 @@ test('readonly is told as aria-readonly, at connect and when it changes; one the
   el.setAttribute('readonly', '');
   await settle();
   assert.equal(fieldset.getAttribute('aria-readonly'), 'true');
+  fieldset.setAttribute('aria-readonly', 'false');
+  el.removeAttribute('readonly');
+  await settle();
+  assert.equal(fieldset.getAttribute('aria-readonly'), 'false', 'what the page wrote over ours is the page\'s');
   drop(el);
   const theirs = await mount(`<legend>Plan</legend>${radios()}`);
   theirs.querySelector('fieldset').setAttribute('aria-readonly', 'false');
@@ -313,7 +317,6 @@ test("an aria-required or aria-invalid the author wrote is the author's (CONTROL
   await settle();
   const el = own.firstElementChild;
   const fieldset = el.querySelector('fieldset');
-  el.dispatchEvent(new Event('focusin'));
   get(el, 'a').click();
   own.reset();
   await settle();
@@ -322,7 +325,7 @@ test("an aria-required or aria-invalid the author wrote is the author's (CONTROL
   const ours = await mount(`<legend>P</legend>${radios({ a: 'required' })}`);
   assert.equal(ours.querySelector('fieldset').getAttribute('aria-required'), 'true', 'CONTROL');
   get(ours, 'a').required = false;
-  ours.dispatchEvent(new Event('focusin'));
+  await settle();
   assert.equal(ours.querySelector('fieldset').hasAttribute('aria-required'), false, 'CONTROL');
   drop(ours);
 });

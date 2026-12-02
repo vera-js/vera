@@ -69,6 +69,16 @@ it('a press on the submit button refuses, focuses the summary with a ring, and a
   expect(box.hidden).to.equal(true);
 });
 
+it('a formnovalidate button sends the form unchecked (CONTROL: the other button is refused)', async () => {
+  const box = await place('<label>Name <input id="name" required></label><button id="draft" formnovalidate>Draft</button>');
+  await press(holder.querySelector('#draft'));
+  await until(() => sent === 1, `${ON}: the draft is sent`, 2000);
+  expect(box.hidden, `${ON}: and nothing is listed`).to.equal(true);
+  await press(holder.querySelector('#send'));
+  await focused(box, 'the summary');
+  expect(sent, `${ON}: CONTROL`).to.equal(1);
+});
+
 it('Enter in a field does the same', async () => {
   const box = await place('<label>Name <input id="name" required></label>');
   holder.querySelector('#name').focus();
