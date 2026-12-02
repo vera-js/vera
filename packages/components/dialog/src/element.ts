@@ -42,7 +42,7 @@ const REQUEST = typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogEle
  */
 const ask = (dialog: HTMLDialogElement): void => {
   if (REQUEST) dialog.requestClose();
-  else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+  else if (dialog.dispatchEvent(new (dialog.ownerDocument.defaultView as Window & typeof globalThis).Event('cancel', { cancelable: true }))) dialog.close();
 };
 
 /** A point inside the dialog's own box (its border box: the backdrop is outside it, its scrollbar inside). */
@@ -55,6 +55,20 @@ const inside = (dialog: Element, event: PointerEvent): boolean => {
 const sheets = (host: Element): void => {
   adoptOwnSheet(host, SHEET, LOOK);
   adoptOwnSheet(host.ownerDocument.documentElement, LOCK_SHEET, LOCK);
+};
+
+/**
+ * A document's open modals, on its root element, where a second copy of the package finds them too. A query from the document
+ * would not see one in a shadow root.
+ */
+const OPEN = '_$veraDialogsOpen$';
+type Locked = HTMLElement & { [OPEN]?: Set<HTMLDialogElement> };
+
+/** The page's lock goes once no modal of ours is open. */
+const unlock = (doc: Document): void => {
+  const root = doc.documentElement as Locked;
+  for (const dialog of root[OPEN] ?? []) if (!dialog.isConnected || dialog.ownerDocument !== doc || !dialog.matches(':modal')) root[OPEN]?.delete(dialog);
+  if (!root[OPEN]?.size) root.removeAttribute('data-vera-locked');
 };
 
 export const setup = (host: DialogHost) => {
@@ -141,11 +155,9 @@ export const setup = (host: DialogHost) => {
     return () => {
       /**
        * Removed while open, it fires no close (measured), so the page's lock goes here unless another modal of ours holds
-       * it. Asked only while the page is locked, so removing many closed dialogs never queries the document once each.
+       * it. Asked only while the page is locked, so removing many closed dialogs asks nothing.
        */
-      const doc = host.ownerDocument;
-      const lock = doc.documentElement;
-      if (lock.hasAttribute('data-vera-locked') && doc.querySelector('[data-vera-dialog] > dialog:modal') === null) lock.removeAttribute('data-vera-locked');
+      if (host.ownerDocument.documentElement.hasAttribute('data-vera-locked')) unlock(host.ownerDocument);
     };
   }, { timing: 'layout' });
 
@@ -196,9 +208,12 @@ const ours = (event: Event): HTMLDialogElement | null => {
 const onBefore = (event: Event) => {
   const dialog = ours(event);
   if (dialog === null || (event as ToggleEvent).newState !== 'open') return;
-  const root = dialog.ownerDocument.documentElement;
+  const root = dialog.ownerDocument.documentElement as Locked;
   root.toggleAttribute('data-vera-scrolled', root.scrollHeight > root.clientHeight);
   root.toggleAttribute('data-vera-locked', true);
+  (root[OPEN] ??= new Set()).add(dialog);
+  /** A later listener may cancel the opening, and the page's own `show()` opens no modal: neither locks the page. */
+  dialog.ownerDocument.defaultView?.setTimeout(unlock, 0, dialog.ownerDocument);
 };
 
 /** The state, back to the host: an invoker's open sets `open`, any close removes it. */
@@ -207,7 +222,8 @@ const onToggle = (event: Event) => {
   if (dialog === null) return;
   const host = dialog.parentElement!;
   if ((event as ToggleEvent).newState === 'open') {
-    if (!host.hasAttribute('open')) host.setAttribute('open', '');
+    /** One the page shows with `show()` is no modal, and the host's `open` would make it one. */
+    if (dialog.matches(':modal') && !host.hasAttribute('open')) host.setAttribute('open', '');
   } else if (!dialog.open && host.hasAttribute('open')) host.removeAttribute('open');
 };
 
@@ -223,7 +239,7 @@ const onClose = (event: Event) => {
   if (dialog === null || dialog.open) return;
   const host = dialog.parentElement!;
   const doc = dialog.ownerDocument;
-  if (doc.querySelector('[data-vera-dialog] > dialog:modal') === null) doc.documentElement.removeAttribute('data-vera-locked');
+  unlock(doc);
   if (host.hasAttribute('open')) host.removeAttribute('open');
   const trigger = host.querySelector<HTMLElement>(':scope > [slot="trigger"]');
   const active = doc.activeElement;
