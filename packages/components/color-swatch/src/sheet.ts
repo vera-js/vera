@@ -32,7 +32,7 @@ const ring = (gap: string, line: string): string => `box-shadow:0 0 0 2px ${gap}
 export const LOOK =
   `:where(label${MARK}){display:inline-flex;align-items:center;gap:.5em;min-block-size:24px;cursor:pointer}` +
   `${swatch()}{appearance:none;flex:none;box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};margin:0;padding:0;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};font-size:inherit;cursor:pointer;` +
-  `background:${painted()};forced-color-adjust:none;print-color-adjust:exact}` +
+  `background:${painted()};forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
   `:where(span${MARK}){display:inline-block;cursor:auto}` +
   `${swatch(SELECTED)}{${ring(BG, FG)}}` +
   `${swatch(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
