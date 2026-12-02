@@ -1,4 +1,5 @@
 import { announce } from '@vera-hooks/announce';
+import { place } from './place.js';
 
 /**
  * **The caps-lock hint, while `caps-lock-hint` is set**: a `keydown` and a `keyup` listener on the input (only with the
@@ -15,7 +16,8 @@ export const capsHint = (input: HTMLInputElement, message: string): (() => void)
   hint.hidden = true;
   let spoken = false;
   const onKey = (event: KeyboardEvent): void => {
-    if (typeof event.getModifierState !== 'function') return;
+    /** Going down, the key that turns it off may still say it is on: its keyup tells. */
+    if (typeof event.getModifierState !== 'function' || (event.type === 'keydown' && event.key === 'CapsLock')) return;
     const on = event.getModifierState('CapsLock');
     hint.hidden = !on;
     if (on && !spoken) {
@@ -27,7 +29,7 @@ export const capsHint = (input: HTMLInputElement, message: string): (() => void)
     spoken = false;
     hint.hidden = true;
   };
-  input.after(hint);
+  place(input, hint);
   input.addEventListener('keydown', onKey);
   input.addEventListener('keyup', onKey);
   input.addEventListener('blur', onBlur);

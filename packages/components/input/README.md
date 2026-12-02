@@ -72,7 +72,9 @@ own, so the two never both speak.
 
 The input is a password field again before anything could keep its text: when its form submits (before the browser
 reads it, so form history and the save-password prompt see a password), when the page is hidden (so the back-forward
-cache keeps it hidden), and when `reveal` is removed. On any other input type `reveal` does nothing, and development
+cache keeps it hidden), and when `reveal` is removed. `form.submit()` tells nobody, so a page that submits by script
+calls `form.requestSubmit()`. While the password is shown, `spellcheck`, `autocapitalize` and `autocorrect` are off on
+the input, so no service is sent its text to check. On any other input type `reveal` does nothing, and development
 says so.
 
 ## Caps Lock

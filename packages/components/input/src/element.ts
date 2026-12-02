@@ -15,6 +15,7 @@ import { PROSE } from './diagnostics.js';
 import { clearShown, COPIED, copiedFrom, escapeClears, warnings } from './input/decide.js';
 import type { ClearState } from './input/decide.js';
 import { capsHint } from './input/caps.js';
+import { place } from './input/place.js';
 import { revealing } from './input/reveal.js';
 import { LOOK, SHEET } from './input/sheet.js';
 
@@ -170,11 +171,13 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
   button.setAttribute('aria-label', host.clearLabel ?? 'Clear');
   const show = (): void => void (button.hidden = !clearShown(stateOf(input)));
   const onClick = (): void => {
-    clear(input);
+    /** Asked again: nothing says that the page has made the input read-only or disabled since, and then the deletion would be another field's. */
+    if (clearShown(stateOf(input))) clear(input);
     show();
   };
   const onKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.isComposing || !escapeClears(input.type, stateOf(input))) return;
+    /** 229: Safari's key that ends an input method's composition comes after it, with `isComposing` false. */
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !escapeClears(input.type, stateOf(input))) return;
     event.preventDefault();
     clear(input);
     show();
@@ -192,7 +195,7 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
     if (event.persisted) show();
   };
   const root = input.getRootNode();
-  input.after(button);
+  place(input, button);
   show();
   button.addEventListener('click', onClick);
   button.addEventListener('mousedown', keepFocus);
@@ -234,7 +237,7 @@ const busy = (input: HTMLInputElement): (() => void) => {
   mark.setAttribute('aria-hidden', 'true');
   const theirs = input.hasAttribute('aria-busy');
   if (!theirs) input.setAttribute('aria-busy', 'true');
-  input.after(mark);
+  place(input, mark);
   return () => {
     mark.remove();
     if (!theirs) input.removeAttribute('aria-busy');

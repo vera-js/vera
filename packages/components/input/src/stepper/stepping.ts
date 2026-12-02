@@ -1,5 +1,6 @@
 /** **The stepper's behavior**: the parts, their presses and the steps they make. */
 import { adoptOwnSheet } from '@verajs/components-utils';
+import { place } from '../input/place.js';
 import { LOOK, SHEET } from './sheet.js';
 
 /** The repeat while a step part is held, as a native spinner does: a first pause, then a steady rate (ms). */
@@ -9,9 +10,12 @@ const HOLD_EVERY = 60;
 /** Disabled, a disabled fieldset's included (the input's own `disabled` is false there), or read-only. */
 const off = (input: HTMLInputElement): boolean => input.readOnly || input.matches(':disabled');
 
+/** `step="any"`, in any case, as HTML reads it. */
+const isAny = (input: HTMLInputElement): boolean => input.step.toLowerCase() === 'any';
+
 /** What the held keys make of one step: Shift is ten. Alt is a tenth, and only under `step="any"`, where no value is off the step. */
 const sizeOf = (event: MouseEvent | KeyboardEvent, input: HTMLInputElement): number =>
-  event.shiftKey ? 10 : event.altKey && input.getAttribute('step') === 'any' ? 0.1 : 1;
+  event.shiftKey ? 10 : event.altKey && isAny(input) ? 0.1 : 1;
 
 /**
  * `size` steps of a number input by `direction` (1 or -1): the platform's own `stepUp`/`stepDown` (they clamp to min and
@@ -21,7 +25,7 @@ const sizeOf = (event: MouseEvent | KeyboardEvent, input: HTMLInputElement): num
  */
 const step = (input: HTMLInputElement, direction: 1 | -1, size: number): boolean => {
   const was = input.value;
-  if (input.getAttribute('step') === 'any') {
+  if (isAny(input)) {
     const at = Number.isNaN(input.valueAsNumber) ? 0 : input.valueAsNumber;
     const max = parseFloat(input.max);
     const min = parseFloat(input.min);
@@ -78,24 +82,35 @@ const parts = (input: HTMLInputElement): (() => void) => {
   };
   let timer = 0;
   let stepped = false;
+  /** The pointer whose press this is: another one's is nothing until it ends. */
+  let held: number | null = null;
   const stop = (): void => {
     win?.clearTimeout(timer);
     timer = 0;
+    held = null;
     if (!stepped) return;
     stepped = false;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   };
+  const onEnd = (event: Event): void => {
+    if ((event as PointerEvent).pointerId === held) stop();
+  };
   const onDown = (event: PointerEvent): void => {
     event.preventDefault();
+    if (held !== null) return;
     const direction = event.target === up ? 1 : event.target === down ? -1 : 0;
     if (direction === 0 || off(input) || event.button !== 0) return;
     (event.target as Element).setPointerCapture?.(event.pointerId);
     const size = sizeOf(event, input);
+    held = event.pointerId;
     stepped = step(input, direction, size);
+    /** The page hears each step, and may have ended the press there: focus moved, or the element taken out. */
+    if (held === null) return stop();
     const again = (): void => {
       /** Off since, or at a limit: the hold is over, and its `change` is now. */
       if (off(input) || !step(input, direction, size)) return stop();
       stepped = true;
+      if (held === null) return stop();
       timer = win?.setTimeout(again, HOLD_EVERY) ?? 0;
     };
     timer = win?.setTimeout(again, HOLD_FIRST) ?? 0;
@@ -110,12 +125,12 @@ const parts = (input: HTMLInputElement): (() => void) => {
     if (step(input, direction, size)) input.dispatchEvent(new Event('change', { bubbles: true }));
   };
   mark();
-  input.after(holder);
+  place(input, holder);
   input.addEventListener('input', mark);
   input.addEventListener('keydown', onKeyDown);
   holder.addEventListener('pointerover', mark);
   holder.addEventListener('pointerdown', onDown);
-  for (const end of PRESS_ENDS) holder.addEventListener(end, stop);
+  for (const end of PRESS_ENDS) holder.addEventListener(end, onEnd);
   input.addEventListener('blur', stop);
   return () => {
     stop();
@@ -123,7 +138,7 @@ const parts = (input: HTMLInputElement): (() => void) => {
     input.removeEventListener('keydown', onKeyDown);
     holder.removeEventListener('pointerover', mark);
     holder.removeEventListener('pointerdown', onDown);
-    for (const end of PRESS_ENDS) holder.removeEventListener(end, stop);
+    for (const end of PRESS_ENDS) holder.removeEventListener(end, onEnd);
     input.removeEventListener('blur', stop);
     holder.remove();
   };
