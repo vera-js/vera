@@ -52,7 +52,7 @@ export const LOOK =
   `${on('[data-vera-button="md"]')}{font-size:1em}` +
   `${on('[data-vera-button="lg"]')}{font-size:1.125em}` +
   /** An icon-only control: both sides the same definite size, which no flex or grid parent stretches (`aspect-ratio` it would). */
-  `${on('[data-vera-shape]')}{flex:none;inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
+  `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
   `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
   /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. */
   ':where([data-vera-button][data-vera-pending]){-webkit-text-fill-color:transparent}' +

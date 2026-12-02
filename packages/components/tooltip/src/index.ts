@@ -52,7 +52,7 @@ const tipOf = (trigger: Element): HTMLElement | undefined => {
   return undefined;
 };
 
-/** The nearest referencing element, taken once: one whose ids name no tooltip ends the search (a labelled dialog). */
+/** The nearest referencing element, taken once: one whose ids name no tooltip ends the search (a dialog that has a name). */
 const triggerOf = (node: Element): Element | undefined => {
   const owner = node.closest?.('[aria-labelledby],[aria-describedby]');
   return owner != null && tipOf(owner) !== undefined ? owner : undefined;

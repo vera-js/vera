@@ -138,12 +138,12 @@ export const setup = (host: ToastHost) => {
    * Shows what may show, in order. A newly shown toast is marked as entering before it has a box. A toast can finish
    * leaving after the region itself has left the page, where no popover can be shown: the reconnect admits again.
    */
-  const admit = (): void => {
+  const admit = (max: string | null = host.getAttribute('max')): void => {
     if (!host.isConnected) return;
     const live = [...entries].filter(([, entry]) => entry.state === 'shown' || entry.state === 'waiting');
     const may = admitted(
       live.map(([, entry]) => entry.ms !== Infinity),
-      parseMax(host.getAttribute('max')),
+      parseMax(max),
     );
     const fresh = live.filter(([, entry], at) => entry.state === 'waiting' && may[at]);
     for (const [toast, entry] of fresh) {
@@ -370,8 +370,7 @@ export const setup = (host: ToastHost) => {
 
   /** A changed `max` lets the waiting ones in. */
   effect(() => {
-    void host.max;
-    admit();
+    admit(host.max);
   });
   return undefined;
 };
