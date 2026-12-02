@@ -139,9 +139,12 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
     }
   };
 
-  /** The field is where a blocked submit leaves the user: the pad cannot be used from a keyboard. */
+  /**
+   * The field is where a blocked submit leaves the user: the pad cannot be used from a keyboard. Not while a stroke is drawn: a press
+   * focuses the nearest box that can be, which is the host then, and on a phone the field would open its keyboard.
+   */
   const onFocus = (event: FocusEvent): void => {
-    if (event.target === host) field?.focus();
+    if (event.target === host && pointer === null) field?.focus();
   };
 
   /** A change of the user's: drawn and in the form before the page hears of it. */
@@ -184,6 +187,10 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
     add(event);
     show();
   };
+  /** Focus moves at the mousedown, where an engine sends one after a canceled pointerdown. */
+  const onMouse = (event: Event): void => {
+    if (pointer !== null) event.preventDefault();
+  };
   const onMove = (event: PointerEvent): void => {
     if (event.pointerId !== pointer) return;
     add(event);
@@ -215,6 +222,7 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
   const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
   const served = buttons.map((button) => [button, button.hidden, button.getAttribute('aria-disabled')] as const);
   pad.addEventListener('pointerdown', onDown);
+  pad.addEventListener('mousedown', onMouse);
   pad.addEventListener('pointermove', onMove);
   for (const type of ends) pad.addEventListener(type, onEnd);
   for (const button of buttons) {

@@ -192,7 +192,10 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   /** A list with no bullets is no list to Safari's accessibility tree unless it says so. */
   if (!list.hasAttribute('role') && /^[ou]l$/.test(list.localName)) {
     list.setAttribute('role', 'list');
-    undo.push(() => list.removeAttribute('role'));
+    /** A role the page has written since is the page's. */
+    undo.push(() => {
+      if (list.getAttribute('role') === 'list') list.removeAttribute('role');
+    });
   }
   list.setAttribute(`${MARK}-slides`, '');
   for (const button of [previous, next])
@@ -277,7 +280,7 @@ export const setup = (host: HTMLElement) => {
         observer.disconnect();
         release?.();
         host.removeAttribute(MARK);
-        if (grouped) host.removeAttribute('role');
+        if (grouped && host.getAttribute('role') === 'group') host.removeAttribute('role');
       };
     },
     { timing: 'layout' },
