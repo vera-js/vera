@@ -59,6 +59,7 @@ const PACKAGES = {
   '@vera-components/toolbar': 'vera-components/toolbar',
   '@vera-components/toast': 'vera-components/toast',
   '@vera-components/alert': 'vera-components/alert',
+  '@vera-components/radio-group': 'vera-components/radio-group',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -281,6 +282,7 @@ const recipes = recipeSources.flatMap((path) => {
 const EXPECTED_RECIPES = {
   'packages/components/alert/README.md': 1,
   'packages/components/toast/README.md': 1,
+  'packages/components/radio-group/README.md': 1,
   'packages/components/tooltip/README.md': 1,
   'packages/components/textarea/README.md': 1,
   'packages/components/checkbox/README.md': 1,

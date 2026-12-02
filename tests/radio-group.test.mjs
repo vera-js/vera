@@ -1,0 +1,248 @@
+/**
+ * **<vera-radio-group> over the author's fieldset**, through its real bundle in jsdom: the role and its state, a card's name
+ * and description, the arrows' rule (wrap, direction, skipping, one name at a time), read-only, clearing, what it warns, and
+ * its listeners gone with the element. jsdom moves no focus by key and checks no layout: the native keys, the looks and the
+ * accessible names are the engines' rows (`tests/browser/radio-group.test.js`). Runs against both builds.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+
+const said = [];
+const virtualConsole = new VirtualConsole();
+virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
+console.warn = (...args) => said.push(String(args[0]));
+console.error = (...args) => said.push(String(args[0]));
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole });
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'MutationObserver', 'getComputedStyle'])
+  globalThis[key] = dom.window[key];
+const doc = dom.window.document;
+const { flush } = await load('core');
+await load('vera-components/radio-group');
+
+const settle = async () => {
+  for (let i = 0; i < 3; i++) {
+    flush();
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+};
+const radios = (rest = {}, name = 'plan') => ['a', 'b', 'c'].map((v) => `<label><input type="radio" id="${v}" name="${name}" value="${v}" ${rest[v] ?? ''}> ${v}</label>`).join('');
+const mount = async (inner = `<legend>Plan</legend>${radios({ b: 'checked' })}`, attributes = '') => {
+  const holder = doc.createElement('form');
+  holder.innerHTML = `<vera-radio-group ${attributes}><fieldset>${inner}</fieldset></vera-radio-group>`;
+  doc.body.append(holder);
+  await settle();
+  return holder.firstElementChild;
+};
+const drop = (el) => el.closest('form').remove();
+const get = (el, id) => el.querySelector(`#${id}`);
+const chosen = (el) => el.querySelector('input:checked')?.id ?? null;
+const key = (target, name, init = {}, type = 'keydown') => {
+  const event = new KeyboardEvent(type, { key: name, bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+};
+const heard = (el) => {
+  const log = [];
+  for (const type of ['input', 'change']) el.addEventListener(type, (event) => log.push(`${type}:${event.target.id}`));
+  return log;
+};
+
+test('the fieldset is a radiogroup, with aria-required while a radio is required; a role the author wrote is left; nothing is said', async () => {
+  const el = await mount();
+  const fieldset = el.querySelector('fieldset');
+  assert.equal(fieldset.getAttribute('role'), 'radiogroup');
+  assert.equal(fieldset.hasAttribute('aria-required'), false);
+  get(el, 'a').required = true;
+  el.dispatchEvent(new Event('focusin'));
+  assert.equal(fieldset.getAttribute('aria-required'), 'true');
+  assert.deepEqual([...el.querySelectorAll('input')].map((radio) => [radio.hasAttribute('tabindex'), radio.hasAttribute('aria-checked')]), [[false, false], [false, false], [false, false]]);
+  assert.deepEqual(said.splice(0), []);
+  drop(el);
+  const own = doc.createElement('div');
+  own.innerHTML = `<vera-radio-group><fieldset role="group" aria-label="x">${radios()}</fieldset></vera-radio-group>`;
+  doc.body.append(own);
+  await settle();
+  assert.equal(own.querySelector('fieldset').getAttribute('role'), 'group');
+  own.remove();
+});
+
+test('the arrows choose, wrap both ways and skip a disabled radio, firing input and change once each', async () => {
+  const el = await mount();
+  const log = heard(el);
+  assert.equal(key(get(el, 'b'), 'ArrowDown').defaultPrevented, true);
+  assert.equal(chosen(el), 'c');
+  key(get(el, 'c'), 'ArrowRight');
+  assert.equal(chosen(el), 'a', 'past the end');
+  key(get(el, 'a'), 'ArrowUp');
+  assert.equal(chosen(el), 'c', 'past the start');
+  get(el, 'b').disabled = true;
+  key(get(el, 'c'), 'ArrowLeft');
+  assert.equal(chosen(el), 'a', 'over the disabled one');
+  key(get(el, 'a'), 'End');
+  assert.equal(chosen(el), 'c');
+  key(get(el, 'c'), 'Home');
+  assert.equal(chosen(el), 'a');
+  assert.deepEqual(log, ['c', 'a', 'c', 'a', 'c', 'a'].flatMap((id) => [`input:${id}`, `change:${id}`]));
+  drop(el);
+});
+
+test('right to left, Left is forward and Down still is (CONTROL: left to right, Left is back)', async () => {
+  const el = await mount();
+  key(get(el, 'b'), 'ArrowLeft');
+  assert.equal(chosen(el), 'a', 'CONTROL');
+  get(el, 'b').checked = true;
+  el.style.direction = 'rtl';
+  key(get(el, 'b'), 'ArrowLeft');
+  assert.equal(chosen(el), 'c');
+  get(el, 'b').checked = true;
+  key(get(el, 'b'), 'ArrowDown');
+  assert.equal(chosen(el), 'c');
+  drop(el);
+});
+
+test('it leaves alone: a modifier, a key the page prevented, a key on another control, and another name (CONTROL: a plain arrow moves)', async () => {
+  const el = await mount(`<legend>Plan</legend>${radios({ b: 'checked' })}<input id="text"><label><input type="radio" id="z" name="other" value="z"> z</label>`);
+  said.length = 0;
+  for (const init of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { shiftKey: true }]) assert.equal(key(get(el, 'b'), 'ArrowDown', init).defaultPrevented, false);
+  const prevent = (event) => event.preventDefault();
+  get(el, 'b').addEventListener('keydown', prevent);
+  key(get(el, 'b'), 'ArrowDown');
+  get(el, 'b').removeEventListener('keydown', prevent);
+  assert.equal(key(get(el, 'text'), 'ArrowDown').defaultPrevented, false);
+  assert.equal(chosen(el), 'b');
+  key(get(el, 'b'), 'ArrowDown');
+  key(get(el, 'c'), 'ArrowDown');
+  assert.equal(chosen(el), 'a', 'CONTROL, and past c it is a again, never the other name');
+  assert.equal(get(el, 'z').checked, false);
+  drop(el);
+});
+
+test('an only enabled radio is not checked by an arrow', async () => {
+  const el = await mount(`<legend>Plan</legend>${radios({ a: 'disabled', c: 'disabled' })}`);
+  assert.equal(key(get(el, 'b'), 'ArrowDown').defaultPrevented, true);
+  assert.equal(chosen(el), null);
+  drop(el);
+});
+
+test('readonly: a press, a label and an arrow change nothing and fire nothing; with none chosen, none after (CONTROL: without it they do)', async () => {
+  const el = await mount(undefined, 'readonly');
+  const log = heard(el);
+  get(el, 'a').click();
+  get(el, 'c').closest('label').click();
+  key(get(el, 'b'), 'ArrowDown');
+  assert.equal(chosen(el), 'b');
+  assert.deepEqual(log, []);
+  el.removeAttribute('readonly');
+  get(el, 'a').click();
+  assert.equal(chosen(el), 'a', 'CONTROL');
+  drop(el);
+  const none = await mount(`<legend>Plan</legend>${radios()}`, 'readonly');
+  get(none, 'a').click();
+  assert.equal(chosen(none), null);
+  drop(none);
+});
+
+test('deselect: a press on the chosen one clears it and fires input and change once; not while required, not without the attribute, not on a move', async () => {
+  const el = await mount(undefined, 'deselect');
+  const log = heard(el);
+  get(el, 'b').click();
+  await settle();
+  assert.equal(chosen(el), null);
+  assert.deepEqual(log.splice(0), ['input:b', 'change:b']);
+  get(el, 'a').click();
+  await settle();
+  assert.equal(chosen(el), 'a', 'a press that chooses is not a clear');
+  key(get(el, 'a'), 'End');
+  key(get(el, 'b'), 'End');
+  await settle();
+  assert.equal(chosen(el), 'c', 'an arrow or End onto the chosen one clears nothing');
+  get(el, 'b').required = true;
+  get(el, 'c').click();
+  await settle();
+  assert.equal(chosen(el), 'c', 'required');
+  get(el, 'b').required = false;
+  el.removeAttribute('deselect');
+  get(el, 'c').click();
+  await settle();
+  assert.equal(chosen(el), 'c', 'CONTROL: no attribute');
+  drop(el);
+});
+
+test('deselect by Space: the key on the chosen one clears once and takes the key\'s default; a canceled press clears nothing', async () => {
+  const el = await mount(undefined, 'deselect');
+  const log = heard(el);
+  key(get(el, 'b'), ' ');
+  assert.equal(key(get(el, 'b'), ' ', {}, 'keyup').defaultPrevented, true);
+  assert.equal(chosen(el), null);
+  assert.deepEqual(log, ['input:b', 'change:b']);
+  get(el, 'b').checked = true;
+  el.addEventListener('click', (event) => event.preventDefault(), { once: true });
+  get(el, 'b').click();
+  await settle();
+  assert.equal(chosen(el), 'b');
+  drop(el);
+});
+
+test('a card: the title names the radio and the description describes it; names the author wrote are left', async () => {
+  const card = (rest = '') => `<label><input type="radio" name="p" value="p" id="p" ${rest}><b data-vera-part="title">Pro</b><i data-vera-part="description">Teams</i></label>`;
+  const el = await mount(`<legend>Plan</legend>${card()}`);
+  const radio = get(el, 'p');
+  assert.equal(doc.getElementById(radio.getAttribute('aria-labelledby')).textContent, 'Pro');
+  assert.equal(doc.getElementById(radio.getAttribute('aria-describedby')).textContent, 'Teams');
+  drop(el);
+  const own = await mount(`<legend id="l">Plan</legend>${card('aria-labelledby="l"')}`);
+  assert.equal(get(own, 'p').getAttribute('aria-labelledby'), 'l');
+  drop(own);
+});
+
+test('a failed check marks the fieldset invalid; a choice, or a reset, takes it off; a radio added later is served', async () => {
+  const el = await mount(`<legend>Plan</legend>${radios({ a: 'required' })}`);
+  const fieldset = el.querySelector('fieldset');
+  const form = el.closest('form');
+  assert.equal(form.checkValidity(), false);
+  assert.equal(fieldset.getAttribute('aria-invalid'), 'true');
+  get(el, 'a').click();
+  assert.equal(fieldset.hasAttribute('aria-invalid'), false);
+  get(el, 'a').checked = false;
+  form.checkValidity();
+  form.reset();
+  assert.equal(fieldset.hasAttribute('aria-invalid'), false, 'a reset');
+  fieldset.insertAdjacentHTML('beforeend', '<label><input type="radio" id="d" name="plan" value="d"> d</label>');
+  get(el, 'c').checked = true;
+  key(get(el, 'c'), 'ArrowDown');
+  assert.equal(chosen(el), 'd');
+  drop(el);
+});
+
+test('development warns once each: no radios, no label, names, an unnamed radio; production says nothing', async () => {
+  for (const [inner, code] of [
+    ['<p>nothing</p>', /radio-group-no-radios/],
+    [radios(), /radio-group-no-label/],
+    [`<legend>P</legend>${radios()}<label><input type="radio" name="q"> q</label>`, /radio-group-names/],
+    ['<legend>P</legend><input type="radio" name="p">', /radio-group-unnamed/],
+  ]) {
+    said.length = 0;
+    const el = await mount(inner);
+    if (isProduction) assert.deepEqual(said, []);
+    else {
+      assert.equal(said.length, 1, said.join(' | '));
+      assert.match(said[0], code);
+      assert.match(said[0], /^\[vera\] /);
+    }
+    drop(el);
+  }
+  said.length = 0;
+});
+
+test('its listeners go with the element (CONTROL: before removal an arrow moves)', async () => {
+  const el = await mount();
+  key(get(el, 'b'), 'ArrowDown');
+  assert.equal(chosen(el), 'c', 'CONTROL');
+  el.remove();
+  await settle();
+  key(get(el, 'c'), 'ArrowDown');
+  assert.equal(chosen(el), 'c');
+});

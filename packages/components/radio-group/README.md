@@ -1,0 +1,61 @@
+# @vera-components/radio-group
+
+`<vera-radio-group>`: your own fieldset of radios, wired in place. Arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button and card looks. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/radio-group';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-radio-group appearance="segmented">
+    <fieldset>
+      <legend>View</legend>
+      <label><input type="radio" name="view" value="list" checked> List</label>
+      <label><input type="radio" name="view" value="grid"> Grid</label>
+    </fieldset>
+  </vera-radio-group>`;
+```
+
+**The radios are yours.** The `<fieldset>`, the `<legend>`, the labels and the radios are read where they are and never
+moved, copied or made. With no script they are a working group, and they stay the form participants: submit, reset,
+`required` and `<fieldset disabled>` are the platform's. Give every radio the same `name`. A second choice goes in its own
+`<vera-radio-group>`. Nothing is checked for you.
+
+**Keys.** The arrows choose, wrap at both ends and follow the writing direction, on every engine: WebKit's own stop at the
+ends and ignore a right-to-left page (read on 27.2). Home and End choose the first and the last. Disabled radios are passed
+over, and an only enabled radio is left alone. An arrow with a modifier, or one the page prevented, is not touched. A move
+fires `input` and `change` once, as the platform's does. The arrows move among the radios of the group that are inside the
+element; Tab still enters and leaves the group as the engine does.
+
+**A disabled radio that is also checked** makes the whole group unreachable by Tab on WebKit (read on 27.2; Chromium and
+Firefox go to the first enabled radio). Check an enabled one, or none.
+
+**`readonly`** (on the element): focus moves and the choice does not, by arrow, press or label, and the value is still
+submitted. A script's `radio.click()` is refused too; setting `radio.checked` is not. Never write `readonly` on a radio: it
+does not apply there, and it bars the radio from validation. A screen reader is not told, so say it in the legend.
+
+**`deselect`**: a press on the chosen radio, or Space on it, clears the group and fires `input` and `change` once. Ignored
+while a radio of the group is `required`, or while the element is `readonly`.
+
+**State for assistive technology.** The fieldset is `role="radiogroup"` unless you wrote a role. It is `aria-required` while a
+radio is `required` (read at connect, when a radio comes or goes, and when focus enters), and `aria-invalid` after a failed
+check until the next valid choice or a reset. The element writes no error text.
+
+**Look.** `appearance="segmented"`, `"button"` or `"card"`; absent, the engine's own radio in `--vera-accent`.
+`orientation="vertical"` stacks them. In a card, mark the name and the description, so the description is not read as part of
+the name:
+
+```html
+<label>
+  <input type="radio" name="plan" value="pro">
+  <span data-vera-part="title">Pro</span>
+  <span data-vera-part="description">Unlimited projects</span>
+</label>
+```
+
+The looks key on a radio that is a direct child of its `<label>`. Every rule has zero specificity, so yours win, and
+`data-vera-look="none"` on the element drops them all. The segmented pill is placed by CSS anchor positioning; where the engine
+lacks it the chosen segment fills itself, and Firefox moves the pill without animating it. Segments do not wrap.
