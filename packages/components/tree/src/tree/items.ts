@@ -2,7 +2,6 @@
  * **The author's markup, read**: an item's label, group and name, which items a user can reach, and where focus goes when
  * its item is one of them no more. It writes nothing but focus, and the tab stop a tree with no shown item needs.
  */
-import { flatText } from '@verajs/shared-utils';
 import type { Wired } from '../types.js';
 
 const LIST = /^(ul|ol)$/;
