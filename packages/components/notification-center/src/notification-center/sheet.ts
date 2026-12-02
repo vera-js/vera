@@ -27,8 +27,7 @@ export const LOOK =
   ':where([data-vera-notification-center="popup"][popover]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:min(32em,100dvb - 8px);overflow:auto;overscroll-behavior:contain}' +
   `${part('popup', '[popover]')}{inline-size:24em;padding:8px;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};font:inherit}` +
   `${part('popup', ':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
-  /** A list of rows, and no other list in the popup. */
-  `:where(:has(>[data-vera-notification-center="row"])${LOOKED}){margin:0;padding:0}` +
+  `${part('list')}{margin:0;padding:0}` +
   /** An empty string and not "none", after which Safari may no longer say that it is a list. */
   `${part('row')}{list-style-type:"";padding:8px 12px;border-inline-start:3px solid transparent;overflow-wrap:anywhere}` +
   `${part('row', ':not(:last-child)')}{border-block-end:1px solid ${BORDER}}` +

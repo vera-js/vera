@@ -202,6 +202,8 @@ const serve = (host: HTMLElement) => {
     const saysIt = new Set(parts.filter(([name, node, row]) => name === 'unread' && row !== null && node !== words.get(row)).map(([, , row]) => row));
     for (const row of rows) {
       lent.write(row, MARK, 'row');
+      /** For the look: a `:has()` in its place would be asked of every element of the page. */
+      if (row.parentElement !== host && row.parentElement !== popup) lent.write(row.parentElement!, MARK, 'list');
       if (isUnread(row)) unread++;
       word(row, isUnread(row) && !saysIt.has(row));
     }
