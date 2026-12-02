@@ -1,0 +1,79 @@
+# @vera-components/time-picker
+
+`<vera-time-picker>`: a list of times for your own `<input type="time">`. A button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/time-picker';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-time-picker interval="15">
+    <label>Start <input type="time" name="start" min="08:00" max="18:00" required></label>
+  </vera-time-picker>`;
+document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
+```
+
+With no script the input is there and works. An exact minute that is not in the list is typed in the input.
+
+**The input is the one truth.** Read its `value` (`HH:MM`), listen to its `input` and `change`, and set `min`, `max`, `step`,
+`required`, `disabled` and `readonly` on it. While the list is open it follows typing, the input's attributes and a reset; a
+script's write to `value` alone is seen at the next opening. A disabled or read-only input never opens it.
+
+**The times** are made at each opening, one each `interval` minutes (30 where it is absent or not a positive number), from
+`min` to `max`. Without a `min` they start at midnight. A `min` later than `max` passes midnight, as it does in the platform.
+A time that the input's own `step` refuses is left out. Seconds are not offered, so a value with seconds is none of the
+times, and stays until somebody chooses. With no time to offer, the list does not open.
+
+**Your own slots** are a `<datalist>`, as the platform has them. The input's `list` attribute is off while the element serves
+it, so there are not two lists, and comes back when the element goes:
+
+```html
+<vera-time-picker>
+  <label>Slot <input type="time" name="slot" list="slots"></label>
+  <datalist id="slots">
+    <option value="09:15" label="9:15, early"></option>
+    <option value="10:40" disabled></option>
+    <option value="13:05"></option>
+  </datalist>
+</vera-time-picker>
+```
+
+A `label` replaces the time that is shown, so put the time in it. A `disabled` option is shown and cannot be chosen; the arrows
+still reach it, so a screen reader can say it is there. An option outside `min`, `max` and `step` is left out, and so is one
+whose value is not `HH:MM`. Your options are read at each opening; while it is open, a change is seen if the `<datalist>` is inside the element.
+The input does not know a taken slot: a time typed there is yours to check.
+
+| Key | In | Does |
+| --- | --- | --- |
+| Space, F4, Alt+Down | the input | opens the list; the key is canceled, so the engine's own picker should not open (not tested) |
+| Enter, Space | the button | opens the list, or closes it |
+| Up, Down, Home, End | the list | move; nothing is chosen |
+| letters and digits | the list | go to the next time whose words, or whose `HH:MM`, start so: "14" and "2" both find 2:00 PM |
+| Enter, Space | a time | writes it to the input and closes |
+| Escape | the list | closes; nothing changes |
+
+The same character twice goes to its next match, as in a `<select>`, so "22" does not find 22:00: "22:" does.
+
+Focus goes to the input's own time, else to the nearest one, which is not selected (of two as near, the earlier), else to the
+first. It comes back to the button, or to the input when a key there opened it. The rest of the press that chose is canceled, so a
+held Enter does not submit the form. A press outside, or focus leaving the element, closes it and focus is not taken back.
+
+**The clock.** The list is written in the browser's language, as the input beside it is, not in the page's. An input may
+follow a switch of the system's that a page cannot read, so the two can still differ: `hour-cycle="h23"` or `hour-cycle="h12"` sets the list's.
+
+**Words.** The button and the list are called "Choose time" and the input's label: "Choose time, Start". `trigger-label` replaces
+the first part. A `<button data-vera-part="trigger">` of yours is used in place of ours, and you name it. Put the `<label>`
+inside the element, or use `for`: with a label around the whole element, the button's words are part of the input's name.
+
+**The engine's own picker.** The look hides its button by `::-webkit-calendar-picker-indicator`. An engine that has another kind
+keeps it, beside ours. A tap on the input is left to the engine, and our button opens the list. None of this is tested yet.
+
+**Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element drops it, and keeps the placement.
+
+**`./element`** registers nothing: `defineAs('my-time-picker')` registers it under your tag.
+
+**Not in this version:** seconds, columns, a clock face, durations, a range, time zones, "now". **Not tested:** any screen reader,
+voice control, Safari itself, a phone. The rows for the three engines are written and have not run.

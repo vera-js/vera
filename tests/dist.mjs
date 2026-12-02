@@ -82,6 +82,8 @@ export const ENTRY = {
   'vera-components/listbox/element': ['components/listbox', 'vera-listbox-element'],
   'vera-components/combobox': ['components/combobox', 'vera-combobox'],
   'vera-components/combobox/element': ['components/combobox', 'vera-combobox-element'],
+  'vera-components/time-picker': ['components/time-picker', 'vera-time-picker'],
+  'vera-components/time-picker/element': ['components/time-picker', 'vera-time-picker-element'],
   'vera-components/calendar': ['components/calendar', 'vera-calendar'],
   'vera-components/calendar/element': ['components/calendar', 'vera-calendar-element'],
   'vera-components/date-picker': ['components/date-picker', 'vera-date-picker'],

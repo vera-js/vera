@@ -101,6 +101,7 @@
         "./packages/components/date-picker:build",
         "./packages/components/combobox:build",
         "./packages/components/otp-input:build",
+        "./packages/components/time-picker:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

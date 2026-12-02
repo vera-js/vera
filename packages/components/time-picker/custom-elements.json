@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-time-picker.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-time-picker",
+          "name": "VeraTimePicker",
+          "description": "A list of times for your own <input type=\"time\">: a button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.",
+          "attributes": [
+            {
+              "name": "interval",
+              "description": "Minutes between two times, counted from the input's min. 30 where it is absent or not a positive number. Whole minutes."
+            },
+            {
+              "name": "hour-cycle",
+              "description": "\"h23\" or \"h12\": how the list writes the hour. Absent: as the browser's language does."
+            },
+            {
+              "name": "trigger-label",
+              "description": "What the button and the list are called, before the input's own label. Default \"Choose time\". Read at connect and at each opening."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host: no look. The placement stays, and the engine's own picker button stays hidden where it can be."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "trigger",
+              "description": "The button that opens the list. Yours, when you write a button with this part; you then name it."
+            },
+            {
+              "name": "popup",
+              "description": "The popover, role=\"listbox\"."
+            },
+            {
+              "name": "option",
+              "description": "A time, role=\"option\", made at each opening. aria-selected=\"true\" on the input's own time, aria-disabled=\"true\" on a slot that is taken."
+            },
+            {
+              "name": "point",
+              "description": "An empty aria-hidden node the popover is placed by where an ancestor is transformed, made then."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-accent-fg"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}
