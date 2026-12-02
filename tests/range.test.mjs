@@ -94,6 +94,16 @@ test('an opt-out, an inline style and an aria-valuetext the author wrote stay th
   assert.deepEqual([control.getAttribute('style'), control.getAttribute('data-vera-look'), control.getAttribute('aria-valuetext')], ['width: 50px;', 'mine', 'half']);
 });
 
+test('a mark the page wrote over ours while it was served is left to the page (CONTROL: one it did not touch goes back)', async () => {
+  await fresh(`<vera-range variant="neutral" data-vera-look="none">${slider(' data-vera-variant="theirs"')}</vera-range>`);
+  const control = $('input');
+  assert.equal(control.getAttribute('data-vera-variant'), 'neutral', 'CONTROL: served');
+  control.setAttribute('data-vera-look', 'page');
+  $('vera-range').remove();
+  await settle();
+  assert.deepEqual([control.getAttribute('data-vera-look'), control.getAttribute('data-vera-variant')], ['page', 'theirs']);
+});
+
 test("a slider inside another component is that component's; the first of the host's own is served, and one swapped in later too", async () => {
   await fresh(`<vera-range>${VALUE}<x-other>${slider(' value="90"')}</x-other><input type="text"><p>${slider(' value="20"')}</p></vera-range>`);
   const [other, typed, mine] = document.querySelectorAll('input');
