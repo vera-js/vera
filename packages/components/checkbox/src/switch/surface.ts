@@ -22,5 +22,5 @@ export const switchSurface = {
   parts: [],
   states: [],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-accent-fg', '--vera-border-control', '--vera-focus', '--vera-surface'],
+  tokens: ['--vera-accent', '--vera-accent-fg', '--vera-border-control', '--vera-danger', '--vera-focus', '--vera-surface'],
 } as const satisfies ComponentSurface;

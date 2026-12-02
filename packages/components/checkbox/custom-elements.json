@@ -37,6 +37,9 @@
               "name": "--vera-border-control"
             },
             {
+              "name": "--vera-danger"
+            },
+            {
               "name": "--vera-focus"
             },
             {
@@ -80,6 +83,9 @@
             },
             {
               "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-danger"
             },
             {
               "name": "--vera-focus"
