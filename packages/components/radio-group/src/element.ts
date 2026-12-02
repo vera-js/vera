@@ -187,6 +187,8 @@ export const setup = (host: HTMLElement) => {
       /** A reset reaches the form, not the radios, and is not composed: it is heard on the host's own root. */
       const root = host.getRootNode();
       const onReset = (event: Event) => {
+        /** The page canceled it, so nothing was reset. */
+        if (event.defaultPrevented) return;
         if ((event.target as Element).contains(host) || radiosOf(host).some((radio) => radio.form === event.target)) unmark(host.querySelector('fieldset'), invalid, 'aria-invalid');
       };
       let timer = 0;
