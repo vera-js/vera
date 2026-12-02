@@ -15,6 +15,7 @@ export const SHEET = '_$veraAvatarGroupLook$';
 
 const at = (inside = '', more = ''): string => `:where([data-vera-avatar-group]:not([data-vera-look="none"])${more}${inside})`;
 const ROUNDED = '[data-shape="rounded"]';
+const GONE = '[hidden]:not([hidden="until-found"])';
 const LATER = '>li+li';
 /** What `<vera-avatar>` reads for its size, so one property sizes both; never under the 24px target of the "+N" button. */
 const SIZE = 'max(24px,var(--vera-avatar-size,2.5em))';
@@ -34,4 +35,6 @@ export const LOOK =
   `${at('>li>button')}{box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};padding:0;border:1px solid ${BORDER_CONTROL};border-radius:50%;` +
   `background:${HOVER};color:${FG};font:inherit;font-weight:600;cursor:pointer}` +
   `${at('>li>button', ROUNDED)}{border-radius:${RADIUS}}` +
-  `${at('>li>button:focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}`;
+  `${at('>li>button:focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${at(GONE)},${at(`>li${GONE}`)}{display:none}`;

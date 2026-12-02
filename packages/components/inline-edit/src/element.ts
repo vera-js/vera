@@ -74,6 +74,11 @@ const warn = (host: Element, field: Field | null): void => {
   const subject = `<${host.localName}>`;
   if (field === null) console.warn(diagnostic('inline-edit', subject, 'inline-edit-no-field', __DEV__ && PROSE['inline-edit-no-field']()));
   else if (labelName(field) === '') console.warn(diagnostic('inline-edit', subject, 'inline-edit-no-name', __DEV__ && PROSE['inline-edit-no-name']()));
+  for (const button of host.querySelectorAll<HTMLButtonElement>('button[data-vera-part="save"],button[data-vera-part="cancel"]')) {
+    if (button.type !== 'submit' || button.form === null) continue;
+    console.warn(diagnostic('inline-edit', subject, 'inline-edit-submits', __DEV__ && PROSE['inline-edit-submits']()));
+    break;
+  }
 };
 
 const editing = (host: HTMLElement): (() => void) | undefined => {
@@ -171,6 +176,7 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
       void save();
     }
   };
+  /** Heard as `mousedown` too: after a tap the pointer is up before the mouse events that move focus. */
   const onPointerDown = (event: Event): void => {
     if (partOf(host, event) !== null) pressing = true;
   };
@@ -184,10 +190,8 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   };
   const onClick = (event: Event): void => {
     const part = event.defaultPrevented ? null : partOf(host, event);
-    if (part === null) return;
     if (part === 'save') void save();
-    else restore();
-    pressing = false;
+    else if (part === 'cancel') restore();
   };
   const onReset = (event: Event): void => {
     const target = field;
@@ -220,9 +224,11 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   host.addEventListener('input', onInput);
   host.addEventListener('keydown', onKeyDown);
   host.addEventListener('pointerdown', onPointerDown);
+  host.addEventListener('mousedown', onPointerDown);
   host.addEventListener('click', onClick);
   root.addEventListener('reset', onReset);
   doc.addEventListener('pointerup', onPointerEnd);
+  doc.addEventListener('mouseup', onPointerEnd);
   doc.addEventListener('pointercancel', onPointerEnd);
   return () => {
     observer.disconnect();
@@ -232,9 +238,11 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     host.removeEventListener('input', onInput);
     host.removeEventListener('keydown', onKeyDown);
     host.removeEventListener('pointerdown', onPointerDown);
+    host.removeEventListener('mousedown', onPointerDown);
     host.removeEventListener('click', onClick);
     root.removeEventListener('reset', onReset);
     doc.removeEventListener('pointerup', onPointerEnd);
+    doc.removeEventListener('mouseup', onPointerEnd);
     doc.removeEventListener('pointercancel', onPointerEnd);
     field?.removeAttribute('data-vera-inline-edit');
   };

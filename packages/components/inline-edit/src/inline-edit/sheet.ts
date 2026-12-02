@@ -4,7 +4,7 @@
  * - **Keyed on the mark the element writes** (`data-vera-inline-edit`), never the tag, at zero specificity (`:where`), so any rule
  *   a page writes wins. `data-vera-look="none"` on the field drops the look.
  * - **It says at rest that it can be edited**: a dotted underline at 3:1 (`--vera-border-control`). Hover and focus draw the box,
- *   whose edge is always there and transparent, so nothing moves.
+ *   whose edge is always there and transparent, so nothing moves. Forced colors paint a transparent edge, which there says that it is a field.
  * - **Focus sets the text's color with the box's**, so a field whose text is inherited white stays readable on the surface.
  * - **It is as wide as its text** where the engine has `field-sizing`; elsewhere the engine's own width.
  */

@@ -31,6 +31,7 @@ document.querySelector('vera-inline-edit').addEventListener('inlineeditsave', (e
   the field is read-only and `aria-busy` until it settles. If it rejects, the text stays and can be saved again.
 - **Escape**, or your `data-vera-part="cancel"` button, puts the last saved value back through the browser's own editing
   where the engine allows it, so undo still works. With nothing changed, Escape is left to the dialog or popover around it.
+- **Give your save and cancel buttons `type="button"`** inside a form, or a press submits it too.
 - **A form** submits the field as always. Enter saves instead of submitting. A reset makes the reset value the saved one.
 - **Said to a screen reader:** "Saving", "Saved" and "Not saved". `saving-label`, `saved-label` and `failed-label` give
   your own words.

@@ -20,6 +20,7 @@ const NAV = '[data-vera-nav]:not([data-vera-look="none"])';
 const at = (inside = '', more = ''): string => `:where(:is(${NAV}${more}>:is(ul,ol),${NAV}${more} li>details>:is(ul,ol))${inside})`;
 const CURRENT = '[aria-current]:not([aria-current="false"])';
 const ROW = '>li>:is(a,details>summary)';
+const GONE = '[hidden]:not([hidden="until-found"])';
 const HORIZONTAL = '[data-orientation="horizontal"]';
 
 export const LOOK =
@@ -38,4 +39,6 @@ export const LOOK =
   `${at('>li>a', HORIZONTAL)}{border-inline-start:0;border-block-end:3px solid transparent}` +
   `${at(`>li>a${CURRENT}`, HORIZONTAL)}{border-color:${ACCENT}}` +
   /** A transparent border is painted there, so a plain row's edge is the page's own color. */
-  `@media (forced-colors:active){${at(ROW)}{border-color:Canvas}${at(`>li>a${CURRENT}`)},${at(`>li>details:not([open]):has(${CURRENT})>summary`)}{border-color:Highlight}}`;
+  `@media (forced-colors:active){${at(ROW)}{border-color:Canvas}${at(`>li>a${CURRENT}`)},${at(`>li>details:not([open]):has(${CURRENT})>summary`)}{border-color:Highlight}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${at(GONE)},${at(`${ROW}${GONE}`)}{display:none}`;

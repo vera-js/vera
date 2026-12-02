@@ -10,6 +10,10 @@ export const PROSE: Record<string, Prose> = {
     'holds a field with no name, so a screen reader says only its value.',
     'Wrap it in a <label>, or give it aria-label.',
   ],
+  'inline-edit-submits': () => [
+    'has a save or cancel button that also submits the form around it.',
+    'Give it type="button".',
+  ],
   'inline-edit-late-wait': () => [
     'was given a promise after its save event ended, so the save did not wait for it.',
     'Call event.detail.waitUntil(promise) in the listener itself, before any await.',
