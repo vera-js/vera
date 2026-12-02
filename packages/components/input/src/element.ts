@@ -304,7 +304,12 @@ export const setup = (host: InputHost) => {
    * Where the author's nodes are there and hydration is wired, a first render would clear them (`beginsAlone`): a server's input beside
    * them is served as it is, with what was typed in it, and with none the default input comes in the layout effect.
    */
-  const alone = !ours || isServer() || beginsAlone(host, 'input', true);
+  let alone = !ours || isServer() || beginsAlone(host, 'input', true);
+  /** The page took the kept one out while the host was away: nothing was ever rendered here, so this is the first time again. */
+  if (host._$inputKept$ && !host.contains(host._$inputKept$)) {
+    host._$inputKept$ = null;
+    alone = !ours || host.firstChild === null;
+  }
   if (!alone) host._$inputKept$ = supplied;
   /** Read once: a host given its own input at connect never renders, so its children are never a render's. */
   const renders = ours && !host._$inputKept$;
