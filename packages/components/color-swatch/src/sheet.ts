@@ -38,4 +38,6 @@ export const LOOK =
   `${swatch(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${swatch(`${SELECTED}:focus-visible`)}{outline-offset:6px}` +
   `${swatch(':disabled')}{background:${painted(line(BG, FG))};cursor:default}` +
-  `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(':disabled')}{background:${painted(line('Canvas', 'GrayText'))}}${swatch(':focus-visible')}{outline-color:Highlight}}`;
+  `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(':disabled')}{background:${painted(line('Canvas', 'GrayText'))}}${swatch(':focus-visible')}{outline-color:Highlight}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-color-swatch][hidden]:not([hidden="until-found"])){display:none}';

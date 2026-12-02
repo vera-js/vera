@@ -40,4 +40,6 @@ export const LOOK =
   `${input(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${FADED}{opacity:.5;cursor:default}` +
   /** A transparent border is drawn in forced colors (by the specification; not measured here), so the unselected edge is the thin one. */
-  `@media (forced-colors:active){${input()}{border:1px solid ButtonText}${input(':disabled')}{border-color:GrayText}${input(':checked')}{border:2px solid Highlight}${input(':checked')}::before{border-color:CanvasText}${FADED}{opacity:1;color:GrayText;border-color:GrayText}}`;
+  `@media (forced-colors:active){${input()}{border:1px solid ButtonText}${input(':disabled')}{border-color:GrayText}${input(':checked')}{border:2px solid Highlight}${input(':checked')}::before{border-color:CanvasText}${FADED}{opacity:1;color:GrayText;border-color:GrayText}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-chip][hidden]:not([hidden="until-found"]),[data-vera-chip]>[hidden]:not([hidden="until-found"])){display:none}';
