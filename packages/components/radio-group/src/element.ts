@@ -166,8 +166,11 @@ export const setup = (host: HTMLElement) => {
   };
 
   /** A failed check marks the group, not one radio; the next choice, or a reset, takes the mark off. */
+  let resetting: ReturnType<typeof setTimeout> | undefined;
   const onInvalid = (event: Event) => {
     const fieldset = host.querySelector('fieldset');
+    /** A check after a reset, in the same task: the mark is this check's. */
+    if (isRadio(event.target)) clearTimeout(resetting);
     if (!isRadio(event.target) || fieldset === null || fieldset.hasAttribute('aria-invalid')) return;
     invalid.add(fieldset);
     fieldset.setAttribute('aria-invalid', 'true');
@@ -187,9 +190,14 @@ export const setup = (host: HTMLElement) => {
       /** A reset reaches the form, not the radios, and is not composed: it is heard on the host's own root. */
       const root = host.getRootNode();
       const onReset = (event: Event) => {
-        /** The page canceled it, so nothing was reset. */
+        /** A page that asks first cancels this one after it has reset from inside its own listener: that one's timer stands. */
         if (event.defaultPrevented) return;
-        if ((event.target as Element).contains(host) || radiosOf(host).some((radio) => radio.form === event.target)) unmark(host.querySelector('fieldset'), invalid, 'aria-invalid');
+        if (!(event.target as Element).contains(host) && !radiosOf(host).some((radio) => radio.form === event.target)) return;
+        clearTimeout(resetting);
+        /** And again a task later: a listener after this one may cancel it, and then nothing was reset. */
+        resetting = setTimeout(() => {
+          if (!event.defaultPrevented) unmark(host.querySelector('fieldset'), invalid, 'aria-invalid');
+        }, 0);
       };
       let timer = 0;
       /** Development: a task after it settles, so a framework that appends the radios after the host has run. */
@@ -207,6 +215,7 @@ export const setup = (host: HTMLElement) => {
       root.addEventListener('reset', onReset);
       return () => {
         observer.disconnect();
+        clearTimeout(resetting);
         if (__DEV__) win.clearTimeout(timer);
         host.removeEventListener('keydown', onKeyDown);
         host.removeEventListener('keyup', onKeyUp);
