@@ -114,7 +114,7 @@ it('a code of eight fits a window of 320px, its padding included', async () => {
   input.maxLength = 8;
   await frame();
   const styles = getComputedStyle(input);
-  const step = parseFloat(styles.letterSpacing) + parseFloat(styles.width) / 8 - parseFloat(styles.letterSpacing);
+  const step = parseFloat(styles.width) / 8;
   expect(step >= 24, `${ON}: CONTROL, eight boxes of at least 24px: ${step}`).to.equal(true);
   const end = Math.min(2.5 * parseFloat(styles.fontSize), 0.08 * 320);
   const whole = parseFloat(styles.width) + parseFloat(styles.paddingInlineStart) + end;
