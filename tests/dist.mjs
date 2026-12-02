@@ -80,6 +80,8 @@ export const ENTRY = {
   'vera-components/listbox/element': ['components/listbox', 'vera-listbox-element'],
   'vera-components/calendar': ['components/calendar', 'vera-calendar'],
   'vera-components/calendar/element': ['components/calendar', 'vera-calendar-element'],
+  'vera-components/date-picker': ['components/date-picker', 'vera-date-picker'],
+  'vera-components/date-picker/element': ['components/date-picker', 'vera-date-picker-element'],
   'vera-components/tooltip': ['components/tooltip', 'vera-tooltip'],
   'vera-components/textarea': ['components/textarea', 'vera-textarea'],
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],

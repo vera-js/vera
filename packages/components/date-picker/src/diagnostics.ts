@@ -1,0 +1,21 @@
+/** **@vera-components/date-picker's diagnostics: DEVELOPMENT ONLY prose.** */
+import type { Prose } from '@verajs/shared-utils';
+
+/**
+ * This package's own codes. `defined-twice` is shared-utils' (one text for every component, one code in one
+ * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
+ */
+export const PROSE: Record<string, Prose> = {
+  'date-picker-no-input': () => [
+    'has no <input type="date"> inside, so it does nothing.',
+    'Write the input to be served: <vera-date-picker><input type="date" name="departure"></vera-date-picker>. It is the form control, and works alone with no script.',
+  ],
+  'date-picker-no-name': () => [
+    'serves an input with no accessible name, so a screen reader says only that it is a date.',
+    'Put the input in a <label>, or give it a <label for>, an aria-label or an aria-labelledby.',
+  ],
+  'date-picker-no-calendar': () => [
+    'cannot open: <vera-calendar> is not registered.',
+    "Import '@vera-components/calendar' too. The main entry of this package does; its ./element entry registers nothing.",
+  ],
+};

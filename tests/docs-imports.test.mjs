@@ -99,6 +99,7 @@ const PACKAGES = {
   '@vera-components/tag-input': 'vera-components/tag-input',
   '@vera-components/calendar': 'vera-components/calendar',
   '@vera-components/listbox': 'vera-components/listbox',
+  '@vera-components/date-picker': 'vera-components/date-picker',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
