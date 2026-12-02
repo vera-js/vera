@@ -1,8 +1,6 @@
-/** **@vera-components/color-picker's diagnostics: DEVELOPMENT ONLY prose.** */
+/** **@vera-components/color-picker's diagnostics: DEVELOPMENT ONLY prose.** `defined-twice` is shared-utils'. */
 import type { Prose } from '@verajs/shared-utils';
 
-/**
- * This package's own codes, none yet. `defined-twice` is shared-utils' (one text for every component, one code in one
- * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
- */
-export const PROSE: Record<string, Prose> = {};
+export const PROSE: Record<string, Prose> = {
+  'color-picker-no-field': () => ['has no text field, so there is nothing to pick for.', 'Write one in it: <label>Color <input name="color" value="#3366ff"></label>.'],
+};

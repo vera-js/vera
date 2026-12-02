@@ -39,13 +39,18 @@ if (SCENARIO === 'ssr') {
     out.registered = typeof Class === 'function' && customElements.get('my-color-picker') === Class;
     out.untouched = customElements.get(TAG) === undefined;
     const element = document.createElement('my-color-picker');
+    element.innerHTML = '<input value="#3366ff">';
     document.body.append(element);
     flush();
     await Promise.resolve();
-    out.rendered = element.querySelector('[data-vera-part="root"]') !== null;
+    out.rendered = element.querySelector('[data-vera-part="hue"]')?.value === '225';
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/color-picker');
     const element = document.createElement(TAG);
+    element.setAttribute('alpha', '');
+    element.innerHTML = '<input value="#3366ff">';
+    /** jsdom has no eyedropper; with one the button is made. */
+    dom.window.EyeDropper = class {};
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
@@ -81,11 +86,11 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
-  test('defineAs registers under the caller\'s tag, and the element renders its part', () => {
+  test('defineAs registers under the caller\'s tag, and the element serves the field', () => {
     const { registered, untouched, rendered, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
-    assert.equal(rendered, true, 'the root part is in the element');
+    assert.equal(rendered, true, 'the hue slider stands at the hue of the field');
     assert.deepEqual(said, []);
   });
 
@@ -113,6 +118,5 @@ if (SCENARIO === 'ssr') {
   test('a server imports "." through @verajs/ssr and renders the element', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('data-vera-part="root"'), html);
   });
 }

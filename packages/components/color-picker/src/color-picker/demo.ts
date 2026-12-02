@@ -6,6 +6,14 @@ import type { ComponentDemo } from '@verajs/shared-types';
  * in the same change).
  */
 export const colorPickerDemo = {
-  ask: 'What the reviewer should judge: the look, the wording, the behavior worth trying.',
-  states: [{ title: 'Default', markup: '<vera-color-picker></vera-color-picker>' }],
+  ask: 'Drag to gray and back, type a word like teal, and use the arrow keys in the area. Judge whether focus in the area is clear.',
+  states: [
+    { title: 'Hex', markup: '<vera-color-picker><label>Color <input value="#3366ff"></label></vera-color-picker>' },
+    {
+      title: 'OKLCH with opacity, its own words, look none',
+      markup:
+        '<vera-color-picker format="oklch" alpha data-vera-look="none" saturation-text="Strength" brightness-text="Light" hue-text="Tint" alpha-text="Cover" pick-text="From the screen"><label>Color <input value="#33aa6680"></label></vera-color-picker>',
+    },
+    { title: 'Disabled', markup: '<vera-color-picker><label>Color <input value="teal" disabled></label></vera-color-picker>' },
+  ],
 } as const satisfies ComponentDemo;

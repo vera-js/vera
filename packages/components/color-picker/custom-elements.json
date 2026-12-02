@@ -12,17 +12,95 @@
           "tagName": "vera-color-picker",
           "name": "VeraColorPicker",
           "description": "A color, typed or picked: your text field, and an area, a hue and an alpha slider that write one CSS color into it.",
-          "attributes": [],
+          "attributes": [
+            {
+              "name": "format",
+              "description": "The text that is written: \"hex\" (default), \"rgb\" or \"oklch\"."
+            },
+            {
+              "name": "alpha",
+              "description": "Adds the opacity slider. Read when the field is served."
+            },
+            {
+              "name": "saturation-text",
+              "description": "The name of the area's first slider. Read when the field is served, as the other words."
+            },
+            {
+              "name": "brightness-text",
+              "description": "The name of the area's second slider."
+            },
+            {
+              "name": "hue-text",
+              "description": "The hue slider's name."
+            },
+            {
+              "name": "alpha-text",
+              "description": "The opacity slider's name."
+            },
+            {
+              "name": "pick-text",
+              "description": "The screen button's text."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" drops the look. What draws the colors stays. Read by the sheet."
+            }
+          ],
           "members": [],
           "events": [],
           "slots": [],
           "cssParts": [
             {
-              "name": "root",
-              "description": "The element's one rendered part."
+              "name": "panel",
+              "description": "Made after your own children: all the rest is in it."
+            },
+            {
+              "name": "area",
+              "description": "Saturation across and brightness up, for the pointer."
+            },
+            {
+              "name": "saturation",
+              "description": "A native range, in the area."
+            },
+            {
+              "name": "brightness",
+              "description": "A native range, in the area."
+            },
+            {
+              "name": "thumb",
+              "description": "Where the color lies in the area."
+            },
+            {
+              "name": "hue",
+              "description": "A native range."
+            },
+            {
+              "name": "alpha",
+              "description": "A native range, where alpha is set."
+            },
+            {
+              "name": "swatch",
+              "description": "The color, over a checked ground."
+            },
+            {
+              "name": "pick",
+              "description": "The button for a color of the screen, where the engine has EyeDropper."
             }
           ],
-          "cssProperties": [],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ],
           "vera-states": [],
           "vera-custom-states": []
         }
