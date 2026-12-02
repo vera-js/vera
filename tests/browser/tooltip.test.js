@@ -19,6 +19,9 @@ const center = (element) => {
 const move = (element) => sendMouse({ type: 'move', position: center(element) });
 const away = () => sendMouse({ type: 'move', position: [5, 5] });
 
+/** When the pointer came onto `node`: the mouse's own way there is no part of a delay. */
+const entered = (node) => new Promise((resolve) => node.addEventListener('pointerover', () => resolve(performance.now()), { capture: true, once: true }));
+
 let box;
 const place = (markup) => {
   box.innerHTML = markup;
@@ -42,11 +45,11 @@ const TWO = `<button id="a" aria-describedby="ta">Save</button> <button id="b" a
 describe('tooltip: hover', () => {
   it('waits before the first, opens the next at once, and keeps one open', async () => {
     const $ = place(TWO);
-    const before = performance.now();
+    const before = entered($('a'));
     await move($('a'));
     await shown($('ta'));
     /** A slow machine only makes this later. The engines round their clocks. */
-    expect(performance.now() - before, 'not before the delay').to.be.at.least(490);
+    expect(performance.now() - (await before), 'not before the delay').to.be.at.least(490);
     await move($('b'));
     await shown($('tb'), 250);
     expect(isOpen($('ta')), 'one open').to.equal(false);
@@ -88,10 +91,10 @@ describe('tooltip: hover', () => {
   it('data-delay is its own wait (CONTROL: the other waits the usual one)', async () => {
     const $ = place(TWO);
     $('ta').setAttribute('data-delay', '50');
-    const before = performance.now();
+    const before = entered($('b'));
     await move($('b'));
     await shown($('tb'));
-    expect(performance.now() - before, 'CONTROL').to.be.at.least(490);
+    expect(performance.now() - (await before), 'CONTROL').to.be.at.least(490);
     await away();
     await hidden($('tb'));
     await wait(450);

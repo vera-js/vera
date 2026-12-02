@@ -287,3 +287,55 @@ it('taken out, the panel and what it wrote on itself are gone, and the field is 
   await until(() => part('panel') === null, 'the release', 4000);
   expect([host.hasAttribute('style'), field().value]).to.deep.equal([false, 'teal']);
 });
+
+it('the screen button writes the color and keeps the opacity, and an answer after the element is gone writes nothing', async () => {
+  const had = Object.getOwnPropertyDescriptor(window, 'EyeDropper');
+  let answer;
+  Object.defineProperty(window, 'EyeDropper', {
+    configurable: true,
+    value: class {
+      open() {
+        return new Promise((resolve) => (answer = resolve));
+      }
+    },
+  });
+  try {
+    await place('#3366ff80', 'alpha');
+    part('pick').click();
+    answer({ sRGBHex: '#ff0000' });
+    await until(() => events.includes('change #ff000080'), 'the picked color', 4000);
+    part('pick').click();
+    const gone = field();
+    host.remove();
+    await until(() => host.querySelector('[data-vera-part]') === null, 'the panel to go', 4000);
+    answer({ sRGBHex: '#00ff00' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(gone.value).to.equal('#ff000080');
+  } finally {
+    if (had === undefined) delete window.EyeDropper;
+    else Object.defineProperty(window, 'EyeDropper', had);
+  }
+});
+
+it('a pointer the system takes away puts the color back (CONTROL: it had changed)', async () => {
+  await place();
+  let pointer = 0;
+  part('area').addEventListener('pointerdown', (event) => (pointer = event.pointerId));
+  await sendMouse({ type: 'move', position: at(0.2, 0.2) });
+  await sendMouse({ type: 'down' });
+  expect(field().value, 'CONTROL').not.to.equal('#3366ff');
+  part('area').dispatchEvent(new PointerEvent('pointercancel', { pointerId: pointer, bubbles: true }));
+  expect(field().value).to.equal('#3366ff');
+});
+
+it('a reset that is canceled changes nothing (CONTROL: one that is not is followed)', async () => {
+  await place();
+  slide('hue', '0');
+  addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  field().value = 'lime';
+  box.querySelector('form').reset();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(part('hue').value, 'the text is not read by a reset that was none').to.equal('0');
+  box.querySelector('form').reset();
+  await until(() => part('hue').value === '225', 'CONTROL: the reset', 4000);
+});

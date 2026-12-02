@@ -46,7 +46,7 @@ const timerOf = (node) => {
 /** The delay of a statement that is exactly a fixed sleep, or null: `await new Promise((r) => setTimeout(r, N))`, a call
  *  to a helper in `helpers` (`await settle(N)`, or `await settle()` for one that fixes its delay), or `await past` for a
  *  timer bound in `timers`. */
-const sleepOf = (statement, helpers, timers) => {
+const sleepOf = (statement, helpers, timers, times) => {
   const e = ts.isExpressionStatement(statement) && ts.isAwaitExpression(statement.expression) ? statement.expression.expression : null;
   if (e && ts.isIdentifier(e) && timers.has(e.text)) return Number(timers.get(e.text).text);
   const name = e && ts.isCallExpression(e) && ts.isIdentifier(e.expression) && helpers.has(e.expression.text) ? e.expression.text : null;
@@ -54,6 +54,7 @@ const sleepOf = (statement, helpers, timers) => {
   const delay = name === null ? timerDelay(e)
     : fixed ? (e.arguments.length === 0 ? fixed : null)
     : e.arguments.length === 1 ? e.arguments[0] : null;
+  if (delay && ts.isIdentifier(delay) && times.has(delay.text)) return Number(times.get(delay.text));
   return delay && ts.isNumericLiteral(delay) ? Number(delay.text) : null;
 };
 const isExpect = (statement) => {
@@ -87,6 +88,10 @@ export const timedWaits = (text, name = 'x.js') => {
   const line = (node) => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
   const helpers = new Map();
   const timers = new Map();
+  /** `const LINGERED = 900;` at the top: a name for a time is a time. */
+  const named = new Map(
+    file.statements.flatMap((s) => (ts.isVariableStatement(s) ? [...s.declarationList.declarations] : [])).flatMap((d) => (ts.isIdentifier(d.name) && d.initializer && ts.isNumericLiteral(d.initializer) ? [[d.name.text, d.initializer.text]] : [])),
+  );
   const collect = (node) => {
     const helper = helperOf(node);
     if (helper) helpers.set(...helper);
@@ -96,12 +101,12 @@ export const timedWaits = (text, name = 'x.js') => {
   };
   collect(file);
   const visit = (node) => {
-    const named = (ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node)) && node.name && ts.isIdentifier(node.name) ? node.name.text : null;
-    if (named === 'until') found.push(`${line(node)}: a local until`);
+    const own = (ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node)) && node.name && ts.isIdentifier(node.name) ? node.name.text : null;
+    if (own === 'until') found.push(`${line(node)}: a local until`);
     const statements = ts.isBlock(node) || ts.isSourceFile(node) ? node.statements : null;
     if (statements)
       statements.forEach((s, i) => {
-        const delay = sleepOf(s, helpers, timers);
+        const delay = sleepOf(s, helpers, timers, named);
         if (!(delay > 0)) return;
         /** Every later statement of the block, nested blocks included, up to the first wait for an event. */
         for (const next of statements.slice(i + 1)) {
@@ -149,21 +154,51 @@ const ALLOWED = [
   ],
   [
     'tests/browser/hover-card.test.js',
-    55,
+    47,
+    'await wait(LINGERED);',
+    'the claim is that time passed: the time after which a left card closes ran out, and the pointer in it holds it',
+  ],
+  [
+    'tests/browser/hover-card.test.js',
+    57,
     'await wait(900);',
     'the claim is that time passed: the 600 ms before a hover opens ran out and nothing opened',
   ],
   [
     'tests/browser/hover-card.test.js',
-    65,
+    67,
     'await wait(900);',
     'the claim is that time passed: the 600 ms before a hover opens ran out and nothing opened',
   ],
   [
     'tests/browser/hover-card.test.js',
-    83,
+    80,
+    'await wait(LINGERED);',
+    'the claim is that time passed: the time after which a left card closes ran out, and focus in it holds it',
+  ],
+  [
+    'tests/browser/hover-card.test.js',
+    85,
     'await wait(900);',
     'the claim is that time passed: the 600 ms before it opens ran out and it is still closed',
+  ],
+  [
+    'tests/browser/hover-card.test.js',
+    105,
+    'await wait(LINGERED);',
+    'the claim is that time passed: the time after which a left card closes ran out, and a selection in it holds it',
+  ],
+  [
+    'tests/browser/hover-card.test.js',
+    119,
+    'await wait(LINGERED);',
+    'the claim is that time passed: the time after which a left card closes ran out, and the popover opened from it holds it',
+  ],
+  [
+    'tests/browser/hover-card.test.js',
+    132,
+    'await wait(LINGERED);',
+    'the claim is that time passed: the time after which a left card closes ran out, and the modal opened from it holds it',
   ],
   [
     'tests/browser/r4-cross-window.test.js',
@@ -215,49 +250,49 @@ const ALLOWED = [
   ],
   [
     'tests/browser/tooltip.test.js',
-    58,
+    61,
     'await wait(200);',
     'the press comes in the middle of the 500 ms before a hover opens',
   ],
   [
     'tests/browser/tooltip.test.js',
-    60,
+    63,
     'await wait(600);',
     'the claim is that time passed: the 500 ms before a hover opens ran out and nothing opened',
   ],
   [
     'tests/browser/tooltip.test.js',
-    63,
+    66,
     'await wait(450);',
     'past the time in which the next one opens at once',
   ],
   [
     'tests/browser/tooltip.test.js',
-    68,
+    71,
     'await wait(600);',
     'the claim is that time passed: the 500 ms before a hover opens ran out and it is still closed',
   ],
   [
     'tests/browser/tooltip.test.js',
-    115,
+    118,
     'await wait(450);',
     'past the time in which the next one opens at once',
   ],
   [
     'tests/browser/tooltip.test.js',
-    140,
+    143,
     'await wait(250);',
     'the claim is that time passed: the 100 ms after a leave ran out with the pointer on the bubble',
   ],
   [
     'tests/browser/tooltip.test.js',
-    181,
+    184,
     'await wait(600);',
     'the claim is that time passed: the 500 ms before a hover opens ran out and nothing opened',
   ],
   [
     'tests/browser/tooltip.test.js',
-    241,
+    244,
     'await wait(600);',
     'the claim is that time passed: the 500 ms before a hover opens ran out and it is still closed',
   ],
@@ -285,6 +320,8 @@ test('the reader refuses each shape and passes a poll, a yield, an event and an 
   const fixed = 'const settle = () => new Promise((r) => setTimeout(r, 80));\n';
   assert.deepEqual(timedWaits(`${fixed}it('a', async () => {\nawait settle();\nexpect(a).to.equal(0);\n});`), ['3: a 80 ms sleep, then an expect']);
   assert.deepEqual(timedWaits(`const tick = () => new Promise((r) => setTimeout(r, 0));\nit('a', async () => {\nawait tick();\nexpect(a).to.equal(0);\n});`), [], 'a fixed zero-delay helper yields');
+  /** A time with a name of its own. */
+  assert.deepEqual(timedWaits(`${helper}const LONG = 900;\nit('a', async () => {\nawait settle(LONG);\nexpect(a).to.equal(0);\n});`), ['4: a 900 ms sleep, then an expect']);
   /** A timer bound to a name and awaited later, reported at the await. */
   assert.deepEqual(timedWaits(`it('a', async () => {\nconst past = new Promise((r) => setTimeout(r, 300));\nwork();\nawait past;\nexpect(a).to.equal(0);\n});`), ['4: a 300 ms sleep, then an expect']);
   assert.deepEqual(timedWaits(`it('a', async () => {\nconst ready = new Promise((r) => el.addEventListener('load', r));\nawait ready;\nexpect(a).to.equal(0);\n});`), [], 'a bound event promise is not a sleep');

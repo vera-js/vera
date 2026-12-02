@@ -210,3 +210,22 @@ it('a role the page wrote since stays when the element leaves (CONTROL: ours goe
   await until(() => !host.hasAttribute('role'), 'CONTROL: the one that is ours to go', 4000);
   expect(list.getAttribute('role')).to.equal('listbox');
 });
+
+it('what the page writes on a button meanwhile is left there (CONTROL: the other is as it was served)', async () => {
+  await place();
+  const [previous, next] = [part('previous'), part('next')];
+  next.setAttribute('aria-disabled', 'false');
+  next.hidden = true;
+  host.remove();
+  await until(() => previous.hidden && !previous.hasAttribute('aria-disabled'), 'CONTROL', 4000);
+  expect([next.hidden, next.getAttribute('aria-disabled')]).to.deep.equal([true, 'false']);
+});
+
+it('a button the page hides stays hidden when the page turns (CONTROL: it was shown)', async () => {
+  await place();
+  expect(part('previous').hidden, 'CONTROL').to.equal(false);
+  part('previous').hidden = true;
+  part('next').click();
+  await until(() => changes.length === 1, 'the change', 4000);
+  expect(part('previous').hidden).to.equal(true);
+});

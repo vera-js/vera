@@ -227,3 +227,29 @@ it('the element taken out leaves the markup as it was served, and put back it dr
   expect(host.value).to.equal(value);
   expect(sent()).to.deep.equal([value]);
 });
+
+it('a pointer the system takes away keeps the stroke', async () => {
+  await place();
+  const pad = part('pad');
+  const area = pad.getBoundingClientRect();
+  const fire = (type, x) => pad.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 78, button: 0, clientX: area.left + x, clientY: area.top + 20 }));
+  fire('pointerdown', 40);
+  fire('pointermove', 120);
+  expect(sent(), 'CONTROL: not yet').to.deep.equal([]);
+  fire('pointercancel', 120);
+  expect([paths().length, sent().length, fired]).to.deep.equal([1, 1, ['input', 'change']]);
+});
+
+it('a button the page hides stays hidden through a stroke and after the element is gone (CONTROL: the other is given back)', async () => {
+  await place();
+  const [undo, clear] = [part('undo'), part('clear')];
+  expect([undo.hidden, clear.hidden], 'CONTROL: shown').to.deep.equal([false, false]);
+  undo.hidden = true;
+  stroke(LINE);
+  expect(undo.hidden, 'after a stroke').to.equal(true);
+  undo.hidden = false;
+  undo.setAttribute('aria-disabled', 'false');
+  host.remove();
+  await until(() => clear.hidden, 'CONTROL: the clear button as it was served', 4000);
+  expect(undo.getAttribute('aria-disabled'), "the page's").to.equal('false');
+});

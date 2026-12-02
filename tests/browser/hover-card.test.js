@@ -22,6 +22,8 @@ const move = (node) => {
   return sendMouse({ type: 'move', position: [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)] });
 };
 const away = () => sendMouse({ type: 'move', position: [2, 2] });
+/** When the pointer came onto `node`: the mouse's own way there is no part of a delay. */
+const entered = (node) => new Promise((resolve) => node.addEventListener('pointerover', () => resolve(performance.now()), { capture: true, once: true }));
 /** Past the linger, and the look after it. */
 const LINGERED = 900;
 
@@ -36,11 +38,11 @@ afterEach(async () => {
 
 it('hover opens it after the delay, the pointer can cross into it, and leaving both closes it', async () => {
   const [, link, , card] = place();
-  const before = performance.now();
+  const before = entered(link);
   await move(link);
   await until(() => isOpen(card), 'opened', 3000);
   /** A slow machine only makes this later. The engines round their clocks. */
-  expect(performance.now() - before, `${ON}: not before the delay`).to.be.at.least(590);
+  expect(performance.now() - (await before), `${ON}: not before the delay`).to.be.at.least(590);
   await move(card);
   await wait(LINGERED);
   expect(isOpen(card), `${ON}: the pointer is in the card`).to.equal(true);

@@ -78,3 +78,31 @@ test('a style attribute that was not there is gone again', () => {
   own.giveBack();
   assert.equal(el.hasAttribute('style'), false);
 });
+
+test('two values in turn, and the page writes the older one: it is the page\'s', () => {
+  const el = node('<b hidden></b>');
+  const own = borrow();
+  own.write(el, 'hidden', null);
+  own.write(el, 'hidden', '');
+  el.removeAttribute('hidden');
+  own.giveBack();
+  assert.equal(el.hasAttribute('hidden'), false);
+  el.hidden = true;
+  own.write(el, 'hidden', null);
+  own.write(el, 'hidden', '');
+  own.write(el, 'hidden', null);
+  own.giveBack();
+  assert.equal(el.hasAttribute('hidden'), true, 'CONTROL: untouched, it is as it was');
+});
+
+test('one attribute alone, or the nodes asked for, can be given back first', () => {
+  const [a, b] = [node('<b></b>'), node('<b></b>')];
+  const own = borrow();
+  for (const el of [a, b]) for (const name of ['title', 'lang']) own.write(el, name, 'ours');
+  own.undo(a, 'title');
+  assert.deepEqual([a.hasAttribute('title'), a.hasAttribute('lang')], [false, true]);
+  own.giveBack((el) => el === a);
+  assert.deepEqual([a.hasAttribute('lang'), b.title], [false, 'ours']);
+  own.giveBack();
+  assert.equal(b.hasAttribute('title'), false);
+});

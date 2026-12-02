@@ -163,3 +163,24 @@ it('taken out, the buttons are submit buttons again', async () => {
   await until(() => part('add').type === 'submit', 'them to be given back', 4000);
   expect([part('remove', 0).hasAttribute('type'), part('remove', 0).hasAttribute('aria-disabled'), part('undo').hidden]).to.deep.equal([false, false, true]);
 });
+
+it('add() by a script fires and leaves focus alone, and focus-on="field" focuses the new row\'s field', async () => {
+  await place('focus-on="field"');
+  document.querySelector('#send').focus();
+  const added = host.add();
+  expect([added === rows()[3], changes]).to.deep.equal([true, [['add', 3]]]);
+  expect(document.activeElement.id, `${ON}: focus`).to.equal('send');
+  part('add').click();
+  expect(document.activeElement === rows()[4].querySelector('input'), `${ON}: the field`).to.equal(true);
+});
+
+it('a reset that is canceled leaves the undo (CONTROL: one that is not ends it)', async () => {
+  await place();
+  part('remove', 1).click();
+  addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  form.reset();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(part('undo').hidden).to.equal(false);
+  form.reset();
+  await until(() => part('undo').hidden, 'CONTROL', 4000);
+});

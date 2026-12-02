@@ -189,3 +189,44 @@ it('taken out while it runs: the nodes are home, the target is free and the star
   await until(() => !host.hasAttribute('data-vera-tour'), 'the release', 4000);
   expect([first.querySelector('h3')?.textContent, panel(), go.hidden, $('export').hasAttribute('data-vera-tour-target')]).to.deep.equal(['Data', null, true, false]);
 });
+
+it('previous goes back a step, and close ends it by its own name', async () => {
+  await place();
+  $('go').click();
+  part('next').click();
+  part('next').click();
+  expect(heading(), 'CONTROL').to.equal('End');
+  part('previous').click();
+  expect([heading(), part('count').textContent]).to.deep.equal(['Find', '2 of 3']);
+  part('close').click();
+  expect(panel()).to.equal(null);
+  expect(events.at(-1)).to.deep.equal(['tourend', 'close']);
+});
+
+it('a refusal while it runs leaves the step that is shown, and a listener may end it there', async () => {
+  await place();
+  $('go').click();
+  host.addEventListener('beforetourstep', (event) => event.preventDefault(), { once: true });
+  part('next').click();
+  expect([heading(), events.at(-1)]).to.deep.equal(['Data', ['beforetourstep', 1]]);
+  host.addEventListener('beforetourstep', () => host.end(), { once: true });
+  part('next').click();
+  expect([panel(), $('s0').querySelector('h3').textContent]).to.deep.equal([null, 'Data']);
+  expect(events.filter(([type]) => type === 'tourend')).to.have.length(1);
+  expect(events.at(-1), 'no step after the end').to.deep.equal(['tourend', 'script']);
+});
+
+it("a button of the page's own panel that the page shows in the middle of a tour stays shown", async () => {
+  await place(`${STEPS}${START}<div data-vera-part="panel" hidden><div data-vera-part="step"></div><button type="button" data-vera-part="previous">P</button><button type="button" data-vera-part="next">N</button><button type="button" data-vera-part="done" hidden>D</button></div>`);
+  $('go').click();
+  const done = part('done');
+  const next = part('next');
+  next.click();
+  next.click();
+  expect([done.hidden, next.hidden], 'CONTROL: the last step').to.deep.equal([false, true]);
+  part('previous').click();
+  done.removeAttribute('hidden');
+  host.end();
+  expect(done.hidden, 'the page showed it').to.equal(false);
+  expect(next.hidden, 'CONTROL: given back').to.equal(false);
+});

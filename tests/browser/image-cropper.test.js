@@ -250,3 +250,26 @@ it('taken out, the frame and what it wrote on itself are gone', async () => {
   await until(() => frame() === null, 'the release', 4000);
   expect([host.hasAttribute('style'), values()]).to.deep.equal([false, [10, 10, 50, 50]]);
 });
+
+it('a pointer the system takes away puts the numbers back (CONTROL: they had changed)', async () => {
+  await place();
+  let pointer = 0;
+  frame().addEventListener('pointerdown', (event) => (pointer = event.pointerId));
+  await pull(0.5, 0.5, 40, 20, false);
+  expect(values(), 'CONTROL').to.deep.equal([20, 20, 50, 50]);
+  frame().dispatchEvent(new PointerEvent('pointercancel', { pointerId: pointer, bubbles: true }));
+  expect(values()).to.deep.equal([10, 10, 50, 50]);
+});
+
+it('an image or a field that a renderer swaps is served in its place', async () => {
+  await place();
+  const left = field('left').cloneNode();
+  left.value = '30';
+  field('left').replaceWith(left);
+  await until(() => Math.abs(frame().getBoundingClientRect().left - area().getBoundingClientRect().left - 120) < 2, "the frame at the new field's number", 4000);
+  const image = host.querySelector('img');
+  image.replaceWith(image.cloneNode());
+  await until(() => frame() !== null && host.querySelectorAll('[data-vera-part="frame"]').length === 1, 'one frame', 4000);
+  await pull(0.5, 0.5, 40, 0);
+  expect(values()).to.deep.equal([40, 10, 50, 50]);
+});

@@ -163,6 +163,18 @@ describe('inline-edit: putting back', () => {
     expect(saves).to.deep.equal([]);
   });
 
+  it('a reset that is canceled saves nothing by itself: the text is still to be saved', async () => {
+    box.innerHTML = '<form><vera-inline-edit><input aria-label="Title" value="One"></vera-inline-edit></form>';
+    const field = box.querySelector('input');
+    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served', 3000);
+    await retype(field, 'Three');
+    addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    box.querySelector('form').reset();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await sendKeys({ press: 'Enter' });
+    expect(saves).to.deep.equal([['One', 'Three']]);
+  });
+
   it('a reset makes the reset value the saved one', async () => {
     box.innerHTML = '<form><vera-inline-edit><input aria-label="Title" value="One"></vera-inline-edit></form>';
     const field = box.querySelector('input');
