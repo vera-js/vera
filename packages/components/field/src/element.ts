@@ -239,7 +239,11 @@ const focusFirstInvalid = (form: Form): void => {
 const attempted = (form: HTMLFormElement | null | undefined, event: Event): void => {
   if (!form) return;
   const marked = form as Form;
-  if (marked[ATTEMPT] !== undefined) return;
+  /** Enter's click on the submit button comes after the keydown and is what submits: canceled, it moves no focus either. */
+  if (marked[ATTEMPT] !== undefined) {
+    marked[ATTEMPT].event = event;
+    return;
+  }
   marked[ATTEMPT] = { event, queued: false };
   /** Cleared a task later, so a later silent `checkValidity()` on the same form moves no focus. */
   (form.ownerDocument.defaultView ?? globalThis).setTimeout(() => delete marked[ATTEMPT], 0);

@@ -58,6 +58,4 @@ refused submit, a server's error that still shows at its field (`aria-invalid="t
 **There is no live region**, because focus moves to the summary: with one as well it would be read twice. That, and what each
 screen reader says at the container, was not tested with a screen reader.
 
-**With `<vera-field>` and Enter**, the field moves focus to the first invalid control a moment before the summary takes it.
-
 **Look.** Every rule has zero specificity, so yours win. `data-vera-look="none"` on the container drops it and keeps the behavior.
