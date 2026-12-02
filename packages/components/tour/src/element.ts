@@ -9,7 +9,7 @@ import { effect, isServer } from '@verajs/core';
 import { anchor } from '@vera-hooks/anchor';
 import type { Anchored } from '@vera-hooks/anchor';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, flatText } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, flatText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET, TARGET_LOOK, TARGET_SHEET } from './tour/sheet.js';
@@ -56,24 +56,6 @@ const WORDS = {
   'close-text': 'End the tour',
 } as const;
 const BUTTONS = ['close', 'previous', 'next', 'done'] as const;
-
-const put = (node: Element, name: string, value: string | null): void => {
-  if (value === null) node.removeAttribute(name);
-  else node.setAttribute(name, value);
-};
-/** Writes attributes (null takes one off) and puts each back, where it is still as it was written. */
-const borrow = () => {
-  const taken: [Element, string, string | null, string | null][] = [];
-  return {
-    write: (node: Element, name: string, value: string | null): void => {
-      taken.push([node, name, node.getAttribute(name), value]);
-      put(node, name, value);
-    },
-    giveBack: (): void => {
-      for (const [node, name, was, ours] of taken.splice(0).reverse()) if (node.getAttribute(name) === ours) put(node, name, was);
-    },
-  };
-};
 
 /** What the target is called, briefly: it is said, not computed as the engine does. */
 const nameOf = (target: Element): string =>
