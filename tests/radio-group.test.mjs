@@ -149,6 +149,32 @@ test('readonly: a press, a label and an arrow change nothing and fire nothing; w
   drop(none);
 });
 
+test('readonly is told as aria-readonly, at connect and when it changes; one the author wrote is left, and a card label around the host names nothing (CONTROL: without readonly there is none)', async () => {
+  const el = await mount(undefined, 'readonly');
+  const fieldset = el.querySelector('fieldset');
+  assert.equal(fieldset.getAttribute('aria-readonly'), 'true');
+  el.removeAttribute('readonly');
+  await settle();
+  assert.equal(fieldset.hasAttribute('aria-readonly'), false, 'CONTROL');
+  el.setAttribute('readonly', '');
+  await settle();
+  assert.equal(fieldset.getAttribute('aria-readonly'), 'true');
+  drop(el);
+  const theirs = await mount(`<legend>Plan</legend>${radios()}`);
+  theirs.querySelector('fieldset').setAttribute('aria-readonly', 'false');
+  theirs.setAttribute('readonly', '');
+  await settle();
+  theirs.removeAttribute('readonly');
+  await settle();
+  assert.equal(theirs.querySelector('fieldset').getAttribute('aria-readonly'), 'false', "the author's");
+  drop(theirs);
+  const label = document.body.appendChild(document.createElement('label'));
+  label.innerHTML = '<b data-vera-part="title">Around</b><vera-radio-group><fieldset aria-label="Plan"><input type="radio" name="around" aria-label="One"></fieldset></vera-radio-group>';
+  await settle();
+  assert.equal(label.querySelector('input').hasAttribute('aria-labelledby'), false, 'a label outside the host');
+  label.remove();
+});
+
 test('deselect: a press on the chosen one clears it and fires input and change once; not while required, not without the attribute, not on a move', async () => {
   const el = await mount(undefined, 'deselect');
   const log = heard(el);
