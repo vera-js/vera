@@ -47,6 +47,8 @@ document.body.innerHTML = `
 - **Paste:** a web or mail address pasted over words is their link. Ctrl+Shift+V pastes as text.
 - **Focus:** a pointer press on a button leaves focus in the textarea, or moves it there. A press by key moves it there too.
 - **Undo** takes each command back in one step. A command that would go over `maxlength` does nothing.
+- **A press has a limit.** Bold, italic or strikethrough over a very long selection that cannot be worked out in a set number of tries and
+  characters does nothing, and never half of it.
 - **Files:** pasted files fire `beforefiles`, and with `accepts-files` dropped ones too. Cancel it to take them, then `insert()` what you want in the
   text, at `detail.at`. With `accepts-files` a dropped file nobody takes does nothing.
 - **Events:** `beforeformat`, cancelable, with `{ name, value, change }`. For the text itself listen to the textarea's `input`.
