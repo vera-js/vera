@@ -10,7 +10,7 @@ import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/time-picker';
-import { createPicker } from '../../packages/shared-utils/dist/vera-shared-utils.min.js';
+import { createPicker } from '@verajs/components-utils';
 import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 
@@ -73,7 +73,7 @@ const opened = (p, time = '09:30') => until(() => p.isOpen() && p.on(time), `${O
 const closed = (p) => until(() => !p.isOpen(), `${ON}: closed`, 2000);
 const heard = (node) => {
   const log = [];
-  for (const type of ['input', 'change']) node.addEventListener(type, (event) => log.push(type));
+  for (const type of ['input', 'change']) node.addEventListener(type, () => log.push(type));
   return log;
 };
 

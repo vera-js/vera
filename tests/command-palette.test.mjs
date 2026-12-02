@@ -111,7 +111,7 @@ const PALETTE = (attributes = '', items = ITEMS, after = '') =>
   `<vera-command-palette${attributes}><dialog aria-label="Commands"><input type="search" placeholder="Type a command"><ul>${items}</ul>${after}</dialog></vera-command-palette>`;
 
 test('nothing is written before the first opening but the mark on the host; then roles and ids, and all of it comes off again', async () => {
-  const markup = PALETTE('', ITEMS, '<p data-vera-part="empty" hidden>None</p>');
+  const markup = PALETTE('', ITEMS, '<p data-vera-part="empty" hidden="">None</p>');
   const host = await fresh(markup);
   assert.equal(host.innerHTML, markup.replace(/^<vera-command-palette>|<\/vera-command-palette>$/g, ''));
   host.show();

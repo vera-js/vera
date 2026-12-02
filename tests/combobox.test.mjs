@@ -491,7 +491,8 @@ test('100 rows are drawn at most, and "100 of 412" is seen and said; the count i
   assert.ok(spoken().includes('100 of 412'), spoken());
   await type('room 41');
   await wait(1500);
-  assert.ok(spoken().includes('Suggestions: 3'), spoken());
+  /** Each word anywhere, as the README says: 41, 141, 241, 341, 410 and 411. */
+  assert.ok(spoken().includes('Suggestions: 6'), spoken());
   await type('room x');
   await wait(1500);
   assert.ok(spoken().includes('No suggestions'), spoken());

@@ -103,6 +103,9 @@ test('a typed separator ends a tag and what follows stays; composing it does not
 });
 
 test('a paste of many adds each, once announced and once told; a paste of one is the platform\'s', async () => {
+  /** The rows before this one have been heard, and their messages go. */
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  for (const live of doc.querySelectorAll('[data-vera-announce]')) live.replaceChildren();
   const el = await mount();
   const log = changes(el);
   assert.equal(paste(el, 'one').defaultPrevented, false);

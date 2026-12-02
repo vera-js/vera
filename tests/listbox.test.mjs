@@ -19,8 +19,7 @@ console.error = (...args) => said.push(String(args[0]));
 
 /** Each element's last `setValidity`, refusing what an engine refuses: a flag with no message, an anchor outside the host. */
 const validity = new WeakMap();
-win.HTMLElement.prototype.attachInternals = function attachInternals() {
-  const host = this;
+const internalsOf = (host) => {
   validity.set(host, { missing: false });
   return {
     labels: [],
@@ -33,6 +32,9 @@ win.HTMLElement.prototype.attachInternals = function attachInternals() {
       validity.set(host, { missing: flags.valueMissing === true, message, anchor });
     },
   };
+};
+win.HTMLElement.prototype.attachInternals = function attachInternals() {
+  return internalsOf(this);
 };
 
 const { flush } = await load('core');

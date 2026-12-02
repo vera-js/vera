@@ -271,11 +271,15 @@ test('a reset is read a task later, and a served full code is not told (CONTROL:
   input.focus();
   edit(input, '123456');
   assert.equal(lit(el), '5');
+  /** An engine's caret is never past the text; jsdom's stays where it was. */
+  const { selectionStart } = input;
+  Object.defineProperty(input, 'selectionStart', { configurable: true, get: () => Math.min(selectionStart, input.value.length) });
   form.reset();
   form.reset();
   await settle();
   assert.deepEqual([input.value, form.submits], ['12', 0], 'the submit on its way went with it');
-  assert.notEqual(lit(el), '5');
+  assert.equal(lit(el), '2');
+  delete input.selectionStart;
   edit(input, '654321');
   assert.deepEqual(log, ['123456', '654321'], 'CONTROL');
   form.remove();

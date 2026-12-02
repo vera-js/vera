@@ -49,7 +49,13 @@ const mount = async (attributes = '', input = 'multiple', rest = '') => {
   form.innerHTML = `<vera-file-input ${attributes}><label>Files <input type="file" name="f" ${input}></label>${rest}</vera-file-input>`;
   const control = form.querySelector('input');
   let files = [];
-  Object.defineProperty(control, 'files', { configurable: true, get: () => files, set: (next) => (files = [...next]) });
+  Object.defineProperty(control, 'files', {
+    configurable: true,
+    get: () => files,
+    set: (next) => {
+      files = [...next];
+    },
+  });
   doc.body.append(form);
   await settle();
   return form.firstElementChild;

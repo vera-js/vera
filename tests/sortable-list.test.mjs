@@ -421,13 +421,15 @@ test('role="list" is ours on a <ul> with no role, and goes with us; an author\'s
   await mount();
   const list = host.querySelector('ul');
   assert.equal(list.getAttribute('role'), 'list');
-  click(handle('Milk'));
-  key(handle('Milk'), 'End');
+  /** Out of the page it is found by no id. */
+  const milk = handle('Milk');
+  click(milk);
+  key(milk, 'End');
   host.remove();
   await settle();
   assert.equal(list.hasAttribute('role'), false);
   clean();
-  click(handle('Milk'));
+  click(milk);
   clean();
   await mount(`<vera-sortable-list><ul role="menu">${row('a')}</ul></vera-sortable-list>`);
   host.remove();

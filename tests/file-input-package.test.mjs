@@ -57,7 +57,12 @@ if (SCENARIO === 'ssr') {
     const input = element.querySelector('input');
     input.accept = '.txt';
     let files = [new dom.window.File(['x'], 'a.png', { type: 'image/png' })];
-    Object.defineProperty(input, 'files', { get: () => files, set: (next) => (files = [...next]) });
+    Object.defineProperty(input, 'files', {
+      get: () => files,
+      set: (next) => {
+        files = [...next];
+      },
+    });
     Object.assign(dom.window.URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
     dom.window.DataTransfer = class {
       files = [];

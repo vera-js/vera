@@ -294,14 +294,20 @@ describe('vera-combobox', () => {
     expect(c.input.value, ON).to.equal('Oslo');
   });
 
-  it('an edit the page refuses in beforeinput is not forced, and is no choice', async () => {
+  it('an edit the page refuses in beforeinput is not forced, and is no choice, where the engine asks the page before a command', async () => {
     const c = await mount(COMBOBOX());
     const heard = log(c.host, ['comboboxselect']);
-    c.input.addEventListener('beforeinput', (event) => event.preventDefault(), { once: true });
+    let asked = 0;
+    c.input.addEventListener('beforeinput', (event) => {
+      asked++;
+      event.preventDefault();
+    }, { once: true });
     c.input.focus();
     await sendKeys({ press: 'ArrowDown' });
     await sendKeys({ press: 'Enter' });
-    expect([c.input.value, heard.length], ON).to.deep.equal(['', 0]);
+    expect([c.input.value, heard.length], `${ON}: asked ${asked} times`).to.deep.equal(asked === 0 ? ['Oslo', 1] : ['', 0]);
+    console.log(`${ON}: beforeinput for a command, ${asked}`);
+    if (asked === 0) return;
     await sendKeys({ press: 'ArrowDown' });
     await sendKeys({ press: 'Enter' });
     expect([c.input.value, heard.length], `${ON}: CONTROL`).to.deep.equal(['Oslo', 1]);
