@@ -293,6 +293,19 @@ test('required: off the controls and on the element, in step when the page hears
   assert.equal(validity.get(host).missing, false, 'CONTROL');
 });
 
+test('checkValidity() and reportValidity() read a value a script wrote to checked (CONTROL: the write alone is not heard)', async () => {
+  for (const method of ['checkValidity', 'reportValidity']) {
+    const host = await fresh(form(`${box('a')}${box('b')}`, 'required'));
+    const read = () => [validity.get(host).missing, told()];
+    assert.deepEqual(read(), [true, ''], 'CONTROL: nothing chosen');
+    $('input[value="b"]').checked = true;
+    assert.deepEqual(read(), [true, ''], 'CONTROL: the write alone');
+    host[method]();
+    assert.deepEqual(read(), [false, 'b'], method);
+  }
+  quiet();
+});
+
 test('a reset is read, in a shadow root too; a canceled one changes nothing', async () => {
   await fresh(form(box('a', 'checked') + box('b')));
   press($$('label')[1]);
