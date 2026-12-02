@@ -86,7 +86,7 @@ const { wireDirectives, interactions, expressions, remote, settled, rejections, 
   await load('directives');
 /** The foreign origin is ALLOWLISTED — which is what makes the markup refusal meaningful: it is
  *  refused for being markup from elsewhere, not for being from an unknown origin. */
-wireDirectives([expressions, ...interactions, remote({ allowedOrigins: [FOREIGN] })]);
+wireDirectives([expressions, interactions, remote({ allowedOrigins: [FOREIGN] })]);
 
 const doc = dom.window.document;
 const until = async (probe, what, tries = 80) => {

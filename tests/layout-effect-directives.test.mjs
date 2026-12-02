@@ -24,7 +24,7 @@ const core = await load('core');
 const { renderer } = await load('renderer');
 const { directives, wireDirectives, expressions, interactions, settled } = await load('directives');
 core.wire([renderer, directives]);
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 
 test('after a write, a useLayoutEffect sees the class a directive applied to what the render made', async () => {
   const state = core.createStore({ n: 0 });

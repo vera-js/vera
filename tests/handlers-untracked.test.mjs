@@ -21,7 +21,7 @@ const { renderer } = await load('renderer');
 const { spread } = await load('renderer/spread');
 const { directives, wireDirectives, expressions, interactions, settled, stateOf } = await load('directives');
 core.wire([renderer, directives]);
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 const doc = dom.window.document;
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 

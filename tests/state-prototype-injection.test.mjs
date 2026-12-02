@@ -37,7 +37,7 @@ globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.win
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
 const directives = await load('directives');
-directives.wireDirectives([directives.expressions, ...directives.interactions]);
+directives.wireDirectives([directives.expressions, directives.interactions]);
 const doc = dom.window.document;
 
 /** Mount a region and hand back its state plus anything the engine said while doing it. */

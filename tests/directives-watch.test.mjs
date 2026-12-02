@@ -27,7 +27,7 @@ globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.windo
 
 const { wireDirectives, expressions, interactions, query, settled, rejections, stateOf } =
   await load('directives');
-wireDirectives([expressions, ...interactions, query]);
+wireDirectives([expressions, interactions, query]);
 
 const doc = dom.window.document;
 const url = (path) => dom.window.history.replaceState({}, '', path);

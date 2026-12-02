@@ -95,5 +95,5 @@ body { view-transition-name: swap-hero; }        /* this page IS the swap heroâ€
   import { wireDirectives, directives, interactions, expressions, remote }
     from '/packages/directives/dist/vera-directives.min.js';
   wire([renderer, directives]);
-  wireDirectives([expressions, ...interactions, remote]);
+  wireDirectives([expressions, interactions, remote]);
 </script>

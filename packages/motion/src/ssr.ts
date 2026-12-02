@@ -32,16 +32,25 @@ import type { DroppedElement, Generated, RenderMotionOptions, RenderMotionReport
 
 
 /** The seams a connector needs to register vocabulary, with everything engine-shaped inert. */
-const ssrSeams = (problems: { code: string; args: readonly string[] }[]): object => ({
-  _$seams$: true,
-  setParse: (): void => {},
-  setEvalExpr: (): void => {},
-  directive: (): void => {},
-  action: (): undefined => undefined,
-  reject: (_el: unknown, _directive: string, code: string, args?: readonly unknown[]): void => {
-    problems.push({ code, args: (args ?? []).map(String) });
-  },
-});
+const ssrSeams = (problems: { code: string; args: readonly string[] }[]): object => {
+  const seams = {
+    _$seams$: true,
+    /**
+     * Answers as the engine layer does: a bridged pack (`presets`, `interactions`) asks `seam('reactivity')` and hands
+     * its item to what it gets. A connector runs with these seams; a descriptor is dropped, as `directive` drops it.
+     */
+    seam: (name: string) =>
+      name === 'reactivity' ? { push: (item: unknown): void => void (typeof item === 'function' && item(seams)) } : undefined,
+    setParse: (): void => {},
+    setEvalExpr: (): void => {},
+    directive: (): void => {},
+    action: (): undefined => undefined,
+    reject: (_el: unknown, _directive: string, code: string, args?: readonly unknown[]): void => {
+      problems.push({ code, args: (args ?? []).map(String) });
+    },
+  };
+  return seams;
+};
 
 /** One root's collected sheet: insertion-ordered, deduped by the client's own registry keys. */
 type Sheet = Map<string, string>;

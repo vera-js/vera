@@ -26,7 +26,7 @@ globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.windo
 
 const { wireDirectives, expressions, interactions, wireActions, describeActions, settled,
   rejections, stateOf } = await load('directives');
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 
 const seen = [];
 wireActions({

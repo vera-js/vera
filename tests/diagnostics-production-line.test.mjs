@@ -28,7 +28,7 @@ globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.win
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
 const { wireDirectives, expressions, interactions, settled } = await load('directives');
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 
 const lines = [];
 const original = console.warn;

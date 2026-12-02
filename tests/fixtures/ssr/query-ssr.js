@@ -9,7 +9,7 @@ import { wireDirectives, directives, interactions, expressions, query, sensors }
 
 if (!globalThis._$ssr$) wire([renderer]);
 wire([directives]);
-wireDirectives([expressions, ...interactions, query, sensors]);
+wireDirectives([expressions, interactions, query, sensors]);
 
 export default class QuerySsr extends HTMLElement {
   connectedCallback() {

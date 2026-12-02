@@ -17,7 +17,8 @@ import type { Hook, HookCallback } from '@verajs/core';
 import { parseValue, parseLiteral, isPath, isObject, sameValue } from './parse.js';
 import type { ValueError } from './parse.js';
 import type { Parsed, ParsedObject, Path } from './parse.js';
-import type { AnyDirective, Ctx, Directive, Rejection, EngineSeams, EngineConnector } from './types.js';
+import type { AnyDirective, Ctx, Directive, Rejection, EngineSeams, EngineConnector, KernelDirective, KernelSeams } from './types.js';
+import type { BridgeItem, BridgeRegistrar } from './bridge.js';
 import type { Prose } from '@verajs/shared-utils';
 /**
  * Referenced ONLY inside `__DEV__` branches, which is what lets the whole module leave the
@@ -230,6 +231,7 @@ const register = (d: Directive): void => {
   if (typeof d.name === 'string') byName.set(d.name, held);
   else families.push({ match: d.name.match, directive: held });
   attrsDirty = true;
+  if (host) offer(held);
 };
 
 /**
@@ -247,9 +249,21 @@ const registerProse = (table: Record<string, Prose>): void => {
   }
 };
 
+/**
+ * **The engine layer's registrar: what a bridged pack (`bridge.ts`) hands its item to.** A connector runs with this
+ * engine's seams; descriptors register here. The engine's own seams answer `seam('reactivity')` with it, and
+ * `reactivity` contributes it to the kernel, so a pack makes the same call whichever host wired it.
+ */
+const add = (item: BridgeItem): void => {
+  if (typeof item === 'function') item(seams());
+  else for (const d of (Array.isArray(item) ? item : [item]) as Directive[]) register(d);
+};
+const registrar: BridgeRegistrar = { push: add };
+
 const seams = (): EngineSeams => {
   const handed: EngineSeams = {
     _$seams$: true,
+    seam: (name) => (name === 'reactivity' ? registrar : undefined),
     setParse: (parse) => {
       parseAttr = parse;
     },
@@ -1507,6 +1521,100 @@ export const settled = (): Promise<void> =>
     };
     turn(2);
   });
+
+/* ── the engine layer on the kernel (`reactivity`) ─────────────────────────────────────────── */
+
+/**
+ * The kernel this engine layer is wired into, or null while it runs its own walker. Module state for the reason
+ * `byName` is: one engine layer per copy, wired into the page's one kernel.
+ */
+let host: KernelSeams | null = null;
+
+/**
+ * **One engine descriptor as one kernel directive.** The kernel finds, orders (by `priority`), watches and tears down;
+ * the engine does what it always did per instance: parse by value class, build the `Ctx`, run `setup`, run `apply` in
+ * core's hook, and quarantine a throw (`activateDirective` / `deactivateDirective`). A family member (`on-click`,
+ * `bind-value`) arrives here by its full name with what its family's `match` selected, the first time the kernel's walk
+ * meets it (the `family` seam below).
+ *
+ * A plain bubbling `on-*` member keeps the engine's delegation: it starts no instance, and asks for one listener per
+ * type on the element's own root (`getRootNode()`: the document or the shadow root it sits in), where the engine's
+ * walker added one on every root it observed. The root an element sits in is the only one its events can be
+ * delegated from, so the listener lands where it is needed and nowhere else.
+ */
+const toKernel = (d: AnyDirective, name: string, selection?: unknown): KernelDirective => {
+  const attr = `data-vd-${name}`;
+  const sel = selection as { type?: string; special?: boolean } | undefined;
+  return {
+    name,
+    priority: d.priority ?? 50,
+    init(el: Element) {
+      const root = el.getRootNode();
+      /**
+       * The base sheet (`[hidden]` and the cloak rule), once per root this layer serves: the engine's walker adopted
+       * it on every root it observed. `listening` already holds one entry per served root (for delegation), so it
+       * marks the adoption too, with no second record.
+       */
+      if (!listening.has(root)) {
+        listening.set(root, new Set());
+        adopt(root as Document | ShadowRoot);
+      }
+      if (sel?.type && !sel.special) {
+        wantedTypes.add(sel.type);
+        listen(root, sel.type);
+        return;
+      }
+      activateDirective(el, attr, d, selection);
+      return { destroy: () => deactivateDirective(el, attr) };
+    },
+  };
+};
+
+/** Hand the kernel an exact-named descriptor now; a family waits for the kernel's walk to name its members. */
+const offer = (d: AnyDirective): void => {
+  if (typeof d.name === 'string') host!.directive(toKernel(d, d.name));
+};
+
+/**
+ * **The `family` seam: a name no exact directive holds, answered by the first family that matches it.** The kernel
+ * registers the answer as an exact name, so each member is asked for once per page.
+ */
+const family = (name: string): KernelDirective | undefined => {
+  for (const f of families) {
+    const selection = f.match(name);
+    if (selection !== null) return toKernel(f.directive, name, selection);
+  }
+  return undefined;
+};
+
+/**
+ * **`reactivity` — wire the engine layer into the kernel:** `wireDirectives([reactivity, interactions, sensors])`, in
+ * any order. It registers what it already holds (the `state` directive) with the kernel, contributes the `reactivity`
+ * registrar a bridged pack hands itself to. A pack wired before it found no registrar and left its item on a list it
+ * contributed under the same name: `reactivity` points that list's `push` at the registrar, so a pack wired later
+ * reaches it through the same call, then takes every waiting pack off the list.
+ */
+export const reactivity = (seamsIn: KernelSeams): void => {
+  host = seamsIn;
+  for (const d of byName.values()) offer(d);
+  seamsIn.contribute('family', family);
+  /**
+   * `data-vd-cloak` comes off once the element's own directives have started, as the engine's walker took it off:
+   * a kernel directive ordered after every other (the highest priority any pack uses is 70).
+   */
+  seamsIn.directive({ name: 'cloak', priority: 1e9, init: (el) => void el.removeAttribute(CLOAK) });
+  const waiting = seamsIn.seam('reactivity');
+  /**
+   * Only an unclaimed list is taken: one with no `push` of its own yet. Nothing there, a registrar there, or a list an
+   * engine layer already re-pointed (this layer wired twice, or a second engine copy on the page) goes to `contribute`,
+   * which contributes the registrar when the name is free and otherwise refuses by name, so the first layer keeps every
+   * pack wired later. An own-property test, not a comparison with `[].push`: a list made in another realm (an iframe's
+   * pack wired into this kernel) has another realm's `push`, and would read as held and never drain.
+   */
+  if (!Array.isArray(waiting) || Object.hasOwn(waiting, 'push')) return seamsIn.contribute('reactivity', registrar);
+  (waiting as BridgeRegistrar).push = add;
+  for (const item of waiting.splice(0)) add(item);
+};
 
 /** The core-connector: `wire([directives])` in core registers component roots — open OR closed. */
 export const directives = {

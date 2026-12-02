@@ -754,4 +754,4 @@ const connect = (options?: SensorsOptions): EngineConnector => (seams) => {
   }
 };
 
-export const sensors = dual<SensorsOptions>(connect);
+export const sensors = dual<SensorsOptions>('sensors', connect);

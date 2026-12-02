@@ -19,7 +19,7 @@ their own runtime, or emit first frames at build time.
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
 | `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->12 996 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
-| `./ssr` | <!--size:motion-ssr.gzip.bytes-->12 876 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
+| `./ssr` | <!--size:motion-ssr.gzip.bytes-->12 909 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
 | `./host` | <!--size:motion-host.gzip.bytes-->2 809 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/kernel`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./transition` | <!--size:motion-transition.gzip.bytes-->832 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |

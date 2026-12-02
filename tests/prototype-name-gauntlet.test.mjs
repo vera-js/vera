@@ -116,7 +116,7 @@ for (const { what, ask, known } of MOTION_LOOKUPS) {
 /* ── the expression tier: the lookup that ends in a CALL ──────────────────────────────────── */
 
 const { wireDirectives, interactions, expressions, settled, rejections } = await load('directives');
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 
 const evaluate = async (source) => {
   const before = rejections().length;

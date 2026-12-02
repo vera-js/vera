@@ -55,6 +55,10 @@ export const PROSE: Record<string, Prose> = {
     'a second kernel is on this page. Each holds its own registry, so a directive wired into one never activates through the other.',
     'Load the kernel once: a one-tag standalone OR the modular files, not both, and one copy of @verajs/directives.',
   ],
+  'pack-needs-reactivity': (pack) => [
+    `${pack} was wired into the kernel with no engine layer to run it, so its markup does nothing.`,
+    `Wire it beside the engine layer: wireDirectives([reactivity, ${pack}]).`,
+  ],
   'kernel-namespace-refused': (name) => [
     `namespace('${name}') was refused: it must be called before anything is wired, with lowercase letters, digits and inner dashes, and no 'vd' segment.`,
     'Call namespace() first, then wireDirectives().',

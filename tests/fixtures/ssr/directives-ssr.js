@@ -15,7 +15,7 @@ import { wireDirectives, directives, interactions, expressions } from '@verajs/d
  */
 if (!globalThis._$ssr$) wire([renderer]);
 wire([directives]);
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 
 export default class DirectivesSsr extends HTMLElement {
   connectedCallback() {

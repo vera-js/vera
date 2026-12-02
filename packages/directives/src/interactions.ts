@@ -5,6 +5,7 @@
  * reflections are one engine-owned hook each; `state`/`every`/`sync`/`persist`/focus are
  * setup-only or setup+apply. Nothing here touches the renderer — adjectives, never nouns.
  */
+import { bridge } from './bridge.js';
 import { isObject, sameValue } from './parse.js';
 import type { Ctx, Directive } from './types.js';
 
@@ -752,7 +753,10 @@ export { onFamilyFull as onFamily };
  * the engine's, not a pack's). That absence is also what keeps this module importing nothing
  * from the engine, which is what makes the additive single-file build possible at all.
  */
-export const interactions: Directive[] = [
+const interactionDirectives: Directive[] = [
   show, classDirective, style, text, bind, init, every, watch, sync, persist,
   focusOn, focusTrap, focusReturn, docClass, scrollLock, copy, scrollTo, on,
 ];
+
+/** The interactions pack, callable by either host (`bridge.ts`). */
+export const interactions = bridge('interactions', interactionDirectives);

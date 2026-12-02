@@ -24,6 +24,7 @@
  * filters; with the pack wired, `query` keeps the same parameters in the URL and `list` does the
  * work locally. One markup, both worlds, and a link to it always reproduces what the sender saw.
  */
+import { bridge } from './bridge.js';
 import { claimCommit, commitFlip } from './flip.js';
 import { isObject } from './parse.js';
 import type { Directive, Ctx, EngineConnector, ListChange } from './types.js';
@@ -594,8 +595,11 @@ const list: Directive = {
  * `wireDirectives([query])` — the pack. No options, and nothing starts until an element asks:
  * `data-vd-route` is what turns the listener on.
  */
-export const query: EngineConnector = (seams) => {
+const connectQuery: EngineConnector = (seams) => {
   seams.directive(route);
   seams.directive(queryDirective);
   seams.directive(list);
 };
+
+/** `route`, `query` and `list`, callable by either host (`bridge.ts`). */
+export const query = bridge('query', connectQuery);

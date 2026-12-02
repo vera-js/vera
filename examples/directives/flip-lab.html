@@ -127,5 +127,5 @@ body { view-transition-name: flip-hero; }        /* this page IS the flip heroâ€
   import { wireDirectives, directives, interactions, expressions, query }
     from '/packages/directives/dist/vera-directives.min.js';
   wire([renderer, directives]);
-  wireDirectives([expressions, ...interactions, query]);
+  wireDirectives([expressions, interactions, query]);
 </script>

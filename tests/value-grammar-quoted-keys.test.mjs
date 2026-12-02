@@ -24,7 +24,7 @@ globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.win
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
 const directives = await load('directives');
-directives.wireDirectives([directives.expressions, ...directives.interactions]);
+directives.wireDirectives([directives.expressions, directives.interactions]);
 const { parseMotion } = await load('motion/internal');
 const doc = dom.window.document;
 

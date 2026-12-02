@@ -14,6 +14,7 @@
  * input — `data-vd-motion-group` may set an axis or an inertia, never widen
  * an allowlist.
  */
+import { bridge } from '../bridge.js';
 import { dual } from '../dual.js';
 import {
   parseMotion, forgetStagger, staggerHost, MOTION_ATTR,
@@ -482,7 +483,7 @@ const connect = (options?: MotionOptions): EngineConnector => (seams) => {
  * configured. The engine calls what it is handed with the sigiled seams
  * object; an author calls it with options. Ten lines, no engine import.
  */
-export const motion = dual<MotionOptions>(connect);
+export const motion = dual<MotionOptions>('motion', connect);
 
 /**
  * A vocabulary module's registrar, for add-on packs written outside this
@@ -521,7 +522,7 @@ export const motionExtension = (rows: WirableTree): EngineConnector => (seams) =
  * down at import time.
  */
 let presetsWired = false;
-export const presets = dual<PresetTable>((table) => {
+export const presets = dual<PresetTable>('presets', (table) => {
   const connect = motionExtension({ on: 'preset', fn: table ? lookUpMerged(table) : lookUpPreset });
   return (seams) => {
     /**
@@ -544,15 +545,15 @@ import { lookUpPreset, lookUpMerged } from '@verajs/motion/internal';
 import type { ParsedElement, PresetTable, Range, Region, WirableTree } from '@verajs/motion/internal';
 
 export { PRESETS } from '@verajs/motion/internal';
-export const paint: EngineConnector = motionExtension(paintRows);
-export const path: EngineConnector = motionExtension(pathRows);
+export const paint = bridge('paint', motionExtension(paintRows));
+export const path = bridge('path', motionExtension(pathRows));
 /**
  * Sequence wires TWO things from one options object: its settings rows into the vocabulary, and
  * its drawer into the tick registry under the name the attribute uses — `function: 'sequence'`. A
  * page's own `wireFunctions({ sequence })` earlier would win the name and be reported, per the
  * registry's first-wins rule.
  */
-export const sequence = dual<SequenceOptions>((options) => {
+export const sequence = dual<SequenceOptions>('sequence', (options) => {
   const { rows, tick } = sequenceModule(options);
   const connect = motionExtension(rows);
   return (seams) => {
@@ -560,7 +561,7 @@ export const sequence = dual<SequenceOptions>((options) => {
     return connect(seams);
   };
 });
-export const split = splitDirective;
+export const split = bridge('split', splitDirective);
 /**
  * The write-path registry — INTERNAL until the rewrite's stage 4 wires activation through it.
  * Exported now so the browser suite can prove delivery, dedup and eviction against real engines

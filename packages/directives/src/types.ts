@@ -192,6 +192,11 @@ export type EngineSeams = {
   /** The mark a `dual` pack tests to tell "the engine called me" from "the author configured me".
    *  Sigiled, so property mangling cannot touch it across bundle boundaries. */
   _$seams$: true;
+  /**
+   * Answers `'reactivity'` with the engine layer's registrar, as the kernel's `seam` does once `/reactivity` is wired:
+   * a bridged pack (`bridge.ts`) makes the one call whichever host wired it. Every other name is `undefined`.
+   */
+  seam: (name: string) => unknown;
   setParse: (parse: (source: string) => Parsed) => void;
   setEvalExpr: (evalExpr: (node: unknown, read: (segments: string[], global: boolean) => unknown, el: Element) => unknown) => void;
   directive: (d: Directive) => void;

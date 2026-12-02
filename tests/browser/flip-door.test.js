@@ -11,7 +11,7 @@ import { wireDirectives, interactions, expressions, query, settled, stateOf }
   from '../../packages/directives/dist/development/vera-directives.js';
 import { frames, until } from './until.js';
 
-wireDirectives([expressions, ...interactions, query]);
+wireDirectives([expressions, interactions, query]);
 
 /** Count real transitions by wrapping the platform's own method — and keep its behavior. */
 const native = document.startViewTransition?.bind(document);
