@@ -13,7 +13,7 @@ import type { Live, LiveOptions } from '../live/live.js';
 export type Swap = {
   /** The editor, once it is in the textarea's place. */
   readonly live: Live | null;
-  /** Loads it; the same promise for every ask. Answers false where the textarea stays. */
+  /** Loads it; the same promise for every ask, since an engine keeps a failed import for the life of the page. Answers false where the textarea stays. */
   load: () => Promise<boolean>;
   release: () => void;
 };
@@ -45,7 +45,7 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
   let watched: MutationObserver | null = null;
   let shown: MutationObserver | null = null;
   let seen: IntersectionObserver | null = null;
-  /** The engine is about to focus the textarea to show its message. */
+  /** The engine is about to focus the textarea to show its message, or a page only asked whether it is valid. */
   let pointed = false;
 
   const start = (createLive: (options: LiveOptions) => Live): void => {
@@ -67,7 +67,7 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
 
     dropReset = onReset(field, () => field.form, () => made.set(field.value));
     /** The page may have written the textarea just before it sends. In the capture phase, so the page's own listener reads the same text. */
-    field.form?.addEventListener('submit', () => made.adopt(), { signal, capture: true });
+    field.getRootNode().addEventListener('submit', (event) => event.target === field.form && made.adopt(), { signal, capture: true });
     field.addEventListener(
       'invalid',
       () => {
@@ -77,7 +77,16 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
       { signal },
     );
     /** The message stands as long as the textarea has focus, so it keeps it until a key, which the editor then gets. */
-    field.addEventListener('focus', () => pointed || made.view.focus(), { signal });
+    field.addEventListener(
+      'focus',
+      () => {
+        if (!pointed) return made.view.focus();
+        /** A reader says the message of what has focus, so it is in the accessibility tree for as long. */
+        marks.undo(field, 'aria-hidden');
+      },
+      { signal },
+    );
+    field.addEventListener('blur', () => live !== null && marks.write(field, 'aria-hidden', 'true'), { signal });
     field.addEventListener(
       'keydown',
       ({ key }) => {
@@ -92,17 +101,16 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
   };
   const load = (): Promise<boolean> =>
     (asked ??= (async () => {
-      let createLive;
       try {
-        ({ createLive } = await import('@vera-components/markdown-editor/live'));
+        const { createLive } = await import('@vera-components/markdown-editor/live');
+        if (typing) await new Promise<void>((resolve) => (typed = resolve));
+        if (gone) return false;
+        start(createLive);
+        return true;
       } catch (error) {
         failed(error);
         return false;
       }
-      if (typing) await new Promise<void>((resolve) => (typed = resolve));
-      if (gone) return false;
-      start(createLive);
-      return true;
     })());
 
   field.addEventListener('compositionstart', () => (typing = true), { signal });
