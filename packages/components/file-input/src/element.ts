@@ -128,6 +128,12 @@ const serve = (host: HTMLElement): (() => void) => {
   /** The author's own list, else ours, empty and hidden while there is no file. */
   const place = () => {
     const theirs = ownNodes<HTMLElement>(host, `[data-vera-part="list"]`).find((node) => node !== madeList) ?? null;
+    /** The author's one before was swapped, or taken out: it is as they wrote it. */
+    if (list !== null && list !== theirs && list !== madeList) {
+      list.removeAttribute(MARK);
+      roled?.removeAttribute('role');
+      roled = null;
+    }
     if (theirs === null && madeList === null && rows.length > 0) {
       madeList = make('ul', 'list');
       /** A list with no bullets is no list to Safari's accessibility tree unless it says so. */
@@ -241,7 +247,7 @@ const serve = (host: HTMLElement): (() => void) => {
   const joined = (files: readonly File[]): File[] => {
     if (!host.hasAttribute('append') || !input!.multiple) return [...files];
     const known = new Set(rows.map((row) => row.key));
-    return [...rows.map((row) => row.file), ...files.filter((file) => !known.has(keyOf(file)))];
+    return [...rows.map((row) => row.file), ...files.filter((file) => !known.has(keyOf(file)) && known.add(keyOf(file)))];
   };
 
   /** A drop that changes nothing says why, in sight and aloud. */
