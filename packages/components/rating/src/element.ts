@@ -5,8 +5,8 @@
  * The author's words ("3.7 out of 5") stay the content: a screen reader, a translation and a page with no script have them.
  * The element adds the stars, one `aria-hidden` part, so nothing is said twice and it needs no role and no name.
  */
-import { effect, html, isServer } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { effect, html, isServer, signal } from '@verajs/core';
+import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './rating/sheet.js';
@@ -51,9 +51,13 @@ const warn = (host: RatingHost): void => {
 /** The setup: the mark the look keys on (on a server too), the sheet before paint, and the stars. */
 export const setup = (host: RatingHost) => {
   host.setAttribute('data-vera-rating', '');
+  /** Beside the author's words the stars come just after the first render, before paint. */
+  const drawn = signal(isServer() || beginsAlone(host, 'stars'));
   effect(
     () => {
-      if (!isServer()) adoptOwnSheet(host, SHEET, LOOK);
+      if (isServer()) return;
+      adoptOwnSheet(host, SHEET, LOOK);
+      drawn.value = true;
     },
     { timing: 'layout' },
   );
@@ -65,5 +69,5 @@ export const setup = (host: RatingHost) => {
       const timer = win.setTimeout(() => warn(host), 0);
       return () => win.clearTimeout(timer);
     });
-  return () => html`<span data-vera-part="stars" data-vera-rating-stars="" aria-hidden="true">${tenths(host.value, host.max).map((fill) => html`<i data-fill=${fill}></i>`)}</span>`;
+  return () => drawn.value ? html`<span data-vera-part="stars" data-vera-rating-stars="" aria-hidden="true">${tenths(host.value, host.max).map((fill) => html`<i data-fill=${fill}></i>`)}</span>` : null;
 };

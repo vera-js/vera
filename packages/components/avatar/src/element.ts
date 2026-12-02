@@ -14,7 +14,7 @@
  * presentational, and the status part's words would be lost.
  */
 import { effect, html, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { hueOf, initialsOf } from './avatar/initials.js';
@@ -150,7 +150,9 @@ const following = (host: AvatarHost, show: (fallback: Fallback) => void): (() =>
 export const setup = (host: AvatarHost) => {
   host.setAttribute('data-vera-avatar-host', '');
   const first = pictureOf(host);
-  const fallback = signal<Fallback>(fallbackFor(first, first && (hasSource(first) ? 'loading' : 'failed')));
+  const begin = fallbackFor(first, first && (hasSource(first) ? 'loading' : 'failed'));
+  /** Beside the author's nodes it begins with nothing, and the layout effect reads what to show. */
+  const fallback = signal<Fallback>(isServer() || beginsAlone(host, 'fallback') ? begin : null);
   effect(
     () => {
       if (isServer()) return undefined;
