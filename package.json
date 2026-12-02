@@ -91,6 +91,7 @@
         "./packages/components/repeater:build",
         "./packages/components/tour:build",
         "./packages/components/image-cropper:build",
+        "./packages/components/color-picker:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

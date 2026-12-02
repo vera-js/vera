@@ -92,6 +92,7 @@ const PACKAGES = {
   '@vera-components/repeater': 'vera-components/repeater',
   '@vera-components/tour': 'vera-components/tour',
   '@vera-components/image-cropper': 'vera-components/image-cropper',
+  '@vera-components/color-picker': 'vera-components/color-picker',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

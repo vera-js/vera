@@ -71,6 +71,7 @@ const LISTED = [
   { name: 'components/repeater', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/tour', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/image-cropper', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/color-picker', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

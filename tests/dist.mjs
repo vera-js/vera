@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/color-picker': ['components/color-picker', 'vera-color-picker'],
+  'vera-components/color-picker/element': ['components/color-picker', 'vera-color-picker-element'],
   'vera-components/image-cropper': ['components/image-cropper', 'vera-image-cropper'],
   'vera-components/image-cropper/element': ['components/image-cropper', 'vera-image-cropper-element'],
   'vera-components/image-cropper/export': ['components/image-cropper', 'vera-image-cropper-export'],
