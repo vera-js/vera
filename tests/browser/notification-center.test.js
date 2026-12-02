@@ -359,6 +359,14 @@ describe('vera-notification-center', () => {
     expect(await faults(), `${ON}: CONTROL`).to.include('button-name');
   });
 
+  it('the last row that shows has no line under it, also when one after it is hidden (CONTROL: before, it has one)', async () => {
+    const p = await mount(INBOX());
+    const line = (name) => getComputedStyle(p.$(`#${name}`)).borderBlockEndWidth;
+    expect([line('b'), line('c')], `${ON}: CONTROL`).to.deep.equal(['1px', '0px']);
+    p.$('#c').hidden = true;
+    expect(line('b'), ON).to.equal('0px');
+  });
+
   it('what is hidden is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
     const p = await mount(INBOX());
     for (const node of [p.host, p.trigger, p.part('count')]) {
