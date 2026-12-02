@@ -4,6 +4,7 @@ export * from './diagnostic.js';
 export * as SHARED from './diagnostics.js';
 export * from './language.js';
 export * from './markup-grammar.js';
+export * from './message-of.js';
 export * from './namespaces.js';
 export * from './own-nodes.js';
 export * from './own-validity.js';
