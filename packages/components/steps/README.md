@@ -1,0 +1,31 @@
+# @vera-components/steps
+
+A look for your own ordered list: where someone is in a sequence. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/steps';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <ol data-vera-steps aria-label="Checkout">
+    <li data-status="complete"><a href="/cart">Cart</a> <span class="visually-hidden">done</span></li>
+    <li aria-current="step">Address</li>
+    <li>Payment</li>
+  </ol>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element: the markup is yours,
+works with no script, and is what a screen reader gets.
+
+**The state is yours**: `aria-current="step"` on the current item, or on the link in it; `data-status="complete"` or `"error"` on an
+item. Each has a sign as well as a color (a check, an exclamation mark, a filled number). A screen reader is told the current
+one by `aria-current` and **not** told complete or error: write the word, hidden visually if you like.
+
+**Steps you can go back to** are links or buttons inside the items. Nothing here moves between steps.
+
+`data-orientation="vertical"` puts one under the other.
+
+**Look.** Every rule has zero specificity, so yours win; a marker (`li::before`) weighs one pseudo-element.
+`data-vera-look="none"` on the list drops it.

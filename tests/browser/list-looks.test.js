@@ -1,0 +1,74 @@
+/**
+ * **breadcrumb, pagination and steps in the engines**: each look on its marked list only, the drawn signs out of what assistive
+ * technology reads, the current item told by more than color, targets of 24px, and steps in both orientations.
+ */
+import { expect } from '@esm-bundle/chai';
+import { a11ySnapshot } from '@web/test-runner-commands';
+import '../../packages/components/breadcrumb/dist/development/vera-breadcrumb.js';
+import '../../packages/components/pagination/dist/development/vera-pagination.js';
+import '../../packages/components/steps/dist/development/vera-steps.js';
+import { ON } from './engine.js';
+
+const made = [];
+afterEach(() => {
+  for (const node of made.splice(0)) node.remove();
+});
+const place = async (markup) => {
+  const box = document.body.appendChild(document.createElement('div'));
+  box.style.cssText = 'inline-size:640px;font:16px/1.25 sans-serif';
+  box.innerHTML = markup;
+  made.push(box);
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  return box;
+};
+const style = (node, pseudo) => getComputedStyle(node, pseudo);
+const rect = (node) => node.getBoundingClientRect();
+const crumbs = (attributes) => `<nav ${attributes} aria-label="Breadcrumb"><ol><li><a href="#a">Home</a></li><li><a href="#b">Shop</a></li><li><a href="#c" aria-current="page">Mugs</a></li></ol></nav>`;
+const steps = (attributes) => `<ol ${attributes}><li data-status="complete">Cart</li><li aria-current="step">Address</li><li data-status="error">Payment</li><li>Done</li></ol>`;
+
+it('breadcrumb: separators between the items, none before the first, none under look none or with no mark (CONTROL)', async () => {
+  const box = await place(crumbs('data-vera-breadcrumb') + crumbs('data-vera-breadcrumb data-separator="slash"') + crumbs('data-vera-breadcrumb data-vera-look="none"') + crumbs(''));
+  const before = (nav) => [...nav.querySelectorAll('li')].map((li) => style(li, '::before').content !== 'none');
+  const [chevron, slash, none, plain] = box.children;
+  expect(before(plain), `${ON}: CONTROL, unmarked`).to.deep.equal([false, false, false]);
+  expect(before(none), `${ON}: look none`).to.deep.equal([false, false, false]);
+  expect(before(chevron), `${ON}: the chevron`).to.deep.equal([false, true, true]);
+  expect(before(slash), `${ON}: the slash`).to.deep.equal([false, true, true]);
+  expect(style(slash.querySelectorAll('li')[1], '::before').content, `${ON}: a slash is drawn`).to.contain('/');
+  for (const link of chevron.querySelectorAll('a')) expect(rect(link).height, `${ON}: the target`).to.be.at.least(24);
+  expect(Number(style(chevron.querySelector('[aria-current]')).fontWeight), `${ON}: the current one is heavier`).to.be.above(Number(style(chevron.querySelector('a')).fontWeight));
+});
+
+it('pagination: each target is at least 24px and the current page has an edge the others have not', async () => {
+  const box = await place('<nav data-vera-pagination aria-label="Results"><ul><li><a href="#1">1</a></li><li><a href="#2" aria-current="page">2</a></li><li><button disabled>Next</button></li></ul></nav>');
+  const [one, two, next] = box.querySelectorAll('a,button');
+  for (const item of [one, two, next]) expect(Math.min(rect(item).width, rect(item).height), `${ON}: the target`).to.be.at.least(24);
+  expect(style(two).borderTopColor, `${ON}: the edge`).to.not.equal(style(one).borderTopColor);
+  expect(rect(one).top, `${ON}: one row`).to.be.closeTo(rect(two).top, 0.5);
+});
+
+it('steps: a row and a column, the states told apart by their signs, and a line from each marker to the next', async () => {
+  const box = await place(steps('data-vera-steps') + steps('data-vera-steps data-orientation="vertical"'));
+  const [across, down] = box.children;
+  const items = [...across.children];
+  expect(items.every((item) => Math.abs(rect(item).top - rect(items[0]).top) < 0.5), `${ON}: a row`).to.equal(true);
+  const column = [...down.children];
+  expect(column.every((item, i) => i === 0 || rect(item).top >= rect(column[i - 1]).bottom - 0.5), `${ON}: a column`).to.equal(true);
+  const sign = (item) => style(item, '::before').content;
+  expect(sign(items[0]), `${ON}: complete`).to.contain('✓');
+  expect(sign(items[2]), `${ON}: error`).to.contain('!');
+  expect(sign(items[3]), `${ON}: CONTROL, a number`).to.contain('counter');
+  expect(style(items[1], '::before').backgroundColor, `${ON}: the current one is filled`).to.not.equal(style(items[3], '::before').backgroundColor);
+  expect(items.map((item) => style(item, '::after').content !== 'none'), `${ON}: lines across`).to.deep.equal([false, true, true, true]);
+  expect(column.map((item) => style(item, '::after').content !== 'none'), `${ON}: lines down`).to.deep.equal([true, true, true, false]);
+});
+
+it('assistive technology hears no drawn sign', async () => {
+  await place(crumbs('data-vera-breadcrumb data-separator="slash"') + steps('data-vera-steps'));
+  const flat = [];
+  const walk = (node) => (flat.push(node), (node.children ?? []).forEach(walk));
+  walk(await a11ySnapshot({}));
+  const names = flat.map((node) => node.name ?? '').join(' | ');
+  expect(names, `${ON}: CONTROL, the links are there`).to.contain('Shop');
+  expect(/[/✓!]/.test(names), `${ON}: ${names}`).to.equal(false);
+});
