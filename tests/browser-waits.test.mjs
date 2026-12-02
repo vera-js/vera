@@ -135,6 +135,54 @@ const ALLOWED = [
     'await past;',
     "the barrier: the pause's own 300 ms timer is set in the same window at removal, and a window runs equal-or-shorter timers in the order they were set, so this fires after it unless the move cleared it",
   ],
+  [
+    'tests/browser/toast.test.js',
+    115,
+    'await wait(400);',
+    "an error of the leaving toast comes from its own timer, in a region that is out of the page, where nothing else ends; the row wants its whole leaving time to pass",
+  ],
+  [
+    'tests/browser/toast.test.js',
+    155,
+    'await wait(900);',
+    "the claim is that time passed: its 600 ms ran out under the mouse and it is still there",
+  ],
+  [
+    'tests/browser/toast.test.js',
+    175,
+    'await wait(800);',
+    "the claim is that time passed: its 500 ms ran out with focus inside and it is still there",
+  ],
+  [
+    'tests/browser/toast.test.js',
+    296,
+    'await wait(400);',
+    "the swipe is slow because time passes between the move and the up",
+  ],
+  [
+    'tests/browser/toast.test.js',
+    365,
+    'await wait(600);',
+    "the claim is that no time runs in a hidden tab: its 300 ms have passed",
+  ],
+  [
+    'tests/browser/tooltip.test.js',
+    71,
+    'await wait(250);',
+    "the claim is that time passed: the 100 ms after a leave ran out with the pointer on the bubble",
+  ],
+  [
+    'tests/browser/tooltip.test.js',
+    104,
+    'await wait(600);',
+    "the claim is that time passed: the 500 ms before a hover opens ran out and nothing opened",
+  ],
+  [
+    'tests/browser/tooltip.test.js',
+    153,
+    'await wait(600);',
+    "the claim is that time passed: the 500 ms before a hover opens ran out and it is still closed",
+  ],
 ];
 
 test('no browser test defines its own until or sleeps a fixed time before an expect', () => {

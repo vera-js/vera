@@ -42,10 +42,11 @@ const TWO = `<button id="a" aria-describedby="ta">Save</button> <button id="b" a
 describe('tooltip: hover', () => {
   it('waits before the first, opens the next at once, and keeps one open', async () => {
     const $ = place(TWO);
+    const before = performance.now();
     await move($('a'));
-    await wait(100);
-    expect(isOpen($('ta')), 'not before the delay').to.equal(false);
     await shown($('ta'));
+    /** A slow machine only makes this later. The engines round their clocks. */
+    expect(performance.now() - before, 'not before the delay').to.be.at.least(490);
     await move($('b'));
     await shown($('tb'), 250);
     expect(isOpen($('ta')), 'one open').to.equal(false);

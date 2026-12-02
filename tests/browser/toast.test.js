@@ -6,14 +6,13 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { toast } from '../../packages/components/toast/dist/development/vera-toast.js';
 import '../../packages/components/menu/dist/development/vera-menu.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, what, 3000);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const state = (node) => node.getAttribute('data-vera-toast-state');
 const seen = (node) => node.isConnected && node.getBoundingClientRect().height > 0;
-const is = (node, want) => until(() => state(node) === want, `"${node.textContent}" to be ${want}`);
-const gone = (node) => until(() => !seen(node), `"${node.textContent}" to go`);
+const is = (node, want) => until(() => state(node) === want, `"${node.textContent}" to be ${want}`, 3000);
+const gone = (node) => until(() => !seen(node), `"${node.textContent}" to go`, 3000);
 const away = () => sendMouse({ type: 'move', position: [5, 5] });
 const center = (node) => {
   const r = node.getBoundingClientRect();
@@ -86,7 +85,7 @@ describe('toast: who puts it there', () => {
     await is(node, 'shown');
     expect(node.querySelector('b')).to.equal(null);
     handle.close();
-    await until(() => node.parentNode === null, 'the node to be removed');
+    await until(() => node.parentNode === null, 'the node to be removed', 3000);
     expect(reasons).to.deep.equal(['api']);
   });
 
@@ -103,7 +102,7 @@ describe('toast: who puts it there', () => {
     const stays = (toast('Stays', { duration: Infinity }), last());
     const handle = toast('Leaves', { duration: Infinity });
     await is(last(), 'shown');
-    await until(() => last().getAnimations().length === 0, 'the entry to end');
+    await until(() => last().getAnimations().length === 0, 'the entry to end', 3000);
     const errors = [];
     const onError = (event) => {
       errors.push(String(event.reason ?? event.message));
@@ -118,7 +117,7 @@ describe('toast: who puts it there', () => {
     removeEventListener('error', onError);
     expect(errors).to.deep.equal([]);
     box.append(region);
-    await until(() => region.matches(':popover-open'), 'the region to show again');
+    await until(() => region.matches(':popover-open'), 'the region to show again', 3000);
     expect(seen(stays)).to.equal(true);
   });
 
@@ -141,7 +140,9 @@ describe('toast: time', () => {
     const asks = last();
     await is(asks, 'shown');
     await gone(plain);
-    await wait(400);
+    /** The sentinel: one as short as the first, begun after it, has gone too. */
+    toast('Later');
+    await gone(last());
     expect(seen(asks)).to.equal(true);
   });
 
@@ -192,6 +193,18 @@ describe('toast: time', () => {
     expect(seen(first)).to.equal(false);
   });
 
+  it('a larger max lets the waiting one in (CONTROL: it waits before)', async () => {
+    place('<vera-toast max="1"></vera-toast>');
+    toast('First', { duration: 20000 });
+    const first = last();
+    toast('Second', { duration: 20000 });
+    const second = last();
+    await is(first, 'shown');
+    expect(state(second), 'CONTROL').to.equal('waiting');
+    region.setAttribute('max', '2');
+    await is(second, 'shown');
+  });
+
   it('a canceled close keeps it and starts its time again', async () => {
     place('<vera-toast></vera-toast>');
     let asked = 0;
@@ -200,7 +213,7 @@ describe('toast: time', () => {
     });
     toast('Stubborn', { duration: 200 });
     const node = last();
-    await until(() => asked === 1, 'the first close');
+    await until(() => asked === 1, 'the first close', 3000);
     expect(state(node)).to.equal('shown');
     await gone(node);
     expect(asked).to.equal(2);
@@ -211,17 +224,22 @@ describe('toast: time', () => {
     const message = (node) => node.querySelector('[data-vera-part="message"]').textContent;
     toast('Saving…', { until: wait(300).then(() => 3), done: (n) => `Saved ${n}` });
     const good = last();
-    await until(() => message(good) === 'Saved 3', 'the done text');
+    await until(() => message(good) === 'Saved 3', 'the done text', 3000);
     expect(good.getAttribute('data-variant')).to.equal('success');
     const unhandled = [];
-    const onUnhandled = (event) => unhandled.push(event.reason);
+    const onUnhandled = (event) => {
+      event.preventDefault();
+      unhandled.push(event.reason.message);
+    };
     addEventListener('unhandledrejection', onUnhandled);
     toast('Saving…', { until: Promise.reject(new Error('no')) });
     const bad = last();
-    await until(() => message(bad) === 'That did not work', 'the failed label');
-    await wait(50);
+    await until(() => message(bad) === 'That did not work', 'the failed label', 3000);
+    /** The sentinel: one that nobody handles, rejected after, is heard. */
+    Promise.reject(new Error('sentinel'));
+    await until(() => unhandled.includes('sentinel'), 'the sentinel', 3000);
     removeEventListener('unhandledrejection', onUnhandled);
-    expect(unhandled).to.deep.equal([]);
+    expect(unhandled).to.deep.equal(['sentinel']);
     expect(bad.getAttribute('data-variant')).to.equal('danger');
   });
 });
@@ -250,14 +268,14 @@ describe('toast: keyboard and touch', () => {
     place('<vera-menu><button slot="trigger">Open</button><div slot="menu"><button>Item</button></div></vera-menu><vera-toast></vera-toast>');
     const menu = box.querySelector('[slot="menu"]');
     box.querySelector('[slot="trigger"]').click();
-    await until(() => menu.matches(':popover-open'), 'the menu');
+    await until(() => menu.matches(':popover-open'), 'the menu', 3000);
     toast('Saved', { duration: Infinity });
     const node = last();
     await is(node, 'shown');
     expect(menu.matches(':popover-open'), 'a toast closes no menu').to.equal(true);
     menu.querySelector('button').focus();
     await sendKeys({ press: 'Escape' });
-    await until(() => !menu.matches(':popover-open'), 'the menu to close');
+    await until(() => !menu.matches(':popover-open'), 'the menu to close', 3000);
     expect(seen(node)).to.equal(true);
   });
 
@@ -299,7 +317,7 @@ describe('toast: modals and speech', () => {
     toast('Four', { duration: 5000 });
     const four = last();
     await is(four, 'shown');
-    await until(() => said().includes('Four'), 'the fourth to be said');
+    await until(() => said().includes('Four'), 'the fourth to be said', 3000);
     expect(seen(asks), 'its time waits').to.equal(true);
     box.querySelector('dialog').close();
     await gone(asks);
@@ -311,7 +329,7 @@ describe('toast: modals and speech', () => {
     toast('Older', { duration: Infinity });
     const older = last();
     await is(older, 'shown');
-    await until(() => !older.hasAttribute('data-vera-entering'), 'the entry to end');
+    await until(() => !older.hasAttribute('data-vera-entering'), 'the entry to end', 3000);
     const moves = [];
     region.addEventListener('beforetoggle', (event) => moves.push(event.newState));
     toast('With no modal', { duration: Infinity });
@@ -332,7 +350,7 @@ describe('toast: modals and speech', () => {
     const moves = [];
     region.addEventListener('beforetoggle', (event) => moves.push(event.newState));
     box.querySelector('dialog').showModal();
-    await until(() => moves.length >= 2, 'the region to move');
+    await until(() => moves.length >= 2, 'the region to move', 3000);
     expect(moves).to.deep.equal(['closed', 'open']);
   });
 
@@ -349,7 +367,7 @@ describe('toast: modals and speech', () => {
       expect(said()).to.not.include('While away');
       visibility = 'visible';
       document.dispatchEvent(new Event('visibilitychange'));
-      await until(() => said().includes('While away'), 'it to be said');
+      await until(() => said().includes('While away'), 'it to be said', 3000);
       await gone(node);
     } finally {
       delete document.visibilityState;
@@ -371,10 +389,10 @@ describe('toast: modals and speech', () => {
     place('<vera-toast></vera-toast>');
     const handle = toast('Uploading', { duration: Infinity });
     toast('Deleted', { action: 'Undo' });
-    await until(() => said().includes('Deleted Press F8 for actions'), 'the hint');
+    await until(() => said().includes('Deleted Press F8 for actions'), 'the hint', 3000);
     expect(said().filter((text) => text === 'Uploading').length).to.equal(1);
     handle.update('Uploaded');
-    await until(() => said().includes('Uploaded'), 'the new text');
+    await until(() => said().includes('Uploaded'), 'the new text', 3000);
     expect(said().some((text) => text.includes('×')), 'the close button is not read').to.equal(false);
   });
 });

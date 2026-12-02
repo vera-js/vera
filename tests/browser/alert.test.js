@@ -6,11 +6,17 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/alert/dist/development/vera-alert.js';
 import { defineAs } from '../../packages/components/alert/dist/development/vera-alert-element.js';
-import { until as untilWithin } from './until.js';
+import { until } from './until.js';
 
-const until = (predicate, what) => untilWithin(predicate, what, 3000);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
+/** A sentinel for an absence: what is said after it is in the live region after it. */
+const sentinel = async (text) => {
+  const last = document.createElement('vera-alert');
+  last.textContent = text;
+  box.append(last);
+  await until(() => said().includes(text), `"${text}"`, 3000);
+};
 const word = (node) => getComputedStyle(node, '::before').content;
 
 let box;
@@ -37,9 +43,9 @@ describe('alert: speech', () => {
     quiet.setAttribute('announce', 'none');
     quiet.textContent = 'Added and silent';
     box.append(quiet, added);
-    await until(() => said().includes('Warning: Full 2% left.'), 'the added one');
-    await wait(200);
-    expect(said()).to.have.members(['Served and asked', 'Warning: Full 2% left.']);
+    await until(() => said().includes('Warning: Full 2% left.'), 'the added one', 3000);
+    await sentinel('Last');
+    expect(said()).to.have.members(['Served and asked', 'Warning: Full 2% left.', 'Last']);
   });
 
   it('connected hidden it waits, and is said when shown; a move is not news', async () => {
@@ -47,14 +53,14 @@ describe('alert: speech', () => {
     alert.hidden = true;
     alert.textContent = 'Now';
     box.append(alert);
-    await wait(250);
-    expect(said()).to.deep.equal([]);
+    await sentinel('One');
+    expect(said()).to.deep.equal(['One']);
     alert.hidden = false;
-    await until(() => said().includes('Now'), 'the shown one');
+    await until(() => said().includes('Now'), 'the shown one', 3000);
     const other = box.appendChild(document.createElement('div'));
     other.append(alert);
-    await wait(250);
-    expect(said()).to.deep.equal(['Now']);
+    await sentinel('Two');
+    expect(said()).to.deep.equal(['One', 'Now', 'Two']);
   });
 });
 
@@ -64,16 +70,16 @@ describe('alert: a change is not news', () => {
     alert.setAttribute('variant', 'warning');
     alert.textContent = 'Full';
     box.append(alert);
-    await until(() => said().includes('Warning: Full'), 'CONTROL: the first');
+    await until(() => said().includes('Warning: Full'), 'CONTROL: the first', 3000);
     alert.setAttribute('variant', 'danger');
-    await wait(250);
+    await sentinel('One');
     alert.setAttribute('variant-label', 'Stop:');
-    await wait(250);
-    expect(said()).to.deep.equal(['Warning: Full']);
+    await sentinel('Two');
+    expect(said()).to.deep.equal(['Warning: Full', 'One', 'Two']);
     alert.hidden = true;
     await wait(50);
     alert.hidden = false;
-    await until(() => said().length === 2, 'CONTROL: shown again');
+    await until(() => said().length === 4, 'CONTROL: shown again', 3000);
   });
 });
 
@@ -87,7 +93,7 @@ describe('alert: what it says it is', () => {
     expect(word(heading)).to.contain('Error:');
     expect(heading.textContent, 'never copied').to.equal('Not saved');
     alert.setAttribute('variant', 'neutral');
-    await until(() => !heading.hasAttribute('data-vera-alert-word'), 'the word to go');
+    await until(() => !heading.hasAttribute('data-vera-alert-word'), 'the word to go', 3000);
     expect(word(heading)).to.equal('none');
   });
 
