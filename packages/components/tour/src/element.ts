@@ -247,12 +247,19 @@ const serve = (host: TourHost): (() => void) => {
     return false;
   };
 
+  /** Whether the engine closes a popover of the page on this Escape. It does so without `preventDefault`, after the listeners. */
+  const closesOne = (path: readonly EventTarget[], panel: Element): boolean =>
+    [doc, ...path.filter((node) => (node as Node).nodeType === 11)].some((root) =>
+      [...(root as Document | ShadowRoot).querySelectorAll<HTMLElement>(':popover-open')].some((open) => open.popover !== 'manual' && !open.contains(panel)),
+    );
+
   /** In bubble: a list or a dialog that closes on this Escape has had it first. */
   const onKey = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || run === null) return;
     const { panel } = run;
-    const other = event.composedPath().some((node) => (node as Element).localName === 'dialog' && (node as HTMLDialogElement).open && !(node as Element).contains(panel));
-    if (other) return;
+    const path = event.composedPath();
+    const other = path.some((node) => (node as Element).localName === 'dialog' && (node as HTMLDialogElement).open && !(node as Element).contains(panel));
+    if (other || closesOne(path, panel)) return;
     /** A dialog around the tour closes by this key's default action: one press, one thing. */
     event.preventDefault();
     end('escape');

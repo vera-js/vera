@@ -2,7 +2,8 @@
  * **<vera-tour>'s look**, adopted into the host's own root, and the outline into a target's root too. Keyed on the element's own
  * marks (never the tag, so `defineAs` looks the same) and at zero specificity, so any rule of the page wins.
  *
- * The target is outlined where it is, so the mark follows it through a scroll with no measuring and nothing over the page.
+ * The target is outlined where it is, so the mark follows it through a scroll with no measuring and nothing over the page. While the
+ * target is focused the outline is the engine's own ring: ours would replace it, since any author rule wins over the engine's.
  */
 import { ACCENT, BORDER, FG, FOCUS, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
@@ -13,7 +14,7 @@ export const TARGET_SHEET = '_$veraTourTarget$';
 const HOST = '[data-vera-tour]:not([data-vera-look="none"])';
 const PANEL = `${HOST}>[data-vera-part="panel"]`;
 
-export const TARGET_LOOK = `:where([data-vera-tour-target]){outline:3px solid ${ACCENT};outline-offset:3px}`;
+export const TARGET_LOOK = `:where([data-vera-tour-target]:not(:focus-visible)){outline:3px solid ${ACCENT};outline-offset:3px}`;
 
 export const LOOK =
   `:where(${HOST}){display:block}` +
