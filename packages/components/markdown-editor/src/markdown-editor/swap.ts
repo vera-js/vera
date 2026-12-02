@@ -13,7 +13,7 @@ import type { Live, LiveOptions } from '../live/live.js';
 export type Swap = {
   /** The editor, once it is in the textarea's place. */
   readonly live: Live | null;
-  /** Loads it; the same promise for every ask, since an engine keeps a failed import for the life of the page. Answers false where the textarea stays. */
+  /** Loads it; the same promise for every ask, so a load that failed is tried again only by a new page. Answers false where the textarea stays. */
   load: () => Promise<boolean>;
   release: () => void;
 };
