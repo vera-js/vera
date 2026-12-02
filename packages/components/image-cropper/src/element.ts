@@ -6,7 +6,7 @@
  * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { partsIn, read, SIDES } from './image-cropper/parts.js';
@@ -48,23 +48,17 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     host.style.setProperty('--vera-crop-ratio', across > 0 && down > 0 ? String((crop.width * across) / (crop.height * down)) : 'auto');
     frame.toggleAttribute('data-whole', two(crop.width) === 100 && two(crop.height) === 100);
   };
-  /** By the prototype's setter: React keeps one of its own on the input, and ignores an `input` event after a write through it. */
-  const setter = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!;
-  /** As the engine's own: `input` leaves a shadow root, `change` does not. */
-  const tell = (field: HTMLInputElement, type: 'input' | 'change'): void => {
-    field.dispatchEvent(new win.Event(type, { bubbles: true, composed: type === 'input' }));
-  };
   /** Writes the fields whose number differs ("50.0" is 50) and says so as a typed change does. */
   const write = (crop: Crop, type: 'input' | 'change'): void => {
     const changed: HTMLInputElement[] = [];
     for (const side of SIDES) {
       const value = two(crop[side]);
       if (fields[side].valueAsNumber === value) continue;
-      setter.call(fields[side], String(value));
+      writeField(fields[side], String(value));
       changed.push(fields[side]);
     }
     /** All four are written before anyone hears of one. */
-    for (const field of changed) tell(field, type);
+    for (const field of changed) tellField(field, type);
   };
 
   let writing = false;
@@ -120,8 +114,8 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     if (frame.hasPointerCapture(pointer)) frame.releasePointerCapture(pointer);
     const changed = SIDES.filter((side, i) => fields[side].value !== values[i]);
     writing = true;
-    if (back) SIDES.forEach((side, i) => setter.call(fields[side], values[i]));
-    for (const side of changed) tell(fields[side], back ? 'input' : 'change');
+    if (back) SIDES.forEach((side, i) => writeField(fields[side], values[i] as string));
+    for (const side of changed) tellField(fields[side], back ? 'input' : 'change');
     writing = false;
     draw(fit(read(fields), '', limits()));
   };
