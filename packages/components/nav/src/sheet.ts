@@ -5,7 +5,7 @@
  * - **Zero specificity** (`:where`), so any rule a page writes wins; the chevron's rule weighs its one pseudo-element.
  *   `data-vera-look="none"` on the `<nav>` drops the look.
  * - **What is served**: the `<nav>`'s own lists, and one directly in an item's `<details>`, at any depth. A list in anything else
- *   inside an item (a menu's panel) is the author's.
+ *   inside an item (a menu's panel) is the author's, but for one in a `<details>` that is itself in a list item there.
  * - **The current page** is the author's `aria-current`: an edge and a weight, never color alone. A closed group that holds it
  *   carries the same on its summary.
  * - `data-orientation="horizontal"` is a top bar of links.
@@ -37,4 +37,5 @@ export const LOOK =
   `${at('', HORIZONTAL)}{flex-flow:row wrap}` +
   `${at('>li>a', HORIZONTAL)}{border-inline-start:0;border-block-end:3px solid transparent}` +
   `${at(`>li>a${CURRENT}`, HORIZONTAL)}{border-color:${ACCENT}}` +
-  `@media (forced-colors:active){${at(`>li>a${CURRENT}`)},${at(`>li>details:not([open]):has(${CURRENT})>summary`)}{border-color:Highlight}}`;
+  /** A transparent border is painted there, so a plain row's edge is the page's own color. */
+  `@media (forced-colors:active){${at(ROW)}{border-color:Canvas}${at(`>li>a${CURRENT}`)},${at(`>li>details:not([open]):has(${CURRENT})>summary`)}{border-color:Highlight}}`;

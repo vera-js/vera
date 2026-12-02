@@ -29,5 +29,8 @@ address. A closed group that holds the current link is marked on its summary.
 **`data-orientation="horizontal"`** is a top bar of links. For a group in it use a button and a popover, not `<details>`, which
 opens inside the bar and pushes it apart.
 
+**A panel of your own inside an item** keeps its own look, but a `<details>` in a list item there is drawn as a group: use
+`data-vera-look="none"` on a `<nav>` of its own, or other markup.
+
 **Look.** Every rule has zero specificity, so yours win; the chevron (`summary::after`) weighs one pseudo-element.
 `data-vera-look="none"` on the `<nav>` drops it.

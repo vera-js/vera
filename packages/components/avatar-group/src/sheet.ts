@@ -16,8 +16,8 @@ export const SHEET = '_$veraAvatarGroupLook$';
 const at = (inside = '', more = ''): string => `:where([data-vera-avatar-group]:not([data-vera-look="none"])${more}${inside})`;
 const ROUNDED = '[data-shape="rounded"]';
 const LATER = '>li+li';
-/** What `<vera-avatar>` reads for its size, so one property sizes both. */
-const SIZE = 'var(--vera-avatar-size,2.5em)';
+/** What `<vera-avatar>` reads for its size, so one property sizes both; never under the 24px target of the "+N" button. */
+const SIZE = 'max(24px,var(--vera-avatar-size,2.5em))';
 const OVERLAP = 'var(--_vera-avatar-group-overlap)';
 /** From the item's leading edge to the center of the face before it (negative is outside), and the side that edge is on. */
 const CENTER = `${OVERLAP} - ${SIZE}/2`;
@@ -31,7 +31,7 @@ export const LOOK =
   `${at(LATER, ROUNDED)}{mask:linear-gradient(to right,transparent calc(${OVERLAP} + 2px),#000 0)}` +
   `${at(`${LATER}:dir(rtl)`, ROUNDED)}{mask:linear-gradient(to left,transparent calc(${OVERLAP} + 2px),#000 0)}` +
   `${at('>li:focus-within')}{mask:none;z-index:1}` +
-  `${at('>li>button')}{box-sizing:border-box;inline-size:max(24px,${SIZE});block-size:max(24px,${SIZE});padding:0;border:1px solid ${BORDER_CONTROL};border-radius:50%;` +
+  `${at('>li>button')}{box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};padding:0;border:1px solid ${BORDER_CONTROL};border-radius:50%;` +
   `background:${HOVER};color:${FG};font:inherit;font-weight:600;cursor:pointer}` +
   `${at('>li>button', ROUNDED)}{border-radius:${RADIUS}}` +
   `${at('>li>button:focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}`;

@@ -27,7 +27,7 @@ Each face needs its person's name, unless the name is printed beside it.
 **"+4" is your button**, opening your popover or menu, so a keyboard reaches it. Give it `type="button"` and a name that says what it
 is. No number is worked out here: your server knows it.
 
-**Size.** Set `--vera-avatar-size` (2.5em) on the list: the faces and the overlap both read it. Every face in a group is one size, so
+**Size.** Set `--vera-avatar-size` (2.5em) on the list: the faces and the overlap both read it, at least 24px. Every face in a group is one size, so
 leave `scale` off the avatars. Leave the status dot off too: the next face is over it. `data-shape="rounded"` on the list is for faces that are not circles.
 
 **Look.** Every rule has zero specificity, so yours win; `data-vera-look="none"` on the list drops them.
