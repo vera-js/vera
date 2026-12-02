@@ -5,10 +5,11 @@
 import { expect } from '@esm-bundle/chai';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
+import { hydration } from '@verajs/renderer/hydration';
 import '@vera-components/rating';
 import { ON } from './engine.js';
 
-wire([renderer]);
+wire([renderer, hydration]);
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 const mount = async (html) => {
@@ -17,6 +18,21 @@ const mount = async (html) => {
   await frame();
   return holder;
 };
+
+it("with hydration wired the author's words are kept, over the server's stars too, and through a removal and a return", async () => {
+  for (const served of ['', '<span data-vera-part="stars" data-vera-rating-stars="" aria-hidden="true"><i data-fill="10"></i></span>']) {
+    const holder = await mount(`<vera-rating value="3.7">3.7 out of 5${served}</vera-rating>`);
+    const host = holder.firstElementChild;
+    const read = () => [host.textContent.trim(), host.querySelectorAll('[data-vera-part="stars"]').length, host.querySelectorAll('i').length];
+    expect(read(), `${ON}: ${served}`).to.deep.equal(['3.7 out of 5', 1, 5]);
+    host.remove();
+    await frame();
+    holder.append(host);
+    await frame();
+    expect(read(), `${ON}: back, ${served}`).to.deep.equal(['3.7 out of 5', 1, 5]);
+    holder.remove();
+  }
+});
 
 it('the stars are drawn before the words, in both directions, and each is a square (CONTROL: look none shows no star)', async () => {
   for (const dir of ['ltr', 'rtl']) {
