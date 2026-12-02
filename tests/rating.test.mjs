@@ -43,6 +43,8 @@ test('a value fills its stars to a tenth, held to 0 and max; a missing one or on
     ['value="many"', [0, 0, 0, 0, 0]],
     ['value="2" max="3"', [10, 10, 0]],
     ['value="1" max="0"', [10, 0, 0, 0, 0]],
+    ['value="50" max="100"', [...Array(10).fill(10), ...Array(10).fill(0)]],
+    ['value="2" max="3.4"', [10, 10, 0]],
   ]) {
     const el = await mount(attributes);
     assert.deepEqual(fills(el), expected, attributes);

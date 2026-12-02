@@ -217,6 +217,52 @@ test('a failed check marks the fieldset invalid; a choice, or a reset, takes it 
   drop(el);
 });
 
+test('in a shadow root, the reset of the form there takes the invalid mark off (CONTROL: the failed check put it on)', async () => {
+  const outer = doc.body.appendChild(doc.createElement('div'));
+  const root = outer.attachShadow({ mode: 'open' });
+  root.innerHTML = `<form><vera-radio-group><fieldset><legend>P</legend>${radios({ a: 'required' })}</fieldset></vera-radio-group></form>`;
+  await settle();
+  const fieldset = root.querySelector('fieldset');
+  root.querySelector('form').checkValidity();
+  assert.equal(fieldset.getAttribute('aria-invalid'), 'true', 'CONTROL');
+  root.querySelector('form').reset();
+  assert.equal(fieldset.hasAttribute('aria-invalid'), false);
+  outer.remove();
+});
+
+test("an aria-required or aria-invalid the author wrote is the author's (CONTROL: ours come and go)", async () => {
+  const own = doc.createElement('form');
+  own.innerHTML = `<vera-radio-group><fieldset aria-required="true" aria-invalid="true"><legend>P</legend>${radios()}</fieldset></vera-radio-group>`;
+  doc.body.append(own);
+  await settle();
+  const el = own.firstElementChild;
+  const fieldset = el.querySelector('fieldset');
+  el.dispatchEvent(new Event('focusin'));
+  get(el, 'a').click();
+  own.reset();
+  assert.deepEqual([fieldset.getAttribute('aria-required'), fieldset.getAttribute('aria-invalid')], ['true', 'true']);
+  own.remove();
+  const ours = await mount(`<legend>P</legend>${radios({ a: 'required' })}`);
+  assert.equal(ours.querySelector('fieldset').getAttribute('aria-required'), 'true', 'CONTROL');
+  get(ours, 'a').required = false;
+  ours.dispatchEvent(new Event('focusin'));
+  assert.equal(ours.querySelector('fieldset').hasAttribute('aria-required'), false, 'CONTROL');
+  drop(ours);
+});
+
+test('a card whose title and description nodes are replaced is named by the new ones', async () => {
+  const el = await mount('<legend>Plan</legend><label><input type="radio" name="p" value="p" id="p"><b data-vera-part="title">Pro</b><i data-vera-part="description">Teams</i></label>');
+  const radio = get(el, 'p');
+  const named = (name) => doc.getElementById(radio.getAttribute(name))?.textContent;
+  assert.deepEqual([named('aria-labelledby'), named('aria-describedby')], ['Pro', 'Teams'], 'CONTROL');
+  const label = radio.closest('label');
+  label.querySelector('b').outerHTML = '<b data-vera-part="title">Max</b>';
+  label.querySelector('i').outerHTML = '<i data-vera-part="description">Everyone</i>';
+  await settle();
+  assert.deepEqual([named('aria-labelledby'), named('aria-describedby')], ['Max', 'Everyone']);
+  drop(el);
+});
+
 test('development warns once each: no radios, no label, names, an unnamed radio; production says nothing', async () => {
   for (const [inner, code] of [
     ['<p>nothing</p>', /radio-group-no-radios/],

@@ -1,9 +1,8 @@
 /**
- * **<vera-rating> on real engines**: the stars are drawn before the words whatever the order, the words are what assistive
- * technology gets, and each tenth has its own rule. Where the cut is painted is judged on the components page.
+ * **<vera-rating> on real engines**: the stars are drawn before the words whatever the order, the words stay in the
+ * accessibility tree and the stars are out of it by their attribute (no row reads the tree itself), and each tenth has its own rule. Where the cut is painted is judged on the components page.
  */
 import { expect } from '@esm-bundle/chai';
-import { a11ySnapshot } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/rating';
@@ -46,11 +45,10 @@ it('the fourth star of 3.5 is cut at its middle, the third is full and the fifth
 
 it('assistive technology gets the words, and nothing for the stars', async () => {
   const holder = await mount('<vera-rating value="3.7">3.7 out of 5</vera-rating>');
-  const flat = [];
-  const walk = (node) => (flat.push(node), (node.children ?? []).forEach(walk));
-  walk(await a11ySnapshot({}));
-  const names = flat.map((node) => node.name).filter(Boolean).join(' ');
-  expect(names, `${ON}: the words`).to.contain('3.7 out of 5');
-  expect(flat.some((node) => node.role === 'img' || node.role === 'image'), `${ON}: no image`).to.equal(false);
+  const el = holder.querySelector('vera-rating');
+  const stars = el.querySelector('[data-vera-part="stars"]');
+  expect(stars.getAttribute('aria-hidden'), `${ON}: the stars are out`).to.equal('true');
+  expect([el.textContent.trim(), el.closest('[aria-hidden="true"]')], `${ON}: the words are in`).to.deep.equal(['3.7 out of 5', null]);
+  expect([...stars.querySelectorAll('i')].map((star) => star.textContent).join(''), `${ON}: no text in a star`).to.equal('');
   holder.remove();
 });

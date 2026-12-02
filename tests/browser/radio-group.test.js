@@ -4,12 +4,22 @@
  * reset, the pill on its segment, the looks in forced colors, and the names assistive technology reads.
  */
 import { expect } from '@esm-bundle/chai';
-import { a11ySnapshot, emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/radio-group';
 import { ON } from './engine.js';
 import { until } from './until.js';
+
+/** What a screen reader is given is not read here (`a11ySnapshot` is gone from Playwright): the references are, and axe's rules. */
+await new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = '/node_modules/axe-core/axe.min.js';
+  script.onload = resolve;
+  script.onerror = reject;
+  document.head.appendChild(script);
+});
+const audit = async (node) => (await globalThis.axe.run(node, { resultTypes: ['violations'] })).violations.map(({ id: rule }) => rule);
 
 wire([renderer]);
 
@@ -135,13 +145,14 @@ it('the form is the platform\'s: submit, reset and a disabled fieldset; a failed
 });
 
 it('the names: the group by its legend, a card by its title alone, with the description beside it', async () => {
-  await mount('appearance="card"', `<legend>Plan</legend>${radio('a', '', '<b data-vera-part="title">Pro</b><span data-vera-part="description">For teams</span>')}`);
-  const snapshot = await a11ySnapshot({});
-  const flat = [];
-  const walk = (node) => (flat.push(node), (node.children ?? []).forEach(walk));
-  walk(snapshot);
-  const found = flat.find((node) => node.role === 'radio');
-  expect(found?.name, `${ON}: the card's name (${JSON.stringify(flat.map((node) => [node.role, node.name]))})`).to.equal('Pro');
+  const el = await mount('appearance="card"', `<legend>Plan</legend>${radio('a', '', '<b data-vera-part="title">Pro</b><span data-vera-part="description">For teams</span>')}`);
+  const text = (name) => document.getElementById(id('a').getAttribute(name))?.textContent;
+  expect([text('aria-labelledby'), text('aria-describedby')], `${ON}: the card's name and description`).to.deep.equal(['Pro', 'For teams']);
+  expect(await audit(el), `${ON}: axe`).to.deep.equal([]);
+  const bare = document.body.appendChild(document.createElement('input'));
+  bare.type = 'radio';
+  made.push(bare);
+  expect(await audit(bare), `${ON}: CONTROL, axe reports a radio with no name`).to.include('label');
 });
 
 it('segmented: the pill, or the segment\'s own fill, is on the chosen one, in a page with two groups', async () => {
@@ -196,10 +207,7 @@ it('rating: filled up to the choice, none when none is chosen; the labels touch,
     expect(Math.min(box.width, box.height), `${ON}: star ${i + 1}, the target`).to.be.at.least(24);
     if (i > 0) expect(Math.abs(box.left - boxes[i - 1].right), `${ON}: no gap before star ${i + 1}`).to.be.below(0.1);
   }
-  const flat = [];
-  const walk = (node) => (flat.push(node), (node.children ?? []).forEach(walk));
-  walk(await a11ySnapshot({}));
-  expect(flat.filter((node) => node.role === 'radio').map((node) => node.name), `${ON}: the names`).to.deep.equal([1, 2, 3, 4, 5].map((n) => `${n} stars`));
+  expect([1, 2, 3, 4, 5].map((n) => id(`s${n}`).labels[0].textContent.trim()), `${ON}: the names`).to.deep.equal([1, 2, 3, 4, 5].map((n) => `${n} stars`));
 });
 
 it('rating: the pointer previews what a press would choose, fewer or more, and leaving puts the choice back; readonly previews nothing (CONTROL: the pointer is on the star)', async function () {
