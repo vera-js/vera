@@ -23,3 +23,30 @@ document.body.innerHTML = `
   renders `aria-pressed` from its own state. For one choice of many, use radio buttons, which submit with a form.
 - **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the press).
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
+
+## Split button
+
+A main action with a menu of others beside it is a group around a button and `@vera-components/menu`. It needs no component of its own.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/button-group';
+import '@vera-components/menu';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <div role="group" aria-label="Save" data-vera-button-group>
+      <button type="submit">Save</button>
+      <vera-menu>
+        <button type="button" slot="trigger" aria-label="More ways to save">▾</button>
+        <div slot="menu" popover><button type="submit" name="as" value="draft">Save as draft</button></div>
+      </vera-menu>
+    </div>
+  </form>`;
+```
+
+Name the arrow button for what it opens, not "Menu". Tab reaches both. Keep the main action the same from visit to visit: one that
+changes to the last choice made surprises.

@@ -301,7 +301,7 @@ const EXPECTED_RECIPES = {
   'packages/components/avatar-group/README.md': 1,
   'packages/components/popover/README.md': 1,
   'packages/components/hover-card/README.md': 1,
-  'packages/components/button-group/README.md': 1,
+  'packages/components/button-group/README.md': 2,
   'packages/components/copy-button/README.md': 1,
   'packages/components/alert/README.md': 1,
   'packages/components/toast/README.md': 1,
