@@ -40,8 +40,15 @@ const CLOCK: IntlOptions = { hour: 'numeric', minute: '2-digit' };
 const formatFor = (language: string | undefined, moment: Moment, options: IntlOptions): Intl.DateTimeFormat => {
   const kept = { ...standing((each) => formatter(language, each), options) };
   if (!Object.keys(kept).some((name) => !/^(?:timeZone|timeZoneName|hourCycle)$/.test(name))) Object.assign(kept, DAY, moment.timed ? CLOCK : {});
-  /** Read as UTC, so written as UTC: a whole day, and a time that names no zone, are never moved by one. */
-  if (!moment.zoned) kept.timeZone = 'UTC';
+  /**
+   * Read as UTC, so written as UTC: a whole day, and a time that names no zone, are never moved by one. And no zone is named,
+   * which the long and full time styles do too.
+   */
+  if (!moment.zoned) {
+    kept.timeZone = 'UTC';
+    delete kept.timeZoneName;
+    if (kept.timeStyle === 'long' || kept.timeStyle === 'full') kept.timeStyle = 'medium';
+  }
   return formatter(language, kept);
 };
 

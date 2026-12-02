@@ -66,14 +66,13 @@ const telling = (host: Element): (() => void) | undefined => {
   /** Writes the words, and answers the milliseconds until they change. */
   const write = (time: HTMLTimeElement | null): number => {
     const moment = momentOf(time?.getAttribute('datetime') ?? '');
-    if (time === null || moment === null) {
+    /** A time with no offset could be hours from the truth for another zone's reader, so the author's text is better than a count. */
+    if (time === null || moment === null || (moment.timed && !moment.zoned)) {
       title(null, '', String);
       return Infinity;
     }
     const language = languageOf(time);
-    const { timed, zoned } = moment;
-    /** A time with no offset is on the reader's own wall: the ISO spelling without its `Z` is read that way. */
-    const at = timed && !zoned ? new Date(new Date(moment.at).toISOString().slice(0, -1)).getTime() : moment.at;
+    const { timed, at } = moment;
     /** A whole day was read as UTC and is written as UTC, so no zone moves it. */
     const timeZone = timed ? undefined : 'UTC';
     const limit = (thresholdOf(host) ?? 30) * DAY;

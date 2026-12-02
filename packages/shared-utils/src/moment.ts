@@ -17,6 +17,8 @@ export const momentOf = (value: string): Moment | null => {
   if (+(hour ?? 0) > 23 || +minute > 59 || +second > 59) return null;
   let at = midnight + (+(hour ?? 0) * 3600 + +minute * 60 + +second) * 1000 + Math.trunc(+`0.${fraction}` * 1000);
   if (offset !== undefined && offset !== 'Z') {
+    /** HTML's offsets end at 23:59. */
+    if (+offset.slice(1, 3) > 23 || +offset.slice(-2) > 59) return null;
     const minutes = +offset.slice(1, 3) * 60 + +offset.slice(-2);
     at -= (offset[0] === '-' ? -minutes : minutes) * 60_000;
   }

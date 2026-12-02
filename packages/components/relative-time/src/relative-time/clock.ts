@@ -15,7 +15,7 @@ type Clock = {
   /** The timer while one is set, else 0, and the due time it stands for (kept while hidden, when there is no timer). */
   timer: number;
   at: number;
-  /** The one `visibilitychange` listener, the first copy's, while anything is followed. */
+  /** The one listener, the first copy's, while anything is followed: the document's `visibilitychange` and the window's `focus`. */
   seen: (() => void) | undefined;
   /** The formatters by language, one for the whole page: building one costs far more than using it. */
   formats: Map<string, Intl.RelativeTimeFormat>;
@@ -45,10 +45,18 @@ const run = (doc: Document, clock: Clock, all: boolean): void => {
   const now = Date.now();
   /** Below every due time, so a refresh that follows again sets no timer of its own. */
   clock.at = -Infinity;
-  for (const [refresh, at] of clock.due) if (all || at <= now) refresh();
-  let nearest = Infinity;
-  for (const at of clock.due.values()) if (at < nearest) nearest = at;
-  set(doc, clock, nearest);
+  try {
+    /** Taken off before it runs, so one that throws is not first again: the rest are still due, and run at the next timer. */
+    for (const [refresh, at] of [...clock.due])
+      if (all || at <= now) {
+        clock.due.delete(refresh);
+        refresh();
+      }
+  } finally {
+    let nearest = Infinity;
+    for (const at of clock.due.values()) if (at < nearest) nearest = at;
+    set(doc, clock, nearest);
+  }
 };
 
 /** Follows `refresh`, due in `delay` milliseconds; called again, it moves that. */
@@ -59,6 +67,8 @@ export const follow = (doc: Document, refresh: () => void, delay: number): void 
   if (clock.seen === undefined) {
     clock.seen = () => (doc.hidden ? set(doc, clock, clock.at) : run(doc, clock, true));
     doc.addEventListener('visibilitychange', clock.seen);
+    /** A machine that slept with the page in view may say nothing else, and a timer may not count the sleep (not measured). */
+    doc.defaultView?.addEventListener('focus', clock.seen);
   }
   if (at < clock.at) set(doc, clock, at);
 };
@@ -70,6 +80,7 @@ export const unfollow = (doc: Document, refresh: () => void): void => {
   if (clock.due.size > 0 || clock.seen === undefined) return;
   set(doc, clock, Infinity);
   doc.removeEventListener('visibilitychange', clock.seen);
+  doc.defaultView?.removeEventListener('focus', clock.seen);
   clock.seen = undefined;
 };
 

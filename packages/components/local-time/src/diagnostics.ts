@@ -16,7 +16,7 @@ export const PROSE: Record<string, Prose> = {
     'Write 2026-12-02 or 2026-12-02T10:00:00Z; date.toISOString() gives the second.',
   ],
   'local-time-no-offset': (value) => [
-    `has a datetime with a time and no offset (${String(value)}), which names no zone to convert from, so every reader sees that same time.`,
+    `has a datetime with a time and no offset (${String(value)}), which names no zone to convert from, so every reader sees that same time, with no zone's name and whatever time-zone says.`,
     'End it with Z or an offset such as +02:00.',
   ],
   'local-time-bad-option': (name, value) => [

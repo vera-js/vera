@@ -24,7 +24,7 @@ connected: text you write is replaced. A `<time>` holding elements is left as it
 `datetime` is read as HTML writes it: `2026-12-02` or `2026-12-02T10:00:00Z` (or `+02:00`). Anything else is left alone,
 because engines disagree about other spellings.
 
-- **A time needs its offset.** Without one it is read in each reader's own zone.
+- **A time needs its offset.** Without one your text stays as written and development warns: a count could be hours wrong.
 - **A date alone is a whole day**, counted in the reader's calendar days: "today", "yesterday", "in 3 days". No zone
   moves it.
 
@@ -43,7 +43,7 @@ element is followed when the words next change.
 
 Every element in a document shares one timer, set for the nearest change, so "3 hours ago" is next looked at an hour
 after it appeared. Changes due within a second of each other are written together. There is no timer while the
-page is hidden (everything is read again on return) or while nothing is left to change.
+page is hidden (everything is read again on return, and when the window takes focus) or while nothing is left to change.
 
 ## Who can read the full date
 

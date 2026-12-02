@@ -124,7 +124,7 @@ test('datetime is read as HTML writes it, and nothing an engine would guess at',
   assert.equal(momentOf(' 2026-12-02 10:00+0200 ').at, Real.parse('2026-12-02T08:00:00Z'));
   assert.deepEqual(momentOf('2026-12-02'), { at: Real.UTC(2026, 11, 2), zoned: false, timed: false });
   assert.deepEqual(momentOf('2026-12-02T10:00'), { at: Real.UTC(2026, 11, 2, 10), zoned: false, timed: true });
-  for (const wrong of ['', 'December 2, 2026', '2026-02-30', '2026-13-01', '2026-12-02T25:00Z', '2026-12', '12/02/2026', '0026-01-01', '1796205600000'])
+  for (const wrong of ['', 'December 2, 2026', '2026-02-30', '2026-13-01', '2026-12-02T25:00Z', '2026-12-02T10:00+24:00', '2026-12-02T10:00+10:60', '2026-12', '12/02/2026', '0026-01-01', '1796205600000'])
     assert.equal(momentOf(wrong), null, wrong);
 });
 
@@ -168,6 +168,29 @@ test('changes due within a second of each other are one wake', async () => {
   await fresh([0, 100, 200, 300].map((ms) => host(at(5 * MINUTE + ms))).join(''));
   assert.equal(advance(MINUTE / 2 + 2000), 2, 'the first due, then the other three');
   assert.deepEqual([...document.querySelectorAll('time')].map((time) => time.textContent), Array(4).fill('6 minutes ago'));
+});
+
+test('a time with no offset keeps the text as written and sets no timer (CONTROL: with one it is counted)', async () => {
+  await fresh(host('2026-12-02T10:00:00'));
+  assert.equal(text(), 'written');
+  assert.equal(queue.size, 0);
+  await fresh(host(at(3 * 3_600_000)));
+  assert.equal(text(), '3 hours ago', 'CONTROL');
+});
+
+test('a refresh that throws leaves the rest of the page ticking', async () => {
+  await fresh(host(at(3 * 3_600_000)) + host(at(3 * 3_600_000)));
+  const [first, second] = document.querySelectorAll('time');
+  Object.defineProperty(first, 'getAttribute', { value: () => { throw new Error('planted'); } });
+  try {
+    advance(3_600_000);
+  } catch (error) {
+    assert.equal(error.message, 'planted', 'CONTROL: it was the planted one');
+  }
+  assert.equal(second.textContent, '3 hours ago', 'CONTROL: the throw came before the second was read');
+  advance(4_500_000);
+  assert.equal(second.textContent, '5 hours ago');
+  delete first.getAttribute;
 });
 
 test('no timer while hidden; coming back reads everything; the last element takes the timer and the listener', async () => {

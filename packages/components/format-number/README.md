@@ -16,9 +16,9 @@ document.body.innerHTML = `
 
 ## When you need it
 
-A number needs the page's language, which a server or a template knows as well as the browser does, so either can call
-`Intl.NumberFormat` and send finished text. Use this element where nothing does: hand-written pages, and a `value` that
-changes after the page is made.
+For a `value` a script changes after the page is served, and for hand-written pages. A number that does not change needs only
+the page's language, which a server or a template knows as well as the browser does: call `Intl.NumberFormat` there and send
+finished text.
 
 ## Your number, required
 

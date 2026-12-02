@@ -16,7 +16,7 @@ export const PROSE: Record<string, Prose> = {
     'Write 2026-12-02 or 2026-12-02T10:00:00Z; date.toISOString() gives the second.',
   ],
   'relative-time-no-offset': (value) => [
-    `has a datetime with a time and no offset (${String(value)}), read in each reader's own zone, so readers in two zones are told two different things.`,
+    `has a datetime with a time and no offset (${String(value)}), so how long ago it was depends on a zone nobody wrote, and its text is left as written.`,
     'End it with Z or an offset such as +02:00.',
   ],
   'relative-time-bad-threshold': (value) => [

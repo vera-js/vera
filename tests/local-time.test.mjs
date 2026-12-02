@@ -77,6 +77,16 @@ test("an instant is in the reader's zone; a date alone, and a time with no offse
   }
 });
 
+test('a time with no offset names no zone, whatever asks for one (CONTROL: with an offset it is named)', async () => {
+  for (const more of [' time-zone-name="short"', ' date-style="short" time-style="long"', ' date-style="short" time-style="full"', ' time-zone="Asia/Tokyo" time-zone-name="long"']) {
+    await fresh(host('2026-12-02T10:00', more));
+    assert.doesNotMatch(text(), /UTC|GMT|Coordinated|Japan/, more);
+    assert.match(text(), /10:00/, more);
+    await fresh(host(MOMENT, more.includes('time-zone=') ? more : `${more} time-zone="UTC"`));
+    assert.match(text(), /UTC|GMT|Coordinated|Japan/, `CONTROL: ${more}`);
+  }
+});
+
 test('with no attribute, a short date, and the time of day when there is one; each attribute is an Intl option', async () => {
   const of = (options, value = MOMENT) => new Intl.DateTimeFormat('en', options).format(new Date(value));
   const DAY = { year: 'numeric', month: 'short', day: 'numeric' };
