@@ -61,7 +61,7 @@ on the calendar are overwritten by the input's. A `<button data-vera-part="trigg
 `trigger-label` replaces the first part.
 
 **The engine's own picker.** The look hides its button by `::-webkit-calendar-picker-indicator`. Firefox documents no way to hide its own, so
-expect two there. A tap on the input is left to the engine, and our button opens ours. None of this is tested yet.
+expect two there. Safari on a Mac may open its own calendar at a press in the field, whatever is hidden. A tap on the input is left to the engine, and our button opens ours. None of this is tested yet.
 
 **Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element drops it, and keeps the placement.
 

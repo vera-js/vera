@@ -49,7 +49,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
   const win = doc.defaultView as Window & typeof globalThis;
   const id = `vdp${++uid.n}`;
   const undo: (() => void)[] = [];
-  /** The popover is showing, as its own `toggle` last said: no selector the engine might not parse. */
+  /** The popover is showing, as its own `beforetoggle` last said: `toggle` comes a task later, and no selector is needed that an engine might not parse. */
   let shown = false;
   /** Where focus goes back to: the input when a key in it opened the calendar, else the button. */
   let opener: HTMLElement | null = null;
@@ -74,7 +74,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
   }
   for (const [node, value] of [[input, 'input'], [trigger, 'trigger'], [popup, 'popup']] as const) undo.push(give(node, MARK, value));
   /** The platform's own opening: its invoker keeps a press on the button from dismissing first, and says expanded or not. */
-  undo.push(give(trigger, 'popovertarget', popup.id), give(trigger, 'type', 'button'));
+  undo.push(give(trigger, 'popovertarget', popup.id), give(trigger, 'type', 'button'), give(trigger, 'aria-haspopup', 'dialog'));
 
   /** The popover is placed at the input, beside any anchor name the page gave it. */
   const name = `--_vera-date-picker-${id}`;
@@ -124,7 +124,10 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     }
     return true;
   };
-  /** The chosen day, else the grid's tab stop: what the calendar renders is read, so what is queued is rendered first. */
+  /**
+   * The chosen day, else the grid's tab stop: what the calendar renders is read, so what is queued is rendered
+   * first: a page may have a scheduler of its own, and a key pressed while open comes right after a write.
+   */
   const focusDay = () => {
     flush();
     const chosen = input.value === '' ? null : popup.querySelector<HTMLElement>(`td[data-date="${input.value}"]`);
@@ -134,21 +137,28 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
 
   const onBeforeToggle = (event: Event) => {
     if ((event as ToggleEvent).newState !== 'open') {
+      shown = false;
       /** Escape and a chosen day leave focus inside; a press or a Tab elsewhere has moved it already. */
       if (focusInside()) (opener ?? trigger).focus();
       return;
     }
-    if (off()) return event.preventDefault();
+    /** Refused: no `toggle` comes, so the stand-in is put away here. */
+    if (off()) {
+      event.preventDefault();
+      standIn.closed();
+      return;
+    }
     if (!prepare()) {
       event.preventDefault();
+      standIn.closed();
       console.warn(diagnostic('date-picker', `<${host.localName}>`, 'date-picker-no-calendar', __DEV__ && PROSE['date-picker-no-calendar']()));
       return;
     }
     callIt();
+    shown = true;
   };
   const onToggle = (event: Event) => {
-    shown = (event as ToggleEvent).newState === 'open';
-    if (!shown) {
+    if ((event as ToggleEvent).newState !== 'open') {
       opener = null;
       standIn.closed();
       return;
