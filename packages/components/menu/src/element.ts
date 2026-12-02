@@ -40,7 +40,7 @@ export const options = {
 } as const;
 
 /** What `define` hands the setup: the element, with its declared attribute as a prop. */
-interface MenuHost extends HTMLElement {
+export interface MenuHost extends HTMLElement {
   opener: string | null;
   show(focus?: MenuFocus): void;
   /** The connected setup's own opening, for `show()`. `_$`, so no build mangles it. */
