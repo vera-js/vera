@@ -49,6 +49,7 @@ export const ENTRY = {
   'vera-components/rating/element': ['components/rating', 'vera-rating-element'],
   'vera-components/radio-group': ['components/radio-group', 'vera-radio-group'],
   'vera-components/radio-group/element': ['components/radio-group', 'vera-radio-group-element'],
+  'vera-components/disclosure': ['components/disclosure', 'vera-disclosure'],
   'vera-components/tooltip': ['components/tooltip', 'vera-tooltip'],
   'vera-components/textarea': ['components/textarea', 'vera-textarea'],
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],

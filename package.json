@@ -78,6 +78,7 @@
         "./packages/components/alert:build",
         "./packages/components/radio-group:build",
         "./packages/components/rating:build",
+        "./packages/components/disclosure:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",
