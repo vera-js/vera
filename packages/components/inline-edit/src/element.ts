@@ -91,6 +91,8 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   let saving = false;
   /** A press is down on the author's save or cancel button: focus leaving the field for it is not "leaving". */
   let pressing = false;
+  /** Ends the press a task after the pointer is up. */
+  let ending = 0;
 
   const settle = (value: string): void => {
     previous = value;
@@ -178,12 +180,15 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   };
   /** Heard as `mousedown` too: after a tap the pointer is up before the mouse events that move focus. */
   const onPointerDown = (event: Event): void => {
-    if (partOf(host, event) !== null) pressing = true;
+    if (partOf(host, event) === null) return;
+    pressing = true;
+    win.clearTimeout(ending);
   };
   /** The press is over. One released elsewhere pressed nothing, so if focus has gone the field was left. */
   const onPointerEnd = (): void => {
     if (!pressing) return;
-    win.setTimeout(() => {
+    win.clearTimeout(ending);
+    ending = win.setTimeout(() => {
       pressing = false;
       if (!host.matches(':focus-within')) leave();
     }, 0);
@@ -232,6 +237,7 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   doc.addEventListener('pointercancel', onPointerEnd);
   return () => {
     observer.disconnect();
+    win.clearTimeout(ending);
     if (__DEV__) win.clearTimeout(timer);
     host.removeEventListener('focusin', onFocusIn);
     host.removeEventListener('focusout', onFocusOut);

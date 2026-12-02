@@ -13,12 +13,13 @@ export const SHEET = '_$veraImageLook$';
 
 const on = (more = ''): string => `:where([data-vera-image]:not([data-vera-look="none"])${more})`;
 const FALLBACK = '[data-vera-part="fallback"]';
+const GONE = '[hidden]:not([hidden="until-found"])';
 
 export const LOOK =
-  `${on()}{position:relative;display:inline-block;max-inline-size:100%;overflow:hidden;vertical-align:middle}` +
+  `${on()}{position:relative;display:inline-block;max-inline-size:100%;vertical-align:middle}` +
   `${on(':not([data-vera-image="loaded"])')}{background:${HOVER} var(--vera-image-placeholder,none) center/cover no-repeat}` +
   `${on(' img')}{display:block;max-inline-size:100%;block-size:auto}` +
   `${on(`[data-vera-image="failed"]:has(${FALLBACK}) img:not(${FALLBACK} img)`)}{opacity:0}` +
   `${on(` ${FALLBACK}`)}{position:absolute;inset:0;display:grid;place-items:center;padding:.5em;background:${HOVER};color:${FG_MUTED};text-align:center}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
-  `${on('[hidden]')},${on(' img[hidden]')},${on(` ${FALLBACK}[hidden]`)}{display:none}`;
+  `${on(GONE)},${on(` img${GONE}`)},${on(` ${FALLBACK}${GONE}`)}{display:none}`;

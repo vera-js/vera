@@ -36,7 +36,7 @@ const read = (root: Document | ShadowRoot): void => {
     else {
       const source = img.currentSrc;
       /** A source changed meanwhile rejects too, and has an event of its own to come. */
-      img.decode().then(
+      img.decode?.().then(
         () => settle(img, 'loaded'),
         () => {
           if (img.complete && img.currentSrc === source) settle(img, 'failed');
