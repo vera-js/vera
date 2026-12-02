@@ -39,4 +39,5 @@ export const LOOK =
   `border:solid ${ACCENT};border-width:0 0 .15em .15em;transform:rotate(-45deg)}` +
   `${input(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${FADED}{opacity:.5;cursor:default}` +
-  `@media (forced-colors:active){${input(':checked')}{border-color:Highlight}${input(':checked')}::before{border-color:CanvasText}${FADED}{opacity:1;color:GrayText;border-color:GrayText}}`;
+  /** A transparent border is drawn in forced colors (by the specification; not measured here), so the unselected edge is the thin one. */
+  `@media (forced-colors:active){${input()}{border:1px solid ButtonText}${input(':disabled')}{border-color:GrayText}${input(':checked')}{border:2px solid Highlight}${input(':checked')}::before{border-color:CanvasText}${FADED}{opacity:1;color:GrayText;border-color:GrayText}}`;
