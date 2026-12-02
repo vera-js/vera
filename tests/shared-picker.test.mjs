@@ -141,8 +141,8 @@ test('refused by the input, by prepare, and by the page after prepare: nothing s
   assert.equal(document.activeElement === picker.trigger, true, 'the refused key is not its opener');
 });
 
-test('Space, F4 and Alt+ArrowDown in the input open it and focus comes back to the input; other keys do nothing', async () => {
-  const { input, picker } = make();
+test('Space, F4 and Alt+ArrowDown in a time input open it and focus comes back to the input; other keys do nothing', async () => {
+  const { input, picker } = make('<label>Start <input type="time" name="t" value="01:00"></label>');
   for (const [name, more] of [[' ', {}], ['F4', {}], ['ArrowDown', { altKey: true }]]) {
     input.focus();
     assert.equal(key(input, name, more).defaultPrevented, true, name);
@@ -155,6 +155,20 @@ test('Space, F4 and Alt+ArrowDown in the input open it and focus comes back to t
   for (const [name, more] of [['ArrowDown', {}], ['F4', { altKey: true }], [' ', { ctrlKey: true }], ['Enter', {}]]) {
     assert.equal(key(input, name, more).defaultPrevented, false, name);
     assert.equal(picker.shown(), false, name);
+  }
+});
+
+test('in an input that takes text Space is text; F4 and Alt+ArrowDown still open (CONTROL: Space in a date input opens)', async () => {
+  for (const [type, opens] of [['text', false], ['search', false], ['number', false], ['date', true]]) {
+    const { input, picker } = make(`<input type="${type}" aria-label="Start">`);
+    input.focus();
+    assert.deepEqual([key(input, ' ').defaultPrevented, picker.shown()], [opens, opens], type);
+  }
+  for (const [name, more] of [['F4', {}], ['ArrowDown', { altKey: true }]]) {
+    const { input, picker } = make('<input aria-label="Start">');
+    input.focus();
+    key(input, name, more);
+    assert.equal(picker.shown(), true, name);
   }
 });
 
