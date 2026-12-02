@@ -103,9 +103,8 @@ const judge = (text, kind, from, to) => {
   /** A selection that begins or ends inside a character as the reader sees it (an accent, an emoji's halves) holds it all. */
   const units = SEGMENTER.segment(text);
   const [first, last] = [units.containing(from), units.containing(to)];
-  const low = first?.index ?? from;
-  const high = last === undefined || last.index === to ? to : last.index + last.segment.length;
-  if (change !== null && from !== to && held(now.chars, ...change.select) !== held(before.chars, low, high)) return `the selection holds other words: ${result}`;
+  if (from !== to) [from, to] = [first?.index ?? from, last === undefined || last.index === to ? to : last.index + last.segment.length];
+  if (change !== null && from !== to && held(now.chars, ...change.select) !== held(before.chars, from, to)) return `the selection holds other words: ${result}`;
   if (now.words !== before.words) return `the words changed: ${result}`;
   if (now.structure !== before.structure) return `the structure changed: ${result}`;
   const bars = untouchable(text);
@@ -119,7 +118,7 @@ const judge = (text, kind, from, to) => {
     const on = !picked.every((each) => each[kind]);
     if (picked.some(({ i }) => now.chars[i][kind] !== on)) return `${on ? 'not all on' : 'not all off'}: ${result}`;
   } else if (before.chars.some((each, i) => isLetter(each.char) && now.chars[i][kind] && !each[kind] && !whole(each.at))) return `only signs were chosen, and a letter gained it: ${result}`;
-  const exact = plainly(text, kind, low, high, before);
+  const exact = plainly(text, kind, from, to, before);
   for (const [i, each] of before.chars.entries()) {
     if (each.at >= from && each.at < to) continue;
     if (!isLetter(each.char) || now.chars[i][kind] === each[kind]) continue;
