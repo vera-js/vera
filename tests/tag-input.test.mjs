@@ -199,10 +199,26 @@ test('one tab stop for the tags, and the input keeps its own', async () => {
   done(el);
 });
 
+test("the author's list says it is one while its bullets are gone, and is as written after (CONTROL: a role of the author's is kept)", async () => {
+  for (const role of [null, 'group']) {
+    const form = doc.createElement('form');
+    form.innerHTML = `<vera-tag-input><ul data-vera-part="list"${role === null ? '' : ` role="${role}"`}>${box('css')}</ul><label>Add <input name="t"></label></vera-tag-input>`;
+    doc.body.append(form);
+    await settle();
+    const list = form.querySelector('ul');
+    assert.equal(list.getAttribute('role'), role ?? 'list');
+    form.firstElementChild.remove();
+    await settle();
+    assert.equal(list.getAttribute('role'), role);
+    form.remove();
+  }
+});
+
 test('a reset and then a disconnect leave the plain list: no button comes back (CONTROL: they were there)', async () => {
   const el = await mount();
   const form = el.closest('form');
   assert.equal(buttons(el).length, 2, 'CONTROL');
+  form.reset();
   form.reset();
   el.remove();
   await settle();

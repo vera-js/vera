@@ -166,11 +166,26 @@ test('remove takes one out, moves focus next, then back, then to the input; it c
   el.closest('form').remove();
 });
 
+test("the author's list says it is one while its bullets are gone, and is as written after (CONTROL: a role of the author's is kept)", async () => {
+  for (const [attributes, during] of [['', 'list'], [' role="group"', 'group']]) {
+    const el = await mount('', 'multiple', `<ul data-vera-part="list"${attributes}></ul>`);
+    const form = el.closest('form');
+    const list = el.querySelector('ul');
+    const before = list.getAttribute('role');
+    assert.equal(list.getAttribute('role') ?? 'none', during);
+    el.remove();
+    await settle();
+    assert.equal(list.getAttribute('role'), attributes === '' ? null : before);
+    form.remove();
+  }
+});
+
 test('a reset and then a disconnect leave no list behind (CONTROL: the list was there)', async () => {
   const el = await mount();
   const form = el.closest('form');
   drop(el, [file('a.txt')]);
   assert.equal(el.querySelectorAll('[data-vera-part="list"]').length, 1, 'CONTROL');
+  form.dispatchEvent(new Event('reset', { bubbles: true }));
   form.dispatchEvent(new Event('reset', { bubbles: true }));
   el.remove();
   await settle();

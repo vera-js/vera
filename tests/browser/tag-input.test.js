@@ -93,6 +93,25 @@ it('each tag has a named button and a checkbox that is not rendered; axe is clea
   expect(Math.min(box.width, box.height), `${ON}: the target`).to.be.at.least(24);
 });
 
+it('look none drops the look, and a page rule of one element wins over the focus ring (CONTROL: the look was there)', async () => {
+  const el = await mount();
+  const row = el.querySelector('li');
+  const button = el.querySelector('[data-vera-part="remove"]');
+  const page = document.head.appendChild(document.createElement('style'));
+  made.push(page);
+  expect(getComputedStyle(row).borderTopStyle, `${ON}: CONTROL`).to.equal('solid');
+  document.getElementById('entry').focus();
+  await sendKeys({ press: 'ArrowLeft' });
+  const focus = document.activeElement;
+  expect(focus.getAttribute('data-vera-part'), `${ON}: CONTROL, a remove button`).to.equal('remove');
+  expect(getComputedStyle(focus).outlineWidth, `${ON}: CONTROL, our ring`).to.equal('2px');
+  page.textContent = 'button{outline:5px solid red}';
+  expect(getComputedStyle(focus).outlineWidth, `${ON}: the page's`).to.equal('5px');
+  el.setAttribute('data-vera-look', 'none');
+  expect(getComputedStyle(row).borderTopStyle, ON).to.equal('none');
+  expect(getComputedStyle(button).backgroundColor, ON).to.not.equal('rgba(0, 0, 0, 0)');
+});
+
 it('tag-input: what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
   for (const [markup, selector] of [
     ['<vera-tag-input><label>T <input name="t"></label></vera-tag-input>', 'vera-tag-input'],
