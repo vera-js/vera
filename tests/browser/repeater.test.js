@@ -146,6 +146,17 @@ it('names="keep" and flat names stay as they are', async () => {
   expect(names()).to.deep.equal(['items[1][name]', 'items[0][name]', 'items[2][name]']);
 });
 
+it('taken out, what the page changed meanwhile on a button stays the page\'s (CONTROL: an untouched one is given back)', async () => {
+  await place();
+  const [mine, theirs] = [part('remove', 0), part('remove', 1)];
+  theirs.type = 'reset';
+  theirs.setAttribute('aria-disabled', 'false');
+  part('add').hidden = true;
+  host.remove();
+  await until(() => !mine.hasAttribute('type'), 'the untouched one to be given back');
+  expect([theirs.type, theirs.getAttribute('aria-disabled'), part('add').hidden]).to.deep.equal(['reset', 'false', true]);
+});
+
 it('taken out, the buttons are submit buttons again', async () => {
   await place('min="3"');
   expect(part('remove', 0).getAttribute('aria-disabled'), 'CONTROL').to.equal('true');
