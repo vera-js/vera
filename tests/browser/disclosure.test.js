@@ -12,8 +12,9 @@ import { until } from './until.js';
 const KEY = '_$veraDisclosureLook$';
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 const made = [];
-afterEach(() => {
+afterEach(async () => {
   for (const node of made.splice(0)) node.remove();
+  await emulateMedia({ reducedMotion: 'no-preference' });
 });
 const place = async (markup) => {
   const box = document.body.appendChild(document.createElement('div'));
@@ -92,5 +93,30 @@ it('the height moves where the engine can animate to auto and not under reduced 
     if (can) expect(style(details, '::details-content').overflowY, `${ON}: ${reducedMotion}, settled`).to.equal('visible');
     made.splice(0).forEach((node) => node.remove());
   }
-  await emulateMedia({ reducedMotion: 'no-preference' });
+});
+
+it('while the height moves the content is clipped, opening and closing, and a paragraph\'s own margins make no jump (CONTROL: the height is between its ends)', async function () {
+  if (!(CSS.supports('interpolate-size:allow-keywords') && CSS.supports('selector(::details-content)'))) return this.skip();
+  const [details] = await place('<details data-vera-disclosure><summary>Title</summary><p>One paragraph, with the margins the engine gives it.</p></details>');
+  const height = () => details.getBoundingClientRect().height;
+  const at = (ms) => {
+    for (const animation of details.getAnimations({ subtree: true })) {
+      animation.pause();
+      animation.currentTime = ms;
+    }
+    return { height: height(), overflow: style(details, '::details-content').overflowY };
+  };
+  const closed = height();
+  details.open = true;
+  const opening = [0, 40, 120, 159].map(at);
+  for (const animation of details.getAnimations({ subtree: true })) animation.finish();
+  await frame();
+  const open = height();
+  expect(opening[1].height, `${ON}: CONTROL, moving`).to.be.within(closed + 1, open - 1);
+  expect(opening[0].height, `${ON}: no jump at the start`).to.be.closeTo(closed, 1);
+  expect(opening[3].height, `${ON}: no jump at the end`).to.be.closeTo(open, 2);
+  expect(opening.map((read) => read.overflow), `${ON}: clipped while it opens`).to.deep.equal(['clip', 'clip', 'clip', 'clip']);
+  details.open = false;
+  const closing = [1, 40, 120].map(at);
+  expect(closing.map((read) => read.overflow), `${ON}: and while it closes`).to.deep.equal(['clip', 'clip', 'clip']);
 });
