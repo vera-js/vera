@@ -1,0 +1,122 @@
+{
+  "name": "@vera-components/sortable-list",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A list the user puts in order, over your own <ul> or <ol>, wired in place. Drag by a handle, tap the handle and then the place, or use the keys; buttons that move one step also work with no script. The order of the items is the only state, so the fields inside them submit in it.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/sortable-list"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-sortable-list.min.js",
+  "types": "./dist/development/vera-sortable-list.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-sortable-list.d.ts",
+      "development": "./dist/development/vera-sortable-list.js",
+      "default": "./dist/vera-sortable-list.min.js"
+    },
+    "./element": {
+      "types": "./dist/development/vera-sortable-list-element.d.ts",
+      "development": "./dist/development/vera-sortable-list-element.js",
+      "default": "./dist/vera-sortable-list-element.min.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/development/vera-sortable-list.js",
+    "./dist/vera-sortable-list.min.js"
+  ],
+  "dependencies": {
+    "@vera-hooks/announce": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.1"
+  },
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types"
+      ]
+    },
+    "build:development": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ],
+      "dependencies": [
+        "../../hooks/announce:build:types"
+      ]
+    }
+  },
+  "filename": "vera-sortable-list"
+}

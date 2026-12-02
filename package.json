@@ -93,6 +93,7 @@
         "./packages/components/timeline:build",
         "./packages/components/color-swatch:build",
         "./packages/components/table:build",
+        "./packages/components/sortable-list:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

@@ -41,6 +41,7 @@ const MIGRATED = [
   ['components/local-time', 'dist/*.min.js'],
   ['components/relative-time', 'dist/*.min.js'],
   ['components/table', 'dist/*.min.js'],
+  ['components/sortable-list', 'dist/*.min.js'],
   ['components/checkbox', 'dist/*.min.js'],
   ['components/tree', 'dist/*.min.js'],
   ['components/toolbar', 'dist/*.min.js'],

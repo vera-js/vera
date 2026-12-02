@@ -94,6 +94,7 @@ const PACKAGES = {
   '@vera-components/timeline': 'vera-components/timeline',
   '@vera-components/color-swatch': 'vera-components/color-swatch',
   '@vera-components/table': 'vera-components/table',
+  '@vera-components/sortable-list': 'vera-components/sortable-list',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

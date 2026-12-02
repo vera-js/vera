@@ -70,6 +70,8 @@ export const ENTRY = {
   'vera-components/chip': ['components/chip', 'vera-chip'],
   'vera-components/error-summary': ['components/error-summary', 'vera-error-summary'],
   'vera-components/table': ['components/table', 'vera-table'],
+  'vera-components/sortable-list': ['components/sortable-list', 'vera-sortable-list'],
+  'vera-components/sortable-list/element': ['components/sortable-list', 'vera-sortable-list-element'],
   'vera-components/tooltip': ['components/tooltip', 'vera-tooltip'],
   'vera-components/textarea': ['components/textarea', 'vera-textarea'],
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],

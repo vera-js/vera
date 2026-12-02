@@ -1,0 +1,85 @@
+# @vera-components/sortable-list
+
+`<vera-sortable-list>`: a list the user puts in order, over your own `<ul>` or `<ol>`, wired in place. Drag by a handle, tap the handle and then the place, or use the keys. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/sortable-list';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <vera-sortable-list>
+      <ul>
+        <li><button type="button" data-vera-part="handle" aria-label="Move Milk"></button> Milk <input type="hidden" name="order" value="milk"></li>
+        <li><button type="button" data-vera-part="handle" aria-label="Move Bread"></button> Bread <input type="hidden" name="order" value="bread"></li>
+      </ul>
+    </vera-sortable-list>
+  </form>`;
+document.querySelector('vera-sortable-list').addEventListener('sortablechange', (event) => console.log(event.detail.from, event.detail.to));
+```
+
+The list is yours and stays yours: nothing is added to it. The order of the items in the DOM is the only state, so the
+fields inside them submit in that order, and there is no value to keep in step. A form reset does not restore the order.
+
+**The handle** is your own `<button data-vera-part="handle">`, one in each item that can move, named for its item. An
+empty one is drawn as a grip. None is made for you: its name is yours to write, and a framework that renders the list would
+meet a node it did not make. An item with no handle, or a disabled one, stays put until others pass it.
+
+**Moving an item**
+
+| With | How |
+| --- | --- |
+| A mouse, a pen, a finger | Drag the handle. The list, or the page, scrolls near its edge. Escape puts the item back. |
+| Single presses, no drag | Press the handle, then press the row whose place it should take (or the handle again). |
+| The keys | Space or Enter on the handle picks it up; Up, Down, Home and End move it; Space or Enter drops it; Escape puts it back. |
+| Step buttons | `<button data-vera-part="earlier">` and `"later"` in an item move it one place. |
+
+While an item is held, a press on a row is its place, not its link's. Focus leaving the list puts the item back.
+
+**Add the step buttons where you can.** They need no explaining, and a screen reader that keeps the arrow keys for reading (NVDA and
+JAWS, in browse mode) presses them as any button.
+
+**With no script** a handle does nothing. Hide it until the element is there:
+`vera-sortable-list:not(:defined) [data-vera-part="handle"] { visibility: hidden }`. Step buttons can work: make them
+submit buttons, `<button name="earlier" value="milk" data-vera-part="earlier">`, and let the server move the item. With the script the
+same press moves it here and submits nothing. A number field for each item's place is the other plain way.
+
+**Events**, on the element, bubbling, one pair for each move and never while an item is held. `beforesortablechange` comes before the
+DOM changes and can be canceled; `sortablechange` after. Both carry `{ item, from, to, reason }`: the indexes
+count every `<li>` from 0, and `reason` is `'pointer'` or `'keyboard'` (a screen reader's press is the second). A list inside an item
+fires its own, which bubble here too: look at `event.target`.
+
+**A framework that renders the list** must move its data, not have its nodes moved under it. Cancel the first event:
+
+```js
+list.addEventListener('beforesortablechange', (event) => {
+  event.preventDefault();
+  const { from, to } = event.detail;
+  const next = [...items];
+  next.splice(to, 0, ...next.splice(from, 1));
+  render(next); // keyed, so the item's own nodes move
+});
+```
+
+`sortablechange` is not fired then. Two frames later, focus is given back to the button if your render lost it, and the item's
+place is said as it then is: refused, "put back". A render slower than that is yours to announce. A change to the list's items while one is held lets
+it go.
+
+**Words.** `lifted-message`, `moved-message`, `dropped-message` and `canceled-message`, English by default, with `{item}`,
+`{position}` and `{count}`; an empty one says nothing. An item's name is its `data-label`, else its text without its controls',
+else its handle's name.
+
+**Look.** Zero specificity, so your rules win, and `data-vera-look="none"` drops it. A `<ul>` loses its bullets and gets
+`role="list"`, which Safari would otherwise drop; an `<ol>` keeps its numbers. While an item is held the host has
+`data-vera-sorting` and the item `data-vera-lifted`. Rows move by the `translate` property, so your own `transform` stays;
+with reduced motion they move at once. One rule is `!important`: `touch-action: none` on a handle, since a page's own
+`button { touch-action: manipulation }` would make a finger scroll instead.
+
+**Not yet:** a row of items or a grid (one column only), moves between two lists, several items at once, a scaled or rotated list.
+No screen reader and no real finger has been tried.
+
+`@vera-components/sortable-list/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no side
+effect at import.

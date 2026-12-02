@@ -46,6 +46,7 @@ await load('vera-components/range');
 await load('vera-components/relative-time');
 await load('vera-components/local-time');
 await load('vera-components/format-number');
+await load('vera-components/sortable-list');
 
 /** The control: an ordinary light slots host, its default slot filled from the author's children. */
 customElements.define('own-children-control', class extends HTMLElement {
@@ -80,6 +81,7 @@ const CASES = {
   'vera-menu': '<button slot="trigger">Actions</button><div slot="menu"><button value="rename">Rename</button><button value="copy">Copy</button></div>',
   'vera-dialog': '<button slot="trigger">Edit</button><dialog><h2>Edit profile</h2><form method="dialog"><button value="save">Save</button></form></dialog>',
   'vera-tree': '<ul aria-label="Files"><li><span>src</span><ul><li><span>index.ts</span></li></ul></li><li><span>README.md</span></li></ul>',
+  'vera-sortable-list': '<ul><li><button type="button" data-vera-part="handle" aria-label="Move Milk"></button> Milk</li></ul>',
   'vera-toolbar': '<button type="button" aria-pressed="false">Bold</button><hr><button type="button">Undo</button><input aria-label="Find">',
   'vera-alert': '<h3>Storage almost full</h3><p>2% left.</p><button type="button" data-vera-part="close">Dismiss</button>',
   'vera-toast': '<div data-duration="none">Saved</div><div data-duration="none">Published</div>',

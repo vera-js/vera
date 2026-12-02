@@ -1,0 +1,31 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "sortable-list-no-handle",
+      "params": [],
+      "message": "has items and no <button data-vera-part=\"handle\"> or data-vera-part=\"earlier\" or \"later\" in any, so none can be moved. The handle must be a real <button>: its click is what a keyboard and a screen reader send.",
+      "fix": "Start each item with <button type=\"button\" data-vera-part=\"handle\" aria-label=\"Move Milk\"></button>."
+    },
+    {
+      "code": "sortable-list-no-list",
+      "params": [],
+      "message": "has no <ul> or <ol> as a direct child, so there is nothing to sort.",
+      "fix": "Put your own list directly inside it, one <li> per item."
+    },
+    {
+      "code": "sortable-list-no-name",
+      "params": [
+        "part"
+      ],
+      "message": "has a {part} button with no name, so a screen reader says only \"button\".",
+      "fix": "Name it for its item: aria-label=\"Move Milk\"."
+    },
+    {
+      "code": "sortable-list-not-vertical",
+      "params": [],
+      "message": "has items side by side, and it sorts one column only: the row would follow the pointer up and down.",
+      "fix": "Stack the items, or give them data-vera-part=\"earlier\" and \"later\" buttons and no handle."
+    }
+  ]
+}
