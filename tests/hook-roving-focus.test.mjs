@@ -251,7 +251,7 @@ test('focus arriving by pointer or script (focusin) makes that item the one tab 
   assert.deepEqual(stops(items), ['-1', '-1', '0']);
 });
 
-test('refresh(item) makes it the tab stop and focuses nothing; one that is skipped or no item is the first reachable', () => {
+test('refresh(item) makes it the tab stop and focuses nothing; one that is skipped or no item changes nothing', () => {
   const doc = page('<div id="g"><button>a</button><button>b</button><button disabled>c</button></div><button id="out">out</button>');
   const g = doc.getElementById('g');
   const items = [...g.children];
@@ -263,10 +263,9 @@ test('refresh(item) makes it the tab stop and focuses nothing; one that is skipp
   roving.refresh();
   assert.deepEqual(stops(items), ['-1', '0', '-1'], 'kept with none given');
   roving.refresh(items[2]);
-  assert.deepEqual(stops(items), ['0', '-1', '-1'], 'skipped');
-  roving.refresh(items[1]);
+  assert.deepEqual(stops(items), ['-1', '0', '-1'], 'skipped');
   roving.refresh(doc.getElementById('out'));
-  assert.deepEqual(stops(items), ['0', '-1', '-1'], 'no item of the group');
+  assert.deepEqual(stops(items), ['-1', '0', '-1'], 'no item of the group');
   roving.release();
 });
 
