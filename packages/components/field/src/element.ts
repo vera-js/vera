@@ -196,8 +196,8 @@ const onFocusOut = (event: Event): void => {
  */
 const ATTEMPT = Symbol('vera-field-attempt');
 /**
- * The attempt: the event that made it (a canceled one submits nothing, so moves no focus), whether its focus is queued,
- * and who reports it: the field whose control is its first invalid, or the browser (a bare control, or a field with
+ * The attempt: the event that made it, or the click its Enter caused (a canceled one submits nothing, so moves no focus),
+ * whether its focus is queued, and who reports it: the field whose control is its first invalid, or the browser (a bare control, or a field with
  * `native-messages`, came first).
  */
 type Form = HTMLFormElement & { [ATTEMPT]?: { event: Event; queued: boolean; reports?: 'field' | 'native' } };
@@ -240,8 +240,9 @@ const attempted = (form: HTMLFormElement | null | undefined, event: Event): void
   if (!form) return;
   const marked = form as Form;
   /** Enter's click on the submit button comes after the keydown and is what submits: canceled, it moves no focus either. */
-  if (marked[ATTEMPT] !== undefined) {
-    marked[ATTEMPT].event = event;
+  const made = marked[ATTEMPT];
+  if (made !== undefined) {
+    if (made.event.type === 'keydown' && event.type === 'click') made.event = event;
     return;
   }
   marked[ATTEMPT] = { event, queued: false };
