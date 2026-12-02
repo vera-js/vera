@@ -16,10 +16,10 @@ import { HEIGHT, outline, strokesIn, WIDTH } from './signature-pad/stroke.js';
 import type { Point } from './signature-pad/stroke.js';
 
 /** What outlives a setup, which runs again at every reconnect: `attachInternals` may be called once per element. */
-type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw?: () => void };
+export type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw?: () => void };
 /** A `_$…$` name the minifier leaves alone. */
 const KEPT = '_$veraSignaturePad$';
-type SignatureHost = HTMLElement & { value: string; [KEPT]?: Kept };
+export type SignatureHost = HTMLElement & { value: string; [KEPT]?: Kept };
 const kept = (host: SignatureHost): Kept => (host[KEPT] ??= { disabled: false, touched: false });
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Attributes but `value` are read at use. */

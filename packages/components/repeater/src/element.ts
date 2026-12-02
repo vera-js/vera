@@ -21,7 +21,7 @@ export type RepeaterChangeDetail = { kind: RepeaterKind; row: HTMLElement; index
 
 /** Where a served host keeps its `add`: a `_$…$` name the minifier leaves alone. */
 const ADD = '_$veraRepeaterAdd$';
-type RepeaterHost = HTMLElement & { [ADD]?: () => HTMLElement | null };
+export type RepeaterHost = HTMLElement & { [ADD]?: () => HTMLElement | null };
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {

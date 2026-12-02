@@ -21,10 +21,10 @@ export type TourStepDetail = { index: number; step: HTMLElement };
 export type TourEndReason = 'done' | 'close' | 'escape' | 'script';
 export type TourEndDetail = { reason: TourEndReason; index: number };
 
-type Controls = { start: (index: number) => boolean; end: (reason: TourEndReason) => void };
+export type Controls = { start: (index: number) => boolean; end: (reason: TourEndReason) => void };
 /** Where a served host keeps them: a `_$…$` name the minifier leaves alone. */
 const CONTROLS = '_$veraTour$';
-type TourHost = HTMLElement & { [CONTROLS]?: Controls };
+export type TourHost = HTMLElement & { [CONTROLS]?: Controls };
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {

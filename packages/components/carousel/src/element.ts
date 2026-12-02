@@ -21,7 +21,7 @@ export type CarouselChangeDetail = { index: number; pages: number; reason: Carou
 
 /** Where a served host keeps its `goTo`: a `_$…$` name the minifier leaves alone. */
 const GO = '_$veraCarouselGo$';
-type CarouselHost = HTMLElement & { [GO]?: (index: number) => void };
+export type CarouselHost = HTMLElement & { [GO]?: (index: number) => void };
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {
