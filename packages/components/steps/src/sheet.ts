@@ -48,4 +48,6 @@ export const LOOK =
   `${at(DOWN, COMPLETE)}::after{background:${ACCENT}}` +
   /** Backgrounds go: the current one's border is thick instead, and the lines are system colors. */
   `@media (forced-colors:active){${at('', CURRENT)}::before{border:4px double Highlight;background:Canvas;color:CanvasText}` +
-  `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}`;
+  `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-steps][hidden]:not([hidden="until-found"]),[data-vera-steps]>li[hidden]:not([hidden="until-found"])){display:none}';

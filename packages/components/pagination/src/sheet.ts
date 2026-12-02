@@ -26,4 +26,6 @@ export const LOOK =
   `${at(`${ITEM}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `${at(`${LIST}>li>[aria-current="page"]`)}{border-color:${ACCENT};font-weight:700}` +
   `${at(`${LIST}>li>:is(button:disabled,a:not([href]):not([aria-current]))`)}{color:${FG_MUTED};opacity:.5;cursor:default}` +
-  `@media (forced-colors:active){${at(`${LIST}>li>[aria-current="page"]`)}{border-color:Highlight}}`;
+  `@media (forced-colors:active){${at(`${LIST}>li>[aria-current="page"]`)}{border-color:Highlight}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-pagination] :is(ol,ul,li,a,button)[hidden]:not([hidden="until-found"])){display:none}';

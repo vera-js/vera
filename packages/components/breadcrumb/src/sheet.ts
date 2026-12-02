@@ -28,4 +28,6 @@ export const LOOK =
   `${at(`:not([data-separator])${LATER}`)}::before{content:"";flex:none;box-sizing:border-box;inline-size:.4em;block-size:.4em;margin-inline:.25em;` +
   'border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}' +
   `${at(`:not([data-separator])${LATER}:dir(rtl)`)}::before{transform:rotate(45deg) scale(-1)}` +
-  `${at(`[data-separator="slash"]${LATER}`)}::before{content:"/";content:"/" / ""}`;
+  `${at(`[data-separator="slash"]${LATER}`)}::before{content:"/";content:"/" / ""}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-breadcrumb] :is(ol,ul,li,a)[hidden]:not([hidden="until-found"])){display:none}';
