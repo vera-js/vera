@@ -78,3 +78,13 @@ it('each row is a 24px target at least, the marker is ours alone, and horizontal
   const [x, y] = box.querySelectorAll('nav:last-child a');
   expect(x.getBoundingClientRect().top, `${ON}: one row`).to.be.closeTo(y.getBoundingClientRect().top, 0.5);
 });
+
+it('a list or a row the page hides stays hidden (CONTROL: it shows first)', () => {
+  place('<nav data-vera-nav aria-label="N"><ul id="list"><li><a id="row" href="#x">X</a></li></ul></nav>');
+  for (const id of ['#row', '#list']) {
+    const node = box.querySelector(id);
+    expect(style(node).display, `${ON}: CONTROL ${id}`).to.equal('flex');
+    node.hidden = true;
+    expect(style(node).display, `${ON}: ${id}`).to.equal('none');
+  }
+});

@@ -53,3 +53,12 @@ it('an item holding focus is whole, so its ring is not cut, and "+N" is a face\'
   expect(rect(button).width, `${ON}: wide`).to.be.closeTo(40, 0.5);
   expect(rect(button).height, `${ON}: tall`).to.be.closeTo(40, 0.5);
 });
+
+it('a face or a group the page hides stays hidden (CONTROL: it shows first)', () => {
+  const [, , last] = place('data-vera-avatar-group');
+  for (const [node, display] of [[last, 'grid'], [last.parentElement, 'flex']]) {
+    expect(getComputedStyle(node).display, `${ON}: CONTROL`).to.equal(display);
+    node.hidden = true;
+    expect(getComputedStyle(node).display, ON).to.equal('none');
+  }
+});

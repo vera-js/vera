@@ -204,3 +204,58 @@ describe('inline-edit: the look', () => {
     expect(getComputedStyle(field).backgroundColor).to.not.equal(backgroundColor);
   });
 });
+
+describe('inline-edit: a tap, a dialog and a submit button', () => {
+  /** A tap as touch sends it: the pointer is up a task before the mouse events, and a button that takes no focus. */
+  const tap = async (field, target) => {
+    const fire = (Type, name) => target.dispatchEvent(new Type(name, { bubbles: true, composed: true, cancelable: true }));
+    fire(PointerEvent, 'pointerdown');
+    fire(PointerEvent, 'pointerup');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fire(MouseEvent, 'mousedown');
+    field.blur();
+    fire(MouseEvent, 'mouseup');
+    target.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+
+  it('a tap on cancel saves nothing (CONTROL: the same tap outside saves)', async () => {
+    const { host, field } = await place(TITLE + BUTTONS);
+    await retype(field, 'Two');
+    await tap(field, host.querySelector('[data-vera-part="cancel"]'));
+    expect(saves).to.deep.equal([]);
+    expect(field.value).to.equal('One');
+    await retype(field, 'Three');
+    await tap(field, box.querySelector('#after'));
+    expect(saves, 'CONTROL').to.deep.equal([['One', 'Three']]);
+  });
+
+  it('in a modal dialog, Escape with a change puts it back and leaves the dialog open; the next closes it', async () => {
+    box.innerHTML = '<dialog><vera-inline-edit><input aria-label="Title" value="One"></vera-inline-edit></dialog>';
+    const dialog = box.querySelector('dialog');
+    const field = box.querySelector('input');
+    dialog.showModal();
+    await until(() => field.hasAttribute('data-vera-inline-edit'), 'the field to be served');
+    await retype(field, 'Two');
+    await sendKeys({ press: 'Escape' });
+    expect(field.value).to.equal('One');
+    expect(dialog.open, `${ON}: still open`).to.equal(true);
+    await sendKeys({ press: 'Escape' });
+    await until(() => !dialog.open, 'CONTROL: the dialog to close');
+  });
+
+  it('says that a save button would submit the form, and nothing about one that does not', async () => {
+    const { warn } = console;
+    const heard = [];
+    console.warn = (...args) => heard.push(String(args[0]));
+    try {
+      box.innerHTML = `<form><vera-inline-edit>${TITLE}${BUTTONS}</vera-inline-edit></form>`;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(heard, 'type="button"').to.deep.equal([]);
+      box.innerHTML = `<form><vera-inline-edit>${TITLE}<button data-vera-part="save">Save</button></vera-inline-edit></form>`;
+      await until(() => heard.some((line) => line.includes('inline-edit-submits')), 'the warning');
+    } finally {
+      console.warn = warn;
+    }
+  });
+});

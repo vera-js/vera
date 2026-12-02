@@ -141,3 +141,14 @@ describe('button-group: toggles', () => {
     }
   });
 });
+
+it('button-group: a group the page hides stays hidden (CONTROL: it shows first)', () => {
+  const holder = document.body.appendChild(document.createElement('div'));
+  holder.innerHTML = '<div data-vera-button-group role="group" aria-label="G"><button type="button">A</button></div>';
+  const group = holder.firstElementChild;
+  const shown = getComputedStyle(group).display;
+  group.hidden = true;
+  const after = getComputedStyle(group).display;
+  holder.remove();
+  expect([shown, after]).to.deep.equal(['inline-flex', 'none']);
+});
