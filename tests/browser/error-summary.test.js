@@ -52,7 +52,7 @@ it('a press on the submit button refuses, focuses the summary with a ring, and a
   await press(holder.querySelector('#send'));
   await focused(box, 'the summary');
   await settled();
-  expect(document.activeElement, `${ON}: and it stays`).to.equal(box);
+  expect(document.activeElement === box, `${ON}: and it stays`).to.equal(true);
   expect(getComputedStyle(box).outlineStyle, `${ON}: the ring`).to.equal('solid');
   expect(sent).to.equal(0);
   const link = box.querySelector('a');
@@ -92,7 +92,7 @@ it('beside vera-field only the summary takes focus, by the pointer and by Enter'
   await sendKeys({ press: 'Enter' });
   await focused(box, 'the summary after Enter');
   await settled();
-  expect(document.activeElement, `${ON}: and it stays`).to.equal(box);
+  expect(document.activeElement === box, `${ON}: and it stays`).to.equal(true);
   expect(visits, `${ON}: Enter never passes through the field`).to.equal(1);
 });
 
