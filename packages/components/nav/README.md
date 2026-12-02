@@ -1,0 +1,33 @@
+# @vera-components/nav
+
+`[data-vera-nav]`: a look for your own navigation list, its groups native `<details>`. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/nav';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <nav data-vera-nav aria-label="Docs">
+    <ul>
+      <li><a href="/start" aria-current="page">Start</a></li>
+      <li><details><summary>Guides</summary><ul><li><a href="/guides/one">One</a></li></ul></details></li>
+    </ul>
+  </nav>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element and no script after the
+sheet: the links work, a group opens and the keyboard moves as the browser does it.
+
+**Write** the `<nav>`, with a name when the page has more than one (leave the word "navigation" out of it: the role says it). Put
+`aria-current="page"` on the link to this page, and `aria-current="true"` on a link to the section it is in. Nothing here reads the
+address. A closed group that holds the current link is marked on its summary.
+
+**A group that also has a page** is a link and a `<details>` in the same item: one control cannot both go somewhere and open.
+
+**`data-orientation="horizontal"`** is a top bar of links. For a group in it use a button and a popover, not `<details>`, which
+opens inside the bar and pushes it apart.
+
+**Look.** Every rule has zero specificity, so yours win; the chevron (`summary::after`) weighs one pseudo-element.
+`data-vera-look="none"` on the `<nav>` drops it.

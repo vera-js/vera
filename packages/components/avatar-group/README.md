@@ -1,0 +1,33 @@
+# @vera-components/avatar-group
+
+`[data-vera-avatar-group]`: people's faces, overlapped, on the list you write. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/avatar-group';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <ul data-vera-avatar-group role="list" aria-label="People on this page">
+    <li><img src="data:," alt="Ana" width="40" height="40"></li>
+    <li><img src="data:," alt="Ben" width="40" height="40"></li>
+    <li><button type="button" popovertarget="rest" aria-label="4 more people">+4</button></li>
+  </ul>
+  <div id="rest" popover aria-label="4 more people">Cleo, Dev, Eli, Fay</div>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element and no script after the
+sheet.
+
+**Write** a list with a name and one face per item: a `<vera-avatar>`, or an `<img>` cut to a circle by your own rule. Keep
+`role="list"`: Safari is said to drop the list role where the bullets are taken off, which was not tested here with a screen reader.
+Each face needs its person's name, unless the name is printed beside it.
+
+**"+4" is your button**, opening your popover or menu, so a keyboard reaches it. Give it `type="button"` and a name that says what it
+is. No number is worked out here: your server knows it.
+
+**Size.** Set `--vera-avatar-size` (2.5em) on the list: the faces and the overlap both read it. Every face in a group is one size, so
+leave `scale` off the avatars. Leave the status dot off too: the next face is over it. `data-shape="rounded"` on the list is for faces that are not circles.
+
+**Look.** Every rule has zero specificity, so yours win; `data-vera-look="none"` on the list drops them.
