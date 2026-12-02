@@ -100,6 +100,18 @@ for (const by of ['pointer', 'keyboard focus'])
     await until(() => isOpen(card), 'CONTROL', 3000);
   });
 
+it('keyboard focus reaching another link closes the card the pointer holds open, not only after the next one opens (CONTROL: it was open)', async () => {
+  const [, link, , card] = place();
+  box.insertAdjacentHTML('beforeend', '<a id="other" href="#y" data-vera-hover-card="next">other</a><div id="next" popover="manual" data-vera-hover-card data-delay="60000">next</div>');
+  await move(link);
+  await until(() => isOpen(card), 'CONTROL: opened', 3000);
+  const other = box.querySelector('#other');
+  other.focus();
+  expect(other.matches(':focus-visible'), `${ON}: CONTROL`).to.equal(true);
+  await until(() => !isOpen(card), 'closed', 3000);
+  expect(isOpen(box.querySelector('#next')), `${ON}: the next one still waits`).to.equal(false);
+});
+
 it('focus leaving the link and the card closes it', async () => {
   const [first, link, last, card, inside] = place();
   first.focus();

@@ -190,19 +190,19 @@ const ALLOWED = [
   ],
   [
     'tests/browser/hover-card.test.js',
-    119,
+    131,
     'await wait(LINGERED);',
     'the claim is that time passed: the time after which a left card closes ran out, and a selection in it holds it',
   ],
   [
     'tests/browser/hover-card.test.js',
-    133,
+    145,
     'await wait(LINGERED);',
     'the claim is that time passed: the time after which a left card closes ran out, and the popover opened from it holds it',
   ],
   [
     'tests/browser/hover-card.test.js',
-    146,
+    158,
     'await wait(LINGERED);',
     'the claim is that time passed: the time after which a left card closes ran out, and the modal opened from it holds it',
   ],
