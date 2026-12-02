@@ -1,0 +1,373 @@
+/**
+ * **@vera-components/toast in the engines**, on real keys and pointer moves; touch is dispatched, since the runner has no
+ * finger. A row that says a toast stays first shows, on the same clock, one that does not.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { toast } from '../../packages/components/toast/dist/development/vera-toast.js';
+import '../../packages/components/menu/dist/development/vera-menu.js';
+import { until } from './until.js';
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const state = (node) => node.getAttribute('data-vera-toast-state');
+const seen = (node) => node.isConnected && node.getBoundingClientRect().height > 0;
+const is = (node, want) => until(() => state(node) === want, `"${node.textContent}" to be ${want}`, 3000);
+const gone = (node) => until(() => !seen(node), `"${node.textContent}" to go`, 3000);
+const away = () => sendMouse({ type: 'move', position: [5, 5] });
+const center = (node) => {
+  const r = node.getBoundingClientRect();
+  return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
+};
+const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
+const touch = (node, type, x, y) =>
+  node.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: x, clientY: y }));
+
+/** Short times are the subject here, so the development warning about them is kept out of the log. */
+const warn = console.warn;
+let box;
+let region;
+const place = (markup) => {
+  box.innerHTML = markup;
+  region = box.querySelector('vera-toast');
+  return region;
+};
+const last = () => region.lastElementChild;
+
+before(() => {
+  console.warn = (...args) => (String(args[0]).includes('toast-short') ? undefined : warn(...args));
+});
+after(() => {
+  console.warn = warn;
+});
+beforeEach(async () => {
+  await away();
+  box = document.body.appendChild(document.createElement('div'));
+});
+afterEach(() => {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  box.remove();
+  for (const live of document.querySelectorAll('[data-vera-announce]')) live.replaceChildren();
+});
+
+describe('toast: who puts it there', () => {
+  it('a served child shows by itself, above the page, and the region is a landmark only while it does', async () => {
+    place('<vera-toast><div data-duration="300">Order placed</div></vera-toast>');
+    const child = region.firstElementChild;
+    await is(child, 'shown');
+    expect(seen(child)).to.equal(true);
+    expect(region.matches(':popover-open')).to.equal(true);
+    expect(region.getAttribute('role')).to.equal('region');
+    expect(region.getAttribute('aria-label')).to.equal('Notifications');
+    await is(child, 'closed');
+    expect(region.matches(':popover-open'), 'empty').to.equal(false);
+    expect(child.parentNode, "the author's node is never removed").to.equal(region);
+  });
+
+  it('a closed child stays hidden under an author display, and new text shows it again', async () => {
+    place('<vera-toast><div style="display:flex" data-duration="200">One</div></vera-toast>');
+    const child = region.firstElementChild;
+    await is(child, 'shown');
+    await is(child, 'closed');
+    toast('Holds the region open', { duration: Infinity });
+    await is(last(), 'shown');
+    expect(seen(last()), 'CONTROL: the region is drawn').to.equal(true);
+    expect(seen(child)).to.equal(false);
+    child.textContent = 'Two';
+    await is(child, 'shown');
+    expect(seen(child)).to.equal(true);
+  });
+
+  it('toast() writes text as text, removes its own node, and tells why it closed', async () => {
+    place('<vera-toast></vera-toast>');
+    const reasons = [];
+    const handle = toast('<b>Saved</b>', { onClose: (reason) => reasons.push(reason) });
+    const node = last();
+    await is(node, 'shown');
+    expect(node.querySelector('b')).to.equal(null);
+    handle.close();
+    await until(() => node.parentNode === null, 'the node to be removed');
+    expect(reasons).to.deep.equal(['api']);
+  });
+
+  it('makes a region on body when the page has none', async () => {
+    toast('Alone', { duration: Infinity });
+    const made = document.querySelector('body > vera-toast');
+    expect(made).to.not.equal(null);
+    await is(made.firstElementChild, 'shown');
+    made.remove();
+  });
+
+  it('the same id updates the one that is up', async () => {
+    place('<vera-toast></vera-toast>');
+    toast('1 file', { id: 'files', duration: Infinity });
+    await is(last(), 'shown');
+    toast('2 files', { id: 'files', duration: Infinity });
+    expect(region.children.length).to.equal(1);
+    expect(last().querySelector('[data-vera-part="message"]').textContent).to.equal('2 files');
+  });
+});
+
+describe('toast: time', () => {
+  it('a toast with an action stays; one without goes', async () => {
+    place('<vera-toast duration="300"></vera-toast>');
+    toast('Saved');
+    const plain = last();
+    toast('Deleted', { action: 'Undo' });
+    const asks = last();
+    await is(asks, 'shown');
+    await gone(plain);
+    await wait(400);
+    expect(seen(asks)).to.equal(true);
+  });
+
+  it('stops under a mouse and starts again when it leaves; a touch does not stop it', async () => {
+    place('<vera-toast></vera-toast>');
+    toast('Read me', { duration: 600 });
+    const node = last();
+    await is(node, 'shown');
+    await sendMouse({ type: 'move', position: center(node) });
+    await wait(900);
+    expect(seen(node), 'under the mouse').to.equal(true);
+    await away();
+    await gone(node);
+
+    toast('Tapped', { duration: 300 });
+    const tapped = last();
+    await is(tapped, 'shown');
+    region.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' }));
+    await gone(tapped);
+  });
+
+  it('stops while focus is inside', async () => {
+    place('<button>Before</button><vera-toast></vera-toast>');
+    box.querySelector('button').focus();
+    toast('Read me', { duration: 500 });
+    const node = last();
+    await is(node, 'shown');
+    await sendKeys({ press: 'F8' });
+    expect(node.contains(document.activeElement)).to.equal(true);
+    await wait(800);
+    expect(seen(node)).to.equal(true);
+    box.querySelector('button').focus();
+    await gone(node);
+  });
+
+  it('only max timed toasts show, and the next comes when one goes', async () => {
+    place('<vera-toast max="1"></vera-toast>');
+    toast('First', { duration: 300 });
+    const first = last();
+    toast('Second', { duration: Infinity, id: 'stays' });
+    const stays = last();
+    toast('Third', { duration: 2000 });
+    const third = last();
+    await is(first, 'shown');
+    expect(state(stays), 'one that stays is not counted').to.equal('shown');
+    expect(seen(third)).to.equal(false);
+    await is(third, 'shown');
+    expect(seen(first)).to.equal(false);
+  });
+
+  it('a canceled close keeps it and starts its time again', async () => {
+    place('<vera-toast></vera-toast>');
+    let asked = 0;
+    box.addEventListener('beforetoastclose', (event) => {
+      if (++asked === 1) event.preventDefault();
+    });
+    toast('Stubborn', { duration: 200 });
+    const node = last();
+    await until(() => asked === 1, 'the first close');
+    expect(state(node)).to.equal('shown');
+    await gone(node);
+    expect(asked).to.equal(2);
+  });
+
+  it('until: stays while pending, then says how it ended; a rejection with no text is said and handled', async () => {
+    place('<vera-toast failed-label="That did not work"></vera-toast>');
+    const message = (node) => node.querySelector('[data-vera-part="message"]').textContent;
+    toast('Saving…', { until: wait(300).then(() => 3), done: (n) => `Saved ${n}` });
+    const good = last();
+    await until(() => message(good) === 'Saved 3', 'the done text');
+    expect(good.getAttribute('data-variant')).to.equal('success');
+    const unhandled = [];
+    const onUnhandled = (event) => unhandled.push(event.reason);
+    addEventListener('unhandledrejection', onUnhandled);
+    toast('Saving…', { until: Promise.reject(new Error('no')) });
+    const bad = last();
+    await until(() => message(bad) === 'That did not work', 'the failed label');
+    await wait(50);
+    removeEventListener('unhandledrejection', onUnhandled);
+    expect(unhandled).to.deep.equal([]);
+    expect(bad.getAttribute('data-variant')).to.equal('danger');
+  });
+});
+
+describe('toast: keyboard and touch', () => {
+  it('Escape closes the focused toast, hands focus to the next, then back where it was', async () => {
+    place('<button>Before</button><vera-toast></vera-toast>');
+    const before = box.querySelector('button');
+    before.focus();
+    toast('One', { duration: Infinity });
+    const one = last();
+    toast('Two', { duration: Infinity });
+    const two = last();
+    await is(two, 'shown');
+    expect(document.activeElement, 'a toast never takes focus').to.equal(before);
+    await sendKeys({ press: 'F8' });
+    expect(two.contains(document.activeElement), 'the newest').to.equal(true);
+    await sendKeys({ press: 'Escape' });
+    expect(one.contains(document.activeElement)).to.equal(true);
+    await sendKeys({ press: 'Escape' });
+    expect(document.activeElement).to.equal(before);
+    await gone(one);
+  });
+
+  it('a toast leaves an open menu open, and Escape is the menu\'s', async () => {
+    place('<vera-menu><button slot="trigger">Open</button><div slot="menu"><button>Item</button></div></vera-menu><vera-toast></vera-toast>');
+    const menu = box.querySelector('[slot="menu"]');
+    box.querySelector('[slot="trigger"]').click();
+    await until(() => menu.matches(':popover-open'), 'the menu');
+    toast('Saved', { duration: Infinity });
+    const node = last();
+    await is(node, 'shown');
+    expect(menu.matches(':popover-open'), 'a toast closes no menu').to.equal(true);
+    menu.querySelector('button').focus();
+    await sendKeys({ press: 'Escape' });
+    await until(() => !menu.matches(':popover-open'), 'the menu to close');
+    expect(seen(node)).to.equal(true);
+  });
+
+  it('a sideways swipe closes it, a short slow one and a scroll do not, and a mouse drag is not a swipe', async () => {
+    place('<vera-toast></vera-toast>');
+    toast('Swipe me', { duration: Infinity });
+    const node = last();
+    await is(node, 'shown');
+    /** A dispatched pointer is no active pointer, so the capture call has nothing to hold. */
+    node.setPointerCapture = () => {};
+    touch(node, 'pointerdown', 100, 100);
+    touch(node, 'pointermove', 102, 160);
+    touch(node, 'pointermove', 260, 160);
+    touch(node, 'pointerup', 260, 160);
+    expect(state(node), 'a scroll').to.equal('shown');
+    touch(node, 'pointerdown', 100, 100);
+    touch(node, 'pointermove', 120, 100);
+    await wait(400);
+    touch(node, 'pointerup', 120, 100);
+    expect(state(node), 'short and slow').to.equal('shown');
+    expect(node.style.translate, 'put back').to.equal('');
+    for (const [type, x] of [['pointerdown', 100], ['pointermove', 300], ['pointerup', 300]])
+      node.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', isPrimary: true, pointerId: 1, clientX: x, clientY: 100 }));
+    expect(state(node), 'a mouse selects text').to.equal('shown');
+    touch(node, 'pointerdown', 100, 100);
+    touch(node, 'pointermove', 200, 100);
+    touch(node, 'pointerup', 200, 100);
+    await gone(node);
+  });
+});
+
+describe('toast: modals and speech', () => {
+  it('behind a modal, timed text runs so the fourth is shown and said; one that asks waits', async () => {
+    place('<dialog>Modal</dialog><vera-toast></vera-toast>');
+    box.querySelector('dialog').showModal();
+    toast('Asks', { action: 'Undo', duration: 400 });
+    const asks = last();
+    for (const text of ['One', 'Two', 'Three']) toast(text, { duration: 400 });
+    toast('Four', { duration: 5000 });
+    const four = last();
+    await is(four, 'shown');
+    await until(() => said().includes('Four'), 'the fourth to be said');
+    expect(seen(asks), 'its time waits').to.equal(true);
+    box.querySelector('dialog').close();
+    await gone(asks);
+  });
+
+  /** Inert nodes answer no hit test, so the place on top is read from the region going out of the top layer and back. */
+  it('goes back on top of a modal opened after it, without the older toast entering again', async () => {
+    place('<dialog>Modal</dialog><vera-toast></vera-toast>');
+    toast('Older', { duration: Infinity });
+    const older = last();
+    await is(older, 'shown');
+    await until(() => !older.hasAttribute('data-vera-entering'), 'the entry to end');
+    const moves = [];
+    region.addEventListener('beforetoggle', (event) => moves.push(event.newState));
+    toast('With no modal', { duration: Infinity });
+    await is(last(), 'shown');
+    expect(moves, 'CONTROL: nothing moves without a modal').to.deep.equal([]);
+    box.querySelector('dialog').showModal();
+    toast('Newer', { duration: Infinity });
+    await is(last(), 'shown');
+    expect(Number(getComputedStyle(older).opacity), 'no second entry').to.equal(1);
+    expect(moves.slice(-2)).to.deep.equal(['closed', 'open']);
+    expect(region.matches(':popover-open')).to.equal(true);
+  });
+
+  it("uses the modal's own region while that modal is open", async () => {
+    place('<vera-toast></vera-toast><dialog><vera-toast></vera-toast></dialog>');
+    const inner = box.querySelector('dialog vera-toast');
+    toast('Page', { duration: Infinity });
+    expect(region.children.length).to.equal(1);
+    box.querySelector('dialog').showModal();
+    toast('Inside', { duration: Infinity });
+    expect(inner.children.length).to.equal(1);
+    await is(inner.firstElementChild, 'shown');
+  });
+
+  it('is said once, with the hint only when it asks, and changed text is said', async () => {
+    place('<vera-toast></vera-toast>');
+    const handle = toast('Uploading', { duration: Infinity });
+    toast('Deleted', { action: 'Undo' });
+    await until(() => said().includes('Deleted Press F8 for actions'), 'the hint');
+    expect(said().filter((text) => text === 'Uploading').length).to.equal(1);
+    handle.update('Uploaded');
+    await until(() => said().includes('Uploaded'), 'the new text');
+    expect(said().some((text) => text.includes('×')), 'the close button is not read').to.equal(false);
+  });
+});
+
+describe('toast: look', () => {
+  it('every placement is inside the screen and on its own side', async () => {
+    place('<vera-toast></vera-toast>');
+    toast('Where', { duration: Infinity });
+    await is(last(), 'shown');
+    for (const placement of ['top-start', 'top', 'top-end', 'bottom-start', 'bottom', 'bottom-end']) {
+      region.setAttribute('placement', placement);
+      const r = region.getBoundingClientRect();
+      expect(r.width, `CONTROL: ${placement} has a box`).to.be.greaterThan(0);
+      expect(r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, `${placement} ${JSON.stringify(r)}`).to.equal(true);
+      expect(r.top < innerHeight - r.bottom, `${placement}: top half`).to.equal(placement.startsWith('top'));
+      const leans = Math.round(r.left - (innerWidth - r.right));
+      if (placement.endsWith('start')) expect(leans, placement).to.be.lessThan(0);
+      else if (placement.endsWith('end')) expect(leans, placement).to.be.greaterThan(0);
+    }
+  });
+
+  it('the success and warning edges are the tokens, and each is 3:1 against the surface', async () => {
+    place('<vera-toast></vera-toast>');
+    /** The painted color, read back from a canvas, in either scheme. */
+    const pixel = (color) => {
+      const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const light = (rgb) => {
+      const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+      const [x, y] = [light(a), light(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    expect(contrast([255, 255, 255], [0, 0, 0]), 'CONTROL').to.be.closeTo(21, 0.01);
+    for (const scheme of ['light', 'dark'])
+      for (const variant of ['success', 'warning', 'danger']) {
+        region.style.colorScheme = scheme;
+        toast(variant, { variant, duration: Infinity });
+        const node = last();
+        await is(node, 'shown');
+        const style = getComputedStyle(node);
+        const edge = pixel(style.borderInlineStartColor);
+        expect(contrast(edge, pixel(style.backgroundColor)), `${variant} in ${scheme}, edge ${edge}`).to.be.at.least(3);
+        node.remove();
+      }
+  });
+});

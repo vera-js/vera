@@ -1,0 +1,56 @@
+# @vera-components/toast
+
+`<vera-toast>`: the region for a page's short messages. Each element child is a toast, whether the server wrote it, a
+framework rendered it or `toast()` made it. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { toast } from '@vera-components/toast';
+
+wire([renderer]);
+document.body.innerHTML = '<vera-toast label="Notifications"></vera-toast>';
+
+toast('Draft saved');
+toast('Message deleted', { action: 'Undo', onAction: () => {} });
+```
+
+```js
+const upload = toast('Uploading…', { duration: Infinity });
+upload.update('Uploaded', { variant: 'success' });
+
+toast('Saving…', { until: save(), done: 'Saved', failed: (error) => `Not saved: ${error.message}` });
+```
+
+A message from the server needs no script call; it shows when the element connects:
+
+```html
+<vera-toast><div data-variant="success">Order placed</div></vera-toast>
+```
+
+- **`toast(content, options)`** takes text (written as text, never as markup) or a node. Options: `variant` (`neutral`,
+  `success`, `warning`, `danger`), `duration`, `action`, `onAction`, `onClose`, `id` (a second call updates the first),
+  `politeness`, `in` (the region), and `until`, `done`, `failed`. It returns `{ update, close }`. With no region on the
+  page it makes one on `body`. On a server it does nothing.
+- **How long:** 80 ms a character and at least 5 seconds. A toast with an action, or any control besides close, stays
+  until it is answered. `duration` on the region (or `data-duration` on a toast) sets it, `none` to stay; an app's
+  "longer messages" setting is that one attribute. Put anything a user must not miss on the page as well.
+- **Time stops** while a mouse or pen is over the toasts, while focus is inside them and while the tab is hidden, and
+  then starts again whole. Behind a modal, a toast with a control waits; one that is only text runs.
+- **`max`** (3) timed toasts show at once. The rest wait, unsaid, and come in order. Toasts that stay are not counted.
+- **Said once**, politely, through `@vera-hooks/announce`. A variant never changes that; `politeness: 'assertive'` does.
+  Changed text is said, and restarts the time.
+- **Keyboard:** F8 moves focus to the newest toast's first control (`hotkey` picks another key, `none` turns it off).
+  Escape closes the toast holding focus and nothing else. Focus then goes to the next toast, or back where it was. A
+  toast never takes focus by itself. **Limit:** a key pressed inside an `<iframe>` never reaches the page, so the hotkey
+  does nothing while focus is in one.
+- **Frameworks:** a toast you rendered is hidden when it closes, never removed, and `toastclose` fires on it: remove it
+  from your list there, and key the list. A node reused for a new message shows again.
+- **Events**, on the toast and bubbling: `beforetoastclose` (cancelable) and `toastclose`, with `detail.reason`:
+  `timeout`, `close`, `action`, `swipe`, `escape` or `api`.
+- **Modals:** put a `<vera-toast>` inside a `<dialog>` and `toast()` uses it while that modal is open. Without one, the
+  page's region shows above the modal, to read but not to press (everything outside a modal is inert).
+- **Touch:** swipe a toast sideways to close it.
+- **Placement:** `top-start`, `top`, `top-end`, `bottom-start`, `bottom`, `bottom-end` (default).
+- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
