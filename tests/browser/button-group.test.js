@@ -60,6 +60,15 @@ describe('button-group: look', () => {
     }
   });
 
+  it('a <vera-button> in a panel beside a trigger keeps its own corners and margin (CONTROL: the trigger is squared)', async () => {
+    place('<div role="group" aria-label="g" data-vera-button-group><vera-button><button>a</button></vera-button><span><button id="trigger" class="round">more</button><div id="panel"><vera-button id="deep"><button>x</button></vera-button></div></span></div>');
+    const deep = box.querySelector('#deep > button');
+    await until(() => deep.hasAttribute('data-vera-button'), 'the panel\'s button to upgrade', 3000);
+    expect(corners(box.querySelector('#trigger')), 'CONTROL').to.deep.equal([false, true, true, false]);
+    expect(corners(deep)).to.deep.equal([true, true, true, true]);
+    expect(getComputedStyle(deep).marginLeft).to.equal('0px');
+  });
+
   it('turns with the direction and with vertical', () => {
     const group = (attributes) => `<div role="group" aria-label="g" data-vera-button-group ${attributes}><button class="round">a</button><button class="round">b</button></div>`;
     expect(corners(place(group('dir="rtl"'))[0])).to.deep.equal([false, true, true, false]);
