@@ -140,6 +140,17 @@ const shareOf = (control: HTMLInputElement, number: number): number => {
   return max > min ? (number - min) / (max - min) : 0;
 };
 
+/**
+ * The value text, written into the text node that is there: the observer hears a child that comes or goes, and not a text
+ * node's own data, so a value that changes many times a second does not bring a second pass each time.
+ */
+const writeText = (part: Element, text: string): void => {
+  const only = part.firstChild;
+  if (only !== null && only.nodeType === 3 && only.nextSibling === null) {
+    if ((only as Text).data !== text) (only as Text).data = text;
+  } else if (part.textContent !== text) part.textContent = text;
+};
+
 /** **The value, read and shown**: the fill's two ends, the value text, and the spoken one, all from one read. */
 const show = (host: Element, served: Served): void => {
   const { control, value, speaks } = served;
@@ -160,7 +171,7 @@ const show = (host: Element, served: Served): void => {
     served.key = key;
   }
   const text = served.format.format(number);
-  if (value !== null && value.textContent !== text) value.textContent = text;
+  if (value !== null) writeText(value, text);
   if (speaks) control.setAttribute('aria-valuetext', text);
 };
 
@@ -185,6 +196,7 @@ const warn = (host: Element, served: Served): void => {
   else if (labelName(served.control) === '') console.warn(diagnostic('range', subject, 'range-no-name', __DEV__ && PROSE['range-no-name']()));
   if (own(host, 'input[type="range"]').length > 1) console.warn(diagnostic('range', subject, 'range-one-input', __DEV__ && PROSE['range-one-input']()));
   if (served.value?.closest(LIVE)) console.warn(diagnostic('range', subject, 'range-live-value', __DEV__ && PROSE['range-live-value']()));
+  if (served.value?.closest('label')) console.warn(diagnostic('range', subject, 'range-value-in-label', __DEV__ && PROSE['range-value-in-label']()));
 };
 
 /**

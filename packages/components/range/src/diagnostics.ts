@@ -23,6 +23,10 @@ export const PROSE: Record<string, Prose> = {
     'has its value text inside a live region (aria-live, role="status", role="alert", role="log" or <output>), so a screen reader speaks every step twice: the slider already says it.',
     'Move the data-vera-part="value" out of it, or write <output aria-live="off">.',
   ],
+  'range-value-in-label': () => [
+    'has its value text inside a <label>, so the value is part of the name a screen reader says for the slider.',
+    'Move the data-vera-part="value" out of the <label>, beside it.',
+  ],
   'range-bad-unit': (unit) => [
     `has a unit Intl.NumberFormat does not know (${String(unit)}), so its value text is a plain number.`,
     'Use a unit name such as unit="percent", unit="degree" or unit="kilometer-per-hour", or remove it.',

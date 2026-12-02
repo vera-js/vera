@@ -317,7 +317,7 @@ test("one tick for each of the datalist's options on the scale, in order; follow
   assert.equal(ticks(), '');
 });
 
-test('development warns for no slider, no name, a second slider and a value text in a live region; every well-formed spelling is silent', async () => {
+test('development warns for no slider, no name, a second slider, a value text in a live region and one in a label; every well-formed spelling is silent', async () => {
   await fresh(
     '<vera-range></vera-range><vera-range><input type="range"></vera-range>' +
       `<vera-range>${slider()}${slider()}</vera-range>` +
@@ -325,11 +325,12 @@ test('development warns for no slider, no name, a second slider and a value text
       '<vera-range><label for="r1">For</label><input type="range" id="r1"></vera-range>' +
       '<vera-range><label>Wrapped <input type="range"></label></vera-range>' +
       `<vera-range><output aria-live="off" data-vera-part="value"></output>${slider()}</vera-range>` +
-      `<vera-range>${slider()}<x-other>${slider()}</x-other></vera-range>`,
+      `<vera-range>${slider()}<x-other>${slider()}</x-other></vera-range>` +
+      '<vera-range><label>Volume <span data-vera-part="value"></span><input type="range"></label></vera-range>',
   );
   assert.deepEqual(warned, [], 'not before the task a field around it would label it in');
   advance();
-  assert.deepEqual(codes(), isProduction ? [] : ['range-no-control', 'range-no-name', 'range-one-input', 'range-live-value'], warned.join(' | '));
+  assert.deepEqual(codes(), isProduction ? [] : ['range-no-control', 'range-no-name', 'range-one-input', 'range-live-value', 'range-value-in-label'], warned.join(' | '));
   for (const line of warned) assert.match(line, /^\[vera\] /);
   assert.deepEqual(
     [...document.querySelectorAll('vera-range')[2].children].map((el) => el.hasAttribute('data-vera-range')),

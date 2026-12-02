@@ -64,7 +64,7 @@ wrote yourself is left as yours. With no unit the screen reader has the native v
 
 Keep the text out of a live region (`aria-live`, `role="status"`, or an `<output>` without `aria-live="off"`): the slider
 already says each step, and development warns `range-live-value`. Keep it out of the `<label>` too, where it would be part
-of the slider's name.
+of the slider's name (`range-value-in-label`).
 
 ## The look
 
