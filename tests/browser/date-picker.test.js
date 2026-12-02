@@ -195,7 +195,7 @@ describe('vera-date-picker', () => {
     expect(p.active() === p.trigger, ON).to.equal(true);
   });
 
-  it('a press refused by a disabled fieldset leaves no stand-in showing (CONTROL: where the engine needs one, it shows while open)', async () => {
+  it('PIN, true before too: a press refused by a disabled fieldset leaves no stand-in showing (CONTROL: where the engine needs one, it shows while open)', async () => {
     const point = (p) => p.$('[data-vera-part="point"]')?.matches(':popover-open') ?? false;
     for (const disabled of [false, true]) {
       const p = await mount(
