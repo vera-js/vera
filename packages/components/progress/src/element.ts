@@ -179,7 +179,7 @@ const follow = (host: Element, served: Served, control: HTMLProgressElement): vo
 };
 
 /** The live regions that would speak a value text at every change. */
-const LIVE = '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],[role="log"],output';
+const LIVE = '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],[role="log"],output:not([aria-live="off"])';
 
 /** Development: the warnings this host calls for. Each code is named literally at its call. */
 const warn = (host: Element, served: Served): void => {
