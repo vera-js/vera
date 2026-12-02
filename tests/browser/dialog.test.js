@@ -184,6 +184,65 @@ it('the page does not scroll while a dialog is open (CONTROL: it does again afte
   expect(getComputedStyle(html).overflow, `${ON}: CONTROL: released`).to.not.equal('hidden');
 });
 
+const locked = () => document.documentElement.hasAttribute('data-vera-locked');
+
+it('a dialog closing in the page leaves it locked under one still open in a shadow root (CONTROL: the last one unlocks it)', async () => {
+  const outer = document.body.appendChild(document.createElement('div'));
+  made.push(outer);
+  const root = outer.attachShadow({ mode: 'open' });
+  root.innerHTML = '<vera-dialog><dialog><h2>Under</h2><button>a</button></dialog></vera-dialog>';
+  const el = await mount();
+  root.querySelector('dialog').showModal();
+  dialogOf(el).showModal();
+  await frame();
+  dialogOf(el).close();
+  await frame();
+  expect(root.querySelector('dialog').matches(':modal'), `${ON}: CONTROL, the other is open`).to.equal(true);
+  expect(locked(), `${ON}: still locked`).to.equal(true);
+  root.querySelector('dialog').close();
+  await until(() => !locked(), `${ON}: CONTROL, the last one unlocks`, 2000);
+});
+
+it('a page rule that always shows the scrollbar does not undo the lock (CONTROL: it applies while nothing is open)', async () => {
+  const rule = document.head.appendChild(document.createElement('style'));
+  made.push(rule);
+  rule.textContent = 'html{overflow-y:scroll}';
+  const overflow = () => getComputedStyle(document.documentElement).overflowY;
+  const el = await mount();
+  expect(overflow(), `${ON}: CONTROL`).to.equal('scroll');
+  dialogOf(el).showModal();
+  expect(overflow(), ON).to.equal('hidden');
+  dialogOf(el).close();
+  await until(() => overflow() === 'scroll', `${ON}: CONTROL, after`, 2000);
+});
+
+it('a dialog the page shows with show() stays as it is and locks nothing, and one whose opening it canceled leaves no lock (CONTROL: a modal locks)', async () => {
+  const el = await mount();
+  dialogOf(el).show();
+  await frame();
+  await frame();
+  expect([dialogOf(el).open, modal(el), locked(), el.hasAttribute('open')], `${ON}: show()`).to.deep.equal([true, false, false, false]);
+  dialogOf(el).close();
+  await frame();
+  dialogOf(el).addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true });
+  dialogOf(el).showModal();
+  await frame();
+  expect([dialogOf(el).open, locked()], `${ON}: canceled`).to.deep.equal([false, false]);
+  dialogOf(el).showModal();
+  await frame();
+  expect([modal(el), locked()], `${ON}: CONTROL`).to.deep.equal([true, true]);
+});
+
+it('a drawer comes from its own side in both directions (CONTROL: the two sides differ)', async () => {
+  const side = async (dir, placement) => {
+    const el = await mount(FORM, `dir="${dir}" placement="${placement}"`);
+    return getComputedStyle(dialogOf(el)).translate;
+  };
+  const ltr = [await side('ltr', 'end'), await side('ltr', 'start')];
+  expect(ltr, `${ON}: CONTROL`).to.deep.equal(['100%', '-100%']);
+  expect([await side('rtl', 'end'), await side('rtl', 'start')], `${ON}: rtl`).to.deep.equal(['-100%', '100%']);
+});
+
 it('a dialog inside another element\'s shadow root locks the page too (CONTROL: released after)', async () => {
   const outer = document.createElement('div');
   document.body.append(outer);
