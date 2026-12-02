@@ -131,6 +131,28 @@ test('pending-label and done-label: one wait, said once; a label changed meanwhi
   assert.deepEqual(heard(), ['Saving', 'Still saving', 'Saved, 3 files'], 'CONTROL');
 });
 
+test('pending through a move: into a shadow root, and taken out and put back later, the mark is there once and goes with pending', async () => {
+  const marks = (element) => element.querySelectorAll('[data-vera-part="pending"]').length;
+  const element = await mount('<vera-button pending><button type="button">Save</button></vera-button>');
+  const button = element.querySelector('button');
+  const there = (where) => assert.deepEqual([marks(element), button.getAttribute('aria-disabled')], [1, 'true'], where);
+  there('CONTROL: before');
+  const holder = document.body.appendChild(document.createElement('div'));
+  holder.attachShadow({ mode: 'open' }).append(element);
+  await settle();
+  there('moved');
+  element.remove();
+  await settle();
+  document.body.append(element);
+  await settle();
+  there('put back');
+  element.removeAttribute('pending');
+  await settle();
+  assert.deepEqual([marks(element), button.getAttribute('aria-disabled')], [0, null], 'CONTROL: it goes');
+  element.remove();
+  holder.remove();
+});
+
 test("pending keeps an aria-disabled the author set as theirs", async () => {
   const element = await mount('<vera-button pending><button type="button" aria-disabled="false">Save</button></vera-button>');
   const button = element.querySelector('button');
