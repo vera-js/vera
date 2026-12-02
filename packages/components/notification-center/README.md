@@ -15,8 +15,8 @@ document.body.innerHTML = `
     <div id="inbox" popover data-vera-part="popup" aria-label="Notifications">
       <button type="button" data-vera-part="read-all">Mark all as read</button>
       <ul role="list">
-        <li data-unread><a href="/pr/7">Ada approved your change</a> <time datetime="2026-12-02T08:00Z">1 hour ago</time>
-          <button type="button" data-vera-part="read">Mark as read</button></li>
+        <li data-unread><a id="pr-7" href="/pr/7">Ada approved your change</a> <time datetime="2026-12-02T08:00Z">1 hour ago</time>
+          <button type="button" data-vera-part="read" aria-describedby="pr-7">Mark as read</button></li>
       </ul>
       <p data-vera-part="empty" hidden>Nothing new.</p>
     </div>
@@ -27,8 +27,8 @@ document.addEventListener('notificationread', (event) => console.log(event.detai
 With no script it is a button that opens a readable list, in a browser that has popovers.
 
 **A row is an `<li>`, and it is unread while it has `data-unread`** (`data-unread="false"` is read, since React writes that for
-`false`). There is no other state: put the attribute on and the count follows. A list inside a row, and a list in a `<nav>`, are
-not rows. Groups are your own headings over several lists, all inside the element.
+`false`). There is no other state: put the attribute on and the count follows. A list inside a row, one in a `<nav>` and one
+with a role other than `list` (a menu, tabs) are not rows. Groups are your own headings over several lists, all inside the element.
 
 **The count** goes into your `data-vera-part="count"`: "3" to see, "3 unread" to hear, so the button's name is "Notifications 3
 unread". Over `max` (99) it shows "99+", and the exact number is heard. At 0 it is empty. The content of that part is the element's
@@ -61,7 +61,8 @@ or on the popup around it is moved. `hidden` on the `read`, `unread` and `empty`
 yours that gives a button a `display` wins over `hidden`, as it does everywhere: add `[hidden] { display: none !important }`.
 
 **Unread is said, not only seen.** Where a row has no `data-vera-part="unread"` of yours, a visually hidden "Unread" is put at its
-end while it is unread. Yours is hidden while the row is read.
+end while it is unread. Yours is hidden while the row is read. The row's first link is described by that word (`aria-describedby`, beside
+your own ids) for who goes by Tab; a render of yours that writes the attribute drops it until the rows change.
 
 **A row that arrives** is said once, politely, up to a second later: "New notification: " and the row's text without its buttons. If
 several unread rows come in that second, only "3 new notifications" is said. Nothing is said for:
@@ -80,14 +81,15 @@ Keep the rows on the page while the popover is closed. Without them the count is
 the list jump. That is not worked around.
 
 **Words:** `count-message`, `unread-label`, `arrival-message` and `arrivals-message`. `count-message` and `arrivals-message` take plural forms
-(`count-message-few`), chosen by the closest `lang`.
+(`count-message-few`), chosen by the closest `lang`. A change of `lang`, or of a plural form alone, is seen at the next change of the rows.
 
 **The popup** is placed under the trigger, its end at the button's end, where the engine has anchor positioning; elsewhere it is
 centered as the platform does. It gets `role="dialog"` where it has no role and is a popover, and focus when it opens, not its first row; an
 `autofocus` of yours inside is left alone. Escape, a press outside and giving focus back are the platform's. On a narrow screen use a drawer:
 the element needs no popup, and without one it serves the lists where they are.
 
-**Two things to write yourself.** `type="button"` on the buttons, or in a form they submit it. And `role="list"` on the lists: the look takes
+**Three things to write yourself.** `type="button"` on the buttons, or in a form they submit it. A name or a description with the row in it on each
+"Mark as read" (above, `aria-describedby`), or ten buttons sound alike. And `role="list"` on the lists: the look takes
 their bullets off, and Safari may then not say that it is a list (not tested).
 
 **What is written on your nodes** is taken off when they leave or the element goes, where it is still as the element wrote it. A copy of a served

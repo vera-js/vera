@@ -6,6 +6,9 @@ import { createStandIn } from '@verajs/shared-utils';
 
 const ANCHOR = '--_vera-notification-center-anchor';
 
+/** The counter the library's ids share, so two copies never mint the same. */
+export const uidOf = (): { n: number } => ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
+
 export type Layer = {
   /** What it serves: where a render has swapped either, another is made. */
   readonly popup: HTMLElement;
@@ -51,9 +54,7 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
   let standIn: ReturnType<typeof createStandIn> | null = null;
   let unplace = () => {};
   if (trigger !== null && popup.hasAttribute('popover')) {
-    /** The counter the library's ids share, so two copies never mint the same. */
-    const uid = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
-    const name = `--_vera-notification-center-${++uid.n}`;
+    const name = `--_vera-notification-center-${++uidOf().n}`;
     const styled = popup.hasAttribute('style');
     const takeAnchor = giveAnchor(trigger, name);
     const use = (anchorName: string) => popup.style.setProperty(ANCHOR, anchorName);

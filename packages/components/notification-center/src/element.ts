@@ -11,7 +11,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, diagnostic, messageOf } from '@verajs/shared-utils';
 import { announce, underBusy } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
-import { serveLayer } from './notification-center/layer.js';
+import { serveLayer, uidOf } from './notification-center/layer.js';
 import { lend } from './notification-center/lent.js';
 import { LOOK, SHEET } from './notification-center/sheet.js';
 
@@ -29,11 +29,14 @@ const TOGETHER_MS = 1000;
 /** Not seen and still read. Inline, so no rule of the page shows it. */
 const UNSEEN = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
 
-/** The row a node is in: the outermost `<li>` inside the host. A list in a `<nav>` is the page's own, not rows. */
+/**
+ * The row a node is in: the outermost `<li>` inside the host. A list with a role of its own (a menu, tabs) or in a `<nav>` is the
+ * page's, and holds no rows.
+ */
 const rowOf = (host: Element, node: Element): Element | null => {
   let row: Element | null = null;
   for (let at: Element | null = node; at !== null && at !== host; at = at.parentElement) {
-    if (at.localName === 'li') row = at;
+    if (at.localName === 'li') row = /^(?:list)?$/.test(at.parentElement?.getAttribute('role') ?? '') ? at : null;
     else if (at.localName === 'nav') row = null;
   }
   return row;
@@ -101,13 +104,21 @@ const serve = (host: HTMLElement) => {
    * new row that stands for one that left in the same change (by id, else by its link, else by its text) has not arrived.
    */
   const arrive = (found: Set<Element>, silent: boolean) => {
-    const left = [...rows].filter((row) => !found.has(row));
-    for (const row of found) {
-      if (rows.has(row)) continue;
-      const key = keyOf(row);
-      const at = left.findIndex((old) => keyOf(old) === key);
-      if (at >= 0) {
-        const waiting = arrived.indexOf(left.splice(at, 1)[0]!);
+    const come = [...found].filter((row) => !rows.has(row));
+    /** The rows that left, by their key, each asked once: a long list may be swapped whole. */
+    const left = new Map<string, Element[]>();
+    if (come.length > 0)
+      for (const row of rows) {
+        if (found.has(row)) continue;
+        const key = keyOf(row);
+        const same = left.get(key);
+        if (same === undefined) left.set(key, [row]);
+        else same.push(row);
+      }
+    for (const row of come) {
+      const old = left.size === 0 ? undefined : left.get(keyOf(row))?.shift();
+      if (old !== undefined) {
+        const waiting = arrived.indexOf(old);
         if (waiting >= 0) arrived[waiting] = row;
       } else if (!silent && isUnread(row) && doc.visibilityState !== 'hidden' && !underBusy(row)) arrived.push(row);
     }
@@ -132,6 +143,28 @@ const serve = (host: HTMLElement) => {
     const text = host.getAttribute('unread-label') ?? 'Unread';
     if (ours.textContent !== text) ours.textContent = text;
     if (ours.parentNode !== row) row.append(ours);
+  };
+
+  /** The links described by their row's word, and by which id. */
+  const told = new Map<Element, { link: Element; id: string }>();
+  const tokens = (link: Element): string[] => (link.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id !== '');
+  /** Who goes by Tab hears the link and never the word at the row's end. A token beside the author's, and taken off as one. */
+  const describe = (row: Element, node: Element | undefined) => {
+    const first = node === undefined ? null : row.querySelector('a[href]');
+    /** A word in the link is heard with it. */
+    const link = first === null || first.contains(node!) ? null : first;
+    const before = told.get(row);
+    if (before !== undefined) {
+      if (before.link === link && before.id === node!.id) return;
+      told.delete(row);
+      const rest = tokens(before.link).filter((id) => id !== before.id);
+      if (rest.length > 0) before.link.setAttribute('aria-describedby', rest.join(' '));
+      else before.link.removeAttribute('aria-describedby');
+    }
+    if (link === null) return;
+    if (node!.id === '') lent.write(node!, 'id', `vera-notification-center-${++uidOf().n}`);
+    told.set(row, { link, id: node!.id });
+    link.setAttribute('aria-describedby', [...tokens(link), node!.id].join(' '));
   };
 
   /** Whether the count part still holds what we put there. */
@@ -172,6 +205,7 @@ const serve = (host: HTMLElement) => {
     /** A framework may use a removed node again, elsewhere. */
     lent.giveBack((node) => !host.contains(node));
     for (const row of words.keys()) if (!rows.has(row)) word(row, false);
+    for (const row of told.keys()) if (!rows.has(row)) describe(row, undefined);
     const parts: [string, HTMLElement, Element | null][] = [];
     for (const node of host.querySelectorAll<HTMLElement>('[data-vera-part]')) parts.push([node.getAttribute('data-vera-part')!, node, rowOf(host, node)]);
     /** Where it stands says whose it is: another component in a row may have a trigger and a popup of its own. */
@@ -199,13 +233,14 @@ const serve = (host: HTMLElement) => {
     }
 
     let unread = 0;
-    const saysIt = new Set(parts.filter(([name, node, row]) => name === 'unread' && row !== null && node !== words.get(row)).map(([, , row]) => row));
+    const saysIt = new Map(parts.filter(([name, node, row]) => name === 'unread' && row !== null && node !== words.get(row)).map(([, node, row]) => [row, node] as const));
     for (const row of rows) {
       lent.write(row, MARK, 'row');
       /** For the look: a `:has()` in its place would be asked of every element of the page. */
       if (row.parentElement !== host && row.parentElement !== popup) lent.write(row.parentElement!, MARK, 'list');
       if (isUnread(row)) unread++;
       word(row, isUnread(row) && !saysIt.has(row));
+      describe(row, isUnread(row) ? (saysIt.get(row) ?? words.get(row)) : undefined);
     }
     for (const [name, node, row] of parts) {
       if (row === null ? name !== 'read-all' && name !== 'empty' : name !== 'read' && (name !== 'unread' || node === words.get(row))) continue;
@@ -299,6 +334,7 @@ const serve = (host: HTMLElement) => {
     host.removeEventListener('auxclick', onPress);
     host.removeEventListener('keydown', onKeyDown);
     layer?.release();
+    for (const row of [...told.keys()]) describe(row, undefined);
     for (const row of [...words.keys()]) word(row, false);
     giveCount();
     lent.giveBack(() => true);
