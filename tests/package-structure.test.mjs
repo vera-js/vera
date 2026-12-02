@@ -484,18 +484,23 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
  */
 export const npxSteps = (manifest) =>
   Object.entries(manifest.wireit ?? {})
-    .filter(([, step]) => typeof step?.command === 'string' && /^\s*npx\s/.test(step.command))
-    .map(([name, step]) => `${manifest.name}: wireit "${name}" runs "${step.command}"; write "${step.command.replace(/^\s*npx\s+(?:--no\s+)?/, '')}" (the tool from node_modules/.bin, no npm in between)`);
+    .filter(([, step]) => typeof step?.command === 'string' && /(?:^|\s)npx\s/.test(step.command))
+    .map(([name, step]) => `${manifest.name}: wireit "${name}" runs "${step.command}"; write "${step.command.replace(/(^|\s)npx\s+(?:--no\s+)?/g, '$1')}" (the tool from node_modules/.bin, no npm in between)`);
 
 test('no wireit command starts npm through npx, in any package or the root', () => {
   const manifests = ['', ...packageDirs().map((dir) => `${dir}/`)].map((dir) => JSON.parse(read(`${dir}package.json`)));
   const steps = manifests.reduce((sum, manifest) => sum + Object.values(manifest.wireit ?? {}).filter((step) => typeof step?.command === 'string').length, 0);
   assert.ok(steps >= 100, `CONTROL: ${steps} wireit commands read across ${manifests.length} manifests`);
   assert.deepEqual(manifests.flatMap(npxSteps), []);
-  /** PLANT: the old form is found, and its message carries the fix. */
+  /** PLANTS: npx is found first in a command, after an env setter and after another command, and the message carries the fix. */
   assert.deepEqual(npxSteps({ name: 'zz', wireit: { 'build:types': { command: 'npx rollup -c' }, ok: { command: 'rollup -c' } } }), [
     'zz: wireit "build:types" runs "npx rollup -c"; write "rollup -c" (the tool from node_modules/.bin, no npm in between)',
   ]);
+  for (const [command, write] of [['cross-env MODE=prod npx rollup -c', 'cross-env MODE=prod rollup -c'], ['node a.mjs && npx --no tsc -p .', 'node a.mjs && tsc -p .']]) {
+    assert.deepEqual(npxSteps({ name: 'zz', wireit: { step: { command } } }), [
+      `zz: wireit "step" runs "${command}"; write "${write}" (the tool from node_modules/.bin, no npm in between)`,
+    ]);
+  }
 });
 
 test('the suite reads the tree (CONTROL)', () => {
