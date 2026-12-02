@@ -200,3 +200,12 @@ it('an aria-disabled the page served on a button is back when the element leaves
   host.remove();
   await until(() => next.getAttribute('aria-disabled') === 'true', 'the served one');
 });
+
+it('a role the page wrote since stays when the element leaves (CONTROL: ours goes)', async () => {
+  await place();
+  expect([host.getAttribute('role'), list.getAttribute('role')], 'CONTROL').to.deep.equal(['group', 'list']);
+  list.setAttribute('role', 'listbox');
+  host.remove();
+  await until(() => !host.hasAttribute('role'), 'CONTROL: the one that is ours to go');
+  expect(list.getAttribute('role')).to.equal('listbox');
+});

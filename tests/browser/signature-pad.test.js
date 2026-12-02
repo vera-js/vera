@@ -167,6 +167,23 @@ it('required-drawing blocks the form until something is drawn, focuses the field
   expect(host.hasAttribute('tabindex')).to.equal(false);
 });
 
+it('with required-drawing a press on the pad leaves focus where it was (CONTROL: a blocked submit does reach the field)', async () => {
+  await place('required-drawing');
+  const before = box.insertBefore(document.createElement('button'), form);
+  const field = host.querySelector('input');
+  before.focus();
+  const area = part('pad').getBoundingClientRect();
+  await sendMouse({ type: 'move', position: [Math.round(area.left + 40), Math.round(area.top + 30)] });
+  await sendMouse({ type: 'down' });
+  expect(document.activeElement === before, `${ON}: while it draws, on ${document.activeElement?.localName}`).to.equal(true);
+  await sendMouse({ type: 'up' });
+  await resetMouse();
+  expect(document.activeElement === before, `${ON}: after, on ${document.activeElement?.localName}`).to.equal(true);
+  part('clear').click();
+  form.requestSubmit();
+  await until(() => document.activeElement === field, 'CONTROL: a blocked submit to reach the field');
+});
+
 it('a pad reset to nothing sends nothing, as one never drawn on (CONTROL: cleared, it sends an empty value)', async () => {
   await place();
   stroke(LINE);
