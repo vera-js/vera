@@ -287,6 +287,40 @@ it('an aria-disabled trigger takes focus and opens nothing, by a press, a click 
   await until(() => isOpen(el), `${ON}: CONTROL`, 2000);
 });
 
+it('a press on an aria-disabled trigger closes a menu a script opened, and opens none (CONTROL: a script opened it)', async () => {
+  const el = await mount();
+  const trigger = triggerOf(el);
+  trigger.setAttribute('aria-disabled', 'true');
+  el.show('none');
+  await until(() => isOpen(el), `${ON}: CONTROL`, 2000);
+  await sendMouse({ type: 'click', position: center(trigger) });
+  await until(() => !isOpen(el), `${ON}: closed`, 2000);
+  await sendMouse({ type: 'click', position: center(trigger) });
+  await frame();
+  expect(isOpen(el), `${ON}: and not opened`).to.equal(false);
+});
+
+it('where show() put focus in an open menu says nothing about the next opening: the page\'s own showPopover() focuses the menu (CONTROL: it moved)', async () => {
+  const el = await mount();
+  el.show('first');
+  await until(() => focused() === 'rename', `${ON}: open`, 2000);
+  el.show('last');
+  expect(focused(), `${ON}: CONTROL`).to.equal('delete');
+  menuOf(el).hidePopover();
+  await frame();
+  menuOf(el).showPopover();
+  await until(() => focused() === 'menu', `${ON}: the menu itself`, 2000);
+});
+
+it('a menu with look none inside a looked one\'s target has no look (CONTROL: the outer one has)', async () => {
+  const el = await mount(`<div slot="target"><vera-menu data-vera-look="none">${MARKUP}</vera-menu></div><div slot="menu" aria-label="Area">${ITEMS}</div>`, 'opener="context"');
+  const inner = el.querySelector('vera-menu');
+  expect(menuOf(inner).getAttribute('role'), `${ON}: CONTROL, it is served`).to.equal('menu');
+  expect(getComputedStyle(menuOf(el)).borderTopLeftRadius, `${ON}: CONTROL`).not.to.equal('0px');
+  expect(getComputedStyle(menuOf(inner)).borderTopLeftRadius, ON).to.equal('0px');
+  expect(getComputedStyle(menuOf(inner).querySelector('button')).display, ON).not.to.equal('flex');
+});
+
 it('two show() calls in one task: the last says where focus goes, the menu opens once and one stand-in at most is showing', async () => {
   const el = await mount();
   el.parentElement.style.transform = 'translate(20px, 10px)';

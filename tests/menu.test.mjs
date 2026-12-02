@@ -275,6 +275,23 @@ test('a Space whose click never came says nothing about the next press: a pointe
   drop(el);
 });
 
+test('a Space whose click never came says nothing once the menu has closed: a screen reader\'s click on a checkbox item closes (CONTROL: before, Space keeps it open)', async () => {
+  const el = await mount();
+  const trigger = el.querySelector('[slot="trigger"]');
+  const wrap = item(el, 'wrap');
+  const space = () => wrap.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+  const click = () => wrap.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+  wrap.focus();
+  space();
+  click();
+  assert.equal(doc.activeElement === wrap, true, 'CONTROL');
+  space();
+  menuOf(el).dispatchEvent(Object.assign(new dom.window.Event('toggle'), { oldState: 'open', newState: 'closed' }));
+  click();
+  assert.equal(doc.activeElement === trigger, true, 'closed, so focus is on the trigger');
+  drop(el);
+});
+
 test('an item added later has its role and its shortcut said once the menu opens (CONTROL: before, neither)', async () => {
   const el = await mount();
   const added = menuOf(el).appendChild(doc.createElement('button'));
