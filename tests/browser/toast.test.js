@@ -6,13 +6,14 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { toast } from '../../packages/components/toast/dist/development/vera-toast.js';
 import '../../packages/components/menu/dist/development/vera-menu.js';
-import { until } from './until.js';
+import { until as untilWithin } from './until.js';
 
+const until = (predicate, what) => untilWithin(predicate, what, 3000);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const state = (node) => node.getAttribute('data-vera-toast-state');
 const seen = (node) => node.isConnected && node.getBoundingClientRect().height > 0;
-const is = (node, want) => until(() => state(node) === want, `"${node.textContent}" to be ${want}`, 3000);
-const gone = (node) => until(() => !seen(node), `"${node.textContent}" to go`, 3000);
+const is = (node, want) => until(() => state(node) === want, `"${node.textContent}" to be ${want}`);
+const gone = (node) => until(() => !seen(node), `"${node.textContent}" to go`);
 const away = () => sendMouse({ type: 'move', position: [5, 5] });
 const center = (node) => {
   const r = node.getBoundingClientRect();
@@ -95,6 +96,30 @@ describe('toast: who puts it there', () => {
     expect(made).to.not.equal(null);
     await is(made.firstElementChild, 'shown');
     made.remove();
+  });
+
+  it('a region taken out while a toast is leaving says nothing, and shows what it had when it comes back', async () => {
+    place('<vera-toast></vera-toast>');
+    const stays = (toast('Stays', { duration: Infinity }), last());
+    const handle = toast('Leaves', { duration: Infinity });
+    await is(last(), 'shown');
+    await until(() => last().getAnimations().length === 0, 'the entry to end');
+    const errors = [];
+    const onError = (event) => {
+      errors.push(String(event.reason ?? event.message));
+      event.preventDefault();
+    };
+    addEventListener('unhandledrejection', onError);
+    addEventListener('error', onError);
+    handle.close();
+    region.remove();
+    await wait(400);
+    removeEventListener('unhandledrejection', onError);
+    removeEventListener('error', onError);
+    expect(errors).to.deep.equal([]);
+    box.append(region);
+    await until(() => region.matches(':popover-open'), 'the region to show again');
+    expect(seen(stays)).to.equal(true);
   });
 
   it('the same id updates the one that is up', async () => {
@@ -298,6 +323,37 @@ describe('toast: modals and speech', () => {
     expect(Number(getComputedStyle(older).opacity), 'no second entry').to.equal(1);
     expect(moves.slice(-2)).to.deep.equal(['closed', 'open']);
     expect(region.matches(':popover-open')).to.equal(true);
+  });
+
+  it('goes back on top when a modal opens over toasts already up', async () => {
+    place('<dialog>Modal</dialog><vera-toast></vera-toast>');
+    toast('Up first', { duration: Infinity });
+    await is(last(), 'shown');
+    const moves = [];
+    region.addEventListener('beforetoggle', (event) => moves.push(event.newState));
+    box.querySelector('dialog').showModal();
+    await until(() => moves.length >= 2, 'the region to move');
+    expect(moves).to.deep.equal(['closed', 'open']);
+  });
+
+  it('a message shown in a hidden tab waits, and is said on the return', async () => {
+    place('<vera-toast></vera-toast>');
+    let visibility = 'hidden';
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+    try {
+      toast('While away', { duration: 300 });
+      const node = last();
+      await is(node, 'shown');
+      await wait(600);
+      expect(seen(node), 'no time runs').to.equal(true);
+      expect(said()).to.not.include('While away');
+      visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      await until(() => said().includes('While away'), 'it to be said');
+      await gone(node);
+    } finally {
+      delete document.visibilityState;
+    }
   });
 
   it("uses the modal's own region while that modal is open", async () => {

@@ -1,0 +1,13 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "toast-short",
+      "params": [
+        "ms"
+      ],
+      "message": "has a toast that stays {ms} ms, less than five seconds: many people cannot find and read it in that time.",
+      "fix": "Leave the duration out (it follows the length of the text), or give it at least 5000."
+    }
+  ]
+}

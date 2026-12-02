@@ -96,7 +96,7 @@ export const setup = (host: ToastHost) => {
   const start = (toast: Element, entry: Entry): void => {
     stop(entry);
     const win = doc.defaultView;
-    if (win === null || entry.state !== 'shown' || entry.ms === Infinity || paused(attention(), entry.asks)) return;
+    if (win === null || !host.isConnected || entry.state !== 'shown' || entry.ms === Infinity || paused(attention(), entry.asks)) return;
     entry.timer = win.setTimeout(() => {
       entry.timer = 0;
       if (!paused(attention(), entry.asks)) close(toast, 'timeout');
@@ -118,7 +118,7 @@ export const setup = (host: ToastHost) => {
    * In the top layer while any toast shows. `again` takes it out and puts it back, so it paints above a modal opened
    * after it; a toast already up does not enter again (`data-vera-entering` is gone).
    */
-  const layer = (again: boolean): void => {
+  const layer = (again = false): void => {
     /** jsdom (25) has no popovers: an app's own tests must still mount the element. */
     if (typeof host.showPopover !== 'function') return;
     let any = false;
@@ -134,8 +134,12 @@ export const setup = (host: ToastHost) => {
     }
   };
 
-  /** Shows what may show, in order. A newly shown toast is marked as entering before it has a box. */
+  /**
+   * Shows what may show, in order. A newly shown toast is marked as entering before it has a box. A toast can finish
+   * leaving after the region itself has left the page, where no popover can be shown: the reconnect admits again.
+   */
   const admit = (): void => {
+    if (!host.isConnected) return;
     const live = [...entries].filter(([, entry]) => entry.state === 'shown' || entry.state === 'waiting');
     const may = admitted(
       live.map(([, entry]) => entry.ms !== Infinity),
@@ -146,7 +150,7 @@ export const setup = (host: ToastHost) => {
       toast.setAttribute('data-vera-entering', '');
       setState(toast, entry, 'shown');
     }
-    layer(fresh.length > 0 && behindModal(host));
+    layer();
     for (const [toast, entry] of fresh) {
       settled(toast, () => toast.removeAttribute('data-vera-entering'));
       say(toast, entry);
@@ -278,7 +282,10 @@ export const setup = (host: ToastHost) => {
     if (doc.visibilityState === 'visible') for (const [toast, entry] of entries) if (entry.unsaid && entry.state === 'shown') say(toast, entry);
     restart();
   };
-  /** A modal opened over the toasts covers them. `toggle` does not bubble, so it is captured. */
+  /**
+   * A modal opened over the toasts covers them, so they go back on top as it opens; a toast shown later is above it
+   * already. `toggle` does not bubble, so it is captured.
+   */
   const onToggle = (event: Event): void => {
     if (open && (event as ToggleEvent).newState === 'open' && (event.target as Element).localName === 'dialog' && behindModal(host)) layer(true);
   };
@@ -364,7 +371,7 @@ export const setup = (host: ToastHost) => {
   /** A changed `max` lets the waiting ones in. */
   effect(() => {
     void host.max;
-    if (host.isConnected) admit();
+    admit();
   });
   return undefined;
 };
