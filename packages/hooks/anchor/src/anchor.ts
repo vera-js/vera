@@ -68,7 +68,8 @@ const WRITTEN = ['position', 'left', 'top', 'right', 'bottom', 'margin', 'max-he
 /** An axis of the layer's own cap: its computed value, and what is drawn outside it (padding and borders, in a content box). */
 type Cap = { own: string; edges: number };
 const UNCAPPED: Cap = { own: 'none', edges: 0 };
-const capOf = (own: string, outer: number, inner: string): Cap => ({ own: own || 'none', edges: outer - parseFloat(inner) || 0 });
+/** The box is measured only where there is a cap: before the first write it would cost a layout of its own at every open. */
+const capOf = (own: string, edges: () => number): Cap => (own === '' || own === 'none' ? UNCAPPED : { own, edges: edges() || 0 });
 /** The most the axis measures by its own cap: none, or a formula with a percentage, reads as no limit. */
 const limitOf = ({ own, edges }: Cap, whole: number): number => {
   const length = parseFloat(own);
@@ -190,8 +191,8 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     saved = {};
     for (const property of WRITTEN) saved[property] = [layer.style.getPropertyValue(property), layer.style.getPropertyPriority(property)];
     const style = view.getComputedStyle(layer);
-    tall = capOf(style.maxHeight, layer.offsetHeight, style.height);
-    wide = capOf(style.maxWidth, layer.offsetWidth, style.width);
+    tall = capOf(style.maxHeight, () => layer.offsetHeight - parseFloat(style.height));
+    wide = capOf(style.maxWidth, () => layer.offsetWidth - parseFloat(style.width));
     /** Measure the containing block: at (0, 0), the layer lands at its origin, at its scale. */
     write('position', 'fixed');
     write('margin', '0');
