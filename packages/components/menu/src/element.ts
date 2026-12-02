@@ -10,7 +10,7 @@
  *
  * Focus follows how it opened: a key (or a screen reader's click, `detail === 0`) focuses the first item, ArrowUp the
  * last; a pointer focuses the menu itself, and the first arrow then moves to an item. The arrows, Home and End move one
- * tab stop (`@vera-hooks/roving-focus`), and typing jumps (`@vera-hooks/typeahead`). A natively `disabled` item is
+ * tab stop (`@vera-hooks/roving-focus`), and typing jumps (`@vera-hooks/typeahead`). A natively `disabled` or hidden item is
  * skipped; an `aria-disabled="true"` item is reachable and does nothing (the APG). Choosing an item: its own `click` runs
  * first (the author's handler), then a bubbling, cancelable `menuaction` on the host (canceling keeps the menu open; it
  * cannot undo the click). Enter and a pointer close the menu; Space on a checkbox or radio item toggles it and keeps the
@@ -131,6 +131,12 @@ export const setup = (host: MenuHost) => {
       console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-label', __DEV__ && PROSE['menu-no-label']()));
   }
 
+  /** Passed over by keys, typing and opening: natively `disabled`, or hidden, itself or by a group in the menu. `aria-disabled` stays reachable (the APG). */
+  const skip = (item: Element): boolean => {
+    if ((item as HTMLButtonElement).disabled === true) return true;
+    const unseen = item.closest('[hidden]');
+    return unseen !== null && menu.contains(unseen);
+  };
   /** The items, roles set: `menuitem` unless the author wrote a checkable role; `<hr>` a separator. */
   const items = (): HTMLElement[] => {
     const all = [...menu.querySelectorAll<HTMLElement>(ITEM)];
@@ -169,10 +175,9 @@ export const setup = (host: MenuHost) => {
     const roving = rovingFocus(menu, {
       items,
       orientation: 'vertical',
-      /** Native `disabled` is skipped; `aria-disabled` stays reachable (the APG). */
-      skip: (item) => (item as HTMLButtonElement).disabled === true,
+      skip,
     });
-    const reachable = () => items().filter((item) => (item as HTMLButtonElement).disabled !== true);
+    const reachable = () => items().filter((item) => !skip(item));
     const focusEnd = (end: 'first' | 'last') => {
       const all = reachable();
       const item = end === 'first' ? all[0] : all[all.length - 1];

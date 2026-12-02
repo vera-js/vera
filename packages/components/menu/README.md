@@ -45,7 +45,7 @@ open menu with `vera-menu:has(> [slot="menu"]:popover-open)` and listen to the c
 **From a script,** `menu.show(focus)` opens it as its trigger does, in context mode at the target. `focus` is `'first'` (the
 default), `'last'`, `'menu'` (the menu itself) or `'none'` (focus stays where it is). On an open menu it moves focus only.
 
-**Disabled items.** A natively `disabled` item is skipped. An `aria-disabled="true"` item stays reachable, so a reader
+**Disabled and hidden items.** A natively `disabled` item is skipped, and so is a `hidden` one or one in a `hidden` group. An `aria-disabled="true"` item stays reachable, so a reader
 hears that it exists, and does nothing: prefer it for a command whose absence needs explaining.
 
 An `aria-disabled="true"` trigger takes focus and opens nothing; `show()` still opens it, since your script asked.

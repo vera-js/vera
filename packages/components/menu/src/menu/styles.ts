@@ -47,4 +47,6 @@ export const LOOK =
   `${look(`${MENU}:not(:popover-open)`)}{opacity:0}` +
   `@starting-style{${look(`${MENU}:popover-open`)}{opacity:0}}}` +
   '@media (forced-colors:active){' +
-  `${look(`${ITEM}:focus`)}{background:Highlight;color:HighlightText}}`;
+  `${look(`${ITEM}:focus`)}{background:Highlight;color:HighlightText}}` +
+  /** Last: the display above would win over the engine's own rule for `hidden`. */
+  `${look(`${ITEM}:where([hidden]:not([hidden="until-found"]))`)}{display:none}`;
