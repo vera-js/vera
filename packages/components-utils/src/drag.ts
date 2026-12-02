@@ -15,6 +15,7 @@ export type DragCalls = {
 export const dragOn = (node: HTMLElement, { start, move, end }: DragCalls): (() => void) => {
   const doc = node.ownerDocument;
   let pointer: number | null = null;
+  let live = true;
   const stop = (): void => {
     const held = pointer;
     pointer = null;
@@ -34,6 +35,8 @@ export const dragOn = (node: HTMLElement, { start, move, end }: DragCalls): (() 
   };
   const onDown = (event: PointerEvent): void => {
     if (pointer !== null || event.button !== 0 || !event.isPrimary || !start(event)) return;
+    /** What `start` writes the page hears, and it may have taken the element out. */
+    if (!live) return;
     event.preventDefault();
     pointer = event.pointerId;
     try {
@@ -49,14 +52,17 @@ export const dragOn = (node: HTMLElement, { start, move, end }: DragCalls): (() 
   const onUp = (event: PointerEvent): void => {
     if (event.pointerId === pointer) done(event.type === 'pointercancel');
   };
-  /** The press would take the focus away again. */
-  const onMouse = (event: MouseEvent): void => event.preventDefault();
+  /** The press would take the focus away again. One that began nothing is the page's. */
+  const onMouse = (event: MouseEvent): void => {
+    if (pointer !== null) event.preventDefault();
+  };
   const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
   node.addEventListener('pointerdown', onDown);
   node.addEventListener('mousedown', onMouse);
   node.addEventListener('pointermove', onMove);
   for (const type of ends) node.addEventListener(type, onUp);
   return () => {
+    live = false;
     stop();
     node.removeEventListener('pointerdown', onDown);
     node.removeEventListener('mousedown', onMouse);
