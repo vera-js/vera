@@ -30,7 +30,7 @@ export const LOOK =
   `${part('list')}{margin:0;padding:0}` +
   /** An empty string and not "none", after which Safari may no longer say that it is a list. */
   `${part('row')}{list-style-type:"";padding:8px 12px;border-inline-start:3px solid transparent;overflow-wrap:anywhere}` +
-  `${part('row', ':not(:last-child)')}{border-block-end:1px solid ${BORDER}}` +
+  `${part('row', ':nth-last-child(n+2 of :not([hidden]))')}{border-block-end:1px solid ${BORDER}}` +
   `${part('row', UNREAD)}{border-inline-start-color:${ACCENT}}` +
   `${part('row', UNREAD, ' a[href]')}{font-weight:700}` +
   `${part('row', '', ' time')}{color:${FG_MUTED}}` +
