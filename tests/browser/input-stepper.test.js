@@ -131,7 +131,10 @@ describe('vera-input: the stepper, wired', () => {
       await until(() => input.valueAsNumber >= 3, `${ON}: CONTROL: held, it repeats`, 3000);
       input[off] = true;
       const at = input.value;
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      /** A sentinel five repeat periods later. */
+      let past = false;
+      setTimeout(() => (past = true), 300);
+      await until(() => past, 'the sentinel fired', 2000);
       const later = input.value;
       await sendMouse({ type: 'up' });
       await sendMouse({ type: 'move', position: [0, 0] });
