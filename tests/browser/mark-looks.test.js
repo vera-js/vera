@@ -185,3 +185,21 @@ it('every drawn sign has empty alternative text where the engine takes one, and 
   expect(style(bare, '::before').content, `${ON}: CONTROL`).to.equal('"x"');
   if (CSS.supports('content', '"x" / ""')) for (const sign of signs) expect(sign, ON).to.match(/ \/ ""$/);
 });
+
+it('chip, color-swatch: what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
+  for (const [markup, selector] of [
+    ['<span data-vera-chip>x <button type="button" aria-label="Remove x"></button></span>', 'span'],
+    ['<span data-vera-chip>x <button type="button" aria-label="Remove x"></button></span>', 'button'],
+    ['<label data-vera-color-swatch><input type="radio"> x</label>', 'label'],
+    ['<span data-vera-color-swatch role="img" aria-label="x"></span>', 'span'],
+  ]) {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = markup;
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const node = box.querySelector(selector);
+    expect(getComputedStyle(node).display, `${ON}: CONTROL, ${selector}`).to.not.equal('none');
+    node.hidden = true;
+    expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
+    box.remove();
+  }
+});
