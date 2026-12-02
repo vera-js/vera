@@ -12,7 +12,13 @@ const WINDOW_MS = 500;
 /** A row as typeahead reads it: its label, and whether it may take the highlight. */
 export type TypeaheadRow = { readonly label: string; readonly disabled?: boolean | undefined };
 
-export const createTypeahead = () => {
+/**
+ * `doubled`: the same character twice is first looked for as a prefix ("22" finds 22:00), and cycles only where no row has
+ * it. For lists of numbers and times; without it the native `<select>`'s rule holds.
+ */
+export type TypeaheadOptions = { doubled?: boolean };
+
+export const createTypeahead = ({ doubled = false }: TypeaheadOptions = {}) => {
   let typed = '';
   let typedAt = 0;
   return {
@@ -32,13 +38,17 @@ export const createTypeahead = () => {
       typed = (now - typedAt < WINDOW_MS ? typed : '') + character.toLowerCase();
       typedAt = now;
       const repeated = [...typed].every((c) => c === typed[0]);
-      const needle = repeated ? (typed[0] ?? '') : typed;
-      for (let offset = repeated ? 1 : 0; offset <= rows.length; offset++) {
-        const index = (active + offset) % rows.length;
-        const row = rows[index];
-        if (row && !row.disabled && row.label.toLowerCase().startsWith(needle)) return index;
-      }
-      return -1;
+      const find = (needle: string, from: number): number => {
+        for (let offset = from; offset <= rows.length; offset++) {
+          const index = (active + offset) % rows.length;
+          const row = rows[index];
+          if (row && !row.disabled && row.label.toLowerCase().startsWith(needle)) return index;
+        }
+        return -1;
+      };
+      if (!repeated) return find(typed, 0);
+      const whole = doubled && typed.length > 1 ? find(typed, 0) : -1;
+      return whole >= 0 ? whole : find(typed[0] ?? '', 1);
     },
   };
 };
