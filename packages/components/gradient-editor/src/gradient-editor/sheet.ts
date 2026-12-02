@@ -19,14 +19,14 @@ export const CHECKS = 'repeating-conic-gradient(#ccc 0 25%,#fff 0 50%)';
 
 export const LOOK =
   `:where(${HOST}){display:block}` +
-  `${part('bar')}{position:relative;touch-action:none;forced-color-adjust:none;background-size:auto,16px 16px}` +
+  `${part('bar')}{position:relative;touch-action:none;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background-size:auto,16px 16px}` +
   `${part('handle')}{position:absolute;box-sizing:border-box;inline-size:14px;inset-block:-4px;translate:-50%;touch-action:none;cursor:ew-resize}` +
   `${part('bar')}[data-away] [data-held]{opacity:0}` +
   `${part('dial')}{position:relative;flex:none;inline-size:24px;block-size:24px;touch-action:none;rotate:var(--vera-gradient-angle)}` +
   /** From the middle to the rim, up at 0. */
   `${part('dial')}::before{content:"";position:absolute;inset:2px calc(50% - 1px) 50%;background:currentColor}` +
   `${part('dial')}[data-empty]::before{display:none}` +
-  `${part('preview')}{position:relative;forced-color-adjust:none;background:${CHECKS} 0 0/16px 16px}` +
+  `${part('preview')}{position:relative;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:${CHECKS} 0 0/16px 16px}` +
   `${part('preview')}>span{position:absolute;inset:0;border-radius:inherit}` +
   `:where(${HOST}${PANEL}){min-inline-size:0;margin:0;padding:0;border:0}` +
   `:where(${LOOKED}${PANEL}:not([hidden])){display:grid;gap:8px;justify-items:start;max-inline-size:360px;margin-block-start:8px}` +
