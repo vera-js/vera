@@ -38,6 +38,8 @@ export const options = {
 /** A scroll that has been still this long has ended. `scrollend` is newer than the engines served. */
 const STILL_MS = 150;
 const MARK = 'data-vera-carousel';
+/** A hand on the list: what moves it without a button of the element's. */
+const HAND = ['wheel', 'pointerdown', 'touchmove'] as const;
 
 /** The host's own part: not a nested carousel's, and not one inside a slide, where a calendar has a `previous` and a `next` too. */
 const own = <T extends HTMLElement>(host: HTMLElement, part: string, list: HTMLElement | null): T | null => {
@@ -72,11 +74,13 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     const box = list.getBoundingClientRect();
     const right = rtl();
     const at = scrolled();
+    /** Boxes are measured as drawn and scroll positions as laid out: a transform on an ancestor scales only the first. */
+    const scale = box.width / list.offsetWidth || 1;
     const pad = parseFloat(win.getComputedStyle(list).scrollPaddingInlineStart) || 0;
     pages = pagesOf(
       slides().flatMap((slide) => {
         const { left, right: end, width } = slide.getBoundingClientRect();
-        return width === 0 ? [] : [{ start: (right ? box.right - end : left - box.left) + at - pad, size: width }];
+        return width === 0 ? [] : [{ start: (right ? box.right - end : left - box.left) / scale + at - pad, size: width / scale }];
       }),
       list.clientWidth,
       list.scrollWidth - list.clientWidth,
@@ -174,6 +178,12 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   const onNext = (event: Event): void => {
     if (!event.defaultPrevented) step(1);
   };
+  /** The user takes over a scroll of a button's, and one after a change of size is theirs: it is said. */
+  const onHand = (): void => {
+    target = null;
+    reason = 'scroll';
+    resized = false;
+  };
   const onResize = (): void => {
     resized = true;
     soon();
@@ -188,9 +198,10 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   for (const button of [previous, next])
     if (button !== null) {
       const { hidden } = button;
+      const disabled = button.getAttribute('aria-disabled');
       undo.push(() => {
         button.hidden = hidden;
-        button.removeAttribute('aria-disabled');
+        set(button, 'aria-disabled', disabled);
       });
     }
   host[GO] = (to) => go(to, 'script');
@@ -200,6 +211,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   changes.observe(list, { childList: true });
   changes.observe(host, { attributeFilter: ['rewind', 'page-label', 'dir'] });
   list.addEventListener('scroll', soon, { passive: true });
+  for (const type of HAND) list.addEventListener(type, onHand, { passive: true });
   previous?.addEventListener('click', onPrevious);
   next?.addEventListener('click', onNext);
   picker?.addEventListener('click', onPage);
@@ -209,6 +221,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     sizes?.disconnect();
     changes.disconnect();
     list.removeEventListener('scroll', soon);
+    for (const type of HAND) list.removeEventListener(type, onHand);
     previous?.removeEventListener('click', onPrevious);
     next?.removeEventListener('click', onNext);
     picker?.removeEventListener('click', onPage);

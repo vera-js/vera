@@ -32,10 +32,13 @@ With no script it is a plain list and the buttons stay hidden.
   `aria-current="true"`. `page-label="Screen {n} of {count}"` gives your own words. They are buttons, not tabs.
 - **`goTo(index)`** scrolls to a page, from 0.
 - **`carouselchange`** bubbles once the scroll has been still for 150 ms on another page: `detail` is `{ index, pages, reason }`, `reason`
-  `button`, `scroll` or `script`. A change of size or of the slides fires nothing.
+  `button`, `scroll` or `script`. A scroll that stalls for longer is taken as ended, and the rest of it is another change. A change of size or of the slides fires nothing.
 - **Said to a screen reader:** the page's name, once, after a button or the user's own scroll.
 - **One slide at a time:** the others are `inert` once the scroll is still, never one that holds focus. With several in view none
   is: focus brings a slide into sight. Whether the browser's find reaches an inert slide was not tested.
+- **A hidden slide** is none of the pages, and while there is one nothing is made inert.
+- **By keyboard:** the buttons move it, and so does Tab to a link or a field in a slide. The list itself is not made a Tab stop: an engine
+  that makes none of its own reaches a list of plain slides by the buttons only.
 - **Reduced motion:** the buttons jump.
 - **Right to left** follows the list's direction.
 - **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the look of the page dots; the scrolling stays.
