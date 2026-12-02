@@ -210,8 +210,12 @@ it('a page rule that always shows the scrollbar does not undo the lock (CONTROL:
   const overflow = () => getComputedStyle(document.documentElement).overflowY;
   const el = await mount();
   expect(overflow(), `${ON}: CONTROL`).to.equal('scroll');
+  /** Where the engine's bars take room. A page shorter than the window has one too under this rule. */
+  const bar = innerWidth - document.documentElement.clientWidth;
+  const width = document.body.getBoundingClientRect().width;
   dialogOf(el).showModal();
   expect(overflow(), ON).to.equal('hidden');
+  expect(document.body.getBoundingClientRect().width, `${ON}: the page does not move (a bar of ${bar}px)`).to.equal(width);
   dialogOf(el).close();
   await until(() => overflow() === 'scroll', `${ON}: CONTROL, after`, 2000);
 });
@@ -221,13 +225,15 @@ it('a dialog the page shows with show() stays as it is and locks nothing, and on
   dialogOf(el).show();
   await frame();
   await frame();
-  expect([dialogOf(el).open, modal(el), locked(), el.hasAttribute('open')], `${ON}: show()`).to.deep.equal([true, false, false, false]);
+  await until(() => !locked(), `${ON}: show(), no lock`, 2000);
+  expect([dialogOf(el).open, modal(el), el.hasAttribute('open')], `${ON}: show()`).to.deep.equal([true, false, false]);
   dialogOf(el).close();
   await frame();
   dialogOf(el).addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true });
   dialogOf(el).showModal();
   await frame();
-  expect([dialogOf(el).open, locked()], `${ON}: canceled`).to.deep.equal([false, false]);
+  expect(dialogOf(el).open, `${ON}: canceled`).to.equal(false);
+  await until(() => !locked(), `${ON}: canceled, no lock`, 2000);
   dialogOf(el).showModal();
   await frame();
   expect([modal(el), locked()], `${ON}: CONTROL`).to.deep.equal([true, true]);

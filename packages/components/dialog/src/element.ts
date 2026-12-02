@@ -209,10 +209,11 @@ const onBefore = (event: Event) => {
   const dialog = ours(event);
   if (dialog === null || (event as ToggleEvent).newState !== 'open') return;
   const root = dialog.ownerDocument.documentElement as Locked;
-  root.toggleAttribute('data-vera-scrolled', root.scrollHeight > root.clientHeight);
+  /** The bar itself, not the overflow: a short page may always show one. Not under a lock, which has taken it away. */
+  if (!root.hasAttribute('data-vera-locked')) root.toggleAttribute('data-vera-scrolled', (dialog.ownerDocument.defaultView?.innerWidth ?? 0) > root.clientWidth);
   root.toggleAttribute('data-vera-locked', true);
   (root[OPEN] ??= new Set()).add(dialog);
-  /** A later listener may cancel the opening, and the page's own `show()` opens no modal: neither locks the page. */
+  /** A later listener may cancel the opening, and the page's own `show()` opens no modal: neither locks the page for longer than this task (a microtask comes before an invoker's `showModal()`). */
   dialog.ownerDocument.defaultView?.setTimeout(unlock, 0, dialog.ownerDocument);
 };
 

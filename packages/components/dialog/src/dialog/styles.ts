@@ -1,7 +1,7 @@
 /**
  * **`<vera-dialog>`'s sheet**, adopted by the element into its root (`adoptOwnSheet`, menu's and tabs' way). Every rule
  * is keyed on our mark on the author's own `<dialog>` (`[data-vera-part="dialog"]` inside `[data-vera-dialog]`) and is
- * zero specificity, so a page's own rule wins; `data-vera-look="none"` on the host drops the look and keeps the scroll
+ * zero specificity, so a page's own rule wins, but for the page's lock, which is behavior; `data-vera-look="none"` on the host drops the look and keeps the scroll
  * lock and the placement.
  *
  * **Two sheets.** `LOCK` (the page's scroll lock) is adopted into the DOCUMENT: it styles the root element, which a sheet
