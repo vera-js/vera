@@ -278,3 +278,56 @@ it('taken out, the panel is gone and the field is as it was', async () => {
   await until(() => gone.querySelector('[data-vera-part]') === null, 'the panel to go', 4000);
   expect([gone.hasAttribute('data-vera-gradient-editor'), gone.querySelector('input').hasAttribute('aria-invalid')]).to.deep.equal([false, false]);
 });
+
+it('a key gesture that comes back to where it was ends as the control is left, and the field typed in after it is drawn and kept', async () => {
+  await place();
+  const position = all('position')[1];
+  position.focus();
+  position.select();
+  await sendKeys({ type: '7' });
+  expect(stops()[1][1], 'CONTROL').to.equal(7);
+  await sendKeys({ press: 'Backspace' });
+  await sendKeys({ type: '50' });
+  field().focus();
+  field().select();
+  await sendKeys({ type: 'linear-gradient(#111111, #222222, #333333)' });
+  expect(all('color').map((node) => node.value)).to.deep.equal(['#111111', '#222222', '#333333']);
+  say(all('color')[0], '#444444');
+  expect(field().value).to.equal('linear-gradient(#444444, #222222, #333333)');
+});
+
+it('a stop made by a press and let go far off the bar never was', async () => {
+  await place('linear-gradient(#ff0000, #00ff00, #0000ff)');
+  await drag(0.25, 0.3, [0.3, 6]);
+  expect(part('bar').hasAttribute('data-away'), 'CONTROL').to.equal(true);
+  await sendMouse({ type: 'up' });
+  expect([field().value, all('stop').length, part('undo').hidden]).to.deep.equal(['linear-gradient(#ff0000, #00ff00, #0000ff)', 3, true]);
+  expect(events).not.to.include('change');
+});
+
+it('Tab out of a position that passes another stop goes to the next control of its own row', async () => {
+  await place('linear-gradient(#ff0000 10%, #00ff00 50%, #0000ff 80%)');
+  const row = all('stop')[0];
+  all('position')[0].focus();
+  all('position')[0].select();
+  await sendKeys({ type: '95' });
+  await sendKeys({ press: 'Tab' });
+  expect(all('stop')[2] === row, 'CONTROL: the row moved').to.equal(true);
+  expect(document.activeElement === row.querySelector('[data-vera-part="remove"]'), `${ON}: ${document.activeElement.outerHTML.slice(0, 80)}`).to.equal(true);
+});
+
+it('a position that is text takes one token', async () => {
+  const text = 'linear-gradient(#ff0000 calc(10% + 1px), #0000ff)';
+  await place(text);
+  say(all('position')[0], '10%, #00ff00');
+  expect(field().value).to.equal(text);
+  say(all('position')[0], 'calc(20% + 1px)');
+  expect(field().value, 'CONTROL').to.equal(text.replace('10%', '20%'));
+});
+
+it('a disabled editor looks off', async () => {
+  await place(THREE, '', 'disabled');
+  expect(Number(getComputedStyle(part('add')).opacity)).to.be.lessThan(1);
+  await place();
+  expect(getComputedStyle(part('add')).opacity, 'CONTROL').to.equal('1');
+});

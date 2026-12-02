@@ -1,7 +1,7 @@
 /** **A gradient's text, edited by token** (`read`, `move`, `insert`, `remove`, `setClause`, `setKind`, `drawable`): what is not edited is never rewritten, and what cannot be read is left alone. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { along, around, clause, drawable, insert, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from '../packages/components/gradient-editor/src/gradient-editor/text.ts';
+import { along, around, clause, drawable, insert, isToken, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from '../packages/components/gradient-editor/src/gradient-editor/text.ts';
 
 /** Text, stops, hints, the first argument. */
 const READ = [
@@ -78,6 +78,9 @@ test('a stop comes and goes, and no other moves', () => {
   assert.equal(remove(g, 2), 'linear-gradient(90deg, red, lime 50%)');
   assert.equal(remove(read('linear-gradient(red, 20%, lime, blue)'), 0), 'linear-gradient(lime 60%, blue)', 'its hint goes with it');
   assert.equal(remove(read('linear-gradient(red, 20%, blue)'), 1), 'linear-gradient(red, blue)', 'a hint alone');
+  assert.equal(remove(read('linear-gradient(red,  20%,lime,blue)'), 0), 'linear-gradient(lime 60%,blue)', 'whatever the spaces are');
+  assert.equal(remove(read('linear-gradient(90deg,red,  20%,lime,blue)'), 1), 'linear-gradient(90deg,red,lime 60%,blue)');
+  assert.equal(remove(read('linear-gradient(red, 20%  ,lime,   40%,blue)'), 2), 'linear-gradient(red, 20%  ,blue)');
   assert.equal(remove(read('linear-gradient(red, 20%, blue)'), 0), null, 'the last two stay');
 });
 
@@ -99,6 +102,10 @@ test('the first argument by its parts', () => {
   assert.equal(set('conic-gradient(from 1deg in lab, red, blue)', 'at', 'at 1% 2%'), 'conic-gradient(from 1deg at 1% 2% in lab, red, blue)');
   assert.equal(set('radial-gradient(in lab, red, blue)', 'at', 'at 1% 2%'), 'radial-gradient(at 1% 2% in lab, red, blue)');
   assert.equal(set('linear-gradient(red, blue)', 'in', ''), 'linear-gradient(red, blue)', 'nothing to take off');
+  assert.equal(set('linear-gradient(in oklch 45deg, red, blue)', 'in', 'in lab'), 'linear-gradient(in lab 45deg, red, blue)');
+  assert.equal(set('linear-gradient(in oklch longer hue 45deg, red, blue)', 'in', ''), 'linear-gradient(45deg, red, blue)');
+  assert.equal(set('radial-gradient(in oklch circle at 1% 2%, red, blue)', 'at', 'at 3% 4%'), 'radial-gradient(in oklch circle at 3% 4%, red, blue)');
+  assert.deepEqual([clause(read('radial-gradient(in oklch circle, red, blue)'), 'in'), clause(read('radial-gradient(in oklch circle, red, blue)'), '')], ['in oklch', 'circle']);
 });
 
 test('another kind keeps the stops and what it has a word for', () => {
@@ -118,4 +125,15 @@ test('only gradients and colors are drawn', () => {
   for (const [text] of READ.slice(0, 8)) assert.equal(drawable(text), true, `CONTROL: ${text}`);
   for (const inside of ['url(a)', 'URL(a)', 'u\\72l(a)', 'ur\\6c (a)', 'var(--a)', 'image-set("a" 1x)', 'src("a")', 'env(a)', 'attr(a)', '-webkit-image-set(url(a) 1x)', 'cross-fade(url(a), red)', 'é(1)', '1*url(a)', '/**/url(a)'])
     assert.equal(drawable(`linear-gradient(red, blue), ${inside}`), false, inside);
+});
+
+test('a stop in the middle of a band parts it, and neither edge moves', () => {
+  assert.deepEqual(insert(read('linear-gradient(lime 0%, red 20% 80%, blue 100%)'), 0.5, '#111'), { text: 'linear-gradient(lime 0%, red 20%, #111 50%, red 80%, blue 100%)', index: 2 });
+  assert.deepEqual(insert(read('linear-gradient(lime 0%, 20% 80% red, blue 100%)'), 0.5, '#111'), { text: 'linear-gradient(lime 0%, red 20%, #111 50%, red 80%, blue 100%)', index: 2 });
+  assert.equal(insert(read('linear-gradient(lime 0%, red 20% 80%, blue 100%)'), 0.9, '#111').text, 'linear-gradient(lime 0%, red 20% 80%, #111 90%, blue 100%)', 'CONTROL: after it');
+});
+
+test('a single token is one, and nothing else is', () => {
+  for (const text of ['10%', 'calc(1px + 2%)', 'var(--a, 1, 2)']) assert.equal(isToken(text), true, text);
+  for (const text of ['', '10%, blue', '10% 20%', '10%)', '/* a */', 'calc(1px']) assert.equal(isToken(text), false, text);
 });
