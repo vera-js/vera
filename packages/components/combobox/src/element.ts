@@ -1,0 +1,691 @@
+/**
+ * **<vera-combobox>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * The author's own `<input list>` and `<datalist>`, read where they are and never moved: the value submitted is the text,
+ * and the form, the validity, autofill and undo stay the platform's. While served, the `list` attribute is off (two lists
+ * would open) and the suggestions are ours: a listbox in the top layer, after the `<label>`, since inside it its text
+ * would join the input's name. Focus never leaves the input. Nothing is read before the first use, and nothing is drawn
+ * while closed. An engine with no popovers keeps its own datalist: there this element does nothing.
+ */
+import { effect, isServer } from '@verajs/core';
+import { anchor } from '@vera-hooks/anchor';
+import type { Anchored } from '@vera-hooks/anchor';
+import { announce } from '@vera-hooks/announce';
+import { lightDismiss } from '@vera-hooks/light-dismiss';
+import { adoptOwnSheet, diagnostic, flatText, labelName, languageOf, quoted } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { fold, isSuggestion, matching, placeAfter } from './combobox/rows.js';
+import type { Row } from './combobox/rows.js';
+import { LOOK, SHEET } from './combobox/sheet.js';
+import { createRefusal } from './combobox/validity.js';
+
+/** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
+export const options = { tag: 'vera-combobox', ownsChildren: true } as const;
+
+/** How a suggestion was chosen. */
+export type ComboboxReason = 'pointer' | 'keyboard';
+/** `beforecomboboxselect`'s and `comboboxselect`'s detail. `option` is the author's own `<option>` or row. */
+export type ComboboxSelectDetail = { value: string; label: string; option: HTMLElement; reason: ComboboxReason };
+
+/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
+const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
+
+const MARK = 'data-vera-combobox';
+/** The most rows drawn at once. */
+const LIMIT = 100;
+/** How long typing rests before the count is said: a message in the middle of it talks over the typed letters. */
+const SAY_MS = 1000;
+/** How long typing rests before `auto-highlight` marks a row: while one is active, NVDA may not say what is typed. */
+const HIGHLIGHT_MS = 500;
+/** The types a `list` attribute and a whole-value write both work on. */
+const TYPES = ['text', 'search', 'url', 'tel', 'email'];
+
+/** What the element says, by attribute. No plural is needed, so one template serves each language. */
+const WORDS = {
+  'count-label': 'Suggestions: {total}',
+  'more-label': '{shown} of {total}',
+  'empty-label': 'No suggestions',
+  'loading-label': 'Loading',
+  'strict-message': 'Choose one of the suggestions.',
+} as const;
+
+/** Open as a popover; false where the selector does not parse. */
+const isOpen = (node: Element): boolean => {
+  try {
+    return node.matches(':popover-open');
+  } catch {
+    return false;
+  }
+};
+
+/** Sets an attribute whatever it held, and answers how to put it back. */
+const put = (node: Element, name: string, value: string): (() => void) => {
+  const before = node.getAttribute(name);
+  node.setAttribute(name, value);
+  return () => (before === null ? node.removeAttribute(name) : node.setAttribute(name, before));
+};
+/** Sets an attribute the author did not write, and answers how to take it off again. */
+const give = (node: Element, name: string, value: string): (() => void) => (node.hasAttribute(name) ? () => {} : put(node, name, value));
+
+/** What the author wrote that is served. Any of the three can come, go or be replaced later. */
+type Parts = { input: HTMLInputElement; rich: HTMLElement | null; trigger: HTMLButtonElement | null };
+type Served = Parts & {
+  /** The list, the author's or ours. */
+  list: HTMLElement;
+  /** The id the author's `list` attribute named. */
+  named: () => string | null;
+  /** What an attribute says has changed. */
+  refresh: () => void;
+  release: () => void;
+};
+
+const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView as Window & typeof globalThis;
+  const root = input.getRootNode() as Document | ShadowRoot;
+  const id = `vcb${++uid.n}`;
+  const undo: (() => void)[] = [];
+
+  const list = rich ?? doc.createElement('div');
+  if (rich === null) list.setAttribute('data-vera-part', 'list');
+  /** Seen only: what it says is announced, and a listbox holds options alone. */
+  const more = doc.createElement(list.localName === 'ul' || list.localName === 'ol' ? 'li' : 'div');
+  for (const [name, value] of [['data-vera-part', 'more'], [MARK, 'more'], ['aria-hidden', 'true'], ['hidden', '']]) more.setAttribute(name, value);
+  undo.push(() => more.remove());
+  undo.push(give(list, 'id', `${id}-list`), give(list, 'role', 'listbox'), put(list, MARK, 'list'));
+  /** Manual, whatever the author wrote for a page with no script: an `auto` one would close on a press in the input. */
+  undo.push(put(list, 'popover', 'manual'));
+  /** `anchor` puts each inline property back, which can leave an empty attribute. */
+  if (!list.hasAttribute('style'))
+    undo.push(() => {
+      if (list.getAttribute('style') === '') list.removeAttribute('style');
+    });
+  if (list.hasAttribute('hidden')) {
+    const before = list.getAttribute('hidden') as string;
+    list.removeAttribute('hidden');
+    undo.push(() => list.setAttribute('hidden', before));
+  }
+  const nameIsOurs = !list.hasAttribute('aria-label') && !list.hasAttribute('aria-labelledby');
+  if (nameIsOurs) undo.push(() => list.removeAttribute('aria-label'));
+  if (rich === null) {
+    list.append(more);
+    host.append(list);
+    undo.push(() => list.remove());
+  }
+
+  undo.push(put(input, MARK, 'input'), give(input, 'role', 'combobox'), give(input, 'aria-autocomplete', 'list'), give(input, 'autocomplete', 'off'));
+  undo.push(put(input, 'aria-controls', list.id), put(input, 'aria-expanded', 'false'));
+  const locked = trigger?.disabled ?? false;
+  if (trigger !== null) {
+    undo.push(put(trigger, MARK, 'trigger'), give(trigger, 'type', 'button'), give(trigger, 'tabindex', '-1'), give(trigger, 'aria-controls', list.id));
+    undo.push(put(trigger, 'aria-expanded', 'false'), () => (trigger.disabled = locked));
+  }
+
+  /** The id the author's `list` attribute named: the attribute is off while served, and a framework may write it again. */
+  let named: string | null = null;
+  /** Where the suggestions are read: the author's rows, else the `<datalist>`. */
+  let source: HTMLElement | null = null;
+  /** What `connect` last looked for; undefined before the first time. */
+  let sought: string | null | undefined;
+  let rows: Row[] = [];
+  let matched: Row[] = [];
+  let shown: Row[] = [];
+  let active: Row | null = null;
+  let language: string | undefined;
+  /** The source changed since it was read. */
+  let stale = true;
+  /** The user asked for suggestions and has not left them: what comes later may open the list. */
+  let wanted = false;
+  /** The open button asked: every row, whatever the text. */
+  let everything = false;
+  /** `auto-highlight`'s rest after typing is over, and the user has done nothing since. */
+  let due = false;
+  /** Our own write is under way. */
+  let writing = false;
+  let beforeInput: Event | null = null;
+  /** Enter chose a row, and may still be held down. */
+  let held = false;
+  /** The text was last changed by a whole edit (`change`), not a letter ago. */
+  let committed = false;
+  /** The text a choice left, which stays a suggestion when the page's next list lacks it. */
+  let chosen: string | null = null;
+  let said = '';
+  let saying = 0;
+  let highlighting = 0;
+  let resetting = 0;
+  let count = 0;
+  let placed: Anchored | null = null;
+  const refusal = createRefusal(input);
+
+  const off = (): boolean => input.matches(':disabled') || input.readOnly;
+  const unfiltered = (): boolean => host.getAttribute('filter') === 'none';
+  const isBusy = (): boolean => source?.getAttribute('aria-busy') === 'true';
+  const word = (name: keyof typeof WORDS): string =>
+    (host.getAttribute(name) ?? WORDS[name]).replace('{shown}', shown.length.toLocaleString(language)).replace('{total}', matched.length.toLocaleString(language));
+
+  /** The author's rows: each with what we wrote on it taken off again. */
+  const taken = new Map<HTMLElement, (() => void)[]>();
+  const take = (node: HTMLElement): void => {
+    if (taken.has(node)) return;
+    const hidden = node.getAttribute('hidden');
+    const selected = node.getAttribute('aria-selected');
+    node.removeAttribute('aria-selected');
+    taken.set(node, [
+      give(node, 'role', 'option'),
+      give(node, 'id', `${id}-${++count}`),
+      give(node, 'data-vera-part', 'option'),
+      put(node, MARK, 'option'),
+      () => (hidden === null ? node.removeAttribute('hidden') : node.setAttribute('hidden', hidden)),
+      () => (selected === null ? node.removeAttribute('aria-selected') : node.setAttribute('aria-selected', selected)),
+    ]);
+  };
+  const letGo = (node: HTMLElement): void => {
+    for (const each of taken.get(node) ?? []) each();
+    taken.delete(node);
+  };
+
+  /** A `<datalist>` option's row, made when it is first drawn. Text only, never markup. */
+  const make = (row: Row): HTMLElement => {
+    const node = doc.createElement('div');
+    node.id = `${id}-${++count}`;
+    node.setAttribute('role', 'option');
+    if (row.disabled) node.setAttribute('aria-disabled', 'true');
+    for (const [name, text] of [['option-value', row.value], ['option-label', row.label === row.value ? '' : row.label]]) {
+      if (text === '') continue;
+      const line = doc.createElement('span');
+      line.setAttribute('data-vera-part', name);
+      line.setAttribute(MARK, name);
+      line.textContent = text;
+      /** A space between the two: with no look they are one line, and one name. */
+      if (node.hasChildNodes()) node.append(' ');
+      node.append(line);
+    }
+    node.setAttribute('data-vera-part', 'option');
+    node.setAttribute(MARK, 'option');
+    return node;
+  };
+
+  /**
+   * Finds the source, and watches it and, for a datalist, the place it is in, so one replaced is followed. One that is
+   * named and not there yet is waited for in the whole root, until it comes.
+   */
+  const connect = (): void => {
+    const at = rich ?? (named === null ? null : root.getElementById(named));
+    const found = at !== null && (rich !== null || at.localName === 'datalist') ? at : null;
+    if (found === source && sought === named) return;
+    source = found;
+    sought = named;
+    stale = true;
+    watch.disconnect();
+    if (found === null) {
+      if (named) watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
+      return;
+    }
+    watch.observe(found, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: rich === null ? ['id', 'value', 'label', 'disabled', 'aria-busy'] : ['data-value', 'aria-disabled', 'aria-busy'],
+    });
+    if (rich === null && found.parentNode !== null) watch.observe(found.parentNode, { childList: true });
+  };
+  const onSource = (records: MutationRecord[]): void => {
+    const before = source;
+    connect();
+    /** Not ours to act on: a neighbor's change, or our own line. */
+    if (source === before && !records.some(({ target }) => source !== null && source.contains(target) && !more.contains(target))) return;
+    stale = true;
+    if (wanted) update();
+    judge();
+  };
+  const watch = new win.MutationObserver(onSource);
+
+  /** Reads the source into `rows`. An unchanged suggestion keeps its row, and so its node, its id and its folded text. */
+  const read = (): void => {
+    connect();
+    const now = languageOf(input);
+    if (!stale && now === language) return;
+    const keyOf = (value: string, label: string, disabled: boolean): string => `${value}\n${label}\n${disabled}`;
+    const old = new Map<unknown, Row>();
+    if (now === language) for (const row of rows) old.set(rich === null ? keyOf(row.value, row.label, row.disabled) : row.source, row);
+    stale = false;
+    language = now;
+    const next: Row[] = [];
+    const add = (from: HTMLElement, written: string, label: string, disabled: boolean): void => {
+      /** A text input holds no line breaks. */
+      const value = written.replace(/[\r\n]+/g, '');
+      if (value === '') return;
+      const key = rich === null ? keyOf(value, label, disabled) : from;
+      const known = old.get(key);
+      old.delete(key);
+      if (known !== undefined && known.value === value && known.label === label && known.disabled === disabled) {
+        known.source = from;
+        next.push(known);
+      } else next.push({ value, label, disabled, text: `${fold(value, language)}\n${fold(label, language)}`, source: from, node: rich === null ? null : from });
+    };
+    if (rich !== null) {
+      const present = new Set<Element>();
+      for (const child of rich.children as HTMLCollectionOf<HTMLElement>) {
+        const role = child.getAttribute('role');
+        /** A row with another role is the author's own heading or rule: always shown, never chosen. */
+        if (child === more || (role === null ? child.localName !== 'li' : role !== 'option')) continue;
+        const text = flatText(child.textContent ?? '');
+        const value = child.getAttribute('data-value') ?? text;
+        if (value === '') continue;
+        present.add(child);
+        take(child);
+        add(child, value, text, child.getAttribute('aria-disabled') === 'true');
+      }
+      for (const node of [...taken.keys()]) if (!present.has(node)) letGo(node);
+    } else if (source !== null)
+      for (const option of source.querySelectorAll('option')) add(option, option.value, flatText(option.label), option.disabled || option.closest('optgroup')?.disabled === true);
+    rows = next;
+  };
+
+  /** Scrolls the list alone: `scrollIntoView` would move the page too. */
+  const reveal = (node: HTMLElement): void => {
+    const row = node.getBoundingClientRect();
+    const top = list.getBoundingClientRect().top + list.clientTop;
+    const under = row.bottom - (top + list.clientHeight);
+    if (row.top < top) list.scrollTop -= top - row.top;
+    else if (under > 0) list.scrollTop += under;
+  };
+  const setActive = (row: Row | null): void => {
+    if (row === active) return;
+    active?.node?.removeAttribute('aria-selected');
+    active = row;
+    const node = row?.node ?? null;
+    if (node === null) return input.removeAttribute('aria-activedescendant');
+    node.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', node.id);
+    reveal(node);
+  };
+
+  /** What the text finds, drawn. The active row follows its value, never its place; its value gone, nothing is active. */
+  const draw = (): void => {
+    read();
+    matched = everything || unfiltered() ? rows : matching(rows, input.value, language);
+    shown = matched.slice(0, LIMIT);
+    if (rich !== null) {
+      const visible = new Set(shown);
+      for (const row of rows) if (row.source.hidden === visible.has(row)) row.source.hidden = !visible.has(row);
+      if (list.lastElementChild !== more) list.append(more);
+    } else {
+      const nodes = shown.map((row) => (row.node ??= make(row)));
+      /** Only when they differ: a row put back where it was would lose the press that is on it. */
+      if (list.children.length !== nodes.length + 1 || nodes.some((node, at) => list.children[at] !== node)) list.replaceChildren(...nodes, more);
+    }
+    /** The author's own list says it for itself, and is where it is read. */
+    if (rich === null) {
+      if (isBusy()) list.setAttribute('aria-busy', 'true');
+      else list.removeAttribute('aria-busy');
+    }
+    const text = isBusy() ? word('loading-label') : matched.length > shown.length ? word('more-label') : '';
+    if (more.textContent !== text) more.textContent = text;
+    more.hidden = text === '';
+    if (active !== null && !shown.includes(active)) {
+      const { value } = active;
+      setActive(shown.find((row) => row.value === value && !row.disabled) ?? null);
+    }
+  };
+
+  const expanded = (open: boolean): void => {
+    input.setAttribute('aria-expanded', String(open));
+    trigger?.setAttribute('aria-expanded', String(open));
+  };
+  const hide = (): void => {
+    dismiss.deactivate();
+    placed?.release();
+    placed = null;
+    setActive(null);
+    expanded(false);
+    if (isOpen(list)) list.hidePopover();
+  };
+  const show = (): void => {
+    if (isOpen(list) || off() || !list.isConnected) return;
+    if (nameIsOurs) {
+      const name = labelName(input);
+      if (name !== '') list.setAttribute('aria-label', name);
+    }
+    list.showPopover();
+    /** The page may refuse it, in `beforetoggle`. */
+    if (!isOpen(list)) return;
+    list.scrollTop = 0;
+    /** Measured, so it is right under a transform too; and it follows `visualViewport`, so a phone's keyboard does not cover it. */
+    placed = anchor(list, input.closest('[data-vera-input-host]') ?? input, { placement: 'bottom-start', size: 'match', squeeze: true });
+    placed.open();
+    dismiss.activate();
+    expanded(true);
+  };
+  /** The user is done with the list. */
+  const stop = (): void => {
+    win.clearTimeout(saying);
+    win.clearTimeout(highlighting);
+    wanted = everything = due = false;
+    said = '';
+    hide();
+  };
+  const dismiss = lightDismiss(host, stop);
+
+  /** Said when it changes, once typing rests: the count, or that there is none, or that more is coming. */
+  const say = (): void => {
+    win.clearTimeout(saying);
+    saying = win.setTimeout(() => {
+      if (source === null) return;
+      const text = word(isBusy() ? 'loading-label' : matched.length === 0 ? 'empty-label' : matched.length > shown.length ? 'more-label' : 'count-label');
+      if (text === said) return;
+      said = text;
+      announce(host, text, { key: id });
+    }, SAY_MS);
+  };
+  const highlight = (): void => {
+    if (due && active === null && isOpen(list)) setActive(shown.find((row) => !row.disabled) ?? null);
+  };
+  const update = (): void => {
+    draw();
+    if (shown.length > 0 || isBusy()) show();
+    else hide();
+    highlight();
+    say();
+  };
+  /** The user asked by a key or a press. True when the list is open now. */
+  const ask = (all: boolean): boolean => {
+    if (off()) return false;
+    wanted = true;
+    everything = all;
+    update();
+    return isOpen(list);
+  };
+  /** What the user does next is theirs: no row is marked for them. */
+  const rest = (): void => {
+    win.clearTimeout(highlighting);
+    due = false;
+  };
+
+  /**
+   * `strict`. A text is refused once it is committed, and pardoned as soon as it is a suggestion, so typing is never
+   * interrupted. Nothing is judged while there is nothing to judge by: no source, rows still loading, or an empty list that
+   * the page does not filter itself.
+   */
+  const judge = (): void => {
+    if (!host.hasAttribute('strict') || input.value === '' || input.value === chosen) return refusal.clear();
+    read();
+    if (source === null || isBusy() || (rows.length === 0 && !unfiltered()) || isSuggestion(rows, input.value, language)) refusal.clear();
+    else if (committed) refusal.set(word('strict-message'));
+  };
+
+  /**
+   * Writes the whole value as the user's own edit, so one undo brings the typed text back, and the platform fires `change`
+   * when the input is left. The setter serves where the engine refuses the command, and where `maxlength`, which binds
+   * typing and not a script, would cut the value. False when the page refused the edit in `beforeinput`.
+   */
+  const write = (value: string): boolean => {
+    input.focus();
+    if (input.value === value) return true;
+    writing = true;
+    beforeInput = null;
+    try {
+      input.select();
+      const fits = input.maxLength < 0 || value.length <= input.maxLength;
+      const done = fits && typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, value);
+      if ((beforeInput as Event | null)?.defaultPrevented) return false;
+      if (done) return true;
+      /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
+      Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+      input.dispatchEvent(new win.InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: value }));
+      return true;
+    } finally {
+      writing = false;
+    }
+  };
+  const choose = (row: Row, reason: ComboboxReason): void => {
+    if (row.disabled || off()) return;
+    const detail: ComboboxSelectDetail = { value: row.value, label: row.label, option: row.source, reason };
+    if (!host.dispatchEvent(new win.CustomEvent('beforecomboboxselect', { detail, bubbles: true, cancelable: true }))) return;
+    /** Closed first, so nothing is active while the text changes. */
+    stop();
+    if (!write(row.value)) return;
+    chosen = input.value;
+    judge();
+    host.dispatchEvent(new win.CustomEvent('comboboxselect', { detail, bubbles: true }));
+  };
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const { key } = event;
+    /** 229: Safari's key that ends a composition says nothing else of it. */
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End') {
+      /** The caret's. Nothing is active before it moves, or a screen reader says the row and not the letter. */
+      rest();
+      setActive(null);
+      return;
+    }
+    if (key === 'Tab') return stop();
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const open = isOpen(list);
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      rest();
+      if (event.altKey) {
+        if (key === 'ArrowUp' ? !open : !open && !ask(false)) return;
+        if (key === 'ArrowUp') stop();
+      } else {
+        if (!open && !ask(false)) return;
+        setActive(shown[placeAfter(active === null ? -1 : shown.indexOf(active), key === 'ArrowDown' ? 1 : -1, shown.length)] ?? null);
+      }
+      event.preventDefault();
+    } else if (key === 'Enter' && !event.altKey) {
+      /** The same press, still held, would submit. */
+      if (event.repeat && held) return event.preventDefault();
+      held = open && active !== null;
+      if (!held) return stop();
+      event.preventDefault();
+      choose(active as Row, 'keyboard');
+    } else if (key === 'Escape') {
+      stop();
+      /** Open, it was the list's, and nothing else hears it: `<vera-input>` clears a search field by it, on this same input. */
+      if (!open) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  };
+  const onBeforeInput = (event: Event): void => {
+    beforeInput = event;
+    /** Before the text changes: NVDA says no deletion while a row is active. */
+    setActive(null);
+  };
+  const onInput = (event: Event): void => {
+    committed = false;
+    if (writing) return;
+    chosen = null;
+    judge();
+    setActive(null);
+    rest();
+    everything = false;
+    /** Autofill, a spelling correction and a script's event are no request for suggestions. */
+    const how = (event as InputEvent).inputType ?? '';
+    const typed = how !== '' && how !== 'insertReplacementText';
+    wanted ||= typed;
+    if (!wanted) return;
+    list.scrollTop = 0;
+    update();
+    /** Forward only: a row marked after a deletion would fight it. */
+    if (typed && how.startsWith('insert') && input.value !== '' && host.hasAttribute('auto-highlight'))
+      highlighting = win.setTimeout(() => {
+        due = true;
+        highlight();
+      }, HIGHLIGHT_MS);
+  };
+  const onChange = (): void => {
+    committed = true;
+    judge();
+  };
+  const onInputClick = (): void => {
+    rest();
+    setActive(null);
+    if (!isOpen(list)) ask(false);
+  };
+  const onFocusOut = (event: FocusEvent): void => {
+    const to = event.relatedTarget as Node | null;
+    /** The whole window lost focus: the input has it still. */
+    if (to === null ? root.activeElement === input : to === input || to === trigger || list.contains(to)) return;
+    stop();
+  };
+  /** Focus and the caret stay in the input. */
+  const keepFocus = (event: Event): void => event.preventDefault();
+  const onListClick = (event: MouseEvent): void => {
+    /** In a `<label>` around the element, a press here would press the input too. */
+    event.preventDefault();
+    const path = event.composedPath();
+    const row = shown.find(({ node }) => node !== null && path.includes(node));
+    /** detail 0: a click no pointer made, a screen reader's. */
+    if (row !== undefined) choose(row, event.detail === 0 ? 'keyboard' : 'pointer');
+  };
+  const onTriggerClick = (): void => {
+    if (isOpen(list)) return stop();
+    input.focus();
+    rest();
+    ask(true);
+  };
+  /** Closed by the page, or by the platform. The event comes a task later, so the popover itself is asked. */
+  const onToggle = (): void => {
+    if (!isOpen(list) && placed !== null) stop();
+  };
+  /** A reset reaches the form before its values are back: read a task later. */
+  const onReset = (event: Event): void => {
+    if (event.target !== input.form) return;
+    win.clearTimeout(resetting);
+    resetting = win.setTimeout(() => {
+      stop();
+      committed = false;
+      chosen = null;
+      refusal.clear();
+    }, 0);
+  };
+
+  const refresh = (): void => {
+    const written = input.getAttribute('list');
+    if (written !== null) {
+      named = written;
+      input.removeAttribute('list');
+    }
+    if (rich === null && !list.isConnected) host.append(list);
+    connect();
+    const disabled = locked || input.disabled || input.readOnly;
+    if (trigger !== null && trigger.disabled !== disabled) trigger.disabled = disabled;
+    if (off()) stop();
+    else if (wanted) update();
+    judge();
+  };
+
+  input.addEventListener('keydown', onKeyDown);
+  input.addEventListener('beforeinput', onBeforeInput);
+  input.addEventListener('input', onInput);
+  input.addEventListener('change', onChange);
+  input.addEventListener('click', onInputClick);
+  host.addEventListener('focusout', onFocusOut);
+  list.addEventListener('pointerdown', keepFocus);
+  list.addEventListener('click', onListClick);
+  list.addEventListener('toggle', onToggle);
+  trigger?.addEventListener('pointerdown', keepFocus);
+  trigger?.addEventListener('click', onTriggerClick);
+  root.addEventListener('reset', onReset);
+  refresh();
+
+  return {
+    input,
+    rich,
+    trigger,
+    list,
+    named: () => named,
+    refresh,
+    release: () => {
+      stop();
+      win.clearTimeout(resetting);
+      watch.disconnect();
+      input.removeEventListener('keydown', onKeyDown);
+      input.removeEventListener('beforeinput', onBeforeInput);
+      input.removeEventListener('input', onInput);
+      input.removeEventListener('change', onChange);
+      input.removeEventListener('click', onInputClick);
+      host.removeEventListener('focusout', onFocusOut);
+      list.removeEventListener('pointerdown', keepFocus);
+      list.removeEventListener('click', onListClick);
+      list.removeEventListener('toggle', onToggle);
+      trigger?.removeEventListener('pointerdown', keepFocus);
+      trigger?.removeEventListener('click', onTriggerClick);
+      root.removeEventListener('reset', onReset);
+      refusal.clear();
+      for (const node of [...taken.keys()]) letGo(node);
+      for (const each of undo) each();
+      if (named !== null && !input.hasAttribute('list')) input.setAttribute('list', named);
+    },
+  };
+};
+
+/** Development: what the markup lacks. Each code is named literally at its call. */
+const warn = (host: HTMLElement, served: Served | null): void => {
+  const subject = `<${host.localName}>`;
+  if (served === null) return console.warn(diagnostic('combobox', subject, 'combobox-no-input', __DEV__ && PROSE['combobox-no-input']()));
+  const { input, rich, trigger } = served;
+  if (labelName(input) === '') console.warn(diagnostic('combobox', subject, 'combobox-no-name', __DEV__ && PROSE['combobox-no-name']()));
+  const list = served.named();
+  if (rich === null && (list === null || (input.getRootNode() as Document | ShadowRoot).getElementById(list)?.localName !== 'datalist'))
+    console.warn(
+      diagnostic('combobox', subject, 'combobox-no-suggestions', __DEV__ && PROSE['combobox-no-suggestions'](list === null ? 'its input has no list attribute' : `no <datalist> has the id ${quoted(list)}`)),
+    );
+  if (host.closest('label') !== null) console.warn(diagnostic('combobox', subject, 'combobox-in-label', __DEV__ && PROSE['combobox-in-label']()));
+  if (
+    trigger !== null &&
+    !trigger.matches('[aria-label],[aria-labelledby],[title]') &&
+    flatText(trigger.textContent ?? '') === '' &&
+    trigger.querySelector('[aria-label],img[alt]:not([alt=""])') === null
+  )
+    console.warn(diagnostic('combobox', subject, 'combobox-trigger-no-name', __DEV__ && PROSE['combobox-trigger-no-name']()));
+  const language = languageOf(input);
+  const missing = Object.keys(WORDS).filter((name) => !host.hasAttribute(name) && (name !== 'strict-message' || host.hasAttribute('strict')));
+  if (language !== undefined && !/^en\b/.test(language) && missing.length > 0)
+    console.warn(diagnostic('combobox', subject, 'combobox-english-words', __DEV__ && PROSE['combobox-english-words'](language, missing.join(', '))));
+};
+
+/** The setup: no render (the children are the author's). One effect, before paint, adopts the look and serves the input. */
+export const setup = (host: HTMLElement) => {
+  /** No popovers, a server among them: the platform's own datalist is left as it is. */
+  if (isServer() || typeof host.showPopover !== 'function') return undefined;
+  effect(
+    () => {
+      adoptOwnSheet(host, SHEET, LOOK);
+      const win = host.ownerDocument.defaultView as Window & typeof globalThis;
+      host.setAttribute(`${MARK}-host`, '');
+      let served: Served | null = null;
+      /** A renderer may append any of the parts after the host, or swap one: what is served is found again. */
+      const track = (): void => {
+        const input = [...host.querySelectorAll('input')].find(({ type }) => TYPES.includes(type)) ?? null;
+        const rich = [...host.querySelectorAll<HTMLElement>('[data-vera-part="list"]')].find((node) => served === null || served.rich !== null || served.list !== node) ?? null;
+        const trigger = host.querySelector<HTMLButtonElement>('button[data-vera-part="trigger"]');
+        if (served !== null && served.input === input && served.rich === rich && served.trigger === trigger) return served.refresh();
+        served?.release();
+        served = input === null ? null : serve(host, { input, rich, trigger });
+      };
+      track();
+      const observer = new win.MutationObserver((records) => {
+        /** What happens inside the list is our own drawing, or the author's rows, which `serve` watches. */
+        const list = served?.list;
+        if (list === undefined || records.some(({ target }) => !list.contains(target))) track();
+      });
+      observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['list', 'type', 'disabled', 'readonly', 'filter', 'strict'] });
+      let timer = 0;
+      /** A task later, so a framework that appends the input after the host, and a `<vera-field>` that labels it, have run. */
+      if (__DEV__) timer = win.setTimeout(() => warn(host, served), 0);
+      return () => {
+        if (__DEV__) win.clearTimeout(timer);
+        observer.disconnect();
+        served?.release();
+        host.removeAttribute(`${MARK}-host`);
+      };
+    },
+    { timing: 'layout' },
+  );
+  return undefined;
+};

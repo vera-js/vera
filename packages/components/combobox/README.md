@@ -1,0 +1,94 @@
+# @vera-components/combobox
+
+`<vera-combobox>`: a text field with suggestions, over your own `<input list>` and `<datalist>`. What is submitted is the text. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/combobox';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-combobox>
+    <label>City <input name="city" list="cities"></label>
+    <datalist id="cities"><option>Oslo</option><option value="Paris">France</option></datalist>
+  </vera-combobox>`;
+document.querySelector('vera-combobox').addEventListener('comboboxselect', (event) => console.log(event.detail.value));
+```
+
+**When to use `<vera-select>` instead:** when the user must choose one of known options, or what is submitted is not what
+is read (a country's code for its name). Here any text is allowed, and the suggestions only help to write it.
+
+**With no script** it is the platform's own field, as it is in an engine with no popovers. Not every engine draws a datalist:
+Firefox for Android shows none, so there it is a plain text field. While the element serves the input, the `list`
+attribute is off, so that one list opens; it is put back when the element leaves, and one a framework writes again is
+followed. The datalist may come later, change, or be replaced.
+
+**What is found**: suggestions whose value or label holds the text anywhere, in your order. Case and marks are left out of the comparison,
+in the language of the nearest `lang`: `sao` finds "São Paulo". That errs towards one suggestion too many: in Swedish, `a`
+also finds "å". "ß" is not found by `ss`. At most 100 are drawn, and a last line says "100 of 412".
+
+**Enter submits what was typed while nothing is active**, the list open or not, as in any text field. Nothing is active
+until the user presses an arrow. With `auto-highlight` the first match becomes active half a second after forward typing, and then
+**Enter takes it in place of what was typed**: use it only where that is what people expect.
+
+| Key | Does |
+| --- | --- |
+| Down, Up | opens the list, and moves: from the last row through the input to the first |
+| Alt+Down, Alt+Up | opens without moving, closes |
+| Enter | takes the active row; with none active, it is the form's |
+| Escape | closes the list; closed, it is the field's or the dialog's around it |
+| Tab | closes, and leaves the text as it is |
+| Left, Right, Home, End | the caret's; nothing is active any more |
+
+A press on the input opens the list too. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
+left alone during a composition (an IME), and the suggestions follow the text all the same.
+
+**An open button** is yours to write, after the label, and to name:
+`<button data-vera-part="trigger" aria-label="Show cities">▾</button>`. It shows every suggestion, whatever the text, and is
+not a tab stop.
+
+**A choice** replaces the whole text as the user's own edit, so one undo brings the typed text back where the engine
+keeps that edit (a value longer than `maxlength` is set by script instead, and then undo has nothing). Events, in order:
+
+1. `beforecomboboxselect`, cancelable, detail `{ value, label, option, reason }`. `option` is your own `<option>` or row.
+2. The input's own `input`.
+3. `comboboxselect`, with the same detail.
+
+There is no `change` of ours: the platform fires it when the input is left, once, as for typing. Where the value had to be set by
+script, the platform fires none. Listen to `comboboxselect` to act at once.
+
+**Rows of your own**: a list in place of the datalist, outside the `<label>`. Each `<li>` is a row, and `data-value` is its value
+where its text is not. Write `popover="manual"` so that it is not shown before the script runs:
+
+```html
+<vera-combobox>
+  <label>Fruit <input name="fruit"></label>
+  <ul data-vera-part="list" popover="manual">
+    <li data-value="apple"><b>Apple</b>, in season</li>
+  </ul>
+</vera-combobox>
+```
+
+No links, buttons or fields in a row: a listbox cannot present them. The element shows and hides the rows with `hidden`, so take a row
+out of the list rather than hide it.
+
+**From a server**: `filter="none"`, and write the options again at `input`. Set `aria-busy="true"` on the datalist (or on your
+own list) while you wait: the old rows stay, and a line says "Loading". The active row follows its value, not its place, and if
+its value is gone nothing is active.
+
+**`strict`** makes the input invalid when a text that is no suggestion is committed. The text is never changed or cleared. Another case is valid. Your own
+`setCustomValidity` message is never replaced. With no options to judge by, nothing is judged. This is the browser's check alone: check on
+the server too.
+
+**Words** are English by default: `count-label`, `more-label`, `empty-label`, `loading-label` and `strict-message`. `{total}` and `{shown}` are written in the
+page's digits.
+
+**What is written on your markup** is taken off again when the element leaves: the input's role and ARIA, `autocomplete="off"`
+(unless you wrote one; browsers do not all obey it), the button's, and your own rows'.
+
+**Look.** Zero specificity, so your rules win, and `data-vera-look="none"` on the element drops them all. The input has
+your own look, or put it in a `<vera-input>`.
+
+**Not yet:** groups, completion inside the text, several values. No screen reader and no IME has been tried.

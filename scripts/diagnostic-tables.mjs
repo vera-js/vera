@@ -76,6 +76,7 @@ const LISTED = [
   { name: 'components/calendar', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/listbox', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/date-picker', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/combobox', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

@@ -100,6 +100,7 @@ const PACKAGES = {
   '@vera-components/calendar': 'vera-components/calendar',
   '@vera-components/listbox': 'vera-components/listbox',
   '@vera-components/date-picker': 'vera-components/date-picker',
+  '@vera-components/combobox': 'vera-components/combobox',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
