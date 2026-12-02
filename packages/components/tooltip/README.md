@@ -1,0 +1,40 @@
+# @vera-components/tooltip
+
+`[data-vera-tooltip]`: a tooltip on the markup you write, with no element of its own and nothing per trigger. Private
+until launch.
+
+```html
+<button aria-describedby="save-tip">Save</button>
+<span id="save-tip" data-vera-tooltip popover="manual">Saves a draft</span>
+
+<button aria-labelledby="add-tip">+</button>
+<span id="add-tip" data-vera-tooltip popover="manual">Add a row</span>
+<script type="module">import '@vera-components/tooltip';</script>
+```
+
+- **The ARIA is the link.** A trigger is any element whose `aria-labelledby` or `aria-describedby` names a
+  `[data-vera-tooltip]`. It is found when the pointer or the focus reaches it, so triggers can be added, swapped and
+  served with nothing to set up.
+- **`aria-labelledby` makes the tooltip the control's name** (an icon-only button). While it shows, the bubble is
+  `aria-hidden`, so the name is not read twice. **`aria-describedby` makes it a description** (`role="tooltip"`).
+- **Write `popover="manual"`**, and the browser hides the tooltip before any script runs.
+- **Hover** opens after 500 ms, and at once within 300 ms of another closing. It stays open while the pointer is on the
+  bubble. **Keyboard focus** opens it at once. One is open at a time.
+- **Escape** closes the tooltip and nothing around it. The next Escape is the dialog's.
+- **Touch** opens nothing: the name or description is in the accessibility tree already.
+- **Text only.** For anything to click, use a button that opens a popover.
+- **Placement:** above, centered, flipping when there is no room. `data-placement="block-end"`, `"inline-start"` or
+  `"inline-end"` picks another side.
+- **In a shadow root**, call `adopt(root)` once: a move between two elements of one shadow tree never reaches the
+  document.
+- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` on the tooltip or around it
+  drops the look and keeps the placement.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/tooltip';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = '<button aria-describedby="t">Save</button><span id="t" data-vera-tooltip popover="manual">Saves a draft</span>';
+```

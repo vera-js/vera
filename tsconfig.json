@@ -30,6 +30,9 @@
     "noEmit": true,
     "target": "ES2022",
     "paths": {
+      "@vera-components/tooltip": [
+        "./packages/components/tooltip/src/index.ts"
+      ],
       "@vera-components/textarea": [
         "./packages/components/textarea/src/index.ts"
       ],

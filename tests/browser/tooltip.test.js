@@ -1,0 +1,146 @@
+/**
+ * **@vera-components/tooltip in the engines**, on real pointer moves and keys. A trigger is whatever references a
+ * `[data-vera-tooltip]`, found at event time, so every row writes plain markup and prepares nothing. A row that says
+ * "shows nothing" first shows another trigger on the same page, so a dead listener cannot pass it.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { adopt } from '../../packages/components/tooltip/dist/development/vera-tooltip.js';
+import { until } from './until.js';
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const isOpen = (tip) => tip.matches(':popover-open');
+const shown = (tip, timeout = 2000) => until(() => isOpen(tip), `#${tip.id} to open`, timeout);
+const hidden = (tip) => until(() => !isOpen(tip), `#${tip.id} to close`, 2000);
+const center = (element) => {
+  const r = element.getBoundingClientRect();
+  return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
+};
+const move = (element) => sendMouse({ type: 'move', position: center(element) });
+const away = () => sendMouse({ type: 'move', position: [5, 5] });
+
+let box;
+const place = (markup) => {
+  box.innerHTML = markup;
+  return (id) => box.querySelector(`#${id}`);
+};
+
+beforeEach(() => {
+  box = document.body.appendChild(document.createElement('div'));
+  box.style.cssText = 'padding:120px';
+});
+afterEach(async () => {
+  await away();
+  box.remove();
+  /** Past the close and the warmup, so no row inherits another's timing. */
+  await wait(450);
+});
+
+const TWO = `<button id="a" aria-describedby="ta">Save</button> <button id="b" aria-labelledby="tb">+</button>
+  <span id="ta" data-vera-tooltip popover="manual">Saves a draft</span><span id="tb" data-vera-tooltip popover="manual">Add</span>`;
+
+describe('tooltip: hover', () => {
+  it('waits before the first, opens the next at once, and keeps one open', async () => {
+    const $ = place(TWO);
+    await move($('a'));
+    await wait(100);
+    expect(isOpen($('ta')), 'not before the delay').to.equal(false);
+    await shown($('ta'));
+    await move($('b'));
+    await shown($('tb'), 250);
+    expect(isOpen($('ta')), 'one open').to.equal(false);
+  });
+
+  it('sits above its trigger, on its center', async () => {
+    const $ = place(TWO);
+    await move($('a'));
+    await shown($('ta'));
+    const trigger = $('a').getBoundingClientRect();
+    const bubble = $('ta').getBoundingClientRect();
+    expect(bubble.width, 'CONTROL: it has a box').to.be.greaterThan(0);
+    expect(bubble.bottom).to.be.at.most(trigger.top + 0.5);
+    expect(Math.abs(bubble.left + bubble.width / 2 - trigger.left - trigger.width / 2)).to.be.lessThan(1.5);
+  });
+
+  it('stays open while the pointer is on the bubble, and closes after it leaves both', async () => {
+    const $ = place(TWO);
+    await move($('a'));
+    await shown($('ta'));
+    await move($('ta'));
+    await wait(250);
+    expect(isOpen($('ta')), 'hoverable').to.equal(true);
+    await away();
+    await hidden($('ta'));
+  });
+
+  it('a trigger that leaves the document takes its bubble with it, and a name is readable again', async () => {
+    const $ = place(TWO);
+    await move($('b'));
+    await shown($('tb'));
+    expect($('tb').getAttribute('aria-hidden'), 'CONTROL: hidden while it shows').to.equal('true');
+    $('b').remove();
+    await hidden($('tb'));
+    expect($('tb').hasAttribute('aria-hidden')).to.equal(false);
+  });
+});
+
+describe('tooltip: which element, which id', () => {
+  it('reads a reference as a list, and a description when the name is a heading', async () => {
+    const $ = place(`<h2 id="h">Title</h2><button id="a" aria-labelledby="h" aria-describedby="h ta">x</button><span id="ta" data-vera-tooltip popover="manual">Tip</span>`);
+    await move($('a'));
+    await shown($('ta'));
+    expect($('ta').getAttribute('role')).to.equal('tooltip');
+    expect($('ta').hasAttribute('aria-hidden')).to.equal(false);
+  });
+
+  it('a plain button inside a region whose references name no tooltip shows nothing; one with its own does', async () => {
+    const $ = place(`<section aria-describedby="ta"><div aria-labelledby="h"><h2 id="h">Region</h2><button id="plain">x</button> <button id="own" aria-describedby="to">y</button></div></section>
+      <span id="ta" data-vera-tooltip popover="manual">Outer</span><span id="to" data-vera-tooltip popover="manual">Own</span>`);
+    await move($('own'));
+    await shown($('to'));
+    await move($('plain'));
+    await hidden($('to'));
+    await wait(600);
+    expect(isOpen($('ta')), 'the search ends at the nearest reference').to.equal(false);
+  });
+
+  it('works between two triggers of one shadow root after adopt(root)', async () => {
+    const host = box.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = TWO;
+    adopt(root);
+    await move(root.getElementById('a'));
+    await shown(root.getElementById('ta'));
+    await move(root.getElementById('b'));
+    await shown(root.getElementById('tb'));
+    expect(isOpen(root.getElementById('ta'))).to.equal(false);
+  });
+});
+
+describe('tooltip: keyboard', () => {
+  it('opens at once on keyboard focus and closes on blur', async () => {
+    const $ = place(`<input id="first">${TWO}`);
+    $('first').focus();
+    /** WebKit leaves buttons out of the Tab order by default, so the key sets the modality and focus() moves. */
+    await sendKeys({ press: 'ArrowRight' });
+    $('a').focus();
+    expect($('a').matches(':focus-visible'), 'CONTROL: keyboard focus').to.equal(true);
+    expect(isOpen($('ta'))).to.equal(true);
+    $('a').blur();
+    expect(isOpen($('ta'))).to.equal(false);
+  });
+
+  it('Escape closes only the tooltip inside a modal dialog, and the next one closes the dialog', async () => {
+    const $ = place(`<dialog id="d"><button id="a" aria-describedby="ta">Save</button><span id="ta" data-vera-tooltip popover="manual">Saves</span></dialog>`);
+    $('d').showModal();
+    await move($('a'));
+    await shown($('ta'));
+    await sendKeys({ press: 'Escape' });
+    expect(isOpen($('ta')), 'the first is the tooltip\'s').to.equal(false);
+    expect($('d').open, 'the dialog stays').to.equal(true);
+    await wait(600);
+    expect(isOpen($('ta')), 'still under the pointer, still closed').to.equal(false);
+    await sendKeys({ press: 'Escape' });
+    await until(() => !$('d').open, 'the dialog to close', 2000);
+  });
+});

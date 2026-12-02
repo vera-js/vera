@@ -54,6 +54,7 @@ const PACKAGES = {
   '@vera-components/checkbox': 'vera-components/checkbox',
   '@vera-components/tree': 'vera-components/tree',
   '@vera-components/textarea': 'vera-components/textarea',
+  '@vera-components/tooltip': 'vera-components/tooltip',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -274,6 +275,7 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/tooltip/README.md': 1,
   'packages/components/textarea/README.md': 1,
   'packages/components/checkbox/README.md': 1,
   'packages/components/tree/README.md': 1,

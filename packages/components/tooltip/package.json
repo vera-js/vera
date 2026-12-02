@@ -1,0 +1,125 @@
+{
+  "name": "@vera-components/tooltip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A tooltip on markup you write: the ARIA reference is the link, one listener set serves the whole document, and there is nothing per trigger.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/tooltip"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-tooltip.min.js",
+  "types": "./dist/development/vera-tooltip.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-tooltip.d.ts",
+      "development": "./dist/development/vera-tooltip.js",
+      "default": "./dist/vera-tooltip.min.js"
+    },
+    "./tooltip.css": "./dist/vera-tooltip.css"
+  },
+  "sideEffects": [
+    "./dist/development/vera-tooltip.js",
+    "./dist/vera-tooltip.min.js",
+    "./dist/vera-tooltip.css"
+  ],
+  "files": [
+    "dist"
+  ],
+  "vera": {
+    "kind": "attribute"
+  },
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types",
+        "build:css"
+      ]
+    },
+    "build:development": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/attribute-css.mjs packages/components/tooltip",
+      "dependencies": [
+        "build:production"
+      ],
+      "files": [
+        "dist/*.min.js",
+        "../../../scripts/attribute-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
+      ]
+    }
+  },
+  "filename": "vera-tooltip"
+}

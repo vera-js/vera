@@ -72,6 +72,7 @@ const PACKAGES = {
   '@vera-components/checkbox': 'vera-components/checkbox',
   '@vera-components/tree': 'vera-components/tree',
   '@vera-components/textarea': 'vera-components/textarea',
+  '@vera-components/tooltip': 'vera-components/tooltip',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

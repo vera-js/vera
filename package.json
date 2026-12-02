@@ -71,6 +71,7 @@
         "./packages/components/checkbox:build",
         "./packages/components/tree:build",
         "./packages/components/textarea:build",
+        "./packages/components/tooltip:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/styles:build",

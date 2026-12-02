@@ -34,6 +34,7 @@ const MIGRATED = [
   ['components/tree', 'dist/*.min.js'],
   ['components/dialog', 'dist/*.min.js'],
   ['components/menu', 'dist/*.min.js'],
+  ['components/tooltip', 'dist/*.min.js'],
   ['components/tabs', 'dist/*.min.js'],
   ['components/spinner', 'dist/*.min.js'],
   ['components/input', 'dist/*.min.js'],
