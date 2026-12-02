@@ -307,6 +307,13 @@ const CLAIMS = new Map([
   ['packages/components/input/README.md#a94af9870c', 'input-reveal-not-password'], // reveal on another type does nothing, and development says so
   ['packages/components/input/README.md#dbceab3fc5', 'pinned by tests/browser/input.test.js: the glyph is shown, hides with the part, and another component of the same part name gets none'], // glyphs as generated content with empty alt text; named by the label
   ['packages/components/input/README.md#93b8b9cb9f', 'input-inner-border'], // Development warns when a rule stronger still draws a border on the input inside the box.
+  ['packages/components/button/README.md#9fc16c6466', 'button-no-control'], // development warns when there is no control inside
+  ['packages/components/button/README.md#e4fcc98a6f', 'button-href-on-host'], // an href on <vera-button> does nothing, and development says so
+  ['packages/components/button/README.md#8d06cec0ca', 'pinned by tests/button-element.test.mjs: the accessible-name corpus says exactly its codes, and production says nothing'], // computes the accessible name and warns, once per cause
+  ['packages/components/button/README.md#26cf88c09e', 'button-no-name'], // an icon button needs a name, and development warns without one
+  ['packages/components/alert/README.md#4723d949c9', 'pinned by tests/browser/alert.test.js: the heading carries the severity word, and with no heading the box does'], // said as "Information:", "Success:", "Warning:" or "Error:"
+  ['packages/components/alert/README.md#5e1fe19cc0', 'pinned by tests/browser/alert.test.js: served is silent, added after is said once with its severity once'], // Added later, it is said once, politely
+  ['packages/components/toast/README.md#56c4a55449', 'not a promise: `warning` is the name of a variant'], // Options: variant (neutral, success, warning, danger) …
   ['packages/components/icon/README.md#4910d24a5b', 'icon-scheme'], // every scheme but relative and same-origin http(s) is refused — development says why
   ['llms.txt#c5ee82cf78', 'pinned by tests/renderer-until.test.mjs: a rejection is the platform\'s unhandled rejection, with the fallback kept (the child-process row)'], // A rejection keeps the fallback and the BROWSER reports it (unhandled: console + `unhandledrejection`); …
   ['packages/renderer/README.md#4f2635a426', 'pinned by tests/renderer-until.test.mjs: continuity, a dropped late answer, removal, a non-promise, and a rejection reported by the platform — each its own row'], // Make the promise in the setup, as above; … - **A rejection** keeps the fallback, and the browser reports it …
