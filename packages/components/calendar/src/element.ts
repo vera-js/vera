@@ -156,6 +156,8 @@ export const setup = (host: CalendarHost) => {
     return given === -1 ? week.first : given;
   };
 
+  /** The host's own window, so a listener's `instanceof` reads its realm's classes. */
+  const own = (): Window & typeof globalThis => host.ownerDocument.defaultView as Window & typeof globalThis;
   const show = (day: number): void => {
     at.value = day;
     host.month = isoOf(day).slice(0, 7);
@@ -164,7 +166,7 @@ export const setup = (host: CalendarHost) => {
   const move = (day: number): void => {
     const before = monthOf(at.value);
     show(day);
-    if (monthOf(day) !== before) host.dispatchEvent(new CustomEvent('calendarmonth', { detail: { month: isoOf(day).slice(0, 7) } satisfies CalendarMonthDetail, bubbles: true }));
+    if (monthOf(day) !== before) host.dispatchEvent(new (own().CustomEvent)('calendarmonth', { detail: { month: isoOf(day).slice(0, 7) } satisfies CalendarMonthDetail, bubbles: true }));
   };
   /** Days stop at the ends of the months that hold `min` and `max`, so every day shown can be reached. */
   const step = (days: number): void => move(clamp(at.value + days, monthStart(monthOf(lowest())), dayIn(monthOf(highest()), 31)));
@@ -181,10 +183,10 @@ export const setup = (host: CalendarHost) => {
     const previous = host.value;
     if (host.isDisabled || value === previous || !selectable(day, lowest(), highest(), host.unavailable)) return;
     const detail: CalendarSelectDetail = { value, previous, reason };
-    if (!host.dispatchEvent(new CustomEvent('beforecalendarselect', { detail, bubbles: true, cancelable: true }))) return;
+    if (!host.dispatchEvent(new (own().CustomEvent)('beforecalendarselect', { detail, bubbles: true, cancelable: true }))) return;
     host.value = value;
-    host.dispatchEvent(new Event('input', { bubbles: true }));
-    host.dispatchEvent(new Event('change', { bubbles: true }));
+    host.dispatchEvent(new (own().Event)('input', { bubbles: true }));
+    host.dispatchEvent(new (own().Event)('change', { bubbles: true }));
   };
 
   /** The day cell an event happened in. */
