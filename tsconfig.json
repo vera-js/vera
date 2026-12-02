@@ -48,6 +48,12 @@
       "@vera-components/tree/element": [
         "./packages/components/tree/src/index.ts"
       ],
+      "@vera-components/toolbar": [
+        "./packages/components/toolbar/src/register.ts"
+      ],
+      "@vera-components/toolbar/element": [
+        "./packages/components/toolbar/src/index.ts"
+      ],
       "@vera-components/dialog": [
         "./packages/components/dialog/src/register.ts"
       ],

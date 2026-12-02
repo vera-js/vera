@@ -1,0 +1,187 @@
+/**
+ * **<vera-toolbar> in real engines**: the tab stop and the keys a user presses, a text field keeping its caret keys
+ * (the caret really moves, then the edge leaves), right to left, Space on a pressed toggle, and the look in forced
+ * colors. jsdom has no real focus, caret movement, `:dir()` or layout, so these are the engines' rows.
+ */
+import { expect } from '@esm-bundle/chai';
+import { emulateMedia, sendKeys } from '@web/test-runner-commands';
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/toolbar';
+import { defineAs } from '@vera-components/toolbar/element';
+import { ON } from './engine.js';
+
+wire([renderer, styles]);
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const FORMAT =
+  '<button id="bold" type="button" aria-pressed="false">Bold</button>' +
+  '<button id="italic" type="button" aria-pressed="false">Italic</button>' +
+  '<hr id="rule">' +
+  '<input id="find" aria-label="Find" value="abc">' +
+  '<button id="go" type="button">Go</button>';
+
+let made = [];
+afterEach(() => {
+  for (const node of made) node.remove();
+  made = [];
+});
+const mount = async (inner = FORMAT, attributes = 'aria-label="Formatting"') => {
+  const holder = document.createElement('div');
+  holder.innerHTML = `<button class="before">before</button><vera-toolbar ${attributes}>${inner}</vera-toolbar><button class="after">after</button>`;
+  document.body.append(holder);
+  made.push(holder);
+  await frame();
+  return holder.querySelector('vera-toolbar');
+};
+const focusedId = () => document.activeElement?.id || document.activeElement?.className;
+
+it('one tab stop: Tab enters on the first control and the next Tab leaves; Tab back returns to the control last used (CONTROL: unwired, a press per control)', async () => {
+  const el = await mount();
+  el.parentElement.querySelector('.before').focus();
+  await sendKeys({ press: 'Tab' });
+  expect(focusedId(), `${ON}: the first control`).to.equal('bold');
+  await sendKeys({ press: 'ArrowRight' });
+  expect(focusedId(), `${ON}: Right moves`).to.equal('italic');
+  await sendKeys({ press: 'Tab' });
+  expect(focusedId(), `${ON}: out in one press`).to.equal('after');
+  await sendKeys({ press: 'Shift+Tab' });
+  expect(focusedId(), `${ON}: back on the control last used`).to.equal('italic');
+  const holder = document.createElement('div');
+  holder.innerHTML = `<button class="before">before</button><x-toolbar-unwired>${FORMAT}</x-toolbar-unwired><button class="after">after</button>`;
+  document.body.append(holder);
+  made.push(holder);
+  holder.querySelector('.before').focus();
+  await sendKeys({ press: 'Tab' });
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement.id, `${ON}: CONTROL: unwired, the second Tab reaches the second control`).to.equal('italic');
+});
+
+it('a text field: Left moves the caret until the start, then leaves; Right likewise at the end; Home stays in the field', async () => {
+  const el = await mount();
+  const find = el.querySelector('#find');
+  find.focus();
+  find.setSelectionRange(3, 3);
+  await sendKeys({ press: 'ArrowLeft' });
+  expect(document.activeElement, `${ON}: kept`).to.equal(find);
+  expect(find.selectionStart, `${ON}: the caret moved`).to.equal(2);
+  await sendKeys({ press: 'Home' });
+  expect(document.activeElement, `${ON}: Home is the field's`).to.equal(find);
+  expect(find.selectionStart, `${ON}: the caret is at the start`).to.equal(0);
+  await sendKeys({ press: 'ArrowLeft' });
+  expect(focusedId(), `${ON}: at the start, Left leaves the field (over the separator)`).to.equal('italic');
+  find.focus();
+  find.setSelectionRange(3, 3);
+  await sendKeys({ press: 'ArrowRight' });
+  expect(focusedId(), `${ON}: at the end, Right leaves`).to.equal('go');
+});
+
+it('typing in the field types: letters and Space are never taken', async () => {
+  const el = await mount();
+  const find = el.querySelector('#find');
+  find.focus();
+  find.select();
+  await sendKeys({ type: 'a b' });
+  expect(find.value, `${ON}`).to.equal('a b');
+  expect(document.activeElement, `${ON}`).to.equal(find);
+});
+
+it('right to left: Left moves forward (CONTROL: left to right it moves back)', async () => {
+  const el = await mount(FORMAT, 'aria-label="Formatting" dir="rtl"');
+  el.querySelector('#bold').focus();
+  await sendKeys({ press: 'ArrowLeft' });
+  expect(focusedId(), `${ON}: rtl`).to.equal('italic');
+  el.removeAttribute('dir');
+  await sendKeys({ press: 'ArrowLeft' });
+  expect(focusedId(), `${ON}: CONTROL: ltr, Left goes back`).to.equal('bold');
+});
+
+it('with toggles: Space on a pressed toggle flips it once, and toolbartoggle says keyboard', async () => {
+  const el = await mount(FORMAT, 'aria-label="Formatting" toggles');
+  const reasons = [];
+  el.addEventListener('toolbartoggle', (event) => reasons.push(event.detail.reason));
+  el.querySelector('#bold').focus();
+  await sendKeys({ press: 'Space' });
+  expect(el.querySelector('#bold').getAttribute('aria-pressed'), `${ON}`).to.equal('true');
+  expect(reasons, `${ON}`).to.deep.equal(['keyboard']);
+});
+
+it('the look: a row with a vertical separator line; a pressed toggle filled; forced colors fill it with Highlight', async () => {
+  const el = await mount(FORMAT, 'aria-label="Formatting" toggles');
+  expect(getComputedStyle(el).display, `${ON}`).to.equal('flex');
+  const rule = el.querySelector('#rule');
+  expect(rule.getBoundingClientRect().width, `${ON}: a 1px line`).to.equal(1);
+  expect(rule.getBoundingClientRect().height, `${ON}: as tall as the row`).to.be.greaterThan(10);
+  const bold = el.querySelector('#bold');
+  const before = getComputedStyle(bold).backgroundColor;
+  bold.click();
+  expect(getComputedStyle(bold).backgroundColor, `${ON}: pressed is filled`).to.not.equal(before);
+  await emulateMedia({ forcedColors: 'active' });
+  try {
+    if (matchMedia('(forced-colors: active)').matches) {
+      const probe = document.createElement('span');
+      probe.style.color = 'Highlight';
+      document.body.append(probe);
+      const highlight = getComputedStyle(probe).color;
+      probe.remove();
+      expect(getComputedStyle(bold).backgroundColor, `${ON}: Highlight`).to.equal(highlight);
+    }
+  } finally {
+    await emulateMedia({ forcedColors: 'none' });
+  }
+});
+
+it('a first control the page does not render is passed: Tab enters on the first one shown, which becomes the stop, and the next Tab leaves (CONTROL: before focus, nothing is written)', async () => {
+  const el = await mount('<button type="button" id="b2" style="display:none">Bold</button><button type="button" id="i2">Italic</button><button type="button">Undo</button>');
+  expect(el.querySelector('#i2').hasAttribute('tabindex'), `${ON}: CONTROL, no tabindex before focus enters`).to.equal(false);
+  el.parentElement.querySelector('.before').focus();
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement, `${ON}: Tab entered on the first control shown`).to.equal(el.querySelector('#i2'));
+  expect(el.querySelector('#i2').getAttribute('tabindex'), `${ON}: it is the stop`).to.equal('0');
+  expect(el.querySelector('#b2').getAttribute('tabindex'), `${ON}: the unrendered one is not`).to.equal('-1');
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement, `${ON}: the next Tab left the toolbar`).to.equal(el.parentElement.querySelector('.after'));
+});
+
+it('Shift+Tab from after the toolbar enters on its last control, which becomes the stop; the next Shift+Tab leaves', async () => {
+  const el = await mount('<button type="button" id="f3">Bold</button><button type="button">Italic</button><button type="button" id="l3">Undo</button>');
+  el.parentElement.querySelector('.after').focus();
+  await sendKeys({ press: 'Shift+Tab' });
+  expect(document.activeElement, `${ON}: entered on the last control`).to.equal(el.querySelector('#l3'));
+  expect(el.querySelector('#l3').getAttribute('tabindex'), `${ON}: it is the stop`).to.equal('0');
+  expect(el.querySelector('#f3').getAttribute('tabindex'), `${ON}`).to.equal('-1');
+  await sendKeys({ press: 'Shift+Tab' });
+  expect(document.activeElement, `${ON}: the next Shift+Tab left`).to.equal(el.parentElement.querySelector('.before'));
+});
+
+it('a toolbar of role-only controls (spans with role="button") is reachable by Tab, and roving runs once inside (CONTROL: a span the author made focusable keeps its own tabindex)', async () => {
+  const el = await mount('<span role="button" id="s1">Bold</span><span role="button" id="s2">Italic</span><span role="button" id="s3" tabindex="-1">Undo</span>');
+  expect(el.querySelector('#s3').getAttribute('tabindex'), `${ON}: CONTROL, the author's own value is left`).to.equal('-1');
+  el.parentElement.querySelector('.before').focus();
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement, `${ON}: Tab entered`).to.equal(el.querySelector('#s1'));
+  await sendKeys({ press: 'ArrowRight' });
+  expect(document.activeElement, `${ON}: the arrow moved`).to.equal(el.querySelector('#s2'));
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement, `${ON}: one stop, the next Tab left`).to.equal(el.parentElement.querySelector('.after'));
+});
+
+/** The tag is defined after the user's focus landed in the served markup, as a page whose script arrives late does. */
+it('focus that arrived before setup (a served button the user focused first): Right moves on and Tab leaves (CONTROL: the tag was not defined when focus arrived)', async () => {
+  const tag = 'x-late-toolbar';
+  const holder = document.createElement('div');
+  holder.innerHTML = `<button class="before">before</button><${tag} aria-label="Formatting"><button type="button" id="p1">Bold</button><button type="button" id="p2">Italic</button><button type="button">Undo</button></${tag}><button class="after">after</button>`;
+  document.body.append(holder);
+  made.push(holder);
+  holder.querySelector('#p1').focus();
+  expect(customElements.get(tag), `${ON}: CONTROL, not defined yet`).to.equal(undefined);
+  expect(document.activeElement, `${ON}: CONTROL, the served button has focus`).to.equal(holder.querySelector('#p1'));
+  defineAs(tag);
+  await frame();
+  expect(holder.querySelector(tag).getAttribute('role'), `${ON}: CONTROL, defined now`).to.equal('toolbar');
+  await sendKeys({ press: 'ArrowRight' });
+  expect(document.activeElement, `${ON}: Right moved`).to.equal(holder.querySelector('#p2'));
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement, `${ON}: one stop, Tab left`).to.equal(holder.querySelector('.after'));
+});

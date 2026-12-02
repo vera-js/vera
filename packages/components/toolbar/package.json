@@ -1,0 +1,122 @@
+{
+  "name": "@vera-components/toolbar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A toolbar over your own controls, wired in place: one tab stop moved by the arrows, text fields that keep their caret keys, pressed toggles and radio groups that work on a press, and separators turned across the toolbar.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/toolbar"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-toolbar.min.js",
+  "types": "./dist/development/vera-toolbar.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-toolbar.d.ts",
+      "development": "./dist/development/vera-toolbar.js",
+      "default": "./dist/vera-toolbar.min.js"
+    },
+    "./element": {
+      "types": "./dist/development/vera-toolbar-element.d.ts",
+      "development": "./dist/development/vera-toolbar-element.js",
+      "default": "./dist/vera-toolbar-element.min.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/development/vera-toolbar.js",
+    "./dist/vera-toolbar.min.js"
+  ],
+  "dependencies": {
+    "@vera-hooks/roving-focus": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.0"
+  },
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types"
+      ]
+    },
+    "build:development": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ],
+      "dependencies": [
+        "../../hooks/roving-focus:build:types"
+      ]
+    }
+  },
+  "filename": "vera-toolbar"
+}

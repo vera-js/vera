@@ -338,6 +338,38 @@ test('a focused element inside the container that is NOT an item keeps its keys:
   assert.equal(press(doc, 'ArrowRight'), true, 'CONTROL: an item\'s key is taken');
 });
 
+test('keeps: an item keeps a key while keeps() says so (not moved, not taken), and loses it at the edge; absent keeps nothing', () => {
+  const doc = page('<div id="g"><button>a</button><input id="field" value="abc"><button>b</button></div>');
+  const container = doc.querySelector('#g');
+  const items = [...container.querySelectorAll('button, input')];
+  const asked = [];
+  /** A toolbar's rule, reduced: a field keeps Left while its caret is past the start, Home always. */
+  const keeps = (item, event) => {
+    asked.push(event.key);
+    return item.localName === 'input' && (event.key === 'Home' || (event.key === 'ArrowLeft' && item.selectionStart > 0));
+  };
+  rovingFocus(container, { items: () => items, orientation: 'horizontal', keeps });
+  const field = doc.querySelector('#field');
+  field.focus();
+  field.setSelectionRange(2, 2);
+  assert.equal(press(doc, 'ArrowLeft'), false, 'kept: not taken, so the caret can move');
+  assert.equal(doc.activeElement, field);
+  assert.equal(press(doc, 'Home'), false);
+  assert.equal(doc.activeElement, field);
+  field.setSelectionRange(0, 0);
+  assert.equal(press(doc, 'ArrowLeft'), true, 'at the edge the key is the group\'s');
+  assert.equal(doc.activeElement, items[0]);
+  press(doc, 'Tab');
+  press(doc, 'a');
+  assert.deepEqual(asked, ['ArrowLeft', 'Home', 'ArrowLeft'], 'asked only about keys the group would take: never Tab or a letter');
+  const plain = page('<div id="g"><button>a</button><input id="field" value="abc"><button>b</button></div>');
+  const plainItems = [...plain.querySelectorAll('button, input')];
+  rovingFocus(plain.querySelector('#g'), { items: () => plainItems, orientation: 'horizontal' });
+  plain.querySelector('#field').focus();
+  plain.querySelector('#field').setSelectionRange(2, 2);
+  assert.equal(press(plain, 'ArrowLeft'), true, 'CONTROL: without keeps, the same key mid-field moves the group');
+});
+
 test('nested groups on crossed axes: a key the inner group does not take is not the outer group\'s either', () => {
   const doc = page('<div id="outer"><button>o1</button><div id="inner"><button>i1</button><button>i2</button></div><button>o2</button></div>');
   const outer = doc.querySelector('#outer');

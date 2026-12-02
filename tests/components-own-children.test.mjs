@@ -38,6 +38,7 @@ await load('vera-components/tabs');
 await load('vera-components/menu');
 await load('vera-components/dialog');
 await load('vera-components/tree');
+await load('vera-components/toolbar');
 
 /** The control: an ordinary light slots host, its default slot filled from the author's children. */
 customElements.define('own-children-control', class extends HTMLElement {
@@ -52,9 +53,11 @@ const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 };
+/** A host attribute a case needs to say nothing (a toolbar is named on its host). */
+const HOST_ATTRIBUTES = { 'vera-toolbar': ' aria-label="Formatting"' };
 const mount = async (tag, inner) => {
   const holder = doc.createElement('div');
-  holder.innerHTML = `<${tag}>${inner}</${tag}><own-children-control><b>after</b></own-children-control>`;
+  holder.innerHTML = `<${tag}${HOST_ATTRIBUTES[tag] ?? ''}>${inner}</${tag}><own-children-control><b>after</b></own-children-control>`;
   doc.body.append(holder);
   const host = holder.firstElementChild;
   const after = holder.lastElementChild;
@@ -70,6 +73,7 @@ const CASES = {
   'vera-menu': '<button slot="trigger">Actions</button><div slot="menu"><button value="rename">Rename</button><button value="copy">Copy</button></div>',
   'vera-dialog': '<button slot="trigger">Edit</button><dialog><h2>Edit profile</h2><form method="dialog"><button value="save">Save</button></form></dialog>',
   'vera-tree': '<ul aria-label="Files"><li><span>src</span><ul><li><span>index.ts</span></li></ul></li><li><span>README.md</span></li></ul>',
+  'vera-toolbar': '<button type="button" aria-pressed="false">Bold</button><hr><button type="button">Undo</button><input aria-label="Find">',
 };
 
 test('CONTROL: slots is wired: an ordinary light host on this page has its children distributed into its slot', async () => {

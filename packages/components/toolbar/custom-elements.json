@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-toolbar.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-toolbar",
+          "name": "VeraToolbar",
+          "description": "A toolbar over the author's own controls, wired in place: role=\"toolbar\" and one tab stop moved by the arrows, Home and End; a text field keeps the keys its caret needs; with toggles, pressed toggles and radios work on a press, cancelably; separators are turned across the toolbar.",
+          "attributes": [
+            {
+              "name": "orientation",
+              "description": "Observed. \"vertical\": a column, moved by Up and Down, with aria-orientation=\"vertical\". Absent: a row, moved by Left and Right."
+            },
+            {
+              "name": "toggles",
+              "description": "Read at each press. Present: a press flips aria-pressed on a toggle button and checks a role=\"radio\", clearing its radiogroup's others, and Space or Enter press a control that is not a native button. Absent: those attributes are the page's own."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "orientation",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The orientation attribute."
+            },
+            {
+              "kind": "field",
+              "name": "toggles",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The toggles attribute."
+            }
+          ],
+          "events": [
+            {
+              "name": "beforetoolbartoggle",
+              "type": {
+                "text": "CustomEvent<{ item: Element, on: boolean, reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "Before a toggle (aria-pressed) flips or a radio checks, on the control, bubbling and cancelable."
+            },
+            {
+              "name": "toolbartoggle",
+              "type": {
+                "text": "CustomEvent<{ item: Element, on: boolean, reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "After a toggle flipped or a radio checked, on the control, bubbling."
+            }
+          ],
+          "slots": [],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-hover"
+            }
+          ],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

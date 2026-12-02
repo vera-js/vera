@@ -73,6 +73,7 @@
         "./packages/components/textarea:build",
         "./packages/components/tooltip:build",
         "./packages/components/button:build",
+        "./packages/components/toolbar:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/styles:build",

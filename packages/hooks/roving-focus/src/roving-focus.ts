@@ -34,7 +34,7 @@ const disabled = (item: Element): boolean => item.matches(':disabled');
  * @return `focus`, `refresh` and `release`
  */
 export const rovingFocus = (container: Element, options: RovingOptions): RovingFocus => {
-  const { items, orientation, wrap = true, skip = disabled, onMove } = options;
+  const { items, orientation, wrap = true, skip = disabled, keeps, onMove } = options;
   /** Every item whose tabindex the hook has set and not yet put back, in the order it first touched them. */
   let touched: Touched[] = [];
   let active: Element | null = null;
@@ -94,7 +94,7 @@ export const rovingFocus = (container: Element, options: RovingOptions): RovingF
     if (focused === null || !list.includes(focused)) return;
     const axis: RovingAxis = { orientation, rtl: focused.matches(':dir(rtl)'), wrap };
     const to = nextIndex(list.length, list.indexOf(focused), key.key, axis, (i) => !skip(list[i] as Element));
-    if (to === null) return;
+    if (to === null || keeps?.(focused, key)) return;
     key.preventDefault();
     if (to === -1 || list[to] === focused) {
       sync(to === -1 ? null : focused);

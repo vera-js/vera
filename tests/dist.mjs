@@ -47,6 +47,8 @@ export const ENTRY = {
   'vera-components/checkbox/element': ['components/checkbox', 'vera-checkbox-element'],
   'vera-components/tree': ['components/tree', 'vera-tree'],
   'vera-components/tree/element': ['components/tree', 'vera-tree-element'],
+  'vera-components/toolbar': ['components/toolbar', 'vera-toolbar'],
+  'vera-components/toolbar/element': ['components/toolbar', 'vera-toolbar-element'],
   'vera-components/dialog': ['components/dialog', 'vera-dialog'],
   'vera-components/dialog/element': ['components/dialog', 'vera-dialog-element'],
   'vera-components/menu': ['components/menu', 'vera-menu'],

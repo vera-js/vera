@@ -1,0 +1,17 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "toolbar-few",
+      "params": [],
+      "message": "holds fewer than three controls. A toolbar is for groups of three or more: with fewer, the arrow keys hide controls a user expects to reach with Tab.",
+      "fix": "Leave two controls as plain buttons, or add the toolbar's other controls."
+    },
+    {
+      "code": "toolbar-no-label",
+      "params": [],
+      "message": "has no aria-label or aria-labelledby, so a screen reader announces an unnamed toolbar, and two toolbars on a page cannot be told apart.",
+      "fix": "Give the <vera-toolbar> an aria-label, such as aria-label=\"Formatting\"."
+    }
+  ]
+}

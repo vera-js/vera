@@ -33,6 +33,12 @@ export type RovingOptions = {
    * `:disabled` items are skipped and `aria-disabled` ones stay reachable, as the APG asks.
    */
   skip?: (item: Element) => boolean;
+  /**
+   * Whether the focused `item` keeps `key` for itself, read before the group moves: a text field in a toolbar keeps Left
+   * and Right while its caret can still move that way. A kept key is neither moved on nor `preventDefault`ed. Default:
+   * no item keeps any key.
+   */
+  keeps?: (item: Element, key: KeyboardEvent) => boolean;
   /** Called after an arrow, Home or End moves focus to `item` (a radio group selects on move; a toolbar does not). */
   onMove?: (item: Element) => void;
 };

@@ -1,0 +1,76 @@
+# @vera-components/toolbar
+
+`<vera-toolbar>`: a toolbar over your own controls, wired in place. Private until launch.
+
+**Put your controls in it.** The host is the toolbar: every button, link, field and select inside it, at any depth, is
+an item, in document order. The element writes `role="toolbar"` on the host and manages `tabindex` on the items. It
+renders nothing of its own and never moves your nodes.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/toolbar';
+
+wire([renderer, styles]);
+document.body.innerHTML = `
+  <vera-toolbar aria-label="Formatting" toggles>
+    <button type="button" aria-pressed="false">Bold</button>
+    <button type="button" aria-pressed="false">Italic</button>
+    <hr>
+    <span role="radiogroup" aria-label="Alignment">
+      <button type="button" role="radio" aria-checked="true">Left</button>
+      <button type="button" role="radio" aria-checked="false">Center</button>
+    </span>
+    <input type="search" aria-label="Find">
+  </vera-toolbar>`;
+```
+
+**Before the script runs** the toolbar is a row of working controls, each its own tab stop.
+
+**Keys.** One tab stop: Tab enters the toolbar on the control last used, and the next Tab leaves it. Until focus
+first enters, each control stays its own stop, as served (the toolbar does no work for focus nobody gives it), so the
+first entry lands where the browser's Tab puts it: the first control shown going forward, the last going back with
+Shift+Tab, and that control becomes the stop. A control by role alone (`<span role="button">`) is given
+`tabindex="0"` so it can be reached; one you gave a `tabindex` keeps yours. Left and Right
+move between controls (swapped in right to left), Home and End go to the first and last, and moving past an end wraps.
+With `orientation="vertical"` (written as `aria-orientation`) Up and Down move instead. A disabled control is passed
+over, and so is one the page does not render (`display: none`); an `aria-disabled` one stays reachable, as the ARIA
+Authoring Practices ask, so a screen reader can find it.
+
+**Fields keep their keys.** A text field keeps Home and End, and keeps Left and Right while its caret can still move
+that way: the next Left at the start of the field, or Right at its end, leaves it. A selection collapses first, as it
+does anywhere. A field whose caret the engine does not report keeps both: a date or time field moves between its own
+segments, and a contenteditable (its caret is the document's selection) keeps Left and Right until Tab. A range keeps
+Left and Right (they set its value); a select, a textarea, and number, date, time, month and week fields keep Up and
+Down. Tab always leaves.
+
+**Toggles and radios work on a press, with `toggles`.** Opt-in: without it, `aria-pressed` and `aria-checked` are your
+page's own (a framework rendering them from its state keeps sole charge). With `toggles` on the host, a
+`<button aria-pressed>` flips `aria-pressed` when pressed (by pointer, Space or Enter). A `role="radio"` sets
+`aria-checked="true"` and clears its group's other radios (the nearest `role="radiogroup"`, or the whole toolbar: two
+radio groups need two `radiogroup`s), and Space or Enter press a control that is not a native button. Each fires
+`beforetoolbartoggle` on the control first, bubbling and cancelable, with `detail: { item, on, reason }` (`reason` is
+`'pointer'` or `'keyboard'`), then `toolbartoggle` after.
+Your own `click` listener runs before the change; listen for `toolbartoggle` to read the new state. An `aria-disabled`
+control does not toggle.
+
+**Separators.** An `<hr>` or `role="separator"` gets `role="separator"` and the `aria-orientation` across the toolbar.
+
+**What is not an item.** A control inside a popup the toolbar holds (a menu, a listbox, a dialog, a tree, a grid, a
+`popover`), inside a `hidden` subtree, or inside another toolbar: that composite moves its own focus. A menu button's
+trigger is an item; its menu is not.
+
+**Look.** A wrapping row with a small gap (a column when vertical); separators are a 1px `--vera-border` line, and a
+pressed toggle or checked radio takes `--vera-hover` (`Highlight` in forced colors). Your controls keep their own look.
+`data-vera-look="none"` on the host drops it.
+
+**Development warns** (once, with a code) when the toolbar has no `aria-label` or `aria-labelledby`, and when it holds
+fewer than three controls a task after it connects (so controls a framework appends first are counted): a toolbar is for
+groups of three or more.
+
+**Not yet:** overflow into a "more" menu when the row runs out of room. For now the row wraps.
+
+`@vera-components/toolbar/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no
+side effect at import.
