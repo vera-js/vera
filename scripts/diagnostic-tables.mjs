@@ -64,6 +64,7 @@ const LISTED = [
   { name: 'components/rating', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/progress', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/avatar', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/range', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },
