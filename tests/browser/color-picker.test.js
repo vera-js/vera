@@ -163,6 +163,25 @@ it('a text that is no color, where there was none, leaves the field empty, and a
   expect(host.style.getPropertyValue('--vera-color'), 'CONTROL').to.equal('#ffffff');
 });
 
+it('the same color typed again after the field was emptied is taken', async () => {
+  await place('#008080');
+  for (const typed of ['', '#008080']) {
+    field().value = typed;
+    field().dispatchEvent(new Event('input', { bubbles: true }));
+    field().dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  expect([field().value, host.style.getPropertyValue('--vera-color')]).to.deep.equal(['#008080', '#008080']);
+});
+
+it('a fieldset around it that is disabled and enabled again leaves the sliders on', async () => {
+  box.innerHTML = '<fieldset disabled><vera-color-picker><input value="teal"></vera-color-picker></fieldset>';
+  host = box.querySelector('vera-color-picker');
+  await until(() => part('hue') !== null, 'the panel');
+  expect(part('hue').matches(':disabled'), 'CONTROL').to.equal(true);
+  box.firstElementChild.disabled = false;
+  expect(part('hue').matches(':disabled')).to.equal(false);
+});
+
 it('change is owed from where the gesture began, not from the last change', async () => {
   await place('#ff0000');
   field().value = '#00ff00';
