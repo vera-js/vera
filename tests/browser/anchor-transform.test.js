@@ -27,6 +27,13 @@ const CASES = {
   'the translate property': 'translate:80px 60px',
 };
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+/** Every transition and animation of the page has ended, shadow trees' too, and what follows them has been placed. */
+const settled = async () => {
+  await frame();
+  await Promise.all(document.getAnimations().map(({ finished }) => finished.catch(() => {})));
+  await frame();
+  await frame();
+};
 const center = (node) => {
   const rect = node.getBoundingClientRect();
   return [Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)];
@@ -39,6 +46,13 @@ const deep = (node, out = []) => {
     deep(child, out);
   }
   return out;
+};
+
+const inTopLayer = () => deep(document.body).filter((node) => node.matches(':popover-open'));
+/** What was open is closed: select hides its list a while after the key. */
+const gone = async () => {
+  await until(() => inTopLayer().length === 0, `${ON}: the popup closed`, 2000);
+  await settled();
 };
 
 let made = [];
@@ -127,7 +141,7 @@ for (const [tag, open] of Object.entries(OPEN))
     const box = boxOf('transform:scale(1);transition:transform 120ms linear');
     const opened = await open(box);
     /** Select's list slides in for a moment after it opens: read once it has settled. */
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settled();
     const before = opened.again();
     expect(Math.abs(before.x), `${ON}: CONTROL, on its trigger at scale(1), across (${before.x})`).to.be.lessThan(2);
     expect(Math.abs(before.y), `${ON}: CONTROL, and down (${before.y})`).to.be.lessThan(12);
@@ -163,7 +177,7 @@ for (const wait of [0, 90])
   it(`vera-select under transform: translate(), closed and reopened ${wait} ms later: the list is on its trigger, and so is the next open's (CONTROL: the first was)`, async () => {
     const box = boxOf(CASES['transform: translate()']);
     const first = await OPEN['vera-select'](box);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settled();
     const before = first.again();
     expect(Math.abs(before.x), `${ON}: CONTROL, the first open is on it (${before.x})`).to.be.lessThan(3);
     const select = box.querySelector('vera-select');
@@ -195,10 +209,10 @@ it('vera-select under transform: translate(): the trigger is the same size with 
   const before = shape();
   await sendMouse({ type: 'click', position: center(select) });
   await until(() => deep(box).some((node) => node.getAttribute('data-vera-part') === 'point'), `${ON}: CONTROL, the node was made`, 2000);
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await settled();
   expect(shape(), `${ON}: open`).to.deep.equal(before);
   await sendKeys({ press: 'Escape' });
-  await new Promise((resolve) => setTimeout(resolve, 400));
+  await gone();
   expect(shape(), `${ON}: closed`).to.deep.equal(before);
 });
 
@@ -213,7 +227,7 @@ it('vera-select with a slotted trigger under each transform: the list is on its 
     await sendMouse({ type: 'click', position: center(trigger) });
     const list = () => deep(box).find((node) => node.getAttribute('part') === 'menu');
     await until(() => (list()?.getBoundingClientRect().height ?? 0) > 20, `${ON}: the list opened`, 2000);
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await settled();
     return offset(trigger, list());
   };
   for (const css of Object.values(CASES)) {
@@ -254,7 +268,7 @@ for (const [tag, open] of Object.entries(OPEN))
   it(`${tag}, its trigger shrinking while pressed: once it rests, the popup is on it (CONTROL: the press was seen shrinking it)`, async () => {
     const shown = await open(boxOf(''));
     /** Read once select's list has slid in. */
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settled();
     const plain = shown.again();
     await sendKeys({ press: 'Escape' });
     made.pop().remove();
@@ -266,7 +280,7 @@ for (const [tag, open] of Object.entries(OPEN))
     let shrank = 0;
     box.addEventListener('transitionrun', () => shrank++);
     const opened = await open(box);
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await settled();
     expect(shrank, `${ON}: CONTROL, the press started the transition`).to.be.greaterThan(0);
     const rest = opened.again();
     expect(getComputedStyle(box.querySelector(TRIGGER[tag])).transform, `${ON}: CONTROL, the trigger is at rest`).to.equal('none');
@@ -281,10 +295,10 @@ for (const [tag, open] of Object.entries(OPEN))
     const inner = box.appendChild(document.createElement('div'));
     box.append(Object.assign(document.createElement('div'), { style: 'height:600px' }));
     const opened = await open(inner);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settled();
     const before = opened.again();
     box.scrollTop = 25;
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settled();
     const after = before.again();
     expect(before.trigger.top - after.trigger.top, `${ON}: CONTROL, the scroll moved the trigger`).to.be.closeTo(25, 1);
     expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} before the scroll`).to.be.lessThan(3);
@@ -292,7 +306,6 @@ for (const [tag, open] of Object.entries(OPEN))
   });
 
 /** Whatever closes a menu under a transform, and whatever stops it opening, leaves nothing in the top layer. */
-const inTopLayer = () => deep(document.body).filter((node) => node.matches(':popover-open'));
 const CLOSES = {
   Escape: () => sendKeys({ press: 'Escape' }),
   'a click outside': () => sendMouse({ type: 'click', position: [5, 5] }),
@@ -344,11 +357,11 @@ for (const name of ['an open and a close', 'a click the page prevented'])
       await sendMouse({ type: 'click', position: center(box.querySelector('[slot="trigger"]')) });
       box.removeEventListener('click', refuse);
     }
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await gone();
     box.style.transform = 'none';
     const popup = box.querySelector('[slot="menu"]');
     popup.showPopover();
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settled();
     const own = offset(box.querySelector('[slot="trigger"]'), popup);
     expect(Math.abs(own.x - plain.x), `${ON}: across, ${own.x} against ${plain.x}`).to.be.lessThan(3);
     expect(Math.abs(own.y - plain.y), `${ON}: down, ${own.y} against ${plain.y}`).to.be.lessThan(3);
@@ -359,14 +372,14 @@ it('vera-menu under transform: translate(): the page drops every node it did not
   const box = boxOf(CASES['transform: translate()']);
   const first = await OPEN['vera-menu'](box);
   await sendKeys({ press: 'Escape' });
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await gone();
   for (const node of [...box.querySelector('vera-menu').children]) if (!node.hasAttribute('slot')) node.remove();
   const trigger = box.querySelector('[slot="trigger"]');
   trigger.focus();
   await sendKeys({ press: 'ArrowDown' });
   const popup = box.querySelector('[slot="menu"]');
   await until(() => popup.matches(':popover-open'), `${ON}: the arrow key opened it`, 2000);
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await settled();
   const second = offset(trigger, popup);
   expect(Math.abs(second.x), `${ON}: across (${second.x}; the first open ${first.x})`).to.be.lessThan(3);
   expect(Math.abs(second.y), `${ON}: down (${second.y}; the first open ${first.y})`).to.be.lessThan(12);

@@ -29,6 +29,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
+import { posix } from '../../scripts/fs-path.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BENCH = join(HERE, '..');
@@ -427,9 +428,9 @@ const SHELL = 'empty element (shell)';
 const VERA_BUNDLE =
   process.env.VERA_RACE_LOOK_NONE === '1' && race.shell
     ? {
-        'shell (vera bundle)': `import { wire, flush } from ${JSON.stringify(join(VERA_ROOT, 'packages/core/dist/vera.min.js').replaceAll('\\', '/'))};
-import { renderer } from ${JSON.stringify(join(VERA_ROOT, 'packages/renderer/dist/vera-renderer.min.js').replaceAll('\\', '/'))};
-import { styles } from ${JSON.stringify(join(VERA_ROOT, 'packages/styles/dist/vera-styles.min.js').replaceAll('\\', '/'))};
+        'shell (vera bundle)': `import { wire, flush } from ${JSON.stringify(posix(join(VERA_ROOT, 'packages/core/dist/vera.min.js')))};
+import { renderer } from ${JSON.stringify(posix(join(VERA_ROOT, 'packages/renderer/dist/vera-renderer.min.js')))};
+import { styles } from ${JSON.stringify(posix(join(VERA_ROOT, 'packages/styles/dist/vera-styles.min.js')))};
 wire([renderer, styles]);
 ${race.shell.replace('document.body.append(box);', 'document.body.append(box); flush();')}`,
       }
