@@ -45,7 +45,8 @@ export const lightDismiss = (element: LifecycleElement, onDismiss: (event?: Keyb
     if (!event.composedPath().includes(element)) onDismiss();
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
+    /** The input method's, while text is being composed; 229 is what Safari gives the key that ends it. */
+    if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
     /**
      * FALLBACK PATH (no CloseWatcher — older engines, jsdom): Escape is consumed — preventDefault
      * and stopPropagation — so a page-level handler (a modal underneath) does not also act on the
