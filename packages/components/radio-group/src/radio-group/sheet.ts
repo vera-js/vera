@@ -10,6 +10,11 @@
  * `anchor-scope` keeps each group to its own (without it the last group on the page wins). Where an engine lacks
  * either, the checked segment fills itself. Firefox places the pill and does not animate it (bug 1924226). Forced
  * colors drop every fill, so there the checked one has a border in `Highlight`.
+ *
+ * **`rating`** turns each label into a glyph, filled up to the choice by `:has()` on the author's own order, its text cut
+ * off from sight and still the radio's name. The glyph is a CSS shape (`clip-path`), not an image: a strict CSP refuses a
+ * `data:` one. An empty glyph is an outline, the same shape smaller over it, so the state is never color alone. The
+ * labels touch, so a pointer crossing the row is always on one.
  */
 import { ACCENT, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
 
@@ -18,12 +23,24 @@ export const SHEET = '_$veraRadioGroup$';
 const HOST = ':where([data-vera-radio-group]:not([data-vera-look="none"])';
 /** A host of one appearance, then a rule inside it. */
 const look = (appearance: string, rest: string): string => `${HOST}[appearance="${appearance}"]) ${rest}`;
-/** The looks drawn on the label. */
-const drawn = (rest: string): string => ['segmented', 'button', 'card'].map((appearance) => look(appearance, rest)).join();
+/** The looks drawn on the label, as a box. */
+const BOXES = ['segmented', 'button', 'card'];
+const drawn = (rest: string): string => BOXES.map((appearance) => look(appearance, rest)).join();
+/** The looks the radio is laid over, invisible. */
+const covered = (rest: string): string => [...BOXES, 'rating'].map((appearance) => look(appearance, rest)).join();
 const LABEL = ':where(label:has(> input[type="radio"]))';
 const at = (state: string): string => `:where(label:has(> input[type="radio"]${state}))`;
 const RADIO = ':where(label > input[type="radio"])';
 const FIELDSET = ':where(fieldset)';
+
+/** A five-pointed star, unless the page gives another shape. */
+const GLYPH = 'var(--vera-radio-group-glyph,polygon(50% 2%,62% 37%,98% 38%,69% 60%,79% 95%,50% 74%,21% 95%,31% 60%,2% 38%,38% 37%))';
+const FILLED = `{--_vera-radio-edge:${ACCENT};--_vera-radio-inside:${ACCENT}}`;
+const EMPTY = `{--_vera-radio-edge:${FG_MUTED};--_vera-radio-inside:${SURFACE}}`;
+const CHOSEN = ':is(:has(> input:checked),:has(~ label > input:checked))';
+/** What the pointer previews: not while the keyboard is choosing, nor where a press would do nothing. */
+const PREVIEW = `${HOST}[appearance="rating"]:not([readonly])) :where(fieldset:has(label:hover > input:enabled):not(:has(:focus-visible))`;
+const glyphOf = (pseudo: string): string => `${look('rating', LABEL)}::${pseudo}`;
 
 export const LOOK =
   `${HOST}){display:block}` +
@@ -33,10 +50,19 @@ export const LOOK =
   `${HOST}) ${LABEL}{display:inline-flex;align-items:center;gap:.5em;min-block-size:24px;position:relative}` +
   `${HOST}) ${RADIO}{accent-color:${ACCENT};margin:0;flex:none;inline-size:1.125em;block-size:1.125em}` +
   `${HOST}) ${at(':disabled')}{opacity:.5}` +
-  `${drawn(RADIO)}{position:absolute;inset:0;inline-size:100%;block-size:100%;opacity:0;cursor:inherit}` +
+  `${covered(RADIO)}{position:absolute;inset:0;inline-size:100%;block-size:100%;opacity:0;cursor:inherit}` +
   `${drawn(LABEL)}{cursor:pointer;color:${FG};box-sizing:border-box;border:1px solid transparent;border-radius:${RADIUS};padding:.375em .75em}` +
   `${drawn(at(':disabled'))}{cursor:default}` +
-  `${drawn(at(':focus-visible'))}{outline:2px solid ${FOCUS};outline-offset:2px}` +
+  `${covered(at(':focus-visible'))}{outline:2px solid ${FOCUS};outline-offset:2px}` +
+  `${look('rating', FIELDSET)}{gap:0;flex-wrap:nowrap}` +
+  `${look('rating', LABEL)}${EMPTY}` +
+  `${look('rating', LABEL)}{display:block;flex:none;box-sizing:border-box;inline-size:max(24px,2em);block-size:max(24px,2em);` +
+  'overflow:hidden;white-space:nowrap;text-indent:200%;border-radius:4px;cursor:pointer}' +
+  `${HOST}[appearance="rating"]) ${at(':disabled')},${HOST}[appearance="rating"][readonly]) ${LABEL}{cursor:default}` +
+  `${HOST}[appearance="rating"]) :where(label${CHOSEN})${FILLED}` +
+  `@media (hover:hover){${PREVIEW} label)${EMPTY}${PREVIEW} :is(label:hover,label:has(~ label:hover)))${FILLED}}` +
+  `${glyphOf('before')},${glyphOf('after')}{content:"";position:absolute;inset:12%;clip-path:${GLYPH};pointer-events:none;background:var(--_vera-radio-edge)}` +
+  `${glyphOf('after')}{scale:.7;background:var(--_vera-radio-inside)}` +
   `${look('button', LABEL)}{background:${SURFACE};border-color:${BORDER_CONTROL}}` +
   `${look('button', at(':not(:checked,:disabled):hover'))}{background:${HOVER}}` +
   `${look('button', at(':checked'))}{border-color:${ACCENT};box-shadow:inset 0 0 0 1px ${ACCENT}}` +
@@ -58,4 +84,8 @@ export const LOOK =
   `${drawn(LABEL)}{border-color:ButtonText}` +
   `${drawn(at(':checked'))}{border-color:Highlight;outline:1px solid Highlight}` +
   `${drawn(at(':disabled'))}{opacity:1;color:GrayText;border-color:GrayText}` +
-  `${drawn(at(':focus-visible'))}{outline:2px solid Highlight}}`;
+  `${covered(at(':focus-visible'))}{outline:2px solid Highlight}` +
+  /** The glyph is a background, which forced colors replace: system colors by name. */
+  `${look('rating', LABEL)}{forced-color-adjust:none}` +
+  `${glyphOf('before')}{background:CanvasText}${glyphOf('after')}{background:Canvas}` +
+  `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}}`;

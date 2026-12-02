@@ -8,9 +8,9 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const radioGroupSurface = {
   tag: 'vera-radio-group',
   description:
-    "Your own <fieldset> of radios, wired in place: they stay the form participants, and with no script they are a working group. Adds arrow keys that wrap and follow the writing direction on every engine, Home and End, the radiogroup role with its required and invalid state, a read-only state, an optional clear, and segmented, button and card looks.",
+    "Your own <fieldset> of radios, wired in place: they stay the form participants, and with no script they are a working group. Adds arrow keys that wrap and follow the writing direction on every engine, Home and End, the radiogroup role with its required and invalid state, a read-only state, an optional clear, and segmented, button, card and rating looks.",
   attributes: [
-    { name: 'appearance', description: 'Read by the look. "segmented" (a pill on the chosen one), "button" or "card". Absent: the engine\'s own radio in the accent.' },
+    { name: 'appearance', description: 'Read by the look. "segmented" (a pill on the chosen one), "button", "card" or "rating" (stars, filled up to the chosen one, each label\'s text kept for a screen reader). Absent: the engine\'s own radio in the accent.' },
     { name: 'orientation', description: 'Read by the look. "vertical": one under the other. Every arrow key works either way, as the platform\'s do.' },
     {
       name: 'readonly',
@@ -30,5 +30,5 @@ export const radioGroupSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-border', '--vera-border-control', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-surface'],
+  tokens: ['--vera-accent', '--vera-border', '--vera-border-control', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radio-group-glyph', '--vera-radius', '--vera-surface'],
 } as const satisfies ComponentSurface;

@@ -9,7 +9,7 @@ const radio = (name: string, value: string, label: string, rest = '') => `<label
  * in the same change).
  */
 export const radioGroupDemo = {
-  ask: 'Judge the four looks, the pill moving, and the focus ring. Try the arrows past both ends, Home and End, and pressing the chosen one where it can be cleared.',
+  ask: 'Judge the five looks, the pill moving, the stars under the pointer, and the focus ring. Try the arrows past both ends, Home and End, and pressing the chosen one where it can be cleared.',
   states: [
     {
       title: 'Default',
@@ -32,6 +32,11 @@ export const radioGroupDemo = {
     {
       title: 'Cards',
       markup: `<vera-radio-group appearance="card"><fieldset><legend>Plan</legend>${radio('plan', 'free', '<span data-vera-part="title">Free</span><span data-vera-part="description">One project</span>', ' checked')}${radio('plan', 'pro', '<span data-vera-part="title">Pro</span><span data-vera-part="description">Unlimited projects and a team</span>')}</fieldset></vera-radio-group>`,
+    },
+    {
+      title: 'Rating, can be cleared',
+      note: 'Hover past the chosen star, and before it: the row shows what a press would choose.',
+      markup: `<vera-radio-group appearance="rating" deselect><fieldset><legend>Your rating</legend>${[1, 2, 3, 4, 5].map((n) => radio('stars', String(n), n === 1 ? '1 star' : `${n} stars`, n === 3 ? ' checked' : '')).join('')}</fieldset></vera-radio-group>`,
     },
     {
       title: 'Unstyled',

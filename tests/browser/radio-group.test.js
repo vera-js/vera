@@ -178,6 +178,60 @@ it('drawn looks: the radio covers its label, at least 24px each way; look none l
   }
 });
 
+const stars = (chosenAt) => `<legend>R</legend>${[1, 2, 3, 4, 5].map((n) => radio(`s${n}`, n === chosenAt ? 'checked' : '', `${n} stars`)).join('')}`;
+/** How many glyphs are filled: the inner shape has the edge's color, where an empty one has the surface's. */
+const filled = () =>
+  [1, 2, 3, 4, 5].filter((n) => {
+    const label = id(`s${n}`).closest('label');
+    return getComputedStyle(label, '::after').backgroundColor === getComputedStyle(label, '::before').backgroundColor;
+  });
+
+it('rating: filled up to the choice, none when none is chosen; the labels touch, each is at least 24px, and each radio is named by its words', async () => {
+  await mount('appearance="rating"', stars(0));
+  expect(filled(), `${ON}: none chosen`).to.deep.equal([]);
+  id('s3').checked = true;
+  expect(filled(), `${ON}: three`).to.deep.equal([1, 2, 3]);
+  const boxes = [1, 2, 3, 4, 5].map((n) => id(`s${n}`).closest('label').getBoundingClientRect());
+  for (const [i, box] of boxes.entries()) {
+    expect(Math.min(box.width, box.height), `${ON}: star ${i + 1}, the target`).to.be.at.least(24);
+    if (i > 0) expect(Math.abs(box.left - boxes[i - 1].right), `${ON}: no gap before star ${i + 1}`).to.be.below(0.1);
+  }
+  const flat = [];
+  const walk = (node) => (flat.push(node), (node.children ?? []).forEach(walk));
+  walk(await a11ySnapshot({}));
+  expect(flat.filter((node) => node.role === 'radio').map((node) => node.name), `${ON}: the names`).to.deep.equal([1, 2, 3, 4, 5].map((n) => `${n} stars`));
+});
+
+it('rating: the pointer previews what a press would choose, fewer or more, and leaving puts the choice back; readonly previews nothing (CONTROL: the pointer is on the star)', async function () {
+  if (!matchMedia('(hover:hover)').matches) return this.skip();
+  const el = await mount('appearance="rating"', stars(4));
+  expect(filled(), `${ON}: CONTROL, four chosen`).to.deep.equal([1, 2, 3, 4]);
+  await sendMouse({ type: 'move', position: center(id('s2')) });
+  expect(id('s2').closest('label').matches(':hover'), `${ON}: CONTROL, on the second`).to.equal(true);
+  expect(filled(), `${ON}: fewer`).to.deep.equal([1, 2]);
+  await sendMouse({ type: 'move', position: center(id('s5')) });
+  expect(filled(), `${ON}: more`).to.deep.equal([1, 2, 3, 4, 5]);
+  el.setAttribute('readonly', '');
+  expect(filled(), `${ON}: readonly`).to.deep.equal([1, 2, 3, 4]);
+  el.removeAttribute('readonly');
+  await sendMouse({ type: 'move', position: [1, 1] });
+  expect(filled(), `${ON}: the pointer left`).to.deep.equal([1, 2, 3, 4]);
+  expect(chosen(el), `${ON}: the choice never moved`).to.equal('s4');
+});
+
+it('rating: the keyboard\'s choice shows under a resting pointer, with a focus ring on the label (CONTROL: before the key the pointer previewed)', async function () {
+  if (!matchMedia('(hover:hover)').matches) return this.skip();
+  await mount('appearance="rating"', stars(1));
+  await sendMouse({ type: 'move', position: center(id('s5')) });
+  expect(filled().length, `${ON}: CONTROL, previewing`).to.equal(5);
+  id('s1').focus();
+  await sendKeys({ press: 'ArrowRight' });
+  expect(id('s2').matches(':focus-visible'), `${ON}: CONTROL, focus is visible`).to.equal(true);
+  expect(filled(), `${ON}: the keyboard's`).to.deep.equal([1, 2]);
+  expect(getComputedStyle(id('s2').closest('label')).outlineStyle, `${ON}: the ring`).to.equal('solid');
+  await sendMouse({ type: 'move', position: [1, 1] });
+});
+
 it('forced colors: the chosen one has a border the others do not, in each drawn look (CONTROL: forced colors are on)', async function () {
   await emulateMedia({ forcedColors: 'active' });
   try {

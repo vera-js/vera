@@ -1,6 +1,6 @@
 # @vera-components/radio-group
 
-`<vera-radio-group>`: your own fieldset of radios, wired in place. Arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button and card looks. Private until launch.
+`<vera-radio-group>`: your own fieldset of radios, wired in place. Arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button, card and rating looks. Private until launch.
 
 <!-- recipe -->
 ```js
@@ -44,7 +44,7 @@ while a radio of the group is `required`, or while the element is `readonly`.
 radio is `required` (read at connect, when a radio comes or goes, and when focus enters), and `aria-invalid` after a failed
 check until the next valid choice or a reset. The element writes no error text.
 
-**Look.** `appearance="segmented"`, `"button"` or `"card"`; absent, the engine's own radio in `--vera-accent`.
+**Look.** `appearance="segmented"`, `"button"`, `"card"` or `"rating"`; absent, the engine's own radio in `--vera-accent`.
 `orientation="vertical"` stacks them. In a card, mark the name and the description, so the description is not read as part of
 the name:
 
@@ -55,6 +55,12 @@ the name:
   <span data-vera-part="description">Unlimited projects</span>
 </label>
 ```
+
+**Rating.** One radio per value, in order, each with its words: `<label><input type="radio" name="stars" value="3"> 3 stars</label>`.
+The words are cut off from sight and stay the radio's name. Every glyph up to the chosen one is filled, and under a pointer the
+row shows what a press would choose. `--vera-radio-group-glyph` is any CSS shape (`circle(45%)`, `polygon(…)`, `path(…)`), never
+an image. An empty glyph is the same shape with a smaller one in `--vera-surface` over it. Add `deselect` to let the rating be
+taken back; on a touch screen that is a second tap on the same star. There are no half steps yet.
 
 The looks key on a radio that is a direct child of its `<label>`. Every rule has zero specificity, so yours win, and
 `data-vera-look="none"` on the element drops them all. The segmented pill is placed by CSS anchor positioning; where the engine
