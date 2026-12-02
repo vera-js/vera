@@ -190,6 +190,21 @@ it('a mouse that crosses a plain item still switches, until it leaves the bar (C
   expect(open(), 'CONTROL').to.deep.equal([]);
 });
 
+it('an item chosen with the mouse ends the switching: a hover then opens nothing (CONTROL: before it, a hover did)', async () => {
+  await place();
+  await sendMouse({ type: 'click', position: over('File') });
+  await until(() => open().join() === 'File', 'a press opens');
+  await sendMouse({ type: 'move', position: over('Help') });
+  await until(() => open().length === 0, 'a plain item to close it');
+  await sendMouse({ type: 'move', position: over('Edit') });
+  await until(() => open().join() === 'Edit', 'CONTROL');
+  await sendMouse({ type: 'click', position: over('Undo') });
+  await until(() => open().length === 0, 'the choice to close it');
+  await sendMouse({ type: 'move', position: over('File') });
+  await settle();
+  expect(open()).to.deep.equal([]);
+});
+
 it('Left from a menu whose trigger was disabled meanwhile goes to the item before it', async () => {
   await place();
   $('View').focus();
