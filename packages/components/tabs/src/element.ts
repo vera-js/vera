@@ -107,6 +107,8 @@ export const setup = (host: TabsHost) => {
   };
 
   let current: string | null = null;
+  /** Puts the tab stop on the selected tab while focus is elsewhere; none while disconnected. */
+  let home: (() => void) | undefined;
   /** The panels this element gave `tabindex="0"`, so it takes back only its own. */
   const focusable = new WeakSet<Element>();
 
@@ -150,6 +152,7 @@ export const setup = (host: TabsHost) => {
       else panel.setAttribute('hidden', UNTIL_FOUND && host.findable !== 'false' ? 'until-found' : '');
     }
     if (current !== null && host.getAttribute('value') !== current) host.setAttribute('value', current);
+    home?.();
     if (__DEV__ && UNTIL_FOUND) {
       const hidden = paired.find((panel) => panel?.getAttribute('hidden') === 'until-found');
       if (hidden && host.ownerDocument.defaultView?.getComputedStyle(hidden).display === 'none' && first('tabs-until-found-blocked'))
@@ -193,6 +196,15 @@ export const setup = (host: TabsHost) => {
         choose(keyOf(tab, tabs().indexOf(tab)), 'keyboard');
       },
     });
+    home = () => {
+      const tab = tabs().find((each) => each.getAttribute('aria-selected') === 'true');
+      if (tab !== undefined && !list.contains((list.getRootNode() as Document | ShadowRoot).activeElement)) roving.refresh(tab);
+    };
+    home();
+    /** With manual activation focus may leave from another tab. */
+    const onFocusOut = (event: Event) => {
+      if (!list.contains((event as FocusEvent).relatedTarget as Node | null)) home?.();
+    };
     /** A press, or Enter and Space on a `<button>` (a click with `detail` 0). */
     const onClick = (event: Event) => {
       const tab = (event.target as Element).closest?.('[role="tab"]');
@@ -213,11 +225,14 @@ export const setup = (host: TabsHost) => {
         host.dispatchEvent(new CustomEvent('tabchange', { detail: { value: current, previous: before, reason: 'disabled' }, bubbles: true }));
     });
     list.addEventListener('click', onClick);
+    list.addEventListener('focusout', onFocusOut);
     host.addEventListener('beforematch', onMatch);
     observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'value'] });
     return () => {
+      home = undefined;
       observer.disconnect();
       list.removeEventListener('click', onClick);
+      list.removeEventListener('focusout', onFocusOut);
       host.removeEventListener('beforematch', onMatch);
       roving.release();
     };
