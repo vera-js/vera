@@ -3,7 +3,7 @@
  * more than color, targets of 24px, right to left, the list's own width, and forced colors.
  */
 import { expect } from '@esm-bundle/chai';
-import { a11ySnapshot, emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/chip/dist/development/vera-chip.js';
 import '../../packages/components/color-swatch/dist/development/vera-color-swatch.js';
 import '../../packages/components/error-summary/dist/development/vera-error-summary.js';
@@ -153,12 +153,16 @@ it('error-summary: a container with hidden is hidden, one without is drawn, and 
   expect(rect(shown.querySelector('a')).height, `${ON}: the target`).to.be.at.least(24);
 });
 
-it('assistive technology hears no drawn sign', async () => {
-  await place(`<span data-vera-chip>Design <button type="button" aria-label="Remove Design"></button></span><ol data-vera-timeline role="list">${ITEMS}</ol>`);
-  const flat = [];
-  const walk = (node) => (flat.push(node), (node.children ?? []).forEach(walk));
-  walk(await a11ySnapshot({}));
-  const names = flat.map((node) => node.name ?? '').join(' | ');
-  expect(names, `${ON}: CONTROL, the button is there`).to.contain('Remove Design');
-  expect(/[×✓!]/.test(names), `${ON}: ${names}`).to.equal(false);
+/** No row reads the engine's accessibility tree (Playwright dropped it): what the engine computed for each sign is read. */
+it('every drawn sign has empty alternative text where the engine takes one, and is drawn where it does not (CONTROL: a sign with none has none)', async () => {
+  const box = await place(`<span data-vera-chip>Design <button type="button" aria-label="Remove Design"></button></span><ol data-vera-timeline role="list">${ITEMS}</ol>`);
+  const signs = [...box.querySelectorAll('*')].map((node) => style(node, '::before').content).filter((content) => !['none', 'normal', '""'].includes(content));
+  expect(signs.length, `${ON}: CONTROL, signs are drawn`).to.be.at.least(3);
+  const plain = document.head.appendChild(document.createElement('style'));
+  made.push(plain);
+  plain.textContent = '.plain-sign::before{content:"x"}';
+  const bare = box.appendChild(document.createElement('i'));
+  bare.className = 'plain-sign';
+  expect(style(bare, '::before').content, `${ON}: CONTROL`).to.equal('"x"');
+  if (CSS.supports('content', '"x" / ""')) for (const sign of signs) expect(sign, ON).to.match(/ \/ ""$/);
 });
