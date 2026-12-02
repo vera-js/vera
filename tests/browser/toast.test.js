@@ -77,6 +77,15 @@ describe('toast: who puts it there', () => {
     expect(seen(child)).to.equal(true);
   });
 
+  it('one the page hides is not drawn (CONTROL: it is before)', async () => {
+    place('<vera-toast><div data-duration="Infinity">One</div></vera-toast>');
+    const child = region.firstElementChild;
+    await is(child, 'shown');
+    expect(seen(child), 'CONTROL').to.equal(true);
+    child.hidden = true;
+    expect(seen(child)).to.equal(false);
+  });
+
   it('toast() writes text as text, removes its own node, and tells why it closed', async () => {
     place('<vera-toast></vera-toast>');
     const reasons = [];

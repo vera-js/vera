@@ -73,6 +73,18 @@ describe('tooltip: hover', () => {
     await shown($('ta'));
   });
 
+  it('a press on another trigger does not keep open one that is about to close (CONTROL: it is open at the press)', async () => {
+    const $ = place(TWO);
+    await move($('a'));
+    await shown($('ta'));
+    /** Made events: a real mouse on the other trigger would open that one's. The pointer leaves, then a finger presses. */
+    const fire = (node, type, pointerType) => node.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType }));
+    fire(document.body, 'pointerover', 'mouse');
+    fire($('b'), 'pointerdown', 'touch');
+    expect(isOpen($('ta')), 'CONTROL').to.equal(true);
+    await hidden($('ta'));
+  });
+
   it('data-delay is its own wait (CONTROL: the other waits the usual one)', async () => {
     const $ = place(TWO);
     $('ta').setAttribute('data-delay', '50');
