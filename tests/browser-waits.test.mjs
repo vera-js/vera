@@ -184,19 +184,25 @@ const ALLOWED = [
   ],
   [
     'tests/browser/hover-card.test.js',
-    105,
-    'await wait(LINGERED);',
-    'the claim is that time passed: the time after which a left card closes ran out, and a selection in it holds it',
+    98,
+    'await wait(1000);',
+    "nothing opens before the card's own wait is over: no event says so, and it is past the usual one",
   ],
   [
     'tests/browser/hover-card.test.js',
     119,
     'await wait(LINGERED);',
+    'the claim is that time passed: the time after which a left card closes ran out, and a selection in it holds it',
+  ],
+  [
+    'tests/browser/hover-card.test.js',
+    133,
+    'await wait(LINGERED);',
     'the claim is that time passed: the time after which a left card closes ran out, and the popover opened from it holds it',
   ],
   [
     'tests/browser/hover-card.test.js',
-    132,
+    146,
     'await wait(LINGERED);',
     'the claim is that time passed: the time after which a left card closes ran out, and the modal opened from it holds it',
   ],
@@ -292,7 +298,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/tooltip.test.js',
-    244,
+    246,
     'await wait(600);',
     'the claim is that time passed: the 500 ms before a hover opens ran out and it is still closed',
   ],
