@@ -19,26 +19,27 @@ const NAV = '[data-vera-nav]:not([data-vera-look="none"])';
 /** The lists served, and something inside one. `more` is an attribute of the `<nav>`. */
 const at = (inside = '', more = ''): string => `:where(:is(${NAV}${more}>:is(ul,ol),${NAV}${more} li>details>:is(ul,ol))${inside})`;
 const CURRENT = '[aria-current]:not([aria-current="false"])';
-const ROW = '>li>:is(a,details>summary)';
+/** A row is a link, or a group's summary: two selectors, since `:is(a,details>summary)` after `li>` asks for a summary that is the item's own child. */
+const rows = (more = ''): string => `${at(`>li>a${more}`)},${at(`>li>details>summary${more}`)}`;
 const GONE = '[hidden]:not([hidden="until-found"])';
 const HORIZONTAL = '[data-orientation="horizontal"]';
 
 export const LOOK =
   `${at()}{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}` +
   `${at('>li>details>:is(ul,ol)')}{padding-inline-start:1em}` +
-  `${at(ROW)}{display:flex;align-items:center;justify-content:space-between;gap:.5em;box-sizing:border-box;min-block-size:max(24px,2.25em);padding:.375em .75em;` +
+  `${rows()}{display:flex;align-items:center;justify-content:space-between;gap:.5em;box-sizing:border-box;min-block-size:max(24px,2.25em);padding:.375em .75em;` +
   `border-inline-start:3px solid transparent;border-radius:${RADIUS};color:${FG_MUTED};text-decoration:none;cursor:pointer;list-style:none;overflow-wrap:anywhere}` +
   `${at('>li>details>summary')}::-webkit-details-marker{display:none}` +
   `${at('>li>details>summary')}::after{content:"";flex:none;box-sizing:border-box;inline-size:.4em;block-size:.4em;border:solid currentColor;` +
   'border-width:0 .125em .125em 0;transform:translateY(-25%) rotate(45deg)}' +
   `${at('>li>details[open]>summary')}::after{transform:translateY(25%) rotate(225deg)}` +
-  `${at(`${ROW}:hover`)}{background:${HOVER};color:${FG}}` +
-  `${at(`${ROW}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
+  `${rows(':hover')}{background:${HOVER};color:${FG}}` +
+  `${rows(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `${at(`>li>a${CURRENT}`)},${at(`>li>details:not([open]):has(${CURRENT})>summary`)}{border-color:${ACCENT};color:${FG};font-weight:600}` +
   `${at('', HORIZONTAL)}{flex-flow:row wrap}` +
   `${at('>li>a', HORIZONTAL)}{border-inline-start:0;border-block-end:3px solid transparent}` +
   `${at(`>li>a${CURRENT}`, HORIZONTAL)}{border-color:${ACCENT}}` +
   /** A transparent border is painted there, so a plain row's edge is the page's own color. */
-  `@media (forced-colors:active){${at(ROW)}{border-color:Canvas}${at(`>li>a${CURRENT}`)},${at(`>li>details:not([open]):has(${CURRENT})>summary`)}{border-color:Highlight}}` +
+  `@media (forced-colors:active){${rows()}{border-color:Canvas}${at(`>li>a${CURRENT}`)},${at(`>li>details:not([open]):has(${CURRENT})>summary`)}{border-color:Highlight}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
-  `${at(GONE)},${at(`${ROW}${GONE}`)}{display:none}`;
+  `${at(GONE)},${rows(GONE)}{display:none}`;

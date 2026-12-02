@@ -224,8 +224,11 @@ it('a text that is no gradient puts the list away, one that is no background is 
   await place();
   say(field(), 'red');
   expect([part('stops').hidden, part('add').disabled, field().hasAttribute('aria-invalid'), field().value]).to.deep.equal([true, true, false, 'red']);
-  say(field(), 'linear-gradient(red');
-  expect([field().getAttribute('aria-invalid'), field().value]).to.deep.equal(['true', 'linear-gradient(red']);
+  for (const text of ['no background', 'linear-gradient(red, blue', 'linear-gradient(red, blue) /* x']) {
+    say(field(), text);
+    expect([field().getAttribute('aria-invalid'), field().value]).to.deep.equal(['true', text]);
+  }
+  expect(CSS.supports('background', 'linear-gradient(red, blue'), 'CONTROL: the engine takes an unclosed one').to.equal(true);
   say(field(), THREE);
   expect([part('stops').hidden, field().hasAttribute('aria-invalid')], 'CONTROL').to.deep.equal([false, false]);
 });

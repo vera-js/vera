@@ -458,8 +458,9 @@ describe('toast: look', () => {
 describe("toast: what is the page's own", () => {
   it("the region's name is the author's where there is one, a label goes over it, and all of it is given back", async () => {
     place('<h2 id="heading">News</h2><vera-toast aria-label="Hinweise"></vera-toast>');
-    const other = box.appendChild(document.createElement('vera-toast'));
+    const other = document.createElement('vera-toast');
     other.setAttribute('aria-labelledby', 'heading');
+    box.append(other);
     const plain = box.appendChild(document.createElement('vera-toast'));
     const names = () => [region, other, plain].map((node) => node.getAttribute('aria-label'));
     await until(() => plain.hasAttribute('aria-label'), 'CONTROL: one with no name', 3000);

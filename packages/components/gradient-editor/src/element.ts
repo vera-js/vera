@@ -136,7 +136,11 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   let began: string | null = null;
   let undone: { before: string; after: string } | null = null;
   const off = (): boolean => field.matches(':disabled') || field.readOnly;
-  const supports = (text: string): boolean => win.CSS?.supports === undefined || win.CSS.supports('background', text);
+  /**
+   * CSS closes what is open where a text ends, so an unclosed one is a background alone, and takes in what follows it in a page's sheet.
+   * One that is still a background with a bracket more was not closed.
+   */
+  const supports = (text: string): boolean => win.CSS?.supports === undefined || (win.CSS.supports('background', text) && !win.CSS.supports('background', `${text})`));
 
   const put = (control: HTMLInputElement | HTMLSelectElement, value: string): void => {
     if (control !== typing && control.value !== value) control.value = value;

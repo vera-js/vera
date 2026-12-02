@@ -33,7 +33,7 @@ document.body.innerHTML = `
 - **The bar is straight** whatever the type. A length is drawn at that length of the bar, not of your box.
 - **Nothing is fetched:** the preview and the bar are drawn only where every function in the text is a gradient or a color. With a `url()`, or a `var()`, which can hold one,
   they stay empty and the list still works.
-- **A text that is no gradient** is left as typed, with the list away. One that is no background at all has `aria-invalid` once you are done.
+- **A text that is no gradient** is left as typed, with the list away. One that is no background at all, or is not closed, has `aria-invalid` once you are done.
 - **An empty field:** "Add a stop" starts with `linear-gradient(#000000, #ffffff)`.
 - **Types the text cannot have** are off in the list: a conic has no px. A new type drops the angle, and the center where it has none.
 - **Events are the field's own:** `input` while it moves, `change` when it is done. The controls' stay inside, and none of them is sent.

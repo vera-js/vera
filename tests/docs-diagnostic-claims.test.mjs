@@ -317,6 +317,8 @@ const CLAIMS = new Map([
   ['packages/components/menubar/README.md#b4a6944a6a', 'menubar-navigation'], // Development warns when a bar holds links only.
   ['packages/components/popover/README.md#3deb80f61b', 'popover-no-name'], // development warns when it opens without one
   ['packages/components/repeater/README.md#788f454585', 'repeater-flat-box'], // several fields in a row need an index. Development warns.
+  ['packages/components/select/README.md#c8b912d233', 'layer-order'], // Without it development warns (layer-order), and the component's defaults outrank your utilities.
+  ['packages/components/toolbar/README.md#fbc4b2ce01', 'pinned by tests/toolbar.test.mjs: toolbar-no-label and toolbar-few, each raised once and quiet where it should be'], // Development warns (once, with a code) when the toolbar has no label, and when it holds fewer than three controls
   ['packages/components/signature-pad/README.md#812c92eb32', 'signature-pad-required-drawing'], // Nobody can draw from a keyboard …; development warns
   ['packages/components/toast/README.md#56c4a55449', 'not a promise: `warning` is the name of a variant'], // Options: variant (neutral, success, warning, danger) …
   ['packages/components/icon/README.md#4910d24a5b', 'icon-scheme'], // every scheme but relative and same-origin http(s) is refused — development says why

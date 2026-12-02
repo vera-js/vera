@@ -26,7 +26,9 @@ const place = (markup) => {
 beforeEach(() => {
   box = document.body.appendChild(document.createElement('div'));
 });
-afterEach(() => {
+/** A message is written a moment after it is asked for, so a row waits for its own: the next one would hear them. */
+afterEach(async () => {
+  await sentinel('End of the row');
   box.remove();
   for (const live of document.querySelectorAll('[data-vera-announce]')) live.replaceChildren();
 });
