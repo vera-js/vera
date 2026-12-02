@@ -3,6 +3,7 @@ export * from './control-name.js';
 export * from './drag.js';
 export * from './field-value.js';
 export * from './hover-layer.js';
+export * from './mark-anchor.js';
 export * from './message-of.js';
 export * from './on-reset.js';
 export * from './own-sheet.js';

@@ -3,7 +3,7 @@
  * opens, closes, light-dismisses and stacks it, before any script. Importing it adopts the sheet and listens once on the
  * document for a marked popover opening; `adopt(root)` does the same for a shadow root. Nothing runs per popover at load.
  */
-import { adoptOwnSheet, createStandIn } from '@verajs/components-utils';
+import { adoptOwnSheet, createStandIn, markAnchor } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import type { StandIn } from '@verajs/components-utils';
 import { PROSE } from './diagnostics.js';
@@ -17,16 +17,6 @@ const PRESSED = '_$veraPopoverPressed$';
 
 type Holder = Record<string, unknown>;
 
-/** Puts our name on the button or takes it off. The page's own names stay, a style sheet's too, which an inline one would hide. */
-const mark = (trigger: HTMLElement, name: string, on: boolean): void => {
-  const { style } = trigger;
-  const own = style.getPropertyValue('anchor-name') || (on ? getComputedStyle(trigger).getPropertyValue('anchor-name') : '');
-  const names = own.split(/\s*,\s*/).filter((each) => each !== '' && each !== 'none' && each !== name);
-  if (on) names.push(name);
-  if (names.length === 0) style.removeProperty('anchor-name');
-  else style.setProperty('anchor-name', names.join(', '));
-};
-
 /**
  * The popover's anchor is the button that opened it; its name is what the stand-in, when needed, is compared with. Only that
  * button has it: of two anchors with one name the later in the tree is used.
@@ -37,9 +27,9 @@ const anchor = (popup: HTMLElement, trigger: HTMLElement): void => {
   if (standIn?.trigger !== trigger) {
     /** An id may hold what a CSS name may not (React's ":r1:"). "_" is written out too, so no two ids share a name. */
     const name = `--vera-popover-${popup.id.replace(/[^a-zA-Z0-9-]/g, (each) => `_${each.charCodeAt(0)}_`)}`;
-    if (standIn?.trigger) mark(standIn.trigger, name, false);
+    if (standIn?.trigger) markAnchor(standIn.trigger, name, false);
     standIn?.release();
-    mark(trigger, name, true);
+    markAnchor(trigger, name, true);
     const use = (which: string): void => popup.style.setProperty('position-anchor', which);
     standIn = createStandIn({ popup, trigger, parent: popup.parentNode as Node, name, use, part: 'point' });
     holder[STAND_IN] = standIn;
