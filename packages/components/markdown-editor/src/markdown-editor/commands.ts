@@ -8,23 +8,23 @@ import { endOf, fencesOf, lineAt, linesOf, startOf } from './lines.js';
 import type { Line, ListKind } from './lines.js';
 
 /** A text and what is selected in it. */
-export interface MarkdownState {
+export type MarkdownState = {
   text: string;
   from: number;
   to: number;
-}
+};
 /** One replacement, and the selection after it. */
-export interface MarkdownChange {
+export type MarkdownChange = {
   from: number;
   to: number;
   insert: string;
   select: [from: number, to: number];
-}
-interface Edit {
+};
+type Edit = {
   from: number;
   to: number;
   insert: string;
-}
+};
 
 /** Where `at` is after the edits; an insertion right at it is before it where `after` is true. */
 const moved = (edits: Edit[], at: number, after: boolean): number => {
@@ -359,10 +359,10 @@ export const formatted = (state: MarkdownState, name: MarkdownCommand, value?: s
   !IN_CODE.has(name) && inside(fencesOf(state.text), state.from) !== undefined ? null : COMMANDS[name](state, value);
 
 /** What the caret's line says of each command: true where a press would take it off. `heading` is the level. */
-export interface MarkdownMarks {
+export type MarkdownMarks = {
   heading: number;
   on: ReadonlySet<string>;
-}
+};
 
 /** A line longer than this has no marks read: it would be read again each frame. */
 const LONG = 10000;

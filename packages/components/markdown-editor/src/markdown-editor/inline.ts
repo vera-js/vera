@@ -4,14 +4,14 @@
 export type InlineKind = 'bold' | 'italic' | 'strike' | 'code' | 'link';
 
 /** A styled stretch: its two marks as `[from, to]`, and the words between them. */
-export interface Span {
+export type Span = {
   kind: InlineKind;
   open: [from: number, to: number];
   close: [from: number, to: number];
-}
+};
 
 /** A run of `*`, `_` or `~` that may open or close a span; `left` is how much of it no span has taken. */
-interface Run {
+type Run = {
   char: string;
   from: number;
   to: number;
@@ -19,7 +19,7 @@ interface Run {
   left: number;
   opens: boolean;
   closes: boolean;
-}
+};
 
 const SPACE = /^\s?$/;
 /** From `]` to the end of a link's address. */
