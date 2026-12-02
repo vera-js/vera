@@ -18,7 +18,6 @@ export const listboxSurface = {
     { name: 'data-vera-look', description: '"none" on the host: no look at all, and the behavior stays.' },
   ],
   properties: [
-    { name: 'isDisabled', type: 'boolean', description: 'Read only: disabled now, by its own attribute or a fieldset.' },
     { name: 'form', type: 'HTMLFormElement | null', description: "Read only, as on a native control, and so are the next four. Absent until the element first connects." },
     { name: 'labels', type: 'NodeList', description: 'Its labels.' },
     { name: 'validity', type: 'ValidityState', description: 'valueMissing when something required is missing.' },

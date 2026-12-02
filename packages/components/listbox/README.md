@@ -32,8 +32,8 @@ to compare are a radio group's. A list of actions is a menu or plain buttons.
 **The value is your controls.** The direct child `<ul>` or `<ol>` is the listbox and each `<li>` an option, with one checkbox or
 radio in it. Checkboxes make it multiple, radios of one name single. With no script they are what they look like, and
 submit. The script hides them (a listbox cannot present a control), so submit, `FormData` and reset stay the
-platform's, and `aria-selected` mirrors `checked`. Give the element no `name`: it submits nothing of its own. A rule of yours
-that displays `input` must leave `[hidden]` ones alone. Everything is put back when the element goes.
+platform's, and `aria-selected` mirrors `checked`. Give the element no `name`: it submits nothing of its own. They stay
+hidden under a rule of yours that displays every `input`. Everything is put back when the element goes.
 
 **Choosing is a click on the control**, so listen to its `input` and `change`, and cancel its `click` to refuse:
 

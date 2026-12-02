@@ -21,13 +21,14 @@ import type { ListboxHost, ListboxReason, ListboxSelectDetail } from './types.js
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {
   tag: 'vera-listbox',
-  props: { isDisabled: false },
+  /** Not the page's to write: `:disabled` says it. */
+  props: { _$listboxOff$: false },
   formAssociated: true,
   ownsChildren: true,
   methods: {
     /** Its own `disabled` and a `<fieldset disabled>` around it both arrive here. */
     formDisabledCallback(this: ListboxHost, disabled: boolean) {
-      this.isDisabled = disabled;
+      this._$listboxOff$ = disabled;
     },
     /** Both read the controls first: a value a script wrote to `checked` raises no event. */
     checkValidity(this: ListboxHost): boolean {
@@ -87,7 +88,7 @@ const serve = (host: ListboxHost): Served => {
   let multiple = false;
   /** Rows with no control, chosen through our events. */
   let bare = false;
-  let disabled = host.isDisabled;
+  let disabled = host._$listboxOff$;
   /** The row focus is in, so a row taken away hands focus on only when it had it. */
   let held: HTMLElement | null = null;
   /** A range: where it starts, where it reaches (null: none under way), and what was chosen before it. */
@@ -536,7 +537,7 @@ export const setup = (host: ListboxHost) => {
   );
   effect(
     () => {
-      const disabled = host.isDisabled;
+      const disabled = host._$listboxOff$;
       untrack(() => served?.disable(disabled));
     },
     { timing: 'layout' },

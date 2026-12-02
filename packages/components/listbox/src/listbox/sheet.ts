@@ -38,4 +38,6 @@ export const LOOK =
   `${row(`${OFF}${CHOSEN}`)}::before{background:GrayText}` +
   `${row(':focus-visible')}{outline-color:Highlight}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. The controls are hidden by it too. */
-  ':where([data-vera-listbox][hidden]:not([hidden="until-found"]),[data-vera-listbox] [hidden]:not([hidden="until-found"])){display:none}';
+  ':where([data-vera-listbox][hidden]:not([hidden="until-found"]),[data-vera-listbox] [hidden]:not([hidden="until-found"])){display:none}' +
+  /** The one rule a page cannot win by accident: `input{display:block}` would put a control back inside an option. */
+  ':where([data-vera-listbox] [role="option"]) :where(input[hidden]){display:none!important}';

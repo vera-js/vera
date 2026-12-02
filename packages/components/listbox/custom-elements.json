@@ -41,14 +41,6 @@
           "members": [
             {
               "kind": "field",
-              "name": "isDisabled",
-              "type": {
-                "text": "boolean"
-              },
-              "description": "Read only: disabled now, by its own attribute or a fieldset."
-            },
-            {
-              "kind": "field",
               "name": "form",
               "type": {
                 "text": "HTMLFormElement | null"
