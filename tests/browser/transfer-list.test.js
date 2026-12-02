@@ -28,7 +28,7 @@ const place = async (width = '40em') => {
   </vera-transfer-list></form>`;
   form = holder.firstElementChild;
   await flush();
-  await until(() => data().length === 2, `${ON}: served`, 2000);
+  await until(() => entries().length === 2, `${ON}: served`, 2000);
 };
 const data = () => new FormData(form).getAll('cols');
 const option = (text) => [...holder.querySelectorAll('[role="option"]')].find((each) => each.textContent.trim() === text);

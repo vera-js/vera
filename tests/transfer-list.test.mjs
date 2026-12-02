@@ -78,6 +78,52 @@ test('it starts in data-place order, those with none after, and a reset goes bac
   assert.deepEqual(data(), ['c', 'b', 'a']);
 });
 
+test('what a page enables or ticks and sends at once is in the form (CONTROL: so it is when nothing was off)', async () => {
+  for (const off of [false, true]) {
+    document.body.innerHTML = '';
+    document.body.innerHTML = `<form><fieldset ${off ? 'disabled' : ''}><vera-transfer-list><ul>${row('a', 'A', ' checked data-place="2"')}${row('b', 'B', ' checked data-place="1"')}${row('c', 'C')}</ul><ol data-vera-part="chosen"></ol></vera-transfer-list></fieldset></form>`;
+    form = document.querySelector('form');
+    host = document.querySelector('vera-transfer-list');
+    await settle();
+    if (off) assert.deepEqual(data(), [], 'CONTROL: nothing while it is off');
+    form.querySelector('fieldset').disabled = false;
+    assert.deepEqual(data(), ['b', 'a'], String(off));
+    /** "Select all", with no event, and the form is read in the same task. */
+    box('c').checked = true;
+    assert.deepEqual(data(), ['b', 'a', 'c']);
+  }
+});
+
+test('the order changes our values alone: other fields, one of the same name too, keep their places, and a file is kept', async () => {
+  await mount(row('a', 'A', ' checked data-place="2"') + row('b', 'B', ' checked data-place="1"'));
+  form.insertAdjacentHTML('afterbegin', '<input name="cols" value="first"><input name="x" value="1">');
+  form.insertAdjacentHTML('beforeend', '<input name="cols" value="last"><input type="file" name="f"><input name="x" value="2">');
+  const all = [...new win.FormData(form)];
+  assert.deepEqual(all.map(([name, value]) => (typeof value === 'string' ? `${name}=${value}` : name)), ['cols=first', 'x=1', 'cols=b', 'cols=a', 'cols=last', 'f', 'x=2']);
+});
+
+test('rows that stream in take their data-place until the first choice of the user; after one they come at the end', async () => {
+  await mount(row('a', 'A', ' checked data-place="2"'));
+  const list = host.querySelector('ul');
+  list.insertAdjacentHTML('beforeend', row('b', 'B', ' checked data-place="1"') + row('c', 'C'));
+  await settle();
+  assert.deepEqual([labels(), data()], [['B', 'A'], ['b', 'a']]);
+  box('c').click();
+  list.insertAdjacentHTML('beforeend', row('d', 'D', ' checked data-place="0"'));
+  await settle();
+  assert.deepEqual(data(), ['b', 'a', 'c', 'd']);
+});
+
+test('a reset keeps focus in an entry that stays', async () => {
+  await mount(row('a', 'A', ' checked') + row('b', 'B', ' checked'));
+  entries()[0].parentElement.append(entries()[0]);
+  const button = entries()[1].querySelector('[data-vera-part="remove"]');
+  button.focus();
+  form.reset();
+  await settle();
+  assert.deepEqual([labels(), document.activeElement === button], [['A', 'B'], true]);
+});
+
 test('a choice the page refuses changes nothing, by the row and by the remove button (CONTROL: both do it without)', async () => {
   await mount();
   const refuse = (event) => {
@@ -122,11 +168,18 @@ test("the author's template makes the entries; one that holds no <li> is warned 
 
 test("an entry's name is the row's label without its description, or its data-vera-label", async () => {
   await mount(
-    '<li><label><input type="checkbox" name="cols" value="a" checked> Size <small data-vera-part="description">in bytes</small></label></li>' +
+    '<li id="size"><label><input type="checkbox" name="cols" value="a" checked> Size <small data-vera-part="description">in bytes</small></label></li>' +
       '<li data-vera-label="Short"><label><input type="checkbox" name="cols" value="b" checked> A long one</label></li>',
+    { chosen: '<x-sort><ol data-vera-part="chosen"></ol></x-sort>' },
   );
   assert.deepEqual(labels(), ['Size', 'Short']);
-  assert.deepEqual([...entries()[0].querySelectorAll('button')].map((button) => button.getAttribute('aria-label')), ['Move Size', 'Remove Size']);
+  const buttons = () => [...entries()[0].querySelectorAll('button')].map((button) => button.getAttribute('aria-label'));
+  assert.deepEqual(buttons(), ['Move Size', 'Remove Size']);
+  host.querySelector('#size label').childNodes[1].data = ' Tamaño ';
+  await settle();
+  assert.deepEqual([labels()[0], buttons()], ['Tamaño', ['Move Tamaño', 'Remove Tamaño']], 'a name that changes is followed');
+  await mount();
+  assert.equal(entries()[0].querySelector('[data-vera-part="handle"]'), null, 'no handle where nothing around the list sorts');
 });
 
 test('a ticked row that is disabled keeps its entry, submits nothing and cannot be taken away; enabled again it does both', async () => {
@@ -143,11 +196,9 @@ test('rows that come, go and change are followed; a checked a script writes is r
   list.insertAdjacentHTML('beforeend', row('new', 'New', ' checked'));
   await settle();
   assert.deepEqual(data(), ['name', 'new']);
-  const gone = box('name').closest('li');
-  gone.remove();
+  box('name').closest('li').remove();
   await settle();
-  assert.deepEqual(data(), ['new']);
-  assert.equal(gone.querySelector('input').getAttribute('name'), 'cols', 'one taken out has its name back');
+  assert.deepEqual([labels(), data()], [['New'], ['new']]);
   box('new').setAttribute('value', 'newer');
   box('newer').setAttribute('name', 'other');
   await settle();
@@ -185,7 +236,7 @@ test('the count is said when a row is ticked and when it is taken away; a reset 
 
 test('when the element goes, the names are back, the entries are gone and the form has the checkboxes again', async () => {
   await mount(ROWS, { chosen: '<ol data-vera-part="chosen"></ol><p data-vera-part="empty">None</p>' });
-  assert.equal(box('name').hasAttribute('name'), false, 'CONTROL: off while served');
+  assert.equal(host.querySelectorAll('ol > li').length, 1, 'CONTROL');
   const inside = host;
   inside.remove();
   await settle();
