@@ -221,6 +221,19 @@ test('a failed check marks the fieldset invalid; a choice, or a reset, takes it 
   drop(el);
 });
 
+test('a reset the page canceled leaves the invalid mark (CONTROL: one it lets through takes it off)', async () => {
+  const el = await mount(`<legend>Plan</legend>${radios({ a: 'required' })}`);
+  const fieldset = el.querySelector('fieldset');
+  const form = el.closest('form');
+  form.checkValidity();
+  form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  form.reset();
+  assert.equal(fieldset.getAttribute('aria-invalid'), 'true');
+  form.reset();
+  assert.equal(fieldset.hasAttribute('aria-invalid'), false, 'CONTROL');
+  drop(el);
+});
+
 test('in a shadow root, the reset of the form there takes the invalid mark off (CONTROL: the failed check put it on)', async () => {
   const outer = doc.body.appendChild(doc.createElement('div'));
   const root = outer.attachShadow({ mode: 'open' });
