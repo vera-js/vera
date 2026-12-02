@@ -61,7 +61,7 @@ export const LOOK =
   `${HOST}[appearance="rating"]) ${at(':disabled')},${HOST}[appearance="rating"][readonly]) ${LABEL}{cursor:default}` +
   `${HOST}[appearance="rating"]) :where(label${CHOSEN})${FILLED}` +
   `@media (hover:hover){${PREVIEW} label)${EMPTY}${PREVIEW} :is(label:hover,label:has(~ label:hover)))${FILLED}}` +
-  `${glyphOf('before')},${glyphOf('after')}{content:"";position:absolute;inset:12%;clip-path:${GLYPH};pointer-events:none;background:var(--_vera-radio-edge)}` +
+  `${glyphOf('before')},${glyphOf('after')}{content:"";position:absolute;inset:12%;clip-path:${GLYPH};pointer-events:none;background:var(--_vera-radio-edge);-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
   `${glyphOf('after')}{scale:.7;background:var(--_vera-radio-inside)}` +
   `${look('button', LABEL)}{background:${SURFACE};border-color:${BORDER_CONTROL}}` +
   `${look('button', at(':not(:checked,:disabled):hover'))}{background:${HOVER}}` +

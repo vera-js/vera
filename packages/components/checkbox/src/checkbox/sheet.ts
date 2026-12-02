@@ -19,7 +19,7 @@
  * background, so there the input takes `forced-color-adjust: none` and every color is a system color: the box edge
  * `ButtonText`, the glyph `CanvasText`, the ring `Highlight`, disabled `GrayText`.
  */
-import { ACCENT, ACCENT_FG, BORDER_CONTROL, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
 
 /** The adoption keys: one per tag, so each look is adopted once per root and only where its tag is used. */
 export const CHECKBOX_SHEET = '_$veraCheckbox$';
@@ -31,6 +31,12 @@ const on = (mark: string, state = ''): string => `:where(input[${mark}]:not([dat
 /** A stroke from one corner of its own box to the other: `angle` picks the diagonal, `from`/`to` its thickness. */
 const stroke = (angle: string, from: string, to: string): string =>
   `linear-gradient(${angle},transparent ${from},currentColor ${from} ${to},transparent ${to})`;
+
+/** Browsers leave backgrounds out of what they print, and all of a control is one. Chrome before 136 has the prefixed name alone. */
+const PRINTED = '-webkit-print-color-adjust:exact;print-color-adjust:exact';
+/** The state a field's check or the platform's own has found wrong: the edge is thicker as well as red. */
+const WRONG = ':is([aria-invalid="true"],:user-invalid)';
+const EDGE = `box-shadow:inset 0 0 0 2px ${DANGER}`;
 
 /** The ring of transparent border that grows a visible box of `size` to a 24px target: one side's width. */
 const ring = (size: string): string => `max(.1875em,calc(13px - ${size} / 2))`;
@@ -45,15 +51,17 @@ const DASH = 'linear-gradient(currentColor,currentColor) center/.625em .125em no
 export const CHECKBOX_LOOK =
   `${on(C)}{appearance:none;font-size:inherit;box-sizing:content-box;inline-size:${BOX};block-size:${BOX};margin:0;vertical-align:middle;` +
   `border:${ring(BOX)} solid transparent;border-radius:calc(4px + ${ring(BOX)});background:${SURFACE} padding-box;` +
-  `box-shadow:inset 0 0 0 1px ${BORDER_CONTROL};color:${ACCENT_FG};flex:none}` +
+  `box-shadow:inset 0 0 0 1px ${BORDER_CONTROL};color:${ACCENT_FG};flex:none;${PRINTED}}` +
   `${on(C, ':hover:not(:disabled,:checked,:indeterminate)')}{background-color:${HOVER}}` +
   `${on(C, ':checked')}{background:${CHECK},${ACCENT} padding-box;box-shadow:none}` +
   `${on(C, ':indeterminate')}{background:${DASH},${ACCENT} padding-box;box-shadow:none}` +
+  `${on(C, WRONG)}{${EDGE}}` +
   `${on(C, ':disabled')}{opacity:.5}` +
   `${on(C, ':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:calc(2px - ${ring(BOX)})}` +
   `@media (forced-colors:active){` +
   `${on(C)}{forced-color-adjust:none;background-color:Canvas;box-shadow:inset 0 0 0 1px ButtonText;color:CanvasText}` +
   `${on(C, ':checked')},${on(C, ':indeterminate')}{background-color:Canvas;box-shadow:inset 0 0 0 1px ButtonText}` +
+  `${on(C, WRONG)}{box-shadow:inset 0 0 0 2px CanvasText}` +
   `${on(C, ':disabled')}{opacity:1;box-shadow:inset 0 0 0 1px GrayText;color:GrayText}` +
   `${on(C, ':focus-visible')}{outline-color:Highlight}}`;
 
@@ -69,15 +77,17 @@ const END = `calc(100% - .1875em) center/${THUMB} ${THUMB}`;
 export const SWITCH_LOOK =
   `${on(S)}{appearance:none;font-size:inherit;box-sizing:content-box;inline-size:${TRACK_W};block-size:${TRACK_H};margin:0;vertical-align:middle;` +
   `border:${ring(TRACK_H)} solid transparent;border-radius:999px;background:${DISC} ${START},${BORDER_CONTROL} padding-box;` +
-  `color:${SURFACE};transition:background-position .15s,background-color .15s;flex:none}` +
+  `color:${SURFACE};transition:background-position .15s,background-color .15s;flex:none;${PRINTED}}` +
   `${on(S, ':dir(rtl)')}{background-position:${END.split('/')[0]}}` +
   `${on(S, ':checked')}{background:${DISC} ${END},${ACCENT} padding-box;color:${ACCENT_FG}}` +
   `${on(S, ':checked:dir(rtl)')}{background-position:${START.split('/')[0]}}` +
+  `${on(S, WRONG)}{${EDGE}}` +
   `${on(S, ':disabled')}{opacity:.5}` +
   `${on(S, ':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:calc(2px - ${ring(TRACK_H)})}` +
   `@media (prefers-reduced-motion:reduce){${on(S)}{transition:none}}` +
   `@media (forced-colors:active){` +
   `${on(S)}{forced-color-adjust:none;background-color:Canvas;box-shadow:inset 0 0 0 1px ButtonText;color:ButtonText}` +
   `${on(S, ':checked')}{background-color:Highlight;box-shadow:none;color:HighlightText}` +
+  `${on(S, WRONG)}{box-shadow:inset 0 0 0 2px CanvasText}` +
   `${on(S, ':disabled')}{opacity:1;box-shadow:inset 0 0 0 1px GrayText;color:GrayText}` +
   `${on(S, ':focus-visible')}{outline-color:Highlight}}`;

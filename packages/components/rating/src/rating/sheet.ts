@@ -25,7 +25,7 @@ export const LOOK =
   `${HOST}{display:inline-flex;align-items:center;gap:.4em}` +
   `${STARS}{order:-1;flex:none;display:inline-flex;--_vera-rating-on:${ACCENT};--_vera-rating-edge:${FG_MUTED};--_vera-rating-off:${SURFACE}}` +
   `${HOST} :where([data-vera-rating-stars]:dir(rtl)){--_vera-rating-to:left}` +
-  `${ONE}{position:relative;inline-size:1.2em;block-size:1.2em;--_vera-rating-fill:0%}` +
+  `${ONE}{position:relative;inline-size:1.2em;block-size:1.2em;--_vera-rating-fill:0%;-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
   Array.from({ length: 10 }, (_, tenth) => `${HOST} :where([data-vera-rating-stars]>i[data-fill="${tenth + 1}"]){--_vera-rating-fill:${(tenth + 1) * 10}%}`).join('') +
   `${ONE}::before,${ONE}::after{content:"";position:absolute;inset:6%;clip-path:var(--vera-rating-glyph,${STAR});background:${cut(FILL, 'var(--_vera-rating-edge)')}}` +
   `${ONE}::after{scale:.7;background:${cut(`calc((${FILL} - 15%)/.7)`, 'var(--_vera-rating-off)')}}` +
