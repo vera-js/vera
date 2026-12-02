@@ -92,6 +92,8 @@ const read = (text: string, parse: Parse): Reading => {
         plain.fill(0, a, b);
       }
       if (STYLE_MARK.test(name)) return;
+      /** An address's `<` and `>`, out of sight too. */
+      if (name === 'LinkMark' && node.parent?.name === 'Autolink') hidden.fill(1, a, b);
       /** An escape the change itself writes is no change to the structure. */
       if (name === 'Escape') hidden[a] = 1;
       else structure += `${name}${name === 'URL' || name === 'CodeText' ? text.slice(a, b) : ''} `;
@@ -120,9 +122,12 @@ const leavesOf = (text: string, tree: Tree, from: number, to: number): Leaf[] =>
       if (!LEAF.test(name)) return undefined;
       let [at, last] = [start, end];
       const quotes: Range[] = [];
+      /** At any depth: one between two lines of a bold stretch is the stretch's. */
+      node.cursor().iterate((inside) => {
+        if (inside.name === 'QuoteMark') quotes.push([inside.from, inside.to]);
+      });
       for (let child = node.firstChild; child !== null; child = child.nextSibling) {
-        if (child.name === 'QuoteMark') quotes.push([child.from, child.to]);
-        else if (child.name === 'HeaderMark' || child.name === 'TaskMarker') [at, last] = child.from <= at ? [child.to, last] : [at, child.from];
+        if (child.name === 'HeaderMark' || child.name === 'TaskMarker') [at, last] = child.from <= at ? [child.to, last] : [at, child.from];
       }
       const real = text.slice(at, last);
       let words = real;
@@ -419,11 +424,16 @@ export const emphasized = (text: string, from: number, to: number, kind: Emphasi
   const budget: Budget = { left: PRESS_TRIES, letters: letters !== undefined };
   const edits: Edit[] = [];
   let select: Range | null = null;
+  /** The first and the last leaf with words in the selection. */
+  let styledFrom: number | undefined;
+  let styledTo = to;
   for (const { leaf, a, b } of parts) {
     const done = onLeaf(leaf, a, b, kind, !styled, parse, budget);
     /** A press that ran out of tries does nothing, and never half of it. */
     if (budget.left < 0) return null;
     if (done === null) continue;
+    styledFrom ??= leaf.at;
+    styledTo = leaf.end;
     const at = moved(edits, leaf.at, true);
     select = [select === null ? at + done.select[0] : select[0], at + done.select[1]];
     if (done.real !== leaf.real) edits.push({ from: leaf.at, to: leaf.end, insert: done.real });
@@ -431,8 +441,8 @@ export const emphasized = (text: string, from: number, to: number, kind: Emphasi
   if (edits.length === 0 || select === null) return null;
   /** What was selected and cannot be styled (a list's number, a code block) stays selected. */
   if (!caret) {
-    if (LETTER.test(text.slice(from, parts[0].leaf.at))) select = [from, select[1]];
-    if (LETTER.test(text.slice(parts[parts.length - 1].leaf.end, to))) select = [select[0], moved(edits, to, true)];
+    if (LETTER.test(text.slice(from, styledFrom))) select = [from, select[1]];
+    if (LETTER.test(text.slice(styledTo, to))) select = [select[0], moved(edits, to, true)];
   }
 
   /** The leaves were parsed alone: the blocks they are in are read once more, as they will stand. */
