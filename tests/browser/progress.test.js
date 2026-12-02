@@ -73,6 +73,13 @@ describe('following the bar', () => {
 });
 
 describe('the look', () => {
+  it('on paper the bar is painted (CONTROL: an unserved progress asks for nothing)', async () => {
+    const wrap = await mount(`<vera-progress>${bar()}</vera-progress>${bar()}`);
+    const printed = (s) => s.printColorAdjust || s.webkitPrintColorAdjust;
+    expect([...wrap.querySelectorAll('progress')].map((el) => printed(style(el))), ON).to.deep.equal(['exact', 'economy']);
+    wrap.remove();
+  });
+
   it('the bar fills its container at the scale or token given; CONTROL: an unserved progress keeps the engine\'s own', async () => {
     const wrap = await mount(
       `<div style="font-size: 16px"><vera-progress>${bar()}</vera-progress><vera-progress scale="sm">${bar()}</vera-progress><vera-progress scale="lg">${bar()}</vera-progress>` +
