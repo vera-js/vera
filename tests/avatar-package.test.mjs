@@ -14,8 +14,9 @@ const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 
 if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
-  const { html } = await renderToString(distUrl('vera-components/avatar'), { tag: TAG });
-  process.stdout.write(JSON.stringify({ html }));
+  const { html } = await renderToString(distUrl('vera-components/avatar'), { tag: TAG, attributes: { name: 'Ada Lovelace' } });
+  const pictured = await renderToString(distUrl('vera-components/avatar'), { tag: TAG, children: '<img src="/ada.png" alt="Ada Lovelace">' });
+  process.stdout.write(JSON.stringify({ html, pictured: pictured.html }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -39,19 +40,24 @@ if (SCENARIO === 'ssr') {
     out.registered = typeof Class === 'function' && customElements.get('my-avatar') === Class;
     out.untouched = customElements.get(TAG) === undefined;
     const element = document.createElement('my-avatar');
+    element.setAttribute('name', 'Ada Lovelace');
     document.body.append(element);
     flush();
     await Promise.resolve();
-    out.rendered = element.querySelector('[data-vera-part="root"]') !== null;
+    out.rendered = element.querySelector('[data-vera-part="fallback"]') !== null;
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/avatar');
     const element = document.createElement(TAG);
+    element.setAttribute('name', 'Ada Lovelace');
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     flush();
     out.states = { 'at rest': parts() };
-    /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
+    /** The status is the author's: written by the page, kept by the element. */
+    element.insertAdjacentHTML('beforeend', '<span data-vera-part="status">Online</span>');
+    flush();
+    out.states['with a status'] = parts();
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
@@ -85,7 +91,7 @@ if (SCENARIO === 'ssr') {
     const { registered, untouched, rendered, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
-    assert.equal(rendered, true, 'the root part is in the element');
+    assert.equal(rendered, true, 'the fallback is in the element');
     assert.deepEqual(said, []);
   });
 
@@ -110,9 +116,12 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
-  test('a server imports "." through @verajs/ssr and renders the element', () => {
-    const { html } = run('ssr');
-    assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('data-vera-part="root"'), html);
+  test('a server imports "." through @verajs/ssr: initials where there is no picture, the author\'s <img> alone where there is one', () => {
+    const { html, pictured } = run('ssr');
+    assert.ok(html.includes(`<${TAG}`) && html.includes('data-vera-avatar-host'), html);
+    assert.match(html, /data-vera-part="fallback"[^>]*role="img"[^>]*aria-label="Ada Lovelace"/);
+    assert.match(html.replace(/<!--.*?-->/g, ''), />AL<\/span>/);
+    assert.ok(pictured.includes('<img src="/ada.png" alt="Ada Lovelace">'), pictured);
+    assert.equal(pictured.includes('data-vera-part="fallback"'), false, 'a server cannot know the picture failed');
   });
 }

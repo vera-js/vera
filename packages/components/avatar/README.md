@@ -1,6 +1,7 @@
 # @vera-components/avatar
 
-`<vera-avatar>`: Wraps the author's own <img> and shows initials when the image is missing or fails to load, with a color from the name. The name is announced exactly once. Private until launch.
+`<vera-avatar>`: your own `<img>`, with initials in a color from the name when there is no picture or it fails to
+load. The name is announced exactly once. Private until launch.
 
 <!-- recipe -->
 ```js
@@ -9,5 +10,69 @@ import { renderer } from '@verajs/renderer';
 import '@vera-components/avatar';
 
 wire([renderer]);
-document.body.innerHTML = '<vera-avatar></vera-avatar>';
+document.body.innerHTML = `
+  <vera-avatar><img src="/ada.jpg" alt="Ada Lovelace"></vera-avatar>
+  <vera-avatar name="Grace Hopper"></vera-avatar>
+  <vera-avatar name="Alan Turing" scale="lg" shape="rounded">
+    <span data-vera-part="status" data-status="online">Online</span>
+  </vera-avatar>`;
 ```
+
+## Your picture
+
+Write the `<img>` inside the element, in a `<picture>` or a link if you like. It is never made, moved or copied, so
+it shows before the script runs, and `srcset`, `loading="lazy"` and caching are the platform's. The element writes one
+mark onto it, `data-vera-avatar`, valued `loading`, `loaded` or `failed`, and takes it off when the picture leaves.
+
+While the picture loads, nothing is drawn over it, so no initials flash. When it fails, or had failed before the
+script ran, or has no `src`, the initials show. Give it a new `src` and it is tried again.
+
+## Initials
+
+From `name`, else from the picture's `alt`. Write `name` when the `alt` is a sentence ("Portrait of Ada").
+
+- The first and last words give one letter each; one word gives one. A note in brackets at the end is left out.
+- A script without capitals (Chinese, Japanese, Korean, Arabic, Hindi and others) gives one character.
+- A letter keeps its accents, and an emoji is never split. The look shows them in capitals.
+- With no name at all, a person is drawn.
+
+## Who says the name
+
+- **An `<img>` with an `alt`** names the avatar, loaded or failed, and the initials are `aria-hidden`.
+- **`alt=""`** says the name is written beside it: the avatar is silent.
+- **No `<img>`**: the initials are one image named by `name`. If the name is written beside the avatar, put
+  `aria-hidden="true"` on the element.
+
+In development, an avatar with no `<img>` and no `name` warns `avatar-no-name`, an `<img>` with no `alt` warns
+`avatar-no-alt`, and a status with no text warns `avatar-status-silent`.
+
+## Status
+
+A child of the element marked `data-vera-part="status"` becomes a dot at the corner. Write the word in it: the look
+hides it and a screen reader speaks it. `data-status` picks a shape as well as a color, so it is never told by color
+alone: `online` is a disc, `away` a crescent, `busy` has a bar, `offline` is a ring.
+
+## The look
+
+- `scale`: `sm` or `lg`; none is `--vera-avatar-size` (2.5em). `shape`: `circle`, `rounded` or `square`; none is
+  `--vera-avatar-radius` (a circle).
+- The color is one of twelve hues, the same for a name everywhere, at a lightness that keeps the initials at 4.5:1 or
+  better in light and dark. `--vera-avatar-bg` and `--vera-avatar-fg` replace it: set them as a pair.
+- `--vera-avatar-status` is the dot's color. The shared tokens read are `--vera-accent`, `--vera-danger`,
+  `--vera-fg-muted`, `--vera-hover`, `--vera-radius` and `--vera-surface`.
+- Every selector is zero specificity, so any rule of yours wins. In forced colors the initials get an edge and the dot
+  system colors.
+- `data-vera-look="none"` on the element drops all of it, placement included: a failed picture then shows the
+  browser's own `alt` text beside the initials, until you hide one (`img[data-vera-avatar="failed"]`). On the `<img>`
+  or the status it drops that node's alone.
+
+## Before the script, and on a server
+
+Your `<img>` shows as the page styles it; a failed one shows its `alt`, as any picture does. `@verajs/ssr` renders the
+initials of an avatar that has no picture. It cannot know whether a picture will fail, so those initials come with the
+script, and so does the look.
+
+## Your own tag
+
+`@vera-components/avatar/element` registers nothing at import: `defineAs(tag)` registers the avatar under a tag of your
+own and returns its class.
