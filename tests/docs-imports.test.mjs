@@ -84,6 +84,7 @@ const PACKAGES = {
   '@vera-components/pagination': 'vera-components/pagination',
   '@vera-components/steps': 'vera-components/steps',
   '@vera-components/progress': 'vera-components/progress',
+  '@vera-components/avatar': 'vera-components/avatar',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

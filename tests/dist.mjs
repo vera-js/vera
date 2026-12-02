@@ -55,6 +55,8 @@ export const ENTRY = {
   'vera-components/disclosure': ['components/disclosure', 'vera-disclosure'],
   'vera-components/progress': ['components/progress', 'vera-progress'],
   'vera-components/progress/element': ['components/progress', 'vera-progress-element'],
+  'vera-components/avatar': ['components/avatar', 'vera-avatar'],
+  'vera-components/avatar/element': ['components/avatar', 'vera-avatar-element'],
   'vera-components/tooltip': ['components/tooltip', 'vera-tooltip'],
   'vera-components/textarea': ['components/textarea', 'vera-textarea'],
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],

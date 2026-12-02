@@ -35,6 +35,7 @@ const MIGRATED = [
   ['components/rating', 'dist/*.min.js'],
   ['components/radio-group', 'dist/*.min.js'],
   ['components/progress', 'dist/*.min.js'],
+  ['components/avatar', 'dist/*.min.js'],
   ['components/checkbox', 'dist/*.min.js'],
   ['components/tree', 'dist/*.min.js'],
   ['components/toolbar', 'dist/*.min.js'],
