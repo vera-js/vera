@@ -1,0 +1,101 @@
+# @vera-components/notification-center
+
+`<vera-notification-center>`: the parts of a notification inbox that HTML leaves out, over your own button, popover and list: the unread count in the button, mark as read, one or all, and a word to a screen reader when a notification arrives. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/notification-center';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-notification-center>
+    <button type="button" popovertarget="inbox" data-vera-part="trigger">Notifications <span data-vera-part="count">1</span></button>
+    <div id="inbox" popover data-vera-part="popup" aria-label="Notifications">
+      <button type="button" data-vera-part="read-all">Mark all as read</button>
+      <ul role="list">
+        <li data-unread><a href="/pr/7">Ada approved your change</a> <time datetime="2026-12-02T08:00Z">1 hour ago</time>
+          <button type="button" data-vera-part="read">Mark as read</button></li>
+      </ul>
+      <p data-vera-part="empty" hidden>Nothing new.</p>
+    </div>
+  </vera-notification-center>`;
+document.addEventListener('notificationread', (event) => console.log(event.detail.reason, event.detail.items.length));
+```
+
+With no script it is a button that opens a readable list, in a browser that has popovers.
+
+**A row is an `<li>`, and it is unread while it has `data-unread`** (`data-unread="false"` is read, since React writes that for
+`false`). There is no other state: put the attribute on and the count follows. A list inside a row, and a list in a `<nav>`, are
+not rows. Groups are your own headings over several lists, all inside the element.
+
+**The count** goes into your `data-vera-part="count"`: "3" to see, "3 unread" to hear, so the button's name is "Notifications 3
+unread". Over `max` (99) it shows "99+", and the exact number is heard. At 0 it is empty. The content of that part is the element's
+while it is on the page: in a framework render nothing in it, or leave the part out and write your own count.
+
+**Marking as read** is one of four things, the `reason` in the events:
+
+| Reason | When | Focus after |
+| --- | --- | --- |
+| `button` | a press on the row's `data-vera-part="read"` button | the row's first link, else the popup: the button is hidden with the state |
+| `all` | a press on `data-vera-part="read-all"` | stays; the button is `aria-disabled` while nothing is unread, not `disabled` |
+| `link` | a link in the row is followed; a middle click too | where the link's own click leaves it |
+| `open` | the popover opens, with `read-on="open"` | the popup |
+
+Opening marks nothing without `read-on="open"`. With it, a row that arrives while the popover is open stays unread until the next
+opening. With no popup, focus for a row without a link goes to the "mark all" button, else to the trigger.
+
+`beforenotificationread` comes first, with `{ items, reason }`, bubbles and can be canceled; then `data-unread` goes, the count is
+written and `notificationread` is fired. The call to your server is yours. A link may unload the page, so send it with `keepalive`:
+
+```js
+center.addEventListener('notificationread', ({ detail }) => {
+  fetch('/notifications/read', { method: 'POST', keepalive: true, body: JSON.stringify(detail.items.map((row) => row.id)) });
+});
+```
+
+**In a framework that renders the rows**, cancel `beforenotificationread` and change your own state. The count, the buttons and
+focus follow your render whenever it comes, also where it takes the row or its button out. Only focus that the removal left nowhere
+or on the popup around it is moved. `hidden` on the `read`, `unread` and `empty` parts is the element's while it serves them. A rule of
+yours that gives a button a `display` wins over `hidden`, as it does everywhere: add `[hidden] { display: none !important }`.
+
+**Unread is said, not only seen.** Where a row has no `data-vera-part="unread"` of yours, a visually hidden "Unread" is put at its
+end while it is unread. Yours is hidden while the row is read.
+
+**A row that arrives** is said once, politely, up to a second later: "New notification: " and the row's text without its buttons. If
+several unread rows come in that second, only "3 new notifications" is said. Nothing is said for:
+
+- rows that were there when the element was connected;
+- rows that are not unread;
+- rows that come while `aria-busy="true"` is on their list, the element or anything around them, or in the change that takes it off
+  the element or something in it. Use it for a first load and for "load more";
+- rows of a list that was written again: a new row with the same `id`, else the same first link, else the same text, as one that left in
+  the same change;
+- rows that come in a hidden tab. Nothing is said on return either: the count in the button tells.
+
+Keep the rows on the page while the popover is closed. Without them the count is 0, and each opening would bring them as new.
+
+**Nothing is moved.** Put new rows first and the engine's scroll anchoring keeps the reader's place. An engine that has none will let
+the list jump. That is not worked around.
+
+**Words:** `count-message`, `unread-label`, `arrival-message` and `arrivals-message`. `count-message` and `arrivals-message` take plural forms
+(`count-message-few`), chosen by the closest `lang`.
+
+**The popup** is placed under the trigger, its end at the button's end, where the engine has anchor positioning; elsewhere it is
+centered as the platform does. It gets `role="dialog"` where it has no role and is a popover, and focus when it opens, not its first row; an
+`autofocus` of yours inside is left alone. Escape, a press outside and giving focus back are the platform's. On a narrow screen use a drawer:
+the element needs no popup, and without one it serves the lists where they are.
+
+**Two things to write yourself.** `type="button"` on the buttons, or in a form they submit it. And `role="list"` on the lists: the look takes
+their bullets off, and Safari may then not say that it is a list (not tested).
+
+**What is written on your nodes** is taken off when they leave or the element goes, where it is still as the element wrote it. A copy of a served
+element (`cloneNode(true)`) brings the hidden words along.
+
+**Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element or on a part drops it, and keeps the placement.
+
+**`./element`** registers nothing: `defineAs('my-inbox')` registers it under your tag.
+
+**Not here:** snooze and archive (your own buttons in a row), filters (tabs around the lists), settings, fetching, web push, a count in the page's
+title. **Not tested:** any screen reader, Safari itself, a phone. The rows for the three engines are written and have not run.

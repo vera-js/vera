@@ -50,6 +50,7 @@ const MIGRATED = [
   ['components/time-picker', 'dist/*.min.js'],
   ['components/calendar', 'dist/*.min.js'],
   ['components/date-picker', 'dist/*.min.js'],
+  ['components/notification-center', 'dist/*.min.js'],
   ['components/checkbox', 'dist/*.min.js'],
   ['components/tree', 'dist/*.min.js'],
   ['components/toolbar', 'dist/*.min.js'],

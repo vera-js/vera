@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-notification-center.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-notification-center",
+          "name": "VeraNotificationCenter",
+          "description": "The parts of a notification inbox that HTML leaves out, over your own button, popover and list: the unread count in the button, mark as read, one or all, and a word to a screen reader when a notification arrives.",
+          "attributes": [
+            {
+              "name": "read-on",
+              "description": "\"open\": opening the popover marks every row as read. Absent: opening marks nothing, since a list that is open has not been read."
+            },
+            {
+              "name": "max",
+              "description": "The largest count that is shown as it is; over it the part shows \"99+\". Default 99. A reader hears the exact count."
+            },
+            {
+              "name": "count-message",
+              "description": "What a reader hears in the count part. {count} is the number of unread rows. Default \"{count} unread\"."
+            },
+            {
+              "name": "count-message-zero",
+              "description": "count-message for the plural category \"zero\" of {count}, in the closest lang."
+            },
+            {
+              "name": "count-message-one",
+              "description": "count-message for the plural category \"one\" of {count}, in the closest lang."
+            },
+            {
+              "name": "count-message-two",
+              "description": "count-message for the plural category \"two\" of {count}, in the closest lang."
+            },
+            {
+              "name": "count-message-few",
+              "description": "count-message for the plural category \"few\" of {count}, in the closest lang."
+            },
+            {
+              "name": "count-message-many",
+              "description": "count-message for the plural category \"many\" of {count}, in the closest lang."
+            },
+            {
+              "name": "count-message-other",
+              "description": "count-message for the plural category \"other\" of {count}, in the closest lang."
+            },
+            {
+              "name": "unread-label",
+              "description": "The hidden word in an unread row. Default \"Unread\"."
+            },
+            {
+              "name": "arrival-message",
+              "description": "Said when one unread row arrives; {text} is the row's text. Default \"New notification: {text}\"."
+            },
+            {
+              "name": "arrivals-message",
+              "description": "Said once when several arrive within a second. Default \"{count} new notifications\"."
+            },
+            {
+              "name": "arrivals-message-zero",
+              "description": "arrivals-message for the plural category \"zero\" of {count}, in the closest lang."
+            },
+            {
+              "name": "arrivals-message-one",
+              "description": "arrivals-message for the plural category \"one\" of {count}, in the closest lang."
+            },
+            {
+              "name": "arrivals-message-two",
+              "description": "arrivals-message for the plural category \"two\" of {count}, in the closest lang."
+            },
+            {
+              "name": "arrivals-message-few",
+              "description": "arrivals-message for the plural category \"few\" of {count}, in the closest lang."
+            },
+            {
+              "name": "arrivals-message-many",
+              "description": "arrivals-message for the plural category \"many\" of {count}, in the closest lang."
+            },
+            {
+              "name": "arrivals-message-other",
+              "description": "arrivals-message for the plural category \"other\" of {count}, in the closest lang."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host, or on a part: no look. The popover's placement stays."
+            }
+          ],
+          "members": [],
+          "events": [
+            {
+              "name": "beforenotificationread",
+              "type": {
+                "text": "CustomEvent<{ items: Element[], reason: 'button' | 'all' | 'link' | 'open' }>"
+              },
+              "description": "Bubbling and cancelable, before anything changes. items are the unread rows. Canceling leaves them unread: a framework then renders the change itself."
+            },
+            {
+              "name": "notificationread",
+              "type": {
+                "text": "CustomEvent<{ items: Element[], reason: 'button' | 'all' | 'link' | 'open' }>"
+              },
+              "description": "Bubbling, after data-unread is off and the count is written. Not fired where the first was canceled."
+            }
+          ],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "trigger",
+              "description": "Your button that opens the popup, with popovertarget."
+            },
+            {
+              "name": "count",
+              "description": "An element of yours outside the rows, in the button. Its content is written by the element: the count, and its words for a reader; nothing at 0."
+            },
+            {
+              "name": "popup",
+              "description": "Your popover. It gets role=\"dialog\" where it has none, is placed under the trigger, and takes focus when it opens."
+            },
+            {
+              "name": "read-all",
+              "description": "Your button, outside the rows: marks every row. aria-disabled=\"true\" while nothing is unread, so it keeps focus."
+            },
+            {
+              "name": "read",
+              "description": "Your button in a row: marks that row. Hidden while the row is read."
+            },
+            {
+              "name": "unread",
+              "description": "The word in an unread row: yours, hidden while the row is read; where a row has none, a visually hidden one is added while it is unread."
+            },
+            {
+              "name": "empty",
+              "description": "What you say when there is no row. Hidden while there is one."
+            },
+            {
+              "name": "point",
+              "description": "An empty aria-hidden node the popover is placed by where an ancestor is transformed, made then."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-accent-fg"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

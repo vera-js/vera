@@ -103,6 +103,7 @@ const PACKAGES = {
   '@vera-components/combobox': 'vera-components/combobox',
   '@vera-components/otp-input': 'vera-components/otp-input',
   '@vera-components/time-picker': 'vera-components/time-picker',
+  '@vera-components/notification-center': 'vera-components/notification-center',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

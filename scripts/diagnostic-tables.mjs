@@ -79,6 +79,7 @@ const LISTED = [
   { name: 'components/combobox', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/otp-input', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/time-picker', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/notification-center', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },
