@@ -243,6 +243,22 @@ test('the author\'s own button and popover are used and given back, with what th
   assert.equal(input.getAttribute('style').replace(/[ ;]/g, ''), 'color:red');
 });
 
+test('a name the page gives the popover is not written over at an opening, nor taken off (CONTROL: ours is)', async () => {
+  const { picker } = make();
+  const { popup } = picker;
+  popup.setAttribute('aria-label', 'Times');
+  popup.showPopover();
+  await settle();
+  assert.equal(popup.getAttribute('aria-label'), 'Times');
+  picker.release();
+  released = () => {};
+  assert.equal(popup.getAttribute('aria-label'), 'Times');
+  const again = make();
+  again.picker.release();
+  released = () => {};
+  assert.equal(again.picker.popup.hasAttribute('aria-label'), false, 'CONTROL');
+});
+
 test('a button of the author\'s that is disabled stays so; one the page disables since is told from ours', () => {
   const { input, picker } = make('<input aria-label="S"><button data-vera-part="trigger">O</button>');
   const at = (disabled) => {

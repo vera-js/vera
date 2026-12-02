@@ -159,6 +159,18 @@ test('the list is made from interval, min and max, and what step refuses is not 
   assert.deepEqual(texts(), ['23:00', '23:30', '00:00', '00:30'].map((time) => spoken(time)));
 });
 
+test('with a step and no min the times count from the value attribute, as the platform does (CONTROL: with no step, from midnight)', async () => {
+  await fresh(PICKER(' value="09:10" max="01:30"'));
+  await click(trigger());
+  assert.deepEqual(texts(), ['00:00', '00:30', '01:00', '01:30'].map((time) => spoken(time)), 'CONTROL');
+  await fresh(PICKER(' value="09:40" step="1800" max="01:30"'));
+  await click(trigger());
+  assert.deepEqual(texts(), ['00:10', '00:40', '01:10'].map((time) => spoken(time)));
+  await fresh(PICKER(' value="09:10" step="60" max="01:00"'));
+  await click(trigger());
+  assert.deepEqual(texts(), ['00:00', '00:30', '01:00'].map((time) => spoken(time)), 'a step of a minute refuses none');
+});
+
 test('hour-cycle writes the list, and a word that is none of the two is as if absent', async () => {
   for (const [value, cycle] of [['h23', 'h23'], ['h12', 'h12']]) {
     const host = await fresh(PICKER(' min="14:30" max="14:30"'));
@@ -234,6 +246,15 @@ test('typing goes by what is read and by HH:MM', async () => {
   await press(word);
   const first = items().slice(1).find((each) => each.textContent.startsWith(word));
   assert.equal(focused(), first.textContent, 'CONTROL: the words alone');
+});
+
+test('"22" finds 22:00 in a 24-hour list', async () => {
+  await fresh(PICKER(' min="19:00" max="23:00"'));
+  await click(trigger());
+  await press('2');
+  assert.equal(focused(), spoken('20:00'), 'CONTROL');
+  document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: '2', bubbles: true, cancelable: true, composed: true }));
+  assert.equal(focused(), spoken('22:00'));
 });
 
 test('a datalist replaces the made times: its labels, a taken slot that is reached and not chosen, and what cannot be offered left out', async () => {
