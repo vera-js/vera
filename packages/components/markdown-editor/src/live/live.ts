@@ -11,7 +11,7 @@ import { syntaxTree } from '@codemirror/language';
 import { Annotation, Compartment, EditorSelection, EditorState, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
-import { tellField } from '@verajs/components-utils';
+import { tellField, writeField } from '@verajs/components-utils';
 import type { MarkdownChange, MarkdownState } from '../markdown-editor/commands.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
 import type { EmphasisKind } from '../markdown-editor/emphasis.js';
@@ -111,7 +111,8 @@ export const createLive = (options: LiveOptions): Live => {
   };
 
   const write = (text: string): void => {
-    field.value = text;
+    /** Not by `field.value`: React would ignore the `input` after it. */
+    writeField(field, text);
     written = field.value;
   };
 
@@ -176,6 +177,8 @@ export const createLive = (options: LiveOptions): Live => {
     },
     set(text, arrival = false) {
       write(text);
+      /** What a script wrote is no change of the user's. */
+      changedSince = written;
       const change = difference(view.state.doc.toString(), written);
       if (change.from === change.to && change.insert === '') return;
       view.dispatch({

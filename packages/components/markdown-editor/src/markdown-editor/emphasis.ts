@@ -2,6 +2,8 @@
  * **Bold, italic and strikethrough, by what the parser says is styled**, so a selection that cuts through a stretch is read right. Where a
  * mark may stand is Markdown's to say (beside a letter, a quote sign or another mark it may be text), so the places are tried, the least change
  * first, and one is kept only when the parser reads the new text as it was meant. With none, the text stays as it is. Pure: text in, change out.
+ *
+ * Each try parses one leaf (a paragraph, a heading, a cell) and not the block around it: a list is one block however long it is.
  */
 import type { SyntaxNode, Tree } from '@lezer/common';
 import type { MarkdownChange } from './commands.js';
@@ -15,20 +17,26 @@ const NODE: Record<string, EmphasisKind> = { StrongEmphasis: 'bold', Emphasis: '
 /** The second is for a place where the first would run into another star. */
 const SIGNS: Record<EmphasisKind, string[]> = { bold: ['**', '__'], italic: ['*', '_'], strike: ['~~'] };
 
-/** What holds words on a line of its own. */
+/** What holds words. */
 const LEAF = /^(?:Paragraph|Task|TableCell|(?:ATX|Setext)Heading\d)$/;
-/** Text no style goes into, and a line's own signs. */
-const FIXED = /^(?:HeaderMark|ListMark|QuoteMark|TaskMarker|TableDelimiter|LinkReference|HTMLBlock)$/;
 /** Styled whole or not at all. */
 const WHOLE = /^(?:InlineCode|Autolink|Escape|Entity|HTMLTag|URL)$/;
 const LINK = /^(?:Link|Image)$/;
 /** A link's own signs and address; its words are the reader's. */
 const LINK_PART = /^(?:LinkMark|URL|LinkTitle|LinkLabel)$/;
 const STYLE_MARK = /^(?:EmphasisMark|StrikethroughMark)$/;
+/** What a line may not come to start with: it would be a list, a heading, a quote or a fence. */
+const BLOCK = /^[ \t]*(?:#{1,6}(?:[ \t]|$)|[-+*](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|`{3}|~{3}|[-=*_ \t]+$|<)/;
 
 const LETTER = /[\p{L}\p{N}]/u;
-/** Two units of one character. */
-const HALF = /^[\ud800-\udbff][\udc00-\udfff]$/;
+const IN_WORD = /[\p{L}\p{N}\p{M}'’]/u;
+
+/** A character as the reader sees it: a letter with its accents, a whole emoji. */
+const SEGMENTER = /*@__PURE__*/ new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/** Tries for one line, and for one press: past them the text stays as it is. */
+const LINE_TRIES = 200;
+const PRESS_TRIES = 3000;
 
 type Range = [from: number, to: number];
 interface Stretch {
@@ -40,7 +48,7 @@ interface Stretch {
 interface Reading {
   /** Each position's styles. */
   bits: Uint8Array;
-  /** 1 where the reader sees nothing: a mark, a link's address, an escape's backslash, a line's sign. */
+  /** 1 where the reader sees nothing: a mark, a link's address, an escape's backslash. */
   hidden: Uint8Array;
   /** 1 where a star is the writer's own: not a mark, not in code or an address. */
   plain: Uint8Array;
@@ -49,68 +57,80 @@ interface Reading {
   wholes: Range[];
   /** Cut through only by taking them in: a mark cannot cross a link's edge. */
   links: Stretch[];
-  /** The lines' words, cut at line ends and at what stands fixed in them. */
-  lines: Range[];
   structure: string;
 }
 
 const innerOf = ({ firstChild, lastChild, from, to }: SyntaxNode): Range => [firstChild?.to ?? from, lastChild?.from ?? to];
 
-const read = (text: string, tree: Tree): Reading => {
+/** A word and a space: what follows is a paragraph's, and starts as a line does for the marks' rules. */
+const AHEAD = 'a ';
+
+/** A leaf's words, read. */
+const read = (text: string, parse: Parse): Reading => {
   const size = text.length;
   const [bits, hidden, plain] = [new Uint8Array(size), new Uint8Array(size), new Uint8Array(size).fill(1)];
   const stretches: Reading['stretches'] = { bold: [], italic: [], strike: [] };
   const links: Stretch[] = [];
-  const [wholes, lines, fixed]: Range[][] = [[], [], []];
+  const wholes: Range[] = [];
   let structure = '';
-  tree.iterate({
+  parse(AHEAD + text).iterate({
     enter: ({ name, from, to, node }) => {
+      const [a, b] = [Math.max(0, from - AHEAD.length), to - AHEAD.length];
       const kind = NODE[name];
       if (kind !== undefined) {
-        for (let at = from; at < to; at++) bits[at] |= BIT[kind];
-        stretches[kind].push({ from, to, inner: innerOf(node) });
-        return;
-      }
-      if (STYLE_MARK.test(name)) {
-        hidden.fill(1, from, to);
-        plain.fill(0, from, to);
+        for (let at = a; at < b; at++) bits[at] |= BIT[kind];
+        const inner = innerOf(node);
+        stretches[kind].push({ from: a, to: b, inner: [inner[0] - AHEAD.length, inner[1] - AHEAD.length] });
         return;
       }
       const part = LINK_PART.test(name) && LINK.test(node.parent?.name ?? '');
-      if (name === 'Escape') hidden[from] = 1;
-      else structure += `${name}${name === 'URL' || name === 'CodeText' ? text.slice(from, to) : ''} `;
-      if (part || FIXED.test(name)) {
-        hidden.fill(1, from, to);
-        plain.fill(0, from, to);
-        if (!part) fixed.push([from, to]);
+      if (part || STYLE_MARK.test(name)) {
+        hidden.fill(1, a, b);
+        plain.fill(0, a, b);
       } else if (WHOLE.test(name)) {
-        wholes.push([from, to]);
-        plain.fill(0, from, to);
+        wholes.push([a, b]);
+        plain.fill(0, a, b);
       }
+      if (STYLE_MARK.test(name)) return;
+      /** An escape the change itself writes is no change to the structure. */
+      if (name === 'Escape') hidden[a] = 1;
+      else structure += `${name}${name === 'URL' || name === 'CodeText' ? text.slice(a, b) : ''} `;
       if (LINK.test(name)) {
         const [open, close] = node.getChildren('LinkMark');
-        if (close !== undefined) links.push({ from, to, inner: [open.to, close.from] });
+        if (close !== undefined) links.push({ from: a, to: b, inner: [open.to - AHEAD.length, close.from - AHEAD.length] });
       }
-      if (LEAF.test(name)) lines.push([from, to]);
     },
   });
-  return { bits, hidden, plain, stretches, wholes, links, lines: lines.flatMap(([from, to]) => cut(text, from, to, fixed)), structure };
+  return { bits, hidden, plain, stretches, wholes, links, structure };
 };
 
-/** The words of a leaf, line by line, with what stands fixed left out. */
-const cut = (text: string, from: number, to: number, fixed: Range[]): Range[] => {
-  const found: Range[] = [];
-  let start = from;
-  const end = (at: number, next: number): void => {
-    if (text.slice(start, at).trim() !== '') found.push([start, at]);
-    start = next;
-  };
-  for (let at = from; at < to; at++) {
-    const block = fixed.find((range) => range[0] === at);
-    if (block !== undefined) end(at, (at = Math.max(at, block[1] - 1)) + 1);
-    else if (text[at] === '\n') end(at, at + 1);
-  }
-  end(to, to);
+/** A leaf's words: where they stand, as they are written, and with a quote's marks between its lines as spaces, as the parser reads them. */
+interface Leaf {
+  at: number;
+  end: number;
+  real: string;
+  words: string;
+}
+const leavesOf = (text: string, tree: Tree, from: number, to: number): Leaf[] => {
+  const found: Leaf[] = [];
+  tree.iterate({
+    from,
+    to,
+    enter: ({ name, from: start, to: end, node }) => {
+      if (!LEAF.test(name)) return undefined;
+      let [at, last] = [start, end];
+      const quotes: Range[] = [];
+      for (let child = node.firstChild; child !== null; child = child.nextSibling) {
+        if (child.name === 'QuoteMark') quotes.push([child.from, child.to]);
+        else if (child.name === 'HeaderMark' || child.name === 'TaskMarker') [at, last] = child.from <= at ? [child.to, last] : [at, child.from];
+      }
+      const real = text.slice(at, last);
+      let words = real;
+      for (const [a, b] of quotes) if (a >= at && b <= last) words = words.slice(0, a - at) + ' '.repeat(b - a) + words.slice(b - at);
+      if (words.trim() !== '') found.push({ at, end: last, real, words });
+      return false;
+    },
+  });
   return found;
 };
 
@@ -125,28 +145,27 @@ const LETTER_COST = 100;
 const PLACES = 12;
 
 /**
- * The places from `at` outward and inward on one side. Inward it lets go of signs and spaces and never of a letter; outward it takes in the rest
- * of a word or of a whole. Marks, which the reader does not see, cost nothing to pass.
+ * The places from `at` outward and inward on one side, a whole character at a time. Inward it lets go of signs and spaces and never of a letter;
+ * outward it takes in the rest of a word or of a whole. Marks, which the reader does not see, cost next to nothing to pass.
  */
-const placesOf = (text: string, { hidden, bits }: Reading, at: number, inward: 1 | -1, low: number, high: number, others: number): Place[] => {
+const placesOf = (units: Intl.Segments, { hidden, bits }: Reading, at: number, inward: 1 | -1, low: number, high: number, others: number): Place[] => {
   const found: Place[] = [{ at, cost: 0 }];
   for (const step of [inward, -inward]) {
     let cost = 0;
-    for (let next = at; ; ) {
+    for (let next = at, count = 0; count < 4 * PLACES; count++) {
       const i = step > 0 ? next : next - 1;
       if (i < low || i >= high) break;
-      const pair = text.charCodeAt(step > 0 ? i + 1 : i - 1);
-      const low16 = text.charCodeAt(i);
-      const wide = step > 0 ? low16 >= 0xd800 && low16 < 0xdc00 && pair >= 0xdc00 : low16 >= 0xdc00 && low16 < 0xe000 && pair >= 0xd800;
-      const char = wide ? text.slice(step > 0 ? i : i - 1, step > 0 ? i + 2 : i + 1) : text[i];
+      const unit = units.containing(i) as Intl.SegmentData;
+      const [from, to] = [unit.index, unit.index + unit.segment.length];
+      if (from < low || to > high) break;
       if (hidden[i] === 0) {
-        const letter = LETTER.test(char);
+        const letter = LETTER.test(unit.segment);
         /** Inward: a letter that was asked about stays. Outward: a space ends the word, but not inside another style or a link. */
         if (step === inward && letter) break;
-        if (step !== inward && /\s/.test(char) && (bits[i] & others) === 0) break;
+        if (step !== inward && /\s/.test(unit.segment) && (bits[i] & others) === 0) break;
         cost += letter ? LETTER_COST : step === inward ? 1 : 3;
       } else cost += 0.01;
-      next += wide ? 2 * step : step;
+      next = step > 0 ? to : from;
       found.push({ at: next, cost });
     }
   }
@@ -159,15 +178,15 @@ const pairsOf = (left: Place[], right: Place[]): { pair: Range; cost: number }[]
     .flatMap((a) => right.map((b) => ({ pair: [a.at, b.at] as Range, cost: a.cost + b.cost })))
     .sort((a, b) => a.cost - b.cost);
 
+/** Every stretch a run of `kind` may hold or be held by, and never cross. */
+const othersOf = ({ links, stretches }: Reading, kind: EmphasisKind): Stretch[] => [...links, ...KINDS.flatMap((other) => (other === kind ? [] : stretches[other]))];
+
 /** A run in as many as it takes to cross no edge of another style or a link, none of them empty or with a space at its end. */
 const nested = (text: string, before: Reading, kind: EmphasisKind, [from, to]: Range): Range[] => {
   while (from < to && /\s/.test(text[from])) from++;
   while (to > from && /\s/.test(text[to - 1])) to--;
-  let seen = false;
-  for (let at = from; at < to; at++) seen ||= before.hidden[at] === 0;
-  if (!seen) return [];
-  const others = [...before.links, ...KINDS.flatMap((other) => (other === kind ? [] : before.stretches[other]))];
-  for (const { from: low, to: high, inner } of others) {
+  if (before.hidden.subarray(from, to).indexOf(0) < 0) return [];
+  for (const { from: low, to: high, inner } of othersOf(before, kind)) {
     if (from > low && from < high && to > inner[1]) return [[from, Math.min(inner[1], to)] as Range, [high, to] as Range].flatMap((run) => nested(text, before, kind, run));
     if (to > low && to < high && from < inner[0]) return [[from, low] as Range, [Math.max(inner[0], from), to] as Range].flatMap((run) => nested(text, before, kind, run));
   }
@@ -200,9 +219,16 @@ const moved = (edits: Edit[], at: number, after: boolean): number => {
   return at + shift;
 };
 
+/** Whether a line came to start a block: the leaf is parsed alone, where nothing can. */
+const startsBlock = (text: string, next: string): boolean => {
+  const was = text.split('\n');
+  return next.split('\n').some((line, i) => BLOCK.test(line) && !BLOCK.test(was[i]));
+};
+
 /** Whether `next` reads as `before` does, but for `bit`, which is where `runs` say. */
 const reads = (text: string, before: Reading, next: string, parse: Parse, bit: number, runs: Range[], own: Stretch[]): boolean => {
-  const now = read(next, parse(next));
+  if (startsBlock(text, next)) return false;
+  const now = read(next, parse);
   if (now.structure !== before.structure) return false;
   let j = 0;
   for (let i = 0; i < text.length; i++) {
@@ -217,8 +243,13 @@ const reads = (text: string, before: Reading, next: string, parse: Parse, bit: n
   return j === next.length;
 };
 
+/** What is left of one press's tries. */
+interface Budget {
+  left: number;
+}
+
 /** One line's part of the press: on, or off. Null where no way of writing it reads back. */
-const onLine = (text: string, before: Reading, from: number, to: number, kind: EmphasisKind, on: boolean, line: Range, parse: Parse): Edit[] | null => {
+const onLine = (text: string, before: Reading, from: number, to: number, kind: EmphasisKind, on: boolean, line: Range, parse: Parse, budget: Budget): Edit[] | null => {
   const bit = BIT[kind];
   const others = 7 & ~bit;
   const own = before.stretches[kind].filter((each) => (on ? each.from <= to && each.to >= from : each.inner[0] < to && each.inner[1] > from));
@@ -227,7 +258,7 @@ const onLine = (text: string, before: Reading, from: number, to: number, kind: E
     { from: each.inner[1], to: each.to, insert: '' },
   ]);
   /** What an edge cuts through is taken in. Off, only code and its like: the rest gives up its part of the style. */
-  const passable = on ? [...before.links, ...KINDS.flatMap((other) => (other === kind ? [] : before.stretches[other]))] : [];
+  const passable = on ? othersOf(before, kind) : [];
   let [start, end] = [from, to];
   for (let grown = true; grown; ) {
     const [a, b] = [start, end];
@@ -240,10 +271,11 @@ const onLine = (text: string, before: Reading, from: number, to: number, kind: E
   const last = own.length === 0 ? null : own.reduce((a, b) => (b.to > a.to ? b : a));
   const [low, high] = [Math.min(line[0], start, ...own.map((each) => each.from)), Math.max(line[1], end, ...own.map((each) => each.to))];
 
+  const units = SEGMENTER.segment(text);
   let tries: { runs: Range[]; cost: number }[];
   if (on) {
-    const left = first !== null && first.from <= start ? [{ at: first.inner[0], cost: 0 }, { at: first.from, cost: 0.1 }] : placesOf(text, before, start, 1, low, high, others);
-    const right = last !== null && last.to >= end ? [{ at: last.inner[1], cost: 0 }, { at: last.to, cost: 0.1 }] : placesOf(text, before, end, -1, low, high, others);
+    const left = first !== null && first.from <= start ? [{ at: first.inner[0], cost: 0 }, { at: first.from, cost: 0.1 }] : placesOf(units, before, start, 1, low, high, others);
+    const right = last !== null && last.to >= end ? [{ at: last.inner[1], cost: 0 }, { at: last.to, cost: 0.1 }] : placesOf(units, before, end, -1, low, high, others);
     tries = pairsOf(left, right)
       .filter(({ pair: [a, b] }) => a < b)
       .map(({ pair, cost }) => ({ runs: [pair], cost }));
@@ -251,8 +283,8 @@ const onLine = (text: string, before: Reading, from: number, to: number, kind: E
     if (first === null || last === null) return [];
     const [a, b] = [first.inner[0], last.inner[1]];
     /** What is left on each side keeps the style: its end may let go of more, and takes no selected letter back. */
-    const left = start <= a ? [{ at: a, cost: 0 }] : placesOf(text, before, start, 1, a, b, others);
-    const right = end >= b ? [{ at: b, cost: 0 }] : placesOf(text, before, end, -1, a, b, others);
+    const left = start <= a ? [{ at: a, cost: 0 }] : placesOf(units, before, start, 1, a, b, others);
+    const right = end >= b ? [{ at: b, cost: 0 }] : placesOf(units, before, end, -1, a, b, others);
     tries = pairsOf(left, right).map(({ pair: [c, d], cost }) => ({ runs: [[a, c] as Range, [d, b] as Range].flatMap((run) => nested(text, before, kind, run)), cost }));
   }
 
@@ -271,7 +303,12 @@ const onLine = (text: string, before: Reading, from: number, to: number, kind: E
         { from: inner[1], to: b, insert: '_'.repeat(b - inner[1]) },
       ]);
   const ways: { sign: string; extra: Edit[] }[] = SIGNS[kind].map((sign) => ({ sign, extra: [] }));
-  for (const more of [stars, swapped]) for (const sign of SIGNS[kind]) if (more(sign).length > 0) ways.push({ sign, extra: more(sign) });
+  for (const more of [stars, swapped])
+    for (const sign of SIGNS[kind]) {
+      const extra = more(sign);
+      if (extra.length > 0) ways.push({ sign, extra });
+    }
+  let count = 0;
   /** Every way of writing it comes before a letter nobody selected. */
   for (const dear of [false, true])
     for (const { sign, extra } of ways)
@@ -279,19 +316,62 @@ const onLine = (text: string, before: Reading, from: number, to: number, kind: E
         if (cost >= LETTER_COST !== dear) continue;
         /** Inside a mark that goes nothing can stand. */
         if (runs.some((run) => run.some((at) => [...drops, ...extra].some((each) => at > each.from && at < each.to)))) continue;
+        if (++count > LINE_TRIES || --budget.left < 0) return null;
         const edits = [...drops, ...extra, ...runs.flat().map((at) => ({ from: at, to: at, insert: sign }))].sort((a, b) => a.from - b.from || a.to - b.to);
         if (reads(text, before, write(text, edits), parse, bit, runs, own)) return edits;
       }
   return null;
 };
 
-/** The word `at` stands in or beside, on its line. */
-const wordAt = (text: string, at: number, [low, high]: Range): Range => {
-  const letter = (i: number): boolean => i >= low && i < high && /[\p{L}\p{N}\p{M}'’]/u.test(text[i]);
+/** The word `at` stands in or beside. */
+const wordAt = (text: string, at: number): Range => {
+  const units = SEGMENTER.segment(text);
   let [from, to] = [at, at];
-  while (letter(from - 1)) from--;
-  while (letter(to)) to++;
+  for (let unit = units.containing(from - 1); from > 0 && unit !== undefined && IN_WORD.test(unit.segment); unit = units.containing(from - 1)) from = unit.index;
+  for (let unit = units.containing(to); unit !== undefined && IN_WORD.test(unit.segment); unit = units.containing(to)) to = unit.index + unit.segment.length;
   return [from, to];
+};
+
+/** The blocks of a text, its links and its code: the change may move nothing but styles. */
+const blocksOf = (tree: Tree): string => {
+  let found = '';
+  tree.iterate({
+    enter: ({ name }) => {
+      if (NODE[name] === undefined && !STYLE_MARK.test(name) && name !== 'Escape') found += `${name} `;
+    },
+  });
+  return found;
+};
+
+/** One leaf's part of the press: its new text, and where the selection's ends are in it. */
+const onLeaf = (leaf: Leaf, from: number, to: number, kind: EmphasisKind, on: boolean, parse: Parse, budget: Budget): { real: string; select: Range } | null => {
+  let { real, words } = leaf;
+  let [a, b] = [from, to];
+  let select: Range | null = null;
+  /** From the last line to the first. An edit may reach back into an earlier one, so each is found again: no edit adds a line or takes one. */
+  for (let number = words.split('\n').length - 1; number >= 0; number--) {
+    let low = 0;
+    for (let i = 0; i < number; i++) low = words.indexOf('\n', low) + 1;
+    const next = words.indexOf('\n', low);
+    const high = next < 0 ? words.length : next;
+    if (high <= a || low >= b) continue;
+    const before = read(words, parse);
+    /** Its edges are at words the reader sees. */
+    const bare = (at: number): boolean => before.hidden[at] === 1 || /\s/.test(words[at]);
+    let [start, end] = [Math.max(a, low), Math.min(b, high)];
+    while (start < end && bare(start)) start++;
+    while (end > start && bare(end - 1)) end--;
+    if (start === end) continue;
+    /** The same words are selected after it: the first line has their start, the last their end. */
+    select = [start, select === null ? end : select[1]];
+    const edits = onLine(words, before, start, end, kind, on, [low, high], parse, budget);
+    if (edits === null || edits.length === 0) continue;
+    select = [moved(edits, select[0], true), moved(edits, select[1], false)];
+    [a, b] = [moved(edits, a, true), moved(edits, b, false)];
+    /** The same edits on both: they differ only where a quote's marks are spaces, and nothing is written there. */
+    [real, words] = [write(real, edits), write(words, edits)];
+  }
+  return select === null ? null : { real, select };
 };
 
 /**
@@ -300,67 +380,74 @@ const wordAt = (text: string, at: number, [low, high]: Range): Range => {
  */
 export const emphasized = (text: string, from: number, to: number, kind: EmphasisKind, parse: Parse, tree: Tree = parse(text)): MarkdownChange | null => {
   const bit = BIT[kind];
-  /** A character is never cut in half. */
-  if (HALF.test(text.slice(from - 1, from + 1))) from--;
-  if (HALF.test(text.slice(to - 1, to + 1))) to++;
-  /** The blocks around the selection alone are parsed again for each try. */
-  let [top, bottom] = [from, to];
-  for (let node = tree.topNode.firstChild; node !== null; node = node.nextSibling)
-    if (node.from <= to && node.to >= from) [top, bottom] = [Math.min(top, node.from), Math.max(bottom, node.to)];
-  top = text.lastIndexOf('\n', top - 1) + 1;
-  if (top > from) top = 0;
-  let part = text.slice(top, bottom);
-  let before = read(part, parse(part));
-  let [a, b] = [from - top, to - top];
-  if (a === b) {
-    const inside = before.stretches[kind].filter((each) => each.from <= a && each.to >= a).pop();
-    const line = before.lines.find((each) => each[0] <= a && each[1] >= a);
-    if (inside !== undefined) [a, b] = inside.inner;
-    else if (line !== undefined) [a, b] = wordAt(part, a, line);
-    if (a === b) return null;
-  }
-  const lines = before.lines.filter((each) => each[0] < b && each[1] > a);
-  /** Letters decide; where only signs are selected, they do. */
-  const picked = (any: RegExp): number[] => {
-    const found: number[] = [];
-    for (const [low, high] of lines)
-      for (let at = Math.max(a, low); at < Math.min(b, high); at++) if (before.hidden[at] === 0 && any.test(String.fromCodePoint(part.codePointAt(at)!))) found.push(at);
+  const caret = from === to;
+  const parts = leavesOf(text, tree, from, to)
+    .filter((leaf) => (caret ? leaf.at <= from && leaf.end >= to : leaf.at < to && leaf.end > from))
+    .map((leaf) => {
+      const before = read(leaf.words, parse);
+      let [a, b] = [Math.max(0, from - leaf.at), Math.min(leaf.words.length, to - leaf.at)];
+      if (caret) {
+        const inside = before.stretches[kind].filter((each) => each.from <= a && each.to >= a).pop();
+        [a, b] = inside?.inner ?? wordAt(leaf.words, a);
+      } else {
+        /** A character is never cut in half. */
+        const units = SEGMENTER.segment(leaf.words);
+        a = units.containing(a)?.index ?? a;
+        const last = b > 0 ? units.containing(b - 1) : undefined;
+        if (last !== undefined) b = last.index + last.segment.length;
+      }
+      return { leaf, before, a, b };
+    })
+    .filter(({ a, b }) => a < b);
+
+  /** Letters decide; where only signs are selected, they do. Undefined: there is none. */
+  const all = (any: RegExp): boolean | undefined => {
+    let found: boolean | undefined;
+    for (const { leaf, before, a, b } of parts)
+      for (let at = a; at < b; at++) {
+        if (before.hidden[at] === 1 || !any.test(String.fromCodePoint(leaf.words.codePointAt(at) as number))) continue;
+        if ((before.bits[at] & bit) === 0) return false;
+        found = true;
+      }
     return found;
   };
-  const letters = picked(LETTER);
-  const asked = letters.length > 0 ? letters : picked(/\S/);
-  if (asked.length === 0) return null;
-  const on = !asked.every((at) => (before.bits[at] & bit) !== 0);
+  const styled = all(LETTER) ?? all(/\S/);
+  if (styled === undefined) return null;
 
-  const original = part;
-  let caret: [number, number] = from === to ? [from - top, from - top] : [a, b];
-  let last = true;
-  /** From the last line to the first, so a line's own positions hold. */
-  for (const line of lines.reverse()) {
-    let [start, end] = [Math.max(a, line[0]), Math.min(b, line[1])];
-    /** Its edges are at words the reader sees. */
-    const bare = (at: number): boolean => before.hidden[at] === 1 || /\s/.test(part[at]);
-    while (start < end && bare(start)) start++;
-    while (end > start && bare(end - 1)) end--;
-    if (start === end) continue;
-    /** The same words are selected after it: the first line has their start, the last their end. */
-    if (from !== to) caret = [start, last ? end : caret[1]];
-    last = false;
-    const edits = onLine(part, before, start, end, kind, on, line, parse);
-    if (edits === null || edits.length === 0) continue;
-    caret = [moved(edits, caret[0], true), moved(edits, caret[1], from === to)];
-    part = write(part, edits);
-    before = read(part, parse(part));
+  const budget: Budget = { left: PRESS_TRIES };
+  const edits: Edit[] = [];
+  let select: Range | null = null;
+  for (const { leaf, a, b } of parts) {
+    const done = onLeaf(leaf, a, b, kind, !styled, parse, budget);
+    /** A press that ran out of tries does nothing, and never half of it. */
+    if (budget.left < 0) return null;
+    if (done === null) continue;
+    const at = moved(edits, leaf.at, true);
+    select = [select === null ? at + done.select[0] : select[0], at + done.select[1]];
+    if (done.real !== leaf.real) edits.push({ from: leaf.at, to: leaf.end, insert: done.real });
   }
-  if (part === original) return null;
+  if (edits.length === 0 || select === null) return null;
+
+  /** The leaves were parsed alone: the blocks they are in are read once more, as they will stand. */
+  let [top, bottom] = [edits[0].from, edits[edits.length - 1].to];
+  for (let node = tree.topNode.firstChild; node !== null; node = node.nextSibling) if (node.from <= bottom && node.to >= top) [top, bottom] = [Math.min(top, node.from), Math.max(bottom, node.to)];
+  top = top === 0 ? 0 : text.lastIndexOf('\n', top - 1) + 1;
+  const part = text.slice(top, bottom);
+  const next = write(
+    part,
+    edits.map((each) => ({ from: each.from - top, to: each.to - top, insert: each.insert })),
+  );
+  if (blocksOf(parse(next)) !== blocksOf(parse(part))) return null;
+
   let head = 0;
-  while (head < original.length && original[head] === part[head]) head++;
+  while (head < part.length && part[head] === next[head]) head++;
   let tail = 0;
-  while (tail < original.length - head && tail < part.length - head && original[original.length - 1 - tail] === part[part.length - 1 - tail]) tail++;
-  return {
-    from: top + head,
-    to: top + original.length - tail,
-    insert: part.slice(head, part.length - tail),
-    select: [top + caret[0], top + Math.max(caret[0], caret[1])],
-  };
+  while (tail < part.length - head && tail < next.length - head && part[part.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
+  /** A caret stays on its letter. */
+  if (caret) {
+    const { leaf, a, b } = parts[0];
+    const place = Math.min(select[0] + Math.min(Math.max(from - leaf.at, a), b) - a, select[1]);
+    select = [place, place];
+  }
+  return { from: top + head, to: top + part.length - tail, insert: next.slice(head, next.length - tail), select };
 };

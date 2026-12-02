@@ -100,10 +100,10 @@ export const marksOf = (state: EditorState, from: number, to: number): Marks => 
     },
   });
   /** The space before a title is nobody's node, so a link's tail goes as one piece, from `]` to `)`. */
-  return { looks, signs: joined(signs) };
+  return { looks, signs: joined(signs).filter((sign) => !state.sliceDoc(sign.from, sign.to).includes('\n')) };
 };
 
-/** Signs of one owner with nothing but a space between them, as one. */
+/** Signs of one owner with nothing but a space between them, as one. One that comes to cross a line stays in sight: a view may not hide a line break. */
 const joined = (signs: Sign[]): Sign[] => {
   const found: Sign[] = [];
   for (const sign of signs.filter(({ from, to }) => to > from).sort((a, b) => a.from - b.from || a.to - b.to)) {

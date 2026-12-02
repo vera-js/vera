@@ -28,6 +28,8 @@ const TEXTS = [
   '- [ ] **do** it\n![a *pic*](p.png) <https://a.co> &amp; *see [it](u)* now',
   '**First** 2 * 3 and 5*5 **last**\n## *Why* **so**',
   '***a** b* *c **d*** e * f',
+  '**a * b\nc d** **one *two three\nfour* five**',
+  '> quoted **one\n> two** e\u0301e\u0301 \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} \u{1F44D}\u{1F3FD}x \u{1D54F}y',
 ];
 const NODE = { bold: 'StrongEmphasis', italic: 'Emphasis', strike: 'Strikethrough' };
 const KINDS = Object.keys(NODE);
@@ -78,25 +80,42 @@ const wholes = (text, kind) => {
   return found;
 };
 
+/** Whether the plain signs at the selection's own edges say it exactly: then no other letter may change. Off, the signs that close and open around it. */
+const SIGN = { bold: '**', italic: '*', strike: '~~' };
+const plainly = (text, kind, from, to, before) => {
+  const chosen = before.chars.filter(({ at, char }) => at >= from && at < to && !/\s/.test(char));
+  if (chosen.length === 0) return false;
+  const [low, high] = [chosen[0].at, chosen.at(-1).at + chosen.at(-1).char.length];
+  const letters = chosen.filter(({ char }) => isLetter(char));
+  const on = !letters.every((each) => each[kind]);
+  const now = look(text.slice(0, low) + SIGN[kind] + text.slice(low, high) + SIGN[kind] + text.slice(high));
+  if (now.words !== before.words || now.structure !== before.structure) return false;
+  return before.chars.every((each, i) => KINDS.every((other) => now.chars[i][other] === (other === kind && each.at >= low && each.at < high ? on : each[other])));
+};
+
 const judge = (text, kind, from, to) => {
   const before = look(text);
   const change = emphasized(text, from, to, kind, parse);
   const result = applied(text, change);
   const now = look(result);
+  const held = (chars, low, high) => chars.filter(({ at, char }) => at >= low && at < high && isLetter(char)).map(({ char }) => char).join('');
+  if (change !== null && from !== to && held(now.chars, ...change.select) !== held(before.chars, from, to)) return `the selection holds other words: ${result}`;
   if (now.words !== before.words) return `the words changed: ${result}`;
   if (now.structure !== before.structure) return `the structure changed: ${result}`;
   const bars = untouchable(text);
   const picked = before.chars.map((each, i) => ({ ...each, i })).filter(({ at, char }) => at >= from && at < to && isLetter(char) && !bars(at));
+  if (before.chars.some((each, i) => KINDS.some((other) => other !== kind && now.chars[i][other] !== each[other]))) return `another style moved: ${result}`;
   if (from === to) return undefined;
   if (picked.length > 0) {
     const on = !picked.every((each) => each[kind]);
     if (picked.some(({ i }) => now.chars[i][kind] !== on)) return `${on ? 'not all on' : 'not all off'}: ${result}`;
-  } else if (change !== null && before.chars.every(({ char }) => isLetter(char))) return `nothing was chosen: ${result}`;
+  } else if (before.chars.some((each, i) => isLetter(each.char) && now.chars[i][kind] && !each[kind])) return `only signs were chosen, and a letter gained it: ${result}`;
+  const exact = plainly(text, kind, from, to, before);
   const taken = wholes(text, kind);
   for (const [i, each] of before.chars.entries()) {
-    if (KINDS.some((other) => other !== kind && other !== undefined && now.chars[i][other] !== each[other])) return `another style moved: ${result}`;
     if (each.at >= from && each.at < to) continue;
     if (!isLetter(each.char) || now.chars[i][kind] === each[kind]) continue;
+    if (exact) return `unselected "${each.char}" at ${each.at} changed, where the plain signs do it alone: ${result}`;
     /** On only: the rest of a whole the selection reaches into, or of a word Markdown cannot cut there. */
     const beside = each.at < from ? text.slice(each.at, from) : text.slice(to, each.at + 1);
     if (now.chars[i][kind] && (taken.some(([a, b]) => each.at >= a && each.at < b && a < to && b > from) || !/\s/.test(beside))) continue;
@@ -120,6 +139,28 @@ for (const [index, text] of TEXTS.entries())
       assert.ok(changed > text.length, `CONTROL: the command changes the text (${changed})`);
       assert.equal(found.length, 0, `${found.length} of them, first: ${found.slice(0, 4).join('\n')}`);
     });
+
+test('CONTROL: a command that takes in the whole word is refused, where the plain signs would do', () => {
+  const before = look('ab cdef gh');
+  assert.equal(plainly('ab cdef gh', 'bold', 4, 6, before), true, 'c[de]f can be said');
+  assert.equal(plainly('x"a"', 'bold', 1, 4, look('x"a"')), false, 'x**"a"** cannot');
+  assert.equal(plainly('**abcdef**', 'bold', 4, 6, look('**abcdef**')), true, 'and off, ab**cd**ef');
+});
+
+test('a long list costs by its lines and not by its square; a press with a line that cannot be said ends in time', () => {
+  const of = (lines, line) => Array.from({ length: lines }, () => line).join('\n');
+  const parsed = (text) => {
+    let chars = 0;
+    const change = emphasized(text, 0, text.length, 'bold', (part) => ((chars += part.length), parse(part)));
+    return { chars, change };
+  };
+  const [small, large] = [parsed(of(100, '- an item of *some* words')), parsed(of(1000, '- an item of *some* words'))];
+  assert.ok(small.change !== null && large.change !== null, 'CONTROL: both are changed');
+  assert.ok(large.chars < small.chars * 12, `characters parsed: ${small.chars} for 100 lines, ${large.chars} for 1,000`);
+  /** Counted, not timed: no line may cost more than its cap, and the press has one of its own. */
+  const worst = parsed(of(1000, '- `a` <b>\\*"*"*__"*"__'));
+  assert.ok(worst.chars < 2_000_000, `characters parsed: ${worst.chars}`);
+});
 
 test('CONTROL: the judge sees a mark that shows, a style that moved, and a command that did nothing', () => {
   assert.notEqual(look('x**"a**').words, look('x"a').words);
@@ -150,5 +191,9 @@ for (const [kind, before, after] of [
   ['strike', '[gone]', '~~[gone]~~'],
   ['bold', '[x **in** y]', '**[x in y]**'],
   ['bold', '[one\ntwo]', '**[one**\n**two]**'],
+  ['bold', 'ab[cd]ef', 'ab**[cd]**ef'],
+  ['bold', '\u{1D54F}y| z', '**\u{1D54F}y|** z'],
+  ['bold', 'a [e]\u0301 b', 'a **[e\u0301]** b'],
+  ['bold', '**1. o|ne**', null],
 ])
   test(`${kind}: ${JSON.stringify(before)}`, () => assert.equal(show(before, kind), after));
