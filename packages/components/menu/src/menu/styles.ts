@@ -16,7 +16,8 @@ import { BORDER, FG, FG_MUTED, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/sh
 export const SHEET = '_$veraMenu$';
 
 const MENU = ':where([data-vera-part="menu"][data-vera-menu])';
-const look = (selector: string): string => `:where([data-vera-menu]:not([data-vera-look="none"])) ${selector}`;
+/** The menu is the host's child: one in another's target is asked for its own host's look. */
+const look = (selector: string): string => `:where([data-vera-menu]:not([data-vera-look="none"])) > ${selector}`;
 const ITEM = `${MENU} :where([role^="menuitem"])`;
 
 export const PLACE =

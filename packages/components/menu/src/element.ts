@@ -221,8 +221,8 @@ export const setup = (host: MenuHost) => {
       }
     };
     const onTriggerClick = (event: MouseEvent) => {
-      /** Focusable and inert: the platform's own opening runs after this event, and not after a canceled one. */
-      if (inert(event.currentTarget as Element)) return event.preventDefault();
+      /** Focusable and inert: the platform's own opening runs after this event, and not after a canceled one. A menu a script opened still closes. */
+      if (inert(event.currentTarget as Element) && !open()) return event.preventDefault();
       focusOnOpen = event.detail === 0 ? 'first' : 'menu';
       /** Before the platform's own `popovertarget` action, which runs after this event. */
       if (!open()) standIn.over();
@@ -300,8 +300,12 @@ export const setup = (host: MenuHost) => {
       if (opened) {
         dress();
         focusAt(focusOnOpen);
-        focusOnOpen = 'menu';
-      } else standIn.closed();
+      } else {
+        pressed = null;
+        standIn.closed();
+      }
+      /** Said for one opening; asked of an open menu, it is done with at its close. */
+      focusOnOpen = 'menu';
     };
 
     /** In the menu: from the menu itself the first arrow reaches an item; Tab closes and moves on; typing jumps. */
