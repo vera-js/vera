@@ -27,6 +27,8 @@ submitted: nothing here validates.
 calendar.unavailable = (date) => booked.has(date);
 ```
 
+It runs for each day at every render, so it must be quick and must not throw.
+
 Days that cannot be chosen stay focusable, so a screen reader user meets them too. Months wholly outside
 `min` and `max` are not reached. The function runs in every render, so it should only look up; assign a new function to
 have it asked again.
@@ -46,7 +48,7 @@ have it asked again.
 is `{ value, previous, reason }`. Then `input` and `change`, as on a native control. Pressing the chosen day again fires nothing.
 `calendarmonth`, `{ month: '2026-12' }`, is for loading what you show on a month's days.
 
-**In a form** it submits `value` under `name`, resets, and follows `disabled` and a disabled `<fieldset>`. There is no
+**In a form** it submits `value` under `name`, resets, and follows `disabled` and a disabled `<fieldset>` (a day that had focus loses it then, as a native control does). There is no
 `required` yet.
 
 **Today** is the reader's own, by their clock and zone, read at each render. `today="2026-12-10"` sets it instead, for a

@@ -20,7 +20,7 @@ export const LOOK =
   `${HOST}{display:block;inline-size:fit-content;color:${FG}}` +
   `${part('header')}{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block-end:4px}` +
   `${part('heading')}{font-weight:600;text-align:center}` +
-  `${buttons()}{${SIDE};border:0;background:none;color:inherit;font:inherit;border-radius:${RADIUS};cursor:pointer}` +
+  `${buttons()}{${SIDE};border:0;background:none;color:inherit;font:inherit;border-radius:${RADIUS};cursor:pointer;touch-action:manipulation}` +
   `${buttons(':hover')}{background:${HOVER}}` +
   `${buttons(':is([aria-disabled="true"],:disabled)')}{opacity:.4;background:none;cursor:default}` +
   `${part('grid')}{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums}` +
