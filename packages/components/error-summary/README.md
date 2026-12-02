@@ -21,7 +21,7 @@ root.innerHTML = `
 ```
 
 **In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element. The container and its
-heading are yours; the list is its child `<ul>` or `<ol>` (one is added when there is none), and its items are ours: they are
+heading are yours; the list is its `<ul>` or `<ol>` (one is added when there is none), and its items are ours: they are
 replaced at each refused submit, so a framework must not render them. Outside the form, give the container the form's id: `data-vera-error-summary="checkout"`.
 
 **What happens on a submit button**, or Enter in a field, which presses the form's first one:
@@ -56,7 +56,11 @@ form.addEventListener('submit', (event) => {
 `autofocus` to the container, so the browser moves focus there with no script. The links work without one too. At the next
 refused submit, a server's error that still shows at its field (`aria-invalid="true"` and its error part) stays in the list.
 
-**There is no live region**, because focus moves to the summary: with one as well it would be read twice. That, and what each
-screen reader says at the container, was not tested with a screen reader.
+**There is no live region**: focus moves to the summary. GOV.UK and NHS.UK focus it and also put `role="alert"` on a child of it. Which
+is heard better was not tested with a screen reader; to match them, write that role yourself on a `<div>` inside the container,
+around the heading and the list.
+
+**Where it goes**: at the top of `<main>`, above the `<h1>`, as GOV.UK does. When your server sends the page with errors, start its
+`<title>` with "Error: "; nothing here touches the title. For a date in three fields, mark one field, so there is one message.
 
 **Look.** Every rule has zero specificity, so yours win. `data-vera-look="none"` on the container drops it and keeps the behavior.

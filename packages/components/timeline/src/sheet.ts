@@ -34,11 +34,14 @@ export const LOOK =
   `${at('>li:not(:last-child)')}::after{content:"";position:absolute;inset-block:${SIZE} 0;inset-inline:calc(${SIZE} / 2 - 1px) auto;inline-size:2px;background:${BORDER_CONTROL}}` +
   `${at(CURRENT)}::before{border-color:${ACCENT};background:${ACCENT}}` +
   `${at(COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};background:${SURFACE};color:${ACCENT}}` +
+  `${at(`${COMPLETE}:not(:last-child)`)}::after{background:${ACCENT}}` +
   `${at(ERROR)}::before{content:"!";content:"!" / "";border-color:${DANGER};background:${SURFACE};color:${DANGER}}` +
   `${at('', ALTERNATE)}{container:vera-timeline/inline-size}` +
   '@container vera-timeline (inline-size>=40em){' +
   `${side('n')}{inline-size:50%}` +
   `${side('odd')}{padding-inline:0 ${GAP};text-align:end}` +
+  /** Alignment is inherited: a list inside an event is the author's. */
+  `${at('>li :is(ul,ol)', ALTERNATE)}{text-align:start}` +
   `${side('odd')}::before{inset-inline:auto calc(${SIZE} / -2)}` +
   `${side('odd')}::after{inset-inline:auto -1px}` +
   `${side('even')}{margin-inline-start:50%;padding-inline:${GAP} 0}` +

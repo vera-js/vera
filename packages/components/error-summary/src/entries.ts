@@ -31,9 +31,15 @@ const nameOf = (control: Control, group: Element | null): string => {
   return flatText(legendOf(group)?.textContent ?? '') || (group === null ? '' : labelName(group as Control)) || labelName(control);
 };
 
-/** What to bring into view for a control: its legend or label where that comes before it, else the control. */
+/**
+ * What to bring into view for a control: the legend around it where both fit in half the window (GOV.UK's rule: a legend far
+ * above would take the field out of view), else its label where that comes before it, else the control.
+ */
 export const questionOf = (control: Element): Element => {
-  const question = legendOf(groupOf(control as Control)) ?? (control as Control).labels?.[0];
+  const legend = legendOf(control.closest('fieldset'));
+  const view = control.ownerDocument.defaultView;
+  if (legend !== undefined && view !== null && control.getBoundingClientRect().bottom - legend.getBoundingClientRect().top < view.innerHeight / 2) return legend;
+  const question = (control as Control).labels?.[0];
   /** 2: the question comes before the control, one around it included. */
   return question !== undefined && (control.compareDocumentPosition(question) & 2) !== 0 ? question : control;
 };

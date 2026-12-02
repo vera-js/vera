@@ -6,7 +6,8 @@
  * `reset` never reaches the document.
  *
  * The press and not `invalid`, because `invalid` also fires for a script's silent `checkValidity()`, which must move nothing.
- * There is no live region: focus moves to the summary, and a region as well would have it read twice.
+ * There is no live region: focus moves to the summary. GOV.UK also puts `role="alert"` inside it; which is heard better was not
+ * tested with a screen reader, and the role is the author's to write.
  */
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
@@ -63,8 +64,7 @@ export const summarize = (form: HTMLFormElement): boolean => {
     return true;
   }
   const doc = box.ownerDocument;
-  let list: Element | undefined = [...box.children].find((child) => child.localName === 'ul' || child.localName === 'ol');
-  list ??= box.appendChild(doc.createElement('ul'));
+  const list = box.querySelector(':scope>:is(ul,ol)') ?? box.querySelector('ul,ol') ?? box.appendChild(doc.createElement('ul'));
   const listed = entries(form);
   list.replaceChildren(
     ...listed.map(([control, text]) => {

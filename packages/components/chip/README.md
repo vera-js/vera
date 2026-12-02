@@ -31,7 +31,9 @@ button, else the one before, else whatever adds chips.
 list.addEventListener('click', (event) => {
   const chip = event.target.closest('button')?.closest('[data-vera-chip]');
   if (!chip) return;
-  const next = chip.nextElementSibling ?? chip.previousElementSibling;
+  const chips = [...list.querySelectorAll('[data-vera-chip]:has(> button:enabled)')];
+  const at = chips.indexOf(chip);
+  const next = chips[at + 1] ?? chips[at - 1];
   chip.remove();
   (next?.querySelector('button') ?? input).focus();
 });

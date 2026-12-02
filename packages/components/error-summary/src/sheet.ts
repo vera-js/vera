@@ -12,7 +12,7 @@ import { DANGER, FG, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
 export const SHEET = '_$veraErrorSummaryLook$';
 
 const at = (inside = ''): string => `:where([data-vera-error-summary]:not([data-vera-look="none"])${inside})`;
-const LIST = '>:is(ul,ol)';
+const LIST = ' :is(ul,ol)';
 
 export const LOOK =
   `${at()}{box-sizing:border-box;padding:1em;border:2px solid ${DANGER};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +

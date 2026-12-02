@@ -25,8 +25,13 @@ sheet.
 `element.style.setProperty(…)`, which a strict Content-Security-Policy allows where a `style` attribute is refused. It is painted over
 a checkerboard, so a transparent color shows how transparent it is. `--vera-color-swatch-size` (2em) never goes below 24px.
 
-**Name it in words**: "Coral", never "#ff7f50", which a screen reader spells out. A button takes `aria-label`; a radio or a
+**Name it in words**: "Coral", never "#ff7f50", which a screen reader is likely to spell out (not tested). A button takes `aria-label`; a radio or a
 checkbox takes its label's text, shown or hidden visually. Nothing here runs per swatch, so nothing checks it for you.
+
+**To show a color and nothing more**, write `<span data-vera-color-swatch role="img" aria-label="Coral"></span>`, or
+`aria-hidden="true"` where the words are beside it.
+
+**Disabled** is a line across the color, which keeps the color true. Some libraries draw such a line for "no color".
 
 **Selected** is `:checked`, or `aria-pressed="true"` on a button, which you write. It is a ring around the color with a gap between,
 so it shows on any color. Leave 8px or more between swatches for it.

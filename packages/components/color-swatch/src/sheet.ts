@@ -3,6 +3,7 @@
  * around a radio or a checkbox, whose input is then the swatch.
  *
  * - **Zero specificity** (`:where`), so any rule a page writes wins. `data-vera-look="none"` on the mark drops the look.
+ * - A `<span>` only shows a color, so it takes no pointer.
  * - **The color is `--vera-color-swatch-color`**, painted over a checkerboard, so a transparent one shows how much.
  * - **Selected** (`:checked`, or a button's `aria-pressed="true"`) is a ring outside the color, with a gap: text color on the
  *   page's background, so it never depends on the swatch's color. The focus ring goes outside both.
@@ -17,7 +18,7 @@ export const SHEET = '_$veraColorSwatchLook$';
 
 const MARK = '[data-vera-color-swatch]:not([data-vera-look="none"])';
 /** What is painted, in `state`. */
-const swatch = (state = ''): string => `:where(:is(button${MARK},label${MARK}>input:is([type="checkbox"],[type="radio"]))${state})`;
+const swatch = (state = ''): string => `:where(:is(:is(button,span)${MARK},label${MARK}>input:is([type="checkbox"],[type="radio"]))${state})`;
 const SELECTED = ':is(:checked,[aria-pressed="true"])';
 const COLOR = 'var(--vera-color-swatch-color,transparent)';
 const SIZE = 'max(24px,var(--vera-color-swatch-size,2em))';
@@ -32,6 +33,7 @@ export const LOOK =
   `:where(label${MARK}){display:inline-flex;align-items:center;gap:.5em;min-block-size:24px;cursor:pointer}` +
   `${swatch()}{appearance:none;flex:none;box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};margin:0;padding:0;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};font-size:inherit;cursor:pointer;` +
   `background:${painted()};forced-color-adjust:none;print-color-adjust:exact}` +
+  `:where(span${MARK}){display:inline-block;cursor:auto}` +
   `${swatch(SELECTED)}{${ring(BG, FG)}}` +
   `${swatch(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${swatch(`${SELECTED}:focus-visible`)}{outline-offset:6px}` +
