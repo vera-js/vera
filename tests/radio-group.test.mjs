@@ -213,6 +213,7 @@ test('a failed check marks the fieldset invalid; a choice, or a reset, takes it 
   get(el, 'a').checked = false;
   form.checkValidity();
   form.reset();
+  await settle();
   assert.equal(fieldset.hasAttribute('aria-invalid'), false, 'a reset');
   fieldset.insertAdjacentHTML('beforeend', '<label><input type="radio" id="d" name="plan" value="d"> d</label>');
   get(el, 'c').checked = true;
@@ -221,16 +222,34 @@ test('a failed check marks the fieldset invalid; a choice, or a reset, takes it 
   drop(el);
 });
 
-test('a reset the page canceled leaves the invalid mark (CONTROL: one it lets through takes it off)', async () => {
+test('a reset canceled as late as on the window leaves the invalid mark (CONTROL: one let through takes it off)', async () => {
   const el = await mount(`<legend>Plan</legend>${radios({ a: 'required' })}`);
   const fieldset = el.querySelector('fieldset');
   const form = el.closest('form');
   form.checkValidity();
-  form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  dom.window.addEventListener('reset', (event) => event.preventDefault(), { once: true });
   form.reset();
+  await settle();
   assert.equal(fieldset.getAttribute('aria-invalid'), 'true');
   form.reset();
+  await settle();
   assert.equal(fieldset.hasAttribute('aria-invalid'), false, 'CONTROL');
+  drop(el);
+});
+
+test('a check that fails right after a reset, in the same task, keeps the mark (CONTROL: the reset alone takes it off)', async () => {
+  const el = await mount(`<legend>Plan</legend>${radios({ a: 'required' })}`);
+  const fieldset = el.querySelector('fieldset');
+  const form = el.closest('form');
+  form.checkValidity();
+  form.reset();
+  await settle();
+  assert.equal(fieldset.hasAttribute('aria-invalid'), false, 'CONTROL');
+  form.checkValidity();
+  form.reset();
+  form.checkValidity();
+  await settle();
+  assert.equal(fieldset.getAttribute('aria-invalid'), 'true');
   drop(el);
 });
 
@@ -243,6 +262,7 @@ test('in a shadow root, the reset of the form there takes the invalid mark off (
   root.querySelector('form').checkValidity();
   assert.equal(fieldset.getAttribute('aria-invalid'), 'true', 'CONTROL');
   root.querySelector('form').reset();
+  await settle();
   assert.equal(fieldset.hasAttribute('aria-invalid'), false);
   outer.remove();
 });
@@ -257,6 +277,7 @@ test("an aria-required or aria-invalid the author wrote is the author's (CONTROL
   el.dispatchEvent(new Event('focusin'));
   get(el, 'a').click();
   own.reset();
+  await settle();
   assert.deepEqual([fieldset.getAttribute('aria-required'), fieldset.getAttribute('aria-invalid')], ['true', 'true']);
   own.remove();
   const ours = await mount(`<legend>P</legend>${radios({ a: 'required' })}`);
