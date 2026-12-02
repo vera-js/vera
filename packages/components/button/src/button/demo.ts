@@ -23,7 +23,7 @@ export const buttonDemo = {
     {
       title: 'Shape: icon buttons, square and circle, at each scale',
       markup:
-        '<vera-button shape="square" scale="sm"><button type="button" aria-label="Add">+</button></vera-button> <vera-button shape="square"><button type="button" aria-label="Add">+</button></vera-button> <vera-button shape="circle" scale="lg" variant="brand" appearance="filled"><button type="button" aria-label="Add">+</button></vera-button>',
+        '<vera-button shape="square" scale="sm"><button type="button" aria-label="Add"><svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"/></svg></button></vera-button> <vera-button shape="square"><button type="button" aria-label="Add"><svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"/></svg></button></vera-button> <vera-button shape="circle" scale="lg" variant="brand" appearance="filled"><button type="button" aria-label="Add"><svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"/></svg></button></vera-button>',
     },
     {
       title: 'Pending',

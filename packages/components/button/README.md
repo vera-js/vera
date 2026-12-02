@@ -90,7 +90,7 @@ defined, and with no script at all.
 
 ```html
 <vera-button shape="square" appearance="plain">
-  <button type="button" aria-labelledby="del"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" /></svg></button>
+  <button type="button" aria-labelledby="del"><svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l10 10M13 3L3 13" /></svg></button>
 </vera-button>
 <span id="del" data-vera-tooltip popover="manual">Delete</span>
 ```

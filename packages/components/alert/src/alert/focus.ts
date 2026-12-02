@@ -13,6 +13,7 @@ export const moveOn = (box: Element): void => {
   const after: HTMLElement[] = [];
   for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
     if (box.contains(el) || el.tabIndex < 0) continue;
+    // eslint-disable-next-line no-bitwise -- compareDocumentPosition answers in the platform's own bitmask
     (box.compareDocumentPosition(el) & 4 /* DOCUMENT_POSITION_FOLLOWING */ ? after : before).push(el);
   }
   for (const el of [...after, ...before.reverse()]) {

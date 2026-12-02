@@ -26,6 +26,10 @@
               "description": "sm, md or lg: the font size in em; without it the page's own size. Observed."
             },
             {
+              "name": "shape",
+              "description": "square or circle: equal sides for a control with only an icon, at least 24 CSS px. Such a control still needs a name. Observed."
+            },
+            {
               "name": "pending",
               "description": "The action is under way: aria-disabled=\"true\" on the control (focus stays), the pending mark shown over the unchanged label, every press and every submit whose submitter is the control refused, and the pending label said once if the wait outlasts ~150 ms. Observed."
             },
