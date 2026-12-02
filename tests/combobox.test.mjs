@@ -648,6 +648,17 @@ test('a reset the page canceled leaves a refused text refused (CONTROL: one it l
   assert.deepEqual([input().value, input().validity.valid], ['', true], 'CONTROL');
 });
 
+test('a page that cancels a reset, asks, and resets from inside its listener takes our message off (CONTROL: refused before)', async () => {
+  await fresh(`<form>${COMBOBOX(' strict')}</form>`);
+  await type('zz');
+  await commit();
+  assert.equal(input().validity.customError, true, 'CONTROL');
+  $('form').addEventListener('reset', (event) => (event.preventDefault(), $('form').reset()), { once: true });
+  $('form').reset();
+  await settle();
+  assert.deepEqual([input().value, input().validity.customError], ['', false]);
+});
+
 test('a press outside closes it; one refused in beforetoggle is not taken for open', async () => {
   const host = await fresh(`${COMBOBOX()}<p>outside</p>`);
   await click(input());
