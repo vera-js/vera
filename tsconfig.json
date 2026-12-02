@@ -30,6 +30,12 @@
     "noEmit": true,
     "target": "ES2022",
     "paths": {
+      "@vera-components/alert": [
+        "./packages/components/alert/src/register.ts"
+      ],
+      "@vera-components/alert/element": [
+        "./packages/components/alert/src/index.ts"
+      ],
       "@vera-components/toast": [
         "./packages/components/toast/src/register.ts"
       ],

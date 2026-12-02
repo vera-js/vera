@@ -1,0 +1,20 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "alert-close-name",
+      "params": [],
+      "message": "has a close button with no name, so a screen reader says only \"button\".",
+      "fix": "Give it text, or an aria-label such as \"Dismiss\"."
+    },
+    {
+      "code": "alert-language",
+      "params": [
+        "lang",
+        "word"
+      ],
+      "message": "is in a {lang} part of the page and says its severity in English (\"{word}\").",
+      "fix": "Give it a variant-label in the page's language, such as variant-label=\"Attention\"."
+    }
+  ]
+}

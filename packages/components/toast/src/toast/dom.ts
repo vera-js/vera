@@ -15,19 +15,6 @@ export const asksOf = (toast: Element): boolean => {
 
 export const firstControl = (toast: Element): HTMLElement | null => toast.querySelector<HTMLElement>(CONTROLS);
 
-/** The message: the text outside its buttons and outside anything hidden from a reader. */
-export const messageOf = (node: Node): string => {
-  let out = '';
-  for (const child of node.childNodes) {
-    if (child.nodeType === 3) out += child.textContent ?? '';
-    else if (child.nodeType === 1) {
-      const el = child as Element;
-      if (el.localName !== 'button' && !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true') out += ` ${messageOf(el)} `;
-    }
-  }
-  return out.replace(/\s+/g, ' ').trim();
-};
-
 /** A child that is a toast: an element that draws something. */
 export const isToast = (el: Element): boolean => !['template', 'script', 'style', 'link', 'meta'].includes(el.localName);
 

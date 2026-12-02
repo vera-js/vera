@@ -1,0 +1,119 @@
+{
+  "name": "@vera-components/alert",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A message that sits in the page: the author's own heading, text and buttons, its severity said in words as well as color, silent when the page was served with it and said once when it was added later, and dismissed cancelably with focus moved on.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/alert"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-alert.min.js",
+  "types": "./dist/development/vera-alert.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-alert.d.ts",
+      "development": "./dist/development/vera-alert.js",
+      "default": "./dist/vera-alert.min.js"
+    },
+    "./element": {
+      "types": "./dist/development/vera-alert-element.d.ts",
+      "development": "./dist/development/vera-alert-element.js",
+      "default": "./dist/vera-alert-element.min.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/development/vera-alert.js",
+    "./dist/vera-alert.min.js"
+  ],
+  "dependencies": {
+    "@vera-hooks/announce": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.1"
+  },
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types"
+      ]
+    },
+    "build:development": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ]
+    }
+  },
+  "filename": "vera-alert"
+}

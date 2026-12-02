@@ -1,0 +1,123 @@
+/**
+ * **@vera-components/alert in the engines.** The served rows put markup in the page BEFORE the registration they test
+ * (`defineAs`, the same code `.` runs), each beside one added after, which must be heard: a silent announcer cannot pass.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys } from '@web/test-runner-commands';
+import '../../packages/components/alert/dist/development/vera-alert.js';
+import { defineAs } from '../../packages/components/alert/dist/development/vera-alert-element.js';
+import { until as untilWithin } from './until.js';
+
+const until = (predicate, what) => untilWithin(predicate, what, 3000);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
+const word = (node) => getComputedStyle(node, '::before').content;
+
+let box;
+const place = (markup) => {
+  box.innerHTML = markup;
+  return box.querySelector('vera-alert');
+};
+beforeEach(() => {
+  box = document.body.appendChild(document.createElement('div'));
+});
+afterEach(() => {
+  box.remove();
+  for (const live of document.querySelectorAll('[data-vera-announce]')) live.replaceChildren();
+});
+
+describe('alert: speech', () => {
+  it('served is silent, added after is said once with its severity once, and announce overrides both', async () => {
+    box.innerHTML = '<alert-later variant="warning"><h3>Served</h3></alert-later><alert-later announce="polite"><p>Served and asked</p></alert-later>';
+    defineAs('alert-later');
+    const added = document.createElement('alert-later');
+    added.setAttribute('variant', 'warning');
+    added.innerHTML = '<h3>Full</h3><p>2% left.</p><button>Plans</button>';
+    const quiet = document.createElement('alert-later');
+    quiet.setAttribute('announce', 'none');
+    quiet.textContent = 'Added and silent';
+    box.append(quiet, added);
+    await until(() => said().includes('Warning: Full 2% left.'), 'the added one');
+    await wait(200);
+    expect(said()).to.have.members(['Served and asked', 'Warning: Full 2% left.']);
+  });
+
+  it('connected hidden it waits, and is said when shown; a move is not news', async () => {
+    const alert = document.createElement('vera-alert');
+    alert.hidden = true;
+    alert.textContent = 'Now';
+    box.append(alert);
+    await wait(250);
+    expect(said()).to.deep.equal([]);
+    alert.hidden = false;
+    await until(() => said().includes('Now'), 'the shown one');
+    const other = box.appendChild(document.createElement('div'));
+    other.append(alert);
+    await wait(250);
+    expect(said()).to.deep.equal(['Now']);
+  });
+});
+
+describe('alert: what it says it is', () => {
+  it('a group named by its heading, which carries the severity word; never a live region', async () => {
+    const alert = place('<vera-alert variant="danger"><h3>Not saved</h3></vera-alert>');
+    const heading = alert.querySelector('h3');
+    expect(alert.getAttribute('role')).to.equal('group');
+    expect(document.getElementById(alert.getAttribute('aria-labelledby'))).to.equal(heading);
+    expect(alert.hasAttribute('aria-live')).to.equal(false);
+    expect(word(heading)).to.contain('Error:');
+    expect(heading.textContent, 'never copied').to.equal('Not saved');
+    alert.setAttribute('variant', 'neutral');
+    await until(() => !heading.hasAttribute('data-vera-alert-word'), 'the word to go');
+    expect(word(heading)).to.equal('none');
+  });
+
+  it('with no heading the word is on the box', () => {
+    const alert = place('<vera-alert variant="success"><p>Done</p></vera-alert>');
+    expect(alert.getAttribute('data-vera-alert-word')).to.equal('Success:');
+    expect(alert.hasAttribute('aria-labelledby')).to.equal(false);
+  });
+});
+
+describe('alert: dismissing', () => {
+  const CLOSE = '<button type="button" data-vera-part="close" aria-label="Dismiss">×</button>';
+  it('is hidden, not removed, and a canceled press keeps it', async () => {
+    const alert = place(`<vera-alert style="display:block">Gone ${CLOSE}</vera-alert>`);
+    const heard = [];
+    for (const type of ['beforealertclose', 'alertclose']) box.addEventListener(type, () => heard.push(type));
+    const no = (event) => event.preventDefault();
+    box.addEventListener('beforealertclose', no);
+    alert.querySelector('button').click();
+    expect(alert.hidden).to.equal(false);
+    box.removeEventListener('beforealertclose', no);
+    alert.querySelector('button').click();
+    expect(alert.hidden).to.equal(true);
+    expect(alert.isConnected).to.equal(true);
+    expect(heard).to.deep.equal(['beforealertclose', 'beforealertclose', 'alertclose']);
+  });
+
+  it('the look leaves a hidden alert hidden', () => {
+    const alert = place('<vera-alert>Here</vera-alert>');
+    expect(alert.getBoundingClientRect().height, 'CONTROL').to.be.greaterThan(0);
+    alert.hidden = true;
+    expect(alert.getBoundingClientRect().height).to.equal(0);
+  });
+
+  it('focus goes to the next control that can take it, else the one before', async () => {
+    place(`<button id="before">b</button><vera-alert>One ${CLOSE}</vera-alert><button disabled>d</button><div inert><button>i</button></div><button style="display:none">n</button><button id="after">a</button>`);
+    box.querySelector('[data-vera-part="close"]').focus();
+    await sendKeys({ press: 'Enter' });
+    expect(document.activeElement.id).to.equal('after');
+    place(`<button id="before">b</button><vera-alert>Two ${CLOSE}</vera-alert>`);
+    box.querySelector('[data-vera-part="close"]').focus();
+    await sendKeys({ press: 'Enter' });
+    expect(document.activeElement.id).to.equal('before');
+  });
+
+  it('a press from elsewhere moves no focus', () => {
+    place(`<button id="mine">m</button><vera-alert>Three ${CLOSE}</vera-alert><button id="next">n</button>`);
+    box.querySelector('#mine').focus();
+    box.querySelector('[data-vera-part="close"]').click();
+    expect(document.activeElement.id).to.equal('mine');
+  });
+});

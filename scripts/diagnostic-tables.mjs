@@ -59,6 +59,7 @@ const LISTED = [
   { name: 'components/button', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/toolbar', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/toast', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/alert', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

@@ -3,6 +3,7 @@ export * from './control-name.js';
 export * from './diagnostic.js';
 export * as SHARED from './diagnostics.js';
 export * from './markup-grammar.js';
+export * from './message-of.js';
 export * from './namespaces.js';
 export * from './own-sheet.js';
 export * from './stand-in.js';

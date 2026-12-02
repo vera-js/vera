@@ -75,6 +75,7 @@
         "./packages/components/button:build",
         "./packages/components/toolbar:build",
         "./packages/components/toast:build",
+        "./packages/components/alert:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/styles:build",

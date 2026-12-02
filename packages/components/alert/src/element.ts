@@ -1,0 +1,116 @@
+/**
+ * **<vera-alert>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * A message in the page, all of it the author's markup, read where it is and never moved. **The box is never a live
+ * region**: a role that arrives together with its content is the least reliable way to be heard, and no live role fits
+ * links and buttons. What is added after the page was served is said once, through `@vera-hooks/announce`, which speaks
+ * from a region that was already there. The severity is a word as well as a color.
+ */
+import { effect, isServer } from '@verajs/core';
+import { announce } from '@vera-hooks/announce';
+import { adoptOwnSheet, diagnostic, messageOf } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { speechOf, wordOf } from './alert/decide.js';
+import { moveOn } from './alert/focus.js';
+import { LOOK, SHEET } from './alert/sheet.js';
+
+/** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
+export const options = {
+  tag: 'vera-alert',
+  attributes: ['variant', 'variant-label'],
+  /** Nothing is rendered: the heading, the text and the buttons are the author's, and never slot content. */
+  foreignNodes: 'preserve',
+  ownsChildren: true,
+} as const;
+
+/** What `define` hands the setup: the element, with its declared attributes as props. */
+export interface AlertHost extends HTMLElement {
+  variant: string | null;
+  variantLabel: string | null;
+}
+
+const WORD = 'data-vera-alert-word';
+
+/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
+const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
+
+const headingOf = (host: Element): Element | null => host.querySelector('h1,h2,h3,h4,h5,h6,[data-vera-part="title"]');
+
+/** Development: an English word in a page of another language, and a close button nobody can name. */
+const warn = (host: AlertHost, word: string): void => {
+  const subject = `<${host.localName}>`;
+  const lang = host.closest('[lang]')?.getAttribute('lang') ?? '';
+  if (word !== '' && host.variantLabel === null && lang !== '' && !/^en(-|$)/i.test(lang))
+    console.warn(diagnostic('alert', subject, 'alert-language', __DEV__ && PROSE['alert-language'](lang, word)));
+  const close = host.querySelector('[data-vera-part="close"]');
+  if (close !== null && (close.textContent ?? '').trim() === '' && !close.hasAttribute('aria-label') && !close.hasAttribute('aria-labelledby') && close.querySelector('img[alt],svg title') === null)
+    console.warn(diagnostic('alert', subject, 'alert-close-name', __DEV__ && PROSE['alert-close-name']()));
+};
+
+export const setup = (host: AlertHost, served: boolean): undefined => {
+  if (isServer()) return undefined;
+  host.setAttribute('data-vera-alert', '');
+  /** Said when it appears: as it connects the first time, and each time `hidden` comes off. */
+  let first = true;
+
+  const say = (came: boolean): void => {
+    const speech = speechOf(host.getAttribute('announce'), came);
+    if (host.hidden || speech === 'none') return;
+    const word = wordOf(host.variant, host.variantLabel);
+    const text = messageOf(host);
+    if (text !== '') announce(host, word === '' ? text : `${word} ${text}`, { politeness: speech });
+  };
+
+  const onClick = (event: MouseEvent): void => {
+    const close = (event.target as Element).closest('[data-vera-part="close"]');
+    if (close === null || !host.contains(close) || event.defaultPrevented) return;
+    if (!host.dispatchEvent(new CustomEvent('beforealertclose', { bubbles: true, cancelable: true }))) return;
+    const root = host.getRootNode() as Document | ShadowRoot;
+    if (host.contains(root.activeElement)) moveOn(host);
+    host.hidden = true;
+    host.dispatchEvent(new CustomEvent('alertclose', { bubbles: true }));
+  };
+
+  /** The severity word's mark, on the heading when there is one (so the heading's own text says it), else on the box. */
+  effect(
+    () => {
+      const word = wordOf(host.variant, host.variantLabel);
+      const at = headingOf(host) ?? host;
+      if (word !== '') at.setAttribute(WORD, word);
+      return () => at.removeAttribute(WORD);
+    },
+    { timing: 'layout' },
+  );
+
+  effect(
+    () => {
+      adoptOwnSheet(host, SHEET, LOOK);
+      const win = host.ownerDocument.defaultView;
+      if (win === null) return undefined;
+      const heading = headingOf(host);
+      if (!host.hasAttribute('role')) host.setAttribute('role', 'group');
+      if (heading !== null && !host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby')) {
+        if (heading.id === '') heading.id = `va${++uid.n}`;
+        host.setAttribute('aria-labelledby', heading.id);
+      }
+      /** A move in the page is not a new message. */
+      if (first) say(served);
+      first = false;
+      if (__DEV__) warn(host, wordOf(host.variant, host.variantLabel));
+      host.addEventListener('click', onClick);
+      let wasHidden = host.hidden;
+      const shown = new win.MutationObserver(() => {
+        if (wasHidden && !host.hidden) say(false);
+        wasHidden = host.hidden;
+      });
+      shown.observe(host, { attributes: true, attributeFilter: ['hidden'] });
+      return () => {
+        shown.disconnect();
+        host.removeEventListener('click', onClick);
+      };
+    },
+    { timing: 'layout' },
+  );
+  return undefined;
+};

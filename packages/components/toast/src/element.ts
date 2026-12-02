@@ -12,10 +12,10 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet, diagnostic, messageOf } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { admitted, axisOf, durationOf, LEAST_MS, parseDuration, parseMax, paused, swiped } from './toast/decide.js';
-import { asksOf, behindModal, firstControl, isToast, messageOf, REGION } from './toast/dom.js';
+import { asksOf, behindModal, firstControl, isToast, REGION } from './toast/dom.js';
 import { CLOSE, MADE, STATE } from './toast/protocol.js';
 import type { ToastCloseDetail, ToastCloseReason, ToastRegion } from './toast/protocol.js';
 import { LOOK, SHEET } from './toast/sheet.js';

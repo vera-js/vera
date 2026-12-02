@@ -1,0 +1,35 @@
+# @vera-components/alert
+
+`<vera-alert>`: a message that sits in the page, around your own heading, text and buttons. Private until launch. For a
+message that comes and goes by itself, use `@vera-components/toast`.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/alert';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-alert variant="warning">
+    <h3>Storage almost full</h3>
+    <p>2% left. <a href="/plans">See plans</a></p>
+    <button type="button" data-vera-part="close" aria-label="Dismiss">×</button>
+  </vera-alert>`;
+```
+
+- **Severity is a word as well as a color.** `variant` is `info`, `success`, `warning` or `danger`, said as "Information:",
+  "Success:", "Warning:" or "Error:" before the title. `variant-label` gives your own word or your page's language; empty
+  says none. The word is never shown, never copied, and adds no node to your markup.
+- **Served with the page, it says nothing**; a screen reader meets it in its place. **Added later**, or shown again by
+  removing `hidden`, it is said once, politely, through `@vera-hooks/announce`. `announce="none"`, `"polite"` or
+  `"assertive"` decides instead. The box itself is never a live region.
+- **Limits:** an alert added by script to a page that only then loads this package counts as served: give it
+  `announce="polite"`. A framework that renders its whole first page after this package loaded counts as adding: give
+  those alerts `announce="none"`.
+- **Named by its title** (the first heading, or `data-vera-part="title"`) as a `group`, never a landmark.
+- **Dismissing:** a press on `data-vera-part="close"` fires `beforealertclose` (cancelable), hides the alert and fires
+  `alertclose`. The alert is hidden, never removed: remove yours there.
+- **Focus**, if it was inside, moves to the next focusable element in the same document or shadow root, else the one
+  before, without scrolling. With none it falls to the page, as it does for any hidden element.
+- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
