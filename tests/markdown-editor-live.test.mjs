@@ -1,0 +1,168 @@
+/**
+ * **The live module over a textarea, in jsdom, from source**: what is out of sight and where, what the textarea is told and how, undo after a
+ * change from outside, and the limits. Layout, the clipboard, composition and real keys are the browser suite's, not written yet.
+ */
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const UTILS = new URL('../packages/components-utils/src/index.ts', import.meta.url).href;
+/** The sources name each other as the build writes them, and the helpers by the name the build inlines. */
+registerHooks({
+  resolve: (specifier, context, next) => {
+    if (specifier === '@verajs/components-utils') return next(UTILS, context);
+    if (specifier === '@verajs/shared-utils') return next(new URL('../packages/shared-utils/src/index.ts', import.meta.url).href, context);
+    return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);
+  },
+});
+globalThis.__DEV__ = true;
+
+const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
+const win = dom.window;
+for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range'])
+  globalThis[key] = win[key];
+if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
+/** jsdom has no layout: every text is nowhere. */
+win.Range.prototype.getClientRects = () => [];
+win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
+
+const { EditorState, EditorSelection } = await import('@codemirror/state');
+const { undo } = await import('@codemirror/commands');
+const { ensureSyntaxTree } = await import('@codemirror/language');
+const { markdown, markdownLanguage } = await import('@codemirror/lang-markdown');
+const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
+const { hiddenSigns, marksOf } = await import(new URL('live/styling.ts', SRC).href);
+const { createLive } = await import(new URL('live/live.ts', SRC).href);
+
+/** What a reader sees of a text, with the caret at `at` or nowhere. */
+const seen = (text, at) => {
+  const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
+  ensureSyntaxTree(state, text.length, 5000);
+  const { signs } = marksOf(state, 0, text.length);
+  const hidden = hiddenSigns(signs, at === undefined ? [] : EditorSelection.single(at).ranges);
+  let out = text;
+  for (const { from, to } of [...hidden].reverse()) out = out.slice(0, from) + out.slice(to);
+  return out;
+};
+
+test('the signs are out of sight, and in sight where the caret is in what they belong to', () => {
+  for (const [text, clean] of [
+    ['a **b** *c* ~~d~~ `e`', 'a b c d e'],
+    ['## Title', 'Title'],
+    ['## Title ##', 'Title'],
+    ['see [this](https://a.b "t") now', 'see this now'],
+    ['5\\*5', '5*5'],
+    ['[a][b] and [c]', '[a][b] and [c]'],
+    ['![a](p.png)', '![a](p.png)'],
+    ['- a\n> b', '- a\n> b'],
+    ['Title\n===', 'Title\n==='],
+    ['```js\nx **y**\n```', '```js\nx **y**\n```'],
+  ])
+    assert.equal(seen(text), clean, text);
+  assert.equal(seen('a **b** *c*', 4), 'a **b** c', 'the caret is in the bold');
+  assert.equal(seen('a **b** *c*', 0), 'a b c', 'CONTROL: it is in none');
+});
+
+test('no sign that goes out of sight holds a line break (CONTROL: on one line the same link\'s tail goes)', () => {
+  for (const text of ['[a](u\n"title")', '[a](u "ti\ntle")', '**a\nb**', '[a\nb](u)', '> **a\n> b**']) {
+    const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
+    ensureSyntaxTree(state, text.length, 5000);
+    for (const { from, to } of marksOf(state, 0, text.length).signs) assert.equal(text.slice(from, to).includes('\n'), false, JSON.stringify([text, text.slice(from, to)]));
+  }
+  assert.equal(seen('[a](u "title")'), 'a', 'CONTROL');
+});
+
+let field;
+let live;
+let moves;
+const open = (text = '', attributes = {}, prepare = () => {}) => {
+  live?.release();
+  document.body.innerHTML = '<form><textarea></textarea><div></div></form>';
+  field = document.querySelector('textarea');
+  field.defaultValue = text;
+  for (const [name, value] of Object.entries(attributes)) field.setAttribute(name, value);
+  prepare(field);
+  moves = 0;
+  const no = () => false;
+  live = createLive({ field, label: 'Text', symbols: false, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => moves++ });
+  document.querySelector('div').append(live.view.dom);
+  return live;
+};
+const doc = () => live.view.state.doc.toString();
+
+test('a change is on the textarea before the page hears of it, once, and opening tells it nothing', () => {
+  const heard = [];
+  open('one', {}, (each) => each.addEventListener('input', () => heard.push(each.value)));
+  assert.deepEqual([heard, doc()], [[], 'one'], 'CONTROL');
+  assert.equal(live.apply({ from: 3, to: 3, insert: ' two', select: [7, 7] }), true);
+  assert.deepEqual([heard, field.value, live.state], [['one two'], 'one two', { text: 'one two', from: 7, to: 7 }]);
+  assert.ok(moves > 0);
+});
+
+test("the write goes past a setter of the field's own, as React's is (CONTROL: a plain write is seen by it)", () => {
+  const through = [];
+  open('one', {}, (each) => {
+    const { get, set } = Object.getOwnPropertyDescriptor(win.HTMLTextAreaElement.prototype, 'value');
+    Object.defineProperty(each, 'value', { configurable: true, get, set(value) { through.push(value); set.call(this, value); } });
+  });
+  live.apply({ from: 0, to: 0, insert: 'x', select: [1, 1] });
+  assert.deepEqual([through, field.value], [[], 'xone']);
+  field.value = 'plain';
+  assert.deepEqual(through, ['plain'], 'CONTROL');
+});
+
+test('a text from outside is one undo step, an arrival is none, and neither is told as input', () => {
+  let heard = 0;
+  open('one', {}, (each) => each.addEventListener('input', () => heard++));
+  live.set('one two');
+  assert.deepEqual([doc(), field.value, heard], ['one two', 'one two', 0]);
+  undo(live.view);
+  assert.deepEqual([doc(), field.value], ['one', 'one']);
+  live.set('another', true);
+  undo(live.view);
+  assert.equal(doc(), 'another', 'CONTROL: nothing to take back');
+});
+
+test("a value the page wrote on the textarea is taken in by adopt(), and one it did not is left", () => {
+  open('one');
+  live.adopt();
+  assert.equal(doc(), 'one', 'CONTROL');
+  field.value = 'by the page';
+  live.adopt();
+  assert.equal(doc(), 'by the page');
+});
+
+test('maxlength, readonly and disabled refuse; follow() reads them again', () => {
+  open('12345', { maxlength: '6' });
+  assert.equal(live.apply({ from: 5, to: 5, insert: '67', select: [7, 7] }), false);
+  assert.equal(doc(), '12345');
+  assert.equal(live.apply({ from: 5, to: 5, insert: '6', select: [6, 6] }), true, 'CONTROL');
+  for (const name of ['readonly', 'disabled']) {
+    open('a');
+    field.toggleAttribute(name, true);
+    live.follow();
+    assert.equal(live.apply({ from: 0, to: 0, insert: 'x', select: [1, 1] }), false, name);
+    field.toggleAttribute(name, false);
+    live.follow();
+    assert.equal(live.apply({ from: 0, to: 0, insert: 'x', select: [1, 1] }), true, `CONTROL: ${name} off`);
+  }
+});
+
+test('bold by the editor\'s own tree, and back in one undo', () => {
+  open('a word b');
+  live.view.dispatch({ selection: EditorSelection.single(2, 6) });
+  live.apply(live.emphasis('bold'));
+  assert.deepEqual([doc(), live.state.from, live.state.to], ['a **word** b', 4, 8]);
+  undo(live.view);
+  assert.equal(doc(), 'a word b');
+});
+
+test('release gives the textarea the selection, and the view is gone', () => {
+  open('a word b');
+  live.view.dispatch({ selection: EditorSelection.single(2, 6) });
+  const { view } = live;
+  live.release();
+  live = undefined;
+  assert.deepEqual([field.selectionStart, field.selectionEnd, view.dom.isConnected], [2, 6, false]);
+});
