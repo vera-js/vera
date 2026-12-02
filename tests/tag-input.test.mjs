@@ -275,6 +275,56 @@ test('an empty input is left out of the form\'s data; a typed one is in it; anot
   done(el);
 });
 
+test('another control of the same name keeps its empty value and its place in the data (CONTROL: the field\'s own goes)', async () => {
+  const el = await mount();
+  el.closest('form').insertAdjacentHTML('afterbegin', '<input name="t" value=""><input name="u" value="1">');
+  const data = new FormData(el.closest('form'));
+  assert.deepEqual(data.getAll('t'), ['', 'css', 'html', ''], 'CONTROL');
+  el.closest('form').dispatchEvent(Object.assign(new Event('formdata', { bubbles: true }), { formData: data }));
+  assert.deepEqual([...data], [['t', ''], ['u', '1'], ['t', 'css'], ['t', 'html']]);
+  done(el);
+});
+
+test('a tag that goes, or a served one that comes back, is a click on its checkbox, which React hears; a page that prevents it keeps the tag', async () => {
+  const el = await mount();
+  const clicked = [];
+  el.addEventListener('click', (event) => event.target.type === 'checkbox' && clicked.push([event.target.value, event.target.checked]));
+  buttons(el)[0].click();
+  assert.deepEqual([held(el), clicked], [['html'], [['css', false]]]);
+  enter(el, 'css');
+  assert.deepEqual([held(el), clicked.at(-1)], [['css', 'html'], ['css', true]]);
+  const keep = (event) => event.target.type === 'checkbox' && event.preventDefault();
+  el.addEventListener('click', keep);
+  buttons(el)[0].click();
+  assert.deepEqual(held(el), ['css', 'html'], 'prevented');
+  el.removeEventListener('click', keep);
+  buttons(el)[0].click();
+  assert.deepEqual(held(el), ['html'], 'CONTROL');
+  done(el);
+});
+
+test('a page that takes the element out inside our own events leaves a plain list and no error (CONTROL: the listener ran)', async () => {
+  const errors = [];
+  dom.window.addEventListener('error', (event) => errors.push(event.message));
+  for (const type of ['beforetaginputadd', 'taginputchange', 'change', 'beforetaginputremove']) {
+    const el = await mount();
+    const form = el.closest('form');
+    let ran = 0;
+    el.addEventListener(type, () => {
+      ran++;
+      el.remove();
+      flush();
+    });
+    if (type === 'beforetaginputremove') buttons(el)[0].click();
+    else enter(el, 'new, more');
+    await settle();
+    assert.equal(ran, 1, `${type}, CONTROL`);
+    assert.equal(el.querySelectorAll('[data-vera-part="remove"]').length, 0, `${type}: no button comes back`);
+    assert.deepEqual(errors, [], type);
+    form.remove();
+  }
+});
+
 test('development says what is missing; production says nothing', async () => {
   for (const [markup, code] of [
     ['<vera-tag-input></vera-tag-input>', 'tag-input-no-input'],
