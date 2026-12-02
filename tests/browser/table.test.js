@@ -43,7 +43,7 @@ it('a press on the text of the button sorts, and so does a key; focus stays on t
   button.focus();
   await sendKeys({ press: 'Space' });
   await until(() => names(box) === '0123', `${ON}: the key`, 2000);
-  expect(document.activeElement, ON).to.equal(button);
+  expect(document.activeElement === button, ON).to.equal(true);
   expect(style(button).outlineStyle, `${ON}: the ring`).to.equal('solid');
   expect(Math.min(rect(button).width, rect(button).height), `${ON}: the target`).to.be.at.least(24);
 });
