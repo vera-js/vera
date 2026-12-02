@@ -1,6 +1,6 @@
 /**
  * **The shared look's tokens, one constant each: the `var(--vera-<name>, <default>)` a component's sheet writes.** Every
- * component reads the same thirteen custom properties with the same defaults, so a page with one component looks
+ * component reads the same fifteen custom properties with the same defaults, so a page with one component looks
  * finished and matches a page with all of them, and an app restyles every component by setting a few of them (the
  * accent, the radius, the surface) on `:root`.
  *
@@ -45,6 +45,10 @@ export const ACCENT_FG = 'var(--vera-accent-fg,light-dark(#fff,#0c0c10))';
 export const FOCUS = `var(--vera-focus,${ACCENT})`;
 /** Errors. */
 export const DANGER = 'var(--vera-danger,light-dark(#c4321c,#ff7a66))';
+/** It worked. Text or an edge on SURFACE and BG: 5.08 on #fff, 7.84 on #17171c, 8.57 on #0c0c10. */
+export const SUCCESS = 'var(--vera-success,light-dark(#1a7f37,#4ac26b))';
+/** Worth a look, not an error: 5.93 on #fff, 9.18 on #17171c, 10.03 on #0c0c10. */
+export const WARNING = 'var(--vera-warning,light-dark(#8a5a00,#e3b341))';
 /** Corners; a pill keeps its own 999px. */
 export const RADIUS = 'var(--vera-radius,8px)';
 /** Raised surfaces' shadow: two soft layers, deeper in the dark. */
