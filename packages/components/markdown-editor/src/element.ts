@@ -6,7 +6,8 @@
  * and an address pasted over words do to its text, through the browser's own editing, so undo takes each back in one step.
  */
 import { effect, isServer } from '@verajs/core';
-import { borrow, composing, diagnostic, serveFound, tellField } from '@verajs/shared-utils';
+import { borrow, composing, serveFound, tellField } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { COMMANDS, entered, formatted, marksAt, pastedLink } from './markdown-editor/commands.js';
 import type { MarkdownChange, MarkdownCommand, MarkdownState } from './markdown-editor/commands.js';
