@@ -26,6 +26,8 @@ const sorted = (direction: string): string => `>thead>tr>th[aria-sort="${directi
 const HEADER = '[data-sticky~="header"]';
 const COLUMN = '[data-sticky~="column"]';
 const ALL = '[data-borders="all"]';
+/** A row's first cell that shows: the page may hide a column. */
+const FIRST = `${CELL}:nth-child(1 of :not([hidden]))`;
 /** CSS's escape for a new line, inside a string. */
 const LINE = '\\a ';
 
@@ -50,7 +52,7 @@ export const LOOK =
   `${at('>thead', HEADER)}{position:sticky;inset-block-start:0;z-index:2}` +
   /** A focused control is not left under the stuck header; a taller one than this needs the page's own margin. */
   `${at('>tbody :is(a,button,input,select,textarea,[tabindex])', HEADER)}{scroll-margin-block-start:3.5em}` +
-  `${at('>:is(thead,tbody,tfoot)>tr>:is(td,th):first-child', COLUMN)}{position:sticky;inset-inline-start:0;z-index:1;border-inline-end-width:1px;background:inherit}` +
+  `${at(FIRST, COLUMN)}{position:sticky;inset-inline-start:0;z-index:1;border-inline-end-width:1px;background:inherit}` +
   `${at(SORT)}{display:inline-flex;align-items:center;gap:.375em;box-sizing:border-box;min-inline-size:24px;min-block-size:24px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;text-decoration:none;cursor:pointer}` +
   `${at(`${SORT}:hover`)}{text-decoration:underline;text-underline-offset:.2em}` +
   `${at(`${SORT}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:2px}` +
@@ -61,7 +63,7 @@ export const LOOK =
   /** Stripes and a row's tint go with every other background, so each row keeps a line; the checked box says which is selected. */
   `@media (forced-colors:active){${at(CELL)}{border-color:CanvasText;border-block-end-width:1px}${at(`${SORT}:is(:disabled,[aria-disabled="true"])`)}{color:GrayText}}` +
   /** On paper nothing scrolls or sticks; the browser repeats the `<thead>` on each page by itself. */
-  `@media print{:where([data-vera-table-scroll]){overflow:visible}${at('>thead')},${at(`${CELL}:first-child`)}{position:static}${at('>:is(thead,tbody,tfoot)>tr')}{break-inside:avoid}` +
+  `@media print{:where([data-vera-table-scroll]){overflow:visible}${at('>thead')},${at(FIRST)}{position:static}${at('>:is(thead,tbody,tfoot)>tr')}{break-inside:avoid}` +
   `${at('>thead>tr>th:not([aria-sort="ascending"],[aria-sort="descending"]) [data-vera-part="sort"]')}::after{content:none}}` +
   /** Last: the button's display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-table] [data-vera-part="sort"][hidden]:not([hidden="until-found"])){display:none}';
