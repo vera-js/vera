@@ -43,6 +43,9 @@ test('on Windows the command itself runs: PowerShell 5.1 reads 0x80000003 as a n
   const [file, args] = awakeCommand(spawnSync(process.execPath, ['-e', '']).pid);
   const said = (script) => spawnSync(file, [...args.slice(0, -1), script], { encoding: 'utf8' }).stderr.trim();
   assert.equal(said(args.at(-1)), '');
+  /** Windows answers with the state before, and with 0 where it refused. */
+  const answer = spawnSync(file, [...args.slice(0, -1), args.at(-1).replace('[void]', '')], { encoding: 'utf8' }).stdout.trim();
+  assert.match(answer, /^[1-9]\d*$/);
   assert.match(said(args.at(-1).replace('[uint32]2147483651', '0x80000003')), /UInt32/, 'CONTROL');
 });
 
