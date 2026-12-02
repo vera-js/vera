@@ -50,6 +50,9 @@
       "@vera-components/*/fonts": [
         "./packages/components/*/src/fonts.ts"
       ],
+      "@vera-components/*/live": [
+        "./packages/components/*/src/live/live.ts"
+      ],
       "@vera-components/*/stepper": [
         "./packages/components/*/src/stepper.ts"
       ],
