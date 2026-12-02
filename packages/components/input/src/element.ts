@@ -9,7 +9,7 @@
  * the user's children.
  */
 import { effect, html, inserts, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clearShown, COPIED, copiedFrom, escapeClears, warnings } from './input/decide.js';
@@ -39,6 +39,8 @@ interface InputHost extends HTMLElement {
   capsLockHint: string | null;
   capsLockMessage: string | null;
   scale: string | null;
+  /** A server's input beside the author's nodes, served as it is and never rendered over. `_$`, so no build mangles it. */
+  _$inputKept$?: HTMLInputElement | null;
 }
 
 /**
@@ -252,7 +254,7 @@ const busy = (input: HTMLInputElement): (() => void) => {
  * input into `current` only when it changes. Returns the release.
  */
 const tracking = (
-  host: Element,
+  host: InputHost,
   current: { value: HTMLInputElement | null },
   own: { value: boolean },
 ): (() => void) | undefined => {
@@ -265,6 +267,10 @@ const tracking = (
     if (input !== untrack(() => current.value)) current.value = input;
     /** A user's input arrived after connect: the default input is dropped from the render, and theirs is served. */
     if (input !== null && !isOurs(input) && untrack(() => own.value)) own.value = false;
+    if (input !== null && !isOurs(input) && host._$inputKept$) {
+      host._$inputKept$.remove();
+      host._$inputKept$ = null;
+    }
     observer.disconnect();
     if (input === null || isOurs(input)) {
       observer.observe(host, { childList: true, subtree: true });
@@ -293,15 +299,30 @@ const tracking = (
  */
 export const setup = (host: InputHost) => {
   const supplied = inputOf(host);
-  const own = signal(supplied === null || isOurs(supplied));
+  const ours = supplied === null || isOurs(supplied);
+  /**
+   * Where the author's nodes are there and hydration is wired, a first render would clear them (`beginsAlone`): a server's input beside
+   * them is served as it is, with what was typed in it, and with none the default input comes in the layout effect.
+   */
+  const alone = !ours || isServer() || beginsAlone(host, 'input', true);
+  if (!alone) host._$inputKept$ = supplied;
   /** Read once: a host given its own input at connect never renders, so its children are never a render's. */
-  const renders = own.value;
+  const renders = ours && !host._$inputKept$;
+  let late = renders && !alone;
+  const own = signal(ours && !late);
   if (!isServer()) {
     /**
      * The look, adopted into the root the element renders in as a layout effect: a move into another document or a
      * shadow root re-runs it there before the parts paint (kbd's and spinner's rule).
      */
-    effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+    effect(
+      () => {
+        adoptOwnSheet(host, SHEET, LOOK);
+        if (late && inputOf(host) === null) own.value = true;
+        late = false;
+      },
+      { timing: 'layout' },
+    );
     const current = signal<HTMLInputElement | null>(null);
     effect(() => tracking(host, current, own));
     /**
