@@ -107,9 +107,11 @@ const parts = (input: HTMLInputElement): (() => void) => {
     /** The page hears each step, and may have ended the press there: focus moved, or the element taken out. */
     if (held === null) return stop();
     const again = (): void => {
+      const had = stepped;
       /** Off since, or at a limit: the hold is over, and its `change` is now. */
       if (off(input) || !step(input, direction, size)) return stop();
-      stepped = true;
+      /** Ended by the page inside this step: where an earlier one had counted, `change` is already sent, with this value. */
+      stepped = held !== null || !had;
       if (held === null) return stop();
       timer = win?.setTimeout(again, HOLD_EVERY) ?? 0;
     };

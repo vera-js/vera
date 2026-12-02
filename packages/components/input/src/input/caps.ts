@@ -16,8 +16,8 @@ export const capsHint = (input: HTMLInputElement, message: string): (() => void)
   hint.hidden = true;
   let spoken = false;
   const onKey = (event: KeyboardEvent): void => {
-    /** Going down, the key that turns it off may still say it is on: its keyup tells. */
-    if (typeof event.getModifierState !== 'function' || (event.type === 'keydown' && event.key === 'CapsLock')) return;
+    /** While the hint shows, the key going down is turning it off and may still say it is on: its keyup tells. */
+    if (typeof event.getModifierState !== 'function' || (event.type === 'keydown' && event.key === 'CapsLock' && !hint.hidden)) return;
     const on = event.getModifierState('CapsLock');
     hint.hidden = !on;
     if (on && !spoken) {
