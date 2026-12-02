@@ -94,6 +94,34 @@ it('a pasted "123-456" keeps its six digits and undo brings back what was there 
   expect(input.value, `${ON}: undone`).to.equal('9');
 });
 
+it('a whole code pasted over a full one replaces it, and one undo brings the old one back (CONTROL: part of one is left to the browser)', async () => {
+  const { el, input } = await mount();
+  const log = codes(el);
+  input.focus();
+  await sendKeys({ type: '111111' });
+  expect([paste(input, '22'), input.value], `${ON}: CONTROL`).to.deep.equal([false, '111111']);
+  expect([paste(input, '222222'), input.value], ON).to.deep.equal([true, '222222']);
+  await sendKeys({ press: 'ControlOrMeta+z' });
+  expect(input.value, `${ON}: undone`).to.equal('111111');
+  expect(paste(input, '333-333'), ON).to.equal(true);
+  expect(input.value, `${ON}: cleaned too`).to.equal('333333');
+  expect(log[0], `${ON}: the first was told`).to.equal('111111');
+  expect(log.at(-1), `${ON}: and the new one`).to.equal('333333');
+});
+
+it('a code of eight fits a window of 320px, its padding included', async () => {
+  const { input } = await mount();
+  input.maxLength = 8;
+  await frame();
+  const styles = getComputedStyle(input);
+  const step = parseFloat(styles.letterSpacing) + parseFloat(styles.width) / 8 - parseFloat(styles.letterSpacing);
+  expect(step >= 24, `${ON}: CONTROL, eight boxes of at least 24px: ${step}`).to.equal(true);
+  const end = Math.min(2.5 * parseFloat(styles.fontSize), 0.08 * 320);
+  const whole = parseFloat(styles.width) + parseFloat(styles.paddingInlineStart) + end;
+  expect(whole < 320, `${ON}: ${whole}`).to.equal(true);
+  expect(Math.abs(parseFloat(styles.paddingInlineEnd) - Math.min(2.5 * parseFloat(styles.fontSize), 0.08 * innerWidth)) < 1, `${ON}: ${styles.paddingInlineEnd}`).to.equal(true);
+});
+
 it('a value written by a script tells nothing and lights nothing (CONTROL: the edit after it does both)', async () => {
   const { el, input } = await mount();
   const log = codes(el);
