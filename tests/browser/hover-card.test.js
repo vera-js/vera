@@ -86,6 +86,23 @@ it('keyboard focus opens it; focus in the card keeps it; Escape closes it, retur
   expect(isOpen(card), `${ON}: not opened again by that focus`).to.equal(false);
 });
 
+it('data-delay on the card is its own wait, for the pointer and for keyboard focus (CONTROL: it opens once that is over)', async () => {
+  const [first, link, , card] = place();
+  card.setAttribute('data-delay', '1500');
+  await move(link);
+  await wait(1000);
+  expect(isOpen(card), `${ON}: pointer, past the usual wait`).to.equal(false);
+  await until(() => isOpen(card), 'CONTROL: pointer', 3000);
+  await away();
+  await until(() => !isOpen(card), 'closed', 3000);
+  await wait(350);
+  first.focus();
+  link.focus();
+  await wait(1000);
+  expect(isOpen(card), `${ON}: focus, past the usual wait`).to.equal(false);
+  await until(() => isOpen(card), 'CONTROL: focus', 3000);
+});
+
 it('focus leaving the link and the card closes it', async () => {
   const [first, link, last, card, inside] = place();
   first.focus();
