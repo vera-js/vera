@@ -11,7 +11,7 @@ import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/command-palette';
 import '@vera-components/dialog';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 import { frames, until } from './until.js';
 
 wire([renderer]);
@@ -246,7 +246,7 @@ describe('vera-command-palette', () => {
   });
 
   it('Tab goes to what is after the list, and to no command', async () => {
-    const c = await mount(PALETTE(MANY, '', '<button type="button" class="after">Close</button>'));
+    const c = await mount(PALETTE(MANY, '', '<input class="after" aria-label="After">'));
     c.host.show();
     await frames(1);
     await sendKeys({ press: 'Tab' });
@@ -309,8 +309,10 @@ describe('vera-command-palette', () => {
     c.host.show();
     await emulateMedia({ forcedColors: 'active' });
     await frames(2);
-    /** Firefox and WebKit may emulate none: then there is nothing to read here. */
-    if (!matchMedia('(forced-colors: active)').matches) return;
+    const emulated = matchMedia('(forced-colors: active)').matches;
+    /** Firefox and WebKit may emulate none, and then there is nothing to read; Chromium does, or this row reads nothing anywhere. */
+    if (ENGINE?.name === 'Chromium') expect(emulated, `${ON}: CONTROL`).to.equal(true);
+    if (!emulated) return;
     const probe = c.holder.appendChild(document.createElement('div'));
     probe.style.cssText = 'forced-color-adjust:none;background:Highlight';
     const [active, other] = c.$$('[role="option"]').map((node) => getComputedStyle(node).backgroundColor);
