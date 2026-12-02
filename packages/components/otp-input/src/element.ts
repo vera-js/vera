@@ -50,6 +50,8 @@ const serve = (host: HTMLElement): (() => void) => {
   let entry: HTMLInputElement | null = null;
   /** The value before the edit under way, so an edit that completes the code is told from one that changes a full one. */
   let held = '';
+  /** A whole code is being put over a full one: a new code, though the input was never shorter. */
+  let replacing = false;
   let submitting = 0;
   let resetting = 0;
 
@@ -82,7 +84,8 @@ const serve = (host: HTMLElement): (() => void) => {
    */
   const settle = (typed: boolean) => {
     const { value } = entry!;
-    const known = isFull(held) && (typed || value === held);
+    const known = isFull(held) && (typed || value === held) && !replacing;
+    replacing = false;
     held = value;
     if (!isFull(value)) return win.clearTimeout(submitting);
     if (known) return;
@@ -119,10 +122,18 @@ const serve = (host: HTMLElement): (() => void) => {
     if (event.defaultPrevented || !event.cancelable || (event.inputType !== 'insertFromPaste' && event.inputType !== 'insertFromDrop')) return;
     const text = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
     const taken = clean(text, entry!.getAttribute('inputmode')?.toLowerCase() === 'numeric');
+    /** A whole code pasted over a full one is the second try after a mistake: with the caret at the end the platform would drop it. */
+    const again = isFull(held) && taken.length === entry!.maxLength;
     /** With nothing to take out the paste is the platform's. So is one with nothing left: the user sees what they pasted. */
-    if (taken === text || taken === '') return;
+    if ((taken === text && !again) || taken === '') return;
     event.preventDefault();
+    if (again) {
+      if (!focused()) entry!.focus();
+      entry!.select();
+      replacing = taken !== held;
+    }
     insert(taken, event.inputType);
+    replacing = false;
   };
   const onInput = (event: Event) => {
     if (!ours(event)) return;

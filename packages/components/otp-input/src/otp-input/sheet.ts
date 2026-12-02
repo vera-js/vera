@@ -7,10 +7,11 @@
  *   digits' pitch on Chromium, Firefox and WebKit. A width read by script was not.
  * - **Half the letter-spacing leads the text**, which puts each character in the middle of its step. The inline end
  *   holds the spacing after the last character, so the caret there scrolls nothing, and leaves room for a password
- *   manager's badge.
+ *   manager's badge, less of it in a narrow window: eight boxes still fit 320px.
  * - The spacing is at least 24px, so a box is at least 24px wide at any text size.
  * - **The lit box is the focus mark**, 2px on its four sides. The outline goes only while a box is lit.
- * - **Forced colors** drop a gradient, so there the input opts out and every color is a system color.
+ * - **Forced colors** drop a gradient, so there the input opts out and every color is a system color. An
+ *   invalid one has a thicker line, since no system color says it.
  */
 import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, SURFACE } from '@verajs/shared-utils';
 
@@ -37,13 +38,13 @@ const bars = (color: string, inset: string): string =>
 const boxes = (line: string, edge: string, at: string, width: string): string =>
   `${bars('fill', edge)} ${at} ${edge} / ${width} calc(100% - 2 * ${edge}) no-repeat,${bars(line, '0px')} ${at} 0 / ${width} 100% no-repeat`;
 
-const BOXES = boxes('line', '1px', '0', ALL);
+const BOXES = boxes('line', 'var(--_vera-otp-edge)', '0', ALL);
 
 export const LOOK =
   `:where([data-vera-otp-input-host]${LOOKED}){display:inline-block}` +
-  `${input()}{--_vera-otp-step:calc(1ch + ${SPACING});--_vera-otp-line:${BORDER_CONTROL};--_vera-otp-fill:${SURFACE};--_vera-otp-ring:${FOCUS};` +
+  `${input()}{--_vera-otp-step:calc(1ch + ${SPACING});--_vera-otp-edge:1px;--_vera-otp-line:${BORDER_CONTROL};--_vera-otp-fill:${SURFACE};--_vera-otp-ring:${FOCUS};` +
   `appearance:none;box-sizing:content-box;inline-size:${ALL};block-size:max(2.5em,24px);margin:0;border:0;border-radius:0;` +
-  `padding-block:0;padding-inline:calc(${SPACING} / 2) 2.5em;background:${BOXES};color:${FG};` +
+  `padding-block:0;padding-inline:calc(${SPACING} / 2) min(2.5em,8vi);background:${BOXES};color:${FG};` +
   `font:inherit;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums;letter-spacing:${SPACING};` +
   /** A code reads left to right on every page. */
   'direction:ltr;text-align:left;text-indent:0}' +
@@ -55,6 +56,6 @@ export const LOOK =
   /** An engine may replace an autofilled input's background with its own, the boxes with it: one frame around the characters is left. */
   `${input(':autofill')}{box-shadow:0 0 0 1px ${BORDER_CONTROL}}` +
   `@media (forced-colors:active){${input()}{forced-color-adjust:none;--_vera-otp-line:CanvasText;--_vera-otp-fill:Canvas;--_vera-otp-ring:Highlight;color:CanvasText}` +
-  `${input()}::placeholder{color:GrayText}${input(':focus-visible')}{outline-color:Highlight}${input(':disabled')}{--_vera-otp-line:GrayText;color:GrayText;opacity:1}}` +
+  `${input()}::placeholder{color:GrayText}${input(':is([aria-invalid="true"],:user-invalid)')}{--_vera-otp-edge:2px}${input(':focus-visible')}{outline-color:Highlight}${input(':disabled')}{--_vera-otp-line:GrayText;color:GrayText;opacity:1}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-otp-input-host][hidden]:not([hidden="until-found"])){display:none}';

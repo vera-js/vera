@@ -29,11 +29,12 @@ not checked on a value a script wrote.
 
 **Paste and drop.** `maxlength` would cut a pasted "123-456" to "123-45". So a paste or a drop that holds something the code does not is
 cleaned first: with `inputmode="numeric"` it keeps the digits, otherwise letters and digits. Full-width characters become plain ones. It goes in
-through the browser's own editing, so undo works. When nothing would be left, the paste is the browser's, and you see what you pasted. What is
+through the browser's own editing, so undo works. When nothing would be left, the paste is the browser's, and you see what you pasted. A whole code
+pasted over a full one replaces it. What is
 typed is never filtered and a value is never rewritten afterwards. To use a rule of your own, cancel `beforeinput` in a listener on the input.
 
 **When it is complete.** `otpcomplete` bubbles, with the code in `event.detail.value`, when an edit first fills the input, and again after it was
-shorter. Changing a character of a full code does not repeat it. A `value` your script writes fires no event in any browser, so `otpcomplete` does
+shorter. Changing a character of a full code does not repeat it; pasting another whole code does. A `value` your script writes fires no event in any browser, so `otpcomplete` does
 not follow it.
 
 ```js
