@@ -40,6 +40,12 @@ afterEach(() => {
 
 it('next and previous go a page, the change is fired and said once, and the end is aria-disabled and keeps focus', async () => {
   await place();
+  /** A message replaces the one before it, so each is counted as it comes. */
+  const heard = [];
+  const ear = new MutationObserver((records) => {
+    for (const { target, addedNodes } of records) if (target.hasAttribute?.('data-vera-announce')) heard.push(...[...addedNodes].map((node) => node.textContent));
+  });
+  ear.observe(document.body, { childList: true, subtree: true });
   expect([part('previous').hidden, part('next').hidden], 'shown').to.deep.equal([false, false]);
   expect(part('previous').getAttribute('aria-disabled')).to.equal('true');
   expect(part('next').hasAttribute('aria-disabled'), 'CONTROL').to.equal(false);
@@ -60,7 +66,8 @@ it('next and previous go a page, the change is fired and said once, and the end 
   part('previous').click();
   await until(() => said().includes('Page 3 of 4'), 'the page before the last', 4000);
   expect(changes.slice(2), 'the press at the end changed nothing').to.deep.equal([[2, 4, 'button']]);
-  expect(said().filter((text) => text === 'Page 4 of 4')).to.have.length(1);
+  ear.disconnect();
+  expect(heard, 'each once').to.deep.equal(['Page 2 of 4', 'Page 4 of 4', 'Page 3 of 4']);
 });
 
 it('rewind goes round both ways', async () => {
@@ -117,9 +124,9 @@ it('a change of size or a slide added changes the pages and fires nothing', asyn
 });
 
 it('hidden at first (a tab panel), it works once it is shown; one page hides the buttons', async () => {
-  await place('hidden');
+  /** By its own style: the block this row's helper writes would win over `hidden`. */
+  await place('', 4, 'display:none');
   expect(part('next').hidden, 'CONTROL: nothing to turn').to.equal(true);
-  host.hidden = false;
   host.style.display = 'block';
   await until(() => !part('next').hidden, 'the buttons', 4000);
   expect(part('pages').childElementCount).to.equal(4);

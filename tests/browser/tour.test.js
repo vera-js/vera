@@ -176,7 +176,7 @@ it("the page's own panel is used and given back, and a part of the same name in 
   expect(heading(), 'CONTROL').to.equal('Find');
   host.end();
   expect($('mine').hidden && !$('mine').hasAttribute('popover') && !$('mine').hasAttribute('role')).to.equal(true);
-  expect(box.innerHTML === before, `${ON}: the page is as it was`).to.equal(true);
+  expect(box.innerHTML, `${ON}: the page is as it was`).to.equal(before);
 });
 
 it('taken out while it runs: the nodes are home, the target is free and the start button is hidden again', async () => {
@@ -213,7 +213,8 @@ it('a refusal while it runs leaves the step that is shown, and a listener may en
   part('next').click();
   expect([panel(), $('s0').querySelector('h3').textContent]).to.deep.equal([null, 'Data']);
   expect(events.filter(([type]) => type === 'tourend')).to.have.length(1);
-  expect(events.at(-1), 'no step after the end').to.deep.equal(['tourend', 'script']);
+  /** The end is told from inside the listener, so this row hears it before the event that listener was on. */
+  expect(events.slice(-2), 'no step after the end').to.deep.equal([['tourend', 'script'], ['beforetourstep', 1]]);
 });
 
 it("a button of the page's own panel that the page shows in the middle of a tour stays shown", async () => {

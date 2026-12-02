@@ -29,9 +29,9 @@ export const capture = async (bundle) => {
       said.push(text);
     }
   }
-  /** An attribute package may also listen (a tooltip): on the document and its root element, which hear nothing here. */
+  /** An attribute package may also listen (a tooltip): on the document and its root element, which hear nothing here; or read what is there already (an image), which is nothing. */
   const addEventListener = () => {};
-  const stand = { nodeType: 9, adoptedStyleSheets: [], defaultView: { CSSStyleSheet: Sheet }, documentElement: { addEventListener }, addEventListener };
+  const stand = { nodeType: 9, adoptedStyleSheets: [], defaultView: { CSSStyleSheet: Sheet }, documentElement: { addEventListener }, addEventListener, querySelectorAll: () => [] };
   stand.getRootNode = () => stand;
   const had = Object.getOwnPropertyDescriptor(globalThis, 'document');
   Object.defineProperty(globalThis, 'document', { value: stand, configurable: true, writable: true });
