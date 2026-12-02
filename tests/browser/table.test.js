@@ -232,3 +232,11 @@ it('axe finds nothing in a sorted, selectable table in a wrapper that scrolls (C
   box.querySelector('tbody input').removeAttribute('aria-label');
   expect((await found()).join(), `${ON}: CONTROL`).to.contain('label: 1');
 });
+
+it('with the first column hidden the next one sticks (CONTROL: before, the first does and it does not)', () => {
+  const box = place(table('data-sticky="column"'));
+  const [first, second] = box.querySelector('tbody tr').cells;
+  expect([style(first).position, style(second).position], `${ON}: CONTROL`).to.deep.equal(['sticky', 'static']);
+  for (const row of box.querySelectorAll('tr')) row.cells[0].hidden = true;
+  expect(style(second).position, ON).to.equal('sticky');
+});
