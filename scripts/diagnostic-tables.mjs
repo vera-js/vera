@@ -71,6 +71,8 @@ const LISTED = [
   { name: 'components/error-summary', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/table', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/sortable-list', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/file-input', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/tag-input', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

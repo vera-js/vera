@@ -95,6 +95,8 @@ const PACKAGES = {
   '@vera-components/color-swatch': 'vera-components/color-swatch',
   '@vera-components/table': 'vera-components/table',
   '@vera-components/sortable-list': 'vera-components/sortable-list',
+  '@vera-components/file-input': 'vera-components/file-input',
+  '@vera-components/tag-input': 'vera-components/tag-input',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

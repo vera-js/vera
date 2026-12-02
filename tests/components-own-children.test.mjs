@@ -47,6 +47,8 @@ await load('vera-components/relative-time');
 await load('vera-components/local-time');
 await load('vera-components/format-number');
 await load('vera-components/sortable-list');
+await load('vera-components/file-input');
+await load('vera-components/tag-input');
 
 /** The control: an ordinary light slots host, its default slot filled from the author's children. */
 customElements.define('own-children-control', class extends HTMLElement {
@@ -90,6 +92,8 @@ const CASES = {
   'vera-relative-time': '<time datetime="2016-03-01">March 1, 2016</time>',
   'vera-local-time': '<time datetime="2016-03-01">March 1, 2016</time>',
   'vera-format-number': '<data value="1234.5">1234.5</data>',
+  'vera-file-input': '<label>Photos <input type="file" name="photos"></label><ul data-vera-part="list"></ul>',
+  'vera-tag-input': '<ul data-vera-part="list"><li><label><input type="checkbox" name="t" value="css" checked> css</label></li></ul><label>Add <input name="t"></label>',
 };
 
 test('CONTROL: slots is wired: an ordinary light host on this page has its children distributed into its slot', async () => {

@@ -1,0 +1,124 @@
+{
+  "name": "@vera-components/tag-input",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your own checkboxes and text input, wired in place as a tag field: Enter, a separator or a paste adds, a button or two presses of Backspace removes, and every tag stays a checkbox of the form.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/tag-input"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-tag-input.min.js",
+  "types": "./dist/development/vera-tag-input.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-tag-input.d.ts",
+      "development": "./dist/development/vera-tag-input.js",
+      "default": "./dist/vera-tag-input.min.js"
+    },
+    "./element": {
+      "types": "./dist/development/vera-tag-input-element.d.ts",
+      "development": "./dist/development/vera-tag-input-element.js",
+      "default": "./dist/vera-tag-input-element.min.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/development/vera-tag-input.js",
+    "./dist/vera-tag-input.min.js"
+  ],
+  "dependencies": {
+    "@vera-hooks/announce": "^0.1.0",
+    "@vera-hooks/roving-focus": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.1"
+  },
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types"
+      ]
+    },
+    "build:development": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ],
+      "dependencies": [
+        "../../hooks/announce:build:types",
+        "../../hooks/roving-focus:build:types"
+      ]
+    }
+  },
+  "filename": "vera-tag-input"
+}
