@@ -3,6 +3,7 @@
  * than color, a closed group that holds it, and the top bar.
  */
 import { expect } from '@esm-bundle/chai';
+import { emulateMedia } from '@web/test-runner-commands';
 import '../../packages/components/nav/dist/development/vera-nav.js';
 import { ON } from './engine.js';
 
@@ -15,7 +16,10 @@ const place = (markup) => {
 };
 const style = (node, pseudo) => getComputedStyle(node, pseudo);
 const weight = (node) => Number(style(node).fontWeight);
-afterEach(() => box.remove());
+afterEach(async () => {
+  box.remove();
+  await emulateMedia({ forcedColors: 'none' });
+});
 
 const GROUPS = (attributes, open) => `<nav ${attributes} aria-label="Docs"><ul>
   <li><a id="plain" href="#a">A</a></li>
@@ -53,6 +57,17 @@ it('the current page has an edge and a weight; a closed group holding it has the
     box.remove();
   }
   place('');
+});
+
+it('in forced colors only the current page has an edge to see (CONTROL: forced colors are on)', async function () {
+  await emulateMedia({ forcedColors: 'active' });
+  if (!matchMedia('(forced-colors:active)').matches) this.skip();
+  place(GROUPS('data-vera-nav', 'open') + '<i id="canvas" style="forced-color-adjust:none;color:Canvas"></i>');
+  const canvas = style(box.querySelector('#canvas')).color;
+  const edge = (id) => style(box.querySelector(id)).borderInlineStartColor;
+  expect(edge('#plain'), `${ON}: a plain row's edge is the page's color`).to.equal(canvas);
+  expect(edge('#one'), `${ON}: an open group's too`).to.equal(canvas);
+  expect(edge('#deep'), `${ON}: the current one's is not`).to.not.equal(canvas);
 });
 
 it('each row is a 24px target at least, the marker is ours alone, and horizontal is one row', () => {
