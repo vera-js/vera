@@ -25,7 +25,7 @@ export const LOOK =
   `${part('hue')}{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,#f0f,red)}` +
   `${part('alpha')}{background:linear-gradient(to right,#0000,var(--vera-color-opaque)),${CHECKS}}` +
   `${part('swatch')}{forced-color-adjust:none;background:linear-gradient(var(--vera-color),var(--vera-color)),${CHECKS}}` +
-  `:where(${LOOKED}${PANEL}){display:grid;gap:8px;max-inline-size:240px;margin-block-start:8px}` +
+  `:where(${LOOKED}${PANEL}:not([hidden])){display:grid;gap:8px;max-inline-size:240px;margin-block-start:8px}` +
   `:where(${LOOKED}${PANEL} [data-vera-part="area"]){block-size:160px;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
   `:where(${LOOKED}${PANEL} [data-vera-part="thumb"]){border:2px solid #fff;outline:1px solid #000;border-radius:50%}` +
   `:where(${LOOKED}${PANEL} [data-vera-part="area"]:has(:focus-visible)){outline:2px solid ${FOCUS};outline-offset:2px}` +

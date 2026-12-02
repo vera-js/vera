@@ -29,7 +29,7 @@ export const LOOK =
   `:where(${HOST}){display:block}` +
   /** The box is as large as the picture: the frame's percents are of it. `clip` cuts the shade at its edge. */
   `${HOST} [data-vera-part="picture"]{position:relative;inline-size:fit-content;max-inline-size:100%;overflow:clip;user-select:none;-webkit-user-select:none}` +
-  `${HOST} [data-vera-part="picture"]>img{display:block;max-inline-size:100%;block-size:auto}` +
+  `${HOST} [data-vera-part="picture"]>img:not([hidden]){display:block;max-inline-size:100%;block-size:auto}` +
   `${HOST} ${FRAME}{position:absolute;box-sizing:border-box;cursor:move;touch-action:none;left:calc(${part('left')}*1%);top:calc(${part('top')}*1%);width:calc(${part('width')}*1%);height:calc(${part('height')}*1%)}` +
   /** Nothing to move: a phone scrolls past, and the handles alone take the touch. */
   `${HOST} ${FRAME}[data-whole]{touch-action:auto;cursor:auto}` +

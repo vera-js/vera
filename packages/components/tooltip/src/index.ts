@@ -28,7 +28,11 @@ const triggerOf = (node: Element): Element | undefined => {
   return owner != null && tipOf(owner) !== undefined ? owner : undefined;
 };
 
-const show = (tip: HTMLElement, trigger: Element): boolean => {
+/** On a tip whose `aria-hidden` is ours: a `_$…$` name the minifier leaves alone. */
+const HID = '_$veraTooltipHid$';
+type Tip = HTMLElement & { [HID]?: boolean };
+
+const show = (tip: Tip, trigger: Element): boolean => {
   if (!tip.hasAttribute('popover')) {
     if (__DEV__) warnOnce('tooltip', `#${tip.id}`, 'tooltip-no-popover', __DEV__ && PROSE['tooltip-no-popover'](), tip);
     tip.popover = 'manual';
@@ -38,14 +42,17 @@ const show = (tip: HTMLElement, trigger: Element): boolean => {
   }
   /** A name is read from the control already, so its bubble leaves the tree; a description is a `tooltip` in it. */
   const names = (trigger.getAttribute('aria-labelledby') ?? '').split(/\s+/).includes(tip.id);
-  if (names) tip.setAttribute('aria-hidden', 'true');
-  else tip.setAttribute('role', 'tooltip');
+  if (names) {
+    tip[HID] = !tip.hasAttribute('aria-hidden');
+    if (tip[HID]) tip.setAttribute('aria-hidden', 'true');
+  } else if (!tip.hasAttribute('role')) tip.setAttribute('role', 'tooltip');
   tip.showPopover({ source: trigger as HTMLElement });
   return true;
 };
 
-const hide = (tip: HTMLElement): void => {
-  tip.removeAttribute('aria-hidden');
+const hide = (tip: Tip): void => {
+  if (tip[HID] && tip.getAttribute('aria-hidden') === 'true') tip.removeAttribute('aria-hidden');
+  tip[HID] = false;
   if (tip.isConnected && tip.matches(':popover-open')) tip.hidePopover();
 };
 

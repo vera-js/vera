@@ -24,7 +24,7 @@ export type HoverLayer = {
   /** The document's key for the state, and a root's key for "listening": `_$…$` names the minifier leaves alone. */
   state: string;
   listening: string;
-  /** Milliseconds: before a hover opens, while the next opens at once after a close, and before a leave closes. */
+  /** Milliseconds: before a hover opens (a layer's own `data-delay` wins), while the next opens at once after a close, and before a leave closes. */
   delay: number;
   warm: number;
   linger: number;
@@ -97,7 +97,10 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
     if (trigger !== undefined) {
       const warm = state.tip !== undefined || performance.now() < state.warm;
       if (warm) open(state, trigger);
-      else state.timer = setTimeout(open, own.delay, state, trigger) as unknown as number;
+      else {
+        const given = parseFloat(own.layerOf(trigger)?.getAttribute('data-delay') ?? '');
+        state.timer = setTimeout(open, given >= 0 ? given : own.delay, state, trigger) as unknown as number;
+      }
     } else if (state.tip !== undefined && !state.trigger?.matches(':focus-visible') && !(own.enters === true && state.tip.matches(':focus-within'))) leave(state);
   };
 
@@ -112,6 +115,14 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
       case 'pointerover':
         if ((event as PointerEvent).pointerType !== 'touch') point(state, state.tip?.contains(node) ? state.trigger : own.triggerOf(node));
         break;
+      case 'pointerdown': {
+        /** A press is the trigger's own business: what it opens is not covered, and nothing opens until the pointer has left. */
+        const trigger = own.triggerOf(node);
+        if (trigger === undefined || state.tip?.contains(node)) break;
+        if (trigger === state.trigger) close(state);
+        else if (state.tip === undefined) clearTimeout(state.timer);
+        break;
+      }
       case 'pointerleave':
         /** Left the window. Any other leave is followed by the `pointerover` that says where to, so `pointerout` is not heard. */
         point(state, undefined);
@@ -138,7 +149,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
       }
       default:
         /** `preventDefault` keeps a modal dialog around the trigger open: its close is this key's default action. */
-        if ((event as KeyboardEvent).key === 'Escape' && state.tip !== undefined) {
+        if ((event as KeyboardEvent).key === 'Escape' && !(event as KeyboardEvent).isComposing && state.tip !== undefined) {
           event.preventDefault();
           const { tip, trigger } = state;
           const inside = tip.matches(':focus-within');
@@ -156,7 +167,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
     const holder = root as unknown as Holder;
     if (holder[own.listening] === true) return;
     holder[own.listening] = true;
-    for (const type of ['pointerover', 'focusin', 'focusout', 'keydown']) root.addEventListener(type, onEvent);
+    for (const type of ['pointerover', 'pointerdown', 'focusin', 'focusout', 'keydown']) root.addEventListener(type, onEvent);
     if (root.nodeType === 9) (root as Document).documentElement.addEventListener('pointerleave', onEvent);
   };
 };

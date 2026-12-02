@@ -76,14 +76,19 @@ const marking = (host: ButtonHost, control: Control): (() => void) => {
   ];
   /** The host's look opt-out reaches the control, so every rule keys on the control alone. An author's own is theirs. */
   if (host.dataVeraLook !== null && !control.hasAttribute('data-vera-look')) marks.push(['data-vera-look', host.dataVeraLook]);
-  const written: string[] = [];
+  /** Each with what was there. Not `borrow()`: this runs at every button's creation. */
+  const written: [string, string, string | null][] = [];
   for (const [name, value] of marks)
     if (value !== null) {
+      written.push([name, value, control.getAttribute(name)]);
       control.setAttribute(name, value);
-      written.push(name);
     }
   return () => {
-    for (const name of written) control.removeAttribute(name);
+    /** Only what is still ours: a value the page wrote since is the page's. */
+    for (const [name, value, was] of written)
+      if (control.getAttribute(name) !== value) continue;
+      else if (was === null) control.removeAttribute(name);
+      else control.setAttribute(name, was);
   };
 };
 
@@ -142,7 +147,7 @@ const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
     win?.removeEventListener('submit', onSubmit, true);
     if (mark !== null) (mark as HTMLElement).hidden = true;
     control.removeAttribute('data-vera-pending');
-    if (!theirs) control.removeAttribute('aria-disabled');
+    if (!theirs && control.getAttribute('aria-disabled') === 'true') control.removeAttribute('aria-disabled');
   };
 };
 

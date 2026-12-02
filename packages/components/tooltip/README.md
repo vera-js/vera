@@ -18,7 +18,8 @@ until launch.
 - **`aria-labelledby` makes the tooltip the control's name** (an icon-only button). While it shows, the bubble is
   `aria-hidden`, so the name is not read twice. **`aria-describedby` makes it a description** (`role="tooltip"`).
 - **Write `popover="manual"`**, and the browser hides the tooltip before any script runs.
-- **Hover** opens after 500 ms, and at once within 300 ms of another closing. It stays open while the pointer is on the
+- **Hover** opens after 500 ms (`data-delay` on the tooltip is its own wait, in milliseconds; a press on the trigger
+  cancels it and closes an open one), and at once within 300 ms of another closing. It stays open while the pointer is on the
   bubble. **Keyboard focus** opens it at once. One is open at a time.
 - **Escape** closes the tooltip and nothing around it. The next Escape is the dialog's.
 - **Touch** opens nothing: the name or description is in the accessibility tree already.
