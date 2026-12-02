@@ -64,21 +64,23 @@ list.addEventListener('beforesortablechange', (event) => {
 });
 ```
 
-`sortablechange` is not fired then. Two frames later, focus is given back to the button if your render lost it, and the item's
-place is said as it then is: refused, "put back". A render slower than that is yours to announce. A change to the list's items while one is held lets
+`sortablechange` is not fired then. At the first change to the list, focus is given back to the button if your render lost it, and
+the item's place is said. With no change in one second it was refused, and "put back" is said. A slower render is yours to announce.
+A change to the list's items while one is held lets
 it go.
 
 **Words.** `lifted-message`, `moved-message`, `dropped-message` and `canceled-message`, English by default, with `{item}`,
-`{position}` and `{count}`; an empty one says nothing. An item's name is its `data-label`, else its text without its controls',
+`{position}` and `{count}`; an empty one says nothing. An item's name is its `data-vera-label`, else its text without its controls',
 else its handle's name.
 
 **Look.** Zero specificity, so your rules win, and `data-vera-look="none"` drops it. A `<ul>` loses its bullets and gets
 `role="list"`, which Safari would otherwise drop; an `<ol>` keeps its numbers. While an item is held the host has
-`data-vera-sorting` and the item `data-vera-lifted`. Rows move by the `translate` property, so your own `transform` stays;
+`data-vera-sorting` and the item `data-vera-lifted`. Rows move by the `translate` property, so your own `transform` stays, and a `translate` from your stylesheet is replaced while an item is held;
 with reduced motion they move at once. One rule is `!important`: `touch-action: none` on a handle, since a page's own
 `button { touch-action: manipulation }` would make a finger scroll instead.
 
 **Not yet:** a row of items or a grid (one column only), moves between two lists, several items at once, a scaled or rotated list.
+A handle does not say that its item is held to somebody who comes back to it and missed the message.
 No screen reader and no real finger has been tried.
 
 `@vera-components/sortable-list/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no side

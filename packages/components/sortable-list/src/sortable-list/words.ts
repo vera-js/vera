@@ -25,8 +25,8 @@ const textOf = (node: Node): string => {
   return out;
 };
 
-/** An item's name: its `data-label`, else its own text without its controls', else its handle's name ("Move Milk"). */
+/** An item's name: its `data-vera-label`, else its own text without its controls', else its handle's name ("Move Milk"). */
 export const nameOf = (item: Element, control: Element): string => {
-  const text = item.getAttribute('data-label') ?? textOf(item);
+  const text = item.getAttribute('data-vera-label') ?? textOf(item);
   return (text.trim() || control.getAttribute('aria-label') || (control.textContent ?? '')).replace(/\s+/g, ' ').trim();
 };

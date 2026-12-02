@@ -30,6 +30,8 @@ const STEP = `${enabled('earlier')},${enabled('later')}`;
 const THRESHOLD = 5;
 /** How long a dropped row takes to settle, in milliseconds. */
 const SETTLE = 160;
+/** How long the page has, after it canceled the event, to move the item itself before it counts as refused, in milliseconds. */
+const PATIENCE = 1000;
 
 /** A pointer down on a handle, until it is up. */
 type Press = { handle: HTMLElement; item: HTMLElement; id: number; startX: number; startY: number; y: number };
@@ -139,16 +141,31 @@ export const setup = (host: HTMLElement) => {
     const win = doc.defaultView as (Window & typeof globalThis) | null;
     if (win === null) return undefined;
 
+    /** The list whose `role` is ours. */
+    let marked: Element | null = null;
+    const unmark = (): void => {
+      if (marked?.getAttribute('role') === 'list') marked.removeAttribute('role');
+      marked = null;
+    };
     /** WebKit drops a list's role where a sheet takes its bullets away, and ours does. An author's role stays. */
-    const bare = listOf(host);
-    const marked = bare !== null && bare.localName === 'ul' && !bare.hasAttribute('role') ? bare : null;
-    marked?.setAttribute('role', 'list');
+    const mark = (): void => {
+      const list = listOf(host);
+      if (list === marked) return;
+      unmark();
+      if (list === null || list.localName !== 'ul' || list.hasAttribute('role')) return;
+      list.setAttribute('role', 'list');
+      marked = list;
+    };
+    mark();
+    /** A framework may render the list after the element, or swap it. */
+    const lists = new win.MutationObserver(mark);
+    lists.observe(host, { childList: true });
 
     let press: Press | null = null;
     let move: Move | null = null;
     let frame = 0;
-    /** Waits for a framework that moves the item itself. */
-    let later = 0;
+    /** Ends the wait for a page that moves the item itself. */
+    let unwait = (): void => {};
     /** Development: said once. */
     let toldFlat = false;
     /** A drag ended, and the click its release makes is not a press. */
@@ -184,6 +201,7 @@ export const setup = (host: HTMLElement) => {
 
     /** Picks the item up. Everything is read before anything is written. */
     const begin = (handle: HTMLElement, item: HTMLElement, by: SortableReason): Move | null => {
+      unwait();
       const list = listOf(host);
       if (list === null || item.parentElement !== list) return null;
       const rows = readRows(list);
@@ -235,11 +253,12 @@ export const setup = (host: HTMLElement) => {
     };
 
     /**
-     * The one place the DOM changes. Canceled, the page moves its own data, and its framework the item: two frames on,
-     * focus is given back if that move lost it, and what is said is what became of it. Answers whether the item is now
-     * where it was let go.
+     * The one place the DOM changes. Canceled, the page moves its own data, and its framework the item: at the list's
+     * first change focus is given back if it was lost, and the item's place is said. With no change in `PATIENCE` it was
+     * refused. Answers whether the item is now where it was let go.
      */
     const change = (list: Element, item: HTMLElement, control: HTMLElement, rows: Row[], from: number, to: number, reason: SortableReason): boolean => {
+      unwait();
       control.focus({ preventScroll: true });
       if (to === from) {
         say('dropped-message', item, control, from, rows.length);
@@ -261,17 +280,23 @@ export const setup = (host: HTMLElement) => {
         host.dispatchEvent(new win.CustomEvent('sortablechange', { detail, bubbles: true }));
         return true;
       }
-      win.cancelAnimationFrame(later);
-      later = win.requestAnimationFrame(() => {
-        later = win.requestAnimationFrame(() => {
-          later = 0;
-          if (!item.isConnected || item.parentElement === null) return;
-          if (doc.activeElement === null || doc.activeElement === doc.body) control.focus({ preventScroll: true });
-          const now = readRows(item.parentElement);
-          const at = now.findIndex((row) => row.item === item);
-          if (at !== -1) say(at === from ? 'canceled-message' : 'dropped-message', item, control, at, now.length);
-        });
-      });
+      const tell = (): void => {
+        unwait();
+        if (!item.isConnected || item.parentElement === null) return;
+        if (doc.activeElement === null || doc.activeElement === doc.body) control.focus({ preventScroll: true });
+        const now = readRows(item.parentElement);
+        const at = now.findIndex((row) => row.item === item);
+        if (at !== -1) say(at === from ? 'canceled-message' : 'dropped-message', item, control, at, now.length);
+      };
+      const changes = new win.MutationObserver(tell);
+      const timer = win.setTimeout(tell, PATIENCE);
+      unwait = () => {
+        changes.disconnect();
+        win.clearTimeout(timer);
+      };
+      changes.observe(list, { childList: true });
+      /** A page that moved it inside its listener is done already. */
+      if (readRows(list).findIndex((row) => row.item === item) !== from) tell();
       return false;
     };
 
@@ -319,7 +344,11 @@ export const setup = (host: HTMLElement) => {
         end();
         if (begin(press.handle, press.item, 'pointer') === null) return release();
         /** From here, not from the press: captured at once, a plain press may never become a click. */
-        press.handle.setPointerCapture?.(event.pointerId);
+        try {
+          press.handle.setPointerCapture?.(event.pointerId);
+        } catch {
+          /* The pointer is gone already: the document hears the rest. */
+        }
       }
       draw();
     };
@@ -481,7 +510,8 @@ export const setup = (host: HTMLElement) => {
 
     return () => {
       win.clearTimeout(warning);
-      win.cancelAnimationFrame(later);
+      unwait();
+      lists.disconnect();
       release();
       end();
       host.removeEventListener('pointerdown', onPointerDown);
@@ -491,7 +521,7 @@ export const setup = (host: HTMLElement) => {
       host.removeEventListener('mousedown', onMouseDown);
       host.removeEventListener('focusout', onFocusOut);
       host.removeEventListener('dragstart', onDragStart);
-      if (marked?.getAttribute('role') === 'list') marked.removeAttribute('role');
+      unmark();
     };
   });
 };
