@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { nearest, pagesOf } from './carousel/pages.js';
 import { LOOK, SHEET } from './carousel/sheet.js';
@@ -102,14 +102,19 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     else node.setAttribute(name, value);
   };
 
+  const marks = borrow();
+  /** Whether there was nothing to turn, at the last draw. */
+  let fewer: boolean | null = null;
   const draw = (): void => {
     const rewind = host.hasAttribute('rewind');
     const few = pages.length < 2;
     for (const [button, end] of [[previous, 0], [next, pages.length - 1]] as const) {
       if (button === null) continue;
-      if (button.hidden !== few) button.hidden = few;
-      set(button, 'aria-disabled', !rewind && index === end ? 'true' : null);
+      /** Only when it changes: a button the page hides meanwhile stays hidden. */
+      if (few !== fewer) marks.write(button, 'hidden', few ? '' : null);
+      marks.write(button, 'aria-disabled', !rewind && index === end ? 'true' : null);
     }
+    fewer = few;
     if (picker !== null) {
       while (picker.childElementCount > (few ? 0 : pages.length)) picker.lastElementChild!.remove();
       while (picker.childElementCount < (few ? 0 : pages.length)) {
@@ -198,15 +203,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     });
   }
   list.setAttribute(`${MARK}-slides`, '');
-  for (const button of [previous, next])
-    if (button !== null) {
-      const { hidden } = button;
-      const disabled = button.getAttribute('aria-disabled');
-      undo.push(() => {
-        button.hidden = hidden;
-        set(button, 'aria-disabled', disabled);
-      });
-    }
+  undo.push(() => marks.giveBack());
   host[GO] = (to) => go(to, 'script');
   const sizes = win.ResizeObserver === undefined ? null : new win.ResizeObserver(onResize);
   sizes?.observe(list);

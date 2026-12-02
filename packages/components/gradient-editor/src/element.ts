@@ -6,7 +6,7 @@
  * key and at any zoom, and a bar that only the pointer uses. An edit writes one token of the text (`gradient-editor/text.ts`).
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, dragOn, labelName, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, dragOn, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { between, plain } from './gradient-editor/color.js';
@@ -491,18 +491,14 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     return g !== null;
   };
 
-  let timer = 0;
-  /** The field has its first value a moment after the event, if nobody canceled it. */
-  const onReset = (event: Event): void => {
-    if (event.target !== field.form) return;
-    win.clearTimeout(timer);
-    timer = win.setTimeout(() => {
-      if (event.defaultPrevented) return;
+  const dropReset = onReset(
+    host,
+    () => field.form,
+    () => {
       began = null;
       sync();
-    }, 0);
-  };
-  const root = host.getRootNode();
+    },
+  );
   const observer = new win.MutationObserver(draw);
   observer.observe(field, { attributes: true, attributeFilter: ['disabled', 'readonly', 'value'] });
   host.append(panel);
@@ -515,16 +511,14 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     field.addEventListener(type, onField);
     panel.addEventListener(type, onControl);
   }
-  root.addEventListener('reset', onReset);
   panel.addEventListener('click', onClick);
   return () => {
     win.clearTimeout(naming);
-    win.clearTimeout(timer);
+    dropReset();
     dropBar();
     dropDial();
     observer.disconnect();
     for (const type of ['input', 'change'] as const) field.removeEventListener(type, onField);
-    root.removeEventListener('reset', onReset);
     panel.remove();
     marks.giveBack();
   };

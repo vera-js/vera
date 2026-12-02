@@ -1,12 +1,15 @@
 /**
- * **Attributes written on a node the author owns, and given back.** Each goes back to what it was only where it is still as it was
- * written: a value the page wrote meanwhile is the page's. Two writes of one attribute unwind one after the other.
+ * **Attributes written on nodes the author owns, and given back.** Each goes back to what it was only where it is still as it was
+ * written: a value the page wrote meanwhile is the page's. One record an attribute, however often it is written: with two values in turn a
+ * record a write could not tell the page's from an older one of ours.
  */
 export type Borrowed = {
-  /** Writes the attribute; null takes it off. */
+  /** Writes the attribute where it differs; null takes it off. */
   write: (node: Element, name: string, value: string | null) => void;
-  /** Gives back everything written since the last time. */
-  giveBack: () => void;
+  /** Gives one attribute back. */
+  undo: (node: Element, name: string) => void;
+  /** Gives back what was written, on the nodes `which` answers true for or on all. */
+  giveBack: (which?: (node: Element) => boolean) => void;
 };
 
 const put = (node: Element, name: string, value: string | null): void => {
@@ -15,15 +18,29 @@ const put = (node: Element, name: string, value: string | null): void => {
 };
 
 export const borrow = (): Borrowed => {
-  const taken: [Element, string, string | null, string | null][] = [];
+  const taken = new Map<Element, Map<string, { was: string | null; ours: string | null }>>();
+  const undo = (node: Element, name: string): void => {
+    const names = taken.get(node);
+    const record = names?.get(name);
+    if (names === undefined || record === undefined) return;
+    /** First: a write can run the page's own code. */
+    names.delete(name);
+    if (names.size === 0) taken.delete(node);
+    if (node.getAttribute(name) === record.ours) put(node, name, record.was);
+  };
   return {
+    undo,
     write: (node, name, value) => {
-      taken.push([node, name, node.getAttribute(name), value]);
+      const now = node.getAttribute(name);
+      if (now === value) return;
+      let names = taken.get(node);
+      if (names === undefined) taken.set(node, (names = new Map()));
+      const before = names.get(name);
+      names.set(name, { was: before !== undefined && before.ours === now ? before.was : now, ours: value });
       put(node, name, value);
     },
-    giveBack: () => {
-      /** The last first, and the list is empty before anything is written: a write can run the page's own code. */
-      for (const [node, name, was, ours] of taken.splice(0).reverse()) if (node.getAttribute(name) === ours) put(node, name, was);
+    giveBack: (which) => {
+      for (const [node, names] of [...taken]) if (which === undefined || which(node)) for (const name of [...names.keys()]) undo(node, name);
     },
   };
 };

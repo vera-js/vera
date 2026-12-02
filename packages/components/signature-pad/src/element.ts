@@ -8,7 +8,7 @@
  */
 import { effect, isServer, untrack } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './signature-pad/sheet.js';
@@ -69,6 +69,7 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
   const own = kept(host);
   const form = (own.form ??= host.attachInternals?.());
   const buttons = [undo, clear].filter((button) => button !== null);
+  const marks = borrow();
   const word = (name: string, words: string): string => host.getAttribute(name) ?? words;
   const number = (name: string, or: number): number => {
     const given = parseFloat(host.getAttribute(name) ?? '');
@@ -132,11 +133,7 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
     ask(host.hasAttribute('required-drawing'), none);
     pad.setAttribute('aria-label', `${word('pad-label', 'Signature')}, ${none ? word('empty-label', 'empty') : word('drawn-label', 'drawn')}`);
     /** `aria-disabled`, not `disabled`: the button that cleared the pad keeps focus. */
-    for (const button of buttons) {
-      button.hidden = false;
-      if (none || own.disabled) button.setAttribute('aria-disabled', 'true');
-      else button.removeAttribute('aria-disabled');
-    }
+    for (const button of buttons) marks.write(button, 'aria-disabled', none || own.disabled ? 'true' : null);
   };
 
   /**
@@ -220,7 +217,8 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
   };
 
   const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
-  const served = buttons.map((button) => [button, button.hidden, button.getAttribute('aria-disabled')] as const);
+  /** Served hidden, since they do nothing with no script. Once: a button the page hides later stays hidden. */
+  for (const button of buttons) marks.write(button, 'hidden', null);
   pad.addEventListener('pointerdown', onDown);
   pad.addEventListener('mousedown', onMouse);
   pad.addEventListener('pointermove', onMove);
@@ -242,11 +240,7 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
       button.removeEventListener('click', onButton);
       button.removeEventListener('keydown', onKey);
     }
-    for (const [button, hidden, disabled] of served) {
-      button.hidden = hidden;
-      if (disabled === null) button.removeAttribute('aria-disabled');
-      else button.setAttribute('aria-disabled', disabled);
-    }
+    marks.giveBack();
     host.removeEventListener('focus', onFocus);
     ask(false, false);
     pad.remove();

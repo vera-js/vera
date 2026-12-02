@@ -6,7 +6,7 @@
  * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { partsIn, read, SIDES } from './image-cropper/parts.js';
@@ -142,14 +142,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     write(crop, 'input');
     writing = false;
   };
-  const root = host.getRootNode();
-  /** The fields have their first values a moment after the event. */
-  let timer = 0;
-  const onReset = (event: Event): void => {
-    if (event.target !== fields.left.form) return;
-    win.clearTimeout(timer);
-    timer = win.setTimeout(redraw, 0);
-  };
+  const dropReset = onReset(host, () => fields.left.form, redraw);
   const observer = new win.MutationObserver(redraw);
   observer.observe(host, { attributes: true, attributeFilter: ['ratio', 'min-width'] });
   picture.append(frame);
@@ -157,20 +150,18 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   image.addEventListener('load', redraw);
   host.addEventListener('input', onInput);
   host.addEventListener('change', onInput);
-  root.addEventListener('reset', onReset);
   frame.addEventListener('pointerdown', onDown);
   frame.addEventListener('pointermove', onMove);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) frame.addEventListener(type, onUp);
   return () => {
     held = null;
-    win.clearTimeout(timer);
+    dropReset();
     doc.removeEventListener('keydown', onKey, true);
     observer.disconnect();
     frame.remove();
     image.removeEventListener('load', redraw);
     host.removeEventListener('input', onInput);
     host.removeEventListener('change', onInput);
-    root.removeEventListener('reset', onReset);
     styles.giveBack();
   };
 };

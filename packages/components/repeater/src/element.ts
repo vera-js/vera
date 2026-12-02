@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, onReset } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { nameAt } from './repeater/names.js';
@@ -105,7 +105,7 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
   const take = (button: HTMLButtonElement): void => {
     if (served.has(button)) return;
     const disabled = button.getAttribute('aria-disabled');
-    served.set(button, { type: button.getAttribute('type'), disabled, hidden: button.hidden, off: disabled, hid: false });
+    served.set(button, { type: button.getAttribute('type'), disabled, hidden: button.hasAttribute('hidden'), off: disabled, hid: false });
     button.type = 'button';
     button.hidden = false;
   };
@@ -274,12 +274,14 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     if (records.some(({ target, type }) => target === list && type === 'childList')) gone = null;
     sync();
   });
-  const root = host.getRootNode();
-  const onReset = (event: Event): void => {
-    if (event.target !== host.closest('form') || gone === null) return;
-    gone = null;
-    sync();
-  };
+  const dropReset = onReset(
+    host,
+    () => host.closest('form'),
+    () => {
+      gone = null;
+      sync();
+    },
+  );
   host[ADD] = () => {
     const row = add();
     if (row !== null) tell('add', row, rows().indexOf(row));
@@ -289,12 +291,11 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
   /** Subtree: a row's own button can come later, and `<vera-sortable-list>` moves the rows. */
   observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['min', 'max', 'name', 'names'] });
   host.addEventListener('click', onClick);
-  root.addEventListener('reset', onReset);
   return () => {
     host[ADD] = undefined;
     observer.disconnect();
     host.removeEventListener('click', onClick);
-    root.removeEventListener('reset', onReset);
+    dropReset();
     for (const button of [...served.keys()]) giveBack(button);
   };
 };

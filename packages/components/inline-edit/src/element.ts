@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, labelName } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './inline-edit/sheet.js';
@@ -56,17 +56,14 @@ const partOf = (host: Element, event: Event): string | null => {
  */
 const put = (field: Field, value: string): void => {
   const doc = field.ownerDocument;
-  const win = doc.defaultView as Window & typeof globalThis;
   if (doc.activeElement === field || (field.getRootNode() as Document | ShadowRoot).activeElement === field) {
     field.select();
     if (value === '') doc.execCommand?.('delete');
     else doc.execCommand?.('insertText', false, value);
   }
   if (field.value === value) return;
-  /** The prototype's setter: a framework may have put its own on the instance. */
-  const { prototype } = field.localName === 'textarea' ? win.HTMLTextAreaElement : win.HTMLInputElement;
-  Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(field, value);
-  field.dispatchEvent(new win.Event('input', { bubbles: true }));
+  writeField(field, value);
+  tellField(field, 'input');
 };
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
@@ -130,9 +127,9 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
       return;
     }
     saving = true;
-    const locked = target.readOnly;
-    target.readOnly = true;
-    target.setAttribute('aria-busy', 'true');
+    const busy = borrow();
+    busy.write(target, 'readonly', '');
+    busy.write(target, 'aria-busy', 'true');
     host.setAttribute('data-vera-saving', '');
     announce(host, label('saving-label', 'Saving'));
     let failed = false;
@@ -142,8 +139,7 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
       failed = true;
     }
     saving = false;
-    target.readOnly = locked;
-    target.removeAttribute('aria-busy');
+    busy.giveBack();
     host.removeAttribute('data-vera-saving');
     if (failed) announce(host, label('failed-label', 'Not saved'));
     else {
@@ -198,10 +194,6 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     if (part === 'save') void save();
     else if (part === 'cancel') restore();
   };
-  const onReset = (event: Event): void => {
-    const target = field;
-    if (target !== null && event.target === target.form) win.setTimeout(() => settle(target.value), 0);
-  };
 
   let timer = 0;
   const serve = (): void => {
@@ -222,8 +214,12 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   if (__DEV__ && field === null) timer = win.setTimeout(() => warn(host, field), 0);
   const observer = new win.MutationObserver(serve);
   observer.observe(host, { childList: true, subtree: true });
-  const root = host.getRootNode();
   const doc = host.ownerDocument;
+  const dropReset = onReset(
+    host,
+    () => field?.form,
+    () => settle(field?.value ?? ''),
+  );
   host.addEventListener('focusin', onFocusIn);
   host.addEventListener('focusout', onFocusOut);
   host.addEventListener('input', onInput);
@@ -231,7 +227,6 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   host.addEventListener('pointerdown', onPointerDown);
   host.addEventListener('mousedown', onPointerDown);
   host.addEventListener('click', onClick);
-  root.addEventListener('reset', onReset);
   doc.addEventListener('pointerup', onPointerEnd);
   doc.addEventListener('mouseup', onPointerEnd);
   doc.addEventListener('pointercancel', onPointerEnd);
@@ -246,7 +241,7 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     host.removeEventListener('pointerdown', onPointerDown);
     host.removeEventListener('mousedown', onPointerDown);
     host.removeEventListener('click', onClick);
-    root.removeEventListener('reset', onReset);
+    dropReset();
     doc.removeEventListener('pointerup', onPointerEnd);
     doc.removeEventListener('mouseup', onPointerEnd);
     doc.removeEventListener('pointercancel', onPointerEnd);

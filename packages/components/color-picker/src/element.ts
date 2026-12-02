@@ -6,7 +6,7 @@
  * the panel is a native range, so keys, screen readers and `disabled` are the engine's; the area is drawn over two of them.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, labelName, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { toHsva, toText } from './color-picker/color.js';
@@ -259,17 +259,14 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     else read();
     draw();
   };
-  let timer = 0;
-  /** The field has its first value a moment after the event. */
-  const onReset = (event: Event): void => {
-    if (event.target !== field.form) return;
-    win.clearTimeout(timer);
-    timer = win.setTimeout(() => {
+  const dropReset = onReset(
+    host,
+    () => field.form,
+    () => {
       began = null;
       sync();
-    }, 0);
-  };
-  const root = host.getRootNode();
+    },
+  );
   const observer = new win.MutationObserver(sync);
   observer.observe(field, { attributes: true, attributeFilter: ['disabled', 'readonly', 'value'] });
   const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
@@ -283,7 +280,6 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     field.addEventListener(type, onField);
     panel.addEventListener(type, onRange);
   }
-  root.addEventListener('reset', onReset);
   panel.addEventListener('click', onClick);
   area.addEventListener('keydown', onPad);
   area.addEventListener('pointerdown', onDown);
@@ -295,11 +291,10 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     live = false;
     held = null;
     win.clearTimeout(naming);
-    win.clearTimeout(timer);
+    dropReset();
     doc.removeEventListener('keydown', onKey, true);
     observer.disconnect();
     for (const type of ['input', 'change'] as const) field.removeEventListener(type, onField);
-    root.removeEventListener('reset', onReset);
     panel.remove();
     styles.giveBack();
   };
