@@ -20,9 +20,9 @@
 import { renderToString } from '@verajs/ssr';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { HOST, servedFile } from '../served-file.mjs';
 
 const PORT = Number(process.env.PORT ?? 3002);
-const REPO = new URL('../../', import.meta.url);
 const ENTRY = new URL('./entry-ssr.js', import.meta.url);
 
 /**
@@ -96,12 +96,13 @@ createServer(async (request, response) => {
     return response.end(client(path === '/client-hydrate.js' ? 'hydrate' : 'csr'));
   }
 
-  /** Anything under the repo, so the client module's own imports resolve straight off disk. */
+  /** The built packages and the examples, so the client module's own imports resolve straight off disk. */
   if (path.startsWith('/packages/') || path.startsWith('/examples/')) {
     try {
-      const file = new URL(`.${path}`, REPO);
+      const file = await servedFile(path);
+      const body = await readFile(file);
       response.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain');
-      return response.end(await readFile(file));
+      return response.end(body);
     } catch {
       response.statusCode = 404;
       return response.end('not found');
@@ -154,7 +155,7 @@ createServer(async (request, response) => {
       mapped: wantsScript,
     })
   );
-}).listen(PORT, function () {
+}).listen(PORT, HOST, function () {
   /** The port it BOUND, not the one asked for: `PORT=0` lets the OS pick a free one (tests/kitchen-server reads this line). */
   console.log(`kitchen sink at http://localhost:${this.address().port} (/ hydrate, /csr, /ssr, /buildless, /jsx)`);
 });

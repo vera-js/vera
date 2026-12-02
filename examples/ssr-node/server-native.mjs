@@ -13,6 +13,7 @@
 import { renderToString } from '@verajs/ssr';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { HOST, servedFile } from '../served-file.mjs';
 
 const PORT = 3001;
 const component = new URL('./components/hello-ssr.js', import.meta.url);
@@ -35,8 +36,6 @@ await import('/examples/ssr-node/components/hello-ssr.js');
 document.body.dataset.hydrated = 'true';
 `;
 
-const REPO = new URL('../../', import.meta.url);
-
 createServer(async (req, res) => {
   const path = req.url?.split('?')[0] ?? '/';
 
@@ -47,11 +46,9 @@ createServer(async (req, res) => {
   }
   if (path.endsWith('.js')) {
     try {
-      const file = new URL(`.${path}`, REPO);
-      /** Inside the repo only — a request path must never reach outside it. */
-      if (!file.href.startsWith(REPO.href)) throw new Error('outside');
+      const body = await readFile(await servedFile(path));
       res.setHeader('content-type', 'text/javascript');
-      return res.end(await readFile(file));
+      return res.end(body);
     } catch {
       res.statusCode = 404;
       return res.end('not found');
@@ -77,4 +74,4 @@ createServer(async (req, res) => {
     <script type="module" src="/client.js"></script>
   </body>
 </html>`);
-}).listen(PORT, () => console.log(`vera-native SSR at http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => console.log(`vera-native SSR at http://localhost:${PORT}`));

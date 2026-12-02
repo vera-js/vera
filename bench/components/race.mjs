@@ -259,8 +259,8 @@ const server = createServer((req, res) => {
   if (url.startsWith('/sl/')) return send(join(BENCH, 'node_modules/@shoelace-style/shoelace/dist/themes', url.slice(4)));
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
   res.writeHead(404).end();
-}).listen(0);
-const origin = `http://localhost:${server.address().port}`;
+}).listen(0, '127.0.0.1');
+const origin = `http://127.0.0.1:${server.address().port}`;
 
 /** A seeded shuffle (mulberry32), so a run is repeatable and the arms interleave. */
 let seed = 0x5eed;

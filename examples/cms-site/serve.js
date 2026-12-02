@@ -7,10 +7,9 @@
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { join, extname, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { extname } from 'node:path';
+import { HOST, servedFile } from '../served-file.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(process.env.PORT) || 5176;
 
 const TYPES = {
@@ -24,8 +23,7 @@ const TYPES = {
 };
 
 createServer(async (request, response) => {
-  const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
-  const file = join(ROOT, path.endsWith('/') ? `${path}index.html` : path);
+  const file = await servedFile(request.url);
   try {
     const body = await readFile(file);
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
@@ -33,4 +31,4 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end('not found');
   }
-}).listen(PORT, () => console.log(`cms site at http://localhost:${PORT}/examples/cms-site/`));
+}).listen(PORT, HOST, () => console.log(`cms site at http://localhost:${PORT}/examples/cms-site/`));

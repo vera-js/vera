@@ -1571,6 +1571,12 @@ from another machine, or after that is undone, has a variable changed.
   Consequence: a row claiming "before paint" reads after one microtask turn (a page paints only after its microtask
   checkpoint), which a write deferred even to a 0 ms timer reddens on all three engines. (Web Test Runner with
   Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-11-26.)
+- **A page at `http://127.0.0.1` is the same clock as one at `http://localhost`.** With `cross-origin-opener-policy:
+  same-origin` and `cross-origin-embedder-policy: require-corp` both are a secure context and `crossOriginIsolated`, and
+  the smallest step of `performance.now()` is equal: 0.005 ms in Chromium 159, 0.02 ms in Firefox 159 and WebKit 27.2.
+  Without the headers neither is isolated and the step is 0.1, 1 and 1 ms, again equal. Consequence: the benchmark
+  pages' servers listen on 127.0.0.1 and the pages open it by number, so the address does not change the clock a
+  reading is taken with. (Playwright 1.65.1, headless, macOS, 2026-12-02; Firefox with its default timer precision.)
 
 ## Competitors, as their own benchmark entries write them
 

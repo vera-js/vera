@@ -38,7 +38,7 @@ const server = createServer((request, response) => {
   response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' });
   response.end(readFileSync(path));
 });
-await new Promise((resolve) => server.listen(8099, resolve));
+await new Promise((resolve) => server.listen(8099, '127.0.0.1', resolve));
 
 const browser = await chromium.launch();
 const runs = [];
@@ -46,7 +46,7 @@ for (let session = 1; session <= sessions; session++) {
   const page = await browser.newPage();
   const failures = [];
   page.on('pageerror', (error) => failures.push(String(error).slice(0, 200)));
-  await page.goto('http://localhost:8099/');
+  await page.goto('http://127.0.0.1:8099/');
   await page.waitForFunction(() => document.getElementById('status')?.textContent === 'Ready.', null, { timeout: 60000 });
   await page.click('#run');
   await page.waitForFunction(() => window.__RESULTS__ !== undefined, null, { timeout: 900000 });

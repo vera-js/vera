@@ -10,16 +10,16 @@
  * So: no transform, no resolution, no bundler. Bytes off disk, exactly what a browser would get
  * from a CDN. If it works here, it works on CodePen.
  *
- * Serves the repo root so `/packages/<pkg>/dist/*.min.js` resolves as written in the importmap.
+ * Serves `/packages/` and `/examples/` (see ../served-file.mjs) so `/packages/<pkg>/dist/*.min.js` resolves as written in
+ * the importmap.
  *
- *   node examples/cdn-js/serve.js  ->  http://localhost:5174/examples/cdn-js/
+ *   node examples/directives/serve.js  ->  http://localhost:5178/examples/directives/
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { join, extname, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { extname } from 'node:path';
+import { HOST, servedFile } from '../served-file.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(process.env.PORT) || 5178;
 
 const TYPES = {
@@ -33,14 +33,8 @@ const TYPES = {
 };
 
 createServer(async (req, res) => {
-  const url = decodeURIComponent(new URL(req.url, `http://${req.headers.host}`).pathname);
-
-  /** Resolve inside ROOT and confirm containment before touching the filesystem. */
-  const target = normalize(join(ROOT, url.endsWith('/') ? `${url}index.html` : url));
-  if (!target.startsWith(ROOT)) {
-    res.writeHead(403).end('Forbidden');
-    return;
-  }
+  const url = req.url.split('?')[0];
+  const target = await servedFile(req.url);
 
   try {
     const body = await readFile(target);
@@ -68,7 +62,7 @@ createServer(async (req, res) => {
     const base = '/examples/directives/';
     if (url.startsWith(base) && !extname(url)) {
       try {
-        const shell = await readFile(join(ROOT, base, 'index.html'));
+        const shell = await readFile(await servedFile(base));
         res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store' });
         res.end(shell);
         return;
@@ -79,6 +73,6 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(`Not found: ${url}\n\nIf this is a bundle, run \`npm run build\` first.`);
   }
-}).listen(PORT, () => {
+}).listen(PORT, HOST, () => {
   console.log(`directives showcase: http://localhost:${PORT}/examples/directives/`);
 });
