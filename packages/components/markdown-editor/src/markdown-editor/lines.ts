@@ -10,7 +10,7 @@ export const endOf = (text: string, at: number): number => {
 export type ListKind = 'bullets' | 'numbers' | 'tasks';
 
 /** A line's parts, as positions in the text: the quote's marks, then the indent and the item's mark, then a heading's, then the words. */
-export interface Line {
+export type Line = {
   from: number;
   to: number;
   /** After the quote's marks; `from` with none. */
@@ -22,7 +22,7 @@ export interface Line {
   sign: string;
   heading: number;
   words: number;
-}
+};
 
 const QUOTE = /^ {0,3}>(?: ?>)* ?/;
 /** `***`, `- - -`: a divider, though it starts as an item does. */

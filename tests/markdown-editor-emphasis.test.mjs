@@ -164,6 +164,9 @@ test('a long list costs by its lines and not by its square; a press with a line 
   const [small, large] = [parsed(of(100, '- an item of *some* words')), parsed(of(1000, '- an item of *some* words'))];
   assert.ok(small.change !== null && large.change !== null, 'CONTROL: both are changed');
   assert.ok(large.chars < small.chars * 12, `characters parsed: ${small.chars} for 100 lines, ${large.chars} for 1,000`);
+  const [short, long] = [parsed(of(100, 'some words and *more* of them')), parsed(of(1000, 'some words and *more* of them'))];
+  assert.ok(short.change !== null && long.change !== null, 'CONTROL: a paragraph of that many lines is changed too');
+  assert.ok(long.chars < short.chars * 12, `characters parsed, one paragraph: ${short.chars} for 100 lines, ${long.chars} for 1,000`);
   /** Counted, not timed: no line may cost more than its cap, and the press has one of its own. */
   const worst = parsed(of(1000, '- `a` <b>\\*"*"*__"*"__'));
   assert.ok(worst.chars < 2_000_000, `characters parsed: ${worst.chars}`);

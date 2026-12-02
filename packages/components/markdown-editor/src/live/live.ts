@@ -18,7 +18,7 @@ import type { EmphasisKind } from '../markdown-editor/emphasis.js';
 import { styling, symbolsShown } from './styling.js';
 
 /** What the element hands over. */
-export interface LiveOptions {
+export type LiveOptions = {
   field: HTMLTextAreaElement;
   /** The text's accessible name. */
   label: string;
@@ -30,9 +30,9 @@ export interface LiveOptions {
   /** After the text or the selection moved. */
   onMove: () => void;
   extensions?: Extension[];
-}
+};
 
-export interface Live {
+export type Live = {
   readonly view: EditorView;
   readonly state: MarkdownState;
   /** One undo step; false where nothing may be written. */
@@ -47,7 +47,7 @@ export interface Live {
   /** Takes a value the page wrote on the textarea since our last write. */
   adopt: () => void;
   release: () => void;
-}
+};
 
 /** A change that came from the textarea: it is there already. */
 const fromField = Annotation.define<boolean>();

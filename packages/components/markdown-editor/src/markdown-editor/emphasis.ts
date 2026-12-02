@@ -5,6 +5,7 @@
  *
  * Each try parses one leaf (a paragraph, a heading, a cell) and not the block around it: a list is one block however long it is.
  */
+/* eslint-disable no-bitwise -- each position keeps its three styles in one byte, so a text is one array and a try compares a byte a letter */
 import type { SyntaxNode, Tree } from '@lezer/common';
 import type { MarkdownChange } from './commands.js';
 
@@ -37,15 +38,17 @@ const SEGMENTER = /*@__PURE__*/ new Intl.Segmenter(undefined, { granularity: 'gr
 /** Tries for one line, and for one press: past them the text stays as it is. */
 const LINE_TRIES = 200;
 const PRESS_TRIES = 3000;
+/** And characters parsed for one press: about half a second of them. */
+const PRESS_CHARS = 3_000_000;
 
 type Range = [from: number, to: number];
-interface Stretch {
+type Stretch = {
   from: number;
   to: number;
   /** The words, inside its marks. */
   inner: Range;
-}
-interface Reading {
+};
+type Reading = {
   /** Each position's styles. */
   bits: Uint8Array;
   /** 1 where the reader sees nothing: a mark, a link's address, an escape's backslash. */
@@ -58,7 +61,7 @@ interface Reading {
   /** Cut through only by taking them in: a mark cannot cross a link's edge. */
   links: Stretch[];
   structure: string;
-}
+};
 
 const innerOf = ({ firstChild, lastChild, from, to }: SyntaxNode): Range => [firstChild?.to ?? from, lastChild?.from ?? to];
 
@@ -107,12 +110,12 @@ const read = (text: string, parse: Parse): Reading => {
 };
 
 /** A leaf's words: where they stand, as they are written, and with a quote's marks between its lines as spaces, as the parser reads them. */
-interface Leaf {
+type Leaf = {
   at: number;
   end: number;
   real: string;
   words: string;
-}
+};
 const leavesOf = (text: string, tree: Tree, from: number, to: number): Leaf[] => {
   const found: Leaf[] = [];
   tree.iterate({
@@ -140,10 +143,10 @@ const leavesOf = (text: string, tree: Tree, from: number, to: number): Leaf[] =>
 };
 
 /** Where a mark may go, and what it costs: letters the reader did not ask about are dear, a comma is cheap. */
-interface Place {
+type Place = {
   at: number;
   cost: number;
-}
+};
 /** More than all the signs and spaces at an edge together. */
 const LETTER_COST = 100;
 /** More places than this on one side are never needed, and every one is a parse. */
@@ -198,11 +201,11 @@ const nested = (text: string, before: Reading, kind: EmphasisKind, [from, to]: R
   return [[from, to]];
 };
 
-interface Edit {
+type Edit = {
   from: number;
   to: number;
   insert: string;
-}
+};
 /** Each in its place; at one position, in the order given. */
 const write = (text: string, edits: Edit[]): string => {
   let out = '';
@@ -249,10 +252,11 @@ const reads = (text: string, before: Reading, next: string, parse: Parse, bit: n
 };
 
 /** What is left of one press's tries, and whether one may take in a letter nobody selected: not where only signs were. */
-interface Budget {
+type Budget = {
   left: number;
+  chars: number;
   letters: boolean;
-}
+};
 
 /** One line's part of the press: on, or off. Null where no way of writing it reads back. */
 const onLine = (text: string, before: Reading, from: number, to: number, kind: EmphasisKind, on: boolean, line: Range, parse: Parse, budget: Budget): Edit[] | null => {
@@ -322,7 +326,7 @@ const onLine = (text: string, before: Reading, from: number, to: number, kind: E
         if (cost >= LETTER_COST !== dear) continue;
         /** Inside a mark that goes nothing can stand. */
         if (runs.some((run) => run.some((at) => [...drops, ...extra].some((each) => at > each.from && at < each.to)))) continue;
-        if (++count > LINE_TRIES || --budget.left < 0) return null;
+        if (++count > LINE_TRIES || --budget.left < 0 || (budget.chars -= text.length) < 0) return null;
         const edits = [...drops, ...extra, ...runs.flat().map((at) => ({ from: at, to: at, insert: sign }))].sort((a, b) => a.from - b.from || a.to - b.to);
         if (reads(text, before, write(text, edits), parse, bit, runs, own)) return edits;
       }
@@ -349,9 +353,15 @@ const blocksOf = (tree: Tree): string => {
   return found;
 };
 
-/** One leaf's part of the press: its new text, and where the selection's ends are in it. */
-const onLeaf = (leaf: Leaf, from: number, to: number, kind: EmphasisKind, on: boolean, parse: Parse, budget: Budget): { real: string; select: Range } | null => {
-  let { real, words } = leaf;
+type Done = {
+  real: string;
+  words: string;
+  /** Where the selection's ends are in it. */
+  select: Range;
+};
+
+/** The press on some lines that are read together. */
+const onLines = ({ real, words }: Pick<Leaf, 'real' | 'words'>, from: number, to: number, kind: EmphasisKind, on: boolean, parse: Parse, budget: Budget): Done | null => {
   let [a, b] = [from, to];
   let select: Range | null = null;
   /** From the last line to the first. An edit may reach back into an earlier one, so each is found again: no edit adds a line or takes one. */
@@ -361,6 +371,7 @@ const onLeaf = (leaf: Leaf, from: number, to: number, kind: EmphasisKind, on: bo
     const next = words.indexOf('\n', low);
     const high = next < 0 ? words.length : next;
     if (high <= a || low >= b) continue;
+    if ((budget.chars -= words.length) < 0) return null;
     const before = read(words, parse);
     /** Its edges are at words the reader sees. */
     const bare = (at: number): boolean => before.hidden[at] === 1 || /\s/.test(words[at]);
@@ -377,7 +388,51 @@ const onLeaf = (leaf: Leaf, from: number, to: number, kind: EmphasisKind, on: bo
     /** The same edits on both: they differ only where a quote's marks are spaces, and nothing is written there. */
     [real, words] = [write(real, edits), write(words, edits)];
   }
-  return select === null ? null : { real, select };
+  return select === null ? null : { real, words, select };
+};
+
+/** A leaf's lines, in as many pieces as no style, link or code goes over: each is read alone, or a long paragraph would be read once for every line. */
+const piecesOf = (words: string, { stretches, links, wholes }: Reading): Range[] => {
+  const held = [...wholes, ...[...links, ...KINDS.flatMap((kind) => stretches[kind])].map((each): Range => [each.from, each.to])].sort((a, b) => a[0] - b[0]);
+  const found: Range[] = [];
+  let [low, next, reach] = [0, 0, 0];
+  for (let at = words.indexOf('\n'); at >= 0; at = words.indexOf('\n', at + 1)) {
+    for (; next < held.length && held[next][0] <= at; next++) reach = Math.max(reach, held[next][1]);
+    if (reach > at) continue;
+    found.push([low, at]);
+    low = at + 1;
+  }
+  return [...found, [low, words.length]];
+};
+
+/** One leaf's part of the press. */
+const onLeaf = (leaf: Leaf, before: Reading, from: number, to: number, kind: EmphasisKind, on: boolean, parse: Parse, budget: Budget): Done | null => {
+  const pieces = piecesOf(leaf.words, before);
+  if (pieces.length === 1) return onLines(leaf, from, to, kind, on, parse, budget);
+  const [reals, texts]: [string[], string[]] = [[], []];
+  let select: Range | null = null;
+  let at = 0;
+  for (const [low, high] of pieces) {
+    const piece = { real: leaf.real.slice(low, high), words: leaf.words.slice(low, high) };
+    const done = from < high && to > low ? onLines(piece, Math.max(from, low) - low, Math.min(to, high) - low, kind, on, parse, budget) : null;
+    if (budget.left < 0 || budget.chars < 0) return null;
+    if (done !== null) select = [select === null ? at + done.select[0] : select[0], at + done.select[1]];
+    reals.push((done ?? piece).real);
+    texts.push((done ?? piece).words);
+    at += (done ?? piece).words.length + 1;
+  }
+  if (select === null) return null;
+  /** A mark of one piece may have found its pair in another: then they are read together after all. */
+  const words = texts.join('\n');
+  const whole = read(words, parse);
+  let start = 0;
+  for (const each of texts) {
+    const alone = read(each, parse);
+    for (let i = 0; i < each.length; i++)
+      if (alone.bits[i] !== whole.bits[start + i] || alone.hidden[i] !== whole.hidden[start + i]) return onLines(leaf, from, to, kind, on, parse, budget);
+    start += each.length + 1;
+  }
+  return { real: reals.join('\n'), words, select };
 };
 
 /**
@@ -421,16 +476,16 @@ export const emphasized = (text: string, from: number, to: number, kind: Emphasi
   const styled = letters ?? all(/\S/);
   if (styled === undefined) return null;
 
-  const budget: Budget = { left: PRESS_TRIES, letters: letters !== undefined };
+  const budget: Budget = { left: PRESS_TRIES, chars: PRESS_CHARS, letters: letters !== undefined };
   const edits: Edit[] = [];
   let select: Range | null = null;
   /** The first and the last leaf with words in the selection. */
   let styledFrom: number | undefined;
   let styledTo = to;
-  for (const { leaf, a, b } of parts) {
-    const done = onLeaf(leaf, a, b, kind, !styled, parse, budget);
+  for (const { leaf, before, a, b } of parts) {
+    const done = onLeaf(leaf, before, a, b, kind, !styled, parse, budget);
     /** A press that ran out of tries does nothing, and never half of it. */
-    if (budget.left < 0) return null;
+    if (budget.left < 0 || budget.chars < 0) return null;
     if (done === null) continue;
     styledFrom ??= leaf.at;
     styledTo = leaf.end;

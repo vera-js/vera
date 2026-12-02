@@ -1,0 +1,170 @@
+/**
+ * **The textarea and the live editor changing places, in jsdom, from source**: when it is loaded, what a failed load leaves, what the unseen
+ * textarea keeps doing for its form, and everything given back. Where the engine puts focus and its message is the browser suite's.
+ */
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const at = (path) => new URL(path, import.meta.url).href;
+const LIVE = '@vera-components/markdown-editor/live';
+/** What the next load answers: the module, or a throw of one that is not there. */
+let broken = false;
+let loads = 0;
+registerHooks({
+  resolve: (specifier, context, next) => {
+    if (specifier === '@verajs/components-utils') return next(at('../packages/components-utils/src/index.ts'), context);
+    if (specifier === '@verajs/shared-utils') return next(at('../packages/shared-utils/src/index.ts'), context);
+    if (specifier === LIVE) {
+      loads++;
+      if (broken) throw new Error('not there');
+      return next(at('../packages/components/markdown-editor/src/live/live.ts'), context);
+    }
+    return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);
+  },
+});
+globalThis.__DEV__ = true;
+
+const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
+const win = dom.window;
+for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range'])
+  globalThis[key] = win[key];
+if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
+/** jsdom has no layout and no IntersectionObserver: this one is told by the row. */
+win.Range.prototype.getClientRects = () => [];
+win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
+let show;
+win.IntersectionObserver = class {
+  constructor(tell) {
+    show = (isIntersecting) => tell([{ isIntersecting }]);
+  }
+  observe() {}
+  disconnect() {}
+};
+
+const { swapping } = await import(at('../packages/components/markdown-editor/src/markdown-editor/swap.ts'));
+
+let host;
+let field;
+let swap;
+let failures;
+const open = (attributes = {}) => {
+  swap?.release();
+  document.body.innerHTML = '<form><label for="f">Text</label><vera-x><textarea id="f" required style="color: red"></textarea></vera-x><button>Send</button></form>';
+  [host, field] = [document.querySelector('vera-x'), document.querySelector('textarea')];
+  field.defaultValue = 'one';
+  for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value);
+  failures = [];
+  const no = () => false;
+  swap = swapping(host, field, { onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, failed: (error) => failures.push(String(error)) });
+};
+const editor = () => host.querySelector('[data-vera-part="editor"]');
+const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test('a load that fails leaves the textarea as it was, is told once and not asked again', async () => {
+  broken = true;
+  open();
+  const before = host.innerHTML;
+  assert.deepEqual([await swap.load(), await swap.load()], [false, false]);
+  broken = false;
+  assert.deepEqual([failures.length, swap.live, host.innerHTML], [1, null, before]);
+  assert.match(failures[0], /not there/);
+});
+
+test('nothing is loaded until it is near: in view, pointed at, focused, or load="eager" (CONTROL: out of view it is not)', async () => {
+  for (const [name, near, attributes = {}] of [
+    ['view', () => show(true)],
+    ['pointer', () => host.dispatchEvent(new win.Event('pointerover'))],
+    ['focus', () => field.focus()],
+    ['eager', () => {}, { load: 'eager' }],
+  ]) {
+    open(attributes);
+    if (name !== 'eager') {
+      show(false);
+      await turn();
+      assert.equal(editor(), null, `CONTROL: ${name}`);
+    }
+    near();
+    await turn();
+    assert.ok(editor(), name);
+  }
+  assert.ok(loads > 0, 'CONTROL: it was asked for by its own name');
+});
+
+test('the textarea is laid out but unseen, out of the Tab order, and all of it is given back', async () => {
+  open();
+  const before = field.getAttribute('style');
+  await swap.load();
+  assert.deepEqual(['position', 'opacity', 'pointer-events'].map((name) => field.style.getPropertyValue(name)), ['absolute', '0', 'none']);
+  assert.deepEqual([field.hidden, field.tabIndex, field.getAttribute('aria-hidden')], [false, -1, 'true']);
+  assert.equal(editor().querySelector('[role="textbox"]').getAttribute('aria-label'), 'Text');
+  swap.release();
+  assert.deepEqual([editor(), field.getAttribute('style'), field.getAttribute('tabindex'), field.getAttribute('aria-hidden')], [null, before, null, null]);
+  swap = undefined;
+});
+
+test('a value the page writes just before it submits is in the editor, for whatever form the textarea is in by then', async () => {
+  open();
+  await swap.load();
+  const other = document.body.appendChild(document.createElement('form'));
+  other.id = 'other';
+  field.setAttribute('form', 'other');
+  other.addEventListener('submit', (event) => event.preventDefault());
+  field.value = 'by the page';
+  document.querySelector('form').dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(swap.live.state.text, 'one', "CONTROL: another form's submit is not its");
+  other.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(swap.live.state.text, 'by the page');
+});
+
+test('focus that comes to the textarea goes on to the editor; after an invalid it stays, and a key passes it on', async () => {
+  open();
+  await swap.load();
+  const content = editor().querySelector('[role="textbox"]');
+  field.focus();
+  assert.equal(document.activeElement === content, true, 'passed on');
+  content.blur();
+  field.dispatchEvent(new win.Event('invalid', { cancelable: true }));
+  field.focus();
+  assert.deepEqual([document.activeElement === field, field.getAttribute('aria-hidden')], [true, null], 'the message is there to be read');
+  field.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+  assert.deepEqual([document.activeElement === content, field.getAttribute('aria-hidden')], [true, 'true']);
+  await turn();
+  content.blur();
+  field.focus();
+  assert.equal(document.activeElement === content, true, 'CONTROL: a task after the invalid it is passed on again');
+});
+
+test('a reset is followed, and symbols is read again when it changes', async () => {
+  open();
+  await swap.load();
+  swap.live.set('two');
+  document.querySelector('form').reset();
+  await turn();
+  assert.equal(swap.live.state.text, 'one');
+  const signs = () => editor().textContent;
+  swap.live.set('a **b** c');
+  const hidden = signs();
+  host.setAttribute('symbols', '');
+  await turn();
+  assert.notEqual(signs(), hidden);
+  assert.match(signs(), /\*\*b\*\*/);
+});
+
+test('a composition in the textarea is waited out, and one released meanwhile brings no editor', async () => {
+  open();
+  field.dispatchEvent(new win.Event('compositionstart'));
+  const loaded = swap.load();
+  await turn();
+  assert.equal(editor(), null, 'not while it is written');
+  field.dispatchEvent(new win.Event('compositionend'));
+  assert.deepEqual([await loaded, editor() !== null], [true, true], 'CONTROL');
+  open();
+  field.dispatchEvent(new win.Event('compositionstart'));
+  const late = swap.load();
+  await turn();
+  swap.release();
+  swap = undefined;
+  assert.deepEqual([await late, editor()], [false, null]);
+});
