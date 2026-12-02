@@ -69,6 +69,10 @@ describe('vera-calendar', () => {
     const host = await mount('<vera-calendar value="2026-01-31"></vera-calendar>');
     cell('2026-01-31').focus();
     expect(focused(), `${ON}: CONTROL, a cell takes focus`).to.equal('2026-01-31');
+    await press('ArrowLeft');
+    expect(focused(), `${ON}: CONTROL, a move within the month`).to.equal('2026-01-30');
+    await press('ArrowRight');
+    expect(focused(), `${ON}: CONTROL, and back`).to.equal('2026-01-31');
     await press('PageDown');
     expect(focused(), ON).to.equal('2026-02-28');
     await press('ArrowDown');
