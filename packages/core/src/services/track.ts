@@ -75,9 +75,8 @@ export const track = (obj: object, prop: unknown) => {
    */
   const s = sub._sources;
   const i = sub._cursor;
-  const n = cell._positions;
-  /** The key's LAST reader (position n − 1). */
-  const last = n === 0 ? undefined : readerAt(cell, n - 1);
+  /** The key's LAST reader. */
+  const last = cell._positions === 0 ? undefined : readerAt(cell, cell._positions - 1);
   if (i < 0) {
     if (last === sub) return;
   } else {
@@ -86,7 +85,7 @@ export const track = (obj: object, prop: unknown) => {
       return;
     }
     if (last === sub) {
-      const at = slotAt(cell, n - 1);
+      const at = slotAt(cell, cell._positions - 1);
       if (at < i) return;
       claim(sub, cell, at, i);
       sub._cursor = i + 1;
@@ -95,6 +94,8 @@ export const track = (obj: object, prop: unknown) => {
     unlinkFrom(sub, i);
     sub._cursor = -2;
   }
+  /** Counted HERE, not before: the unlink above can compact THIS cell, and a link placed at the old count is one no write finds. */
+  const n = cell._positions;
   const slot = s.length;
   s.push(cell);
   sub._places.push(n);
