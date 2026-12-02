@@ -126,6 +126,49 @@ it('a half-typed number is left alone until it is done', async () => {
   expect(field('width').value, 'CONTROL').to.equal('50');
 });
 
+it("a framework's own setter on a field is not called, so it sees a new value; input is composed and change is not", async () => {
+  await place();
+  const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const seen = [];
+  Object.defineProperty(field('left'), 'value', {
+    configurable: true,
+    get() {
+      return native.get.call(this);
+    },
+    set(value) {
+      seen.push(value);
+      native.set.call(this, value);
+    },
+  });
+  field('left').value = '10';
+  expect(seen, 'CONTROL: the planted setter hears a plain write').to.deep.equal(['10']);
+  const composed = [];
+  for (const kind of ['input', 'change']) host.addEventListener(kind, (event) => composed.push(`${kind} ${event.composed}`));
+  await pull(0.5, 0.5, 40, 0);
+  expect([values()[0], seen]).to.deep.equal([20, ['10']]);
+  expect([...new Set(composed)]).to.deep.equal(['input true', 'change false']);
+  await pull(0.5, 0.5, 40, 0, false);
+  await sendKeys({ press: 'Escape' });
+  expect([values()[0], seen], 'nor by Escape').to.deep.equal([20, ['10']]);
+});
+
+it('a served number in another spelling is left as it is (CONTROL: one that is no crop is put right)', async () => {
+  await place('min-width="100"', ['050', '10.0', '50.0', '50']);
+  expect(SIDES.map((side) => field(side).value)).to.deep.equal(['050', '10.0', '50.0', '50']);
+  await place('min-width="100"', ['0', '0', '5.0', '50']);
+  expect(field('width').value, 'CONTROL').to.equal('25');
+});
+
+it('taken out right after a form reset, it writes nothing more', async () => {
+  await place();
+  const gone = host;
+  box.querySelector('form').reset();
+  gone.remove();
+  await until(() => !gone.hasAttribute('data-vera-image-cropper'), 'the release');
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(gone.style.length).to.equal(0);
+});
+
 it('a disabled fieldset or a read-only field stops the frame (CONTROL: it moves before)', async () => {
   await place();
   await pull(0.5, 0.5, 40, 0);
