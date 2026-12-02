@@ -5,6 +5,7 @@
  *
  * Each try parses one leaf (a paragraph, a heading, a cell) and not the block around it: a list is one block however long it is.
  */
+/* eslint-disable no-bitwise -- each position keeps its three styles in one byte, so a text is one array and a try compares a byte a letter */
 import type { SyntaxNode, Tree } from '@lezer/common';
 import type { MarkdownChange } from './commands.js';
 

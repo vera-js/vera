@@ -18,14 +18,14 @@ import { swapping } from './markdown-editor/swap.js';
 export type { MarkdownChange, MarkdownCommand, MarkdownState } from './markdown-editor/commands.js';
 
 /** What a plugin is: an object with any of these. Each function is pure, and answers null to leave it to the next one or the browser. */
-export interface MarkdownPlugin {
+export type MarkdownPlugin = {
   name: string;
   /** By the name a button's `data-format` has. */
   commands?: Record<string, (state: MarkdownState, value?: string) => MarkdownChange | null>;
   /** A command's name by its keys: `Mod-Shift-e`. `Mod` is Meta on Apple platforms and Control elsewhere. */
   keys?: Record<string, string>;
   paste?: (data: DataTransfer, state: MarkdownState) => MarkdownChange | null;
-}
+};
 
 /** `beforeformat`'s detail. */
 export type MarkdownFormatDetail = { name: string; value: string | undefined; change: MarkdownChange };
@@ -34,10 +34,10 @@ export type MarkdownFilesDetail = { files: File[]; at: number };
 
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraMarkdown$';
-export interface Controls {
+export type Controls = {
   format: (name: string, value?: string) => boolean;
   insert: (text: string, at?: number) => boolean;
-}
+};
 export interface MarkdownHost extends HTMLElement {
   plugins?: MarkdownPlugin[];
   [CONTROLS]?: Controls;

@@ -43,15 +43,15 @@ const LINES: Record<string, Decoration> = {
 const HIDDEN = Decoration.replace({});
 
 /** A sign that goes out of sight, and what it belongs to: with the caret in that, it is there. */
-export interface Sign {
+export type Sign = {
   from: number;
   to: number;
   owner: [from: number, to: number];
-}
-export interface Marks {
+};
+export type Marks = {
   looks: Range<Decoration>[];
   signs: Sign[];
-}
+};
 
 /** The signs of these belong to the whole node they are in. */
 const INLINE_SIGN = /^(?:EmphasisMark|StrikethroughMark|CodeMark|LinkMark|URL|LinkTitle)$/;
@@ -119,10 +119,10 @@ const joined = (signs: Sign[]): Sign[] => {
 export const hiddenSigns = (signs: readonly Sign[], ranges: readonly SelectionRange[]): Sign[] =>
   signs.filter(({ owner: [from, to] }) => !ranges.some((range) => range.from <= to && range.to >= from));
 
-interface Drawn {
+type Drawn = {
   looks: DecorationSet;
   hidden: DecorationSet;
-}
+};
 
 /** The looks over the visible text, and the signs out of sight. Those around the caret are in sight, so nothing beside a composition changes. */
 const plugin = ViewPlugin.fromClass(
