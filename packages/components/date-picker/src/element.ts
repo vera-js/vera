@@ -268,6 +268,8 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     release: () => {
       win.clearTimeout(naming);
       win.clearTimeout(resetting);
+      /** Closing gives focus back, and a button of ours goes with us: the input may stay. */
+      if (own === null && input.isConnected) opener = input;
       if (shown) popup.hidePopover();
       popup.removeEventListener('beforetoggle', onBeforeToggle);
       popup.removeEventListener('toggle', onToggle);
