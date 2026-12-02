@@ -11,7 +11,7 @@
  * - **The sort sign** is drawn in the button with empty alternative text: both triangles where the column can be sorted, one
  *   where it is (a shape, never color alone). The declaration without the text comes first, for an engine that refuses the other.
  * - **Sticky**: the `<thead>` itself, and the first cell of each row. Stuck cells take their row's background, so each row has an
- *   opaque one. `isolation` keeps the `z-index`es inside the table.
+ *   opaque one: a stripe is painted over the surface, since a page's hover color may let text through. `isolation` keeps the `z-index`es inside the table.
  * - **Stripes** count the rows that show: a hidden row and a detail row are skipped.
  */
 import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/shared-utils';
@@ -45,7 +45,7 @@ export const LOOK =
   `${at(CELL, ALL)}{border-inline-end-width:1px}` +
   `${at('', ALL)}{border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px}` +
   `${at('>:is(thead,tbody,tfoot)>tr', '[data-sticky]')}{background:${SURFACE}}` +
-  `${at('>tbody>tr:nth-child(even of :not([hidden],[data-vera-part="detail"]))', '[data-zebra]')}{background:${HOVER}}` +
+  `${at('>tbody>tr:nth-child(even of :not([hidden],[data-vera-part="detail"]))', '[data-zebra]')}{background:linear-gradient(${HOVER},${HOVER}) ${SURFACE}}` +
   `${at('>tbody>tr:has([data-vera-part="row-check"]:checked)')}{background:color-mix(in srgb,${ACCENT} 12%,${SURFACE})}` +
   `${at('>thead', HEADER)}{position:sticky;inset-block-start:0;z-index:2}` +
   /** A focused control is not left under the stuck header; a taller one than this needs the page's own margin. */

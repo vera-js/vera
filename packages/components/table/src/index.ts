@@ -19,6 +19,9 @@ type Root = Document | ShadowRoot;
 /** A root's key for "listening", holding the document it was adopted in: shared by every copy of this package, a `_$…$` name the minifier leaves alone. */
 const LISTENING = '_$veraTableOn$';
 
+/** On a table while its header's box presses the rows' own: their changes are read once, at the end. */
+const PRESSING = '_$veraTablePressing$';
+
 const SORT = '[data-vera-table]>thead>tr>th [data-vera-part="sort"]:not(:disabled,[aria-disabled="true"])';
 
 /** An event of the table's own window, which is not always this module's. */
@@ -38,11 +41,12 @@ const onClick = (event: Event): void => {
   const header = button.closest('th')!;
   const table = header.closest('table')!;
   const manual = table.getAttribute('data-sort') === 'manual';
-  /** A submit button or a link sorts on the server with no script; with one, the page stays, unless the server is to sort. */
-  if (!manual) event.preventDefault();
   const detail: TableSortDetail = { header, direction: header.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending' };
-  if (!fire(table, 'beforetablesort', detail, true) || manual) return;
-  if (sort(header, detail.direction)) fire(table, 'tablesort', detail);
+  const go = fire(table, 'beforetablesort', detail, true);
+  /** A submit button or a link sorts on the server with no script; it still does where the server is to sort, or where this cannot. */
+  if (manual || (go && !sort(header, detail.direction))) return;
+  event.preventDefault();
+  if (go) fire(table, 'tablesort', detail);
 };
 
 const onChange = (event: Event): void => {
@@ -51,7 +55,15 @@ const onChange = (event: Event): void => {
   if ((part !== 'row-check' && part !== 'all-check') || input.getRootNode() !== event.currentTarget) return;
   const table = input.closest('table');
   if (table === null || !table.matches('[data-vera-table]')) return;
-  if (part === 'all-check') for (const box of reachable(table)) if (box.checked !== input.checked) box.checked = input.checked;
+  const holder = table as unknown as Record<string, unknown>;
+  if (holder[PRESSING] === true) return;
+  if (part === 'all-check') {
+    const { checked } = input;
+    holder[PRESSING] = true;
+    /** Pressed, not written: the page hears each change, as for a user's press, and can cancel it. */
+    for (const box of reachable(table)) if (box.checked !== checked) box.click();
+    holder[PRESSING] = false;
+  }
   syncSelection(table);
   fire(table, 'tableselect', { selected: selected(table) });
 };

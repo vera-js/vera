@@ -73,15 +73,17 @@ then the other way. `aria-sort` goes to its `<th>` and off the others; on a serv
 - **What a cell is sorted by**: its `data-sort-value`; else the `value` of a `<data>` or the `datetime` of a `<time>` that is
   its only element; else its text. "1,234" and "$5" are text to a program: give them one of the first two.
 - **How**: by value when every cell that is not empty is a number, or every one is a date (`2026-11`, `2026-11-28`, or a day
-  and a time); else by the nearest `lang`'s rules, with "Room 9" before "Room 10". Equal rows keep their order. Empty cells come
+  and a time; a month or a day is its first moment, in local time); else by the nearest `lang`'s rules, with "Room 9" before "Room 10". Equal rows keep their order. Empty cells come
   last both ways.
 - **The DOM's order is the truth.** Rows move, nothing remembers an earlier order, and there is no third press back to it.
 - **Each `<tbody>` is sorted on its own**, below its `<th scope="rowgroup">` row if it starts with one. A
-  `<tr data-vera-part="detail">` stays with the row above it. A table with a `rowspan` in its body is refused; development says so.
+  `<tr data-vera-part="detail">` stays with the row above it. A table with a `rowspan` in its body is refused and
+  development says so; the press is then left to the page, so a link or a submit button still reaches the server.
 
 **Events**, on the table, bubbling, with `detail` `{ header, direction }`: `beforetablesort`, which `preventDefault()` stops, then
 `tablesort` once the rows are in place. `sort(header, 'descending')` sorts from a script, says whether it did, and fires neither.
-Call it after you add rows to a sorted table: they are not moved by themselves.
+Call it after you add rows to a sorted table: they are not moved by themselves. A control with focus in a row that moves gets it
+back, after a `blur` and a `focus`.
 
 **On the server**, or when a framework renders the rows (it would not know that they moved): write `data-sort="manual"` on the
 table. A press then fires `beforetablesort` and does nothing else: your code, or the form or link the button is, sorts and writes `aria-sort`.
@@ -109,7 +111,8 @@ The header's box is checked when every row is, and mixed when some are. Pressing
 `hidden` row (one you filtered out) or a disabled box. A selected row is tinted. Each box needs a name of its own.
 
 Each change fires `tableselect` on the table, `detail.selected` being every checked box, those in hidden rows included: what a
-form around the table sends. Boxes the header's box changes fire no `change` of their own.
+form around the table sends. The header's box presses each box that differs, so each
+fires its own `click`, `input` and `change` (1,000 rows are 1,000 of each) and can be canceled; `tableselect` fires once, after them.
 
 **After a script adds, removes, hides or checks rows**, call `syncSelection(table)`. Without it the header's box is right again at the
 next change, at a form reset, or when it takes focus.

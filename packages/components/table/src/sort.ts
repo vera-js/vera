@@ -44,7 +44,9 @@ const valueOf = (cell: Element | null): string => {
 
 /** A month, a day or a moment as HTML writes it. Anything else is not guessed at: `Date.parse` would read "Room 5" in one engine. */
 const DATE = /^\d{4}-\d\d(?:-\d\d(?:[T ]\d\d:\d\d.*)?)?$/;
-const dateOf = (text: string): number => (DATE.test(text) ? Date.parse(text.replace(' ', 'T')) : NaN);
+/** A month and a day are their first moment, in local time as a moment with no zone is: alone, `Date.parse` reads them as UTC. */
+const dateOf = (text: string): number =>
+  DATE.test(text) ? Date.parse(text.length === 7 ? `${text}-01T00:00` : text.length === 10 ? `${text}T00:00` : text.replace(' ', 'T')) : NaN;
 
 const entriesOf = (body: HTMLTableSectionElement, column: number): Entry[] => {
   const entries: Entry[] = [];
@@ -64,6 +66,9 @@ const entriesOf = (body: HTMLTableSectionElement, column: number): Entry[] => {
 
 /** Puts the rows in their entries' order, before what followed the last row (a framework's end marker stays after them). */
 const place = (body: HTMLTableSectionElement, entries: readonly Entry[]): void => {
+  const root = body.getRootNode() as Document | ShadowRoot;
+  const active = root.activeElement as HTMLElement | null;
+  const held = active !== null && body.contains(active);
   let before: Node | null = body.rows[body.rows.length - 1]?.nextSibling ?? null;
   let next: Element | null = null;
   for (let i = entries.length - 1; i >= 0; i--) {
@@ -74,6 +79,8 @@ const place = (body: HTMLTableSectionElement, entries: readonly Entry[]): void =
       before = next = row;
     }
   }
+  /** A moved row loses the focus in it. */
+  if (held && root.activeElement !== active) active.focus({ preventScroll: true });
 };
 
 /**
