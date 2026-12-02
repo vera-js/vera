@@ -93,13 +93,19 @@ const plainly = (text, kind, from, to, before) => {
   return before.chars.every((each, i) => KINDS.every((other) => now.chars[i][other] === (other === kind && each.at >= low && each.at < high ? on : each[other])));
 };
 
+const SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const judge = (text, kind, from, to) => {
   const before = look(text);
   const change = emphasized(text, from, to, kind, parse);
   const result = applied(text, change);
   const now = look(result);
   const held = (chars, low, high) => chars.filter(({ at, char }) => at >= low && at < high && isLetter(char)).map(({ char }) => char).join('');
-  if (change !== null && from !== to && held(now.chars, ...change.select) !== held(before.chars, from, to)) return `the selection holds other words: ${result}`;
+  /** A selection that begins or ends inside a character as the reader sees it (an accent, an emoji's halves) holds it all. */
+  const units = SEGMENTER.segment(text);
+  const [first, last] = [units.containing(from), units.containing(to)];
+  const low = first?.index ?? from;
+  const high = last === undefined || last.index === to ? to : last.index + last.segment.length;
+  if (change !== null && from !== to && held(now.chars, ...change.select) !== held(before.chars, low, high)) return `the selection holds other words: ${result}`;
   if (now.words !== before.words) return `the words changed: ${result}`;
   if (now.structure !== before.structure) return `the structure changed: ${result}`;
   const bars = untouchable(text);
@@ -113,9 +119,7 @@ const judge = (text, kind, from, to) => {
     const on = !picked.every((each) => each[kind]);
     if (picked.some(({ i }) => now.chars[i][kind] !== on)) return `${on ? 'not all on' : 'not all off'}: ${result}`;
   } else if (before.chars.some((each, i) => isLetter(each.char) && now.chars[i][kind] && !each[kind] && !whole(each.at))) return `only signs were chosen, and a letter gained it: ${result}`;
-  /** A selection that begins or ends inside an emoji's two halves holds it. */
-  const half = (at) => /[\uDC00-\uDFFF]/.test(text[at] ?? '');
-  const exact = plainly(text, kind, half(from) ? from - 1 : from, half(to) ? to + 1 : to, before);
+  const exact = plainly(text, kind, low, high, before);
   for (const [i, each] of before.chars.entries()) {
     if (each.at >= from && each.at < to) continue;
     if (!isLetter(each.char) || now.chars[i][kind] === each[kind]) continue;
