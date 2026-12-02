@@ -42,7 +42,7 @@ const warn = (host: Element, time: HTMLTimeElement | null): void => {
   else if (moment.timed && !moment.zoned) console.warn(diagnostic('relative-time', subject, 'relative-time-no-offset', __DEV__ && PROSE['relative-time-no-offset'](value)));
   if (time !== null && holdsMarkup(time)) console.warn(diagnostic('relative-time', subject, 'relative-time-markup', __DEV__ && PROSE['relative-time-markup']()));
   if (thresholdOf(host) === undefined)
-    console.warn(diagnostic('relative-time', subject, 'relative-time-bad-threshold', __DEV__ && PROSE['relative-time-bad-threshold'](host.getAttribute('threshold'))));
+    console.warn(diagnostic('relative-time', subject, 'relative-time-bad-threshold', __DEV__ && PROSE['relative-time-bad-threshold'](host.getAttribute('threshold') ?? '')));
   if (host.closest(LIVE) !== null) console.warn(diagnostic('relative-time', subject, 'relative-time-live', __DEV__ && PROSE['relative-time-live']()));
 };
 
