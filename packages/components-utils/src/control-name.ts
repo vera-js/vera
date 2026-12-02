@@ -4,7 +4,7 @@
  * every `<label for>`, through the control's own `labels`), then `title`. A label's text skips `hidden` and
  * `aria-hidden="true"` subtrees and the control itself, and takes an element's `aria-label`, an image's `alt` and an
  * SVG's `<title>` in place of its children. Most callers are development checks; error-summary ships it, to say which field
- * a browser's sentence is about. It is a check that tells "no name" from a name, not the engine's
+ * a browser's sentence is about, and date-picker, which names its button by it. It is a check that tells "no name" from a name, not the engine's
  * computation: a component's browser rows compare it with the engine's accessibility tree on their corpus.
  */
 
