@@ -147,7 +147,7 @@ export const setup = (host: MenuHost) => {
    * Made at the first open that needs it: over a trigger a transform moves (Firefox anchors the menu where the trigger
    * would be without it), and at the pointer in context mode, in the top layer so no transformed ancestor offsets it.
    */
-  const standIn = createStandIn({ popup: menu, trigger, parent: host, name, use, part: 'point' });
+  const standIn = /*@__NOINLINE__*/ createStandIn({ popup: menu, trigger, parent: host, name, use, part: 'point' });
 
   effect(() => {
     const roving = rovingFocus(menu, {

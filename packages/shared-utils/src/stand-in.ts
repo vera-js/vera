@@ -190,7 +190,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
       }
       hide();
       use(name);
-      if (trigger === null || !view.CSS?.supports?.('top', 'anchor(top)') || !moved()) return;
+      if (trigger === null || !view.CSS?.supports?.('top', 'anchor(top)') || /*@__NOINLINE__*/ moved() === false) return;
       show();
       settle();
       view.addEventListener('scroll', follow, true);

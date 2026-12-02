@@ -737,7 +737,7 @@ export class VeraSelect extends HTMLElement {
                   entry.standIn = undefined;
                 }
                 if (trigger !== null)
-                  (entry.standIn ??= createStandIn({
+                  (entry.standIn ??= /*@__NOINLINE__*/ createStandIn({
                     popup: menu,
                     trigger,
                     parent: trigger,
