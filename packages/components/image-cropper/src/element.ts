@@ -6,7 +6,7 @@
  * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, onReset, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, dragOn, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { partsIn, read, SIDES } from './image-cropper/parts.js';
@@ -74,63 +74,40 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     writing = false;
   };
 
-  let held: { pointer: number; handle: string; x: number; y: number; from: Crop; values: string[] } | null = null;
-  const onDown = (event: PointerEvent): void => {
-    if (held !== null || event.button !== 0 || !event.isPrimary || SIDES.some((side) => fields[side].matches(':disabled') || fields[side].readOnly)) return;
-    const handle = (event.target as Element).getAttribute('data-handle') ?? '';
-    if (handle === '' && frame.hasAttribute('data-whole')) return;
-    /** No text selection and no drag of the picture. Focus stays where it is. */
-    event.preventDefault();
-    const box = picture.getBoundingClientRect();
-    held = {
-      pointer: event.pointerId,
-      handle,
-      x: event.clientX - box.left,
-      y: event.clientY - box.top,
-      from: fit(read(fields), '', limits()),
-      values: SIDES.map((side) => fields[side].value),
-    };
-    try {
-      frame.setPointerCapture(event.pointerId);
-    } catch {
-      /* The pointer is gone already: the drag ends at the up. */
-    }
-    doc.addEventListener('keydown', onKey, true);
-  };
-  const onMove = (event: PointerEvent): void => {
-    if (held === null || event.pointerId !== held.pointer) return;
-    const { handle, x, y, from } = held;
-    /** Read at each move, before anything is written: a scroll moves the picture under the pointer. */
-    const box = picture.getBoundingClientRect();
-    const crop = drag(from, handle, (100 * (event.clientX - box.left - x)) / box.width, (100 * (event.clientY - box.top - y)) / box.height, limits());
-    draw(crop);
-    writing = true;
-    write(crop, 'input');
-    writing = false;
-  };
-  const done = (back: boolean): void => {
-    if (held === null) return;
-    const { pointer, values } = held;
-    held = null;
-    doc.removeEventListener('keydown', onKey, true);
-    if (frame.hasPointerCapture(pointer)) frame.releasePointerCapture(pointer);
-    const changed = SIDES.filter((side, i) => fields[side].value !== values[i]);
-    writing = true;
-    if (back) SIDES.forEach((side, i) => writeField(fields[side], values[i] as string));
-    for (const side of changed) tellField(fields[side], back ? 'input' : 'change');
-    writing = false;
-    draw(fit(read(fields), '', limits()));
-  };
-  const onUp = (event: PointerEvent): void => {
-    if (event.pointerId === held?.pointer) done(event.type === 'pointercancel');
-  };
-  /** Escape puts the crop back, and is not also a dialog's. */
-  const onKey = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    done(true);
-  };
+  let held: { handle: string; x: number; y: number; from: Crop; values: string[] } | null = null;
+  /** Focus stays where it is, no text is selected and the picture is not dragged. */
+  const dropDrag = dragOn(frame, {
+    start: (event) => {
+      const handle = (event.target as Element).getAttribute('data-handle') ?? '';
+      if (SIDES.some((side) => fields[side].matches(':disabled') || fields[side].readOnly) || (handle === '' && frame.hasAttribute('data-whole'))) return false;
+      const box = picture.getBoundingClientRect();
+      held = { handle, x: event.clientX - box.left, y: event.clientY - box.top, from: fit(read(fields), '', limits()), values: SIDES.map((side) => fields[side].value) };
+      return true;
+    },
+    move: (event) => {
+      if (held === null) return false;
+      const { handle, x, y, from } = held;
+      /** Read at each move, before anything is written: a scroll moves the picture under the pointer. */
+      const box = picture.getBoundingClientRect();
+      const crop = drag(from, handle, (100 * (event.clientX - box.left - x)) / box.width, (100 * (event.clientY - box.top - y)) / box.height, limits());
+      draw(crop);
+      writing = true;
+      write(crop, 'input');
+      writing = false;
+      return true;
+    },
+    end: (back) => {
+      if (held === null) return;
+      const { values } = held;
+      held = null;
+      const changed = SIDES.filter((side, i) => fields[side].value !== values[i]);
+      writing = true;
+      if (back) SIDES.forEach((side, i) => writeField(fields[side], values[i] as string));
+      for (const side of changed) tellField(fields[side], back ? 'input' : 'change');
+      writing = false;
+      draw(fit(read(fields), '', limits()));
+    },
+  });
 
   /** What is sent is what the frame shows: with a `ratio` or a `min-width` the served numbers may not be a crop it allows. */
   const redraw = (): void => {
@@ -150,13 +127,10 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   image.addEventListener('load', redraw);
   host.addEventListener('input', onInput);
   host.addEventListener('change', onInput);
-  frame.addEventListener('pointerdown', onDown);
-  frame.addEventListener('pointermove', onMove);
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) frame.addEventListener(type, onUp);
   return () => {
     held = null;
     dropReset();
-    doc.removeEventListener('keydown', onKey, true);
+    dropDrag();
     observer.disconnect();
     frame.remove();
     image.removeEventListener('load', redraw);

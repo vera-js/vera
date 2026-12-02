@@ -238,13 +238,13 @@ const ALLOWED = [
   ],
   [
     'tests/browser/toc.test.js',
-    78,
+    76,
     'await new Promise((resolve) => setTimeout(resolve, 400));',
     'the claim is that time passed: the followed scroll is at rest and its link is still current',
   ],
   [
     'tests/browser/toc.test.js',
-    91,
+    89,
     'await new Promise((resolve) => setTimeout(resolve, 400));',
     'the followed scroll has to be at rest, or the next one is taken as part of it',
   ],

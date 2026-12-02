@@ -6,7 +6,7 @@
  * the panel is a native range, so keys, screen readers and `disabled` are the engine's; the area is drawn over two of them.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, dragOn, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { toHsva, toText } from './color-picker/color.js';
@@ -177,66 +177,47 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     settle();
   };
 
-  let held: { pointer: number; was: Hsva; knew: boolean; value: string } | null = null;
+  let held: { was: Hsva; knew: boolean; value: string } | null = null;
   const place = ({ clientX, clientY }: PointerEvent): void => {
     /** Read at each move, before anything is written: a scroll moves the area under the pointer. */
     const { left, top, width, height } = area.getBoundingClientRect();
     const part = (value: number): number => Math.min(Math.max(value, 0), 1);
     write({ ...color, s: part((clientX - left) / width), v: 1 - part((clientY - top) / height) });
   };
-  const onDown = (event: PointerEvent): void => {
-    if (held !== null || event.button !== 0 || !event.isPrimary || off()) return;
-    /** The area has no focus of its own: the arrows go on from here by its first range. */
-    event.preventDefault();
-    first.focus({ preventScroll: true });
-    held = { pointer: event.pointerId, was: color, knew: known, value: field.value };
-    try {
-      area.setPointerCapture(event.pointerId);
-    } catch {
-      /* The pointer is gone already: the drag ends at the up. */
-    }
-    doc.addEventListener('keydown', onKey, true);
-    place(event);
-  };
-  /** The press would take the focus away again. */
-  const onMouse = (event: MouseEvent): void => event.preventDefault();
-  const onMove = (event: PointerEvent): void => {
-    if (event.pointerId !== held?.pointer) return;
-    /** Turned off meanwhile: what was written stays, and nothing more is. */
-    if (off()) done(false);
-    else place(event);
-  };
+  const dropDrag = dragOn(area, {
+    start: (event) => {
+      if (off()) return false;
+      /** The area has no focus of its own: the arrows go on from here by its first range. */
+      first.focus({ preventScroll: true });
+      held = { was: color, knew: known, value: field.value };
+      place(event);
+      return true;
+    },
+    move: (event) => {
+      /** Turned off meanwhile: what was written stays, and nothing more is. */
+      if (off()) return false;
+      place(event);
+      return true;
+    },
+    end: (back) => {
+      if (held === null) return;
+      const { was, knew, value } = held;
+      held = null;
+      if (!back) return settle();
+      color = was;
+      known = knew;
+      text = value;
+      began = null;
+      const same = field.value === value;
+      if (!same) writeField(field, value);
+      draw();
+      if (!same) tellField(field, 'input');
+    },
+  });
   /** In a label around everything a press on what is no control of its own would go on to the field. */
   const onClick = (event: MouseEvent): void => {
     if ((event.target as Element).closest('input,button') === null) event.preventDefault();
   };
-  const done = (back: boolean): void => {
-    if (held === null) return;
-    const { pointer, was, knew, value } = held;
-    held = null;
-    doc.removeEventListener('keydown', onKey, true);
-    if (area.hasPointerCapture(pointer)) area.releasePointerCapture(pointer);
-    if (!back) return settle();
-    color = was;
-    known = knew;
-    text = value;
-    began = null;
-    const same = field.value === value;
-    if (!same) writeField(field, value);
-    draw();
-    if (!same) tellField(field, 'input');
-  };
-  const onUp = (event: PointerEvent): void => {
-    if (event.pointerId === held?.pointer) done(event.type === 'pointercancel');
-  };
-  /** Escape puts the color back, and is not also a dialog's. */
-  const onKey = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    done(true);
-  };
-
   let live = true;
   const onPick = (): void => {
     if (Dropper === undefined) return;
@@ -269,7 +250,6 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   );
   const observer = new win.MutationObserver(sync);
   observer.observe(field, { attributes: true, attributeFilter: ['disabled', 'readonly', 'value'] });
-  const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
   host.append(panel);
   /** A task later, so a `<vera-field>` around it has labeled the field. */
   const naming = win.setTimeout(() => {
@@ -282,17 +262,13 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   }
   panel.addEventListener('click', onClick);
   area.addEventListener('keydown', onPad);
-  area.addEventListener('pointerdown', onDown);
-  area.addEventListener('mousedown', onMouse);
-  area.addEventListener('pointermove', onMove);
-  for (const type of ends) area.addEventListener(type, onUp);
   pick?.addEventListener('click', onPick);
   return () => {
     live = false;
     held = null;
     win.clearTimeout(naming);
     dropReset();
-    doc.removeEventListener('keydown', onKey, true);
+    dropDrag();
     observer.disconnect();
     for (const type of ['input', 'change'] as const) field.removeEventListener(type, onField);
     panel.remove();

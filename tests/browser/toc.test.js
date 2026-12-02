@@ -5,9 +5,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/toc/dist/development/vera-toc.js';
-import { until } from './until.js';
-
-const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+import { frames, until } from './until.js';
 
 let box;
 let toc;
@@ -24,8 +22,8 @@ const place = async (heights, { scroller = '', heading = '', list = '' } = {}) =
 const current = () => [...toc.querySelectorAll('[aria-current="true"]')].map((link) => link.textContent);
 const scroll = async (top) => {
   view.scrollTop = top;
-  await frames();
-  await frames();
+  await frames(2);
+  await frames(2);
 };
 beforeEach(() => {
   box = document.body.appendChild(document.createElement('div'));
@@ -123,7 +121,7 @@ const again = async (change = () => {}) => {
   change();
   parent.insertBefore(toc, next);
   await until(() => current().length > 0, 'a mark again', 3000);
-  await frames();
+  await frames(2);
 };
 
 it('a mark the page was served with is taken over, so there is one; "page" is left (CONTROL: two before)', async () => {
@@ -147,7 +145,7 @@ it('the address the page was opened at is held where its heading is in view (CON
   await scroll(0);
   box.prepend(toc);
   await until(() => current().length > 0, 'a mark again', 3000);
-  await frames();
+  await frames(2);
   expect(current()).to.deep.equal(['t0']);
 });
 
@@ -170,8 +168,8 @@ it('a click the page canceled on the link holds nothing (CONTROL: the same click
   const link = toc.querySelector('[href="#t2"]');
   link.addEventListener('click', (event) => event.preventDefault(), { once: true });
   link.click();
-  await frames();
-  await frames();
+  await frames(2);
+  await frames(2);
   expect(current()).to.deep.equal(['t3']);
   link.click();
   await until(() => current()[0] === 't2', 'CONTROL', 3000);
