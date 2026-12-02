@@ -162,6 +162,44 @@ it('a menu added later is an item too, and the element taken out puts the roles 
   expect([...host.querySelectorAll(':scope>[role],:scope>*>[slot="trigger"][role]')].length).to.equal(0);
 });
 
+it('an item that leaves the bar loses the role we gave it, and a role the page wrote since stays (CONTROL: both had ours)', async () => {
+  await place();
+  const help = $('Help');
+  expect([help.getAttribute('role'), $('Edit').getAttribute('role')], 'CONTROL').to.deep.equal(['menuitem', 'menuitem']);
+  box.append(help);
+  await until(() => !help.hasAttribute('role'), 'the role to go');
+  $('Edit').setAttribute('role', 'button');
+  host.remove();
+  await until(() => !host.hasAttribute('role'), 'the bar to be put back');
+  expect(host.querySelector('#Edit').getAttribute('role')).to.equal('button');
+});
+
+it('a mouse that crosses a plain item still switches, until it leaves the bar (CONTROL: after that a hover opens nothing)', async () => {
+  await place();
+  await sendMouse({ type: 'click', position: over('File') });
+  await until(() => open().join() === 'File', 'a press opens');
+  await sendMouse({ type: 'move', position: over('Help') });
+  await until(() => open().length === 0, 'a plain item to close it');
+  await sendMouse({ type: 'move', position: over('View') });
+  await until(() => open().join() === 'View', 'the next one to open');
+  await sendMouse({ type: 'move', position: over('Help') });
+  await until(() => open().length === 0, 'closed again');
+  await sendMouse({ type: 'move', position: over('before') });
+  await sendMouse({ type: 'move', position: over('Edit') });
+  await settle();
+  expect(open(), 'CONTROL').to.deep.equal([]);
+});
+
+it('Left from a menu whose trigger was disabled meanwhile goes to the item before it', async () => {
+  await place();
+  $('View').focus();
+  await sendKeys({ press: 'ArrowDown' });
+  await until(() => focused() === 'Zoom', 'the first item');
+  $('View').disabled = true;
+  await sendKeys({ press: 'ArrowLeft' });
+  await until(() => focused() === 'Edit', 'the item before');
+});
+
 it('the open item is filled, and look none drops it (CONTROL: a closed one is not)', async () => {
   await place();
   $('File').click();
