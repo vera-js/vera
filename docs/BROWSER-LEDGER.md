@@ -1571,6 +1571,13 @@ from another machine, or after that is undone, has a variable changed.
   Consequence: a row claiming "before paint" reads after one microtask turn (a page paints only after its microtask
   checkpoint), which a write deferred even to a 0 ms timer reddens on all three engines. (Web Test Runner with
   Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-11-26.)
+- **An inline style can leave an empty `style` attribute behind.** After `style.setProperty` and `style.removeProperty` of the same
+  property, `getAttribute('style')` is `""` on all three engines, where the element had none. `removeAttribute('style')` after
+  `getAttribute('style')` takes it off on all three; on Chromium and WebKit, `style.cssText = …` and then `removeAttribute('style')`
+  with no read of the attribute between leaves `""`, and Firefox leaves none. Consequence: what gives a style back
+  reads the attribute, and takes off an empty one only where there was none (`borrowStyle`, the anchor hook); a fixture that
+  needs an element with no `style` reads the attribute before it removes it. (Web Test Runner with Playwright's Chromium 159,
+  Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
 
 ## Competitors, as their own benchmark entries write them
 

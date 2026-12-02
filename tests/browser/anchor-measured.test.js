@@ -234,6 +234,8 @@ describe('anchor, measured path', () => {
     for (const before of [null, '']) {
       const { target, layer } = fixture(holder('height: 200px'), 40, 20);
       cleanup.push(() => layer.remove());
+      /** Read first: Chromium and WebKit leave an empty one where a style whose attribute nobody read is removed. */
+      expect(layer.getAttribute('style'), 'CONTROL').to.contain('width');
       if (before === null) layer.removeAttribute('style');
       else layer.setAttribute('style', before);
       const placed = anchor(layer, target);
