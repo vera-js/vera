@@ -7,8 +7,9 @@
  * have written its own by then, and an old one put back would be wrong.
  */
 import { effect, isServer } from '@verajs/core';
-import { diagnostic, holdsMarkup, languageOf, momentOf, optionsOf, servingText, standing, writeText } from '@verajs/shared-utils';
-import type { IntlOptions, Moment } from '@verajs/shared-utils';
+import { holdsMarkup, languageOf, momentOf, optionsOf, servingText, standing, writeText } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import type { IntlOptions, Moment } from '@verajs/components-utils';
 import { PROSE } from './diagnostics.js';
 
 /** The tag, handed to core's `define` by `register.ts`. No declared attribute: the one observer hears the host's too. */

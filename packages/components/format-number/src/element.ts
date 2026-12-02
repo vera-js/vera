@@ -7,8 +7,9 @@
  * back would be wrong.
  */
 import { effect, isServer } from '@verajs/core';
-import { diagnostic, holdsMarkup, languageOf, optionsOf, servingText, standing, writeText } from '@verajs/shared-utils';
-import type { IntlOptions } from '@verajs/shared-utils';
+import { holdsMarkup, languageOf, optionsOf, servingText, standing, writeText } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import type { IntlOptions } from '@verajs/components-utils';
 import { PROSE } from './diagnostics.js';
 
 /** The tag, handed to core's `define` by `register.ts`. No declared attribute: the one observer hears the host's too. */

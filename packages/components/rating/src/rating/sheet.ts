@@ -8,8 +8,7 @@
  *   where the edge is: it spans the middle 70%, so a share of the whole is moved to a share of it.
  * - The stars come first whatever the markup's order, and are as tall as the text, so `font-size` is their size.
  */
-import { ACCENT, FG_MUTED, SURFACE } from '@verajs/components-utils';
-import { STAR } from '@verajs/shared-utils';
+import { ACCENT, FG_MUTED, STAR, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraRating$';
 

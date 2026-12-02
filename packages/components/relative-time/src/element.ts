@@ -7,7 +7,8 @@
  * own by then, and an old one put back would be wrong.
  */
 import { effect, isServer } from '@verajs/core';
-import { diagnostic, holdsMarkup, languageOf, momentOf, servingText, writeText } from '@verajs/shared-utils';
+import { holdsMarkup, languageOf, momentOf, servingText, writeText } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { follow, formatFor, unfollow } from './relative-time/clock.js';
 import { DAY, dayReading, reading } from './relative-time/relative.js';

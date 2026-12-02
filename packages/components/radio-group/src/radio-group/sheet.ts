@@ -16,8 +16,7 @@
  * `data:` one. An empty glyph is an outline, the same shape smaller over it, so the state is never color alone. The
  * labels touch, so a pointer crossing the row is always on one.
  */
-import { ACCENT, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
-import { STAR } from '@verajs/shared-utils';
+import { ACCENT, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, STAR, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraRadioGroup$';
 

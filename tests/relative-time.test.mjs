@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
-import { momentOf } from '../packages/shared-utils/src/moment.ts';
+import { momentOf } from '../packages/components-utils/src/moment.ts';
 import { DAY, dayReading, reading } from '../packages/components/relative-time/src/relative-time/relative.ts';
 
 const MINUTE = 60_000;
