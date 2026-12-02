@@ -93,6 +93,7 @@ const PACKAGES = {
   '@vera-components/chip': 'vera-components/chip',
   '@vera-components/timeline': 'vera-components/timeline',
   '@vera-components/color-swatch': 'vera-components/color-swatch',
+  '@vera-components/table': 'vera-components/table',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

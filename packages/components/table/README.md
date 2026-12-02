@@ -1,0 +1,120 @@
+# @vera-components/table
+
+A look for your own `<table>`, sorting by a press on a header's button, and row selection by your own checkboxes. Private until
+launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/table';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <div data-vera-table-scroll>
+    <table data-vera-table data-zebra data-sticky="column">
+      <caption>Orders (use the column headers to sort)</caption>
+      <thead>
+        <tr>
+          <th scope="col" aria-sort="ascending"><button type="button" data-vera-part="sort">Customer</button></th>
+          <th scope="col"><button type="button" data-vera-part="sort">Placed</button></th>
+          <th scope="col" data-numeric><button type="button" data-vera-part="sort">Total</button></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Ada</th><td><time datetime="2026-11-28">28 November</time></td><td data-numeric><data value="1204.5">$1,204.50</data></td></tr>
+        <tr><th scope="row">Grace</th><td><time datetime="2026-10-02">2 October</time></td><td data-numeric><data value="99">$99.00</data></td></tr>
+      </tbody>
+    </table>
+  </div>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element. The table, its
+caption, its buttons and its checkboxes are yours. Nothing is set up per table or per row, so rows added later work.
+
+**Not tested yet**: its browser rows have not run, so read what this page says of layout, focus, print and forced colors as intended,
+not measured. No screen reader was tried.
+
+## The look
+
+On the `<table data-vera-table>`:
+
+| Attribute | What it does |
+| --- | --- |
+| `data-zebra` | stripes every other row that shows: a `hidden` row is not counted |
+| `data-density="compact"`, `"comfortable"` | less or more room in each cell |
+| `data-borders="all"`, `"none"` | every line, or none; a line under each row without it |
+| `data-sticky="header"`, `"column"`, `"header column"` | the `<thead>`, the first cell of each row, or both stay in view |
+
+On a cell, `data-numeric` aligns it at the end with digits of one width: write it on the `<th>` and on each cell under it.
+Every rule has zero specificity, so yours win. `data-vera-look="none"` on the table drops the look and keeps the behavior. No
+rule changes the `display` of a table, a row or a cell, and there is no stacked layout for narrow screens: use the wrapper.
+
+**Sticky** follows the nearest scroller. In the wrapper below, a sticky header needs the wrapper to be the one that scrolls: give it
+a `max-block-size`. Without the wrapper it sticks to the page. A control that takes focus keeps 3.5em clear of a sticky header;
+for a taller one, set `scroll-margin-block-start` on your controls. The caption does not stick.
+
+**In print** nothing scrolls or sticks, and the sign for "can be sorted" goes. Remove a height limit you set on the wrapper yourself.
+
+## The scrolling wrapper
+
+`<div data-vera-table-scroll>` around one table scrolls it. At each press of Tab, a wrapper that overflows gets `tabindex="0"`,
+`role="region"` and its table's name (the `<caption>`, else the table's `aria-labelledby` or `aria-label`), and one that does
+not loses them, so there is no empty stop. Write `tabindex` yourself and the wrapper is yours: nothing is written on it. Without the
+script the browser decides whether Tab reaches it: Chrome and Firefox are reported to, Safari not to (read, not tested here).
+
+Its limit: the key must reach the page. A Tab that comes in from the browser's own bars finds the wrapper as the last Tab left
+it. If that matters to you, write the three attributes yourself. Full keyboard access on iOS was not tested.
+
+## Sorting
+
+A press on `data-vera-part="sort"` (a `<button>` or a link, in a `<th>` of the `<thead>`) sorts by that column: ascending first,
+then the other way. `aria-sort` goes to its `<th>` and off the others; on a served table, write it on the column the server sorted by.
+
+- **What a cell is sorted by**: its `data-sort-value`; else the `value` of a `<data>` or the `datetime` of a `<time>` that is
+  its only element; else its text. "1,234" and "$5" are text to a program: give them one of the first two.
+- **How**: by value when every cell that is not empty is a number, or every one is a date (`2026-11`, `2026-11-28`, or a day
+  and a time); else by the nearest `lang`'s rules, with "Room 9" before "Room 10". Equal rows keep their order. Empty cells come
+  last both ways.
+- **The DOM's order is the truth.** Rows move, nothing remembers an earlier order, and there is no third press back to it.
+- **Each `<tbody>` is sorted on its own**, below its `<th scope="rowgroup">` row if it starts with one. A
+  `<tr data-vera-part="detail">` stays with the row above it. A table with a `rowspan` in its body is refused; development says so.
+
+**Events**, on the table, bubbling, with `detail` `{ header, direction }`: `beforetablesort`, which `preventDefault()` stops, then
+`tablesort` once the rows are in place. `sort(header, 'descending')` sorts from a script, says whether it did, and fires neither.
+Call it after you add rows to a sorted table: they are not moved by themselves.
+
+**On the server**, or when a framework renders the rows (it would not know that they moved): write `data-sort="manual"` on the
+table. A press then fires `beforetablesort` and does nothing else: your code, or the form or link the button is, sorts and writes `aria-sort`.
+
+```js
+table.addEventListener('beforetablesort', ({ detail }) => {
+  load({ sort: detail.header.id, direction: detail.direction });
+});
+```
+
+**A press with Ctrl, Command or Shift** is left to the page. **Other buttons** in a header (a filter, a menu) are yours.
+
+**There is no live region.** Adrian Roselli reports (October 2026) that NVDA, JAWS, Narrator and VoiceOver on iOS announce a changed
+`aria-sort` by themselves, and VoiceOver on macOS and TalkBack do not; one added for those two would be heard twice by the others. To
+add it, write your own `role="status"` from `tablesort`.
+
+## Row selection
+
+```html
+<thead><tr><th><input type="checkbox" data-vera-part="all-check" aria-label="Select all orders"></th>…</tr></thead>
+<tbody><tr><td><input type="checkbox" data-vera-part="row-check" name="order" value="1042" aria-label="Order 1042"></td>…</tr></tbody>
+```
+
+The header's box is checked when every row is, and mixed when some are. Pressing it checks or clears the rows that show: never a
+`hidden` row (one you filtered out) or a disabled box. A selected row is tinted. Each box needs a name of its own.
+
+Each change fires `tableselect` on the table, `detail.selected` being every checked box, those in hidden rows included: what a
+form around the table sends. Boxes the header's box changes fire no `change` of their own.
+
+**After a script adds, removes, hides or checks rows**, call `syncSelection(table)`. Without it the header's box is right again at the
+next change, at a form reset, or when it takes focus.
+
+## Not here
+
+Virtual rows, editing in cells, filtering, column resizing and reordering, arrow keys between cells: those belong to a data grid,
+whose `role="grid"` changes how a screen reader works in it. This stays a table.

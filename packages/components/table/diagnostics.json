@@ -1,0 +1,23 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "table-scroll-unnamed",
+      "params": [],
+      "message": "scrolls and takes focus, and has no name to say what it is: its table has no <caption>, aria-label or aria-labelledby.",
+      "fix": "Give the table a <caption>."
+    },
+    {
+      "code": "table-sort-not-numbers",
+      "params": [],
+      "message": "is marked data-numeric and was sorted as text: a cell in its column does not read as a plain number (\"1,234\", \"$5\").",
+      "fix": "Write the value for the machine: <data value=\"1234\">1,234</data>, or data-sort-value=\"1234\" on the cell."
+    },
+    {
+      "code": "table-sort-rowspan",
+      "params": [],
+      "message": "was not sorted: a cell in its body spans several rows, and its rows cannot be moved apart.",
+      "fix": "Repeat the cell in each row, or sort it yourself on beforetablesort."
+    }
+  ]
+}

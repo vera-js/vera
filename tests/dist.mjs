@@ -69,6 +69,7 @@ export const ENTRY = {
   'vera-components/timeline': ['components/timeline', 'vera-timeline'],
   'vera-components/chip': ['components/chip', 'vera-chip'],
   'vera-components/error-summary': ['components/error-summary', 'vera-error-summary'],
+  'vera-components/table': ['components/table', 'vera-table'],
   'vera-components/tooltip': ['components/tooltip', 'vera-tooltip'],
   'vera-components/textarea': ['components/textarea', 'vera-textarea'],
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],
