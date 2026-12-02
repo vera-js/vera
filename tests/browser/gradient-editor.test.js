@@ -331,3 +331,20 @@ it('a disabled editor looks off', async () => {
   await place();
   expect(getComputedStyle(part('add')).opacity, 'CONTROL').to.equal('1');
 });
+
+it('a stop put in a band adds two rows there, and those after it stay the rows of their own stops', async () => {
+  const text = 'linear-gradient(#ff0000 0%, #00ff00 20% 80%, #0000ff 100%)';
+  const PARTED = ['#ff0000', '#00ff00', '#00ff00', '#00ff00', '#0000ff'];
+  for (const by of ['press', 'button']) {
+    await place(text);
+    const rows = all('stop');
+    if (by === 'press') {
+      await drag(0.5);
+      await sendMouse({ type: 'up' });
+    } else part('add').click();
+    expect(all('color').map((node) => node.value), by).to.deep.equal(PARTED);
+    const now = all('stop');
+    expect([now[0] === rows[0], now[1] === rows[1], now[4] === rows[2]], `${ON}: ${by}`).to.deep.equal([true, true, true]);
+    expect(now[2].contains(document.activeElement), `${ON}: ${by}, focus`).to.equal(true);
+  }
+});

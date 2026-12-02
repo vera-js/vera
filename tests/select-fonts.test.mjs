@@ -66,11 +66,20 @@ test('a preview has no font until its row is in sight and drawn, and an iconAfte
     assert.equal(watched.length, 1);
     tell([{ isIntersecting: true, target: node }]);
     assert.deepEqual([node.style.fontFamily, watched.length], ['', 0], 'in a menu that is not drawn');
+    /** Each call has an observer of its own. */
+    const first = tell;
+    const late = fontOptions([{ label: 'Late', value: 'Late' }])[0].iconAfter;
+    const open = window.document.body.appendChild(window.document.createElement('div'));
+    open.setAttribute('part', 'menu');
+    open.setAttribute('data-state', 'open');
+    open.append(late);
+    tell([{ isIntersecting: true, target: late }]);
+    assert.match(late.style.fontFamily, /Late/, 'in a menu that is open and still fading in');
     seen = true;
     menu.setAttribute('data-state', 'open');
     return Promise.resolve().then(() => {
       assert.equal(watched.length, 1, 'watched again once it opens');
-      tell([{ isIntersecting: true, target: node }]);
+      first([{ isIntersecting: true, target: node }]);
       assert.match(node.style.fontFamily, /Inter/);
     });
   } finally {
