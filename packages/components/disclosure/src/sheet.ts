@@ -10,8 +10,10 @@
  * - **The chevron is a box's two borders**, turned when open, so it is never the engine's triangle beside ours and takes the
  *   text's color, forced colors included. It points down when closed and up when open, the same in every direction.
  * - **The height moves only where the engine animates to `auto`** (`interpolate-size`) and has `::details-content`; elsewhere
- *   it opens at once. Clipped only while the height moves, or a focus ring at the content's edge would be cut: the clip is
- *   a discrete transition that ends with it. Reduced motion opens at once.
+ *   it opens at once. Clipped only while the height moves, or a focus ring at the content's edge would be cut: opening, the clip
+ *   goes when the height has ended (a discrete property flips halfway through its own duration, so it has none, only a delay);
+ *   closing, it is there at once. `flow-root` holds the content's margins in, which collapse out of an open one and not out of a
+ *   closed one. Reduced motion opens at once.
  */
 import { BORDER, FG, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
 
@@ -42,6 +44,6 @@ export const LOOK =
   `@media (prefers-reduced-motion:no-preference){${served('', SUMMARY)}::after{transition:transform .16s ease}` +
   '@supports (interpolate-size:allow-keywords) and selector(::details-content){' +
   `${served()}{interpolate-size:allow-keywords}` +
-  `${served()}::details-content{block-size:0;overflow-y:clip;transition:block-size .16s ease,content-visibility .16s allow-discrete,overflow-y .16s allow-discrete}` +
-  `${served('[open]')}::details-content{block-size:auto;overflow-y:visible}}}` +
+  `${served()}::details-content{display:flow-root;block-size:0;overflow-y:clip;transition:block-size .16s ease,content-visibility .16s allow-discrete}` +
+  `${served('[open]')}::details-content{block-size:auto;overflow-y:visible;transition:block-size .16s ease,content-visibility .16s allow-discrete,overflow-y 0s .16s allow-discrete}}}` +
   `@media (forced-colors:active){${served('', `${SUMMARY}:focus-visible`)}{outline-color:Highlight}}`;
