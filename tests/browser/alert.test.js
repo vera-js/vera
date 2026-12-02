@@ -58,6 +58,25 @@ describe('alert: speech', () => {
   });
 });
 
+describe('alert: a change is not news', () => {
+  it('a changed variant or word says nothing again (CONTROL: the first was said, and one shown again is)', async () => {
+    const alert = document.createElement('vera-alert');
+    alert.setAttribute('variant', 'warning');
+    alert.textContent = 'Full';
+    box.append(alert);
+    await until(() => said().includes('Warning: Full'), 'CONTROL: the first');
+    alert.setAttribute('variant', 'danger');
+    await wait(250);
+    alert.setAttribute('variant-label', 'Stop:');
+    await wait(250);
+    expect(said()).to.deep.equal(['Warning: Full']);
+    alert.hidden = true;
+    await wait(50);
+    alert.hidden = false;
+    await until(() => said().length === 2, 'CONTROL: shown again');
+  });
+});
+
 describe('alert: what it says it is', () => {
   it('a group named by its heading, which carries the severity word; never a live region', async () => {
     const alert = place('<vera-alert variant="danger"><h3>Not saved</h3></vera-alert>');

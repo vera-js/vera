@@ -94,7 +94,7 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
         if (heading.id === '') heading.id = `va${++uid.n}`;
         host.setAttribute('aria-labelledby', heading.id);
       }
-      /** A move in the page is not a new message. */
+      /** Once: this effect runs again when `variant` changes or the alert goes to another window, and neither is a new message. (A move in the page runs nothing.) */
       if (first) say(served);
       first = false;
       if (__DEV__) warn(host, wordOf(host.variant, host.variantLabel));
