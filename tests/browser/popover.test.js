@@ -68,7 +68,7 @@ it('warns once when it opens with no name, and not with one (CONTROL)', async ()
     popup.hidePopover();
     await open(button, popup);
     expect(heard.length, `${ON}: ${heard.join(' | ')}`).to.equal(1);
-    expect(heard[0]).to.contain('[vera]');
+    expect(heard[0]).to.contain('[vera]').and.to.contain('popover-no-name');
   } finally {
     console.warn = warn;
   }

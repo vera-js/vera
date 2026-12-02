@@ -253,3 +253,17 @@ it('a button the page hides stays hidden through a stroke and after the element 
   await until(() => clear.hidden, 'CONTROL: the clear button as it was served', 4000);
   expect(undo.getAttribute('aria-disabled'), "the page's").to.equal('false');
 });
+
+it('development warns of a drawing that is required, and not of one that is not', async () => {
+  const { warn } = console;
+  const heard = [];
+  console.warn = (...args) => heard.push(String(args[0]));
+  try {
+    box.innerHTML = `<vera-signature-pad name="s" ><label>Name <input name="by"></label></vera-signature-pad>`;
+    box.append(document.createRange().createContextualFragment(`<vera-signature-pad name="s" required-drawing><label>Name <input name="by"></label></vera-signature-pad>`));
+    await until(() => heard.some((line) => line.includes('signature-pad-required-drawing')), 'the warning', 3000);
+    expect(heard.filter((line) => line.includes('signature-pad-required-drawing')).length, 'CONTROL: not for the first').to.equal(1);
+  } finally {
+    console.warn = warn;
+  }
+});

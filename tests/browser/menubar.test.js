@@ -235,3 +235,17 @@ it('axe finds nothing, closed and open (CONTROL: it reports a bar item with no n
   $('Help').textContent = '';
   expect((await violations()).length > 0, `${ON}: CONTROL`).to.equal(true);
 });
+
+it('development warns of a bar that holds links only, and not of one with a button too', async () => {
+  const { warn } = console;
+  const heard = [];
+  console.warn = (...args) => heard.push(String(args[0]));
+  try {
+    box.innerHTML = `<vera-menubar aria-label="Bar"><a href="#a">A</a><button type="button">B</button></vera-menubar>`;
+    box.append(document.createRange().createContextualFragment(`<vera-menubar aria-label="Bar"><a href="#a">A</a><a href="#b">B</a></vera-menubar>`));
+    await until(() => heard.some((line) => line.includes('menubar-navigation')), 'the warning', 3000);
+    expect(heard.filter((line) => line.includes('menubar-navigation')).length, 'CONTROL: not for the first').to.equal(1);
+  } finally {
+    console.warn = warn;
+  }
+});

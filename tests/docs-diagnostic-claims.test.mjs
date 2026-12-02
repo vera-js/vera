@@ -313,6 +313,11 @@ const CLAIMS = new Map([
   ['packages/components/button/README.md#26cf88c09e', 'button-no-name'], // an icon button needs a name, and development warns without one
   ['packages/components/alert/README.md#4723d949c9', 'pinned by tests/browser/alert.test.js: the heading carries the severity word, and with no heading the box does'], // said as "Information:", "Success:", "Warning:" or "Error:"
   ['packages/components/alert/README.md#5e1fe19cc0', 'pinned by tests/browser/alert.test.js: served is silent, added after is said once with its severity once'], // Added later, it is said once, politely
+  ['packages/components/copy-button/README.md#05d4c397a7', 'pinned by tests/browser/copy-button.test.js: "Copied" is said once, and the feedback keeps the box and the name, and ends'], // Feedback: … "Copied" is said once
+  ['packages/components/menubar/README.md#b4a6944a6a', 'menubar-navigation'], // Development warns when a bar holds links only.
+  ['packages/components/popover/README.md#3deb80f61b', 'popover-no-name'], // development warns when it opens without one
+  ['packages/components/repeater/README.md#788f454585', 'repeater-flat-box'], // several fields in a row need an index. Development warns.
+  ['packages/components/signature-pad/README.md#812c92eb32', 'signature-pad-required-drawing'], // Nobody can draw from a keyboard …; development warns
   ['packages/components/toast/README.md#56c4a55449', 'not a promise: `warning` is the name of a variant'], // Options: variant (neutral, success, warning, danger) …
   ['packages/components/icon/README.md#4910d24a5b', 'icon-scheme'], // every scheme but relative and same-origin http(s) is refused — development says why
   ['llms.txt#c5ee82cf78', 'pinned by tests/renderer-until.test.mjs: a rejection is the platform\'s unhandled rejection, with the fallback kept (the child-process row)'], // A rejection keeps the fallback and the BROWSER reports it (unhandled: console + `unhandledrejection`); …

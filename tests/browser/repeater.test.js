@@ -184,3 +184,17 @@ it('a reset that is canceled leaves the undo (CONTROL: one that is not ends it)'
   form.reset();
   await until(() => part('undo').hidden, 'CONTROL', 4000);
 });
+
+it('development warns of a checkbox without an index beside other fields, and not of one with it', async () => {
+  const { warn } = console;
+  const heard = [];
+  console.warn = (...args) => heard.push(String(args[0]));
+  try {
+    box.innerHTML = `<vera-repeater><ul><li><input name="items[0][what]"><input type="checkbox" name="items[0][gift]"></li></ul></vera-repeater>`;
+    box.append(document.createRange().createContextualFragment(`<vera-repeater><ul><li><input name="what[]"><input type="checkbox" name="gift[]"></li></ul></vera-repeater>`));
+    await until(() => heard.some((line) => line.includes('repeater-flat-box')), 'the warning', 3000);
+    expect(heard.filter((line) => line.includes('repeater-flat-box')).length, 'CONTROL: not for the first').to.equal(1);
+  } finally {
+    console.warn = warn;
+  }
+});
