@@ -6,7 +6,7 @@
  * the panel is a native range, so keys, screen readers and `disabled` are the engine's; the area is drawn over two of them.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, labelName, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { toHsva, toText } from './color-picker/color.js';
@@ -27,8 +27,8 @@ const FULL: Record<Channel, number> = { s: 100, v: 100, h: 360, a: 100 };
 /** Chromium's, and in no type of the DOM library yet. */
 type EyeDropperLike = new () => { open: () => Promise<{ sRGBHex: string }> };
 
-const fieldIn = (host: Element): HTMLInputElement | null =>
-  [...host.querySelectorAll('input')].find((input) => input.type === 'text' && input.closest('[data-vera-part="panel"]') === null) ?? null;
+/** Ours are ranges, so the first text field is the author's. */
+const fieldIn = (host: Element): HTMLInputElement | null => [...host.querySelectorAll('input')].find((input) => input.type === 'text') ?? null;
 
 const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   const doc = host.ownerDocument;
@@ -41,6 +41,13 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   const words = (name: keyof typeof WORDS): string => host.getAttribute(name) ?? WORDS[name];
   const panel = doc.createElement('div');
   panel.setAttribute('data-vera-part', 'panel');
+  /** "Hue" alone does not say whose, with two on a page. Read before the panel is in: a label around everything would hold its words too. */
+  panel.setAttribute('role', 'group');
+  const name = (): void => {
+    const named = labelName(field);
+    if (named !== '') panel.setAttribute('aria-label', named);
+  };
+  name();
   const area = make('div', 'area', panel);
   /** White is on the left and the gradients are drawn so: a range would turn round in right-to-left text. */
   area.dir = 'ltr';
@@ -72,6 +79,10 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   let color: Hsva = { h: 0, s: 0, v: 0, a: 1 };
   /** The text `color` stands for: ours, or the page's that was read last. */
   let text: string | null = null;
+  /** Whether `color` is one that was given or picked, and not only where the sliders stand. */
+  let known = false;
+  const styles = borrowStyle(host);
+  const off = (): boolean => field.matches(':disabled') || field.readOnly;
 
   const format = (): Format => {
     const given = host.getAttribute('format');
@@ -79,16 +90,20 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   };
   const draw = (): void => {
     const opaque = toText({ ...color, a: 1 }, 'hex');
-    const values = [toText(color, 'hex'), opaque, String(color.h), `${color.s * 100}%`, `${(1 - color.v) * 100}%`];
-    SETS.forEach((name, i) => host.style.setProperty(name, values[i] as string));
+    const now = toText(color, 'hex');
+    /** The field's own two: a `<fieldset>` around it turns ours off itself, and nothing is heard when it is enabled again. */
+    const still = field.disabled || field.readOnly;
+    /** No color is none, not black: the checked ground alone. */
+    const values = [known && field.value.trim() !== '' ? now : 'transparent', opaque, String(color.h), `${color.s * 100}%`, `${(1 - color.v) * 100}%`];
+    SETS.forEach((each, i) => styles.write(each, values[i] as string));
     for (const [channel, input] of ranges) {
       const value = String(Math.round(color[channel] * (channel === 'h' ? 1 : 100)));
       if (input.value !== value) input.value = value;
       /** The number with its unit, and the color it makes. */
-      input.setAttribute('aria-valuetext', `${value}${channel === 'h' ? '°' : '%'}, ${values[0]}`);
-      input.disabled = field.disabled || field.readOnly;
+      input.setAttribute('aria-valuetext', `${value}${channel === 'h' ? '°' : '%'}, ${now}`);
+      input.disabled = still;
     }
-    if (pick !== null) pick.disabled = field.disabled || field.readOnly;
+    if (pick !== null) pick.disabled = still;
   };
   /** The field's text, where it is a color and not the one we already stand for. */
   const read = (): boolean => {
@@ -98,38 +113,44 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     color = toHsva(found, color);
     if (!host.hasAttribute('alpha')) color.a = 1;
     text = field.value;
+    known = true;
     return true;
   };
+  /** The field's value before the first write of a gesture: one that comes back to it has changed nothing. Null between gestures. */
+  let began: string | null = null;
   const write = (next: Hsva): void => {
     color = next;
-    draw();
+    known = true;
     const now = toText(color, format());
     text = now;
-    if (field.value === now) return;
-    writeField(field, now);
-    tellField(field, 'input');
+    began ??= field.value;
+    const same = field.value === now;
+    if (!same) writeField(field, now);
+    draw();
+    if (!same) tellField(field, 'input');
   };
-
-  /** The field's value as of the last `change`: a drag that comes back to it has changed nothing. */
-  let settled = field.value;
   const settle = (): void => {
-    if (field.value === settled) return;
-    settled = field.value;
-    tellField(field, 'change');
+    const was = began;
+    began = null;
+    if (was !== null && field.value !== was) tellField(field, 'change');
   };
 
   const onField = (event: Event): void => {
     /** Our own writes are drawn already: the text is the one we stand for. */
-    if (field.value !== text && read()) draw();
+    if (field.value !== text && (read() || field.value.trim() === '')) draw();
     if (event.type !== 'change') return;
-    settled = field.value;
-    if (field.value.trim() === '') return;
-    /** Done typing: one form of text, or the last color where it was none. */
-    const now = toText(color, format());
+    began = null;
+    if (field.value.trim() === '') {
+      known = false;
+      /** The same text typed again is read again. */
+      text = null;
+      return;
+    }
+    /** Done typing: one form of text, or the last color where it was none, or nothing where there was no color yet. */
+    const now = known ? toText(color, format()) : '';
     if (field.value === now) return;
     text = now;
     writeField(field, now);
-    settled = now;
     tellField(field, 'input');
   };
   /** A range's own events stay here: the page listens to its field. */
@@ -142,19 +163,33 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     write({ ...color, [channel]: input.valueAsNumber / (channel === 'h' ? 1 : 100) });
   };
 
-  let held: { pointer: number; was: Hsva; value: string; box: DOMRect } | null = null;
+  /**
+   * The area is one pad: across and up are a slider each, from either of them, and focus goes to the one that moved, which is then read.
+   * Both show one outline, so which has focus need not be seen.
+   */
+  const onPad = (event: KeyboardEvent): void => {
+    if (event.altKey || event.ctrlKey || event.metaKey || !event.key.startsWith('Arrow')) return;
+    event.preventDefault();
+    const [channel, input] = ranges[event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? 0 : 1] as [Channel, HTMLInputElement];
+    const by = (event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 10 : 1);
+    input.focus({ preventScroll: true });
+    write({ ...color, [channel]: Math.min(Math.max(Math.round(color[channel] * 100) + by, 0), 100) / 100 });
+    settle();
+  };
+
+  let held: { pointer: number; was: Hsva; knew: boolean; value: string } | null = null;
   const place = ({ clientX, clientY }: PointerEvent): void => {
-    if (held === null) return;
-    const { left, top, width, height } = held.box;
+    /** Read at each move, before anything is written: a scroll moves the area under the pointer. */
+    const { left, top, width, height } = area.getBoundingClientRect();
     const part = (value: number): number => Math.min(Math.max(value, 0), 1);
     write({ ...color, s: part((clientX - left) / width), v: 1 - part((clientY - top) / height) });
   };
   const onDown = (event: PointerEvent): void => {
-    if (held !== null || event.button !== 0 || !event.isPrimary || first.matches(':disabled')) return;
+    if (held !== null || event.button !== 0 || !event.isPrimary || off()) return;
     /** The area has no focus of its own: the arrows go on from here by its first range. */
     event.preventDefault();
     first.focus({ preventScroll: true });
-    held = { pointer: event.pointerId, was: color, value: field.value, box: area.getBoundingClientRect() };
+    held = { pointer: event.pointerId, was: color, knew: known, value: field.value };
     try {
       area.setPointerCapture(event.pointerId);
     } catch {
@@ -166,21 +201,30 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   /** The press would take the focus away again. */
   const onMouse = (event: MouseEvent): void => event.preventDefault();
   const onMove = (event: PointerEvent): void => {
-    if (event.pointerId === held?.pointer) place(event);
+    if (event.pointerId !== held?.pointer) return;
+    /** Turned off meanwhile: what was written stays, and nothing more is. */
+    if (off()) done(false);
+    else place(event);
+  };
+  /** In a label around everything a press on what is no control of its own would go on to the field. */
+  const onClick = (event: MouseEvent): void => {
+    if ((event.target as Element).closest('input,button') === null) event.preventDefault();
   };
   const done = (back: boolean): void => {
     if (held === null) return;
-    const { pointer, was, value } = held;
+    const { pointer, was, knew, value } = held;
     held = null;
     doc.removeEventListener('keydown', onKey, true);
     if (area.hasPointerCapture(pointer)) area.releasePointerCapture(pointer);
     if (!back) return settle();
     color = was;
+    known = knew;
     text = value;
+    began = null;
+    const same = field.value === value;
+    if (!same) writeField(field, value);
     draw();
-    if (field.value === value) return;
-    writeField(field, value);
-    tellField(field, 'input');
+    if (!same) tellField(field, 'input');
   };
   const onUp = (event: PointerEvent): void => {
     if (event.pointerId === held?.pointer) done(event.type === 'pointercancel');
@@ -198,7 +242,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     if (Dropper === undefined) return;
     new Dropper().open().then(
       ({ sRGBHex }) => {
-        const found = live ? parse(doc, sRGBHex) : null;
+        const found = live && !off() ? parse(doc, sRGBHex) : null;
         if (found === null) return;
         /** A pixel of the screen has no alpha: the one that was set stays. */
         write({ ...toHsva(found, color), a: color.a });
@@ -220,22 +264,27 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     if (event.target !== field.form) return;
     win.clearTimeout(timer);
     timer = win.setTimeout(() => {
-      settled = field.value;
+      began = null;
       sync();
     }, 0);
   };
   const root = host.getRootNode();
-  const styles = SETS.map((name) => [name, host.style.getPropertyValue(name)] as const);
   const observer = new win.MutationObserver(sync);
   observer.observe(field, { attributes: true, attributeFilter: ['disabled', 'readonly', 'value'] });
   const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
   host.append(panel);
+  /** A task later, so a `<vera-field>` around it has labeled the field. */
+  const naming = win.setTimeout(() => {
+    if (!panel.hasAttribute('aria-label')) name();
+  }, 0);
   sync();
   for (const type of ['input', 'change'] as const) {
     field.addEventListener(type, onField);
     panel.addEventListener(type, onRange);
   }
   root.addEventListener('reset', onReset);
+  panel.addEventListener('click', onClick);
+  area.addEventListener('keydown', onPad);
   area.addEventListener('pointerdown', onDown);
   area.addEventListener('mousedown', onMouse);
   area.addEventListener('pointermove', onMove);
@@ -244,16 +293,14 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   return () => {
     live = false;
     held = null;
+    win.clearTimeout(naming);
     win.clearTimeout(timer);
     doc.removeEventListener('keydown', onKey, true);
     observer.disconnect();
     for (const type of ['input', 'change'] as const) field.removeEventListener(type, onField);
     root.removeEventListener('reset', onReset);
     panel.remove();
-    for (const [name, was] of styles) {
-      if (was === '') host.style.removeProperty(name);
-      else host.style.setProperty(name, was);
-    }
+    styles.giveBack();
   };
 };
 

@@ -10,7 +10,9 @@ export const SHEET = '_$veraColorPickerLook$';
 
 const HOST = '[data-vera-color-picker]';
 const LOOKED = `${HOST}:not([data-vera-look="none"])`;
-const part = (name: string): string => `${HOST} [data-vera-part="${name}"]`;
+/** Through our own panel: these names are shared, and the author's children can hold parts of something else. */
+const PANEL = '>[data-vera-part="panel"]';
+const part = (name: string): string => `${HOST}${PANEL} [data-vera-part="${name}"]`;
 const CHECKS = 'repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px';
 
 export const LOOK =
@@ -23,11 +25,11 @@ export const LOOK =
   `${part('hue')}{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,#f0f,red)}` +
   `${part('alpha')}{background:linear-gradient(to right,#0000,var(--vera-color-opaque)),${CHECKS}}` +
   `${part('swatch')}{forced-color-adjust:none;background:linear-gradient(var(--vera-color),var(--vera-color)),${CHECKS}}` +
-  `:where(${LOOKED} [data-vera-part="panel"]){display:grid;gap:8px;max-inline-size:240px;margin-block-start:8px}` +
-  `:where(${LOOKED} [data-vera-part="area"]){block-size:160px;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
-  `:where(${LOOKED} [data-vera-part="thumb"]){border:2px solid #fff;outline:1px solid #000;border-radius:50%}` +
-  `:where(${LOOKED} [data-vera-part="area"]:has(:focus-visible)){outline:2px solid ${FOCUS};outline-offset:2px}` +
-  `:where(${LOOKED} :is([data-vera-part="hue"],[data-vera-part="alpha"])){appearance:none;inline-size:100%;block-size:24px;margin:0;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
-  `:where(${LOOKED} [data-vera-part="swatch"]){block-size:24px;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
+  `:where(${LOOKED}${PANEL}){display:grid;gap:8px;max-inline-size:240px;margin-block-start:8px}` +
+  `:where(${LOOKED}${PANEL} [data-vera-part="area"]){block-size:160px;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
+  `:where(${LOOKED}${PANEL} [data-vera-part="thumb"]){border:2px solid #fff;outline:1px solid #000;border-radius:50%}` +
+  `:where(${LOOKED}${PANEL} [data-vera-part="area"]:has(:focus-visible)){outline:2px solid ${FOCUS};outline-offset:2px}` +
+  `:where(${LOOKED}${PANEL} :is([data-vera-part="hue"],[data-vera-part="alpha"])){appearance:none;inline-size:100%;block-size:24px;margin:0;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
+  `:where(${LOOKED}${PANEL} [data-vera-part="swatch"]){block-size:24px;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   `:where(${HOST}[hidden]:not([hidden="until-found"])){display:none}`;

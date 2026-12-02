@@ -20,12 +20,14 @@ document.body.innerHTML = `
 - **For a plain choice use `<input type="color">`.** This is for typed values, opacity or a set format.
 - **The value** is your field's text, sent with the form, and works with no script.
 - **`format`** is `hex` (default), `rgb` or `oklch`. The text is the same in every engine. Opacity is written only where it is not full. The colors are
-  those of sRGB in every format: an `oklch` outside it becomes the nearest the engine gives.
+  those of sRGB in every format: an `oklch` outside it becomes the nearest the engine gives, read from a
+  canvas, so a browser that adds noise to canvas reads can be a digit off there.
 - **`alpha`**, read when it is served, adds the opacity slider. Without it a typed opacity is dropped.
 - **Typing:** any color the engine knows, as `teal` or `hsl(200 50% 40%)`. When you are done it becomes the one format; a text that is no color
-  becomes the last color. An empty field stays empty.
+  becomes the last color, or nothing where there was none. An empty field stays empty.
 - **Gray keeps its hue** and black its saturation, so a drag through them comes back.
-- **Keys:** every slider is a native range, the area two of them, so there are two stops in it, saturation and brightness. Escape in a drag puts the color back.
+- **Keys:** every slider is a native range, the area two of them. In the area Left and Right are saturation, Up and Down
+  brightness, from either one, and Shift goes by ten. Escape in a drag puts the color back.
 - **Events are the field's own:** `input` while it moves, `change` when it is done. The sliders' stay inside.
 - **A disabled or read-only field** stops all of it. A form reset is followed. After `field.value = …` in a script, fire `input` on the field.
 - **The screen's colors:** a button, only where the engine has `EyeDropper`.

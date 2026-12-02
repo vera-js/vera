@@ -6,7 +6,7 @@
  * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { partsIn, read, SIDES } from './image-cropper/parts.js';
@@ -20,7 +20,6 @@ export const options = { tag: 'vera-image-cropper', ownsChildren: true } as cons
 
 const MARK = 'data-vera-image-cropper';
 const HANDLES = ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'] as const;
-const SETS = [...SIDES, 'ratio'] as const;
 const FREE: Limits = { aspect: null, width: 1, height: 1 };
 
 /** Two decimals: a hundredth of a percent is half a pixel of a picture 5000 wide. */
@@ -42,10 +41,11 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     const least = parseFloat(host.getAttribute('min-width') ?? '');
     return { aspect: ratio > 0 ? (ratio * down) / across : null, width: least > 0 ? Math.max(1, (100 * least) / across) : 1, height: 1 };
   };
+  const styles = borrowStyle(host);
   const draw = (crop: Crop): void => {
-    for (const side of SIDES) host.style.setProperty(`--vera-crop-${side}`, String(crop[side]));
+    for (const side of SIDES) styles.write(`--vera-crop-${side}`, String(crop[side]));
     const { naturalWidth: across, naturalHeight: down } = image;
-    host.style.setProperty('--vera-crop-ratio', across > 0 && down > 0 ? String((crop.width * across) / (crop.height * down)) : 'auto');
+    styles.write('--vera-crop-ratio', across > 0 && down > 0 ? String((crop.width * across) / (crop.height * down)) : 'auto');
     frame.toggleAttribute('data-whole', two(crop.width) === 100 && two(crop.height) === 100);
   };
   /** Writes the fields whose number differs ("50.0" is 50) and says so as a typed change does. */
@@ -74,21 +74,21 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     writing = false;
   };
 
-  let held: { pointer: number; handle: string; x: number; y: number; from: Crop; values: string[]; box: DOMRect } | null = null;
+  let held: { pointer: number; handle: string; x: number; y: number; from: Crop; values: string[] } | null = null;
   const onDown = (event: PointerEvent): void => {
     if (held !== null || event.button !== 0 || !event.isPrimary || SIDES.some((side) => fields[side].matches(':disabled') || fields[side].readOnly)) return;
     const handle = (event.target as Element).getAttribute('data-handle') ?? '';
     if (handle === '' && frame.hasAttribute('data-whole')) return;
     /** No text selection and no drag of the picture. Focus stays where it is. */
     event.preventDefault();
+    const box = picture.getBoundingClientRect();
     held = {
       pointer: event.pointerId,
       handle,
-      x: event.clientX,
-      y: event.clientY,
+      x: event.clientX - box.left,
+      y: event.clientY - box.top,
       from: fit(read(fields), '', limits()),
       values: SIDES.map((side) => fields[side].value),
-      box: picture.getBoundingClientRect(),
     };
     try {
       frame.setPointerCapture(event.pointerId);
@@ -99,8 +99,10 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   };
   const onMove = (event: PointerEvent): void => {
     if (held === null || event.pointerId !== held.pointer) return;
-    const { handle, x, y, from, box } = held;
-    const crop = drag(from, handle, (100 * (event.clientX - x)) / box.width, (100 * (event.clientY - y)) / box.height, limits());
+    const { handle, x, y, from } = held;
+    /** Read at each move, before anything is written: a scroll moves the picture under the pointer. */
+    const box = picture.getBoundingClientRect();
+    const crop = drag(from, handle, (100 * (event.clientX - box.left - x)) / box.width, (100 * (event.clientY - box.top - y)) / box.height, limits());
     draw(crop);
     writing = true;
     write(crop, 'input');
@@ -148,7 +150,6 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     win.clearTimeout(timer);
     timer = win.setTimeout(redraw, 0);
   };
-  const styles = SETS.map((name) => [`--vera-crop-${name}`, host.style.getPropertyValue(`--vera-crop-${name}`)] as const);
   const observer = new win.MutationObserver(redraw);
   observer.observe(host, { attributes: true, attributeFilter: ['ratio', 'min-width'] });
   picture.append(frame);
@@ -170,10 +171,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     host.removeEventListener('input', onInput);
     host.removeEventListener('change', onInput);
     root.removeEventListener('reset', onReset);
-    for (const [name, was] of styles) {
-      if (was === '') host.style.removeProperty(name);
-      else host.style.setProperty(name, was);
-    }
+    styles.giveBack();
   };
 };
 
