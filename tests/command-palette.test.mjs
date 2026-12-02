@@ -189,6 +189,7 @@ test('what a text finds: the name and the keywords, marks and case aside, in the
     ['PREF', ['Settings'], 'Settings'],
     ['emig', ['x'], 'x'],
     [' new ', ['New file Ctrl+N'], 'New file Ctrl+N'],
+    ['file new', ['New file Ctrl+N'], 'New file Ctrl+N'],
     ['ctrl', [], null],
   ]) {
     await type(text);
@@ -329,6 +330,20 @@ test('an Enter held after it ran a command does nothing under the closed dialog,
   heard = 0;
   opener.dispatchEvent(new win.KeyboardEvent('keyup', { key: 'Enter', bubbles: true, composed: true }));
   assert.deepEqual([(await press('Enter', { repeat: true }, opener)).defaultPrevented, heard], [false, 1], 'CONTROL: let go');
+});
+
+test('an Enter still held when the command took the element out does nothing either (CONTROL: pressed anew it does)', async () => {
+  const host = await fresh(`<button id="opener">open</button>${PALETTE()}`);
+  const opener = $('#opener');
+  opener.focus();
+  $('button[value]').addEventListener('click', () => host.remove());
+  host.show();
+  await type('new');
+  await press('Enter');
+  assert.equal(host.isConnected, false, 'CONTROL: it is gone');
+  assert.equal((await press('Enter', { repeat: true }, opener)).defaultPrevented, true);
+  assert.equal((await press('Enter', {}, opener)).defaultPrevented, false, 'CONTROL');
+  assert.equal((await press('Enter', { repeat: true }, opener)).defaultPrevented, false, 'and the two listeners are gone');
 });
 
 test('Ctrl or Command with Enter: window.open for a web or same-page link alone; a script, another scheme, a download and a button are clicked', async () => {
@@ -518,6 +533,8 @@ test('parseShortcut: modifiers by any name, the place of the key where its lette
   assert.equal(parseShortcut('ctrl+shift+p', true)(event('p', ctrl)), false);
   assert.equal(parseShortcut('ctrl+k', false)(event('л', { ...ctrl, code: 'KeyK' })), true);
   assert.equal(parseShortcut('ctrl+k', false)(event('л', { ...ctrl, code: 'KeyL' })), false, 'CONTROL');
+  assert.equal(parseShortcut('mod+space', false)(event(' ', { ...ctrl, code: 'Space' })), true);
+  assert.equal(parseShortcut('mod+space', false)(event(' ', { ...ctrl, shiftKey: true, code: 'Space' })), false, 'CONTROL: Shift makes it another');
   assert.equal(parseShortcut('alt+n', true)(event('Dead', { altKey: true, code: 'KeyN' })), true);
   assert.equal(parseShortcut('ctrl+/', false)(event('/', { ...ctrl, shiftKey: true })), true, 'a German keyboard');
   assert.equal(parseShortcut('ctrl+/', false)(event('7', ctrl)), false, 'CONTROL');

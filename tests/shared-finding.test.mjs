@@ -31,9 +31,11 @@ test('matching: any part of the text, in the rows\' own order, and the very rows
   assert.deepEqual(names(matching(given, 'xyz', 'en')), [], 'CONTROL: it can find nothing');
 });
 
-test('matching: spaces around the query are left out, those inside it count, and an empty one finds every row', () => {
-  const given = rows('en', 'New file', 'Newfile');
-  assert.deepEqual(names(matching(given, '  new file ', 'en')), ['New file']);
-  assert.deepEqual(names(matching(given, 'newf', 'en')), ['Newfile'], 'CONTROL');
-  assert.equal(matching(given, '  ', 'en').length, 2);
+test('matching: each word of the query, in any order; spaces around it are left out, and an empty one finds every row', () => {
+  const given = rows('en', 'Git: push', 'Git: pull', 'Push the button');
+  assert.deepEqual(names(matching(given, 'push git', 'en')), ['Git: push']);
+  assert.deepEqual(names(matching(given, '  GIT   pu ', 'en')), ['Git: push', 'Git: pull']);
+  assert.deepEqual(names(matching(given, 'push', 'en')), ['Git: push', 'Push the button'], 'CONTROL: one word finds more');
+  assert.deepEqual(names(matching(given, 'push svn', 'en')), [], 'every word counts');
+  assert.equal(matching(given, '  ', 'en').length, 3);
 });

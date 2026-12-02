@@ -281,6 +281,14 @@ test('what a text finds: any part of the value or the label, case and marks asid
   assert.equal(rows().length, 4);
 });
 
+test('what a text finds: each word of it, in any order (CONTROL: a word that is not there finds nothing)', async () => {
+  await fresh(COMBOBOX());
+  await type('paulo sao');
+  assert.deepEqual([isOpen(), rows()], [true, ['São Paulo']]);
+  await type('paulo rio');
+  assert.equal(isOpen(), false, 'CONTROL');
+});
+
 test('Turkish: "istanbul" finds "İstanbul" in a Turkish page', async () => {
   await fresh(`<div lang="tr">${COMBOBOX(' count-label="{total} öneri" more-label="{shown}/{total}" empty-label="Öneri yok" loading-label="Yükleniyor"', '<option>İstanbul</option><option>Ankara</option>')}</div>`);
   await type('istanbul');
