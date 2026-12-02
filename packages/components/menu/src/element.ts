@@ -195,6 +195,7 @@ export const setup = (host: MenuHost) => {
     const onTriggerKey = (event: KeyboardEvent) => {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
+        if (inert(event.currentTarget as Element)) return;
         focusOnOpen = event.key === 'ArrowUp' ? 'last' : 'first';
         if (open()) focusEnd(focusOnOpen);
         else {
@@ -204,6 +205,8 @@ export const setup = (host: MenuHost) => {
       }
     };
     const onTriggerClick = (event: MouseEvent) => {
+      /** Focusable and inert: the platform's own opening runs after this event, and not after a canceled one. */
+      if (inert(event.currentTarget as Element)) return event.preventDefault();
       focusOnOpen = event.detail === 0 ? 'first' : 'menu';
       /** Before the platform's own `popovertarget` action, which runs after this event. */
       if (!open()) standIn.over();

@@ -48,6 +48,8 @@ default), `'last'`, `'menu'` (the menu itself) or `'none'` (focus stays where it
 **Disabled items.** A natively `disabled` item is skipped. An `aria-disabled="true"` item stays reachable, so a reader
 hears that it exists, and does nothing: prefer it for a command whose absence needs explaining.
 
+An `aria-disabled="true"` trigger takes focus and opens nothing; `show()` still opens it, since your script asked.
+
 **Choosing.** The item's own `click` is the action, so your handler on the button runs as it would anywhere. Then the
 host fires `menuaction`, bubbling and cancelable, with `detail: { item, value, checked, reason }` (`value` is the item's
 `value` attribute, else its text; `checked` is a checkbox or radio item's state after the choice; `reason` is
