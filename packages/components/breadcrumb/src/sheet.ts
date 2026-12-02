@@ -16,7 +16,8 @@ export const SHEET = '_$veraBreadcrumbLook$';
 const at = (inside = ''): string => `:where([data-vera-breadcrumb]:not([data-vera-look="none"])${inside})`;
 /** The list is the `<nav>`'s child and a link its item's: a list inside an item is the author's own. */
 const LIST = '>:is(ol,ul)';
-const LATER = `${LIST}>li+li`;
+/** After the first that shows. */
+const LATER = `${LIST}>li:nth-child(n+2 of :not([hidden]:not([hidden="until-found"])))`;
 
 export const LOOK =
   `${at(LIST)}{display:flex;flex-wrap:wrap;align-items:center;gap:.25em;margin:0;padding:0;list-style:none}` +

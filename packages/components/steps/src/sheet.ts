@@ -22,6 +22,11 @@ const COMPLETE = '>li[data-status="complete"]';
 const ERROR = '>li[data-status="error"]';
 const DOWN = '[data-orientation="vertical"]';
 const SIZE = '1.75em';
+const GONE = '[hidden]:not([hidden="until-found"])';
+/** Counted among the steps that show: a hidden one at either end takes its line with it. */
+const LATER = `>li:nth-child(n+2 of :not(${GONE}))`;
+const EARLIER = `>li:nth-last-child(n+2 of :not(${GONE}))`;
+const LAST = `>li:nth-last-child(1 of :not(${GONE}))`;
 
 export const LOOK =
   `${at()}{display:flex;isolation:isolate;margin:0;padding:0;list-style:none;counter-reset:vera-step}` +
@@ -30,7 +35,7 @@ export const LOOK =
   `${at('', '>li')}::before{content:counter(vera-step);content:counter(vera-step) / "";box-sizing:border-box;flex:none;z-index:1;inline-size:${SIZE};block-size:${SIZE};display:grid;place-items:center;` +
   `border:2px solid ${BORDER_CONTROL};border-radius:50%;background:${SURFACE};color:${FG};font-size:.875em;font-weight:600;line-height:1}` +
   /** The line from the marker before: from its middle to this one's, under both. */
-  `${at('', '>li+li')}::after{content:"";position:absolute;inset-block-start:calc(${SIZE} * .4375 - 1px);inset-inline:-50% 50%;block-size:2px;background:${BORDER_CONTROL}}` +
+  `${at('', LATER)}::after{content:"";position:absolute;inset-block-start:calc(${SIZE} * .4375 - 1px);inset-inline:-50% 50%;block-size:2px;background:${BORDER_CONTROL}}` +
   `${at('', COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};color:${ACCENT}}` +
   `${at('', '>li[data-status="complete"]+li')}::after{background:${ACCENT}}` +
   `${at('', CURRENT)}{color:${FG};font-weight:600}` +
@@ -41,13 +46,13 @@ export const LOOK =
   `${at('', '>li>:is(a,button):focus-visible')}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `${at(DOWN)}{flex-direction:column}` +
   `${at(DOWN, '>li')}{flex:none;flex-direction:row;text-align:start;gap:.75em;padding-inline:0;padding-block-end:1.25em}` +
-  `${at(DOWN, '>li:last-child')}{padding-block-end:0}` +
+  `${at(DOWN, LAST)}{padding-block-end:0}` +
   /** Down the side: from the top of the item before to this marker, the items being as tall as their text. */
-  `${at(DOWN, '>li+li')}::after{content:none}` +
-  `${at(DOWN, '>li:not(:last-child)')}::after{content:"";position:absolute;inset-block:calc(${SIZE} * .875) 0;inset-inline:calc(${SIZE} * .4375 - 1px) auto;inline-size:2px;block-size:auto;background:${BORDER_CONTROL}}` +
+  `${at(DOWN, LATER)}::after{content:none}` +
+  `${at(DOWN, EARLIER)}::after{content:"";position:absolute;inset-block:calc(${SIZE} * .875) 0;inset-inline:calc(${SIZE} * .4375 - 1px) auto;inline-size:2px;block-size:auto;background:${BORDER_CONTROL}}` +
   `${at(DOWN, COMPLETE)}::after{background:${ACCENT}}` +
   /** Backgrounds go: the current one's border is thick instead, and the lines are system colors. */
   `@media (forced-colors:active){${at('', CURRENT)}::before{border:4px double Highlight;background:Canvas;color:CanvasText}` +
   `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
-  ':where([data-vera-steps][hidden]:not([hidden="until-found"]),[data-vera-steps]>li[hidden]:not([hidden="until-found"])){display:none}';
+  `:where([data-vera-steps]${GONE},[data-vera-steps]>li${GONE}){display:none}`;
