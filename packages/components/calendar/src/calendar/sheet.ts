@@ -37,4 +37,6 @@ export const LOOK =
   '@media (forced-colors:active){' +
   `${part('day', '[aria-disabled="true"]')}{color:GrayText}` +
   `${part('day', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
-  `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}`;
+  `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-calendar][hidden]:not([hidden="until-found"])){display:none}';
