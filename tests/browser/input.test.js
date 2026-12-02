@@ -104,6 +104,25 @@ describe('vera-input', () => {
     wrap.remove();
   });
 
+  it('a value a script writes shows and hides the clear button, with no input event (CONTROL: one typed does)', async () => {
+    const wrap = await mount('<label>q <vera-input clearable><input></vera-input></label>');
+    const input = wrap.querySelector('input');
+    const shown = () => getComputedStyle(wrap.querySelector('[data-vera-part="clear"]')).display !== 'none';
+    const settle = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    expect(shown(), 'CONTROL: empty, hidden').to.equal(false);
+    input.focus();
+    await sendKeys({ type: 'a' });
+    expect(shown(), 'CONTROL: typed, shown').to.equal(true);
+    const read = [];
+    for (const value of ['', 'x', '']) {
+      input.value = value;
+      await settle();
+      read.push([value, shown()]);
+    }
+    expect(read, 'each write followed').to.deep.equal([['', false], ['x', true], ['', false]]);
+    wrap.remove();
+  });
+
   it("clear's input event is trusted, deleteContentBackward, as a framework reads typing", async () => {
     const wrap = await mount('<label>q <vera-input clearable><input value="hello"></vera-input></label>');
     const input = wrap.querySelector('input');
