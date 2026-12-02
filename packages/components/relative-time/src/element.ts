@@ -21,15 +21,18 @@ export const options = {
   methods: {
     /** Writes the words again: by the reader's clock, or with `clock="manual"` by `now`, the page's own time. */
     update(this: RelativeTimeHost, now?: Date | number): void {
-      this._$relativeTimeUpdate$?.(now);
+      this._$relativeTimeNow$ = now === undefined ? NaN : new Date(now).getTime();
+      this._$relativeTimeUpdate$?.();
     },
   },
 } as const;
 
 /** What `define` hands the setup. */
 export interface RelativeTimeHost extends HTMLElement {
-  /** The connected setup's own. Read only here; `_$`, so no build mangles it. */
-  _$relativeTimeUpdate$?: (now?: Date | number) => void;
+  /** The time the page gave, in epoch milliseconds: on the host, so a move in the page keeps it. `_$`, so no build mangles it. */
+  _$relativeTimeNow$?: number;
+  /** The connected setup's own. */
+  _$relativeTimeUpdate$?: () => void;
 }
 
 /** What the observer hears, on the host and on the `<time>`. */
@@ -65,8 +68,6 @@ const warn = (host: Element, time: HTMLTimeElement | null): void => {
 /** The words kept true while connected. Returns the release. */
 const telling = (host: RelativeTimeHost): (() => void) | undefined => {
   const doc = host.ownerDocument;
-  /** The time the page gave, in epoch milliseconds. */
-  let given = NaN;
   /** The `<time>` we gave a title, and what that title was made for, so a tick builds no formatter for it. */
   let titled: Element | null = null;
   let titleFor = '';
@@ -94,7 +95,8 @@ const telling = (host: RelativeTimeHost): (() => void) | undefined => {
     /** A whole day was read as UTC and is written as UTC, so no zone moves it. */
     const timeZone = timed ? undefined : 'UTC';
     const limit = (thresholdOf(host) ?? 30) * DAY;
-    const now = isManual(host) && Number.isFinite(given) ? new Date(given) : new Date();
+    const given = host._$relativeTimeNow$ ?? NaN;
+    const now = Number.isNaN(given) ? new Date() : new Date(given);
     const { count, unit, next } = timed ? reading(now.getTime() - at, limit) : dayReading(at, now, limit);
     /** "yesterday" is a calendar day, so only a whole day says it: 30 hours ago can be two days back. */
     const auto = count === 0 || (!timed && unit === 'day');
@@ -115,6 +117,8 @@ const telling = (host: RelativeTimeHost): (() => void) | undefined => {
     'time',
     HEARD,
     (time) => {
+      /** The shared clock takes no time from the page, and keeps none for later. */
+      if (!isManual(host)) host._$relativeTimeNow$ = NaN;
       const next = write(time);
       if (next === Infinity || isManual(host)) unfollow(doc, tick);
       else follow(doc, tick, next);
@@ -122,10 +126,7 @@ const telling = (host: RelativeTimeHost): (() => void) | undefined => {
     __DEV__ ? (time) => warn(host, time) : undefined,
   );
   if (served === undefined) return undefined;
-  host._$relativeTimeUpdate$ = (now) => {
-    given = now === undefined ? NaN : Number(now);
-    served.pass();
-  };
+  host._$relativeTimeUpdate$ = () => served.pass();
   return () => {
     host._$relativeTimeUpdate$ = undefined;
     served.release();

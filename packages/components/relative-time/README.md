@@ -47,7 +47,7 @@ page is hidden (everything is read again on return, and when the window takes fo
 
 **Your own clock.** `clock="manual"` takes an element off the shared one. Call `update()` when its words should change, as often as you
 like, or `update(now)` with a `Date` or milliseconds to count from a time of yours: a server's, where the reader's clock is wrong, or a
-fixed one in a test. That time is kept until the next call.
+fixed one in a test. That time is kept until the next call, also when the element moves in the page, and dropped when it goes back to the shared clock.
 
 ```js
 for (const each of document.querySelectorAll('vera-relative-time[clock="manual"]')) each.update(serverNow());
