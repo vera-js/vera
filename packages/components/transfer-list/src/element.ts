@@ -3,9 +3,9 @@
  * entry registers nothing.
  *
  * Ticking is choosing: each ticked checkbox of the author's list has an entry in the author's second list, and the order of the
- * entries is the order of the choice. No node of the author's moves. With no script the checkboxes submit under their own name;
- * while served, the name is on a hidden input in each entry instead, so the form has the values in the order chosen. The lists
- * themselves are `<vera-listbox>`'s and `<vera-sortable-list>`'s, or plain ones: neither is imported.
+ * entries is the order of the choice. No node of the author's moves and the checkboxes keep their names, so the form is the platform's:
+ * submit, reset, `disabled` and what a browser restores. Only the order is ours, put in when a form's data is made (`formdata`). The
+ * lists themselves are `<vera-listbox>`'s and `<vera-sortable-list>`'s, or plain ones: neither is imported.
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
@@ -50,98 +50,104 @@ const nameOf = (box: HTMLInputElement): string => {
   return row.getAttribute('data-vera-label') ?? (labelName(box, [...row.querySelectorAll(part('description'))]) || box.value);
 };
 
-type Entry = { node: HTMLElement; field: HTMLInputElement };
+type Entry = {
+  node: HTMLElement;
+  /** The row's name as it was last written, and where it goes: the label, and each `aria-label` with its `{item}` in it. */
+  item: string | null;
+  label: Element | null;
+  named: [node: Element, text: string][];
+};
 
 const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const entries = new Map<HTMLInputElement, Entry>();
-  /** Each checkbox's own name, off it while its entry's field has it. */
-  const names = new Map<HTMLInputElement, string>();
+  /** The user has chosen or moved one: from now on the order is theirs, and `data-place` is asked no more until a reset. */
+  let theirs = false;
+  /** The entries as we last left them. Another order is a move of the user's. */
+  let left: HTMLElement[] = [];
   /** The author's "nothing chosen yet", and what its `hidden` was. */
   let empty: { node: HTMLElement; was: boolean } | null = null;
 
   const words = (key: keyof typeof WORDS, item: string): string =>
     (host.getAttribute(key) ?? WORDS[key]).replace('{item}', () => item).replace('{count}', () => String(entries.size));
 
-  const button = (name: 'handle' | 'remove', label: string): HTMLButtonElement => {
+  const button = (name: 'handle' | 'remove', key: 'move-text' | 'remove-text'): HTMLButtonElement => {
     const node = doc.createElement('button');
     node.type = 'button';
     node.setAttribute('data-vera-part', name);
-    node.setAttribute('aria-label', label);
+    node.setAttribute('aria-label', host.getAttribute(key) ?? WORDS[key]);
     return node;
   };
-  /** The author's `<template data-vera-part="entry">`, else a handle, the name and a remove button. */
-  const make = (box: HTMLInputElement): Entry => {
-    const item = nameOf(box);
+  /** The author's `<template data-vera-part="entry">`, else the name and a remove button, with a handle where an element around the list can sort. */
+  const make = (): Entry => {
     const own = host.querySelector<HTMLTemplateElement>(`template${part('entry')}`)?.content.firstElementChild;
     let node: HTMLElement;
-    if (own?.localName === 'li') {
-      node = doc.importNode(own, true) as HTMLElement;
-      const label = node.querySelector(part('label'));
-      if (label !== null) label.textContent = item;
-      for (const named of node.querySelectorAll('[aria-label*="{item}"]')) named.setAttribute('aria-label', (named.getAttribute('aria-label') as string).replace('{item}', () => item));
-    } else {
+    if (own?.localName === 'li') node = doc.importNode(own, true) as HTMLElement;
+    else {
       node = doc.createElement('li');
       const label = doc.createElement('span');
       label.setAttribute('data-vera-part', 'label');
-      label.textContent = item;
-      const remove = button('remove', words('remove-text', item));
+      const remove = button('remove', 'remove-text');
       remove.textContent = '×';
-      node.append(button('handle', words('move-text', item)), label, remove);
+      const around = list.parentElement;
+      if (around !== null && around !== host && around.localName.includes('-')) node.append(button('handle', 'move-text'));
+      node.append(label, remove);
     }
-    const field = doc.createElement('input');
-    field.type = 'hidden';
-    node.append(field);
-    return { node, field };
+    const named = [...node.querySelectorAll('[aria-label*="{item}"]')].map((each): [Element, string] => [each, each.getAttribute('aria-label') as string]);
+    return { node, item: null, label: node.querySelector(part('label')), named };
+  };
+  /** The entry's words, and whether it can be taken away. A fieldset around the host turns the button off by itself. */
+  const fill = (box: HTMLInputElement, entry: Entry): void => {
+    const item = nameOf(box);
+    if (item !== entry.item) {
+      entry.item = item;
+      if (entry.label !== null) entry.label.textContent = item;
+      for (const [node, text] of entry.named) node.setAttribute('aria-label', text.replace('{item}', () => item));
+    }
+    const around = box.closest('fieldset[disabled]');
+    const off = box.disabled || (around !== null && around !== host && host.contains(around));
+    const remove = entry.node.querySelector<HTMLButtonElement>(`button${part('remove')}`);
+    if (remove !== null && remove.disabled !== off) remove.disabled = off;
   };
 
-  /** What an entry submits and whether it can be taken away, as its checkbox says. */
-  const fill = (box: HTMLInputElement, { node, field }: Entry): void => {
-    const off = box.matches(':disabled');
-    const name = names.get(box) ?? '';
-    const form = box.getAttribute('form');
-    if (field.name !== name) field.name = name;
-    if (field.value !== box.value) field.value = box.value;
-    if (field.disabled !== off) field.disabled = off;
-    if (field.getAttribute('form') !== form) {
-      if (form === null) field.removeAttribute('form');
-      else field.setAttribute('form', form);
-    }
-    const remove = node.querySelector<HTMLButtonElement>(`button${part('remove')}`);
-    if (remove !== null && remove.disabled !== off) remove.disabled = off;
+  /** The entries in the order they stand. */
+  const standing = (): HTMLElement[] => {
+    const ours = new Set([...entries.values()].map(({ node }) => node));
+    return ([...list.children] as HTMLElement[]).filter((node) => ours.has(node));
+  };
+  /** The others move around the entry with focus: a moved node loses it. */
+  const arrange = (nodes: HTMLElement[]): void => {
+    const now = standing();
+    if (now.length === nodes.length && now.every((node, i) => node === nodes[i])) return;
+    const still = nodes.findIndex((node) => node.matches(':focus-within'));
+    nodes.forEach((node, i) => {
+      if (i !== still) list.insertBefore(node, i < still ? nodes[still] : null);
+    });
   };
 
   /** The entries follow the checkboxes: one that is ticked comes at the end, one that is not goes, the others keep their place. */
   const sync = (): void => {
     const boxes = boxesIn(host, list);
-    for (const box of boxes) {
-      const name = box.getAttribute('name');
-      if (name === null) continue;
-      names.set(box, name);
-      box.removeAttribute('name');
-    }
+    const now = standing();
+    if (now.length === left.length && now.some((node, i) => node !== left[i])) theirs = true;
     const ticked = new Set(boxes.filter((box) => box.checked));
     for (const [box, { node }] of [...entries])
       if (!ticked.has(box)) {
         entries.delete(box);
         node.remove();
       }
-    /** One the page took out of the host has its name back. */
-    const here = new Set(boxes);
-    for (const box of [...names.keys()]) if (!here.has(box)) unname(box);
-    const added = [...ticked].filter((box) => !entries.has(box));
-    for (const box of entries.size === 0 ? inPlace(added) : added) {
-      const entry = make(box);
-      entries.set(box, entry);
+    const kept = standing();
+    const added: HTMLElement[] = [];
+    for (const box of ticked) {
+      let entry = entries.get(box);
+      if (entry === undefined) entries.set(box, (entry = make()));
       fill(box, entry);
-      list.append(entry.node);
+      /** A new one, or ours that a page took out as it drew the list again. */
+      if (entry.node.parentNode !== list) added.push(entry.node);
     }
-    for (const [box, entry] of entries) {
-      fill(box, entry);
-      /** A page that drew the list again took ours out. */
-      if (entry.node.parentNode !== list) list.append(entry.node);
-    }
+    arrange(theirs ? [...kept, ...added] : inPlace([...ticked]).map((box) => (entries.get(box) as Entry).node));
+    left = standing();
     const note = host.querySelector<HTMLElement>(part('empty'));
     if (note !== (empty?.node ?? null)) {
       if (empty !== null) empty.node.hidden = empty.was;
@@ -149,21 +155,41 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     }
     if (note !== null && note.hidden !== entries.size > 0) note.hidden = entries.size > 0;
   };
-  const unname = (box: HTMLInputElement): void => {
-    const name = names.get(box);
-    names.delete(box);
-    if (name !== undefined && !box.hasAttribute('name')) box.setAttribute('name', name);
-  };
-  const clear = (): void => {
-    for (const { node } of entries.values()) node.remove();
-    entries.clear();
+
+  /**
+   * The order, where it counts: our values change places among themselves, in the places the platform gave them, and every other
+   * field keeps its own. Of two with one name and one value no reader can tell which is which.
+   */
+  const onFormData = (event: Event): void => {
+    const form = event.target;
+    const data = (event as FormDataEvent).formData;
+    sync();
+    const ours = boxesIn(host, list).filter((box) => box.form === form && box.checked && box.name !== '' && !box.matches(':disabled'));
+    if (ours.length < 2) return;
+    const all = [...data];
+    const slots: number[] = [];
+    for (const [i, [name, value]] of all.entries()) {
+      const next = ours[slots.length];
+      if (next !== undefined && name === next.name && value === next.value) slots.push(i);
+    }
+    /** The page has changed the data already: it is the page's. */
+    if (slots.length < ours.length) return;
+    const order = standing();
+    const at = (box: HTMLInputElement): number => order.indexOf((entries.get(box) as Entry).node);
+    const sorted = [...ours].sort((a, b) => at(a) - at(b));
+    if (sorted.every((box, i) => box === ours[i])) return;
+    sorted.forEach((box, i) => (all[slots[i] as number] = [box.name, box.value]));
+    for (const name of new Set(all.map(([each]) => each))) data.delete(name);
+    /** A `File` goes back as it is, with its own name. */
+    for (const [name, value] of all) data.append(name, value as string);
   };
 
   /** One key: a range of ticks says its last, with the count of them all. */
   const onChange = (event: Event): void => {
     const box = event.target as HTMLInputElement;
-    if (!names.has(box) && !boxesIn(host, list).includes(box)) return;
+    if (!boxesIn(host, list).includes(box)) return;
     const had = entries.has(box);
+    theirs = true;
     sync();
     if (had === entries.has(box)) return;
     const text = words(had ? 'removed-message' : 'added-message', nameOf(box));
@@ -189,7 +215,7 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     to?.focus();
   };
 
-  /** After a reset the order is the served one, so every entry is made again. */
+  /** After a reset the order is the served one again. */
   let resetting = 0;
   const root = host.getRootNode();
   const onReset = (event: Event): void => {
@@ -198,19 +224,21 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     resetting = win.setTimeout(() => {
       /** A listener after this one may have canceled it. */
       if (event.defaultPrevented) return;
-      clear();
+      theirs = false;
+      left = [];
       sync();
     }, 0);
   };
 
   sync();
   const observer = new win.MutationObserver(sync);
-  observer.observe(host, { childList: true, subtree: true, attributeFilter: ['name', 'value', 'checked', 'disabled', 'form'] });
+  observer.observe(host, { childList: true, subtree: true, characterData: true, attributeFilter: ['aria-label', 'checked', 'data-vera-label', 'disabled'] });
   host.addEventListener('change', onChange);
   host.addEventListener('click', onClick);
   /** A value a script wrote to `checked` raises no event. */
   host.addEventListener('focusin', sync);
   root.addEventListener('reset', onReset);
+  root.addEventListener('formdata', onFormData);
   /** A page that comes back has its form's state put back after this ran. */
   win.addEventListener('pageshow', sync);
   return () => {
@@ -220,9 +248,9 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     host.removeEventListener('click', onClick);
     host.removeEventListener('focusin', sync);
     root.removeEventListener('reset', onReset);
+    root.removeEventListener('formdata', onFormData);
     win.removeEventListener('pageshow', sync);
-    clear();
-    for (const box of [...names.keys()]) unname(box);
+    for (const { node } of entries.values()) node.remove();
     if (empty !== null) empty.node.hidden = empty.was;
   };
 };

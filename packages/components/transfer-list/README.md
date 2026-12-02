@@ -29,16 +29,17 @@ between the lists either: ticking a row is choosing it.
 **Ticking makes an entry** at the end of the list marked `data-vera-part="chosen"`, and unticking takes it away. Nothing of yours
 moves. Put the first list in a `<vera-listbox>` for one Tab stop and typing to jump, and the second in a `<vera-sortable-list>`, as
 its direct child, so its entries can be dragged and moved by keys. This element imports neither: import them yourself. Without
-the second the order is the one things were ticked in, and the default entry's handle does nothing, so write an entry without one.
+the second the order is the one things were ticked in, and the default entry has no handle (it has one where the list is inside a custom element).
 
-**What the form has.** With no script, the checkboxes submit under their own `name`, in the order of the page. With it, each entry has a
-hidden field of that name and the values come in the order of the entries: `cols=size&cols=name`. The `name` is off the checkboxes
-meanwhile, and goes back when the element goes. Read the order by `new FormData(form).getAll('cols')`.
+**What the form has** is your checkboxes, as always: they keep their names, and with no script they submit in the order of the page. With it
+their values come in the order of the entries, `cols=size&cols=name`, put in as the form's data is made (the `formdata` event), so a submit and
+`new FormData(form).getAll('cols')` both have it. Every other field keeps its place. `form.elements` is in the order of the page.
 
-**The order it starts in** is the page's, or your `data-place="1"` on each checkbox; those with none come after. A form reset goes back to it.
+**The order it starts in** is the page's, or your `data-place="1"` on each checkbox; those with none come after. From the user's first
+choice or move the order is theirs, and a new row comes at the end. A form reset goes back to the served one.
 
 **Events** are the platform's, and the sortable list's. Cancel a checkbox's `click` to refuse a choice; `change` follows one. The order
-moving is `sortablechange`. A `checked` that a script writes raises nothing: its entry comes when focus next enters, or at any change to the rows.
+moving is `sortablechange`. A `checked` that a script writes raises nothing: the form has it at once, its entry comes when focus next enters, at any change to the rows, or as the form's data is made.
 
 **An entry of your own** is the `<li>` in a `<template data-vera-part="entry">`. `data-vera-part="label"` is given the row's name, `{item}` in an
 `aria-label` is too, and a `<button data-vera-part="remove">` unticks the row. Step buttons (`earlier`, `later`) go there too, and are worth
@@ -56,7 +57,7 @@ having: they need no explaining.
 </template>
 ```
 
-A row's name is its `data-vera-label`, else its checkbox's label without what is marked `data-vera-part="description"`. A disabled checkbox that is
+A row's name is its `data-vera-label`, else its checkbox's label without what is marked `data-vera-part="description"`. A name that changes is followed. A disabled checkbox that is
 ticked keeps its entry, submits nothing, and its remove button is disabled.
 
 **Words.** `move-text`, `remove-text`, `added-message` and `removed-message`, English by default, with `{item}` and, in the messages, `{count}`. An empty message

@@ -24,7 +24,7 @@ export const transferListSurface = {
     { name: 'chosen', description: 'Your <ul> or <ol> for the entries. Leave it empty.' },
     { name: 'entry', description: 'Your <template> holding the <li> an entry is made from. Optional.' },
     { name: 'label', description: "Where an entry's name goes." },
-    { name: 'handle', description: "The default entry's handle, for <vera-sortable-list>." },
+    { name: 'handle', description: "The default entry's handle, there where the list is inside a <vera-sortable-list>." },
     { name: 'remove', description: "An entry's <button> that unticks its row." },
     { name: 'empty', description: 'Your note, shown while nothing is chosen. Optional.' },
     { name: 'description', description: "Text in a row that is no part of its name. Optional." },

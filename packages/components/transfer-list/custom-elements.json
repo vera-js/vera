@@ -52,7 +52,7 @@
             },
             {
               "name": "handle",
-              "description": "The default entry's handle, for <vera-sortable-list>."
+              "description": "The default entry's handle, there where the list is inside a <vera-sortable-list>."
             },
             {
               "name": "remove",
