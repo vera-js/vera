@@ -235,6 +235,8 @@ test('canceled, the item stays; a framework that moves it keeps the focus, and i
   assert.equal(order(), 'Milk Bread Eggs Salt');
   assert.equal(heard.some(([type]) => type === 'sortablechange'), false);
   clean();
+  assert.doesNotMatch((await spoken()).at(-1) ?? '', /put back/, 'not said before the page has had its time');
+  await wait(900);
   assert.match((await spoken()).at(-1), /^Milk put back, 1 of 4/);
   host.addEventListener('beforesortablechange', (event) => {
     event.preventDefault();
@@ -353,9 +355,55 @@ test('a press in a shadow root inside a handle is a press on the handle', async 
   assert.deepEqual(held(), ['keyboard', 'Milk']);
 });
 
+test('canceled, a framework that moves the item late, or at once, is told of rightly: never "put back" first', async () => {
+  for (const [name, move] of [['a task of 400 ms', (go) => setTimeout(go, 400)], ['in the listener', (go) => go()]]) {
+    await mount();
+    host.addEventListener('beforesortablechange', (event) => {
+      event.preventDefault();
+      move(() => item('Bread').after(item('Milk')));
+    }, { once: true });
+    click(handle('Milk'));
+    key(handle('Milk'), 'ArrowDown');
+    click(handle('Milk'));
+    const heardOf = [];
+    for (let i = 0; i < 4; i++) heardOf.push(...(await spoken()));
+    assert.equal(order(), 'Bread Milk Eggs Salt', `CONTROL: ${name}`);
+    assert.equal(heardOf.some((text) => text.includes('put back')), false, `${name}: ${heardOf.join(' | ')}`);
+    assert.match(heardOf.at(-1), /^Milk dropped, 2 of 4/, name);
+    assert.equal(document.activeElement === handle('Milk'), true, name);
+  }
+});
+
+test('canceled, then another move: the first wait says nothing more', async () => {
+  await mount();
+  host.addEventListener('beforesortablechange', (event) => event.preventDefault(), { once: true });
+  click(handle('Milk'));
+  key(handle('Milk'), 'ArrowDown');
+  click(handle('Milk'));
+  click(handle('Salt'));
+  await wait(1100);
+  assert.match((await spoken()).at(-1), /^Salt lifted/);
+});
+
+test('a drag whose pointer cannot be captured still goes on and ends (CONTROL: the capture was asked for)', async () => {
+  await mount();
+  let asked = 0;
+  handle('Milk').setPointerCapture = () => {
+    asked++;
+    throw new win.DOMException('gone', 'NotFoundError');
+  };
+  pointer(handle('Milk'), 'pointerdown', 10);
+  pointer(handle('Milk'), 'pointermove', 60);
+  await frame();
+  assert.equal(asked, 1, 'CONTROL');
+  pointer(handle('Milk'), 'pointerup', 60);
+  assert.equal(order(), 'Bread Milk Eggs Salt');
+  clean();
+});
+
 test('what is said: the item\'s name without its controls, the author\'s words, nothing for an empty one, and a name that looks like a word', async () => {
   await mount(`<vera-sortable-list moved-message="" dropped-message="{item} / {position} / {count}"><ul>${row('Milk', '  fresh <select><option>1</option></select>')}${row('Bread')}</ul></vera-sortable-list>`);
-  item('Bread').setAttribute('data-label', '$& {count}');
+  item('Bread').setAttribute('data-vera-label', '$& {count}');
   const before = (await spoken()).length;
   click(handle('Milk'));
   assert.match((await spoken()).at(-1), /^Milk fresh lifted, 1 of 2\. Up and Down/);
@@ -387,6 +435,15 @@ test('role="list" is ours on a <ul> with no role, and goes with us; an author\'s
   assert.equal(host.querySelector('ul').getAttribute('role'), 'menu');
   await mount(`<vera-sortable-list><ol>${row('a')}</ol></vera-sortable-list>`);
   assert.equal(host.querySelector('ol').hasAttribute('role'), false);
+  /** A framework that fills the element later, and one that swaps the list. */
+  await mount('<vera-sortable-list></vera-sortable-list>');
+  host.innerHTML = FOUR;
+  await settle();
+  const first = host.querySelector('ul');
+  assert.equal(first.getAttribute('role'), 'list', 'the list came later');
+  host.innerHTML = FOUR;
+  await settle();
+  assert.deepEqual([host.querySelector('ul').getAttribute('role'), first.hasAttribute('role')], ['list', false], 'the list was swapped');
 });
 
 test('development says what keeps it from working, each with its code; production says nothing', async () => {

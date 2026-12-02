@@ -42,6 +42,7 @@ afterEach(async () => {
   await resetMouse();
   fixture?.remove();
   window.scrollTo(0, 0);
+  await emulateMedia({ reducedMotion: 'no-preference' });
 });
 const $ = (selector) => fixture.querySelector(selector);
 const handle = (name) => $(`#${name} [data-vera-part="handle"]`);
@@ -91,7 +92,6 @@ describe('vera-sortable-list', () => {
     await settle();
     expect(order(), ON).to.equal('Bread Eggs Milk Salt');
     for (const [name, top] of Object.entries(tops())) expect(Math.abs(top - drawn[name]) <= 1, `${ON}: ${name} ${top} ${drawn[name]}`).to.equal(true);
-    await emulateMedia({ reducedMotion: 'no-preference' });
   });
 
   it('by real keys: Space, the arrows, Space; Enter and Escape; focus stays on the handle', async () => {
