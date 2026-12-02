@@ -15,7 +15,7 @@ export const radioGroupSurface = {
     {
       name: 'readonly',
       description:
-        "Read at each press. Present: the choice cannot change, focus still moves, and the value is still submitted. A script's radio.click() is refused too; radio.checked is not. Say it in text: a screen reader is not told.",
+        "Read at each press. Present: the choice cannot change, focus still moves, and the value is still submitted. A script's radio.click() is refused too; radio.checked is not. The fieldset is aria-readonly meanwhile; say it in text too, since how each screen reader says it was not tested.",
     },
     { name: 'deselect', description: 'Read at each press. Present: a press or Space on the chosen radio clears the group, firing input and change once. Ignored while a radio is required.' },
     { name: 'data-vera-look', description: '"none" on the host: no look at all, and the behavior stays.' },

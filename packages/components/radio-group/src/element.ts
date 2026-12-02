@@ -55,11 +55,17 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   host.setAttribute('data-vera-radio-group', '');
 
-  /** The fieldsets whose `aria-required` or `aria-invalid` is ours: one the author wrote is never taken off. */
+  /** The fieldsets whose `aria-required`, `aria-readonly` or `aria-invalid` is ours: one the author wrote is never taken off. */
   const required = new WeakSet<Element>();
+  const readonly = new WeakSet<Element>();
   const invalid = new WeakSet<Element>();
   const unmark = (fieldset: Element | null, ours: WeakSet<Element>, name: string) => {
     if (fieldset !== null && ours.delete(fieldset)) fieldset.removeAttribute(name);
+  };
+  const mark = (fieldset: Element, ours: WeakSet<Element>, name: string) => {
+    if (fieldset.hasAttribute(name)) return;
+    ours.add(fieldset);
+    fieldset.setAttribute(name, 'true');
   };
   /** Each reference of ours to a card's own node, so a node the page replaces is followed and an author's is left. */
   const pointed = new WeakMap<Element, Record<string, string>>();
@@ -77,16 +83,15 @@ export const setup = (host: HTMLElement) => {
     const fieldset = host.querySelector('fieldset');
     if (fieldset === null) return;
     const radios = radiosOf(host);
-    /** A plain group supports neither `aria-required` nor `aria-invalid`. */
+    /** A plain group supports none of `aria-required`, `aria-readonly` and `aria-invalid`. */
     if (!fieldset.hasAttribute('role')) fieldset.setAttribute('role', 'radiogroup');
-    if (!radios.some((radio) => radio.required)) unmark(fieldset, required, 'aria-required');
-    else if (!fieldset.hasAttribute('aria-required')) {
-      required.add(fieldset);
-      fieldset.setAttribute('aria-required', 'true');
-    }
+    (radios.some((radio) => radio.required) ? mark : unmark)(fieldset, required, 'aria-required');
+    (host.hasAttribute('readonly') ? mark : unmark)(fieldset, readonly, 'aria-readonly');
     for (const radio of radios) {
       /** A card's whole label would be its name, so a description in it would be said as part of the name and again. */
-      const card = radio.closest('label');
+      const around = radio.closest('label');
+      /** A label around the host itself is no card. */
+      const card = host.contains(around) ? around : null;
       point(radio, 'aria-labelledby', card?.querySelector('[data-vera-part="title"]'), 'vrt');
       point(radio, 'aria-describedby', card?.querySelector('[data-vera-part="description"]'), 'vrd');
     }
@@ -171,9 +176,7 @@ export const setup = (host: HTMLElement) => {
     const fieldset = host.querySelector('fieldset');
     /** A check after a reset, in the same task: the mark is this check's. */
     if (isRadio(event.target)) clearTimeout(resetting);
-    if (!isRadio(event.target) || fieldset === null || fieldset.hasAttribute('aria-invalid')) return;
-    invalid.add(fieldset);
-    fieldset.setAttribute('aria-invalid', 'true');
+    if (isRadio(event.target) && fieldset !== null) mark(fieldset, invalid, 'aria-invalid');
   };
   const onChange = () => {
     if (radiosOf(host).every((radio) => radio.validity.valid)) unmark(host.querySelector('fieldset'), invalid, 'aria-invalid');
@@ -186,7 +189,7 @@ export const setup = (host: HTMLElement) => {
       const win = doc.defaultView as Window & typeof globalThis;
       wire();
       const observer = new win.MutationObserver(wire);
-      observer.observe(host, { childList: true, subtree: true });
+      observer.observe(host, { childList: true, subtree: true, attributeFilter: ['readonly'] });
       /** A reset reaches the form, not the radios, and is not composed: it is heard on the host's own root. */
       const root = host.getRootNode();
       const onReset = (event: Event) => {

@@ -82,11 +82,14 @@ export const LOOK =
   '@media (forced-colors:active){' +
   `${drawn(LABEL)}{border-color:ButtonText}` +
   `${drawn(at(':checked'))}{border-color:Highlight;outline:1px solid Highlight}` +
-  `${drawn(at(':disabled'))}{opacity:1;color:GrayText;border-color:GrayText}` +
+  /** The system's own disabled color, at full strength: half of it may fall under the contrast the reader asked for. */
+  `${HOST}) ${at(':disabled')}{opacity:1;color:GrayText}` +
+  `${drawn(at(':disabled'))}{border-color:GrayText}` +
   `${covered(at(':focus-visible'))}{outline:2px solid Highlight}` +
   /** The glyph is a background, which forced colors replace: system colors by name. */
   `${look('rating', LABEL)}{forced-color-adjust:none}` +
   `${glyphOf('before')}{background:CanvasText}${glyphOf('after')}{background:Canvas}` +
-  `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}}` +
+  `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}` +
+  `${look('rating', at(':disabled'))}::before,${HOST}[appearance="rating"]) :where(label${CHOSEN}:has(> input:disabled))::after{background:GrayText}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-radio-group][hidden]:not([hidden="until-found"]),[data-vera-radio-group] :is(fieldset,label)[hidden]:not([hidden="until-found"])){display:none}';

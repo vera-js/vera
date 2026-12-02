@@ -35,14 +35,15 @@ Firefox go to the first enabled radio). Check an enabled one, or none.
 
 **`readonly`** (on the element): focus moves and the choice does not, by arrow, press or label, and the value is still
 submitted. A script's `radio.click()` is refused too; setting `radio.checked` is not. Never write `readonly` on a radio: it
-does not apply there, and it bars the radio from validation. A screen reader is not told, so say it in the legend.
+does not apply there, and it bars the radio from validation. The fieldset is `aria-readonly` while it is there; how each
+screen reader says that was not tested, so say it in the legend too.
 
 **`deselect`**: a press on the chosen radio, or Space on it, clears the group and fires `input` and `change` once. Ignored
 while a radio of the group is `required`, or while the element is `readonly`.
 
 **State for assistive technology.** The fieldset is `role="radiogroup"` unless you wrote a role. It is `aria-required` while a
 radio is `required` (read at connect, when a radio comes or goes, and when focus enters), and `aria-invalid` after a failed
-check until the next valid choice or a reset. Either one you wrote yourself is left as yours. The element writes no error text.
+check until the next valid choice or a reset. One you wrote yourself is left as yours. The element writes no error text.
 
 **Look.** `appearance="segmented"`, `"button"`, `"card"` or `"rating"`; absent, the engine's own radio in `--vera-accent`.
 `orientation="vertical"` stacks them. In a card, mark the name and the description, so the description is not read as part of
