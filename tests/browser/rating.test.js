@@ -43,6 +43,13 @@ it('the fourth star of 3.5 is cut at its middle, the third is full and the fifth
   holder.remove();
 });
 
+it('on paper the stars are painted (CONTROL: the words ask for nothing)', async () => {
+  const holder = await mount('<vera-rating value="3.5"><b>3.5</b></vera-rating>');
+  const printed = (s) => s.printColorAdjust || s.webkitPrintColorAdjust;
+  expect([printed(getComputedStyle(holder.querySelector('i'), '::after')), printed(getComputedStyle(holder.querySelector('b')))], ON).to.deep.equal(['exact', 'economy']);
+  holder.remove();
+});
+
 it('assistive technology gets the words, and nothing for the stars', async () => {
   const holder = await mount('<vera-rating value="3.7">3.7 out of 5</vera-rating>');
   const el = holder.querySelector('vera-rating');
