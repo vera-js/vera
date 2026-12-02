@@ -12,7 +12,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, messageOf } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, composing, messageOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { admitted, axisOf, durationOf, LEAST_MS, parseDuration, parseMax, paused, swiped } from './toast/decide.js';
@@ -264,7 +264,7 @@ export const setup = (host: ToastHost) => {
   /** A task later: at `focusout`, and at a dialog's `close`, focus and the modal are still where they were. */
   const later = (): void => void doc.defaultView?.setTimeout(restart, 0);
   const onEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
     event.preventDefault();
     event.stopPropagation();
     const toast = toastOf(event);

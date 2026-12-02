@@ -6,6 +6,8 @@
  * The state lives on the document under the package's own key, so two copies of one package share it. Its shape is a
  * protocol: a later copy reads an earlier one's, so members are only ever added.
  */
+import { composing } from './composing.js';
+
 export type HoverState = {
   /** The open layer and its trigger, or neither. */
   tip?: HTMLElement | undefined;
@@ -149,7 +151,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
       }
       default:
         /** `preventDefault` keeps a modal dialog around the trigger open: its close is this key's default action. */
-        if ((event as KeyboardEvent).key === 'Escape' && !(event as KeyboardEvent).isComposing && state.tip !== undefined) {
+        if ((event as KeyboardEvent).key === 'Escape' && !composing(event as KeyboardEvent) && state.tip !== undefined) {
           event.preventDefault();
           const { tip, trigger } = state;
           const inside = tip.matches(':focus-within');

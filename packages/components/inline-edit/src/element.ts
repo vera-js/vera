@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, composing, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './inline-edit/sheet.js';
@@ -162,7 +162,7 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     leave();
   };
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.target !== field || field === null || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (event.target !== field || field === null || event.defaultPrevented || composing(event)) return;
     if (event.key === 'Escape') {
       /** Only with something to put back: otherwise it is the dialog's or the popover's key. */
       if (saving || !dirty()) return;

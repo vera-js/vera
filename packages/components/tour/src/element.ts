@@ -9,7 +9,7 @@ import { effect, isServer } from '@verajs/core';
 import { anchor } from '@vera-hooks/anchor';
 import type { Anchored } from '@vera-hooks/anchor';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, flatText } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, composing, flatText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET, TARGET_LOOK, TARGET_SHEET } from './tour/sheet.js';
@@ -237,7 +237,7 @@ const serve = (host: TourHost): (() => void) => {
 
   /** In bubble: a list or a dialog that closes on this Escape has had it first. */
   const onKey = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || run === null) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || composing(event) || run === null) return;
     const { panel } = run;
     const path = event.composedPath();
     const other = path.some((node) => (node as Element).localName === 'dialog' && (node as HTMLDialogElement).open && !(node as Element).contains(panel));
