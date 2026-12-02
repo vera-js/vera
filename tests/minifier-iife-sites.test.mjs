@@ -73,6 +73,18 @@ const PINS = {
    */
   'packages/components/tree/dist/vera-tree-element.min.js': 2,
   'packages/components/tree/dist/vera-tree.min.js': 2,
+  /**
+   * New 2026-12-02, read from the built bundles, not raced yet. Every one holds the shared adoptOwnSheet, called once per
+   * element connected. Button's other four: the observer of its children and the marks on the control, once per control
+   * served or changed, and the two of its pending state. Toolbar's other two run at a key or a press: the caret of a text
+   * field, and the pressed state of a toggle. Tooltip's other one builds a rule of its sheet, at load. None runs per frame.
+   */
+  'packages/components/button/dist/vera-button-element.min.js': 5,
+  'packages/components/button/dist/vera-button.min.js': 5,
+  'packages/components/textarea/dist/vera-textarea.min.js': 1,
+  'packages/components/toolbar/dist/vera-toolbar-element.min.js': 3,
+  'packages/components/toolbar/dist/vera-toolbar.min.js': 3,
+  'packages/components/tooltip/dist/vera-tooltip.min.js': 2,
   'packages/components/menu/dist/vera-menu-element.min.js': 2,
   'packages/components/menu/dist/vera-menu.min.js': 2,
   'packages/components/tabs/dist/vera-tabs-element.min.js': 1,
