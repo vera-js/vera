@@ -1,7 +1,13 @@
 /** **@vera-components/button-group in the engines**: which buttons attach, what stays on top of what, and the opt-in toggles. */
 import { expect } from '@esm-bundle/chai';
 import { sendMouse } from '@web/test-runner-commands';
+import { wire } from '../../packages/core/dist/development/vera.js';
+import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
+import '../../packages/components/button/dist/development/vera-button.js';
 import { adopt } from '../../packages/components/button-group/dist/development/vera-button-group.js';
+import { until } from './until.js';
+
+wire([renderer]);
 
 let box;
 const place = (markup) => {
@@ -37,6 +43,23 @@ describe('button-group: look', () => {
     expect(middle.getBoundingClientRect().left - first.getBoundingClientRect().right, 'one shared line').to.be.closeTo(-1, 0.1);
   });
 
+  it('attaches real <vera-button>s whichever sheet was adopted first (CONTROL: outside a group one keeps its corners)', async () => {
+    const markup = '<vera-button id="alone"><button>x</button></vera-button><div role="group" aria-label="g" data-vera-button-group><vera-button><button>a</button></vera-button><vera-button><button>b</button></vera-button><vera-button><button>c</button></vera-button></div>';
+    for (const first of ['the group', 'the button']) {
+      const root = box.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+      if (first === 'the group') adopt(root);
+      root.innerHTML = markup;
+      await until(() => root.querySelector('#alone > button').hasAttribute('data-vera-button'), `${first} first: the buttons upgraded`, 3000);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      if (first === 'the button') adopt(root);
+      expect(root.adoptedStyleSheets.length, `${first} first: CONTROL, both sheets`).to.equal(2);
+      const [alone, a, b, c] = root.querySelectorAll('button');
+      expect(corners(alone), `${first} first: CONTROL`).to.deep.equal([true, true, true, true]);
+      expect([a, b, c].map(corners), `${first} first`).to.deep.equal([[true, false, false, true], [false, false, false, false], [false, true, true, false]]);
+      expect(b.getBoundingClientRect().left - a.getBoundingClientRect().right, `${first} first: one shared line`).to.be.closeTo(-1, 0.1);
+    }
+  });
+
   it('turns with the direction and with vertical', () => {
     const group = (attributes) => `<div role="group" aria-label="g" data-vera-button-group ${attributes}><button class="round">a</button><button class="round">b</button></div>`;
     expect(corners(place(group('dir="rtl"'))[0])).to.deep.equal([false, true, true, false]);
@@ -69,6 +92,13 @@ describe('button-group: toggles', () => {
     on.forEach((button) => button.click());
     expect(pressed(on)).to.deep.equal(['true', 'false', null]);
     expect(heard).to.deep.equal([['a', true], ['b', false]]);
+  });
+
+  it('a press inside a shadow root in the button is a press on the button', () => {
+    const [a] = place(GROUP('data-toggles'));
+    const inner = a.appendChild(document.createElement('span')).attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
+    inner.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
+    expect(pressed([a])).to.deep.equal(['true']);
   });
 
   it('a canceled click, a canceled event and an aria-disabled button stay as they are', () => {

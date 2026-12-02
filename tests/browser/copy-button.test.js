@@ -34,7 +34,8 @@ const press = async (markup) => {
   box.innerHTML = markup;
   const button = box.querySelector('[data-vera-copy-button]');
   const events = [];
-  for (const type of ['copydone', 'copyfail']) box.addEventListener(type, (event) => events.push([type, event.detail]), { once: true });
+  const ends = new AbortController();
+  for (const type of ['copydone', 'copyfail']) box.addEventListener(type, (event) => (events.push([type, event.detail]), ends.abort()), { signal: ends.signal });
   button.click();
   await until(() => button.hasAttribute('data-copied'), 'the feedback');
   return { button, events };
@@ -61,6 +62,21 @@ describe('copy-button', () => {
     expect(button.textContent).to.equal('Copy this');
     expect(getComputedStyle(button, '::after').content, 'CONTROL: a mark is drawn').to.contain('✓');
     await until(() => !button.hasAttribute('data-copied'), 'the feedback to end');
+  });
+
+  it('a label in an element of its own is unseen under the mark and still names the button', async () => {
+    const { button } = await press('<button data-vera-copy-button data-copy="one"><span>Copy</span></button>');
+    const label = getComputedStyle(button.firstElementChild);
+    expect(label.opacity, 'unseen').to.equal('0');
+    expect(label.visibility, 'hidden would take it out of the name').to.equal('visible');
+  });
+
+  it('a press inside a shadow root in the button copies', async () => {
+    box.innerHTML = '<button data-vera-copy-button data-copy="one"><span></span></button>';
+    const inner = box.querySelector('span').attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
+    inner.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
+    await until(() => written.length > 0, 'it to copy');
+    expect(written).to.deep.equal(['one']);
   });
 
   it('refused: the older command is tried, and counts only if it asked for the text', async () => {

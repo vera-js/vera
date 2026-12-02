@@ -147,6 +147,17 @@ describe('vera-button', () => {
     expect(mark.getBoundingClientRect().width, 'the mark is drawn').to.be.greaterThan(0);
   });
 
+  it('pending keeps a name that is in an element of its own (CONTROL: it is named before)', async () => {
+    const wrap = await mount('<vera-button><button type="button"><span>Save</span></button></vera-button>');
+    expect(await nameViolations(wrap), `${ON}: CONTROL`).to.equal(0);
+    wrap.firstElementChild.setAttribute('pending', '');
+    await settle();
+    expect(wrap.querySelector('button').hasAttribute('data-vera-pending'), `${ON}: CONTROL, pending`).to.equal(true);
+    expect(getComputedStyle(wrap.querySelector('span')).visibility, `${ON}: hidden would take it out of the name`).to.equal('visible');
+    expect(await nameViolations(wrap), ON).to.equal(0);
+    wrap.remove();
+  });
+
   it('pending keeps the name: axe finds no unnamed button during pending (CONTROL: it finds a planted one)', async () => {
     const wrap = await mount('<vera-button pending><button type="button">Save</button></vera-button><button id="planted" type="button"></button>');
     expect(await nameViolations(wrap.querySelector('#planted').parentNode), 'CONTROL: axe reports the unnamed button').to.equal(1);
