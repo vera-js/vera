@@ -98,3 +98,22 @@ it('every drawn sign has empty alternative text where the engine takes one, and 
   expect(style(bare, '::before').content, `${ON}: CONTROL`).to.equal('"x"');
   if (CSS.supports('content', '"x" / ""')) for (const sign of signs) expect(sign, ON).to.match(/ \/ ""$/);
 });
+
+it('breadcrumb, pagination, steps: what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
+  for (const [markup, selector] of [
+    ['<nav data-vera-breadcrumb aria-label="a"><ol><li><a href="#x">x</a></li></ol></nav>', 'li'],
+    ['<nav data-vera-pagination aria-label="a"><ol><li><a href="#x">x</a></li></ol></nav>', 'ol'],
+    ['<nav data-vera-pagination aria-label="a"><ol><li><a href="#x">x</a></li></ol></nav>', 'a'],
+    ['<ol data-vera-steps role="list"><li>x</li></ol>', 'ol'],
+    ['<ol data-vera-steps role="list"><li>x</li></ol>', 'li'],
+  ]) {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = markup;
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const node = box.querySelector(selector);
+    expect(getComputedStyle(node).display, `${ON}: CONTROL, ${selector}`).to.not.equal('none');
+    node.hidden = true;
+    expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
+    box.remove();
+  }
+});
