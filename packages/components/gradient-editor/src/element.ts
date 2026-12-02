@@ -1,0 +1,571 @@
+/**
+ * **<vera-gradient-editor>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * The author's text field is the value and works with no script. The panel after it is a list of the stops in native controls, for every
+ * key and at any zoom, and a bar that only the pointer uses. An edit writes one token of the text (`gradient-editor/text.ts`).
+ */
+import { effect, isServer } from '@verajs/core';
+import { adoptOwnSheet, borrow, dragOn, labelName, tellField, writeField } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { between, plain } from './gradient-editor/color.js';
+import { CHECKS, LOOK, SHEET } from './gradient-editor/sheet.js';
+import { along, around, clause, drawable, insert, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from './gradient-editor/text.js';
+import type { Gradient, Item, Kind, Moved } from './gradient-editor/text.js';
+
+/** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
+export const options = { tag: 'vera-gradient-editor', ownsChildren: true } as const;
+
+const MARK = 'data-vera-gradient-editor';
+/** `{n}` is the stop's number, `{unit}` what its position counts in. */
+const WORDS = {
+  'color-text': 'Color of stop {n}',
+  'position-text': 'Position of stop {n}, {unit}',
+  'midpoint-text': 'Midpoint {n}, {unit}',
+  'remove-text': 'Remove stop {n}',
+  'remove-midpoint-text': 'Remove midpoint {n}',
+  'add-text': 'Add a stop',
+  'undo-text': 'Undo remove',
+  'kind-text': 'Type',
+  'kinds-text': 'Linear, Radial, Conic, Repeating linear, Repeating radial, Repeating conic',
+  'angle-text': 'Angle, {unit}',
+  'across-text': 'Center across, %',
+  'down-text': 'Center down, %',
+  'space-text': 'Blend in',
+  'auto-text': 'Automatic',
+} as const;
+const KINDS = ['linear', 'radial', 'conic', 'repeating-linear', 'repeating-radial', 'repeating-conic'] as const;
+const SPACES = ['srgb', 'srgb-linear', 'oklab', 'oklch', 'lab', 'lch', 'hsl', 'hwb', 'display-p3'] as const;
+/** What an empty field starts with. */
+const START = 'linear-gradient(#000000, #ffffff)';
+/** How far from the bar a stop is let go to be removed. */
+const OFF = 56;
+const AMOUNT = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%|[a-z]*)$/i;
+const CENTER = /^at\s+([+-]?[\d.]+)%\s+([+-]?[\d.]+)%$/i;
+
+type Control = HTMLInputElement | HTMLSelectElement | HTMLButtonElement;
+type Row = { node: HTMLElement; shape: string; color: HTMLInputElement | null; places: HTMLInputElement[]; units: string[]; remove: HTMLButtonElement | null };
+/** What a drag or the typing in one control goes out from: a stop that passes another and comes back leaves no trace. */
+type Base = { text: string; rows: Row[] };
+
+/** Ours are in the panel, so the first text field outside it is the author's. */
+const fieldIn = (host: Element): HTMLInputElement | null =>
+  [...host.querySelectorAll('input')].find((input) => input.type === 'text' && input.closest(`[${MARK}-panel]`)?.parentNode !== host) ?? null;
+
+const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView as Window & typeof globalThis;
+  const words = (name: keyof typeof WORDS, n: number | string = '', unit = ''): string =>
+    (host.getAttribute(name) ?? WORDS[name]).replace('{n}', () => String(n)).replace('{unit}', () => unit);
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name: string, parent: Element): HTMLElementTagNameMap[K] => {
+    const node = parent.appendChild(doc.createElement(tag));
+    node.setAttribute('data-vera-part', name);
+    return node;
+  };
+  const button = (name: string, text: string, parent: Element): HTMLButtonElement => {
+    const node = make('button', name, parent);
+    node.type = 'button';
+    node.textContent = text;
+    return node;
+  };
+  /** `form=""`: in no form's data, no form's validity, and its Enter sends none. */
+  const input = (type: string, name: string, parent: Element): HTMLInputElement => {
+    const node = make('input', name, parent);
+    node.type = type;
+    node.setAttribute('form', '');
+    if (type === 'number') node.step = 'any';
+    if (type === 'text') node.spellcheck = false;
+    return node;
+  };
+  const labeled = <T extends Control>(control: T, name: string): T => {
+    const label = doc.createElement('label');
+    const text = doc.createElement('span');
+    text.textContent = name;
+    control.replaceWith(label);
+    label.append(text, control);
+    return control;
+  };
+
+  /** A fieldset turns everything in it off at once. */
+  const panel = doc.createElement('fieldset');
+  panel.setAttribute('data-vera-part', 'panel');
+  panel.setAttribute(`${MARK}-panel`, '');
+  const name = (): void => {
+    const named = labelName(field);
+    if (named !== '') panel.setAttribute('aria-label', named);
+  };
+  /** Before the panel is in: a label around everything would hold its words too. */
+  name();
+  const preview = make('div', 'preview', panel);
+  /** The gradient over the checks; the color between two is asked of it too. */
+  const probe = preview.appendChild(doc.createElement('span'));
+  const bar = make('div', 'bar', panel);
+  /** The list says it all, and better. Left is 0 in every language: the colors are drawn so. */
+  bar.setAttribute('aria-hidden', 'true');
+  bar.dir = 'ltr';
+  const list = make('ol', 'stops', panel);
+  /** Its numbers are in the names; Safari says no list of a list with no marks. */
+  list.setAttribute('role', 'list');
+  const add = button('add', words('add-text'), panel);
+  const undo = button('undo', words('undo-text'), panel);
+  undo.hidden = true;
+  const more = make('div', 'options', panel);
+  const kind = labeled(make('select', 'kind', more), words('kind-text'));
+  const names = words('kinds-text').split(',');
+  KINDS.forEach((each, i) => kind.add(new win.Option((names[i] ?? each).trim(), each)));
+  const angle = labeled(input('number', 'angle', more), '');
+  const dial = make('div', 'dial', angle.parentElement as Element);
+  dial.setAttribute('aria-hidden', 'true');
+  const across = labeled(input('number', 'across', more), words('across-text'));
+  const down = labeled(input('number', 'down', more), words('down-text'));
+  const space = labeled(make('select', 'space', more), words('space-text'));
+  space.add(new win.Option(words('auto-text'), ''));
+  for (const each of SPACES) space.add(new win.Option(each, each));
+  for (const select of [kind, space]) select.setAttribute('form', '');
+
+  const marks = borrow();
+  /** In the list's order, which is the text's but for the length of a gesture. */
+  let rows: Row[] = [];
+  let base: Base | null = null;
+  /** The control being typed in: nothing is written over it. */
+  let typing: EventTarget | null = null;
+  /** The field's value before a gesture's first write: one that comes back to it has changed nothing. */
+  let began: string | null = null;
+  let undone: { before: string; after: string } | null = null;
+  const off = (): boolean => field.matches(':disabled') || field.readOnly;
+  const supports = (text: string): boolean => win.CSS?.supports === undefined || win.CSS.supports('background', text);
+
+  const put = (control: HTMLInputElement | HTMLSelectElement, value: string): void => {
+    if (control !== typing && control.value !== value) control.value = value;
+  };
+  /** The row's controls, made again only where their kind changed. */
+  const fill = (row: Row, g: Gradient, item: Item, at: (number | null)[], number: number): void => {
+    const color = item.color === null ? null : slice(g, item.color);
+    const hex = color === null ? null : plain(doc, color);
+    const tokens = item.places.map((place) => slice(g, place));
+    /** A place the engine gives can be written; a lone `var()` has none. */
+    if (tokens.length === 0 && !item.locked) tokens.push(at[0] === null || at[0] === undefined ? '%' : `${Number((at[0] * 100).toFixed(1))}%`);
+    const amounts = tokens.map((each) => (each === '%' ? ['', '', '%'] : AMOUNT.exec(each)));
+    const colorType = color === null ? '' : row.color === typing && typing !== null ? row.color!.type : hex === null ? 'text' : 'color';
+    const types = amounts.map((each, k) => (row.places[k] === typing && typing !== null ? row.places[k]!.type : each === null ? 'text' : 'number'));
+    const shape = [colorType, ...types].join();
+    if (row.shape !== shape) {
+      const focused = [row.color, ...row.places, row.remove].findIndex((each) => each !== null && each.matches(':focus'));
+      row.shape = shape;
+      row.node.replaceChildren();
+      row.color = color === null ? null : input(colorType, 'color', row.node);
+      row.places = types.map((type) => input(type, 'position', row.node));
+      row.remove = button('remove', '×', row.node);
+      if (focused >= 0) ([row.color, ...row.places, row.remove][focused] ?? row.remove).focus({ preventScroll: true });
+    }
+    row.node.toggleAttribute('data-midpoint', color === null);
+    if (row.color !== null) {
+      put(row.color, hex !== null && colorType === 'color' ? hex : (color as string));
+      row.color.setAttribute('aria-label', words('color-text', number));
+    }
+    row.units = amounts.map((each) => (each === null ? '' : each[2] || '%'));
+    row.places.forEach((place, k) => {
+      put(place, amounts[k]?.[1] ?? (amounts[k] === null ? (tokens[k] as string) : ''));
+      place.setAttribute('aria-label', words(color === null ? 'midpoint-text' : 'position-text', number, row.units[k]).replace(/,\s*$/, ''));
+    });
+    row.remove?.setAttribute('aria-label', words(color === null ? 'remove-midpoint-text' : 'remove-text', number));
+  };
+  const handles = (g: Gradient, at: (number | null)[][]): void => {
+    let n = 0;
+    at.forEach((each, i) =>
+      each.forEach((value, k) => {
+        if (value === null) return;
+        const handle = (bar.children[n++] as HTMLElement | undefined) ?? make('span', 'handle', bar);
+        handle.style.left = `${Math.min(Math.max(value, 0), 1) * 100}%`;
+        handle.dataset['at'] = `${i} ${k}`;
+        handle.toggleAttribute('data-midpoint', g.items[i]?.color === null);
+      }),
+    );
+    while (bar.children.length > n) bar.lastElementChild?.remove();
+  };
+  /** The colors, where every function in the text is a gradient's or a color's: a `url()` would be fetched. */
+  const paint = (g: Gradient | null): void => {
+    const safe = g !== null && drawable(g.text) && supports(g.text);
+    probe.style.background = safe ? g.text : '';
+    bar.style.backgroundImage = safe ? `${along(g)},${CHECKS}` : '';
+  };
+  const draw = (): void => {
+    const text = field.value;
+    const g = read(text);
+    /** The field's own two: a `<fieldset>` around it turns ours off itself, and nothing is heard when it is enabled again. */
+    panel.disabled = field.disabled || field.readOnly;
+    paint(g);
+    for (const node of [preview, bar, list, more]) node.hidden = g === null;
+    /** An empty field is started from; a text that is no gradient is the author's. */
+    add.disabled = g === null && text.trim() !== '';
+    undo.hidden = undone === null || undone.after !== text;
+    if (g === null) return;
+    const at = positions(g);
+    while (rows.length > g.items.length) rows.pop()?.node.remove();
+    while (rows.length < g.items.length) rows.push({ node: make('li', 'stop', list), shape: '-', color: null, places: [], units: [], remove: null });
+    let stops = 0;
+    let hints = 0;
+    g.items.forEach((item, i) => fill(rows[i] as Row, g, item, at[i] as (number | null)[], item.color === null ? ++hints : ++stops));
+    for (const [i, row] of rows.entries()) if (row.remove !== null) row.remove.disabled = g.items[i]?.color !== null && stops < 3;
+    handles(g, at);
+
+    const own = `${g.repeating ? 'repeating-' : ''}${g.kind}`;
+    put(kind, own);
+    /** Not in a drag: it asks the engine six times. */
+    if (base === null)
+      for (const option of kind.options) {
+        const [, again, to] = /^(repeating-)?(\w+)$/.exec(option.value) as unknown as [string, string | undefined, Kind];
+        option.disabled = option.value !== own && !supports(setKind(g, to, again !== undefined));
+      }
+    const turn = clause(g, g.kind === 'conic' ? 'from' : '');
+    const given = turn?.replace(/^from\s+/i, '') ?? (clause(g, 'to') === null ? (g.kind === 'conic' ? '0deg' : '180deg') : '');
+    const amount = AMOUNT.exec(given);
+    const unit = amount?.[2] || 'deg';
+    (angle.parentElement as HTMLElement).hidden = g.kind === 'radial';
+    (angle.previousElementSibling as HTMLElement).textContent = words('angle-text', '', unit);
+    angle.dataset['unit'] = unit;
+    put(angle, amount?.[1] ?? '');
+    /** A corner or a `calc()` is shown, and stays until another is given. */
+    angle.placeholder = amount === null ? (turn ?? clause(g, 'to') ?? '') : '';
+    const degrees = amount === null ? null : Number(amount[1]) * ({ turn: 360, rad: 180 / Math.PI, grad: 0.9 }[unit.toLowerCase()] ?? 1);
+    dial.style.setProperty('--vera-gradient-angle', `${degrees ?? 0}deg`);
+    dial.toggleAttribute('data-empty', degrees === null);
+
+    const center = clause(g, 'at');
+    const [, x, y] = center === null ? ['', '50', '50'] : (CENTER.exec(center) ?? []);
+    for (const [control, value] of [[across, x], [down, y]] as const) {
+      (control.parentElement as HTMLElement).hidden = g.kind === 'linear';
+      /** Another way to say it is the field's. */
+      control.disabled = x === undefined;
+      put(control, value ?? '');
+    }
+    const within = clause(g, 'in')?.replace(/^in\s+/i, '') ?? '';
+    if ([...space.options].every(({ value }) => value !== within)) space.add(new win.Option(within, within));
+    put(space, within);
+  };
+
+  /** Writes the text as the user would have, if the engine takes it. */
+  const write = (text: string | null): boolean => {
+    if (text === null || !supports(text)) return false;
+    began ??= field.value;
+    const same = field.value === text;
+    if (!same) writeField(field, text);
+    draw();
+    if (!same) tellField(field, 'input');
+    return true;
+  };
+  /** The gesture is over: the rows stand in the text's order, and what changed is told. */
+  const settle = (): void => {
+    base = null;
+    typing = null;
+    draw();
+    const active = (host.getRootNode() as Document | ShadowRoot).activeElement;
+    rows.forEach(({ node }, i) => {
+      if (list.children[i] !== node) list.insertBefore(node, list.children[i] ?? null);
+    });
+    /** A moved node loses focus. */
+    if (active !== null && list.contains(active)) (active as HTMLElement).focus({ preventScroll: true });
+    const was = began;
+    began = null;
+    if (was !== null && field.value !== was) tellField(field, 'change');
+  };
+  /** The gradient that rows stand for. Null where the page has written the field meanwhile, with no event: that is drawn. */
+  const standing = (text: string, its: Row[]): Gradient | null => {
+    const g = read(text);
+    if (g !== null && g.items.length === its.length) return g;
+    draw();
+    return null;
+  };
+  /** `row`'s place `k` at `to`, 0 to 1, from where the gesture began. */
+  const shift = (from: Base, row: Row, k: number, to: number): void => {
+    const g = standing(from.text, from.rows);
+    const index = from.rows.indexOf(row);
+    const moved = g === null ? null : move(g, index, k, to);
+    if (g === null || moved === null) return;
+    rows = [...from.rows];
+    if (moved.index !== index) {
+      /** The stops trade places; the hints keep theirs. */
+      const slots = g.items.flatMap(({ color }, i) => (color === null ? [] : [i]));
+      const order = slots.filter((i) => i !== index);
+      order.splice(slots.indexOf(moved.index), 0, index);
+      slots.forEach((slot, n) => (rows[slot] = from.rows[order[n] as number] as Row));
+    }
+    write(moved.text);
+  };
+  const rowOf = (target: EventTarget | null): Row | undefined => rows.find(({ node }) => node.contains(target as Node));
+  const enter = (): Base => (base ??= { text: field.value, rows: [...rows] });
+
+  const colorAt = (g: Gradient, to: number): string => {
+    const [a, b, part] = around(g, to);
+    return between(probe, a, b, part, clause(g, 'in')?.replace(/^in\s+/i, '') ?? '');
+  };
+  const inserted = (g: Gradient, to: number): Moved => insert(g, to, colorAt(g, to));
+  /** A row for the new stop, made by the next draw. */
+  const addRow = (index: number): Row => {
+    const row: Row = { node: make('li', 'stop', list), shape: '-', color: null, places: [], units: [], remove: null };
+    rows.splice(index, 0, row);
+    return row;
+  };
+  const focusRow = (row: Row | undefined): void => (row?.places[0] ?? row?.color ?? row?.remove)?.focus({ preventScroll: true });
+  const onAdd = (): void => {
+    const g = read(field.value);
+    if (g === null) {
+      if (write(START)) settle();
+      return focusRow(rows[0]);
+    }
+    const { text, index } = inserted(g, widest(g));
+    if (!supports(text)) return;
+    const row = addRow(index);
+    write(text);
+    settle();
+    focusRow(row);
+  };
+  /** `before` is what an undo brings back. */
+  const take = (row: Row, before: string): boolean => {
+    const g = standing(field.value, rows);
+    const index = rows.indexOf(row);
+    if (g === null || index < 0) return false;
+    const left = remove(g, index);
+    if (left === null || !supports(left)) return false;
+    /** A hint can go with it: the rows that stay are those of the same items. */
+    const gone = g.items.length - (read(left) as Gradient).items.length;
+    rows.splice(index, 1)[0]?.node.remove();
+    if (gone > 1) for (const each of rows.splice(Math.max(index - 1, 0), gone - 1)) each.node.remove();
+    undone = { before, after: left };
+    write(left);
+    settle();
+    focusRow(rows[Math.min(index, rows.length - 1)]);
+    return true;
+  };
+  const onClick = (event: MouseEvent): void => {
+    const target = (event.target as Element).closest('button');
+    /** In a label around everything a press on what is no control would go on to the field. */
+    const own = (event.target as Element).closest('input,select,button,label');
+    if (own === null || !panel.contains(own)) event.preventDefault();
+    if (target === null || off()) return;
+    if (target === add) return onAdd();
+    if (target === undo && undone !== null) {
+      const { before } = undone;
+      undone = null;
+      add.focus({ preventScroll: true });
+      if (write(before)) settle();
+      return;
+    }
+    const row = rowOf(target);
+    if (row !== undefined && target === row.remove) take(row, field.value);
+  };
+
+  /** What a control of the list or of the options says. */
+  const edit = (control: HTMLInputElement | HTMLSelectElement): void => {
+    const row = rowOf(control);
+    const { value } = control;
+    if (row !== undefined) {
+      const from = enter();
+      const g = standing(from.text, from.rows);
+      if (g === null) return;
+      const index = from.rows.indexOf(row);
+      const k = row.places.indexOf(control as HTMLInputElement);
+      /** One word that is a color: "red 10%" would be two tokens. */
+      if (k < 0) {
+        const text = value.trim();
+        if (text !== '' && (win.CSS?.supports === undefined || win.CSS.supports('color', text))) write(setColor(g, index, text));
+      } else if (control.type === 'text') write(setPlace(g, index, k, value.trim()));
+      else if (value !== '') {
+        if (row.units[k] === '%') shift(from, row, k, Number(value) / 100);
+        else write(setPlace(g, index, k, `${value}${row.units[k]}`));
+      }
+      return;
+    }
+    const g = read(field.value);
+    if (g === null || (value === '' && control !== space)) return;
+    if (control === kind) write(setKind(g, value.replace('repeating-', '') as Kind, value.startsWith('repeating-')));
+    else if (control === space) write(setClause(g, 'in', value === '' ? '' : `in ${value}`));
+    else if (control === angle) write(turned(g, `${value}${angle.dataset['unit']}`));
+    else if (across.value !== '' && down.value !== '') write(setClause(g, 'at', `at ${across.value}% ${down.value}%`));
+  };
+  const turned = (g: Gradient, value: string): string => (g.kind === 'conic' ? setClause(g, 'from', `from ${value}`) : setClause(g, '', value));
+  /** Our controls' own events stay here: the page listens to its field. */
+  const onControl = (event: Event): void => {
+    event.stopPropagation();
+    if (event.type === 'input') {
+      typing = event.target;
+      if (!off()) edit(event.target as HTMLInputElement | HTMLSelectElement);
+    } else settle();
+  };
+  const onField = (event: Event): void => {
+    if (event.target !== field) return;
+    if (event.type === 'input') {
+      /** Ours is drawn already. */
+      if (began === null) draw();
+      return;
+    }
+    began = null;
+    sync();
+  };
+
+  /** A text that is no background is left as typed, and marked. */
+  const sync = (): void => {
+    const bad = field.value.trim() !== '' && !supports(field.value);
+    marks.giveBack();
+    if (bad && !field.hasAttribute('aria-invalid')) marks.write(field, 'aria-invalid', 'true');
+    draw();
+  };
+
+  /** Which row a press took, and which of its places; what Escape brings back; and whether it is far enough off to go. */
+  let held: { row: Row; k: number; was: Base; away: boolean } | null = null;
+  const barAt = ({ clientX }: PointerEvent): number => {
+    const { left, width } = bar.getBoundingClientRect();
+    return Math.min(Math.max((clientX - left) / width, 0), 1);
+  };
+  const dropBar = dragOn(bar, {
+    start: (event) => {
+      const g = off() ? null : standing(field.value, rows);
+      if (g === null) return false;
+      const was: Base = { text: field.value, rows: [...rows] };
+      const [i, k] = (event.target as HTMLElement).dataset['at']?.split(' ').map(Number) ?? [];
+      let row = rows[i ?? -1];
+      if (row === undefined) {
+        const { text, index } = inserted(g, barAt(event));
+        if (!supports(text)) return false;
+        row = addRow(index);
+        write(text);
+      }
+      base = { text: field.value, rows: [...rows] };
+      held = { row, k: k ?? 0, was, away: false };
+      /** The bar has no focus of its own: the keys go on in the list. */
+      (row.places[held.k] ?? row.places[0] ?? row.remove)?.focus({ preventScroll: true });
+      return true;
+    },
+    move: (event) => {
+      if (held === null || base === null || off()) return false;
+      const { top, bottom } = bar.getBoundingClientRect();
+      const g = standing(base.text, base.rows);
+      if (g === null) return false;
+      const left = event.clientY < top - OFF || event.clientY > bottom + OFF ? remove(g, base.rows.indexOf(held.row)) : null;
+      held.away = left !== null && held.k === 0;
+      /** It only looks gone: coming back brings it back. */
+      bar.toggleAttribute('data-away', held.away);
+      if (held.away) paint(read(left as string));
+      else shift(base, held.row, held.k, barAt(event));
+      const at = rows.indexOf(held.row);
+      for (const handle of bar.children) handle.toggleAttribute('data-held', (handle as HTMLElement).dataset['at'] === `${at} ${held.k}`);
+      return true;
+    },
+    end: (back) => {
+      if (held === null) return;
+      const { row, was, away } = held;
+      held = null;
+      bar.removeAttribute('data-away');
+      for (const handle of bar.children) handle.removeAttribute('data-held');
+      if (back) {
+        for (const each of rows) if (!was.rows.includes(each)) each.node.remove();
+        rows = [...was.rows];
+        write(was.text);
+      } else if (away && !off() && take(row, was.text)) return;
+      settle();
+    },
+  });
+  let dialed: string | null = null;
+  const dropDial = dragOn(dial, {
+    start: (event) => {
+      if (off() || read(field.value) === null) return false;
+      dialed = field.value;
+      angle.focus({ preventScroll: true });
+      turnTo(event);
+      return true;
+    },
+    move: (event) => !off() && turnTo(event),
+    end: (back) => {
+      if (back && dialed !== null) write(dialed);
+      settle();
+    },
+  });
+  /** Up is 0 and it goes with the clock, as CSS counts. Shift goes by 15. */
+  const turnTo = (event: PointerEvent): boolean => {
+    const { left, top, width, height } = dial.getBoundingClientRect();
+    const by = event.shiftKey ? 15 : 1;
+    const degrees = (Math.atan2(event.clientX - left - width / 2, top + height / 2 - event.clientY) * 180) / Math.PI;
+    const g = read(field.value);
+    if (g !== null) write(turned(g, `${(Math.round(degrees / by) * by + 360) % 360}deg`));
+    return g !== null;
+  };
+
+  let timer = 0;
+  /** The field has its first value a moment after the event, if nobody canceled it. */
+  const onReset = (event: Event): void => {
+    if (event.target !== field.form) return;
+    win.clearTimeout(timer);
+    timer = win.setTimeout(() => {
+      if (event.defaultPrevented) return;
+      began = null;
+      sync();
+    }, 0);
+  };
+  const root = host.getRootNode();
+  const observer = new win.MutationObserver(draw);
+  observer.observe(field, { attributes: true, attributeFilter: ['disabled', 'readonly', 'value'] });
+  host.append(panel);
+  /** A task later, so a `<vera-field>` around it has labeled the field. */
+  const naming = win.setTimeout(() => {
+    if (!panel.hasAttribute('aria-label')) name();
+  }, 0);
+  sync();
+  for (const type of ['input', 'change'] as const) {
+    field.addEventListener(type, onField);
+    panel.addEventListener(type, onControl);
+  }
+  root.addEventListener('reset', onReset);
+  panel.addEventListener('click', onClick);
+  return () => {
+    win.clearTimeout(naming);
+    win.clearTimeout(timer);
+    dropBar();
+    dropDial();
+    observer.disconnect();
+    for (const type of ['input', 'change'] as const) field.removeEventListener(type, onField);
+    root.removeEventListener('reset', onReset);
+    panel.remove();
+    marks.giveBack();
+  };
+};
+
+/** The setup: no render (the children are the author's). One effect, before paint, adopts the rules and serves the field. */
+export const setup = (host: HTMLElement) => {
+  if (isServer()) return undefined;
+  effect(
+    () => {
+      const win = host.ownerDocument.defaultView;
+      if (win === null) return undefined;
+      adoptOwnSheet(host, SHEET, LOOK);
+      host.setAttribute(MARK, '');
+      let field: HTMLInputElement | null = null;
+      let release: (() => void) | null = null;
+      /** A renderer may append the field after the host, or swap it. */
+      const track = (): void => {
+        const found = fieldIn(host);
+        if (found === field) return;
+        release?.();
+        field = found;
+        release = field === null ? null : serve(host, field);
+      };
+      track();
+      const observer = new win.MutationObserver(track);
+      observer.observe(host, { childList: true, subtree: true });
+      let timer = 0;
+      /** Development: a task later, so a framework that appends the field after the host has run. */
+      if (__DEV__)
+        timer = win.setTimeout(() => {
+          if (field === null) console.warn(diagnostic('gradient-editor', `<${host.localName}>`, 'gradient-editor-no-field', __DEV__ && PROSE['gradient-editor-no-field']()));
+        }, 0);
+      return () => {
+        if (__DEV__) win.clearTimeout(timer);
+        observer.disconnect();
+        release?.();
+        host.removeAttribute(MARK);
+      };
+    },
+    { timing: 'layout' },
+  );
+  return undefined;
+};

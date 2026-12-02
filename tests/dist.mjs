@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/gradient-editor': ['components/gradient-editor', 'vera-gradient-editor'],
+  'vera-components/gradient-editor/element': ['components/gradient-editor', 'vera-gradient-editor-element'],
   'vera-components/color-picker': ['components/color-picker', 'vera-color-picker'],
   'vera-components/color-picker/element': ['components/color-picker', 'vera-color-picker-element'],
   'vera-components/image-cropper': ['components/image-cropper', 'vera-image-cropper'],

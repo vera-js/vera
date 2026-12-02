@@ -1,0 +1,44 @@
+# @vera-components/gradient-editor
+
+`<vera-gradient-editor>`: a CSS gradient, typed or edited. The text field is yours; a list of the stops and a bar write into it. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/gradient-editor';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <vera-gradient-editor>
+      <label>Background <input name="bg" value="linear-gradient(90deg, #ff0000, #0000ff 80%)"></label>
+    </vera-gradient-editor>
+  </form>`;
+```
+
+- **The value** is your field's text, sent with the form, and works with no script. Check it on your server: it is free text.
+- **Only the token you edit is written.** Midpoints, px, `var()`, `in oklch`, `to top right`, a center, comments and other layers stay as they were typed. The first
+  gradient in the text is the one that is edited. Three edits write more than one token, so that no other stop moves on the page: a stop that passes another changes places with
+  it, and a stop that comes, goes or passes first has the positions the engine was spacing written down.
+- **The list is the editor:** a color, a position and a remove button a stop, for every key and at any zoom. A position keeps the unit it was typed in. The bar and the
+  dial are for the pointer, and out of the accessibility tree.
+- **On the bar** a press makes a stop of the color that is there, and it goes on with the pointer. Let go far above or below, a stop is removed; on the way there it
+  only looks gone. Escape puts the text back. On the dial Shift goes by 15 degrees.
+- **The last two stops stay.** After a removal a button brings the stop back, until the text changes.
+- **A color** is the browser's own color input where that holds it without a loss, and a text where it does not: opacity, `oklch()`, `var()`.
+- **A new stop's color** is a hex where the gradient is blended in sRGB, and a `color-mix()` in any other space.
+- **What cannot be placed has no handle:** a length, a `calc()`. It is in the list. A `var()` alone has no position there either, since it could be a direction.
+- **The bar is straight** whatever the type. A length is drawn at that length of the bar, not of your box.
+- **Nothing is fetched:** the preview and the bar are drawn only where every function in the text is a gradient or a color. With a `url()`, or a `var()`, which can hold one,
+  they stay empty and the list still works.
+- **A text that is no gradient** is left as typed, with the list away. One that is no background at all has `aria-invalid` once you are done.
+- **An empty field:** "Add a stop" starts with `linear-gradient(#000000, #ffffff)`.
+- **Types the text cannot have** are off in the list: a conic has no px. A new type drops the angle, and the center where it has none.
+- **Events are the field's own:** `input` while it moves, `change` when it is done. The controls' stay inside; they belong to no form.
+- **A disabled or read-only field** stops all of it. A form reset is followed. After `field.value = …` in a script, fire `input` on the field.
+- **Words:** every one is an attribute, `{n}` the stop's number and `{unit}` its unit: `color-text`, `position-text`, `midpoint-text`, `remove-text`,
+  `remove-midpoint-text`, `add-text`, `undo-text`, `kind-text`, `kinds-text` (six, with commas between), `angle-text`, `across-text`, `down-text`, `space-text`, `auto-text`.
+- **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it.
+- **Not in this version:** an editor for several layers, presets (your own buttons write the field and fire `input`), a radial's shape and size, a picker of your own.
+  Not tried by hand yet: a screen reader, a touch screen.
