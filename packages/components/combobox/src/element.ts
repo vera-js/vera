@@ -59,11 +59,18 @@ const isOpen = (node: Element): boolean => {
   }
 };
 
-/** Sets an attribute whatever it held, and answers how to put it back. */
+/**
+ * Sets an attribute whatever it held, and answers how to put it back. One that holds something else by then is the page's:
+ * `aria-expanded`, the only one changed while served, is at its first value again once the list is closed.
+ */
 const put = (node: Element, name: string, value: string): (() => void) => {
   const before = node.getAttribute(name);
   node.setAttribute(name, value);
-  return () => (before === null ? node.removeAttribute(name) : node.setAttribute(name, before));
+  return () => {
+    if (node.getAttribute(name) !== value) return;
+    if (before === null) node.removeAttribute(name);
+    else node.setAttribute(name, before);
+  };
 };
 /** Sets an attribute the author did not write, and answers how to take it off again. */
 const give = (node: Element, name: string, value: string): (() => void) => (node.hasAttribute(name) ? () => {} : put(node, name, value));
