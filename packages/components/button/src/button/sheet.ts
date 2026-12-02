@@ -28,12 +28,18 @@ export const SHEET = '_$veraButtonLook$';
 const LOOK_ON = '[data-vera-button]:not([data-vera-look="none"])';
 const on = (more = ''): string => `:where(${LOOK_ON}${more})`;
 
+/**
+ * Each corner is read from a private property a button group sets. Its rules and these weigh the same, zero, so on a
+ * shared property the sheet adopted later would win, and either can be.
+ */
+const corners = ['start-start', 'start-end', 'end-start', 'end-end'].map((at) => `border-${at}-radius:var(--_vera-group-${at},${RADIUS});`).join('');
+
 export const LOOK =
   ':where([data-vera-button-host]:not([hidden])){display:contents}' +
   /** The box: intent and fill resolve to three private properties the appearance rules read. */
   `${on(':not([hidden])')}{display:inline-flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;` +
-  'min-inline-size:max(24px,2.25em);min-block-size:max(24px,2.25em);margin:0;padding:0 .875em;position:relative;' +
-  `border:1px solid transparent;border-radius:${RADIUS};font:inherit;` +
+  'min-inline-size:max(24px,2.25em);min-block-size:max(24px,2.25em);margin:0;margin-block-start:var(--_vera-group-above,0);margin-inline-start:var(--_vera-group-before,0);padding:0 .875em;position:relative;' +
+  `border:1px solid transparent;${corners}font:inherit;` +
   'font-weight:500;line-height:1.2;' +
   'text-decoration:none;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;' +
   `--_vera-button-intent:${FG};--_vera-button-on:${SURFACE}}` +
@@ -54,9 +60,9 @@ export const LOOK =
   /** An icon-only control: both sides the same definite size, which no flex or grid parent stretches (`aspect-ratio` it would). */
   `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
   `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
-  /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. */
+  /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. Not `visibility: hidden`, which would take a label in an element of its own out of the name. */
   ':where([data-vera-button][data-vera-pending]){-webkit-text-fill-color:transparent}' +
-  ':where([data-vera-button][data-vera-pending]) > :where(:not([data-vera-part="pending"])){visibility:hidden}' +
+  ':where([data-vera-button][data-vera-pending]) > :where(:not([data-vera-part="pending"])){opacity:0}' +
   ':where([data-vera-part="pending"][data-vera-button-mark]:not([hidden])){position:absolute;inset:0;margin:auto;' +
   'inline-size:1em;block-size:1em;box-sizing:border-box;border:.125em solid color-mix(in srgb,currentColor 25%,transparent);' +
   'border-block-start-color:currentColor;border-radius:50%;animation:vera-button-turn .8s linear infinite}' +
