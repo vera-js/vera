@@ -28,7 +28,7 @@ globalThis.__DEV__ = true;
 
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
 const win = dom.window;
-for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range'])
+for (const key of ['window', 'Window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range'])
   globalThis[key] = win[key];
 if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
 /** jsdom has no layout and no IntersectionObserver: this one is told by the row. */
@@ -51,7 +51,7 @@ let swap;
 let failures;
 const open = (attributes = {}) => {
   swap?.release();
-  document.body.innerHTML = '<form><label for="f">Text</label><vera-x><textarea id="f" required style="color: red"></textarea></vera-x><button>Send</button></form>';
+  document.body.innerHTML = '<form><label for="f">Text</label><vera-x><textarea id="f" required style="color: red;"></textarea></vera-x><button>Send</button></form>';
   [host, field] = [document.querySelector('vera-x'), document.querySelector('textarea')];
   field.defaultValue = 'one';
   for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value);
