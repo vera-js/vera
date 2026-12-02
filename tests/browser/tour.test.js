@@ -83,6 +83,38 @@ it('Escape ends it, after a page that took the key and not from another open dia
   expect(events.at(-1)).to.deep.equal(['tourend', 'escape']);
 });
 
+it("an open popover of the page closes on Escape and the tour stays (CONTROL: the next Escape ends it)", async () => {
+  await place();
+  $('go').click();
+  const list = box.appendChild(document.createElement('div'));
+  list.popover = 'auto';
+  list.textContent = 'a list';
+  list.showPopover();
+  await sendKeys({ press: 'Escape' });
+  await until(() => !list.matches(':popover-open'), 'the list to close');
+  expect(panel() !== null, `${ON}: one press, one thing`).to.equal(true);
+  await sendKeys({ press: 'Escape' });
+  expect(panel(), 'CONTROL').to.equal(null);
+});
+
+it("a focused target shows the engine's focus ring, not our outline (CONTROL: ours when it is not focused)", async () => {
+  await place();
+  const outline = () => {
+    const { outlineStyle, outlineWidth, outlineColor, outlineOffset } = getComputedStyle($('find'));
+    return [outlineStyle, outlineWidth, outlineColor, outlineOffset].join(' ');
+  };
+  $('find').focus();
+  const ring = outline();
+  $('find').blur();
+  const none = outline();
+  expect(ring === none, 'CONTROL: the engine draws a ring').to.equal(false);
+  host.start(1);
+  const ours = outline();
+  expect([ours === ring, ours === none], `${ON}: CONTROL: ${ours}`).to.deep.equal([false, false]);
+  $('find').focus();
+  expect(outline()).to.equal(ring);
+});
+
 it('a target far down is scrolled into view first, and the step does not cover it', async () => {
   await place();
   $('export').style.cssText = 'position:absolute;top:3000px;left:200px';
