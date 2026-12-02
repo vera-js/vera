@@ -340,3 +340,22 @@ test('development says what is missing, and production nothing', async () => {
   assert.deepEqual(codes(), expected('date-picker-no-name'));
   assert.equal(trigger().getAttribute('aria-label'), 'Choose date');
 });
+
+test("an input that stops being served before the popover's toggle is heard closes the author's own popover (CONTROL: it was open)", async () => {
+  await fresh('<vera-date-picker><label>D <input type="date" name="d" value="2026-12-16"></label><div data-vera-part="popup" popover></div></vera-date-picker>');
+  const mine = popup();
+  trigger().click();
+  assert.equal(open.has(mine), true, 'CONTROL');
+  /** The observer's microtask, before the task `toggle` comes in. */
+  input().type = 'text';
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(open.has(mine), false);
+});
+
+test("the button says what it opens, and an author's own aria-haspopup stays", async () => {
+  await fresh('<vera-date-picker><input type="date" aria-label="D"></vera-date-picker>');
+  assert.equal(trigger().getAttribute('aria-haspopup'), 'dialog');
+  await fresh('<vera-date-picker><input type="date" aria-label="D"><button data-vera-part="trigger" aria-haspopup="true">x</button></vera-date-picker>');
+  assert.equal(trigger().getAttribute('aria-haspopup'), 'true');
+});

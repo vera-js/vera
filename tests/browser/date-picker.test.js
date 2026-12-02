@@ -195,6 +195,25 @@ describe('vera-date-picker', () => {
     expect(p.active() === p.trigger, ON).to.equal(true);
   });
 
+  it('a press refused by a disabled fieldset leaves no stand-in showing (CONTROL: where the engine needs one, it shows while open)', async () => {
+    const point = (p) => p.$('[data-vera-part="point"]')?.matches(':popover-open') ?? false;
+    for (const disabled of [false, true]) {
+      const p = await mount(
+        `<div style="transform:translate(30px, 20px)"><vera-date-picker><fieldset ${disabled ? 'disabled' : ''}><label>D <input type="date" value="2026-12-16"></label></fieldset><button data-vera-part="trigger">Open</button></vera-date-picker></div>`,
+      );
+      await press(p.trigger);
+      if (!disabled) {
+        await opened(p);
+        /** The engine the stand-in is for (the browser ledger). The others may open with none, and then say nothing here. */
+        if (ENGINE?.name === 'Firefox') expect(point(p), `${ON}: CONTROL`).to.equal(true);
+        continue;
+      }
+      await frame();
+      expect(p.isOpen(), `${ON}: refused`).to.equal(false);
+      await until(() => !point(p), `${ON}: no stand-in`, 1000);
+    }
+  });
+
   it('it is under the input from its start, right to left too, and under a transformed one', async () => {
     expect(CSS.supports('position-area', 'block-end'), `${ON}: CONTROL, the engine places by anchor`).to.equal(true);
     for (const [style, edge] of [['', 'left'], ['direction:rtl', 'right'], ['transform:translate(30px, 20px)', 'left']]) {
