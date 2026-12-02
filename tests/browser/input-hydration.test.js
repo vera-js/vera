@@ -47,3 +47,29 @@ it("a server's input beside the author's nodes keeps its node and what was typed
     holder.remove();
   }
 });
+
+it("an author's input that arrives later, before the server's or after it, is the one served, and the server's goes", async () => {
+  for (const where of ['afterbegin', 'beforeend']) {
+    const { holder, host, served } = await mount(`<span>$</span>${PART}`);
+    expect(served.hasAttribute('data-vera-input'), `${ON}: CONTROL: the server's is served`).to.equal(true);
+    host.insertAdjacentHTML(where, '<input name="theirs">');
+    await settle();
+    await settle();
+    const all = [...host.querySelectorAll('input')];
+    expect([all.map((each) => each.name), all[0].hasAttribute('data-vera-input')], `${ON}: ${where}`).to.deep.equal([['theirs'], true]);
+    holder.remove();
+  }
+});
+
+it("a page that clears the host while it is out gets the default input beside its own nodes when it comes back", async () => {
+  const { holder, host } = await mount(`<span>$</span>${PART}`);
+  host.remove();
+  await settle();
+  const span = document.createElement('span');
+  span.textContent = 'again';
+  host.replaceChildren(span);
+  holder.append(host);
+  await settle();
+  expect([span.parentNode === host, [...host.querySelectorAll('input')].map((each) => each.name)], ON).to.deep.equal([true, ['price']]);
+  holder.remove();
+});
