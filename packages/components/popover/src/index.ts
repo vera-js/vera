@@ -20,28 +20,40 @@ type Holder = Record<string, unknown>;
 /**
  * The popover's anchor is the button that opened it; its name is what the stand-in, when needed, is compared with. Only that
  * button has it: of two anchors with one name the later in the tree is used.
+ *
+ * `pressed` is the button's click, before the platform opens the popover. Only then may the stand-in, a popover too, be
+ * shown: inside `beforetoggle` Chromium 159 refuses it ("during another show operation"). A popover a script opens has its
+ * button's name and no stand-in, so in Firefox a transform above that button is not followed.
  */
-const anchor = (popup: HTMLElement, trigger: HTMLElement): void => {
+const anchor = (popup: HTMLElement, trigger: HTMLElement, pressed: boolean): void => {
   const holder = popup as unknown as Holder;
   let standIn = holder[STAND_IN] as StandIn | undefined;
+  /** An id may hold what a CSS name may not (React's ":r1:"). "_" is written out too, so no two ids share a name. */
+  const name = `--vera-popover-${popup.id.replace(/[^a-zA-Z0-9-]/g, (each) => `_${each.charCodeAt(0)}_`)}`;
+  const use = (which: string): void => popup.style.setProperty('position-anchor', which);
   if (standIn?.trigger !== trigger) {
-    /** An id may hold what a CSS name may not (React's ":r1:"). "_" is written out too, so no two ids share a name. */
-    const name = `--vera-popover-${popup.id.replace(/[^a-zA-Z0-9-]/g, (each) => `_${each.charCodeAt(0)}_`)}`;
     if (standIn?.trigger) markAnchor(standIn.trigger, name, false);
     standIn?.release();
     markAnchor(trigger, name, true);
-    const use = (which: string): void => popup.style.setProperty('position-anchor', which);
     standIn = createStandIn({ popup, trigger, parent: popup.parentNode as Node, name, use, part: 'point' });
     holder[STAND_IN] = standIn;
   }
-  standIn.over();
+  if (pressed) standIn.over();
+  else use(name);
 };
+
+/** A marked popover with an id, in its button's own root: anchor names are scoped to a tree. */
+const anchors = (popup: HTMLElement, trigger: Element): boolean =>
+  popup.hasAttribute('data-vera-popover') && popup.id !== '' && trigger.getRootNode() === popup.getRootNode();
 
 const onEvent = (event: Event): void => {
   const root = event.currentTarget as unknown as Holder;
   const node = event.composedPath()[0] as HTMLElement;
   if (event.type === 'click') {
-    root[PRESSED] = node.closest?.('[popovertarget],[commandfor]') ?? undefined;
+    const button = node.closest?.('[popovertarget],[commandfor]') as HTMLButtonElement | null | undefined;
+    root[PRESSED] = button ?? undefined;
+    const popup = (button?.popoverTargetElement ?? (button as { commandForElement?: Element | null } | null | undefined)?.commandForElement) as HTMLElement | null | undefined;
+    if (button != null && popup != null && anchors(popup, button) && button.getRootNode() === event.currentTarget) anchor(popup, button, true);
     setTimeout(() => {
       root[PRESSED] = undefined;
     }, 0);
@@ -57,7 +69,9 @@ const onEvent = (event: Event): void => {
     warnOnce('popover', `#${node.id}`, 'popover-no-name', __DEV__ && PROSE['popover-no-name'](), node);
   }
   const trigger = ((event as { source?: Element | null }).source ?? root[PRESSED]) as HTMLElement | undefined;
-  if (trigger !== undefined && node.id !== '' && trigger.getRootNode() === node.getRootNode()) anchor(node, trigger);
+  /** Served at the button's click, unless a script opened another popover during it. */
+  const served = trigger === root[PRESSED] && ((node as unknown as Holder)[STAND_IN] as StandIn | undefined)?.trigger === trigger;
+  if (trigger !== undefined && !served && anchors(node, trigger)) anchor(node, trigger, false);
 };
 
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
