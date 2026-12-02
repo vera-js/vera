@@ -60,8 +60,8 @@ const isOff = (button: Element): boolean => button.matches(':disabled') || butto
 const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  /** The buttons we changed: what they were. */
-  const served = new Map<HTMLButtonElement, { type: string | null; disabled: string | null; hidden: boolean }>();
+  /** The buttons we changed: what they were, and the `aria-disabled` and `hidden` we last left there. */
+  const served = new Map<HTMLButtonElement, { type: string | null; disabled: string | null; hidden: boolean; off: string | null; hid: boolean }>();
   /** What an undo puts back, and before what. */
   let gone: { row: HTMLElement; before: Element | null; index: number } | null = null;
 
@@ -97,29 +97,36 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     for (const [field, next] of changes) field.setAttribute('name', next);
   };
 
+  const write = (button: Element, name: string, value: string | null): void => {
+    if (value === null) button.removeAttribute(name);
+    else button.setAttribute(name, value);
+  };
   /** A button of ours: no submit while served, or Enter in a field would press the form's first one, which can be a "Remove". */
   const take = (button: HTMLButtonElement): void => {
     if (served.has(button)) return;
-    served.set(button, { type: button.getAttribute('type'), disabled: button.getAttribute('aria-disabled'), hidden: button.hidden });
+    const disabled = button.getAttribute('aria-disabled');
+    served.set(button, { type: button.getAttribute('type'), disabled, hidden: button.hidden, off: disabled, hid: false });
     button.type = 'button';
     button.hidden = false;
   };
+  /** Only what is still as we left it: anything else is the page's by now. */
   const giveBack = (button: HTMLButtonElement): void => {
     const was = served.get(button);
     if (was === undefined) return;
     served.delete(button);
-    if (was.type === null) button.removeAttribute('type');
-    else button.setAttribute('type', was.type);
-    if (was.disabled === null) button.removeAttribute('aria-disabled');
-    else button.setAttribute('aria-disabled', was.disabled);
-    button.hidden = was.hidden;
+    if (button.getAttribute('type') === 'button') write(button, 'type', was.type);
+    if (button.getAttribute('aria-disabled') === was.off) write(button, 'aria-disabled', was.disabled);
+    if (button.hidden === was.hid) button.hidden = was.hidden;
   };
   /** `aria-disabled`, not `disabled`, which would drop the focus of the button just pressed. */
   const allow = (button: HTMLButtonElement, may: boolean): void => {
-    const value = may ? (served.get(button)?.disabled ?? null) : 'true';
-    if (button.getAttribute('aria-disabled') === value) return;
-    if (value === null) button.removeAttribute('aria-disabled');
-    else button.setAttribute('aria-disabled', value);
+    const was = served.get(button);
+    if (was === undefined) return;
+    const value = may ? was.disabled : 'true';
+    /** Already what we left: a value the page wrote since stays. */
+    if (was.off === value) return;
+    was.off = value;
+    write(button, 'aria-disabled', value);
   };
 
   /** Everything that follows from the rows' order. */
@@ -134,7 +141,10 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
       const part = button.getAttribute('data-vera-part') as Part;
       const at = now.findIndex((row) => row.contains(button));
       if (part === 'add') allow(button, now.length < max);
-      else if (part === 'undo') button.hidden = gone === null;
+      else if (part === 'undo') {
+        button.hidden = gone === null;
+        served.get(button)!.hid = button.hidden;
+      }
       else if (part === 'remove') allow(button, now.length > min);
       else allow(button, part === 'earlier' ? at > 0 : at < now.length - 1);
     }
