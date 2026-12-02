@@ -188,13 +188,14 @@ describe('vera-button', () => {
        <div style="display:flex;flex-direction:column;inline-size:200px;align-items:stretch">${at('shape="circle"')}${at('')}</div>
        <div style="display:grid;inline-size:200px;block-size:90px">${at('shape="square"')}</div>
        <div>${['sm', 'md', 'lg'].map((scale) => at(`shape="square" scale="${scale}"`)).join('')}${at('shape="round"')}</div>
-       <div style="display:flex;inline-size:60px">${at('shape="square" id="crowded"')}<span style="flex:none;inline-size:55px">text</span></div>`,
+       <div style="display:flex;inline-size:60px">${at('shape="square" id="crowded" style="min-inline-size:0"')}<span style="flex:none;inline-size:55px">text</span></div>`,
     );
     const box = (button) => button.getBoundingClientRect();
     const shaped = [...wrap.querySelectorAll('[data-vera-shape]')];
     expect(shaped.length, 'CONTROL: seven shaped, the unknown word none').to.equal(7);
     const crowded = wrap.querySelector('#crowded button');
     expect(crowded.parentElement.nextElementSibling.getBoundingClientRect().right, 'CONTROL: the row is too narrow for both').to.be.above(crowded.parentElement.parentElement.getBoundingClientRect().right);
+    expect(box(crowded.parentElement).width, 'CONTROL: the element around it is squeezed').to.be.below(20);
     for (const button of shaped) {
       expect(box(button).width, button.parentElement.outerHTML).to.be.closeTo(box(button).height, 0.5);
       expect(box(button).width).to.be.at.least(24);
