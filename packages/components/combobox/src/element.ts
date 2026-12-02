@@ -588,6 +588,8 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     if (event.target !== input.form) return;
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
+      /** The page canceled it, so nothing was reset. Asked here: a listener after this one may have done it. */
+      if (event.defaultPrevented) return;
       stop();
       committed = false;
       chosen = null;
