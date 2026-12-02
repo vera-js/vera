@@ -73,6 +73,7 @@ const LISTED = [
   { name: 'components/image-cropper', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/color-picker', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/gradient-editor', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/markdown-editor', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

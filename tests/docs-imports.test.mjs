@@ -94,6 +94,7 @@ const PACKAGES = {
   '@vera-components/image-cropper': 'vera-components/image-cropper',
   '@vera-components/color-picker': 'vera-components/color-picker',
   '@vera-components/gradient-editor': 'vera-components/gradient-editor',
+  '@vera-components/markdown-editor': 'vera-components/markdown-editor',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

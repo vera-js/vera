@@ -77,6 +77,7 @@ const PACKAGES = {
   '@vera-components/image-cropper': 'vera-components/image-cropper',
   '@vera-components/color-picker': 'vera-components/color-picker',
   '@vera-components/gradient-editor': 'vera-components/gradient-editor',
+  '@vera-components/markdown-editor': 'vera-components/markdown-editor',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -297,6 +298,7 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/markdown-editor/README.md': 1,
   'packages/components/gradient-editor/README.md': 1,
   'packages/components/color-picker/README.md': 1,
   'packages/components/image-cropper/README.md': 1,
