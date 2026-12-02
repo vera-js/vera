@@ -19,7 +19,7 @@
             },
             {
               "name": "max",
-              "description": "How many stars, 1 to 20. Absent: 5. Followed."
+              "description": "The highest rating, and how many stars: at most 20 are drawn, with the value scaled to them. Absent: 5. Followed."
             },
             {
               "name": "data-vera-look",
