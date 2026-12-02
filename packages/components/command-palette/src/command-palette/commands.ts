@@ -2,7 +2,7 @@
  * **The commands as plain data**: what one is called, and which of those found is active at once. No state, and no DOM but the
  * nodes a command carries.
  */
-import { flatText } from '@verajs/shared-utils';
+import { flatText } from '@verajs/components-utils';
 
 /** One command. */
 export type Command = {

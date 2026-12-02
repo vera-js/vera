@@ -14,7 +14,7 @@
  *   opaque one: a stripe is painted over the surface, since a page's hover color may let text through. `isolation` keeps the `z-index`es inside the table.
  * - **Stripes** count the rows that show: a hidden row and a detail row are skipped.
  */
-import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/shared-utils';
+import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTableLook$';

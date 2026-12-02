@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fold, matching } from '../packages/shared-utils/src/finding.ts';
+import { fold, matching } from '../packages/components-utils/src/finding.ts';
 
 const rows = (language, ...texts) => texts.map((text) => ({ text: fold(text, language), name: text }));
 const names = (found) => found.map(({ name }) => name);

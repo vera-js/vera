@@ -5,7 +5,7 @@
  * Each tag is its row, with its button inside at 24px or more. The text input keeps the page's own look, or the one
  * `<vera-input>` gives it.
  */
-import { BORDER_CONTROL, DANGER, FG, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/shared-utils';
+import { BORDER_CONTROL, DANGER, FG, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTagInputLook$';

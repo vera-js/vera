@@ -5,7 +5,7 @@
  * The held row is told by an outline and a shadow, never by color alone; forced colors keep the outline. The rows that
  * stand aside move in 160ms, and at once for a reader who asks for less motion. An `<ol>` keeps its numbers.
  */
-import { BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/shared-utils';
+import { BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraSortableList$';
 

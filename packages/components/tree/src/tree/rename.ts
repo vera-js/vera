@@ -8,7 +8,8 @@
  * so they leave the field alone with nothing added to them.
  */
 import { announce } from '@vera-hooks/announce';
-import { diagnostic, flatText } from '@verajs/shared-utils';
+import { flatText } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { RenameField, TreeRenameDetail, Wired } from '../types.js';
 import { focusNear, groupOf, labelOf, nameNodeOf } from './items.js';

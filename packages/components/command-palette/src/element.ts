@@ -10,7 +10,8 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, diagnostic, fold, labelName, languageOf, matching, quoted } from '@verajs/shared-utils';
+import { adoptOwnSheet, fold, labelName, languageOf, matching } from '@verajs/components-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { best, nameOf } from './command-palette/commands.js';
 import type { Command } from './command-palette/commands.js';

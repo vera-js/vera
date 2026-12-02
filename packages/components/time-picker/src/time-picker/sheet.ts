@@ -8,7 +8,7 @@
  *
  * Nothing is told by color alone: the chosen time is filled and bold, and one that cannot be chosen is struck through.
  */
-import { ACCENT, ACCENT_FG, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/shared-utils';
+import { ACCENT, ACCENT_FG, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTimePickerLook$';

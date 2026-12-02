@@ -6,7 +6,7 @@
  * script wrote is shown at once; a row with no control follows its `aria-selected`. Chosen is told by a check mark, not by
  * color alone. The mark is a shape (the text color clipped), as tree's chevron is, since generated text is slow to draw.
  */
-import { ACCENT, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/shared-utils';
+import { ACCENT, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraListboxLook$';
 

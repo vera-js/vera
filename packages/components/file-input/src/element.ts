@@ -9,7 +9,8 @@
  * it was.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, diagnostic, labelName, languageOf, ownNodes, ownValidity, quoted, words } from '@verajs/shared-utils';
+import { adoptOwnSheet, labelName, languageOf, ownNodes, ownValidity, words } from '@verajs/components-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { accepts } from './file-input/accepts.js';

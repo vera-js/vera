@@ -9,7 +9,8 @@
  * `createPicker`; the arrows are `@vera-hooks/roving-focus`' and the typing `@vera-hooks/typeahead`'s.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, createPicker, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet, createPicker } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { PROSE } from './diagnostics.js';

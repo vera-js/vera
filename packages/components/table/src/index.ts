@@ -3,7 +3,7 @@
  * Importing it installs the look and one listener set on the document; `adopt(root)` does the same for a shadow root, whose
  * `change` and `reset` never reach the document. Nothing is set up per table or per row, so rows a framework adds later work.
  */
-import { adoptOwnSheet } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
 import { watchTab } from './scroll.js';
 import { reachable, selected, syncSelection } from './selection.js';
 import { LOOK, SHEET } from './sheet.js';

@@ -1,18 +1,10 @@
 export * from './adopt-property.js';
-export * from './date-math.js';
 export * from './diagnostic.js';
 export * as SHARED from './diagnostics.js';
-export * from './finding.js';
-export * from './language.js';
 export * from './markup-grammar.js';
-export * from './message-of.js';
 export * from './namespaces.js';
-export * from './own-nodes.js';
-export * from './own-validity.js';
-export * from './picker.js';
 export * from './define-checks.js';
 export * from './dev-values.js';
 export * from './utils.js';
 export * from './value-grammar.js';
-export * from './words.js';
 export type * from './types.js';

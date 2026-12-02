@@ -2,7 +2,8 @@
  * **Sorting a table's rows by one column.** Every value is read first, then the rows are placed from the last to the first,
  * so each moves at most once and nothing is measured. The order in the DOM is the only order: nothing here remembers rows.
  */
-import { flatText, languageOf, warnOnce } from '@verajs/shared-utils';
+import { flatText, languageOf } from '@verajs/components-utils';
+import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import type { TableSortDirection } from './types.js';
 

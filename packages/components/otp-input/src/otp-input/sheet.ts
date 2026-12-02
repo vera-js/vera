@@ -13,7 +13,7 @@
  * - **Forced colors** drop a gradient, so there the input opts out and every color is a system color. An
  *   invalid one has a thicker line, since no system color says it.
  */
-import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, SURFACE } from '@verajs/shared-utils';
+import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraOtpInputLook$';

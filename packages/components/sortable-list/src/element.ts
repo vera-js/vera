@@ -8,7 +8,8 @@
  * handle is read from its `click`, never its `keydown`: a screen reader's press often sends only the first.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { asideOf, offsetAt, placeAt } from './sortable-list/place.js';

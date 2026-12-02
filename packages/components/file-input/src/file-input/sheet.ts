@@ -5,7 +5,7 @@
  * The native input stays in sight: it is what is focused, so the ring is on it, and its button is the one drawn. The host is
  * the drop zone. While files are over it the border turns solid as well as accented, so the state is never color alone.
  */
-import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/shared-utils';
+import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraFileInputLook$';

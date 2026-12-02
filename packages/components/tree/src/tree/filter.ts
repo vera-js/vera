@@ -5,7 +5,7 @@
  * an empty text, or the element going, gives back what was there. An item the author hid is the author's: it is neither
  * compared nor shown. No `treetoggle` is fired for what a filter opens and closes: nobody opened it, and it closes again.
  */
-import { flatText, languageOf } from '@verajs/shared-utils';
+import { flatText, languageOf } from '@verajs/components-utils';
 import type { Wired } from '../types.js';
 import { expanded, focusNear, groupOf, labelOf } from './items.js';
 

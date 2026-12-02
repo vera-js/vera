@@ -8,7 +8,8 @@
  * or a drop is cleaned, through the browser's own editing.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, diagnostic, labelName, ownNodes } from '@verajs/shared-utils';
+import { adoptOwnSheet, labelName, ownNodes } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clean } from './otp-input/clean.js';
 import { LENGTH, LIT, LOOK, SHEET } from './otp-input/sheet.js';

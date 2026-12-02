@@ -8,7 +8,8 @@
  * and giving focus back are the platform's popover.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, diagnostic, messageOf } from '@verajs/shared-utils';
+import { adoptOwnSheet, messageOf } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { announce, underBusy } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { serveLayer, uidOf } from './notification-center/layer.js';

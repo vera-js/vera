@@ -9,8 +9,9 @@
  * back to it as a user's edit is. Opening, Escape, a press outside and the top layer are the platform's (`popover="auto"`).
  */
 import { effect, flush, isServer } from '@verajs/core';
-import { adoptOwnSheet, createStandIn, diagnostic, labelName } from '@verajs/shared-utils';
-import type { StandIn } from '@verajs/shared-utils';
+import type { StandIn } from '@verajs/components-utils';
+import { adoptOwnSheet, createStandIn, labelName } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './date-picker/sheet.js';
 

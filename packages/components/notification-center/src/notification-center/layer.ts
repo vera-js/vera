@@ -2,7 +2,7 @@
  * **The author's popover, placed under its button and given focus when it opens.** The platform opens it, dismisses it and
  * gives focus back; this names the anchor the sheet places it by, with the shared stand-in where a transform needs one.
  */
-import { createStandIn } from '@verajs/shared-utils';
+import { createStandIn } from '@verajs/components-utils';
 
 const ANCHOR = '--_vera-notification-center-anchor';
 

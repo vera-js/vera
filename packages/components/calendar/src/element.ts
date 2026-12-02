@@ -8,8 +8,9 @@
  * daylight saving moves one, and the reader's clock is read only for today.
  */
 import { effect, html, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet, dateOf, dayIn, dayOf, diagnostic, FIRST_DAY, isoOf, languageOf, LAST_DAY, monthOf, monthStart, parseDay, weekdayOf, weekIn } from '@verajs/shared-utils';
-import type { Week } from '@verajs/shared-utils';
+import type { Week } from '@verajs/components-utils';
+import { adoptOwnSheet, dateOf, dayIn, dayOf, FIRST_DAY, isoOf, languageOf, LAST_DAY, monthOf, monthStart, parseDay, weekdayOf, weekIn } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './calendar/sheet.js';
 

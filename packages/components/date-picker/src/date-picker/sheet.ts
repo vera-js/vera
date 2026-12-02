@@ -7,7 +7,7 @@
  *   engine lets a page hide it (Firefox does not).
  * - **The look**, dropped by it. The input keeps the page's own look, or the one `<vera-input>` gives it.
  */
-import { BORDER, BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/shared-utils';
+import { BORDER, BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraDatePickerLook$';

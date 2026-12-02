@@ -9,7 +9,8 @@
  * tag is unchecked and a reset checks it again, and an added one has no default, so a reset unchecks it.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, diagnostic, labelName, ownNodes, ownValidity, words } from '@verajs/shared-utils';
+import { adoptOwnSheet, labelName, ownNodes, ownValidity, words } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { PROSE } from './diagnostics.js';

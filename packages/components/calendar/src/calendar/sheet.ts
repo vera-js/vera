@@ -6,7 +6,7 @@
  * chosen is struck through. Forced colors drop fills, so there the chosen day names its system colors. Nothing moves,
  * so there is nothing for reduced motion to stop.
  */
-import { ACCENT, ACCENT_FG, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/shared-utils';
+import { ACCENT, ACCENT_FG, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
 
 export const SHEET = '_$veraCalendar$';
 

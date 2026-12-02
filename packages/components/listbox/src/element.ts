@@ -10,7 +10,8 @@
  * element, which is form-associated for that alone: it never submits a value of its own.
  */
 import { effect, isServer, untrack } from '@verajs/core';
-import { adoptOwnSheet, diagnostic, flatText } from '@verajs/shared-utils';
+import { adoptOwnSheet, flatText } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { PROSE } from './diagnostics.js';
