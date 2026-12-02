@@ -77,6 +77,7 @@
         "./packages/components/toast:build",
         "./packages/components/alert:build",
         "./packages/components/copy-button:build",
+        "./packages/components/button-group:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

@@ -1,0 +1,25 @@
+# @vera-components/button-group
+
+`[data-vera-button-group]`: buttons that belong together, attached, on the `role="group"` you write. Private until launch.
+
+<!-- recipe -->
+```js
+import '@vera-components/button-group';
+
+document.body.innerHTML = `
+  <div role="group" aria-label="Formatting" data-vera-button-group data-toggles>
+    <button type="button" aria-pressed="false">Bold</button>
+    <button type="button" aria-pressed="true">Italic</button>
+  </div>`;
+```
+
+- **You write the group and its name.** Tab reaches each button, as in any row of buttons. For one tab stop and arrow keys,
+  use `<vera-toolbar>`.
+- **Attached:** a direct child, or the direct child of one (`<vera-button>`, a `<vera-menu>`'s trigger), when it is a
+  `<button>`, an `<a>` or a `role="button"`. Nothing is clipped, so focus rings are whole.
+  `data-orientation="vertical"` stacks them.
+- **`data-toggles`**: a press flips an `aria-pressed` button, any number of them. It fires `beforebuttongrouptoggle`
+  (cancelable), then `buttongrouptoggle`, on the button and bubbling, with `detail.on`. Leave it out where your framework
+  renders `aria-pressed` from its own state. For one choice of many, use radio buttons, which submit with a form.
+- **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the press).
+- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.

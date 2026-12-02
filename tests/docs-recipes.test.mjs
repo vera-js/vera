@@ -60,6 +60,7 @@ const PACKAGES = {
   '@vera-components/toast': 'vera-components/toast',
   '@vera-components/alert': 'vera-components/alert',
   '@vera-components/copy-button': 'vera-components/copy-button',
+  '@vera-components/button-group': 'vera-components/button-group',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -280,6 +281,7 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/button-group/README.md': 1,
   'packages/components/copy-button/README.md': 1,
   'packages/components/alert/README.md': 1,
   'packages/components/toast/README.md': 1,

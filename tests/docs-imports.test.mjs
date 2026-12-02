@@ -78,6 +78,7 @@ const PACKAGES = {
   '@vera-components/toast': 'vera-components/toast',
   '@vera-components/alert': 'vera-components/alert',
   '@vera-components/copy-button': 'vera-components/copy-button',
+  '@vera-components/button-group': 'vera-components/button-group',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
