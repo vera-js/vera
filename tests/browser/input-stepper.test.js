@@ -120,6 +120,43 @@ describe('vera-input: the stepper, wired', () => {
     wrap.remove();
   });
 
+  for (const off of ['disabled', 'readOnly'])
+    it(`an input the page turns ${off} while a step is held stops stepping at once, and says change once (CONTROL: it was repeating)`, async () => {
+      const wrap = await mount('<label>n <vera-input><input type="number" value="0"></vera-input></label>');
+      const input = wrap.querySelector('input');
+      const seen = count(input);
+      const up = wrap.querySelector('[data-vera-part="step-up"]');
+      await sendMouse({ type: 'move', position: center(up) });
+      await sendMouse({ type: 'down' });
+      await until(() => input.valueAsNumber >= 3, `${ON}: CONTROL: held, it repeats`, 3000);
+      input[off] = true;
+      const at = input.value;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const later = input.value;
+      await sendMouse({ type: 'up' });
+      await sendMouse({ type: 'move', position: [0, 0] });
+      expect(later, `${ON}: still ${at} 300 ms after ${off}`).to.equal(at);
+      expect(seen.change, `${ON}: one change, for the steps before it`).to.equal(1);
+      wrap.remove();
+    });
+
+  it('a step is refused where min or max stops it: the part says so and the hold ends (CONTROL: below max it does not)', async () => {
+    const wrap = await mount('<label>n <vera-input><input type="number" value="1" max="3"></vera-input></label>');
+    const input = wrap.querySelector('input');
+    const up = wrap.querySelector('[data-vera-part="step-up"]');
+    expect(up.hasAttribute('data-limit'), `${ON}: CONTROL, at 1 of 3`).to.equal(false);
+    await press(up, 900);
+    expect(input.value, `${ON}: stopped at max`).to.equal('3');
+    expect(up.hasAttribute('data-limit'), `${ON}: at max the part is marked`).to.equal(true);
+    await press(wrap.querySelector('[data-vera-part="step-down"]'));
+    expect(up.hasAttribute('data-limit'), `${ON}: a step down takes the mark off`).to.equal(false);
+    input.value = '';
+    input.value = '3';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(up.hasAttribute('data-limit'), `${ON}: typed to the limit, marked`).to.equal(true);
+    wrap.remove();
+  });
+
   it('a disabled or read-only input steps nothing (CONTROL: an enabled one steps)', async () => {
     const wrap = await mount('<label>a <vera-input><input type="number" value="1" disabled></vera-input></label><label>b <vera-input><input type="number" value="1" readonly></vera-input></label><label>c <vera-input><input type="number" value="1"></vera-input></label>');
     const [disabled, readonly, enabled] = wrap.querySelectorAll('vera-input');
