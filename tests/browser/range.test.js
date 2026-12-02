@@ -160,6 +160,13 @@ describe('the look', () => {
     wrap.remove();
   });
 
+  it('on paper the slider is painted (CONTROL: an unserved one asks for nothing)', async () => {
+    const wrap = await mount(`<vera-range>${slider()}</vera-range>${slider()}`);
+    const printed = (s) => s.printColorAdjust || s.webkitPrintColorAdjust;
+    expect([...wrap.querySelectorAll('input')].map((el) => printed(style(el))), ON).to.deep.equal(['exact', 'economy']);
+    wrap.remove();
+  });
+
   it('the focus ring is on the slider for the keyboard, and nothing moves by itself', async () => {
     const wrap = await mount(`<button>before</button><vera-range>${slider()}</vera-range>`);
     const control = wrap.querySelector('input');
