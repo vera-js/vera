@@ -80,6 +80,8 @@ export const ENTRY = {
   'vera-components/file-input/element': ['components/file-input', 'vera-file-input-element'],
   'vera-components/listbox': ['components/listbox', 'vera-listbox'],
   'vera-components/listbox/element': ['components/listbox', 'vera-listbox-element'],
+  'vera-components/command-palette': ['components/command-palette', 'vera-command-palette'],
+  'vera-components/command-palette/element': ['components/command-palette', 'vera-command-palette-element'],
   'vera-components/combobox': ['components/combobox', 'vera-combobox'],
   'vera-components/combobox/element': ['components/combobox', 'vera-combobox-element'],
   'vera-components/time-picker': ['components/time-picker', 'vera-time-picker'],

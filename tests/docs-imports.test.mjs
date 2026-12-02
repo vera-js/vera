@@ -104,6 +104,7 @@ const PACKAGES = {
   '@vera-components/otp-input': 'vera-components/otp-input',
   '@vera-components/time-picker': 'vera-components/time-picker',
   '@vera-components/notification-center': 'vera-components/notification-center',
+  '@vera-components/command-palette': 'vera-components/command-palette',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
