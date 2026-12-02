@@ -285,6 +285,23 @@ test('static: a function value renders nothing, and development names what it ne
   assert.equal(lines.filter((line) => /^\[vera\] static: .*\(static-needs-renderer\)$/.test(line)).length, 2, lines.join('\n'));
 });
 
+/** The message names the property in ONE pair of backticks: its caller's string held its own, inside another pair (2026-12-02). */
+test('static: the srcdoc refusal names the property binding in one pair of backticks', { skip: isProduction && 'development-only' }, () => {
+  const lines = [];
+  const { warn } = console;
+  console.warn = (line) => lines.push(String(line));
+  try {
+    const { element } = renderStatic((h) => h`<iframe srcdoc="${'<p>x</p>'}"></iframe>`);
+    assert.equal(element.querySelector('iframe').hasAttribute('srcdoc'), false, 'CONTROL: refused');
+  } finally {
+    console.warn = warn;
+  }
+  const line = lines.find((l) => l.includes('srcdoc-attribute'));
+  assert.ok(line, lines.join('\n'));
+  assert.ok(line.includes('bind the property: `.srcdoc=${…}` in `@verajs/lite` or `@verajs/core`.'), line);
+  assert.ok(!line.includes('``'), line);
+});
+
 /**
  * **Author-static markup is the author's** (2026-11-18, the parser as judge): a nested template's STATIC text composed into
  * a tag (`<a ${html`href="…"`}>`) is written as the author wrote it — the same as writing it in the parent. Only values
