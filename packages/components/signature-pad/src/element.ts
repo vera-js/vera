@@ -295,9 +295,8 @@ export const setup = (element: HTMLElement) => {
   );
   effect(
     () => {
-      /** Read here, so a write to it is drawn. */
-      void host.value;
-      host[KEPT]?.draw?.();
+      /** Read here, so a write to it is drawn: by a condition, since production drops a read that nothing uses. Before `draw` is asked for: it may not be there yet. */
+      if (host.value !== null) host[KEPT]?.draw?.();
     },
     { timing: 'layout' },
   );
