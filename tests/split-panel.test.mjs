@@ -261,6 +261,9 @@ test('a double click after a move in the page gives back the sizes it was served
   press(bars()[0], 'ArrowRight');
   assert.equal(host.getAttribute('sizes'), '250px 1fr', 'CONTROL: it moved');
   const box = doc.body.appendChild(doc.createElement('div'));
+  /** Out first: a move in one step does not set it up again, so it proves nothing. */
+  host.remove();
+  await settle();
   box.append(host);
   await settle();
   bars()[0].dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
