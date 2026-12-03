@@ -61,6 +61,8 @@ export const fileBrowserSurface = {
     { name: 'conflict-question', description: 'Words, English by default: "{count} names are there already.". conflict-question-one and the other plural forms of the language are asked first.' },
     { name: 'uploading-message', description: 'Words, English by default: "{count} files are uploading.". uploading-message-one and the other plural forms of the language are asked first.' },
     { name: 'uploaded-message', description: 'Words, English by default: "{count} files uploaded.". uploaded-message-one and the other plural forms of the language are asked first.' },
+    { name: 'total-text', description: 'Words, English by default: "{done} of {count}". Shown beside the uploads, not said: a screen reader hears the start and the end.' },
+    { name: 'unread-message', description: 'Words, English by default: "{count} could not be read.". Said where files or folders in a drop could not be read; the rest go up. unread-message-one and the other plural forms of the language are asked first.' },
     { name: 'unuploaded-message', description: 'Words, English by default: "{count} files failed.". unuploaded-message-one and the other plural forms of the language are asked first.' },
     { name: 'data-vera-look', description: '"none" on the host: no look, and the layout stays.' },
   ],

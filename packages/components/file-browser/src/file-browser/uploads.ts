@@ -29,7 +29,15 @@ export const serveUploads = (
   const rows = make('ul', { 'aria-label': words(host, 'uploads-label', 'Uploads') });
   /** The start and the end are said, and no step between. */
   const status = make('span', { role: 'status' });
-  const box = make('div', { 'data-vera-part': 'uploads' }, status, rows);
+  /** "3 of 120", at each end: shown, not said. */
+  const total = make('span', { 'data-vera-part': 'upload-total', hidden: '' });
+  const box = make('div', { 'data-vera-part': 'uploads' }, status, total, rows);
+  let given = 0;
+  let settled = 0;
+  const count = (): void => {
+    total.hidden = given === 0;
+    total.textContent = given === 0 ? '' : words(host, 'total-text', '{done} of {count}', { done: settled, count: given });
+  };
   let all: Going[] = [];
   /** Those whose turn has not come. A failed one is not among them: it waits for its button. */
   const waiting = new Set<Going>();
@@ -47,8 +55,11 @@ export const serveUploads = (
   const after = (base: string): void => {
     /** Read once, when the last file of the drop has come: not after each, nor after each folder in it, nor for one that failed and waits for its button. */
     if (!all.some((each) => each.base === base && (each.abort !== null || waiting.has(each)))) ended(base);
+    settled++;
     next();
-    if (under().length > 0) return;
+    if (under().length > 0) return count();
+    given = settled = 0;
+    count();
     /** Empty where all were canceled: nothing is uploading any more. */
     status.textContent = [
       ...(done > 0 ? [words(host, 'uploaded-message', ['{count} file uploaded.', '{count} files uploaded.'], { count: done })] : []),
@@ -115,6 +126,8 @@ export const serveUploads = (
       const row = make('li', {}, make('bdi', {}, name), ' ', bar, ' ', reason, ' ', retry, ' ', cancel);
       const going: Going = { file, to: to + folder, base: to, conflict: conflictOf(dropped), row, bar, reason, retry, abort: null };
       retry.addEventListener('click', () => {
+        given++;
+        count();
         cancel.focus();
         waiting.add(going);
         next();
@@ -131,6 +144,8 @@ export const serveUploads = (
       waiting.add(going);
       rows.append(row);
     }
+    given += files.length;
+    count();
     if (files.length > 0) status.textContent = words(host, 'uploading-message', ['{count} file is uploading.', '{count} files are uploading.'], { count: files.length });
     next();
   };

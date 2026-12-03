@@ -61,12 +61,12 @@ for (const [name, style, way, dx, dy, side, written] of [
     near(Number(bar.getAttribute('aria-valuenow')), 260, 'aria-valuenow');
   });
 
-it('data-collapsible: a drag past half the minimum collapses it on the shared rule, and one back opens it (CONTROL: without it the minimum stops it)', async () => {
+it('data-vera-collapsible: a drag past half the minimum collapses it on the shared rule, and one back opens it (CONTROL: without it the minimum stops it)', async () => {
   const plain = mount(ROW, { aside: 'width:200px;min-width:100px;height:200px' });
   await drag(plain.bar, -160, 0);
   expect([plain.aside.hidden, Math.round(plain.aside.getBoundingClientRect().width)], `${ON}: CONTROL`).to.deep.equal([false, 100]);
   holder.remove();
-  const { aside, bar, heard } = mount(ROW, { aside: 'width:200px;min-width:100px;height:200px', bar: line('vertical', 'data-collapsible') });
+  const { aside, bar, heard } = mount(ROW, { aside: 'width:200px;min-width:100px;height:200px', bar: line('vertical', 'data-vera-collapsible') });
   await drag(bar, -120, 0);
   expect([aside.hasAttribute('data-vera-collapsed'), Math.round(aside.getBoundingClientRect().width)], `${ON}: 80 is past 50: not yet`).to.deep.equal([false, 100]);
   await drag(bar, -60, 0);

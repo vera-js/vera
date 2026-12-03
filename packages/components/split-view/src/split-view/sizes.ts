@@ -2,11 +2,10 @@
  * **The arithmetic of a split view, with no DOM in it.** A size is the author's own: a length stays one, a share (`fr`) stays one, so
  * which panes keep their width when the window changes is said by the unit and by nothing else.
  */
+import { shutsAt } from '@verajs/components-utils';
 
 /** A pane as it was when a hand came to a bar, in pixels. `small` is its size once collapsed, null where it may not be; `rims` its paddings and borders. */
 export type Pane = { size: number; min: number; max: number; small: number | null; rims: number };
-
-import { shutsAt } from '@verajs/components-utils';
 
 const SIZE = /^(?:\d+\.?\d*|\.\d+)(?:px|r?em|ch|[sld]?v[whib]|fr)$/;
 const SHARE = '1fr';

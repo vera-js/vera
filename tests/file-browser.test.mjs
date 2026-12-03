@@ -760,6 +760,31 @@ test('a dropped folder of folders: the open folder is read once, at the end', as
   assert.deepEqual([sent.map(({ to }) => to), one.calls], [['T/a/', 'T/b/', 'T/c/'], ['list ']]);
 });
 
+test('a file a dropped folder cannot give is said and skipped, and the rest go up (CONTROL: all of them read go)', async () => {
+  const entry = (name) => ({ isFile: true, name, file: (done) => done(file(name)) });
+  const gone = (name) => ({ isFile: true, name, file: (_, fail) => fail(new Error('NotFoundError')) });
+  const folderOf = (name, ...inside) => ({ isFile: false, name, createReader: () => ({ readEntries: (done) => done(inside.splice(0)) }) });
+  const { source, sent } = held(disk());
+  await mount(source);
+  await drop(list(), [], [folderOf('T', entry('a'), gone('b'), entry('c'))]);
+  assert.deepEqual([sent.map(({ name }) => name), message()], [['a', 'c'], '1 could not be read.']);
+});
+
+test('a total stands beside the uploads, shown and not said, and goes when all have ended', async () => {
+  const { source, sent } = held(disk());
+  await mount(source);
+  const total = () => [part('upload-total').hidden, part('upload-total').textContent, part('upload-total').closest('[role="status"],[aria-live]')];
+  await drop(list(), ['1', '2', '3'].map(file));
+  assert.deepEqual(total(), [false, '0 of 3', null]);
+  sent[0].end();
+  await settle();
+  assert.deepEqual(total(), [false, '1 of 3', null]);
+  sent[1].end();
+  sent[2].end();
+  await settle();
+  assert.deepEqual(total(), [true, '', null]);
+});
+
 test('files over a folder that takes them mark it; over one that does not, the drag says so', async () => {
   const { source } = held(disk('A/', 'B/', 'a.txt'));
   await mount({ ...source, can: (action, items) => action !== 'upload' || items[0].path !== 'B/' });

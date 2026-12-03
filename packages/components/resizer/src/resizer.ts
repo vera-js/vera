@@ -158,7 +158,7 @@ const onPress = (event: Event): void => {
   let held: Held | null = null;
   let at = 0;
   let moved = false;
-  /** Collapsed when the hand came: `data-collapsible` lets a drag open it. */
+  /** Collapsed when the hand came: `data-vera-collapsible` lets a drag open it. */
   let wasShut = false;
   /** Whether this drag may collapse the target and open it: not one the bar is in, which would go with it. */
   let folds = false;
@@ -167,7 +167,7 @@ const onPress = (event: Event): void => {
       const target = targetOf(bar);
       if (__DEV__) check(bar, target);
       if (target === null || bar.getAttribute('aria-disabled') === 'true') return false;
-      folds = bar.hasAttribute('data-collapsible') && !target.contains(bar);
+      folds = bar.hasAttribute('data-vera-collapsible') && !target.contains(bar);
       wasShut = isCollapsed(target);
       if (wasShut && !folds) return false;
       held = hold(bar, target);

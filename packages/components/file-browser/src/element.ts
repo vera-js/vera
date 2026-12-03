@@ -609,7 +609,10 @@ const serve = (host: FileBrowserHost): Served => {
   let drops: Promise<void> = Promise.resolve();
   const brought = async (entries: readonly FileSystemEntry[], files: readonly File[], to: string): Promise<void> => {
     try {
-      const dropped = entries.some((entry) => !entry.isFile) ? await filesIn(entries) : files.map((file) => ({ file, folder: '' }));
+      let missed = 0;
+      const dropped = entries.some((entry) => !entry.isFile) ? await filesIn(entries, () => missed++) : files.map((file) => ({ file, folder: '' }));
+      /** One that cannot be read loses none of the rest. */
+      if (missed > 0 && live) say(words(host, 'unread-message', ['{count} could not be read.', '{count} could not be read.'], { count: missed }));
       const turn = drops.then(() => upload(dropped, to));
       drops = turn.catch(() => {});
       await turn;
