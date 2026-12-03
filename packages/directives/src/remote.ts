@@ -204,7 +204,8 @@ const fetchDirective: Directive = {
              * this origin's own answer (a service worker's own reads the same): a `cors` one passed through another
              * origin, even when its last hop came back to this one.
              */
-            const answered = resolveUrl(response.url);
+            /** The usual answer is the address asked for, which is judged already: only another one is resolved. */
+            const answered = response.url === target.href ? target : resolveUrl(response.url);
             if (!answered) {
               if (status) context.set(status, 'error');
               context.reject('fetch-url-refused', [response.url]);
@@ -506,6 +507,8 @@ const deliver = (sub: StreamSub, data: string, sameOrigin: boolean): void => {
 const ensureListening = (shared: SharedStream, names: readonly string[]): void => {
   const source = shared.source;
   if (!source || shared.transport !== 'sse') return;
+  /** Read once: a page's origin never changes, and the getter costs more than the rest of a message's check. */
+  const here = location.origin;
   for (const name of names) {
     if (shared.listening.has(name)) continue;
     const dispatch = (event: Event): void => {
@@ -515,7 +518,7 @@ const ensureListening = (shared: SharedStream, names: readonly string[]): void =
        * every later message of it is refused too; `status` says so, and the next subscriber opens a new one.
        */
       const { origin, data } = event as MessageEvent;
-      const own = origin === location.origin;
+      const own = origin === here;
       if (!own && !allowedOrigins.includes(origin)) {
         for (const sub of shared.subs) sub.context.reject('stream-url-refused', [origin]);
         statusAll(shared, 'error');
