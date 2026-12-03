@@ -219,7 +219,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     } else if (!event.ctrlKey && !event.metaKey && isEditable(table, cell) && (key === 'Backspace' || key === 'Delete' || (key !== ' ' && [...key].length === 1))) {
       /**
        * As a spreadsheet does: a letter begins an edit with it, Backspace with the cell emptied, and Delete empties it and keeps that. An input
-       * method's first key is composing, and passed over above: there Enter or F2 opens the cell. Space is left to row selection.
+       * method's first key is composing, and passed over above: there Enter or the second function key opens the cell. Space is left to row selection.
        */
       event.preventDefault();
       edit(cell, key === 'Backspace' || key === 'Delete' ? '' : key);
