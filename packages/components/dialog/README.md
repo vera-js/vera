@@ -63,8 +63,10 @@ to the trigger.
 
 **The page does not scroll** while a dialog is open, and the dialog's own scrolling does not chain to the page.
 
-**Placement.** `placement="end"`, `"start"` or `"bottom"` docks the dialog to that edge, full height (or full width for
-bottom), sliding in: a sheet. Default: centered. Entry fades or slides in on every engine; the exit animates where the
+**Placement: a drawer.** `placement="end"`, `"start"`, `"top"` or `"bottom"` docks the dialog to that edge, full height (or
+full width for top and bottom), sliding in from it. `end` and `start` follow the writing direction: right to
+left, an `end` drawer is on the left and slides in from there. The slide is written for horizontal writing modes.
+Default: centered. Entry fades or slides in on every engine; the exit animates where the
 engine can, and is instant in Firefox. `data-vera-look="none"` on the host drops the look and keeps the scroll lock and
 the placement.
 

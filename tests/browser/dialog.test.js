@@ -256,6 +256,30 @@ it('a drawer comes from its own side in both directions (CONTROL: the two sides 
   expect([await side('rtl', 'end'), await side('rtl', 'start')], `${ON}: rtl`).to.deep.equal(['-100%', '100%']);
 });
 
+/** Where each drawer rests once open. `until` waits out the slide: a drawer still off its edge, or centered, never meets its line. */
+const near = (a, b) => Math.abs(a - b) < 2;
+const wide = (r) => near(r.left, 0) && near(r.right, innerWidth);
+const high = (r) => near(r.top, 0) && near(r.bottom, innerHeight);
+for (const [placement, dir, docked] of [
+  ['end', 'ltr', (r) => high(r) && near(r.right, innerWidth) && r.left > 2],
+  ['end', 'rtl', (r) => high(r) && near(r.left, 0) && r.right < innerWidth - 2],
+  ['start', 'ltr', (r) => high(r) && near(r.left, 0) && r.right < innerWidth - 2],
+  ['start', 'rtl', (r) => high(r) && near(r.right, innerWidth) && r.left > 2],
+  ['top', 'ltr', (r) => wide(r) && near(r.top, 0) && r.bottom < innerHeight - 2],
+  ['bottom', 'ltr', (r) => wide(r) && near(r.bottom, innerHeight) && r.top > 2],
+])
+  it(`placement="${placement}" ${dir}: open, it rests on its own edge`, async () => {
+    const el = await mount(FORM, `dir="${dir}" placement="${placement}"`);
+    el.querySelector('[slot="trigger"]').click();
+    await until(() => modal(el), `${ON}: open`, 2000);
+    await until(() => docked(dialogOf(el).getBoundingClientRect()), `${ON}: at its edge`, 2000);
+  });
+
+it('a top drawer comes from above and a bottom one from below (CONTROL: a centered dialog does not move)', async () => {
+  const off = async (placement) => getComputedStyle(dialogOf(await mount(FORM, `placement="${placement}"`))).translate;
+  expect([await off('top'), await off('bottom'), await off('')], ON).to.deep.equal(['0px -100%', '0px 100%', 'none']);
+});
+
 it('a dialog inside another element\'s shadow root locks the page too (CONTROL: released after)', async () => {
   const outer = document.createElement('div');
   document.body.append(outer);

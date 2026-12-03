@@ -9,7 +9,8 @@
  * adopted into the host's own root, beside the dialog it styles.
  *
  * **Placement** is the host's `placement` attribute, read by CSS alone: `end` and `start` dock the dialog to that inline
- * edge at full block size, `bottom` to the block end at full inline size (a sheet), each sliding in. **Scroll lock**: the
+ * edge at full block size, `top` and `bottom` to the block start and end at full inline size (a drawer), each sliding in
+ * from its own edge. **Scroll lock**: the
  * page does not scroll while a modal is open (`:has(dialog:modal)` on the root), keeps its scrollbar's room when it had a
  * scrollbar (the element marks the root `data-vera-scrolled` at open; a gutter on a page that never scrolled would move
  * it), and the dialog's own scrolling does not chain to it. **Entry** fades (or slides) in by `@starting-style` on
@@ -29,7 +30,7 @@ const at = (placement: string, rest = ''): string => `:where([data-vera-dialog][
 
 /** A drawer is off its own edge: `translate` is physical, so right to left each takes the other's. */
 const slide = (state: string): string =>
-  `${at('end', state)},${at('start', `${state}:dir(rtl)`)}{translate:100% 0}${at('start', `${state}:dir(ltr)`)},${at('end', `${state}:dir(rtl)`)}{translate:-100% 0}`;
+  `${at('bottom', state)}{translate:0 100%}${at('top', state)}{translate:0 -100%}${at('end', state)},${at('start', `${state}:dir(rtl)`)}{translate:100% 0}${at('start', `${state}:dir(ltr)`)},${at('end', `${state}:dir(rtl)`)}{translate:-100% 0}`;
 
 /** `:has` crosses no shadow boundary, so the lock keys on the root's own mark, set while a dialog is open. Behavior, not look, so it outweighs a page's `html{overflow-y:scroll}`. */
 export const LOCK =
@@ -44,11 +45,12 @@ export const LOOK =
   `${at('end')},${at('start')}{margin-block:0;max-block-size:none;block-size:100dvh;border-radius:0}` +
   `${at('end')}{margin-inline:auto 0}` +
   `${at('start')}{margin-inline:0 auto}` +
-  `${at('bottom')}{margin-block:auto 0;margin-inline:0;max-inline-size:none;inline-size:100%;border-end-start-radius:0;border-end-end-radius:0}` +
+  `${at('bottom')},${at('top')}{margin-inline:0;max-inline-size:none;inline-size:100%}` +
+  `${at('bottom')}{margin-block:auto 0;border-end-start-radius:0;border-end-end-radius:0}` +
+  `${at('top')}{margin-block:0 auto;border-start-start-radius:0;border-start-end-radius:0}` +
   '@media (prefers-reduced-motion:no-preference){' +
   `${look(D)},${look(`${D}::backdrop`)}{transition:opacity 160ms ease,translate 160ms ease,display 160ms allow-discrete,overlay 160ms allow-discrete}` +
   `${look(`${D}:not([open])`)},${look(`${D}:not([open])::backdrop`)}{opacity:0}` +
   `@starting-style{${look(`${D}[open]`)},${look(`${D}[open]::backdrop`)}{opacity:0}}` +
   `${slide(':not([open])')}` +
-  `${at('bottom', ':not([open])')}{translate:0 100%}` +
-  `@starting-style{${slide('[open]')}${at('bottom', '[open]')}{translate:0 100%}}}`;
+  `@starting-style{${slide('[open]')}}}`;
