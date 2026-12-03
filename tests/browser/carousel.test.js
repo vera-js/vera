@@ -280,3 +280,27 @@ it('a scroll by hand is told when a slide is put at the end meanwhile; a hand th
     expect(changes, `${ON}: ${scrolls ? 'scrolled' : 'CONTROL'}`).to.deep.equal(scrolls ? [[1, 5, 'scroll']] : []);
   }
 });
+
+it('a press whose scroll starts late is told once, as the button\'s; one the page never lets scroll ends, and the next press works', async () => {
+  await place();
+  const scroll = (to) => Element.prototype.scrollTo.call(list, to);
+  let held = null;
+  list.scrollTo = (to) => (held = to);
+  part('next').click();
+  expect(held !== null, `${ON}: CONTROL, the scroll is held back`).to.equal(true);
+  /** Later than one time of stillness, and within the patience. */
+  setTimeout(() => scroll(held), 400);
+  await until(() => changes.length > 0, `${ON}: the change`, 4000);
+  expect(changes, ON).to.deep.equal([[1, 4, 'button']]);
+
+  held = null;
+  part('next').click();
+  expect(held !== null, `${ON}: CONTROL, held again`).to.equal(true);
+  /** Never let go: past the patience the press is forgotten, so this one goes to the next page and not to the one after it. */
+  const last = performance.now();
+  await until(() => performance.now() - last > 1400, 'the patience is over', 3000);
+  delete list.scrollTo;
+  part('next').click();
+  await until(() => changes.length > 1, `${ON}: the next press`, 4000);
+  expect(changes.slice(1), ON).to.deep.equal([[2, 4, 'button']]);
+});
