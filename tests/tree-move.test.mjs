@@ -185,5 +185,76 @@ test('a drag that stays on a closed branch opens it, and closes it again where n
   await new Promise((resolve) => setTimeout(resolve, 900));
   fire('deep', 'drop');
   assert.deepEqual([open(), byId('readme').parentElement.parentElement.id], ['true', 'lib'], 'CONTROL, put in, it stays open');
+  byId('lib').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+  assert.equal(open(), 'false', 'CONTROL, closed again');
+  el.addEventListener('beforetreemove', (event) => event.preventDefault(), { once: true });
+  fire('license', 'dragstart');
+  fire('lib', 'dragover');
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(open(), 'true');
+  fire('lib', 'drop');
+  assert.deepEqual([open(), byId('license').parentElement === el.firstElementChild], ['false', true], 'canceled by the page: closed');
   assert.deepEqual(said, []);
+});
+
+test('a drag whose leaves name no target, inside one closed branch, still opens it; one that is gone unmarks it', async () => {
+  await mount();
+  fire('readme', 'dragstart');
+  for (let i = 0; i < 18; i++) {
+    fire('lib', 'dragleave');
+    fire('lib', 'dragover');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.equal(byId('lib').getAttribute('aria-expanded'), 'true');
+  fire('lib', 'dragleave');
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(doc.querySelectorAll('[data-vera-drop]').length, 0);
+});
+
+test('a drag that starts in the rename field is the field\'s, and so is a press', async () => {
+  await mount('movable renamable');
+  el.rename(byId('readme'));
+  const input = byId('readme').querySelector('input');
+  fire(input, 'pointerdown');
+  fire(input, 'dragstart');
+  assert.deepEqual([doc.querySelectorAll('[draggable]').length, fire('src', 'dragover')], [0, false]);
+  el.rename(byId('license'));
+  fire('readme', 'dragstart');
+  assert.equal(fire('src', 'dragover'), true, 'CONTROL, from a label');
+});
+
+test('a layout with no Latin letters; a filter that is on; a page that renders the tree again in treemove', async () => {
+  await mount();
+  assert.deepEqual([key('readme', 'ч', { code: 'KeyX', ctrlKey: true }), marked()], [true, ['readme']]);
+  assert.equal(key('src', 'м', { code: 'KeyV', ctrlKey: true }), true);
+  assert.equal(byId('readme').parentElement.parentElement.id, 'src');
+  el.filter('i');
+  assert.equal(el.moveInto([byId('license')], byId('src')), true);
+  await settle();
+  assert.equal(byId('license').hidden, false, 'it matches');
+  el.filter('');
+  assert.equal(shape(), 'src[index lib[deep] readme license] docs[]');
+  el.addEventListener('treemove', () => (el.firstElementChild.innerHTML = '<li id="new"><span>new</span></li>'), { once: true });
+  assert.equal(el.moveInto([byId('license')], null), true);
+  await settle();
+  assert.deepEqual([shape(), byId('new').tabIndex, said], ['new', 0, []]);
+});
+
+test('a thousand selected items: a dragover asks nothing again while it is over one branch', async () => {
+  await mount('movable selection="multiple"');
+  el.firstElementChild.insertAdjacentHTML('beforeend', Array.from({ length: 1000 }, (_, i) => `<li id="n${i}" aria-selected="true"><span>n${i}</span></li>`).join(''));
+  await settle();
+  fire('n5', 'dragstart');
+  fire('src', 'dragover');
+  const { contains } = dom.window.Node.prototype;
+  let asked = 0;
+  dom.window.Node.prototype.contains = function (node) {
+    asked++;
+    return contains.call(this, node);
+  };
+  for (let i = 0; i < 20; i++) fire('src', 'dragover');
+  dom.window.Node.prototype.contains = contains;
+  assert.ok(asked > 0 && asked < 200, `CONTROL, it was counted: ${asked}`);
+  fire('src', 'drop');
+  assert.equal(byId('src').querySelectorAll('li').length, 1003);
 });

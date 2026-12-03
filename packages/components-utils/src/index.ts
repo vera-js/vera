@@ -5,6 +5,7 @@ export * from './date-math.js';
 export * from './finding.js';
 export * from './intl-options.js';
 export * from './language.js';
+export * from './letter-of.js';
 export * from './message-of.js';
 export * from './moment.js';
 export * from './own-nodes.js';
