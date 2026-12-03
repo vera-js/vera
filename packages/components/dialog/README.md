@@ -70,6 +70,9 @@ Default: centered. Entry fades or slides in on every engine; the exit animates w
 engine can, and is instant in Firefox. `data-vera-look="none"` on the host drops the look and keeps the scroll lock and
 the placement.
 
+**On a phone.** `placement-narrow="bottom"` is the placement in a window under 640 pixels wide, in CSS alone; `placement-narrow="center"` centers
+it there. For another width, write `placement` from a `matchMedia` of your own.
+
 **Drag to dismiss.** `<div data-vera-part="handle"></div>` as the dialog's own child drags a drawer out over its edge. Past a quarter of its
 size, or let go in a flick, it closes through `cancel`, so a listener can refuse it; else it goes back, and in a drag Escape puts it back too.
 Nothing but the handle drags, and a centered dialog or an alert dialog does not. The handle is looked for once, when the element connects. Give it a close button as well: not everybody can drag.

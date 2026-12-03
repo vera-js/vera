@@ -17,6 +17,7 @@ export const dialogSurface = {
     },
     { name: 'dismiss', description: 'Read at connect. "outside": a press and release both outside the dialog close it (closedby where the engine has it). Never for role="alertdialog".' },
     { name: 'placement', description: 'Read by the sheet. "end", "start", "top" or "bottom": docked to that edge, sliding in from it (a drawer); end and start follow the writing direction. Default centered.' },
+    { name: 'placement-narrow', description: 'Read by the sheet. The placement in a window under 640 pixels wide, with the same values; any other, such as "center", is centered. Absent: placement at every width.' },
   ],
   properties: [{ name: 'open', type: 'string | null', description: 'The open attribute.' }],
   events: [],
