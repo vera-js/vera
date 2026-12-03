@@ -280,6 +280,14 @@ describe('vera-scheduler', () => {
     await frame();
     expect([picked(), heard, host.querySelector('[data-vera-part="box"]')], ON).to.deep.equal([[], [], null]);
     await draw();
+    link('c').parentElement.replaceWith(link('c').parentElement.cloneNode(true));
+    await frame();
+    await sendMouse({ type: 'move', position: [end[0] - 2, end[1]] });
+    expect([host.querySelector('[data-vera-part="box"]'), heard], `${ON}: rendered anew under the box`).to.deep.equal([null, []]);
+    await sendMouse({ type: 'up' });
+    for (const each of host.querySelectorAll('[data-vera-picked]')) each.removeAttribute('data-vera-picked');
+    for (const each of host.querySelectorAll('[data-vera-part="picked"]')) each.remove();
+    await draw();
     await sendMouse({ type: 'up' });
     await frame();
     expect(heard.map(([type]) => type), ON).to.deep.equal(['schedulerpick']);
@@ -300,6 +308,82 @@ describe('vera-scheduler', () => {
     await sendMouse({ type: 'up' });
     await until(() => items !== undefined, `${ON}: asked`, 2000);
     expect(items, ON).to.deep.equal(['b', 'a', 'c']);
+  });
+
+  it('an end edge dragged: to a time in the week, to a day in the month, and it is no move and no press (CONTROL: the middle of the event is a move); Escape gives it up', async () => {
+    const ends = [];
+    const resize = async ([x, y], to, up = true) => {
+      await sendMouse({ type: 'move', position: [x, y] });
+      await sendMouse({ type: 'down' });
+      await sendMouse({ type: 'move', position: [x + 2, y + 2] });
+      await sendMouse({ type: 'move', position: to });
+      await frame();
+      if (up) await sendMouse({ type: 'up' });
+      await frame();
+    };
+    const note = () => {
+      ends.length = 0;
+      host.addEventListener('schedulerresize', ({ detail: { was, end, reason } }) => ends.push([`${was.day} ${was.time}`, `${end.day} ${end.time}`, reason]));
+      host.addEventListener('click', () => ends.push('click'));
+    };
+    await hours(day('2026-12-03', timed('a', '09:00', '10:00')), 'movable resizable selectable');
+    note();
+    const cell = (hour) => host.querySelector('[data-vera-own="hours"]').children[hour + 1].getBoundingClientRect();
+    const box = link('a').parentElement.getBoundingClientRect();
+    const x = Math.round(box.left + box.width / 2);
+    await resize([x, Math.round(box.bottom - 3)], [x, Math.round(cell(11).top + 5)], false);
+    const spot = host.querySelector('[data-vera-part="place"]').getBoundingClientRect();
+    expect([Math.abs(spot.top - box.top) < 2, Math.abs(spot.bottom - (cell(11).top + cell(11).height / 2)) < 2], `${ON}: drawn`).to.deep.equal([true, true]);
+    await sendMouse({ type: 'up' });
+    await frame();
+    expect([ends, heard], ON).to.deep.equal([[['2026-12-03 10:00', '2026-12-03 11:30', 'pointer']], []]);
+    await resize([x, Math.round(box.bottom - 3)], [x, Math.round(cell(11).top + 5)], false);
+    await sendKeys({ press: 'Escape' });
+    await sendMouse({ type: 'up' });
+    await frame();
+    expect([ends.length, host.querySelector('[data-vera-part="place"]')], `${ON}: given up`).to.deep.equal([1, null]);
+    holder.remove();
+
+    await mount(DAYS, 'movable resizable');
+    note();
+    const whole = link('a').parentElement.getBoundingClientRect();
+    const to = item('2026-12-05').getBoundingClientRect();
+    await resize([Math.round(whole.right - 3), Math.round(whole.top + whole.height / 2)], [Math.round(to.left + 20), Math.round(to.bottom - 10)]);
+    expect([ends, heard, host.querySelectorAll('[data-vera-drop]').length], `${ON}: a day`).to.deep.equal([[['2026-12-03 null', '2026-12-05 null', 'pointer']], [], 0]);
+    await sendMouse({ type: 'click', position: [Math.round(whole.right - 3), Math.round(whole.top + whole.height / 2)] });
+    await frame();
+    expect(ends.splice(1), `${ON}: a press there is one on the event, once`).to.deep.equal(['click']);
+    await drag(link('a'), item('2026-12-16'));
+    await sendMouse({ type: 'up' });
+    await until(() => heard.length > 0, `${ON}: moved`, 2000);
+    expect([heard[0][0], ends.length], ON).to.deep.equal(['schedulermove', 1]);
+  });
+
+  it('the list scrolls while an event is dragged near its lower edge', async () => {
+    await hours(day('2026-12-03', timed('a', '09:00', '10:00')));
+    const list = host.querySelector('ol');
+    const was = list.scrollTop;
+    const { left, bottom } = item('2026-12-04').getBoundingClientRect();
+    await drag(link('a'), { getBoundingClientRect: () => ({ left: left + 20, top: Math.min(bottom, list.getBoundingClientRect().bottom) - 12, width: 10, height: 10 }) });
+    await until(() => list.scrollTop > was + 20, `${ON}: it scrolls`, 2000);
+    await sendMouse({ type: 'up' });
+  });
+
+  it('the list scrolls while an end is held near its lower edge, and stops when it is let go', async () => {
+    await hours(day('2026-12-03', timed('a', '09:00', '10:00')), 'resizable');
+    const list = host.querySelector('ol');
+    const box = link('a').parentElement.getBoundingClientRect();
+    const x = Math.round(box.left + box.width / 2);
+    const was = list.scrollTop;
+    await sendMouse({ type: 'move', position: [x, Math.round(box.bottom - 3)] });
+    await sendMouse({ type: 'down' });
+    await sendMouse({ type: 'move', position: [x, Math.round(list.getBoundingClientRect().bottom - 6)] });
+    await until(() => list.scrollTop > was + 20, `${ON}: it scrolls`, 2000);
+    await sendMouse({ type: 'up' });
+    await frame();
+    const then = list.scrollTop;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(list.scrollTop, ON).to.equal(then);
   });
 
   it('the first event in an empty day leaves the hours where the user scrolled them (CONTROL: another view and back opens at eight)', async () => {

@@ -6,6 +6,7 @@
  * a `dragover` most engines let no data be read. The clipboard is never read or written: the two keys are heard, no more.
  */
 import type { SchedulerPlace, SchedulerReason } from '../types.js';
+import { serveEdge } from './edge.js';
 import { withoutWords, wordsOn } from './words-on.js';
 
 export type MoveCalls = {
@@ -67,6 +68,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     pressed = null;
   };
   const finish = (): void => {
+    edge.stop();
     leave();
     unpress();
     dragged = held = null;
@@ -82,6 +84,8 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
   /** Only the pressed event, so a calendar pays no write for each. An author's own `draggable` is theirs. */
   const onPress = (event: PointerEvent): void => {
     unpress();
+    /** The press was for its end edge. */
+    if (event.defaultPrevented) return;
     const item = eventAt(event.target);
     /** A field's text is selected by a press and a drag, and a finger would never reach it. */
     if (!host.hasAttribute('movable') || item === null || item.hasAttribute('draggable') || (event.target as Element).closest('input,textarea,select,[contenteditable]') !== null) return;
@@ -105,9 +109,9 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     if (event.target === item) event.dataTransfer.setData('text/plain', withoutWords(item, item.textContent ?? ''));
   };
   const takes = (to: SchedulerPlace): boolean => (taken !== null ? may([], to) && taken.may(to) : dragged !== null && may(dragged, to));
-  const onOver = (event: DragEvent): void => {
-    if (dragged === null && taken === null) return;
-    const to = placeAt(event.clientX, event.clientY, held);
+  let last: readonly [number, number] = [0, 0];
+  const look = (): void => {
+    const to = placeAt(...last, held);
     const key = to === null ? '' : `${to.day} ${to.time} ${to.lane}`;
     if (asked?.key !== key) {
       leave();
@@ -120,13 +124,22 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
         over?.setAttribute(DROP, '');
         point(to);
       }
-    }
+    } else if (to !== null && asked.may) point(to);
+  };
+  const edge = serveEdge(list, look);
+  const onOver = (event: DragEvent): void => {
+    if (dragged === null && taken === null) return;
+    last = [event.clientX, event.clientY];
+    look();
+    edge.at(...last);
     if (asked === null || !asked.may) return;
     event.preventDefault();
     if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'move';
   };
   const onLeave = (event: DragEvent): void => {
-    if (!list.contains(event.relatedTarget as Node | null)) leave();
+    if (list.contains(event.relatedTarget as Node | null)) return;
+    edge.stop();
+    leave();
   };
   const onDrop = (event: DragEvent): void => {
     if (dragged === null && taken === null) return;

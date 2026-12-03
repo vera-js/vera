@@ -68,6 +68,9 @@ export const LOOK =
   `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]){position:absolute;z-index:1;box-sizing:border-box;inset-block-start:calc(var(--_vera-scheduler-date) + var(--_vera-scheduler-line)*var(--_vera-scheduler-row));inset-inline-start:0;inline-size:calc(var(--_vera-scheduler-span)*100%);block-size:var(--_vera-scheduler-row)}` +
   `${on(`${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]`)}{padding-inline:4px;border:1px solid ${BORDER};border-inline-start:3px solid ${ACCENT};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
   `:where(${ROOT} [data-vera-own="later"]){cursor:pointer}` +
+  /** The end edge: 8 px, as `length.ts` reads it. A pseudo-element, so that nothing is in the page's nodes; over the link, which would be pressed there. */
+  `:where(${ROOT}[resizable]${DAY}>:is(ol,ul)>li)::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;inline-size:8px;cursor:ew-resize}` +
+  `:where(${ROOT}[resizable]${DAY}>:is(ol,ul)>li[data-vera-timed])::after{inset-block-start:auto;inset-inline:0;inline-size:auto;block-size:8px;cursor:ns-resize}` +
   '@media (forced-colors:active){' +
   /** Shadows are not drawn there. */
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-picked]`)}{outline:2px solid Highlight;outline-offset:-2px}` +

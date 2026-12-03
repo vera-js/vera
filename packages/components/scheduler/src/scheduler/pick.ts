@@ -31,8 +31,9 @@ export type Picking = {
   toggle: (item: HTMLElement, reason: SchedulerReason) => void;
   /** From the last one picked without Shift, or `from`, to `item`. */
   widen: (item: HTMLElement, from: HTMLElement, reason: SchedulerReason) => void;
-  /** After each time the days were read. */
-  refresh: () => void;
+  /** After each time the days were read. Answers whether some are no longer picked; `told` is called once the page's changes are heard again. */
+  refresh: () => boolean;
+  told: () => void;
   release: () => void;
 };
 
@@ -132,13 +133,15 @@ export const servePick = ({ host, list, eventAt, isDay, events, pickedText, chan
     toggle,
     widen,
     refresh: () => {
-      if (picked.size === 0 && anchor === null) return;
-      const here = new Set(events());
+      const here = new Set(host.hasAttribute('multiple') ? events() : []);
+      box.refresh(here);
       if (anchor !== null && !here.has(anchor)) anchor = null;
       const kept = [...picked].filter((item) => here.has(item));
-      if (kept.length < picked.size && write(new Set(kept))) changed(inOrder(), 'script');
-      else follow();
+      if (kept.length < picked.size) return write(new Set(kept));
+      if (picked.size > 0) follow();
+      return false;
     },
+    told: () => changed(inOrder(), 'script'),
     release: () => {
       box.release();
       write(new Set());

@@ -15,6 +15,9 @@ export type SchedulerMoveDetail = { items: HTMLElement[]; from: SchedulerPlace[]
 /** `schedulerpick`'s detail: all that is picked now. `script`: some went from the page, or are no longer on show. */
 export type SchedulerPickDetail = { items: HTMLElement[]; reason: SchedulerReason };
 
+/** `schedulerresize`'s detail: the new end, and the old one, `was`. `time` is `24:00` at a day's end, and null for an event of whole days, whose end is its last day. */
+export type SchedulerResizeDetail = { item: HTMLElement; end: SchedulerPlace; was: SchedulerPlace; reason: SchedulerReason };
+
 /** `schedulerselect`'s detail: an empty place was chosen. In a day without hours both are that day. */
 export type SchedulerSelectDetail = { start: SchedulerPlace; end: SchedulerPlace; reason: SchedulerReason };
 

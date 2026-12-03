@@ -521,6 +521,14 @@ from another machine, or after that is undone, has a variable changed.
   Playwright's WebKit 27. `requestClose()` is on all three and a canceled `cancel` keeps the dialog open. After `close()` the focus goes to the opener only if it was
   inside. A dialog shown by its `open` attribute, served or written, leaves the focus on the body. Consequence: a nonmodal dialog uses `show()` and not `popover`.
   (One run each, headless, Windows 11, 2026-12-03.)
+- **A list scrolls by itself in a native drag held near its edge on Chromium, and did not on Firefox and WebKit under a driven mouse** (Windows, headless,
+  Chromium 159, Firefox 159, Playwright's WebKit 27; a plain page, one run each, 2026-12-03). Chromium went about 630 px a second with the pointer still; the
+  others stayed at 0, held still and with small moves, and `dragover` was heard 24 or 25 times on all three. A hand on the mouse was not measured, nor was Safari.
+  Consequence: scheduler scrolls its list in a drag, and stops where it finds the list elsewhere than it left it, which is the engine at work.
+- **`scrollIntoView({ block: 'nearest' })` in a `focusin` listener keeps to the list's `scroll-padding`** on Chromium 159, Firefox 159 and Playwright's WebKit 27
+  (Windows, headless, 2026-12-03): an item 10 px behind a sticky strip of two or of five items came clear of it, one that was clear did not move, and without the
+  padding it stayed behind (the control). It moves nothing for an item that reaches over both edges of what is shown, so scheduler scrolls the event and then
+  the control in it.
 
 ## CSS and the cascade
 

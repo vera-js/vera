@@ -55,6 +55,18 @@ Nothing is moved by the element. `schedulermove` says which events go where; wri
 - **A "Move to…" button with a date field: write one.** It is the way for a finger, and the one WCAG 2.5.7 asks for: `scheduler.moveTo([item], { day: field.value })`.
 - **From a list outside**: call `scheduler.takeDrag(event, data)` in its `dragstart`; the drop fires `schedulerdrop` with your `data`.
 
+### Longer and shorter
+
+With `resizable`, an event's end edge is dragged with a mouse or a pen (8 px), or Alt with Up and Down moves its end: by half an hour in a view that draws its hours, else by a day. `schedulerresize` says where it would end; cancel it and nothing is said.
+
+- `end` is the new end and `was` the old one: write `data-end` as `end.time ?? end.day`, or `${end.day}T${end.time}` where that day is later than the one the event is in. `24:00` is a day's end.
+- **A finger has neither**: its drag is a scroll. Write a form with the end, as WCAG 2.5.7 asks: `scheduler.resizeTo(item, { day, time })`. It is also the way for who can't hit 8 px.
+- **The start stays.** To begin earlier, move the event and make it longer.
+
+### A drag at the edge
+
+The list scrolls while an event or its end is held near its edge, clear of the strip of whole days. The page's own scroll is the browser's.
+
 ### Several at once
 
 With `multiple`, Ctrl or Cmd and a press picks an event, Shift and a press all from the last one to it, in the order of your list. By keys: Space on a link (Ctrl+Space on a button; macOS may keep that one for itself), Shift with Up and Down, Ctrl+A for all on show, Escape to let go. The mouse draws a box from the empty part of a day without hours; it picks what is on show and does not scroll the list. A drag or Ctrl+X of a picked event takes them all, and `schedulermove` has the held one first in `items`.
@@ -63,7 +75,16 @@ With `multiple`, Ctrl or Cmd and a press picks an event, Shift and a press all f
 - **For a finger, write a Select mode or checkboxes**: `scheduler.pick(items)` picks exactly those. `schedulerpick` says what is picked after each change of the user's.
 - **The picks are your nodes.** An event rendered anew, hidden, or no longer on show is not picked any more, and `schedulerpick` says so with the reason `script`; pick the new node.
 - **To take some and refuse others**, cancel the event and write the ones you allow: `event.preventDefault(); move(event.detail.items.filter(mayGo))`. What is said is then yours.
-- `to` is one place for all. To keep the days between them, add each one's distance from `from[0]`.
+- **`to` is one place for all**: five picked and dropped on Friday are all on Friday. To keep the days between them, shift each by what the held one went:
+  ```js
+  import { isoOf, parseDay } from '@vera-components/scheduler/views';
+
+  scheduler.addEventListener('schedulermove', ({ detail: { items, from, to } }) => {
+    const by = parseDay(to.day) - parseDay(from[0].day);
+    items.forEach((item, at) => move(item, isoOf(parseDay(from[at].day) + by)));
+  });
+  ```
+- **The picture under the pointer is the held event's alone**: the engine draws it. Show the count of `schedulerpick` on the page.
 
 `scheduler.unavailable = (date) => date < today` closes days: no move, no drop, no choice.
 
@@ -93,7 +114,7 @@ scheduler.innerHTML = '<ol><li data-day="2026-12-03"><h3>3 December</h3><ul><li 
 document.body.append(scheduler);
 ```
 
-The same markup. An event with a `data-start` stands at its time; those at one time share the width; one shorter than half an hour, or with no end, is drawn as half an hour. Whole days stand in a strip on top. All 24 hours are there; `from` is the hour it opens at, and `from` to `to` is how high it is, up to 80% of the window. A whole day's event over several days is one bar in the strip; one with a time goes on in each later day. An event is put where its start is dragged to, wherever it was taken. Times go by half hours, by a press, a drag and the arrows. The list scrolls by itself; give it another height with a rule of yours on `vera-scheduler > ol`. `--vera-scheduler-hour` is an hour's height (`3rem`) and `--vera-scheduler-row` a bar's, in the month too (`1.6rem`). Making an event longer by a drag is planned.
+The same markup. An event with a `data-start` stands at its time; those at one time share the width; one shorter than half an hour, or with no end, is drawn as half an hour. Whole days stand in a strip on top. All 24 hours are there; `from` is the hour it opens at, and `from` to `to` is how high it is, up to 80% of the window. A whole day's event over several days is one bar in the strip; one with a time goes on in each later day. An event is put where its start is dragged to, wherever it was taken. Times go by half hours, by a press, a drag and the arrows. The list scrolls by itself; give it another height with a rule of yours on `vera-scheduler > ol`. `--vera-scheduler-hour` is an hour's height (`3rem`) and `--vera-scheduler-row` a bar's, in the month too (`1.6rem`).
 
 ## A view of your own
 

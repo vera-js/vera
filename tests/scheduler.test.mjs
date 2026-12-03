@@ -44,7 +44,7 @@ const mount = async (days, own = 'date="2026-12-03" today="2026-12-03" movable s
   heard = [];
   document.body.innerHTML = `<vera-scheduler ${own}>${before}<ol>${days}</ol></vera-scheduler><button id="out">Out</button>`;
   host = document.querySelector('vera-scheduler');
-  for (const type of ['schedulermove', 'schedulerpick', 'schedulerselect', 'schedulerrange', 'schedulerdrop']) host.addEventListener(type, ({ detail }) => heard.push([type, detail]));
+  for (const type of ['schedulermove', 'schedulerpick', 'schedulerresize', 'schedulerselect', 'schedulerrange', 'schedulerdrop']) host.addEventListener(type, ({ detail }) => heard.push([type, detail]));
   await settle();
 };
 const list = () => host.querySelector('ol');
@@ -338,9 +338,65 @@ test('picked by the page: pick() tells nobody; one that goes, is hidden or is no
   host.date = '2027-01-20';
   await settle();
   assert.deepEqual([picked(), heard.length], [[], 2]);
+  host.pick([items[3]]);
+  assert.deepEqual(picked(), ['far']);
   host.removeAttribute('multiple');
+  await settle();
+  assert.deepEqual(picked(), [], 'multiple taken off lets go');
   host.pick([items[3]]);
   assert.deepEqual(picked(), []);
+});
+
+test('what the page renders as it hears of a picked one that went is seen (CONTROL: the day was ours)', async () => {
+  await mount(DAYS, ALL);
+  host.pick([link('c').parentElement]);
+  assert.equal(item('2026-12-10').hasAttribute('data-vera-own'), true);
+  host.addEventListener('schedulerpick', () => list().insertAdjacentHTML('beforeend', day('2026-12-10', event('new'))), { once: true });
+  link('c').parentElement.remove();
+  await settle();
+  await settle();
+  assert.deepEqual([list().querySelectorAll('[data-day="2026-12-10"]').length, link('new').getAttribute('tabindex')], [1, '-1']);
+});
+
+test('longer and shorter by keys: days in a month, half hours in a week, never before the start; canceled or closed says nothing (CONTROL: without resizable the key is the page own)', async () => {
+  const ends = () => heard.filter(([type]) => type === 'schedulerresize').map(([, { was, end }]) => [`${was.day} ${was.time}`, `${end.day} ${end.time}`]);
+  await mount(DAYS);
+  link('b').focus();
+  assert.equal(press('ArrowDown', { altKey: true }), false);
+  await mount(day('2026-12-03', event('b') + event('two', 'data-end="2026-12-04"') + event('noon', 'data-start="12:00" data-end="13:00"') + event('late', 'data-start="23:00" data-end="23:30"') + event('open', 'data-start="08:00"')), 'date="2026-12-03" resizable lang="en"');
+  link('b').focus();
+  assert.deepEqual([press('ArrowUp', { altKey: true }), ends()], [true, []], 'one day is the least');
+  press('ArrowDown', { altKey: true });
+  link('two').focus();
+  press('ArrowUp', { altKey: true });
+  assert.deepEqual(ends(), [['2026-12-03 null', '2026-12-04 null'], ['2026-12-04 null', '2026-12-03 null']]);
+  await wait(400);
+  assert.match(told(), /Ends Thursday, December 3, 2026/);
+  const { week } = await load('vera-components/scheduler/week');
+  /** jsdom has no layout, and no scroll of it. */
+  win.Element.prototype.scrollIntoView ??= () => undefined;
+  host.views = { week };
+  host.view = 'week';
+  await settle();
+  heard.length = 0;
+  for (const [name, key] of [['noon', 'ArrowDown'], ['noon', 'ArrowUp'], ['late', 'ArrowDown'], ['late', 'ArrowUp'], ['open', 'ArrowUp'], ['open', 'ArrowDown']]) {
+    link(name).focus();
+    press(key, { altKey: true });
+  }
+  assert.deepEqual(ends(), [
+    ['2026-12-03 13:00', '2026-12-03 13:30'],
+    ['2026-12-03 13:00', '2026-12-03 12:30'],
+    ['2026-12-03 23:30', '2026-12-03 24:00'],
+    ['2026-12-03 08:30', '2026-12-03 09:00'],
+  ]);
+  heard.length = 0;
+  host.unavailable = (date) => date === '2026-12-05';
+  await settle();
+  link('two').focus();
+  press('ArrowDown', { altKey: true });
+  assert.deepEqual(ends(), []);
+  const to = (name, end) => host.resizeTo(link(name).parentElement, end);
+  assert.deepEqual([to('two', { day: '2026-12-05' }), to('two', { day: '2026-12-02' }), to('two', { day: '2026-12-04' }), to('noon', { day: '2026-12-03' }), to('noon', { day: '2026-12-03', time: '11:00' }), to('noon', { day: '2026-12-04', time: '02:00' })], [false, false, false, false, false, true]);
 });
 
 test('without movable the keys are the page own', async () => {

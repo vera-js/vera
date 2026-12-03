@@ -18,6 +18,8 @@ export type BoxCalls = {
 /** How far a press goes before it is a box: the usual drag's few pixels. */
 const FAR = 4;
 
+const released = ['pointerup', 'pointermove', 'pointerdown'] as const;
+
 /** An event in a day that scrolls is met where it shows; a bar lies over its list. */
 const shown = (node: Element): readonly [number, number, number, number] => {
   const { left, right, top, bottom } = node.getBoundingClientRect();
@@ -26,7 +28,7 @@ const shown = (node: Element): readonly [number, number, number, number] => {
   return [left, right, Math.max(top, around.top), Math.min(bottom, around.bottom)];
 };
 
-export const serveBox = ({ host, list, begins, boxes, over, ended }: BoxCalls): { release: () => void } => {
+export const serveBox = ({ host, list, begins, boxes, over, ended }: BoxCalls): { release: () => void; refresh: (here: ReadonlySet<HTMLElement>) => void } => {
   const doc = host.ownerDocument;
   const frame = doc.createElement('div');
   frame.setAttribute('data-vera-part', 'box');
@@ -84,8 +86,13 @@ export const serveBox = ({ host, list, begins, boxes, over, ended }: BoxCalls): 
     event.preventDefault();
     event.stopPropagation();
     giveUp();
-    /** The button is still down. */
-    doc.addEventListener('pointerup', eat, { capture: true, once: true });
+    /** The button is still down: its release is no press, and one outside the window is heard of by the next move or press. */
+    const until = (next: PointerEvent): void => {
+      if (next.type === 'pointermove' && next.buttons !== 0) return;
+      for (const type of released) doc.removeEventListener(type, until, true);
+      if (next.type === 'pointerup') eat();
+    };
+    for (const type of released) doc.addEventListener(type, until, true);
   };
   /** Else the text under it is selected. */
   const onSelect = (event: Event): void => event.preventDefault();
@@ -104,6 +111,10 @@ export const serveBox = ({ host, list, begins, boxes, over, ended }: BoxCalls): 
   };
   list.addEventListener('pointerdown', onDown);
   return {
+    /** The page took away one that the box could meet, or rendered it anew: it would pick what is gone. */
+    refresh: (here) => {
+      if (met?.some(([item]) => !here.has(item))) giveUp();
+    },
     release: () => {
       giveUp();
       list.removeEventListener('pointerdown', onDown);
