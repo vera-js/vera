@@ -1266,6 +1266,45 @@ export const parseKeyframeList = (raw: string, property: PropertyDef): KeyframeL
 const MAX_MEASURE = 1e9;
 
 /**
+ * The tokens `contained` walks: a `url(` with no quote right after it, a name that holds an escape (its `(` captured), a
+ * string (with its escapes and continuations), a closed comment, an open one, or one character that can carry a value out
+ * of where it was written. A hex escape takes up to two white space characters here where CSS takes one: that can only
+ * refuse more, and it covers CRLF. `url(` takes no white space before its quote, so none of JS's `\s` is asked about.
+ */
+const TOKEN = /url\((?!["'])|(?:\\(?:[\da-f]+\s{0,2}|.)[\w\x80-\uffff-]*)+(\()?|(["'])(?:\\[^]|(?!\2)[^\\\n\r\f])*\2|\/\*[^]*?\*\/|\/\*|[()[\]{}<;!"'\\]/gi;
+
+/**
+ * **Whether `text` stays inside the declaration or the selector it is written into.** Not a CSS parser: every quote,
+ * bracket, comment and escape must close, in order; `{`, `}` and `<` may stand only inside a string, a comment or an
+ * escape, and `;` and `!` also inside brackets, where they belong to that block. Two callers need it, and neither has
+ * another answer: the server writes rules as text and has no `CSS.supports`, and the client's text fallback joins many
+ * rules into one sheet, where `CSS.supports` accepts `red /*` and an unclosed `rgb(1 2 3` and each swallows the rule
+ * after it (Chromium 159, Firefox 159 and WebKit 27.2, 2026-12-03). One check for both, so a value is refused or kept
+ * on both sides and a server render hydrates to the same rules.
+ *
+ * **An unquoted `url(` is refused, and so is a function name with an escape in it.** Inside `url(` CSS has no strings and
+ * no comments, and it ends at the first `)`, so what this walk would take for a string's inside is live text; `u\72l(`
+ * spells the same name. Quote the address: `url("a.png")`.
+ *
+ * **One walk that stops at the first refusal**: a text row of a page's own vocabulary has no length limit, and removing
+ * closed brackets in passes is quadratic on nested ones (200,000 characters take about 10 ms this way).
+ */
+export const contained = (text: string): boolean => {
+  const open: string[] = [];
+  /** `exec` and not `matchAll`, which makes a new regular expression and an iterator for every value (2 to 11 times slower). */
+  TOKEN.lastIndex = 0;
+  for (let found = TOKEN.exec(text); found; found = TOKEN.exec(text)) {
+    const token = found[0];
+    if (token === '(') open.push(')');
+    else if (token === '[') open.push(']');
+    else if (token === ')' || token === ']') {
+      if (open.pop() !== token) return false;
+    } else if (token.length < 2 ? !open.length || !';!'.includes(token) : found[1] || token === '/*' || /^u/i.test(token)) return false;
+  }
+  return !open.length;
+};
+
+/**
  * Parses and validates an authored VALUE, returning both the number and the
  * unit it was written in. This is the function a GUI validates a control's
  * input with.
@@ -1284,7 +1323,7 @@ export const parseMeasure = (
     /** A module wrote this too — a throw is the same answer as null, as below. */
     let text: string | null = null;
     try { text = property.parseText(raw); } catch { /* refused */ }
-    return typeof text === 'string' ? { value: 0, unit: '', text } : null;
+    return typeof text === 'string' && contained(text) ? { value: 0, unit: '', text } : null;
   }
   if (property.parse) {
     /**

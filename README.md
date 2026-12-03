@@ -41,9 +41,9 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/directives/directives-query` | 7.55 KB | 3.18 KB |
 | `@verajs/directives/directives-sensors` | 7.86 KB | 3.13 KB |
 | `@verajs/directives/directives-remote` | 9.39 KB | 3.82 KB |
-| `@verajs/directives/directives-motion` | 80.96 KB | 26.63 KB |
-| `@verajs/motion` | 38.07 KB | 12.69 KB |
-| `@verajs/motion/motion-ssr` | 38.69 KB | 12.61 KB |
+| `@verajs/directives/directives-motion` | 81.57 KB | 26.93 KB |
+| `@verajs/motion` | 38.61 KB | 12.93 KB |
+| `@verajs/motion/motion-ssr` | 39.30 KB | 12.88 KB |
 | `@verajs/motion/motion-client` | 8.91 KB | 3.32 KB |
 | `@verajs/motion/motion-host` | 5.82 KB | 2.74 KB |
 | `@verajs/motion/motion-transition` | 1.59 KB | 832 B |

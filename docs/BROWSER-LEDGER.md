@@ -638,6 +638,20 @@ from another machine, or after that is undone, has a variable changed.
   no forced-colors mode for the rule to apply in. Consequence: the checkbox and switch looks' forced-colors rules are
   checked as parsed, the property where the engine supports it.
 
+- **What a check on authored CSS text can and cannot rest on, in three engines.** `CSS.supports('background', v)` is true
+  for a value that does not close what it opens: `red /*` and `rgb(1 2 3`; written into one sheet text, each swallows the
+  rule after it. `querySelector` likewise closes an open attribute string, an open `:is(` and an open comment and accepts
+  them, and a trailing backslash too. **An unquoted `url(` has no strings and no comments inside**, its name may be spelled
+  with escapes (`u\72l(`), and it ends at the first `)`: a quote inside it is no string, so what a scanner takes for a
+  string's inside is live text. The HTML parser ends a `<style>` at `</style` inside a CSS string as well; the CSS escape
+  `\3c ` is the same character to CSS and no tag to HTML. `red !important` is not a supported value for `CSS.supports`.
+  Consequence: text that reaches a rule on the server, or a sheet written as one text, is checked by a token walk that
+  refuses an unquoted `url(` and a function name with an escape in it, and every `<` is written as an escape. A walk
+  that read a quote inside an unquoted `url(` as a string passed every list of examples, and in random texts built from
+  brackets, strings and comments about 2,300 to 2,500 of 200,000 broke the sheet in each engine; with that state known, 0
+  did. So a change to the walk is compared with the engines again, and a comparison whose control finds nothing says nothing.
+  (Chromium 159, Firefox 159, WebKit 27.2, headless, macOS, 2026-12-03.)
+
 ## Rendering, frames and timing
 
 - **Headless browsers are not real compositors.** Playwright's `firefox.launch()` / `webkit.launch()` are headless by

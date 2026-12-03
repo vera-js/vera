@@ -155,9 +155,9 @@ describing the bytes honestly.)*
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 3 916 B | the remote pack — server-driven interactions |
-| `@verajs/directives/motion` | 27 264 B | the motion pack — presets, easings, paint, path, sequence, split |
-| `@verajs/motion/core` | 12 996 B | the motion engine — compiler + writer, no directives engine, no packs |
-| `@verajs/motion/ssr` | 12 909 B | renderMotion — mark a server document, emit its sheet |
+| `@verajs/directives/motion` | 27 575 B | the motion pack — presets, easings, paint, path, sequence, split |
+| `@verajs/motion/core` | 13 239 B | the motion engine — compiler + writer, no directives engine, no packs |
+| `@verajs/motion/ssr` | 13 188 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion/client` | 3 401 B | the reader — delivery, drive and functions, no compiler |
 | `@verajs/motion/host` | 2 809 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
 | `@verajs/motion/transition` | 832 B | the play-once driver — the trigger and the transition rules |

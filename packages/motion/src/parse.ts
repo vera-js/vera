@@ -24,7 +24,7 @@ import { at, cssNumber } from './schema.js';
 
 import {
   getSetting, getProperty, insert,
-  parseBandedList, retiredSuffix, parseSelector, parseEasing, parseOrigin, EASING_KEYWORDS,
+  parseBandedList, retiredSuffix, parseSelector, contained, parseEasing, parseOrigin, EASING_KEYWORDS,
   parseOffset, parsePosition, properties, settings as allSettings,
 } from './schema.js';
 import { parseValue, isObject, isPath } from '@verajs/shared-utils';
@@ -780,7 +780,15 @@ export const parseMotion = (
    * like any other; said out loud, because it is a visible consequence.
    */
   const when = settings['when'];
-  if (typeof when === 'string') {
+  /**
+   * `when` is the one selector written into a rule, so it must also close what it opens: `querySelector` closes an open
+   * string, bracket or comment itself and accepts it (three engines), and the rule after it would be swallowed. Here and
+   * not in the setting's own `parse`, which the settings table would carry into the reader's bundle (no compiler, +5%).
+   */
+  if (typeof when === 'string' && !contained(when)) {
+    delete settings['when'];
+    rejected.push({ code: 'motion-setting-selector', args: [], where: 'when' });
+  } else if (typeof when === 'string') {
     /** Longest first — `focus` before `focus-within` matched the shorter
      *  one and reported `:focus` for a `:focus-within` selector. */
     const blind = /:(hover|active|focus-within|focus-visible|focus|target|checked|visited)\b/i.exec(when);
