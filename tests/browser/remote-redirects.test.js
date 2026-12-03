@@ -7,6 +7,7 @@
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives, interactions, expressions, remote, settled, rejections } from '../../packages/directives/dist/development/vera-directives.js';
 import { until } from './until.js';
+import { ENGINE } from './engine.js';
 
 wireDirectives([expressions, interactions, remote]);
 const OTHER = `http://${location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${location.port}`;
@@ -28,16 +29,25 @@ it('CONTROL: this origin\'s own markup and a redirect that stays on it are swapp
   }
 });
 
+/**
+ * The last row ends at the page's own address, so its url says nothing and only `response.type` tells. WebKit fails that
+ * hop itself, before any answer reaches the pack: there the row holds what WebKit does, not the pack's rule, and it goes
+ * red if WebKit starts to allow it.
+ */
+const run = crypto.randomUUID();
 for (const [what, to, code] of [
-  ['markup from another site', `${OTHER}/wtr-open/a`, 'fetch-url-refused'],
-  ['JSON from another site', `${OTHER}/wtr-open/json`, 'fetch-url-refused'],
-  ['this site\'s markup, after a pass through another', `${OTHER}/wtr-hop?to=${encodeURIComponent(`${location.origin}/wtr-open/a`)}`, 'fetch-foreign-markup'],
+  ['markup from another site', `${OTHER}/wtr-open/a?id=${run}`, 'fetch-url-refused'],
+  ['JSON from another site', `${OTHER}/wtr-open/json?id=${run}`, 'fetch-url-refused'],
+  ['this site\'s markup, after a pass through another', `${OTHER}/wtr-hop?id=${run}-back&to=${encodeURIComponent(`${location.origin}/wtr-open/a`)}`, { Chromium: 'fetch-foreign-markup', Firefox: 'fetch-foreign-markup', WebKit: 'fetch-threw' }[ENGINE?.name]],
 ]) it(`a redirect to ${what} is refused`, async () => {
   const host = await mount(`<b data-vd-text="total"></b><div id="box" data-vd-fetch="{ url: '${hop(to)}', on: 'load', into: 'self' }"></div>`);
   const box = host.querySelector('#box');
-  await until(() => rejections(box).length > 0, 'refused', 5000);
+  await until(() => rejections(box).length > 0 || host.querySelector('#foreign'), 'refused, or swapped', 3000);
+  expect(host.querySelector('#foreign') === null, 'no markup').to.equal(true);
   expect(rejections(box).map((r) => r.code).join()).to.equal(code);
-  expect(host.querySelector('#foreign'), 'no markup').to.equal(null);
+  const asked = await (await fetch('/wtr-hops')).json();
+  const id = new URL(to).searchParams.get('id');
+  expect(asked.includes(`GET ${new URL(OTHER).host} ${id}`), `CONTROL: the other site was asked (${asked.join('; ')})`).to.equal(true);
   expect(host.querySelector('b').textContent, 'no state').to.equal('1');
   host.remove();
 });
@@ -45,7 +55,7 @@ for (const [what, to, code] of [
 it('a stream redirected to another site: no markup, the status is error, and it ends', async () => {
   const host = await mount(`<b data-vd-text="link"></b><div id="box" data-vd-stream="{ url: '${hop(`${OTHER}/wtr-open/sse`)}', status: 'link' }"></div>`);
   const box = host.querySelector('#box');
-  await until(() => rejections(box).some((r) => r.code === 'stream-url-refused'), 'refused', 5000);
+  await until(() => rejections(box).some((r) => r.code === 'stream-url-refused'), 'refused', 3000);
   await settled();
   expect(host.querySelector('#foreign'), 'no markup').to.equal(null);
   expect(host.querySelector('b').textContent).to.equal('error');
@@ -54,6 +64,6 @@ it('a stream redirected to another site: no markup, the status is error, and it 
 
 it('CONTROL: a stream that stays on this origin is served', async () => {
   const host = await mount(`<div id="box" data-vd-stream="{ url: '${hop('/wtr-open/sse')}' }"></div>`);
-  await until(() => host.querySelector('#foreign'), 'swapped', 5000);
+  await until(() => host.querySelector('#foreign'), 'swapped', 3000);
   host.remove();
 });

@@ -76,6 +76,8 @@ const fuzzSeeds = async (ctx, next) => {
  * suite about what happens past the cap read nothing under the default launch. `VERA_DEFAULT_LIMITS=1` runs those suites
  * alone, with both restored; a normal run leaves them out. `scripts/browser-all.mjs` runs both passes on every engine.
  */
+/** The redirect hops that carried an id, for `/wtr-hops`. */
+const hops = [];
 const defaultLimits = process.env.VERA_DEFAULT_LIMITS === '1';
 const launchOptionsFor = (product) => {
   const chromiumArgs = { args: ['--js-flags=--expose-gc'] };
@@ -117,13 +119,16 @@ export default {
     /**
      * A redirect out of this origin, for the remote pack's redirect rows. The runner's one server answers as two origins,
      * `localhost` and `127.0.0.1`, which is what a browser calls cross-origin. `/wtr-hop?to=…` redirects there; every
-     * `/wtr-open/…` address allows each request, as a site that wants the answer does.
+     * `/wtr-open/…` address allows each request, as a site that wants the answer does. `/wtr-hops` lists the hops taken, as
+     * `METHOD host id`, so a row can show which origin was asked.
      */
     async (ctx, next) => {
+      if (ctx.path === '/wtr-hops') { ctx.body = hops; return; }
       const open = ctx.path.startsWith('/wtr-open/');
       if (ctx.path !== '/wtr-hop' && !open) return next();
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       ctx.set(cors);
+      if (ctx.query.id) hops.push(`${ctx.method} ${ctx.host} ${ctx.query.id}`);
       if (ctx.method === 'OPTIONS') { ctx.status = 204; return; }
       if (!open) { ctx.redirect(ctx.query.to); return; }
       if (ctx.path === '/wtr-open/sse') {
