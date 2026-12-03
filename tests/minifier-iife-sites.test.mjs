@@ -52,6 +52,7 @@ const PINS = {
   'packages/components/kbd/dist/vera-kbd.min.js': 6,
   'packages/components/select/dist/vera-select-elements.min.js': 3,
   'packages/components/spinner/dist/vera-spinner-element.min.js': 1,
+  /** The tenth is borrow(), called once, where an input with a clear button is wired: once per such input, never per key (by reading the bundle). */
   'packages/components/input/dist/vera-input-element.min.js': 10,
   'packages/components/input/dist/vera-input.min.js': 10,
   /** 3 (2026-11-25, new): the stepper's parts and its adoptOwnSheet, one caller each, run once per number input served (never per frame), and the box selector its sheet builds once, at load. */
