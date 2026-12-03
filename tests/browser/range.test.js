@@ -71,6 +71,8 @@ describe('following the slider', () => {
     await Promise.resolve();
     expect(read(), `${ON}: max`).to.deep.equal(['50', '50', 1]);
     control.max = '100';
+    /** Written, so no engine goes back to the attribute's 90, as WebKit 27 does for a value that only a limit has moved. */
+    control.value = '50';
     control.min = '60';
     await Promise.resolve();
     expect(control.value, `${ON}: CONTROL: the engine moved it to the new min`).to.equal('60');
