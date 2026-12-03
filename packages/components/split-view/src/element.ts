@@ -1,35 +1,35 @@
 /**
- * **<vera-split-panel>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * **<vera-split-view>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
  * entry registers nothing.
  *
  * The host's own element children are the panes, as many as there are, never moved: a terminal or an editor lives in one. Between each
  * two stands a bar, the author's or ours. The layout is each pane's own inline `flex`, so a move does not restyle what is in
- * them, and a page that makes the panel a block in a media query has it as it asks, over a dragged layout too.
+ * them, and a page that makes the view a block in a media query has it as it asks, over a dragged layout too.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, borrowStyle, dragOn, opensByFind, rimsOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { even, flexes, moved, parse, resized, snapped } from './split-panel/sizes.js';
-import type { Pane } from './split-panel/sizes.js';
-import { LOOK, SHEET } from './split-panel/sheet.js';
+import { even, flexes, moved, parse, resized, snapped } from './split-view/sizes.js';
+import type { Pane } from './split-view/sizes.js';
+import { LOOK, SHEET } from './split-view/sheet.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
-export const options = { tag: 'vera-split-panel', attributes: ['orientation', 'sizes', 'disabled'], ownsChildren: true } as const;
+export const options = { tag: 'vera-split-view', attributes: ['orientation', 'sizes', 'disabled'], ownsChildren: true } as const;
 
-export type SplitPanelHost = HTMLElement & { orientation: string | null; sizes: string | null; disabled: string | null };
+export type SplitViewHost = HTMLElement & { orientation: string | null; sizes: string | null; disabled: string | null };
 
 /** What changed it: a drag or a double click, a key, or find-in-page. */
-export type SplitPanelReason = 'pointer' | 'keyboard' | 'find';
+export type SplitViewReason = 'pointer' | 'keyboard' | 'find';
 /** `sizes` is the attribute's new text, `collapsed` which panes are, `pane` the one before the bar. */
-export type SplitPanelResizeDetail = { sizes: string; collapsed: boolean[]; pane: HTMLElement; reason: SplitPanelReason };
+export type SplitViewResizeDetail = { sizes: string; collapsed: boolean[]; pane: HTMLElement; reason: SplitViewReason };
 
-const MARK = 'data-vera-split-panel';
+const MARK = 'data-vera-split-view';
 /** The page's to write and ours: the pane is collapsed. What it is to be collapsed to is `data-vera-collapsible`'s value. */
 const COLLAPSED = 'data-vera-collapsed';
-/** On the host: the `sizes` it was first connected with. An expando, so that a panel moved in the page keeps it. */
+/** On the host: the `sizes` it was first connected with. An expando, so that a view moved in the page keeps it. */
 const SERVED = '_$veraSplitServed$';
-type Served = SplitPanelHost & { [SERVED]?: string | null };
+type Served = SplitViewHost & { [SERVED]?: string | null };
 /** Ours alone: the sheet keys on it. */
 const SHUT = 'data-vera-shut';
 const STEP = 10;
@@ -45,7 +45,7 @@ const idOf = (node: Element): string => {
 };
 const isBar = (node: Element): boolean => node.getAttribute('data-vera-part') === 'divider';
 
-const serve = (host: SplitPanelHost): (() => void) => {
+const serve = (host: SplitViewHost): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const marks = borrow();
@@ -147,11 +147,11 @@ const serve = (host: SplitPanelHost): (() => void) => {
     return parseFloat(size) * (size.endsWith('rem') ? parseFloat(win.getComputedStyle(doc.documentElement).fontSize) : size.endsWith('em') ? parseFloat(style.fontSize) : 1);
   };
 
-  const tell = (at: number, reason: SplitPanelReason): void => {
+  const tell = (at: number, reason: SplitViewReason): void => {
     const bar = bars[at];
     if (bar !== undefined) say(bar);
-    const detail: SplitPanelResizeDetail = { sizes: host.getAttribute('sizes') ?? sizesAll().join(' '), collapsed: every.map(isShut), pane: panes[at] as HTMLElement, reason };
-    host.dispatchEvent(new win.CustomEvent('splitpanelresize', { detail, bubbles: true }));
+    const detail: SplitViewResizeDetail = { sizes: host.getAttribute('sizes') ?? sizesAll().join(' '), collapsed: every.map(isShut), pane: panes[at] as HTMLElement, reason };
+    host.dispatchEvent(new win.CustomEvent('splitviewresize', { detail, bubbles: true }));
   };
 
   /** What a bar moved by `by` makes of everything: the new sizes and which panes are collapsed. Null where nothing can move. */
@@ -171,7 +171,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
     const closed = shut.some((is, i) => is && !isShut(panes[i] as HTMLElement));
     return { sizes: closed ? sizesNow() : resized(sizesNow(), now, held.map(({ rims }) => rims), at, shut), shut, now };
   };
-  const commit = (at: number, made: ReturnType<typeof plan>, reason: SplitPanelReason): void => {
+  const commit = (at: number, made: ReturnType<typeof plan>, reason: SplitViewReason): void => {
     if (made === null) return;
     const { sizes, shut } = made;
     const was = sizesAll();
@@ -196,7 +196,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
     let room = 0;
     let moves = false;
     let last: ReturnType<typeof plan> | null = null;
-    /** Which panes were collapsed at the press; empty where a page has the panel scaled, whose pixels are not the screen's. */
+    /** Which panes were collapsed at the press; empty where a page has the view scaled, whose pixels are not the screen's. */
     let closed = '';
     let larger = 0;
     /**
@@ -398,7 +398,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
   host.addEventListener('keydown', onKey);
   host.addEventListener('beforematch', onMatch);
   track();
-  /** A focusable separator has a value from the start. One read for the panel, after the page has been laid out by whoever asked. */
+  /** A focusable separator has a value from the start. One read for the view, after the page has been laid out by whoever asked. */
   const first = win.setTimeout(() => {
     if (bars.length === 0) return;
     const held = hold();
@@ -415,7 +415,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
   };
 };
 
-export const setup = (host: SplitPanelHost) => {
+export const setup = (host: SplitViewHost) => {
   if (isServer()) return undefined;
   effect(
     () => {
@@ -427,9 +427,9 @@ export const setup = (host: SplitPanelHost) => {
         ? setTimeout(() => {
             const count = [...host.children].filter((node) => !isBar(node) && !SILENT.includes(node.localName)).length;
             const which = `<${host.localName}>`;
-            if (count < 2) console.warn(diagnostic('split-panel', which, 'split-panel-panes', __DEV__ && PROSE['split-panel-panes']()));
+            if (count < 2) console.warn(diagnostic('split-view', which, 'split-view-panes', __DEV__ && PROSE['split-view-panes']()));
             else if (host.hasAttribute('sizes') && parse(host.getAttribute('sizes') as string, count) === null)
-              console.warn(diagnostic('split-panel', which, 'split-panel-sizes', __DEV__ && PROSE['split-panel-sizes']()));
+              console.warn(diagnostic('split-view', which, 'split-view-sizes', __DEV__ && PROSE['split-view-sizes']()));
           }, 0)
         : 0;
       return () => {

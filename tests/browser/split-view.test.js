@@ -1,12 +1,12 @@
 /**
- * **`<vera-split-panel>` in the engines**: real tracks and drags, in both directions and stacked, the panes' own CSS bounds, collapsing by a drag and
- * by Enter, snap points, what a narrower window does, a nested panel, and a page's media rule over a dragged layout.
+ * **`<vera-split-view>` in the engines**: real tracks and drags, in both directions and stacked, the panes' own CSS bounds, collapsing by a drag and
+ * by Enter, snap points, what a narrower window does, a nested view, and a page's media rule over a dragged layout.
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
-import '@vera-components/split-panel';
+import '@vera-components/split-view';
 /** On the same page: its collapsed rules key on the attribute a collapsed pane has too. */
 import '@vera-components/resizer';
 import { until } from './until.js';
@@ -21,11 +21,11 @@ afterEach(async () => {
 });
 const mount = async (panes, attributes = '', style = 'inline-size:814px;block-size:300px') => {
   holder = document.body.appendChild(document.createElement('div'));
-  holder.innerHTML = `<vera-split-panel ${attributes} style="${style}">${panes}</vera-split-panel>`;
+  holder.innerHTML = `<vera-split-view ${attributes} style="${style}">${panes}</vera-split-view>`;
   const host = holder.firstChild;
   await until(() => bars(host).length > 0 && bars(host)[0].hasAttribute('role'), `${ON}: served`, 2000);
   host.heard = [];
-  host.addEventListener('splitpanelresize', ({ detail }) => host.heard.push(detail));
+  host.addEventListener('splitviewresize', ({ detail }) => host.heard.push(detail));
   return host;
 };
 const bars = (host) => [...host.querySelectorAll(':scope > [data-vera-part="divider"]')];
@@ -68,7 +68,7 @@ it('a pane\'s own minimum and maximum stop it', async () => {
   near(wide(host), [100, 400, 300], 'the maximum');
 });
 
-it('a length keeps its size in a narrower panel, and a share gives way, down to a minimum', async () => {
+it('a length keeps its size in a narrower view, and a share gives way, down to a minimum', async () => {
   const host = await mount('<nav style="min-width:100px">a</nav><main style="min-width:150px">b</main>', 'sizes="200px 1fr"', 'inline-size:607px;block-size:200px');
   near(wide(host), [200, 400], 'CONTROL');
   await drag(bars(host)[0], 50);
@@ -149,9 +149,9 @@ it('snap holds a dragged bar at its places, within the threshold', async () => {
   near(wide(host).slice(0, 1), [260], 'CONTROL: far from every place, where the pointer is');
 });
 
-it('a panel in a panel has its own layout', async () => {
-  const host = await mount('<nav>a</nav><vera-split-panel><div>x</div><div>y</div></vera-split-panel>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
-  const inner = host.querySelector('vera-split-panel');
+it('a view in a view has its own layout', async () => {
+  const host = await mount('<nav>a</nav><vera-split-view><div>x</div><div>y</div></vera-split-view>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
+  const inner = host.querySelector('vera-split-view');
   await until(() => bars(inner).length === 1, `${ON}: served`, 2000);
   near(wide(inner), [296, 296], 'even');
   await drag(bars(inner)[0], 50);
@@ -165,7 +165,7 @@ it('a page\'s own rule wins over a dragged layout with no !important', async () 
   await drag(bars(host)[0], 60);
   near(wide(host), [260, 340, 200], 'CONTROL');
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync('vera-split-panel{display:block}vera-split-panel > [data-vera-part="divider"]{display:none}');
+  sheet.replaceSync('vera-split-view{display:block}vera-split-view > [data-vera-part="divider"]{display:none}');
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   expect(getComputedStyle(host).display, ON).to.equal('block');
   near(wide(host).slice(0, 2), [814, 814], 'full rows');
@@ -206,7 +206,7 @@ it('the page opens a pane that was collapsed by hand: it is a pane still, and no
   expect([host.firstChild.hasAttribute('hidden'), host.firstChild.hasAttribute('data-vera-shut'), bars(host).length], ON).to.deep.equal([false, false, 1]);
 });
 
-it('the bar is where the hand is and nothing jumps at the release, with a padding on one share, a wide bar and a panel of a fractional width', async () => {
+it('the bar is where the hand is and nothing jumps at the release, with a padding on one share, a wide bar and a view of a fractional width', async () => {
   const host = await mount('<nav style="padding:20px">a</nav><div data-vera-part="divider" style="inline-size:15px"></div><main>b</main><aside>c</aside>', 'sizes="1fr 1fr 2fr"', 'inline-size:1003.4px;block-size:200px');
   const exact = () => panes(host).map((pane) => pane.getBoundingClientRect().width);
   const before = exact();
@@ -232,7 +232,7 @@ it('a page that writes a pane\'s whole style attribute keeps the layout', async 
   near(wide(host), [200, 600], 'as it was');
 });
 
-it('a maximum holds in a wider panel, and the other share takes what it leaves', async () => {
+it('a maximum holds in a wider view, and the other share takes what it leaves', async () => {
   const host = await mount('<nav style="max-width:300px">a</nav><main>b</main>', '', 'inline-size:807px;block-size:200px');
   near(wide(host), [300, 500], 'no hole');
 });
@@ -250,7 +250,7 @@ it('a pane collapsed in a drag and opened in the same one: its room goes where t
   near(wide(host), open, 'after');
 });
 
-it('in a panel too narrow for its lengths they share it, and a drag moves the two beside the bar alone', async () => {
+it('in a view too narrow for its lengths they share it, and a drag moves the two beside the bar alone', async () => {
   const host = await mount('<nav>a</nav><main>b</main><aside>c</aside>', 'sizes="400px 400px 400px"', 'inline-size:614px;block-size:200px');
   near(wide(host), [200, 200, 200], 'CONTROL: shrunk alike');
   await grab(bars(host)[1], 50);
@@ -270,7 +270,7 @@ it('in a drag one pane is written, the larger beside the bar takes the rest and 
   expect(panes(host).every(({ style }) => parseFloat(style.flexGrow) > 0), `${ON}: shares again`).to.equal(true);
 });
 
-it('in a panel the page has scaled, the bar is where the hand is', async () => {
+it('in a view the page has scaled, the bar is where the hand is', async () => {
   const host = await mount('<nav>a</nav><main>b</main><aside>c</aside>', 'sizes="1fr 2fr 1fr"', 'inline-size:814px;block-size:300px;transform:scale(.5);transform-origin:0 0');
   near(wide(host), [100, 200, 100], 'CONTROL: half');
   await grab(bars(host)[0], 40);
@@ -292,7 +292,7 @@ it('dragged past the middle and back nothing jumps: which pane takes the rest is
   near(wide(host), [240, 360, 200], 'after');
 });
 
-it('snap="50%" is where even panes have the bar, in a padded panel too', async () => {
+it('snap="50%" is where even panes have the bar, in a padded view too', async () => {
   const host = await mount('<div>a</div><div>b</div>', 'snap="50%" snap-threshold="20"', 'box-sizing:border-box;inline-size:807px;block-size:200px;padding-inline:100px 0');
   const even = wide(host);
   await drag(bars(host)[0], -60);

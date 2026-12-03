@@ -115,7 +115,7 @@ const PACKAGES = {
   '@vera-components/kanban': 'vera-components/kanban',
   '@vera-components/data-grid': 'vera-components/data-grid',
   '@vera-components/resizer': 'vera-components/resizer',
-  '@vera-components/split-panel': 'vera-components/split-panel',
+  '@vera-components/split-view': 'vera-components/split-view',
   '@vera-components/file-browser': 'vera-components/file-browser',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
@@ -338,7 +338,7 @@ const recipes = recipeSources.flatMap((path) => {
  */
 const EXPECTED_RECIPES = {
   'packages/components/file-browser/README.md': 1,
-  'packages/components/split-panel/README.md': 1,
+  'packages/components/split-view/README.md': 1,
   'packages/components/data-grid/README.md': 1,
   'packages/components/code-editor/README.md': 1,
   'packages/components/markdown-editor/README.md': 1,

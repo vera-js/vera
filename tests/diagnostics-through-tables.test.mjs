@@ -31,7 +31,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
  */
 const MIGRATED = [
   ['components/file-browser', 'dist/*.min.js'],
-  ['components/split-panel', 'dist/*.min.js'],
+  ['components/split-view', 'dist/*.min.js'],
   ['components/data-grid', 'dist/*.min.js'],
   ['components/code-editor', 'dist/*.min.js'],
   ['components/markdown-editor', 'dist/*.min.js'],

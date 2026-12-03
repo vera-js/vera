@@ -1,5 +1,5 @@
 /**
- * **The arithmetic of a split panel, with no DOM in it.** A size is the author's own: a length stays one, a share (`fr`) stays one, so
+ * **The arithmetic of a split view, with no DOM in it.** A size is the author's own: a length stays one, a share (`fr`) stays one, so
  * which panes keep their width when the window changes is said by the unit and by nothing else.
  */
 
@@ -25,7 +25,7 @@ const isShare = (size: string): boolean => size.endsWith('fr');
 
 /**
  * Each pane's `flex-grow`, `flex-shrink` and `flex-basis`. A pane's own CSS minimum holds with no script. `shut` has a collapsed pane's size.
- * With no share among the open ones the last of them takes the rest too, or there would be a hole. `0%` and not `0px`: in a stacked panel with no height
+ * With no share among the open ones the last of them takes the rest too, or there would be a hole. `0%` and not `0px`: in a stacked view with no height
  * of its own it is the content's.
  */
 export const flexes = (sizes: readonly string[], shut: readonly (string | null)[]): [string, string, string][] => {
@@ -61,7 +61,7 @@ const px = (value: number): number => Math.round(value * 10) / 10;
 /**
  * The sizes after a move: the two panes' new ones, and every open share by the pixels it has, so the other panes stand still. Flex shares out what
  * the paddings and borders leave, so those are taken off first. Their sum stays what it was, so a collapsed pane's own share means the same when it
- * comes back. A length in a panel too narrow for it becomes what it shows, or it would grow as another shrinks.
+ * comes back. A length in a view too narrow for it becomes what it shows, or it would grow as another shrinks.
  */
 export const resized = (sizes: readonly string[], now: readonly number[], rims: readonly number[], at: number, shut: readonly boolean[]): string[] => {
   let sum = 0;
@@ -79,7 +79,7 @@ export const resized = (sizes: readonly string[], now: readonly number[], rims: 
   });
 };
 
-/** `snap`: lengths and percentages from the panel's start, `repeat(100px)` for each multiple. The nearest within `reach` of `at`, else null. */
+/** `snap`: lengths and percentages from the view's start, `repeat(100px)` for each multiple. The nearest within `reach` of `at`, else null. */
 export const snapped = (text: string, at: number, all: number, reach: number): number | null => {
   let best: number | null = null;
   for (const [, repeat, number, unit] of text.matchAll(/(repeat\(\s*)?(\d+\.?\d*|\.\d+)(px|%)/g)) {

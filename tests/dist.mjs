@@ -43,8 +43,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 export const ENTRY = {
   'vera-components/file-browser': ['components/file-browser', 'vera-file-browser'],
   'vera-components/file-browser/element': ['components/file-browser', 'vera-file-browser-element'],
-  'vera-components/split-panel': ['components/split-panel', 'vera-split-panel'],
-  'vera-components/split-panel/element': ['components/split-panel', 'vera-split-panel-element'],
+  'vera-components/split-view': ['components/split-view', 'vera-split-view'],
+  'vera-components/split-view/element': ['components/split-view', 'vera-split-view-element'],
   'vera-components/data-grid': ['components/data-grid', 'vera-data-grid'],
   'vera-components/data-grid/element': ['components/data-grid', 'vera-data-grid-element'],
   'vera-components/resizer': ['components/resizer', 'vera-resizer'],
