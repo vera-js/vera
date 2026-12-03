@@ -28,6 +28,9 @@ export const WEEK_LOOK =
   /** Each takes no room of its own, so its line alone says where it is, and not its place in the list. */
   `:where(${EVENT}:not([data-vera-timed])){position:sticky;inset-block-start:calc(${HEAD} + var(--_vera-scheduler-line,0)*var(--_vera-scheduler-row));z-index:1;box-sizing:border-box;inline-size:calc(var(--_vera-scheduler-span,1)*100%);block-size:var(--_vera-scheduler-row);margin-block-end:calc(var(--_vera-scheduler-row)*-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   `:where(${EVENT}[data-vera-timed]){position:absolute;box-sizing:border-box;inset-block-start:calc(var(--_vera-scheduler-lines,0)*var(--_vera-scheduler-row) + var(--_vera-scheduler-from)*var(--_vera-scheduler-hour));block-size:calc(var(--_vera-scheduler-for)*var(--_vera-scheduler-hour));inset-inline-start:calc(var(--_vera-scheduler-column)/var(--_vera-scheduler-columns)*100%);inline-size:calc(100%/var(--_vera-scheduler-columns));overflow:hidden}` +
+  /** The end edges of `resizable`, as `length.ts` reads them. */
+  `:where([resizable]${EVENT})::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;inline-size:8px;cursor:ew-resize}` +
+  `:where([resizable]${EVENT}[data-vera-timed])::after{inset-block-start:auto;inset-inline:0;inline-size:auto;block-size:8px;cursor:ns-resize}` +
   `:where(${GUTTER}){flex:0 0 3.5rem;position:sticky;inset-inline-start:0;z-index:3;background:${BG}}` +
   `:where(${GUTTER}>:first-child){position:sticky;inset-block-start:0;z-index:1;block-size:${STRIP};background:${BG}}` +
   `:where(${GUTTER}>:not(:first-child)){box-sizing:border-box;block-size:var(--_vera-scheduler-hour)}` +

@@ -42,6 +42,14 @@
               "description": "Events can be dragged and cut, and takeDrag takes a drag from outside."
             },
             {
+              "name": "multiple",
+              "description": "Observed. Several events can be picked: by a press with Ctrl, Cmd or Shift, by keys, by a box drawn with the mouse, and by pick()."
+            },
+            {
+              "name": "resizable",
+              "description": "Events can be made longer and shorter: by their end edge with a mouse or a pen, and by Alt with Up and Down."
+            },
+            {
               "name": "selectable",
               "description": "Observed. A day can be chosen for something new: a press on its empty part, Enter on a day with nothing in it, or the button each day then has."
             },
@@ -70,12 +78,24 @@
               "description": "Said after Ctrl+X. {count} is filled in. Default \"{count} to move\"."
             },
             {
+              "name": "picked-label",
+              "description": "What a picked event says of itself, not drawn. Default \"picked\"."
+            },
+            {
+              "name": "picked-message",
+              "description": "Said when the user picked others. {count} is filled in. Default \"{count} picked\"."
+            },
+            {
               "name": "place-message",
               "description": "Said where the arrows lead a cut event in a view with hours. {place} is filled in. Default \"{place}\"."
             },
             {
               "name": "moved-message",
               "description": "Said after a move the page did not cancel. {count} and {date} are filled in. Default \"{count} moved to {date}\"."
+            },
+            {
+              "name": "resized-message",
+              "description": "Said after an end the page did not cancel. {place} is filled in. Default \"Ends {place}\"."
             },
             {
               "name": "unmoved-message",
@@ -145,6 +165,14 @@
             },
             {
               "kind": "field",
+              "name": "multiple",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The multiple attribute's value."
+            },
+            {
+              "kind": "field",
               "name": "views",
               "type": {
                 "text": "Readonly<Record<string, SchedulerView>> | null"
@@ -166,6 +194,16 @@
             },
             {
               "kind": "method",
+              "name": "pick",
+              "description": "pick(items): void. Exactly these are picked, of those on show, and no event is fired: for checkboxes or a Select mode of the page, which is the way for a finger. Nothing without multiple."
+            },
+            {
+              "kind": "method",
+              "name": "resizeTo",
+              "description": "resizeTo(item, { day, time? }): boolean. Asks for a new end as a drag of it does, for a form. False where it is before the start or the end already, where the day takes nothing, where a time is given to an event without one or left out of one with, or where the page canceled."
+            },
+            {
+              "kind": "method",
               "name": "takeDrag",
               "description": "takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the calendar: the drag marks days as its own does, and its drop fires schedulerdrop. may(to) answers whether a place may take it. False without movable."
             }
@@ -184,6 +222,20 @@
                 "text": "CustomEvent<{ start: SchedulerPlace, end: SchedulerPlace, reason: 'pointer' | 'keyboard' }>"
               },
               "description": "The empty part of a day was pressed, or Enter on a day with nothing in it, or the button in a day, with selectable, bubbling: open your form."
+            },
+            {
+              "name": "schedulerresize",
+              "type": {
+                "text": "CustomEvent<{ item: HTMLElement, end: SchedulerPlace, was: SchedulerPlace, reason: 'pointer' | 'keyboard' | 'script' }>"
+              },
+              "description": "An event is asked to end elsewhere, bubbling and cancelable. Nothing is written: write your data and render. end is the new one, was the old. end.time is null for an event of whole days, and 24:00 at a day's end."
+            },
+            {
+              "name": "schedulerpick",
+              "type": {
+                "text": "CustomEvent<{ items: HTMLElement[], reason: 'pointer' | 'keyboard' | 'script' }>"
+              },
+              "description": "Others are picked than before, bubbling, once a batch. script: the page took some away, or they are no longer on show."
             },
             {
               "name": "schedulerdrop",
@@ -239,6 +291,14 @@
               "description": "In the week and the day: the names of the hours. Not read out."
             },
             {
+              "name": "picked",
+              "description": "The words in a picked event, for a screen reader."
+            },
+            {
+              "name": "box",
+              "description": "The box drawn with the mouse, absolute in the host. Not read out."
+            },
+            {
               "name": "cut",
               "description": "The words in a cut event, for a screen reader."
             }
@@ -246,6 +306,9 @@
           "cssProperties": [
             {
               "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-bg"
             },
             {
               "name": "--vera-border"
@@ -264,6 +327,15 @@
             },
             {
               "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-scheduler-hour"
+            },
+            {
+              "name": "--vera-scheduler-row"
+            },
+            {
+              "name": "--vera-surface"
             }
           ],
           "vera-states": [
@@ -314,6 +386,13 @@
               "attribute": "data-vera-cut",
               "values": [
                 "(present after Ctrl+X)"
+              ]
+            },
+            {
+              "on": "event",
+              "attribute": "data-vera-picked",
+              "values": [
+                "(present while it is picked, on its later parts too)"
               ]
             }
           ],

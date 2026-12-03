@@ -26,6 +26,8 @@ export const LOOK =
   `:where(${ROOT}${MONTH}${LIST}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
   /** In rem: the date, the bars and the room the lists keep for them are in nodes of three font sizes. */
   `:where(${ROOT}${MONTH}${DAY}){--_vera-scheduler-date:1.75rem;--_vera-scheduler-row:var(--vera-scheduler-row,1.6rem);position:relative}` +
+  /** The edge of `resizable` stands in it, without the look too. */
+  `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li){position:relative}` +
   `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
   /** An agenda is the days that hold something. */
   `${ROOT}${LIST}>[data-vera-out],${ROOT}${AGENDA}${LIST}>[data-vera-own]{display:none!important}` +
@@ -49,7 +51,7 @@ export const LOOK =
   `${on(`${MONTH}${DAY}>:is(ol,ul)`)}{flex:1 0 0;block-size:0;min-block-size:0;margin-block-start:calc(var(--_vera-scheduler-bars,0)*var(--_vera-scheduler-row));overflow:hidden auto;scrollbar-width:thin}` +
   /** Below the bars there is still an event to see and to press. */
   `${on(`${MONTH}${DAY}>:is(ol,ul):has(>li:not([data-vera-bar],[hidden]))`)}{min-block-size:max(24px,var(--_vera-scheduler-row))}` +
-  `${on(`${MONTH}${DAY}>:is(ol,ul)>li`)}{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
+  `${on(`${MONTH}${DAY}>:is(ol,ul)>li`)}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   `${on(`${MONTH}${DAY}[data-vera-beside]`)}{color:${FG_MUTED}}` +
   `${on(`${DAY}[aria-current="date"]`)}::before,${on(`${AGENDA}${DAY}[aria-current="date"]>:is(h2,h3,h4,h5,h6)`)}{font-weight:700;text-decoration:underline 2px;text-underline-offset:.2em;color:${ACCENT}}` +
   `${on(`${DAY}[data-vera-unavailable]`)}{background:${HOVER}}` +
@@ -69,8 +71,7 @@ export const LOOK =
   `${on(`${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]`)}{padding-inline:4px;border:1px solid ${BORDER};border-inline-start:3px solid ${ACCENT};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
   `:where(${ROOT} [data-vera-own="later"]){cursor:pointer}` +
   /** The end edge: 8 px, as `length.ts` reads it. A pseudo-element, so that nothing is in the page's nodes; over the link, which would be pressed there. */
-  `:where(${ROOT}[resizable]${DAY}>:is(ol,ul)>li)::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;inline-size:8px;cursor:ew-resize}` +
-  `:where(${ROOT}[resizable]${DAY}>:is(ol,ul)>li[data-vera-timed])::after{inset-block-start:auto;inset-inline:0;inline-size:auto;block-size:8px;cursor:ns-resize}` +
+  `:where(${ROOT}[resizable]${MONTH}${DAY}>:is(ol,ul)>li)::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;inline-size:8px;cursor:ew-resize}` +
   '@media (forced-colors:active){' +
   /** Shadows are not drawn there. */
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-picked]`)}{outline:2px solid Highlight;outline-offset:-2px}` +

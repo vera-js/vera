@@ -61,6 +61,7 @@ With `resizable`, an event's end edge is dragged with a mouse or a pen (8 px), o
 
 - `end` is the new end and `was` the old one: write `data-end` as `end.time ?? end.day`, or `${end.day}T${end.time}` where that day is later than the one the event is in. `24:00` is a day's end.
 - **A finger has neither**: its drag is a scroll. Write a form with the end, as WCAG 2.5.7 asks: `scheduler.resizeTo(item, { day, time })`. It is also the way for who can't hit 8 px.
+- **The edge is in the month, the week and the day**, an agenda has none. A view of your own draws it as an `::after` of the event with `cursor: ew-resize` or `ns-resize` at its end; there an event reads as one day wide.
 - **The start stays.** To begin earlier, move the event and make it longer.
 
 ### A drag at the edge

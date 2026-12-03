@@ -2,6 +2,8 @@
  * **A box drawn with the mouse**, from the empty part of a day, over the events it picks. A finger scrolls there and a pen writes, so the mouse alone. Its listeners
  * are on the document while the button is down: it goes on outside the list. It picks what is on show where it began; the list does not scroll under it.
  */
+import { eatClick, eatRelease } from './eat.js';
+
 export type BoxCalls = {
   host: HTMLElement;
   list: HTMLElement;
@@ -17,8 +19,6 @@ export type BoxCalls = {
 
 /** How far a press goes before it is a box: the usual drag's few pixels. */
 const FAR = 4;
-
-const released = ['pointerup', 'pointermove', 'pointerdown'] as const;
 
 /** An event in a day that scrolls is met where it shows; a bar lies over its list. */
 const shown = (node: Element): readonly [number, number, number, number] => {
@@ -45,15 +45,6 @@ export const serveBox = ({ host, list, begins, boxes, over, ended }: BoxCalls): 
     for (const [type, listener] of heard) doc.removeEventListener(type, listener as EventListener, true);
     return drawn;
   };
-  /** The press that ends a box is none: its click is eaten, which comes before the next task. */
-  const eat = (): void => {
-    const onClick = (event: Event): void => {
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    doc.addEventListener('click', onClick, true);
-    doc.defaultView?.setTimeout(() => doc.removeEventListener('click', onClick, true), 0);
-  };
   const onMove = (event: PointerEvent): void => {
     if (from === null) return;
     /** The release was somewhere that says none. */
@@ -75,24 +66,19 @@ export const serveBox = ({ host, list, begins, boxes, over, ended }: BoxCalls): 
   };
   const onUp = (): void => {
     if (!stop()) return;
-    eat();
+    eatClick(doc);
     ended(true);
   };
   const giveUp = (): void => {
-    if (stop()) ended(false);
+    if (!stop()) return;
+    eatRelease(doc);
+    ended(false);
   };
   const onKey = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || met === null) return;
     event.preventDefault();
     event.stopPropagation();
     giveUp();
-    /** The button is still down: its release is no press, and one outside the window is heard of by the next move or press. */
-    const until = (next: PointerEvent): void => {
-      if (next.type === 'pointermove' && next.buttons !== 0) return;
-      for (const type of released) doc.removeEventListener(type, until, true);
-      if (next.type === 'pointerup') eat();
-    };
-    for (const type of released) doc.addEventListener(type, until, true);
   };
   /** Else the text under it is selected. */
   const onSelect = (event: Event): void => event.preventDefault();

@@ -352,7 +352,15 @@ describe('vera-scheduler', () => {
     expect([ends, heard, host.querySelectorAll('[data-vera-drop]').length], `${ON}: a day`).to.deep.equal([[['2026-12-03 null', '2026-12-05 null', 'pointer']], [], 0]);
     await sendMouse({ type: 'click', position: [Math.round(whole.right - 3), Math.round(whole.top + whole.height / 2)] });
     await frame();
-    expect(ends.splice(1), `${ON}: a press there is one on the event, once`).to.deep.equal(['click']);
+    expect([ends.splice(1), location.hash], `${ON}: a press there is one on the event, once`).to.deep.equal([['click'], '#a']);
+    history.replaceState(null, '', location.pathname + location.search);
+    host.view = 'agenda';
+    await frame();
+    const row = link('a').parentElement.getBoundingClientRect();
+    await resize([Math.round(row.right - 3), Math.round(row.top + row.height / 2)], [Math.round(row.right - 3), Math.round(row.bottom + 40)]);
+    expect(ends.length, `${ON}: an agenda has no edge`).to.equal(1);
+    host.view = 'month';
+    await frame();
     await drag(link('a'), item('2026-12-16'));
     await sendMouse({ type: 'up' });
     await until(() => heard.length > 0, `${ON}: moved`, 2000);
@@ -372,6 +380,8 @@ describe('vera-scheduler', () => {
   it('the list scrolls while an end is held near its lower edge, and stops when it is let go', async () => {
     await hours(day('2026-12-03', timed('a', '09:00', '10:00')), 'resizable');
     const list = host.querySelector('ol');
+    /** As a page's reset has it on everything. */
+    list.style.scrollBehavior = 'smooth';
     const box = link('a').parentElement.getBoundingClientRect();
     const x = Math.round(box.left + box.width / 2);
     const was = list.scrollTop;
@@ -382,7 +392,8 @@ describe('vera-scheduler', () => {
     await sendMouse({ type: 'up' });
     await frame();
     const then = list.scrollTop;
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    /** A step is a frame: six would have moved it. */
+    for (let i = 0; i < 6; i++) await frame();
     expect(list.scrollTop, ON).to.equal(then);
   });
 

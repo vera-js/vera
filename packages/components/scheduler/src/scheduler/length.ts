@@ -5,6 +5,7 @@
 import { dragOn, isoOf, parseDay } from '@verajs/components-utils';
 import type { SchedulerPlace, SchedulerReason } from '../types.js';
 import { focusable, lastDay } from './days.js';
+import { eatClick, eatRelease } from './eat.js';
 import { serveEdge } from './edge.js';
 import { LEAST, minutesOf, timeOf } from './hours.js';
 import { eventOf } from './later.js';
@@ -44,6 +45,8 @@ export const endOf = (item: HTMLElement, day: string): SchedulerPlace => {
   const last = end.length >= 10 && parseDay(end.slice(0, 10)) !== null ? end.slice(0, 10) : day;
   if (begins === null) return { day: isoOf(Math.max(parseDay(day) as number, lastDay(item) ?? 0)), time: null, lane: null };
   const ends = minutesOf(end.length >= 10 ? end.slice(11, 16) : end);
+  /** As a day begins is as the one before it ends. */
+  if (last > day && ends === 0) return { day: isoOf((parseDay(last) as number) - 1), time: '24:00', lane: null };
   if (last > day) return { day: last, time: timeOf(ends ?? 1440), lane: null };
   return { day, time: timeOf(end.length === 10 ? 1440 : Math.min(1440, Math.max(ends ?? 0, begins + LEAST))), lane: null };
 };
@@ -72,14 +75,14 @@ export const serveLength = ({ host, list, eventAt, dayOf, served, itemOf, draw, 
     const item = eventAt(eventOf(target) ?? target);
     const box = item === null ? null : ((target.closest('[data-vera-own="later"]') as HTMLElement | null) ?? item);
     if (item === null || box === null || target.closest('button,input,select,textarea,[contenteditable]') !== null) return null;
+    /** An edge is where the sheet draws one, and says so by its cursor: a view of the page's may draw its own. */
+    if (!/^(?:ew|ns)-resize$/.test((list.ownerDocument.defaultView as Window).getComputedStyle(box, '::after').cursor)) return null;
     const day = box === item ? dayOf(item) : (box.closest('[data-day]')?.getAttribute('data-day') ?? '');
     const timed = box.hasAttribute('data-vera-timed');
     const end = endOf(item, dayOf(item));
     const { left, right, bottom } = box.getBoundingClientRect();
     if (timed) {
-      /** One that ends as a day begins is drawn to the end of the day before. */
-      const until = end.time === '00:00' ? isoOf((parseDay(end.day) as number) - 1) : end.day;
-      return until === day && event.clientY > bottom - GRIP ? { item, box, timed, to: null } : null;
+      return end.day === day && event.clientY > bottom - GRIP ? { item, box, timed, to: null } : null;
     }
     const span = Number(box.style.getPropertyValue('--_vera-scheduler-span')) || 1;
     const until = item.dataset.start === undefined ? end.day : isoOf(Math.max(parseDay(dayOf(item)) as number, lastDay(item) ?? 0));
@@ -120,16 +123,6 @@ export const serveLength = ({ host, list, eventAt, dayOf, served, itemOf, draw, 
   };
   const edge = serveEdge(list, look);
 
-  /** The click of a drag is none, and a press's goes to the list, which has the pointer. */
-  const eat = (): void => {
-    const onClick = (event: Event): void => {
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    const doc = list.ownerDocument;
-    doc.addEventListener('click', onClick, true);
-    doc.defaultView?.setTimeout(() => doc.removeEventListener('click', onClick, true), 0);
-  };
   const stop = (): Held | null => {
     const done = held;
     held = null;
@@ -158,11 +151,13 @@ export const serveLength = ({ host, list, eventAt, dayOf, served, itemOf, draw, 
     },
     end: (back) => {
       const done = stop();
-      eat();
-      if (back || done === null || !done.item.isConnected) return;
       /** A press on the edge is one on the event. */
-      if (pressed !== null) focusable(done.item)[0]?.click();
-      else if (done.to !== null && may(done.item, done.to)) ask(done.item, done.to, endOf(done.item, dayOf(done.item)), 'pointer');
+      if (!back && pressed !== null && done?.item.isConnected) focusable(done.item)[0]?.click();
+      /** Given up, or rendered anew, with the button still down; else a drag's click is none, and a press's goes to the list, which has the pointer. */
+      if (back || !done?.item.isConnected) eatRelease(list.ownerDocument);
+      else eatClick(list.ownerDocument);
+      if (back || pressed !== null || done === null || !done.item.isConnected) return;
+      if (done.to !== null && may(done.item, done.to)) ask(done.item, done.to, endOf(done.item, dayOf(done.item)), 'pointer');
     },
   });
   /** A link is dragged by itself. */
@@ -185,11 +180,11 @@ export const serveLength = ({ host, list, eventAt, dayOf, served, itemOf, draw, 
       const next = served()?.next(was, event.key)?.time ?? null;
       /** The last step of a day begins before its end. */
       const time = next === was.time || (next !== null && by === 1 && next < (was.time as string)) ? '24:00' : next;
-      const to = { ...was, time };
+      const to = time === '00:00' ? { ...was, day: isoOf((parseDay(was.day) as number) - 1), time: '24:00' } : { ...was, time };
       if (time !== null && time !== was.time && may(item, to)) ask(item, to, was, 'keyboard');
       return true;
     },
-    to: (item, end) => parseDay(end.day) !== null && (end.time === null) === (item.dataset.start === undefined) && may(item, end) && ask(item, end, endOf(item, dayOf(item)), 'script'),
+    to: (item, end) => eventAt(item) === item && parseDay(end.day) !== null && (end.time === null) === (item.dataset.start === undefined) && may(item, end) && ask(item, end, endOf(item, dayOf(item)), 'script'),
     release: () => {
       drop();
       stop();

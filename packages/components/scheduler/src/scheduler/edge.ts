@@ -41,8 +41,12 @@ export const serveEdge = (list: HTMLElement, moved: () => void): Edge => {
     const { scrollPaddingTop, scrollPaddingLeft, scrollPaddingRight } = win.getComputedStyle(list);
     const inner = (text: string): number => Number.parseFloat(text) || 0;
     const { scrollTop, scrollLeft } = list;
-    list.scrollTop += far(push(point[1], box.top + inner(scrollPaddingTop), box.bottom));
-    list.scrollLeft += far(push(point[0], box.left + inner(scrollPaddingLeft), box.right - inner(scrollPaddingRight)));
+    /** At once, whatever `scroll-behavior` the page gave everything: a smooth one is elsewhere than it was left. */
+    list.scrollTo({
+      top: scrollTop + far(push(point[1], box.top + inner(scrollPaddingTop), box.bottom)),
+      left: scrollLeft + far(push(point[0], box.left + inner(scrollPaddingLeft), box.right - inner(scrollPaddingRight))),
+      behavior: 'instant',
+    });
     left = [list.scrollTop, list.scrollLeft];
     if (left[0] === scrollTop && left[1] === scrollLeft) {
       before = 0;

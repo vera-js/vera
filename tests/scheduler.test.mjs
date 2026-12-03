@@ -396,6 +396,14 @@ test('longer and shorter by keys: days in a month, half hours in a week, never b
   press('ArrowDown', { altKey: true });
   assert.deepEqual(ends(), []);
   const to = (name, end) => host.resizeTo(link(name).parentElement, end);
+  const stranger = document.createElement('li');
+  assert.equal(host.resizeTo(stranger, { day: '2026-12-09' }), false, 'an item of no calendar');
+  heard.length = 0;
+  link('late').parentElement.dataset.end = '2026-12-04T00:00';
+  await settle();
+  link('late').focus();
+  press('ArrowUp', { altKey: true });
+  assert.deepEqual(ends(), [['2026-12-03 24:00', '2026-12-03 23:30']], 'midnight is the end of the day before');
   assert.deepEqual([to('two', { day: '2026-12-05' }), to('two', { day: '2026-12-02' }), to('two', { day: '2026-12-04' }), to('noon', { day: '2026-12-03' }), to('noon', { day: '2026-12-03', time: '11:00' }), to('noon', { day: '2026-12-04', time: '02:00' })], [false, false, false, false, false, true]);
 });
 
