@@ -330,7 +330,7 @@ export const setup = (host: SchedulerHost) => {
           say('range-message', '{range}', { range: label() });
           fire('schedulerrange', { date: isoOf(at), from: isoOf(range[0]), to: isoOf(range[1]), reason } satisfies SchedulerRangeDetail);
         } else stop();
-        if (focus) days.find((each) => each.day === isoOf(at))?.item.focus();
+        if (focus) days.find((each) => each.day === isoOf(tab))?.item.focus();
       };
 
       const placeOf = (item: HTMLElement): SchedulerPlace => ({ day: dayAt(item)?.day ?? '', time: item.dataset.start ?? null, lane: null });
