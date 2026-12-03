@@ -36,10 +36,14 @@ afterEach(async () => {
   frame.remove();
 });
 
-const click = (node, more = {}) => node.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...more }));
+/** In the label's words: before them is a branch's chevron, which opens it in the tree. */
 const center = (node) => {
   const box = node.getBoundingClientRect();
   return [Math.round(box.left + Math.min(40, box.width / 2)), Math.round(box.top + box.height / 2)];
+};
+const click = (node, more = {}) => {
+  const [clientX, clientY] = center(node);
+  node.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX, clientY, ...more }));
 };
 
 it('folders first and numbers in order; a folder opens from the tree and the path goes back', async () => {
@@ -62,7 +66,8 @@ it('a folder that answers after a later one was opened is thrown away (CONTROL: 
   click(folder('Notes/').firstElementChild);
   click(folder('Pictures/').firstElementChild);
   await until2('Pictures', () => where() === 'Files/Pictures');
-  await new Promise((resolve) => setTimeout(resolve, 600));
+  /** The sentinel: asked after the page's own request and as slow, so by its answer the page's had come. */
+  await files.list('Notes/');
   expect(where(), ON).to.equal('Files/Pictures');
   click(folder('Notes/').firstElementChild);
   await until2('CONTROL, Notes', () => where() === 'Files/Notes');

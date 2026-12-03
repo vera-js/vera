@@ -12,7 +12,7 @@
 import { effect, isServer, untrack } from '@verajs/core';
 import { adoptOwnSheet, createRanging, flatText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { gridNext, rovingFocus } from '@vera-hooks/roving-focus';
+import { gridNext, rovingFocus, type RovingNext } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './listbox/sheet.js';
@@ -48,7 +48,7 @@ const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('
 const LIST = /^(?:ul|ol)$/;
 const CONTROL = 'input[type="checkbox" i],input[type="radio" i]';
 /** What a page changes that the list must follow. Our own writes of them are read away at the end of each pass. */
-const WATCHED = ['aria-describedby', 'aria-disabled', 'aria-invalid', 'aria-label', 'aria-labelledby', 'checked', 'disabled', 'hidden', 'id', 'layout', 'required', 'selection', 'type'];
+const WATCHED = ['aria-describedby', 'aria-disabled', 'aria-invalid', 'aria-label', 'aria-labelledby', 'checked', 'disabled', 'hidden', 'id', 'required', 'selection', 'type'];
 /** What a page, or a `<vera-field>`, says of the element, said of the list, which is what a screen reader meets. */
 const SAID = ['aria-label', 'aria-labelledby', 'aria-describedby', 'aria-invalid'];
 
@@ -91,11 +91,12 @@ const serve = (host: ListboxHost): Served => {
   let bare = false;
   /** `selection="extended"`: a press alone chooses that row and no other. */
   let replaces = false;
-  /** `layout="grid"`: options in lines of several, and all four arrows. */
-  let grid = false;
   let disabled = host._$listboxOff$;
   /** The row focus is in, so a row taken away hands focus on only when it had it. */
   let held: HTMLElement | null = null;
+  /** Which arrows move is asked at each key: a new group at a change of `layout` took the focus off its row in Chromium. */
+  const next: RovingNext = (items, index, key, axis, reachable) =>
+    host.getAttribute('layout') === 'grid' ? gridNext(items, index, key, axis, reachable) : key === 'ArrowLeft' || key === 'ArrowRight' ? null : undefined;
   const range = createRanging<HTMLElement>(() => rows.filter(chosen));
   /** The row a key with Shift held is leaving. */
   let leaving: HTMLElement | null = null;
@@ -439,16 +440,8 @@ const serve = (host: ListboxHost): Served => {
       for (const row of rows) put(row, 'aria-selected', bare || controls.get(row) ? String(chosen(row)) : undefined);
     });
     /** No rows handed over while every one is skipped: a disabled list has no tab stop, and that is no mistake to warn about. */
-    const lines = host.getAttribute('layout') === 'grid';
-    if (lines !== grid) {
-      grid = lines;
-      roving?.release();
-      roving = null;
-    }
     if (list !== null && roving === null) {
-      roving = rovingFocus(list, { items: () => (rows.every(skipped) ? [] : rows), wrap: false, skip: skipped, onMove, ...(grid ? { orientation: 'both', next: gridNext } : { orientation: 'vertical' }) });
-      /** The layout changed under the focus: the tab stop is where it is. */
-      if (held !== null && controls.has(held)) roving.refresh(held);
+      roving = rovingFocus(list, { items: () => (rows.every(skipped) ? [] : rows), wrap: false, skip: skipped, onMove, orientation: 'both', next });
     }
     const lost = held;
     if (lost !== null && !controls.has(lost)) {

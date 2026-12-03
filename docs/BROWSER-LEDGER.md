@@ -1682,6 +1682,15 @@ from another machine, or after that is undone, has a variable changed.
   either, but the removal moved the target up, perhaps from under the pointer, so that says nothing. While the drag was under way no
   `pointermove` came, and the next moves after it brought `pointermove` on all three. Consequence: state kept from `dragstart` is also ended by
   the first `pointermove` with no button down. (One run each, headless, Windows 11, 2026-12-02.)
+- **Chromium takes the focus off an element as its `tabindex` is taken off, and putting it back does not bring the focus back.** A focused
+  `<li tabindex="0">`: after `removeAttribute('tabindex')` the next line already reads another `activeElement`, and a `blur` was heard, on Chromium 159.
+  Firefox 159 and Playwright's WebKit 27 kept it when the attribute came back in the same task, and lost it within two frames when it did not.
+  Writing `-1` over `0` kept the focus on all three (the control). Consequence: a `tabindex` is rewritten and never taken off and put back, so
+  listbox asks its layout at each key and keeps one roving group. (One run each, headless, Windows 11, 2026-12-03.)
+- **A press on an `inert` part is told on the nearest box around it that is not inert,** also where that box is `contenteditable="false"` in an editable
+  text: `pointerdown`, `mousedown` and `click` had the box as their target, nothing inside took the focus, and Tab from the box went past it, on
+  Chromium 159, Firefox 159 and Playwright's WebKit 27. Without `inert` the button inside was the target and Tab reached it (the control).
+  (One run each, headless, Windows 11, 2026-12-03.)
 
 ## Competitors, as their own benchmark entries write them
 

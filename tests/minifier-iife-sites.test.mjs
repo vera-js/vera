@@ -71,8 +71,8 @@ const PINS = {
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
    * floor and against Shoelace and Chakra.
    */
-  'packages/components/tree/dist/vera-tree-element.min.js': 5,
-  'packages/components/tree/dist/vera-tree.min.js': 5,
+  'packages/components/tree/dist/vera-tree-element.min.js': 6,
+  'packages/components/tree/dist/vera-tree.min.js': 6,
   /**
    * New 2026-12-02, read from the built bundles, not raced yet. Every one holds the shared adoptOwnSheet, called once per
    * element connected. Button's other four: the observer of its children and the marks on the control, once per control

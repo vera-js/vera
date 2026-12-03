@@ -20,6 +20,7 @@ roving.release();     // both listeners gone, every tabindex back as it was foun
 - **One tab stop.** The hook owns `tabindex` on the items while they are in the group: `0` on the active one, `-1` on
   the rest, so Tab enters the group once and the next Tab leaves it. **An item's own `tabindex` is overwritten** while
   it is in the group (one owner per attribute); it is put back when the item leaves the group, or at `release()`.
+  An item that had none loses focus by that (in Chromium at once), so do not release a group to make it anew while focus is in it: `next` can answer differently.
 - **Keys.** Right and Left for `horizontal`, Down and Up for `vertical`, all four for `both`; Home and End go to the
   first and last reachable item. In right to left (`dir="rtl"` on the group or an ancestor) Left and Right swap; Up and
   Down never do. Direction is read at each key, so a `dir` change is followed with no observer. `wrap` (default `true`)
