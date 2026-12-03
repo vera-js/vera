@@ -467,3 +467,21 @@ test('takeDrag: out of the tree and back in, it goes on', async () => {
   fire('index', 'drop');
   assert.equal(told, 1);
 });
+
+test('a drag whose item went says no end: files brought after it are told as files, and move nothing (the pointer moves between)', async () => {
+  await mount('movable accepts-files');
+  const told = [];
+  el.addEventListener('treefiles', ({ detail }) => told.push(detail.to?.id ?? detail.to));
+  const dataTransfer = { types: ['Files'], files: [], items: [] };
+  fire('readme', 'dragstart');
+  fire('index', 'dragover');
+  byId('readme').remove();
+  doc.body.dispatchEvent(new dom.window.Event('pointermove', { bubbles: true }));
+  assert.equal(fire('index', 'dragover', { dataTransfer }), true);
+  fire('index', 'drop', { dataTransfer });
+  assert.deepEqual([told, log], [['src'], []]);
+  fire('license', 'dragstart');
+  fire('index', 'dragover');
+  fire('index', 'drop');
+  assert.equal(log.length, 2, 'CONTROL: the next drag is one');
+});

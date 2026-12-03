@@ -150,6 +150,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     leave();
     unpress();
     dragged = null;
+    host.ownerDocument.removeEventListener('pointermove', onEnd, true);
     taken?.source.removeEventListener('dragend', onEnd);
     taken = null;
     for (const branch of opened.reverse()) if (!(to && branch.contains(to)) && tree.contains(branch)) wired.toggle?.(branch, false, 'pointer');
@@ -177,6 +178,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     /** Not a selection of text, whose target is the text, nor a field's. */
     if (item === null || (event.target !== item && !labelOf(item)?.contains(event.target as Node))) return;
     dragged = outermost(wired, withSelected(item));
+    watch();
     if (event.dataTransfer === null) return;
     event.dataTransfer.effectAllowed = 'copyMove';
     /** A link's drag has its address; an item's needs something, or an engine may not start it. */
@@ -259,6 +261,11 @@ export const serveMove = (wired: Wired): (() => void) => {
     finish(moved ? to : null);
   };
   const onEnd = (): void => finish();
+  /**
+   * A source the page rendered anew says no `dragend`, and the old drag would stand: files brought next would be taken for it. The pointer
+   * says no move once a drag is under way (read on three engines, driven, Windows), so its first one after is the end.
+   */
+  const watch = (): void => host.ownerDocument.addEventListener('pointermove', onEnd, true);
   wired.takeDrag = (event, data, may) => {
     const path = event.composedPath();
     /** The tree's own drag is the tree's. */
@@ -267,6 +274,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     /** On the source, not on a document: a source taken out of the page sends its `dragend` nowhere else. */
     taken = { data, may, source: path[0] };
     taken.source.addEventListener('dragend', onEnd);
+    watch();
     return true;
   };
 
