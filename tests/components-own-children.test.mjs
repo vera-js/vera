@@ -29,6 +29,12 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http:
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'Text', 'Comment', 'ShadowRoot', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent'])
   globalThis[key] = dom.window[key];
 const doc = dom.window.document;
+/** jsdom has none, and it lays nothing out: `<vera-virtual-list>` only has to find one. */
+dom.window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
 const { init, html, wire, flush } = await load('core');
 const { renderer } = await load('renderer');
@@ -52,6 +58,9 @@ await load('vera-components/file-input');
 await load('vera-components/tag-input');
 await load('vera-components/listbox');
 await load('vera-components/otp-input');
+await load('vera-components/kanban');
+await load('vera-components/virtual-list');
+await load('vera-components/mention-input');
 
 /** The control: an ordinary light slots host, its default slot filled from the author's children. */
 customElements.define('own-children-control', class extends HTMLElement {
@@ -67,7 +76,7 @@ const settle = async () => {
   }
 };
 /** A host attribute a case needs to say nothing (a toolbar is named on its host). */
-const HOST_ATTRIBUTES = { 'vera-toolbar': ' aria-label="Formatting"' };
+const HOST_ATTRIBUTES = { 'vera-toolbar': ' aria-label="Formatting"', 'vera-kanban': ' aria-label="Work"', 'vera-virtual-list': ' aria-label="Rows" count="2"' };
 const mount = async (tag, inner) => {
   const holder = doc.createElement('div');
   holder.innerHTML = `<${tag}${HOST_ATTRIBUTES[tag] ?? ''}>${inner}</${tag}><own-children-control><b>after</b></own-children-control>`;
@@ -99,6 +108,10 @@ const CASES = {
   'vera-format-number': '<data value="1234.5">1234.5</data>',
   'vera-file-input': '<label>Photos <input type="file" name="photos"></label><ul data-vera-part="list"></ul>',
   'vera-tag-input': '<ul data-vera-part="list"><li><label><input type="checkbox" name="t" value="css" checked> css</label></li></ul><label>Add <input name="t"></label>',
+  'vera-kanban':
+    '<section aria-labelledby="own-todo"><h3 id="own-todo">To do</h3><ul data-column="todo"><li><button type="button" data-vera-part="handle" aria-label="Move A"></button> A</li></ul></section>',
+  'vera-virtual-list': '<ul></ul>',
+  'vera-mention-input': '<label>Comment <textarea></textarea></label><datalist><option value="ann">Ann</option></datalist>',
   'vera-otp-input': '<label>Code <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label>',
 };
 
