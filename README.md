@@ -68,8 +68,9 @@ Reproduce it with `cd bench && npm install`, then `npm run build && node bench/s
 repository root.
 
 > **Status: early, pre-1.0.** Published to npm since 2026-08-21 — `core`, `renderer`, `router`,
-> `autoloader`, `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` are live, each with a
-> provenance attestation.
+> `autoloader`, `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` are live.
+> `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss` are on npm too. The first versions were
+> published by hand and have no provenance attestation; the rest come from CI, each with one.
 > Versions are per-package and move independently; npm is the source of truth for current numbers.
 > The structure and tooling are still being reworked, after which the project gets an honest
 > viability evaluation.

@@ -17,10 +17,11 @@ lit's own output rather than asserting it. VeraJS ships its own renderer and nee
 > code. **When it disagrees with the source, the source wins.** Verify against
 > `packages/*/dist/development/*.d.ts`, which is generated from the actual build.
 >
-> **Current facts (2026-08-31; the npm list checked 2026-12-02):**
-> - All eleven runtime packages are on npm: `@verajs/core`, `renderer`, `router`, `autoloader`,
->   `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` — each release with a GitHub Actions
->   provenance attestation (`npm audit signatures`).
+> **Current facts (2026-08-31; the npm list checked 2026-12-03):**
+> - The eleven `@verajs/*` runtime packages are on npm: `@verajs/core`, `renderer`, `router`, `autoloader`,
+>   `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` — every release CI made has a GitHub
+>   Actions provenance attestation (`npm audit signatures`); the first versions, published by hand, have none.
+> - `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss` are on npm too, by the same rule.
 > - `@verajs/renderer` is browser-confirmed fastest-or-tied against lit-html on the benchmark's
 >   eight operations; prefer it.
 > - Render scheduling: every queued render and effect runs in ONE flush, a microtask (Lit/Vue
