@@ -18,7 +18,7 @@ import { sortable } from '@vera-hooks/sortable';
 - **`before(change)`** answers false where the page moves its own data, and **`after(change)`** follows a change made here:
   `{ item, from: { list, index }, to: { list, index }, reason }`. **`flat()`**, development only: the items stand side by side, which a drag does not follow.
 
-While an item is held the host has `data-vera-sorting` (`pointer` or `keyboard`) and the item `data-vera-lifted`. The component's
+While an item is held the host has `data-vera-sorting` (`pointer` or `keyboard`), the item `data-vera-lifted` and its handle `aria-pressed="true"`, so a screen reader hears the state on the handle itself; the handle's own value comes back at the end. The component's
 sheet brings what a drag needs: `touch-action: none` on the handle, the lifted item above the others, and `overflow-anchor: none` on the host and all in it while an item is held. The document
 changes once, at the end, by `moveBefore` where the engine has it.
 

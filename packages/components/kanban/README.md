@@ -41,7 +41,7 @@ Focus stays on the handle. Focus that leaves the board puts a held card back.
 
 **On a column's list**
 
-- `data-limit="3"`: over it the list has `data-vera-over` and the move that did it says so. Nothing is refused: cancel
+- `data-limit="3"`: a whole number of cards; over it the list has `data-vera-over` and the move that did it says so. Any other value is no limit, and a development warning says so. Nothing is refused: cancel
   `beforekanbanchange` for that. The count in the heading is your text.
 - `data-closed`: takes no card from another column. The keys pass over it, a drop there puts the card back and says why.
   Its own cards still move.

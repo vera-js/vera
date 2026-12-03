@@ -235,6 +235,8 @@ test('development says what is missing (production is silent)', async () => {
     ['<p>Nothing</p>', 'kanban-no-column'],
     ['<section aria-label="a"><ul data-column="a"><li>A</li></ul></section>', 'kanban-no-handle'],
     [`<ul data-column="a">${card('A')}</ul>`, 'kanban-no-name'],
+    [`<section aria-label="a"><ul data-column="a" data-limit="3.5">${card('A')}</ul></section>`, 'kanban-bad-limit'],
+    [`<section aria-label="a"><ul data-column="a" data-limit="-1">${card('A')}</ul></section>`, 'kanban-bad-limit'],
   ]) {
     await mount(markup);
     const lines = warned.filter((line) => line.includes(code));

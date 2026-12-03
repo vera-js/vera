@@ -41,11 +41,14 @@ const fromContent = (node: Node, leave: readonly Element[]): string => {
  * The control's accessible name from its labels, flattened; `''` when it has none. `without` is what else in a label is
  * not to be read: a button we put there is named after this name, and would otherwise be in it.
  */
-export const labelName = (control: HTMLInputElement | HTMLTextAreaElement | HTMLProgressElement, without: readonly Element[] = []): string => {
-  const leave = [control, ...without];
-  const ids = control.getAttribute('aria-labelledby');
+/**
+ * The name an element gives itself, flattened: `aria-labelledby` (each id's text), else `aria-label`; `''` when it has
+ * neither. The first two steps of every element's name; what follows them depends on its role.
+ */
+export const ownLabel = (element: Element, leave: readonly Element[] = [element]): string => {
+  const ids = element.getAttribute('aria-labelledby');
   if (ids !== null) {
-    const root = control.getRootNode() as Document | ShadowRoot;
+    const root = element.getRootNode() as Document | ShadowRoot;
     let name = '';
     for (const id of ids.split(/\s+/)) {
       const target = id === '' ? null : root.getElementById(id);
@@ -53,7 +56,12 @@ export const labelName = (control: HTMLInputElement | HTMLTextAreaElement | HTML
     }
     if (flatText(name) !== '') return flatText(name);
   }
-  const label = flatText(control.getAttribute('aria-label') ?? '');
+  return flatText(element.getAttribute('aria-label') ?? '');
+};
+
+export const labelName = (control: HTMLInputElement | HTMLTextAreaElement | HTMLProgressElement, without: readonly Element[] = []): string => {
+  const leave = [control, ...without];
+  const label = ownLabel(control, leave);
   if (label !== '') return label;
   let fromLabels = '';
   for (const each of control.labels ?? []) fromLabels += ` ${fromContent(each, leave)} `;

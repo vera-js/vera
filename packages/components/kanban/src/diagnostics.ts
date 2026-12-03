@@ -14,6 +14,10 @@ export const PROSE: Record<string, Prose> = {
     'has cards and no <button data-vera-part="handle"> in any, so none can be moved. The handle must be a real <button>: its click is what a keyboard and a screen reader send.',
     'Start each card with <button type="button" data-vera-part="handle" aria-label="Move Fix login"></button>.',
   ],
+  'kanban-bad-limit': (limit: string) => [
+    `has a column whose data-limit="${limit}" is not a whole number of cards, so it has no limit.`,
+    'Write the most cards the column takes: data-limit="3".',
+  ],
   'kanban-no-name': () => [
     'has a column with no name, so a screen reader is not told where a card went.',
     'Name the section around the list by its heading: <section aria-labelledby="todo"><h3 id="todo">To do</h3><ul data-column="todo">.',

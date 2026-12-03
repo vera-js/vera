@@ -38,6 +38,8 @@ const warn = (host: Element): void => {
   else if (columns.some((list) => cardsOf(list).length > 0) && !columns.some((list) => list.querySelector('button[data-vera-part="handle"]') !== null))
     console.warn(diagnostic('kanban', subject, 'kanban-no-handle', __DEV__ && PROSE['kanban-no-handle']()));
   if (columns.some((list) => columnName(host, list) === '')) console.warn(diagnostic('kanban', subject, 'kanban-no-name', __DEV__ && PROSE['kanban-no-name']()));
+  const odd = columns.find((list) => list.hasAttribute('data-limit') && limitOf(list) === null);
+  if (odd !== undefined) console.warn(diagnostic('kanban', subject, 'kanban-bad-limit', __DEV__ && PROSE['kanban-bad-limit'](odd.getAttribute('data-limit') as string)));
 };
 
 export const setup = (host: HTMLElement) => {

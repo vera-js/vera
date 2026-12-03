@@ -202,11 +202,16 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     if (__DEV__ && rows.length > 1 && rows[0].bottom > rows[0].top && rows[1].top < (rows[0].top + rows[0].bottom) / 2) options.flat?.();
     host.setAttribute('data-vera-sorting', by);
     item.setAttribute('data-vera-lifted', '');
+    /** Its state, to a screen reader on the handle and not only in the words said; the author's own value comes back at the end. */
+    was = handle.getAttribute('aria-pressed');
+    handle.setAttribute('aria-pressed', 'true');
     for (const { list } of zones) observer.observe(list, { childList: true });
     move = { by, handle, item, zones, home, from, at: home, to: from, x: 0, y: 0, refused: null, time: 0 };
     return move;
   };
 
+  /** The handle's own `aria-pressed` before it was held. */
+  let was: string | null = null;
   /** Everything written while the item was held is taken back, so the DOM is the author's again. */
   const end = (): void => {
     if (move === null) return;
@@ -214,6 +219,8 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     /** First: without it no row has a transition, so none animates back. */
     host.removeAttribute('data-vera-sorting');
     move.item.removeAttribute('data-vera-lifted');
+    if (was === null) move.handle.removeAttribute('aria-pressed');
+    else move.handle.setAttribute('aria-pressed', was);
     for (const { rows } of move.zones) for (const row of rows) if (row.aside !== 0 || row.item === move.item) setTranslate(row, 0, 0);
     move = null;
     win.cancelAnimationFrame(frame);

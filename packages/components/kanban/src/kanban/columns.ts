@@ -1,5 +1,5 @@
 /** **The columns: the author's own lists, read where they are.** */
-import { flatText } from '@verajs/components-utils';
+import { ownLabel } from '@verajs/components-utils';
 
 const MARK = 'data-vera-kanban';
 
@@ -10,23 +10,18 @@ export const columnsOf = (host: Element): HTMLElement[] =>
 /** A list's cards: every `<li>` but the author's "no cards" row. */
 export const cardsOf = (list: Element): Element[] => [...list.children].filter((child) => child.localName === 'li' && child.getAttribute('data-vera-part') !== 'empty');
 
-/** The limit the author wrote, or null. */
+/** The limit the author wrote, a whole number of cards, or null: "3.5" or "-1" is none, and a development warning says so. */
 export const limitOf = (list: Element): number | null => {
-  const limit = parseInt(list.getAttribute('data-limit') ?? '', 10);
-  return Number.isNaN(limit) ? null : limit;
+  const limit = (list.getAttribute('data-limit') ?? '').trim();
+  return /^\d+$/.test(limit) ? Number(limit) : null;
 };
 export const isOver = (list: Element): boolean => cardsOf(list).length > (limitOf(list) ?? Infinity);
 
-const named = (element: Element): string => {
-  const root = element.getRootNode() as Document | ShadowRoot;
-  const ids = (element.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter((id) => id !== '');
-  const text = flatText(ids.map((id) => root.getElementById(id)?.textContent ?? '').join(' '));
-  return text !== '' ? text : flatText(element.getAttribute('aria-label') ?? '');
-};
 /** The column's name: the list's own label, else that of what is around it in the board. */
 export const columnName = (host: Element, list: Element): string => {
   for (let at: Element | null = list; at !== null && at !== host; at = at.parentElement) {
-    const name = named(at);
+    /** Its own label only: a name from its content would be every card in it. */
+    const name = ownLabel(at);
     if (name !== '') return name;
   }
   return '';

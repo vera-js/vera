@@ -374,6 +374,22 @@ test('canceled, a framework that moves the item late, or at once, is told of rig
   }
 });
 
+test('a held handle is aria-pressed, and the author\'s own value comes back at the end (CONTROL: none before)', async () => {
+  await mount();
+  const pressed = (name) => handle(name).getAttribute('aria-pressed');
+  assert.equal(pressed('Milk'), null, 'CONTROL');
+  click(handle('Milk'));
+  assert.equal(pressed('Milk'), 'true');
+  key(handle('Milk'), 'ArrowDown');
+  click(handle('Milk'));
+  assert.equal(pressed('Milk'), null, 'dropped');
+  handle('Salt').setAttribute('aria-pressed', 'false');
+  click(handle('Salt'));
+  assert.equal(pressed('Salt'), 'true');
+  key(handle('Salt'), 'Escape');
+  assert.equal(pressed('Salt'), 'false', 'canceled');
+});
+
 test('canceled, then another move: the first wait says nothing more', async () => {
   await mount();
   host.addEventListener('beforesortablechange', (event) => event.preventDefault(), { once: true });
