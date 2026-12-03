@@ -1,23 +1,11 @@
 /**
- * **The textarea out, the live editor in, and back**: when it is loaded, when the two change places, and what the unseen textarea still has to
- * do for its form. Loaded by the package's own bare name, so a bundler makes a lazy chunk of it and a page without one maps it. Where it
- * cannot load, the textarea stays the field.
- *
- * **The textarea keeps its box, unseen, under the editor**, and is not `hidden`: the engine points at what is laid out, so a `required` one shows
- * the engine's own message at a submit, and nothing at a page's `checkValidity()`, which fires the same `invalid`. It is out of the Tab order and
- * of the accessibility tree, and focus that comes to it (a label, the page's `focus()`) goes on to the editor.
+ * **The live Markdown editor in the textarea's place**: what `swapField` does for any live editor, with this package's own. Loaded by the package's
+ * own bare name, so a bundler makes a lazy chunk of it and a page without one maps it.
  */
-import { borrow, borrowStyle, labelName, onReset } from '@verajs/components-utils';
 import type { Extension } from '@codemirror/state';
+import { swapField } from '@verajs/components-utils';
+import type { Swap } from '@verajs/components-utils';
 import type { Live, LiveOptions } from '../live/live.js';
-
-export type Swap = {
-  /** The editor, once it is in the textarea's place. */
-  readonly live: Live | null;
-  /** Loads it; the same promise for every ask, so a load that failed is tried again only by a new page. Answers false where the textarea stays. */
-  load: () => Promise<boolean>;
-  release: () => void;
-};
 
 type Given = Pick<LiveOptions, 'onKeyDown' | 'onPaste' | 'onDrop' | 'onMove'> & {
   /** The plugins' own CodeMirror extensions, asked once, as the editor loads. */
@@ -26,144 +14,19 @@ type Given = Pick<LiveOptions, 'onKeyDown' | 'onPaste' | 'onDrop' | 'onMove'> & 
   failed: (error: unknown) => void;
 };
 
-/** What the live text reads from the textarea: a change of one is read again. */
-const FOLLOWED = ['disabled', 'readonly', 'required', 'maxlength', 'placeholder', 'dir', 'lang', 'spellcheck', 'autocapitalize', 'autocorrect', 'enterkeyhint', 'aria-describedby', 'aria-invalid'];
-
-/** Over the editor's corner, where the textarea was: with no inset it stays at its place in the flow. */
-const UNSEEN = { position: 'absolute', opacity: '0', 'pointer-events': 'none', resize: 'none' };
-
-export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { extensions, failed, ...given }: Given): Swap => {
+export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { extensions, failed, ...given }: Given): Swap<Live> => {
   const win = field.ownerDocument.defaultView as Window & typeof globalThis;
-  const marks = borrow();
-  let look: ReturnType<typeof borrowStyle> | null = null;
-  const off = new win.AbortController();
-  const { signal } = off;
-  let live: Live | null = null;
-  let asked: Promise<boolean> | null = null;
-  let gone = false;
-  /** A composition in the textarea would be lost with it. */
-  let typing = false;
-  let typed: (() => void) | null = null;
-  let dropReset: (() => void) | null = null;
-  let watched: MutationObserver | null = null;
-  let shown: MutationObserver | null = null;
-  let seen: IntersectionObserver | null = null;
-  /** The engine is about to focus the textarea to show its message, or a page only asked whether it is valid. */
-  let pointed = false;
-
-  const start = (createLive: (options: LiveOptions) => Live, added: Extension): void => {
-    const focused = (field.getRootNode() as Document | ShadowRoot).activeElement === field;
-    const { scrollTop } = field;
-    /** Read while it has a box: the page does not jump where the two change places. */
-    const { height } = field.getBoundingClientRect();
-    const made = createLive({ ...given, extensions: added, field, label: labelName(field), symbols: host.hasAttribute('symbols') });
-    made.view.dom.setAttribute('data-vera-part', 'editor');
-    if (height > 0) made.view.dom.style.minBlockSize = `${height}px`;
-    live = made;
-    field.after(made.view.dom);
-    look = borrowStyle(field);
-    for (const [name, value] of Object.entries(UNSEEN)) look.write(name, value);
-    marks.write(field, 'tabindex', '-1');
-    marks.write(field, 'aria-hidden', 'true');
-    made.view.scrollDOM.scrollTop = scrollTop;
-    if (focused) made.view.focus();
-
-    dropReset = onReset(field, () => field.form, () => made.set(field.value));
-    /** The page may have written the textarea just before it sends. In the capture phase, so the page's own listener reads the same text. */
-    field.getRootNode().addEventListener('submit', (event) => event.target === field.form && made.adopt(), { signal, capture: true });
-    field.addEventListener(
-      'invalid',
-      () => {
-        pointed = true;
-        win.setTimeout(() => (pointed = false), 0);
-      },
-      { signal },
-    );
-    /** The message stands as long as the textarea has focus, so it keeps it until a key, which the editor then gets. */
-    field.addEventListener(
-      'focus',
-      () => {
-        if (!pointed) return made.view.focus();
-        /** A reader says the message of what has focus, so it is in the accessibility tree for as long. */
-        marks.undo(field, 'aria-hidden');
-      },
-      { signal },
-    );
-    field.addEventListener('blur', () => live !== null && marks.write(field, 'aria-hidden', 'true'), { signal });
-    field.addEventListener(
-      'keydown',
-      ({ key }) => {
-        if (key !== 'Tab' && key !== 'Shift') made.view.focus();
-      },
-      { signal },
-    );
-    watched = new win.MutationObserver(() => made.follow());
-    watched.observe(field, { attributeFilter: FOLLOWED });
-    /** One around it turns the textarea off and on with no word to it, and the editor not at all. */
-    for (let set = field.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) watched.observe(set, { attributeFilter: ['disabled'] });
-    shown = new win.MutationObserver(() => made.showSymbols(host.hasAttribute('symbols')));
-    shown.observe(host, { attributeFilter: ['symbols'] });
-  };
-  const load = (): Promise<boolean> =>
-    (asked ??= (async () => {
-      try {
-        const { createLive } = await import('@vera-components/markdown-editor/live');
-        const added = await extensions();
-        if (typing) await new Promise<void>((resolve) => (typed = resolve));
-        if (gone) return false;
-        start(createLive, added);
-        return true;
-      } catch (error) {
-        /** What it was told for is given back already. */
-        if (!gone) failed(error);
-        return false;
-      }
-    })());
-
-  field.addEventListener('compositionstart', () => (typing = true), { signal });
-  field.addEventListener(
-    'compositionend',
-    () => {
-      typing = false;
-      typed?.();
+  return swapField<Live>(host, field, {
+    failed,
+    create: async () => {
+      const { createLive } = await import('@vera-components/markdown-editor/live');
+      const added = await extensions();
+      return (label) => createLive({ ...given, extensions: added, field, label, symbols: host.hasAttribute('symbols') });
     },
-    { signal },
-  );
-  /** Before focus in the usual case: what the textarea's own undo knows is lost where the two change places. */
-  const ask = (): void => void load();
-  if (host.getAttribute('load') === 'eager') ask();
-  else {
-    host.addEventListener('pointerover', ask, { signal, once: true });
-    field.addEventListener('focus', ask, { signal, once: true });
-    /** Not in jsdom: there it is pointed at or focused. */
-    if (win.IntersectionObserver !== undefined) {
-      seen = new win.IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        seen?.disconnect();
-        ask();
-      });
-      seen.observe(field);
-    }
-  }
-
-  return {
-    get live() {
-      return live;
+    made: (live) => {
+      const shown = new win.MutationObserver(() => live.showSymbols(host.hasAttribute('symbols')));
+      shown.observe(host, { attributeFilter: ['symbols'] });
+      return () => shown.disconnect();
     },
-    load,
-    release: () => {
-      gone = true;
-      off.abort();
-      seen?.disconnect();
-      watched?.disconnect();
-      shown?.disconnect();
-      dropReset?.();
-      typed?.();
-      const was = live;
-      live = null;
-      marks.giveBack();
-      look?.giveBack();
-      was?.release();
-    },
-  };
+  });
 };

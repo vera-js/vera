@@ -29,6 +29,8 @@ export type FieldOptions = {
   onMove: () => void;
   /** The language and its look, before the textarea's own attributes. */
   language: Extension;
+  /** Code, not prose: left to right, and nothing corrected or capitalized where the textarea does not ask for it. */
+  code?: boolean;
   /** The plugins', after the editor's own: one that must come first says so by CodeMirror's `Prec`. */
   extensions?: Extension;
 };
@@ -60,8 +62,18 @@ const difference = (before: string, now: string): { from: number; to: number; in
   return { from, to: before.length - tail, insert: now.slice(from, now.length - tail) };
 };
 
+/**
+ * The editor's own colors are for a light page: on a dark one its caret, its focus line and its placeholder were not to be seen. These follow the
+ * text's color, and a `language` before them has the last word.
+ */
+const look = EditorView.theme({
+  '&.cm-focused': { outline: '2px solid currentcolor' },
+  '.cm-content': { caretColor: 'currentcolor' },
+  '.cm-placeholder': { color: 'inherit', opacity: '.75' },
+});
+
 export const createFieldEditor = (options: FieldOptions): FieldEditor => {
-  const { field, label } = options;
+  const { field, label, code = false } = options;
   const rights = new Compartment();
   /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
   let written = field.value;
@@ -74,13 +86,13 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
       'aria-label': label,
       'aria-multiline': 'true',
       role: 'textbox',
-      spellcheck: String(field.spellcheck),
-      dir: field.dir || 'auto',
+      spellcheck: String((!code || field.hasAttribute('spellcheck')) && field.spellcheck),
+      dir: field.dir || (code ? 'ltr' : 'auto'),
     };
     for (const [name, value] of [
       ['lang', field.lang],
-      ['autocapitalize', field.getAttribute('autocapitalize') ?? 'sentences'],
-      ['autocorrect', field.getAttribute('autocorrect') ?? 'on'],
+      ['autocapitalize', field.getAttribute('autocapitalize') ?? (code ? 'off' : 'sentences')],
+      ['autocorrect', field.getAttribute('autocorrect') ?? (code ? 'off' : 'on')],
       ['enterkeyhint', field.enterKeyHint],
       ['aria-describedby', field.getAttribute('aria-describedby') ?? ''],
       ['aria-required', field.required ? 'true' : ''],
@@ -130,6 +142,7 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
         /** Tab is not in it: it leaves the text. */
         keymap.of([...historyKeymap, ...defaultKeymap]),
         options.language,
+        look,
         rights.of(rightsOf()),
         options.extensions ?? [],
         EditorView.updateListener.of(({ docChanged, selectionSet, focusChanged, state, transactions }) => {

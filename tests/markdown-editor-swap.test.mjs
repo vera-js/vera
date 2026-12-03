@@ -15,6 +15,7 @@ let loads = 0;
 registerHooks({
   resolve: (specifier, context, next) => {
     if (specifier === '@verajs/components-utils') return next(at('../packages/components-utils/src/index.ts'), context);
+    if (specifier === '@verajs/field-editor') return next(at('../packages/field-editor/src/index.ts'), context);
     if (specifier === '@verajs/shared-utils') return next(at('../packages/shared-utils/src/index.ts'), context);
     if (specifier === LIVE) {
       loads++;
@@ -70,6 +71,19 @@ test('a load that fails leaves the textarea as it was, is told once and not aske
   broken = false;
   assert.deepEqual([failures.length, swap.live, host.innerHTML], [1, null, before]);
   assert.match(failures[0], /not there/);
+});
+
+test('a start that fails half way leaves the textarea as it was, and no editor (CONTROL: the next one starts)', async () => {
+  open();
+  const before = host.innerHTML;
+  const after = field.after;
+  field.after = function (...nodes) {
+    after.apply(this, nodes);
+    throw new Error('half way');
+  };
+  assert.deepEqual([await swap.load(), swap.live, editor(), host.innerHTML, failures], [false, null, null, before, ['Error: half way']]);
+  open();
+  assert.deepEqual([await swap.load(), editor() !== null], [true, true]);
 });
 
 test('a load that fails after the release is told to nobody', async () => {

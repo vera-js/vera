@@ -1,0 +1,40 @@
+# @vera-components/code-editor
+
+`<vera-code-editor>`: a code editor over the `<textarea>` you write. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/code-editor';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <label for="styles">Styles</label>
+    <vera-code-editor>
+      <textarea id="styles" name="styles" rows="10"></textarea>
+    </vera-code-editor>
+  </form>`;
+```
+
+- **The textarea stays the form's.** The form, the label, validation, reset and restore are its own, and with no script it is a textarea. It is
+  written before the page hears of a change, so read it, and listen to its `input` and `change`, as before. A value your script writes on it is
+  taken in when the editor is focused or the form is submitted.
+- **The live editor** takes its place to the eye. It is CodeMirror 6, in an entry of its own, `@vera-components/code-editor/live`, which the element
+  imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. `await editor.ready()` loads it, and is
+  false where the textarea stays. Where it cannot load, development warns (`code-editor-no-live`).
+- **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lint` and `@lezer/highlight`. With no bundler, map those and the
+  `live` entry in the page's import map.
+- **The language is a plugin,** so a page pays for the one it names, and it loads with the editor. Set it before that:
+  `editor.plugins = [{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }]`. Any CodeMirror extension goes the
+  same way (search, completion, your own highlighter, which replaces ours). One that must come before ours says so by CodeMirror's `Prec`. One whose
+  `extensions` fail leaves the textarea, as a failed load does: an editor is never there by half.
+- **Tab leaves the editor.** With `tab-indents` Tab and Shift+Tab indent, and Escape lets the next Tab leave: say so beside the editor, and name
+  that text in the textarea's `aria-describedby`.
+- **Line numbers** are on; `no-line-numbers` leaves them out. `folding` folds parts of the code, `wrap` breaks long lines. Each can change while it is open.
+- **Problems:** `editor.setProblems([{ from, to, severity: 'error', message }])` marks them in the text, in place of those before; an empty list clears
+  them. Places are counted in the textarea's value. F8 goes to the next one. The element checks nothing itself.
+- **Not corrected:** the text runs left to right, and nothing is capitalized, corrected or spell checked unless the textarea's own attributes ask for it.
+- **The look** reads the shared `--vera-*` tokens, in light and in dark.
+- **Not tried by hand yet:** a screen reader, a phone, an input method.
