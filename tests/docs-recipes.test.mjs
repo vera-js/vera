@@ -88,6 +88,7 @@ const PACKAGES = {
   '@vera-components/notification-center': 'vera-components/notification-center',
   '@vera-components/command-palette': 'vera-components/command-palette',
   '@vera-components/transfer-list': 'vera-components/transfer-list',
+  '@vera-hooks/virtual-range': 'vera-hooks/virtual-range',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
