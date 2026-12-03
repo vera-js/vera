@@ -283,6 +283,29 @@ test('the document\'s selectionchange is heard only while focus is inside (CONTR
   }
 });
 
+test('focus already in the input when the element is set up: the lit box follows the caret (CONTROL: focused after, it does)', async () => {
+  const { defineAs } = await load('vera-components/otp-input/element');
+  const lits = [];
+  for (const [tag, before] of [['otp-after', false], ['otp-before', true]]) {
+    const form = doc.createElement('form');
+    form.innerHTML = `<${tag}><input ${CODE}></${tag}>`;
+    doc.body.append(form);
+    const input = form.querySelector('input');
+    if (before) input.focus();
+    defineAs(tag);
+    await settle();
+    if (!before) input.focus();
+    const el = form.firstElementChild;
+    edit(input, '123');
+    input.setSelectionRange(1, 1);
+    doc.dispatchEvent(new Event('selectionchange'));
+    lits.push(lit(el));
+    input.blur();
+    form.remove();
+  }
+  assert.deepEqual(lits, ['1', '1'], 'focused after (CONTROL), focused before');
+});
+
 test('the lit box moving is not read as the page\'s change (CONTROL: the page\'s own style is)', async () => {
   const { form, el, input } = await mount();
   const own = input.toggleAttribute.bind(input);

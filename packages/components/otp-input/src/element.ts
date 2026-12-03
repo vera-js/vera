@@ -185,6 +185,8 @@ const serve = (host: HTMLElement): (() => void) => {
     const boxed = entry !== null && entry.maxLength > 0;
     entry?.toggleAttribute(MARK, boxed);
     place(LENGTH, boxed ? String(entry!.maxLength) : '');
+    /** Focus already inside, with no focusin to come: an autofocused input, or one a framework appends while focused. A repeat add is nothing. */
+    if (focused()) doc.addEventListener('selectionchange', light);
     light();
   };
 
