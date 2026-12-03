@@ -3,8 +3,8 @@
  * which panes keep their width when the window changes is said by the unit and by nothing else.
  */
 
-/** A pane as it was when a hand came to a bar, in pixels. `small` is its size once collapsed, null where it may not be. */
-export type Pane = { size: number; min: number; max: number; small: number | null };
+/** A pane as it was when a hand came to a bar, in pixels. `small` is its size once collapsed, null where it may not be; `rims` its paddings and borders. */
+export type Pane = { size: number; min: number; max: number; small: number | null; rims: number };
 
 const SIZE = /^(?:\d+\.?\d*|\.\d+)(?:px|r?em|ch|[sld]?v[whib]|fr)$/;
 const SHARE = '1fr';
@@ -24,16 +24,21 @@ const short = (value: number): number => Math.round(value * 1e4) / 1e4;
 const isShare = (size: string): boolean => size.endsWith('fr');
 
 /**
- * The grid's tracks, a bar between each two. `auto` is the pane's own CSS minimum, so it holds with no script. `shut` has a collapsed
- * pane's size. With no share among the open ones the last of them takes the rest, or the grid would have a hole.
+ * Each pane's `flex-grow`, `flex-shrink` and `flex-basis`. A pane's own CSS minimum holds with no script. `shut` has a collapsed pane's size.
+ * With no share among the open ones the last of them takes the rest, or there would be a hole. `0%` and not `0px`: in a stacked panel with no height
+ * of its own it is the content's.
  */
-export const template = (sizes: readonly string[], shut: readonly (string | null)[]): string => {
+export const flexes = (sizes: readonly string[], shut: readonly (string | null)[]): [string, string, string][] => {
   const open = sizes.map((_, i) => i).filter((i) => shut[i] === null);
-  const rest = open.some((i) => isShare(sizes[i] as string)) ? -1 : (open.at(-1) ?? -1);
   /** Shares of less than 1 together leave room over, so they are made 1. */
   const sum = open.reduce((all, i) => all + (isShare(sizes[i] as string) ? parseFloat(sizes[i] as string) : 0), 0);
-  const track = (size: string): string => (isShare(size) && sum > 0 && sum < 1 ? `${short(parseFloat(size) / sum)}fr` : size);
-  return sizes.map((size, i) => shut[i] ?? `minmax(auto,${i === rest ? SHARE : track(size)})`).join(' auto ');
+  const rest = sum > 0 ? -1 : open.at(-1);
+  return sizes.map((size, i) => {
+    const small = shut[i] ?? null;
+    if (small !== null) return ['0', '0', small];
+    if (i === rest) return ['1', '1', '0%'];
+    return isShare(size) ? [String(sum < 1 && sum > 0 ? short(parseFloat(size) / sum) : parseFloat(size)), '1', '0%'] : ['0', '1', size];
+  });
 };
 
 /**
@@ -54,20 +59,21 @@ export const moved = (before: Pane, after: Pane, by: number): number | null => {
 const px = (value: number): number => Math.round(value * 10) / 10;
 
 /**
- * The sizes after a move: the two panes' new ones, and every open share by the pixels it has, so the other panes stand still. Their sum stays
- * what it was, so a collapsed pane's own share means the same when it comes back.
+ * The sizes after a move: the two panes' new ones, and every open share by the pixels it has, so the other panes stand still. Flex shares out what
+ * the paddings and borders leave, so those are taken off first. Their sum stays what it was, so a collapsed pane's own share means the same when it
+ * comes back.
  */
-export const resized = (sizes: readonly string[], now: readonly number[], at: number, shut: readonly boolean[]): string[] => {
+export const resized = (sizes: readonly string[], now: readonly number[], rims: readonly number[], at: number, shut: readonly boolean[]): string[] => {
   let sum = 0;
   let room = 0;
   sizes.forEach((size, i) => {
     if (shut[i] === true || !isShare(size)) return;
     sum += parseFloat(size);
-    room += now[i] as number;
+    room += (now[i] as number) - (rims[i] as number);
   });
   return sizes.map((size, i) => {
     if (shut[i] === true) return size;
-    if (isShare(size)) return room > 0 ? `${short(((now[i] as number) * (sum || 1)) / room)}fr` : size;
+    if (isShare(size)) return room > 0 ? `${short((((now[i] as number) - (rims[i] as number)) * (sum || 1)) / room)}fr` : size;
     return i === at || i === at + 1 ? `${px(now[i] as number)}px` : size;
   });
 };

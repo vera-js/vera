@@ -95,13 +95,13 @@ it('stacked: the heights', async () => {
 it('dragged past half its minimum a collapsible pane goes to nothing, and back; what is in it is out of reach while it is', async () => {
   const host = await mount('<nav aria-label="N" style="min-width:120px;padding:10px" data-vera-collapsible><button>In</button></nav><main>b</main>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
   await grab(bars(host)[0], -130);
-  near(wide(host).slice(0, 1), [140], 'CONTROL: over half, it stops at its minimum and its padding');
+  near(wide(host).slice(0, 1), [120], 'CONTROL: over half, it stops at its minimum, its padding in it');
   await sendMouse({ type: 'up' });
   await grab(bars(host)[0], -100);
   near(wide(host), [0, 800], 'past it, with the button still down');
   expect(host.firstChild.hasAttribute('data-vera-collapsed'), `${ON}: the page reads it at the end`).to.equal(false);
   await sendKeys({ press: 'Escape' });
-  near(wide(host).slice(0, 1), [140], 'Escape');
+  near(wide(host).slice(0, 1), [120], 'Escape');
   await sendMouse({ type: 'up' });
   await drag(bars(host)[0], -100);
   near(wide(host), [0, 800], 'collapsed');
@@ -149,13 +149,11 @@ it('snap holds a dragged bar at its places, within the threshold', async () => {
   near(wide(host).slice(0, 1), [260], 'CONTROL: far from every place, where the pointer is');
 });
 
-it('a panel in a panel has its own layout, and the outer\'s tracks do not reach it', async () => {
+it('a panel in a panel has its own layout', async () => {
   const host = await mount('<nav>a</nav><vera-split-panel><div>x</div><div>y</div></vera-split-panel>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
   const inner = host.querySelector('vera-split-panel');
   await until(() => bars(inner).length === 1, `${ON}: served`, 2000);
   near(wide(inner), [296, 296], 'even');
-  expect([host, ...panes(host)].map((node) => getComputedStyle(node).getPropertyValue('--vera-split-panel-tracks') === ''), `${ON}: the tracks are the host's alone (CONTROL: it has them)`).to.deep.equal([false, true, false]);
-  expect(panes(inner).every((pane) => getComputedStyle(pane).getPropertyValue('--vera-split-panel-tracks') === ''), `${ON}: nor the inner's`).to.equal(true);
   await drag(bars(inner)[0], 50);
   near(wide(inner), [346, 246], 'the inner');
   near(wide(host), [200, 600], 'the outer as it was');
@@ -206,4 +204,48 @@ it('the page opens a pane that was collapsed by hand: it is a pane still, and no
   await until(() => wide(host)[0] > 190, `${ON}: open`, 2000);
   near(wide(host), [200, 600], 'both panes');
   expect([host.firstChild.hasAttribute('hidden'), host.firstChild.hasAttribute('data-vera-shut'), bars(host).length], ON).to.deep.equal([false, false, 1]);
+});
+
+it('the bar is where the hand is and nothing jumps at the release, with a padding on one share, a wide bar and a panel of a fractional width', async () => {
+  const host = await mount('<nav style="padding:20px">a</nav><div data-vera-part="divider" style="inline-size:15px"></div><main>b</main><aside>c</aside>', 'sizes="1fr 1fr 2fr"', 'inline-size:1003.4px;block-size:200px');
+  const exact = () => panes(host).map((pane) => pane.getBoundingClientRect().width);
+  const before = exact();
+  expect(before[0] - before[1] > 20, `${ON}: CONTROL, the padding is on top of its share: ${before}`).to.equal(true);
+  await grab(bars(host)[0], 61);
+  const held = exact();
+  expect([61, -61, 0].every((by, i) => Math.abs(held[i] - before[i] - by) < 0.5), `${ON}: ${before} then ${held}`).to.equal(true);
+  await sendMouse({ type: 'up' });
+  const after = exact();
+  expect(after.every((width, i) => Math.abs(width - held[i]) < 0.5), `${ON}: ${held} then ${after}`).to.equal(true);
+});
+
+it('stacked with no height of its own the panes have their content\'s', async () => {
+  const host = await mount('<div><p style="margin:0;block-size:40px">a</p></div><div><p style="margin:0;block-size:60px">b</p></div>', 'orientation="vertical"', 'inline-size:300px');
+  expect(panes(host).map((pane) => Math.round(pane.getBoundingClientRect().height)).every((height) => height >= 40), ON).to.equal(true);
+});
+
+it('a page that writes a pane\'s whole style attribute keeps the layout', async () => {
+  const host = await mount('<nav>a</nav><main>b</main>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
+  host.firstChild.setAttribute('style', 'color: red');
+  await until(() => wide(host)[0] === 200, `${ON}: laid out again`, 2000);
+  expect(host.firstChild.style.color, `${ON}: CONTROL, the page's is there`).to.equal('red');
+  near(wide(host), [200, 600], 'as it was');
+});
+
+it('a maximum holds in a wider panel, and the other share takes what it leaves', async () => {
+  const host = await mount('<nav style="max-width:300px">a</nav><main>b</main>', '', 'inline-size:807px;block-size:200px');
+  near(wide(host), [300, 500], 'no hole');
+});
+
+it('a pane collapsed in a drag and opened in the same one: its room goes where the sizes say, and the release changes nothing', async () => {
+  const host = await mount('<nav style="min-width:120px" data-vera-collapsible>a</nav><main>b</main><aside>c</aside>', 'sizes="200px 1fr 1fr"');
+  await grab(bars(host)[0], -150);
+  const shut = wide(host);
+  near(shut, [0, 400, 400], 'under way');
+  const { left, top, height } = bars(host)[0].getBoundingClientRect();
+  await sendMouse({ type: 'move', position: [Math.round(left + 240), Math.round(top + height / 2)] });
+  const open = wide(host);
+  expect(open[0] > 200 && Math.abs(open[2] - 300) <= 1, `${ON}: open again, the third as it was: ${open}`).to.equal(true);
+  await sendMouse({ type: 'up' });
+  near(wide(host), open, 'after');
 });

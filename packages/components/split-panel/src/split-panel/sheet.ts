@@ -1,6 +1,6 @@
 /**
- * **The sheet of `<vera-split-panel>`**, zero specificity, so a page's own rule wins, in a media query too: the tracks are read here and
- * not written inline. The layout stays under `data-vera-look="none"`; the look is the bars'.
+ * **The sheet of `<vera-split-panel>`**, zero specificity, so a page's own rule wins, in a media query too. Each pane's own `flex` is
+ * inline, and does nothing where the page makes the panel a block. The layout stays under `data-vera-look="none"`; the look is the bars'.
  */
 import { BORDER, FOCUS } from '@verajs/components-utils';
 
@@ -16,16 +16,17 @@ const WIDE = '[aria-orientation="vertical"]';
 const TALL = '[aria-orientation="horizontal"]';
 
 export const LOOK =
-  `${HOST}{display:grid;grid-template-columns:var(--vera-split-panel-tracks);grid-template-rows:minmax(0,1fr);min-inline-size:0;min-block-size:0}` +
-  `${STACKED}{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--vera-split-panel-tracks)}` +
-  /** Not inherited further: a move would restyle all that is in the panes. */
-  ':where([data-vera-pane]){--vera-split-panel-tracks:initial;min-inline-size:0;min-block-size:0;overflow:auto}' +
-  /** A collapsed pane keeps its place in the grid, so nothing else changes track. */
+  /** Not a grid: in Firefox a grid's move costs 13 ms beside a pane of 5,000 nodes where this costs 9.4 (2026-12-03, Windows, headless). */
+  `${HOST}{display:flex;min-inline-size:0;min-block-size:0}` +
+  `${STACKED}{flex-direction:column}` +
+  ':where([data-vera-pane]){min-inline-size:0;min-block-size:0;overflow:auto}' +
+  /** Every size here is the whole box's, whatever the page has for boxes. */
+  '[data-vera-pane]{box-sizing:border-box!important}' +
   '[data-vera-pane][data-vera-shut]{min-width:0!important;min-height:0!important}' +
   '[data-vera-pane][data-vera-shut="all"]{display:block!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}' +
   /** Out of reach of Tab and of a reader. Find-in-page does not look in what is `visibility: hidden`, so that is only where it is not asked. */
   '[data-vera-shut="all"][hidden="until-found"]{content-visibility:hidden!important}[data-vera-shut="all"]:not([hidden="until-found"]){visibility:hidden!important}' +
-  `${bar()}{touch-action:none;user-select:none;-webkit-user-select:none}` +
+  `${bar()}{flex:none;touch-action:none;user-select:none;-webkit-user-select:none}` +
   `${bar(WIDE)}{cursor:col-resize}` +
   `${bar(TALL)}{cursor:row-resize}` +
   `${bar('[hidden]')}{display:none}` +

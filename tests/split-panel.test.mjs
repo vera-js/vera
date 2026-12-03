@@ -35,7 +35,8 @@ const mount = async (markup, attributes = '') => {
 const panes = () => [...host.querySelectorAll(':scope > [data-vera-pane]')];
 const bars = () => [...host.querySelectorAll(':scope > [data-vera-part="divider"]')];
 const size = (...all) => panes().forEach((pane, i) => widths.set(pane, all[i]));
-const tracks = () => host.style.getPropertyValue('--vera-split-panel-tracks');
+/** Each pane's grow, shrink and basis. */
+const tracks = () => panes().map(({ style }) => [style.flexGrow, style.flexShrink, style.flexBasis].join(' ')).join(' | ');
 const press = (bar, key, init = {}) => !bar.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
 const TWO = '<nav aria-label="Files" style="min-width:100px">a</nav><main>b</main>';
 const THREE = `${TWO}<aside>c</aside>`;
@@ -45,7 +46,7 @@ beforeEach(() => (doc.body.innerHTML = ''));
 test('a bar stands between each two panes, named and valued; none but the panes\' own children are touched', async () => {
   await mount(THREE, 'sizes="240px 1fr 2fr"');
   assert.deepEqual([...host.children].map((node) => node.localName), ['nav', 'div', 'main', 'div', 'aside']);
-  assert.equal(tracks(), 'minmax(auto,240px) auto minmax(auto,1fr) auto minmax(auto,2fr)');
+  assert.equal(tracks(), '0 1 240px | 1 1 0% | 2 1 0%');
   const [first, second] = bars();
   assert.deepEqual([first.getAttribute('role'), first.getAttribute('tabindex'), first.getAttribute('aria-orientation')], ['separator', '0', 'vertical']);
   assert.equal(first.getAttribute('aria-labelledby'), host.querySelector('nav').id);
@@ -59,13 +60,13 @@ test('sizes: with no share the last pane takes the rest; a wrong one is even sha
   console.warn = (...args) => said.push(String(args[0]));
   try {
     await mount(TWO, 'sizes="240px 10rem"');
-    assert.equal(tracks(), 'minmax(auto,240px) auto minmax(auto,1fr)');
+    assert.equal(tracks(), '0 1 240px | 1 1 0%');
     assert.deepEqual(said, [], 'CONTROL: nothing to say of a good one');
     await mount(TWO, 'sizes="30% 70%"');
   } finally {
     console.warn = warn;
   }
-  assert.equal(tracks(), 'minmax(auto,1fr) auto minmax(auto,1fr)');
+  assert.equal(tracks(), '1 1 0% | 1 1 0%');
   assert.equal(said.filter((line) => line.includes('split-panel-sizes')).length, process.env.VERA_DIST === 'production' ? 0 : 1);
 });
 
@@ -109,20 +110,20 @@ test('a collapsed share comes back as it was, though the others moved meanwhile;
   press(bars()[0], 'Enter');
   assert.equal(host.getAttribute('sizes'), '1fr 1.1667fr 0.8333fr');
   await mount('<nav data-vera-collapsible data-vera-collapsed>a</nav><main>b</main>', 'sizes=".3fr .7fr"');
-  assert.equal(tracks(), '0px auto minmax(auto,1fr)');
+  assert.equal(tracks(), '0 0 0px | 1 1 0%');
 });
 
 test('a hidden pane keeps its size and no other changes with it', async () => {
   await mount(THREE, 'sizes="240px 1fr 320px"');
   host.lastElementChild.hidden = true;
   await settle();
-  assert.equal(tracks(), 'minmax(auto,240px) auto minmax(auto,1fr)');
+  assert.equal(tracks(), '0 1 240px | 1 1 0%');
   size(240, 300);
   press(bars()[0], 'ArrowRight');
   assert.deepEqual([host.getAttribute('sizes'), heard[0].collapsed.length], ['250px 1fr 320px', 3]);
   host.lastElementChild.hidden = false;
   await settle();
-  assert.equal(tracks(), 'minmax(auto,250px) auto minmax(auto,1fr) auto minmax(auto,320px)');
+  assert.equal(tracks(), '0 1 250px | 1 1 0% | 0 1 320px');
 });
 
 test('two that may collapse beside one bar: the collapsed one opens first, Shift asks the one after, and the last open one stays', async () => {
@@ -154,14 +155,14 @@ test('Enter collapses a collapsible pane, keeps what it comes back to, and the p
   size(240, 300);
   press(bars()[0], 'Enter');
   press(bars()[0], 'Enter', { repeat: true });
-  assert.deepEqual([pane.hasAttribute('data-vera-collapsed'), pane.getAttribute('data-vera-shut'), tracks(), host.getAttribute('sizes')], [true, 'all', '0px auto minmax(auto,1fr)', '240px 1fr']);
+  assert.deepEqual([pane.hasAttribute('data-vera-collapsed'), pane.getAttribute('data-vera-shut'), tracks(), host.getAttribute('sizes')], [true, 'all', '0 0 0px | 1 1 0%', '240px 1fr']);
   assert.deepEqual(heard.map((detail) => detail.collapsed), [[true, false]]);
   pane.removeAttribute('data-vera-collapsed');
   await settle();
-  assert.deepEqual([tracks(), pane.hasAttribute('data-vera-shut'), pane.hasAttribute('hidden'), panes().length], ['minmax(auto,240px) auto minmax(auto,1fr)', false, false, 2]);
+  assert.deepEqual([tracks(), pane.hasAttribute('data-vera-shut'), pane.hasAttribute('hidden'), panes().length], ['0 1 240px | 1 1 0%', false, false, 2]);
   assert.equal(heard.length, 1, 'what the page wrote is not told to it');
   await mount('<nav data-vera-collapsible="48px" data-vera-collapsed aria-label="N">a</nav><main>b</main>');
-  assert.deepEqual([tracks(), panes()[0].getAttribute('data-vera-shut')], ['48px auto minmax(auto,1fr)', 'some']);
+  assert.deepEqual([tracks(), panes()[0].getAttribute('data-vera-shut')], ['0 0 48px | 1 1 0%', 'some']);
   await mount(TWO);
   assert.equal(press(bars()[0], 'Enter'), false, 'CONTROL: none may collapse, so Enter is the page\'s');
 });
@@ -178,7 +179,7 @@ test('a pane that comes, goes or is hidden takes its bar with it; the author\'s 
   assert.deepEqual([bars().length, bars()[0] === mine], [1, true]);
   host.querySelector('main').hidden = true;
   await settle();
-  assert.deepEqual([bars().length, mine.hidden, tracks()], [1, true, 'minmax(auto,1fr)']);
+  assert.deepEqual([bars().length, mine.hidden, tracks()], [1, true, '1 1 0%']);
   host.querySelector('main').hidden = false;
   await settle();
   assert.equal(mine.hidden, false);
@@ -216,12 +217,12 @@ test('a chord, a canceled key and a key in a pane do nothing; a nested panel\'s 
 });
 
 test('taken out of the page it gives back what it wrote, and its bars go', async () => {
-  await mount('<nav data-vera-collapsible data-vera-collapsed>a</nav><div data-vera-part="divider"></div><main>b</main><aside>c</aside>');
+  await mount('<nav data-vera-collapsible data-vera-collapsed style="flex-grow: 3;">a</nav><div data-vera-part="divider"></div><main>b</main><aside>c</aside>');
   const { body } = doc;
   host.remove();
   await settle();
-  assert.equal(host.innerHTML, '<nav data-vera-collapsible="" data-vera-collapsed="" id="' + host.firstChild.id + '">a</nav><div data-vera-part="divider"></div><main id="' + host.querySelector('main').id + '">b</main><aside>c</aside>');
-  assert.equal(tracks(), '');
+  assert.equal(host.innerHTML, '<nav data-vera-collapsible="" data-vera-collapsed="" style="flex-grow: 3;" id="' + host.firstChild.id + '">a</nav><div data-vera-part="divider"></div><main id="' + host.querySelector('main').id + '">b</main><aside>c</aside>');
+  assert.equal(host.children.length, 4, 'CONTROL: no bar of ours');
   body.append(host);
   await settle();
   assert.equal(bars().length, 2, 'CONTROL: and back');

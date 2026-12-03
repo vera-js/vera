@@ -3,14 +3,14 @@
  * entry registers nothing.
  *
  * The host's own element children are the panes, as many as there are, never moved: a terminal or an editor lives in one. Between each
- * two stands a bar, the author's or ours. The layout is one custom property on the host, a grid's tracks, which the sheet reads and takes off the
- * panes again, so a move does not restyle what is in them, and a rule in a page's media query wins over a dragged layout.
+ * two stands a bar, the author's or ours. The layout is each pane's own inline `flex`, so a move does not restyle what is in
+ * them, and a page that makes the panel a block in a media query has it as it asks, over a dragged layout too.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, borrowStyle, dragOn, opensByFind, rimsOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { even, moved, parse, resized, snapped, template } from './split-panel/sizes.js';
+import { even, flexes, moved, parse, resized, snapped } from './split-panel/sizes.js';
 import type { Pane } from './split-panel/sizes.js';
 import { LOOK, SHEET } from './split-panel/sheet.js';
 
@@ -25,7 +25,6 @@ export type SplitPanelReason = 'pointer' | 'keyboard' | 'find';
 export type SplitPanelResizeDetail = { sizes: string; collapsed: boolean[]; pane: HTMLElement; reason: SplitPanelReason };
 
 const MARK = 'data-vera-split-panel';
-const TRACKS = '--vera-split-panel-tracks';
 /** The page's to write and ours: the pane is collapsed. What it is to be collapsed to is `data-vera-collapsible`'s value. */
 const COLLAPSED = 'data-vera-collapsed';
 /** Ours alone: the sheet keys on it. */
@@ -47,7 +46,8 @@ const serve = (host: SplitPanelHost): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const marks = borrow();
-  const styles = borrowStyle(host);
+  /** Each pane's `flex`, by its longhands: one the author served inline comes back. */
+  const styles = new Map<HTMLElement, ReturnType<typeof borrowStyle>>();
   /** What a double click gives back. */
   const served = host.getAttribute('sizes');
   /** Every pane the author wrote, and those the page shows: `sizes` has one for each of the first, so hiding one changes no other. */
@@ -69,7 +69,17 @@ const serve = (host: SplitPanelHost): (() => void) => {
     const all = sizesAll();
     return panes.map((pane) => all[every.indexOf(pane)] as string);
   };
-  const lay = (sizes: readonly string[], shut: readonly boolean[]): void => styles.write(TRACKS, template(sizes, shut.map((is, i) => (is ? smallOf(panes[i] as HTMLElement) : null))));
+  const lay = (sizes: readonly string[], shut: readonly boolean[]): void => {
+    const all = flexes(sizes, shut.map((is, i) => (is ? smallOf(panes[i] as HTMLElement) : null)));
+    panes.forEach((pane, i) => {
+      let own = styles.get(pane);
+      if (own === undefined) styles.set(pane, (own = borrowStyle(pane)));
+      const [grow, shrink, basis] = all[i] as [string, string, string];
+      own.write('flex-grow', grow);
+      own.write('flex-shrink', shrink);
+      own.write('flex-basis', basis);
+    });
+  };
 
   /** Until found where the engine knows it and nothing is left of the pane; the sheet has it out of sight, and out of reach, everywhere. */
   const shutOne = (pane: HTMLElement, shut = isShut(pane)): void => {
@@ -105,12 +115,15 @@ const serve = (host: SplitPanelHost): (() => void) => {
       const style = win.getComputedStyle(pane);
       const [min, max] = along ? [style.minHeight, style.maxHeight] : [style.minWidth, style.maxWidth];
       const collapsible = pane.hasAttribute('data-vera-collapsible');
-      const frame = rimsOf(style, along);
+      /** The sheet has every pane a border box, and none is smaller than its own paddings and borders. */
+      const rims = rimsOf(style, along);
+      const small = smallPx(pane);
       return {
         size: sizes[i] as number,
-        min: (min.endsWith('px') ? parseFloat(min) : 0) + frame,
-        max: max.endsWith('px') ? parseFloat(max) + frame : Infinity,
-        small: collapsible ? (pane.hasAttribute(COLLAPSED) ? (sizes[i] as number) : smallPx(pane)) : null,
+        min: Math.max(min.endsWith('px') ? parseFloat(min) : 0, rims),
+        max: max.endsWith('px') ? parseFloat(max) : Infinity,
+        small: collapsible ? (pane.hasAttribute(COLLAPSED) ? (sizes[i] as number) : small > 0 ? Math.max(small, rims) : 0) : null,
+        rims,
       };
     });
     for (const [pane, value] of shut) pane.setAttribute(SHUT, value);
@@ -145,7 +158,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
     now[at + 1] = both - size;
     /** Collapsing changes no size: what is stored is what it comes back to. */
     const closed = shut.some((is, i) => is && !isShut(panes[i] as HTMLElement));
-    return { sizes: closed ? sizesNow() : resized(sizesNow(), now, at, shut), shut };
+    return { sizes: closed ? sizesNow() : resized(sizesNow(), now, held.map(({ rims }) => rims), at, shut), shut };
   };
   const commit = (at: number, made: ReturnType<typeof plan>, reason: SplitPanelReason): void => {
     if (made === null) return;
@@ -199,7 +212,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
         const made = plan(at, held, by);
         if (made === null) return true;
         last = made;
-        /** With the marks: a pane's own minimum would stand out of a track of nothing. What the page reads is written at the end. */
+        /** With the marks: a pane's own minimum would hold it open. What the page reads is written at the end. */
         panes.forEach((pane, i) => shutOne(pane, made.shut[i]));
         lay(made.sizes, made.shut);
         return true;
@@ -307,6 +320,11 @@ const serve = (host: SplitPanelHost): (() => void) => {
     for (const node of [...host.children]) if (isBar(node) && !next.includes(node as HTMLElement)) marks.write(node, 'hidden', '');
     bars = next;
     marks.giveBack((node) => !host.contains(node));
+    for (const [pane, own] of [...styles])
+      if (!panes.includes(pane)) {
+        own.giveBack();
+        styles.delete(pane);
+      }
     for (const pane of panes) marks.write(pane, 'data-vera-pane', '');
     bars.forEach((bar, i) => {
       const before = panes[i] as HTMLElement;
@@ -328,9 +346,10 @@ const serve = (host: SplitPanelHost): (() => void) => {
   };
 
   const observer = new win.MutationObserver(() => track());
+  /** `style` too: a page that binds the whole attribute wipes the layout with it. */
   const watch = (): void => {
     observer.observe(host, { childList: true, attributeFilter: ['sizes', 'orientation', 'disabled', 'divider-label'] });
-    for (const pane of host.children) if (!isBar(pane)) observer.observe(pane, { attributeFilter: ['hidden', COLLAPSED, 'data-vera-collapsible'] });
+    for (const pane of host.children) if (!isBar(pane)) observer.observe(pane, { attributeFilter: ['hidden', 'style', COLLAPSED, 'data-vera-collapsible'] });
   };
   /** Not in a drag: it has its own sizes, and what changes then is taken at its end. */
   const track = (): void => {
@@ -356,7 +375,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
     host.removeEventListener('beforematch', onMatch);
     for (const bar of [...wired.keys()]) unwire(bar);
     marks.giveBack();
-    styles.giveBack();
+    for (const own of styles.values()) own.giveBack();
   };
 };
 

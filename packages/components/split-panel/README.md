@@ -21,10 +21,11 @@ document.body.innerHTML = `
 A child with `hidden` is no pane for as long, and its bar goes too. Panels nest.
 
 **`sizes`** has one size for each pane, hidden ones too, and the unit says what happens when the window changes: a pane in `px`, `em`, `rem` or `ch` keeps its size,
-and those in `fr` share what is left. With none in `fr` the last pane takes the rest. A percentage is a share: 30% and 70% are `3fr 7fr`.
+and those in `fr` share what is left, after paddings and borders, as `flex: 1` does. With none in `fr` the last pane takes the rest. A percentage is a share: 30% and 70% are `3fr 7fr`.
 After a drag a length is in `px`, and the shares have the same sum as before. Write `sizes` and the panes move; a drag writes it once, at its end.
 
-**Bounds are your CSS:** each pane's `min-width` and `max-width` (or the heights, stacked). The minimum holds with no script; the maximum is the bar's.
+**Bounds are your CSS:** each pane's `min-width` and `max-width` (or the heights, stacked). Both hold in a window of any size. A pane is a
+`border-box`, so its bounds and its size are the whole box's, padding and all.
 A bar moves the two panes beside it and stops where either is at a bound.
 
 **Collapsing.** `data-vera-collapsible` on a pane allows it: by Enter on the bar beside it, or by dragging past half its minimum. Its value is what is left, such as
@@ -44,7 +45,7 @@ In a drag, Escape puts it back. A double click gives back the `sizes` the panel 
 **The bars** are the APG's window splitter: `role="separator"`, the share of the pane before it as `aria-valuenow`, and a name: that pane's own label or first heading, else `divider-label`,
 else "Resize". Write your own `<div data-vera-part="divider">` between two panes for a grip in it, or for a name of its own; `aria-disabled="true"` on it fixes that one. **`disabled`** on the panel fixes them all.
 
-**The layout is `grid`**, read by the sheet from `--vera-split-panel-tracks`, so your own rule wins over a dragged layout with no `!important`. On a phone:
+**The layout is `flex`**, and each pane has its own inline. `display: block` on the panel puts an end to it with no `!important`, over a dragged layout too. On a phone:
 
 ```css
 @media (max-width: 40rem) {

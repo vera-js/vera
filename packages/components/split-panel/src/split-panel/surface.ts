@@ -34,5 +34,5 @@ export const splitPanelSurface = {
   parts: [{ name: 'divider', description: 'The bar between two panes: the author\'s own, or one the element puts there. role="separator".' }],
   states: [],
   customStates: [],
-  tokens: ['--vera-border', '--vera-focus', '--vera-split-panel-tracks'],
+  tokens: ['--vera-border', '--vera-focus'],
 } as const satisfies ComponentSurface;

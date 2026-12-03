@@ -64,7 +64,7 @@ const hold = (bar: HTMLElement, target: HTMLElement): Held => {
   const box = target.getBoundingClientRect();
   const line = bar.getBoundingClientRect();
   const from = tall ? box.height : box.width;
-  const frame = rimsOf(style, tall);
+  const frame = style.boxSizing === 'border-box' ? 0 : rimsOf(style, tall);
   /** A percentage is no number here: the engine holds it, and the size is read after. */
   const bound = (value: string, none: number): number => (value.endsWith('px') ? parseFloat(value) + frame : none);
   const name = along ? 'flex' : tall ? 'height' : 'width';
