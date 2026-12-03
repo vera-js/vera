@@ -327,3 +327,26 @@ test('items put into a lazy branch and its mark taken off together: the wait end
   assert.deepEqual(heard, ['both: 2']);
   drop(el);
 });
+
+test('items that come into a lazy branch by themselves: the count is said once, though the tree takes the mark off itself', async () => {
+  const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li></ul>');
+  el.setAttribute('loaded-message', 'alone: {count}');
+  const heard = [];
+  const ear = new MutationObserver((records) => {
+    for (const { addedNodes } of records) for (const node of addedNodes) if (node.textContent.includes('alone: ')) heard.push(node.textContent);
+  });
+  ear.observe(doc.documentElement, { childList: true, subtree: true });
+  const lazy = byId(el, 'lazy');
+  lazy.focus();
+  key(lazy, 'ArrowRight');
+  await settle();
+  const group = lazy.querySelector(':scope > ul');
+  group.innerHTML = '<li id="a"><span>a</span></li><li id="b"><span>b</span></li>';
+  await settle();
+  assert.equal(group.hasAttribute('data-vera-lazy'), false, 'CONTROL: the tree took it off');
+  for (let i = 0; i < 100 && heard.length === 0; i++) await settle();
+  for (let i = 0; i < 20; i++) await settle();
+  ear.disconnect();
+  assert.deepEqual(heard, ['alone: 2']);
+  drop(el);
+});
