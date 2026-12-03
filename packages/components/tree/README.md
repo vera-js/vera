@@ -162,23 +162,29 @@ document.body.innerHTML = `
 const tree = document.querySelector('vera-tree');
 let current = null;
 let fresh = null;
-tree.addEventListener('contextmenu', (event) => (current = event.target.closest('li')), true);
-const add = (folder) => {
-  const branch = current?.querySelector(':scope > ul') ? current : current?.parentElement.closest('li');
+/** The item with focus too: an engine may send no `contextmenu` for the keys that open a menu. */
+for (const type of ['focusin', 'contextmenu']) tree.addEventListener(type, (event) => (current = event.target.closest('li')), true);
+const add = (item, folder) => {
+  const branch = item?.querySelector(':scope > ul') ? item : item?.parentElement.closest('li');
   if (branch) branch.setAttribute('aria-expanded', 'true');
   fresh = document.createElement('li');
   fresh.innerHTML = folder ? '<span>New folder</span><ul></ul>' : '<span>untitled.txt</span>';
   (branch ?? tree).querySelector(':scope > ul').append(fresh);
-  tree.rename(fresh);
+  /** After the tree has opened the branch: a field in a closed one takes no focus. */
+  queueMicrotask(() => tree.rename(fresh) || (fresh = null));
 };
 const actions = {
-  file: () => add(false),
-  folder: () => add(true),
-  rename: () => current && tree.rename(current),
-  top: () => current && tree.moveInto([current], null),
-  delete: () => current?.remove(),
+  file: (item) => add(item, false),
+  folder: (item) => add(item, true),
+  rename: (item) => item && tree.rename(item),
+  top: (item) => item && tree.moveInto([item], null),
+  delete: (item) => item?.remove(),
 };
-document.querySelector('vera-menu').addEventListener('menuaction', ({ detail }) => setTimeout(actions[detail.value]));
+/** The item as the menu is chosen from: the focus that comes back when it closes is another `focusin`. */
+document.querySelector('vera-menu').addEventListener('menuaction', ({ detail }) => {
+  const item = current;
+  setTimeout(() => actions[detail.value](item));
+});
 /** Escape at a new item's first name takes it away again, and so does one that cannot be. Else save it here. */
 tree.addEventListener('treerenameend', ({ detail: { item, reason } }) => {
   if (item === fresh && (reason === 'undone' || reason === 'refused')) item.remove();
