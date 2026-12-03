@@ -215,7 +215,7 @@ export const setup = (host: DialogHost) => {
         trigger?.setAttribute('aria-expanded', String(dialog.open));
         if (dialog.open !== host.hasAttribute('open')) host.toggleAttribute('open', dialog.open);
       };
-      const observer = new MutationObserver(follow);
+      const observer = new (dialog.ownerDocument.defaultView as Window & typeof globalThis).MutationObserver(follow);
       const onTrigger = (event: MouseEvent) => {
         if (event.defaultPrevented) return;
         /** With no `commandfor` it is a plain button, which submits a form around it. */

@@ -175,7 +175,8 @@ export const setup = (host: ToastHost) => {
     const entry = entries.get(toast);
     if (entry === undefined || entry.state === 'leaving' || entry.state === 'closed') return;
     const detail: ToastCloseDetail = { reason };
-    if (!toast.dispatchEvent(new CustomEvent('beforetoastclose', { detail, bubbles: true, cancelable: true }))) return start(toast, entry);
+    const win = (toast.ownerDocument.defaultView ?? globalThis) as Window & typeof globalThis;
+    if (!toast.dispatchEvent(new win.CustomEvent('beforetoastclose', { detail, bubbles: true, cancelable: true }))) return start(toast, entry);
     stop(entry);
     handOn(toast);
     toast.removeAttribute('data-vera-entering');
@@ -185,7 +186,7 @@ export const setup = (host: ToastHost) => {
       if (entry.state !== 'leaving') return;
       setState(toast, entry, 'closed');
       (toast as HTMLElement).style.removeProperty('translate');
-      toast.dispatchEvent(new CustomEvent('toastclose', { detail, bubbles: true }));
+      toast.dispatchEvent(new win.CustomEvent('toastclose', { detail, bubbles: true }));
       if (toast.hasAttribute(MADE)) {
         entries.delete(toast);
         toast.remove();

@@ -20,6 +20,8 @@ export type HoverState = {
   warm: number;
   /** Watches for the open pair leaving the document; connected only while one is open. */
   gone?: MutationObserver | undefined;
+  /** The document's window: its timers, clock and observer, so a layer in a frame's document is that frame's. */
+  win: Window & typeof globalThis;
 };
 
 export type HoverLayer = {
@@ -51,15 +53,15 @@ type Holder = Record<string, unknown>;
 export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => void) => {
   /** True while Escape hands focus back to the trigger, whose `focusin` runs inside `focus()` and must not open it again. */
   let returning = false;
-  const stateOf = (doc: Document): HoverState => ((doc as unknown as Holder)[own.state] ??= { warm: 0 }) as HoverState;
+  const stateOf = (doc: Document): HoverState => ((doc as unknown as Holder)[own.state] ??= { warm: 0, win: (doc.defaultView ?? globalThis) as Window & typeof globalThis }) as HoverState;
 
   const close = (state: HoverState): void => {
     const { tip } = state;
-    clearTimeout(state.timer);
+    state.win.clearTimeout(state.timer);
     state.gone?.disconnect();
     state.tip = state.trigger = state.gone = state.timer = undefined;
     if (tip === undefined) return;
-    state.warm = performance.now() + own.warm;
+    state.warm = state.win.performance.now() + own.warm;
     own.hide(tip);
   };
 
@@ -71,7 +73,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
     if (!own.show(tip, trigger)) return;
     state.tip = tip;
     state.trigger = trigger;
-    state.gone = new MutationObserver(() => {
+    state.gone = new state.win.MutationObserver(() => {
       if (!trigger.isConnected || !tip.isConnected) close(state);
     });
     state.gone.observe(trigger.getRootNode(), { childList: true, subtree: true });
@@ -79,7 +81,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
 
   /** Closes after the linger, or looks again after it while something the layer opened is still there. */
   const leave = (state: HoverState): void => {
-    state.timer = setTimeout(() => {
+    state.timer = state.win.setTimeout(() => {
       if (state.tip !== undefined && state.trigger !== undefined && own.holds?.(state.tip, state.trigger) === true) leave(state);
       else close(state);
     }, own.linger) as unknown as number;
@@ -94,17 +96,17 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
   const point = (state: HoverState, trigger: Element | undefined): void => {
     /** Back on the open one, from the layer or before the linger ran out. */
     if (trigger !== undefined && trigger === state.trigger) {
-      clearTimeout(state.timer);
+      state.win.clearTimeout(state.timer);
       state.over = trigger;
       return;
     }
     if (trigger === state.over) return;
     state.over = trigger;
-    clearTimeout(state.timer);
+    state.win.clearTimeout(state.timer);
     if (trigger !== undefined) {
-      const warm = state.tip !== undefined || performance.now() < state.warm;
+      const warm = state.tip !== undefined || state.win.performance.now() < state.warm;
       if (warm) open(state, trigger);
-      else state.timer = setTimeout(open, waitOf(trigger, own.delay), state, trigger) as unknown as number;
+      else state.timer = state.win.setTimeout(open, waitOf(trigger, own.delay), state, trigger) as unknown as number;
     } else if (state.tip !== undefined && !state.trigger?.matches(':focus-visible') && !(own.enters === true && state.tip.matches(':focus-within'))) leave(state);
   };
 
@@ -124,7 +126,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
         const trigger = own.triggerOf(node);
         if (trigger === undefined || state.tip?.contains(node)) break;
         if (trigger === state.trigger) close(state);
-        else if (state.tip === undefined) clearTimeout(state.timer);
+        else if (state.tip === undefined) state.win.clearTimeout(state.timer);
         break;
       }
       case 'pointerleave':
@@ -138,8 +140,8 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
           else {
             /** The open one is another trigger's, held by the pointer: its own close would be lost with the timer. */
             if (trigger !== state.trigger && state.tip?.contains(node) !== true) close(state);
-            clearTimeout(state.timer);
-            state.timer = setTimeout(open, waitOf(trigger, own.focusDelay), state, trigger) as unknown as number;
+            state.win.clearTimeout(state.timer);
+            state.timer = state.win.setTimeout(open, waitOf(trigger, own.focusDelay), state, trigger) as unknown as number;
           }
         }
         break;
@@ -148,7 +150,7 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
         const { tip, trigger } = state;
         const next = (event as FocusEvent).relatedTarget as Element | null;
         if (own.enters === true) {
-          if (tip === undefined) clearTimeout(state.timer);
+          if (tip === undefined) state.win.clearTimeout(state.timer);
           else if (trigger !== state.over && (tip.contains(node) || trigger?.contains(node)) && !(next !== null && (tip.contains(next) || trigger?.contains(next)))) leave(state);
         } else if (trigger !== undefined && trigger !== state.over && trigger.contains(node)) close(state);
         break;
