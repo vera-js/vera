@@ -456,6 +456,8 @@ test('a long list swapped for another asks each row\'s key once (CONTROL: the ro
   }
   assert.ok(asked >= 120, `CONTROL: ${asked}`);
   assert.ok(asked < 1000, `${asked} asks for 60 rows swapped for 60`);
+  /** Waited for here, so the next row does not hear it. */
+  assert.deepEqual(await announced(), ['60 new notifications']);
 });
 
 test('a row that arrives in the same task as a press is not missed', async () => {
