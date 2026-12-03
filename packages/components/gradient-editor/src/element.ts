@@ -6,7 +6,7 @@
  * key and at any zoom, and a bar that only the pointer uses. An edit writes one token of the text (`gradient-editor/text.ts`).
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, dragOn, labelName, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, dragOn, labelName, onReset, serveFound, tellField, words as wordsOf, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { between, canvas, plain, START } from './gradient-editor/color.js';
@@ -55,8 +55,12 @@ const fieldIn = (host: Element): HTMLInputElement | null =>
 const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  const words = (name: keyof typeof WORDS, n: number | string = '', unit = ''): string =>
-    (host.getAttribute(name) ?? WORDS[name]).replace('{n}', () => String(n)).replace('{unit}', () => unit);
+  /** The host's words, else ours; a number in the page's numerals. */
+  const words = (name: keyof typeof WORDS, values: Readonly<Record<string, string | number>> = {}): string => wordsOf(host, name, WORDS[name], values);
+  /** A label written only where it differs: a drag draws at each move, and each write is a change a reader is told of. */
+  const labelAs = (node: Element, text: string): void => {
+    if (node.getAttribute('aria-label') !== text) node.setAttribute('aria-label', text);
+  };
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name: string, parent: Element): HTMLElementTagNameMap[K] => {
     const node = parent.appendChild(doc.createElement(tag));
     node.setAttribute('data-vera-part', name);
@@ -172,14 +176,14 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     row.node.toggleAttribute('data-midpoint', color === null);
     if (row.color !== null) {
       put(row.color, hex !== null && colorType === 'color' ? hex : (color as string));
-      row.color.setAttribute('aria-label', words('color-text', number));
+      labelAs(row.color, words('color-text', { n: number }));
     }
     row.units = amounts.map((each) => (each === null ? '' : each[2] || '%'));
     row.places.forEach((place, k) => {
       put(place, amounts[k]?.[1] ?? (amounts[k] === null ? (tokens[k] as string) : ''));
-      place.setAttribute('aria-label', words(color === null ? 'midpoint-text' : 'position-text', number, row.units[k]).replace(/,\s*$/, ''));
+      labelAs(place, words(color === null ? 'midpoint-text' : 'position-text', { n: number, unit: row.units[k] ?? '' }).replace(/,\s*$/, ''));
     });
-    row.remove?.setAttribute('aria-label', words(color === null ? 'remove-midpoint-text' : 'remove-text', number));
+    if (row.remove !== null) labelAs(row.remove, words(color === null ? 'remove-midpoint-text' : 'remove-text', { n: number }));
   };
   const handles = (g: Gradient, at: (number | null)[][]): void => {
     let n = 0;
@@ -233,7 +237,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     const amount = AMOUNT.exec(given);
     const unit = amount?.[2] || 'deg';
     (angle.parentElement as HTMLElement).hidden = g.kind === 'radial';
-    (angle.previousElementSibling as HTMLElement).textContent = words('angle-text', '', unit);
+    (angle.previousElementSibling as HTMLElement).textContent = words('angle-text', { unit });
     angle.dataset['unit'] = unit;
     put(angle, amount?.[1] ?? '');
     /** A corner or a `calc()` is shown, and stays until another is given. */
@@ -425,8 +429,10 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   /** A text that is no background is left as typed, and marked. */
   const sync = (): void => {
     const bad = field.value.trim() !== '' && !supports(field.value);
-    marks.giveBack();
-    if (bad && !field.hasAttribute('aria-invalid')) marks.write(field, 'aria-invalid', 'true');
+    /** Written as it turns bad and given back as it turns good, not at each key: a reader is told once. */
+    if (bad) {
+      if (!field.hasAttribute('aria-invalid')) marks.write(field, 'aria-invalid', 'true');
+    } else if (marks.isOurs(field, 'aria-invalid')) marks.undo(field, 'aria-invalid');
     draw();
   };
 

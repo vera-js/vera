@@ -222,6 +222,36 @@ it('the dial turns, and Shift goes by 15', async () => {
   expect(field().value).to.equal(THREE.replace('90deg', '135deg'));
 });
 
+it('a drag writes no label it already has, and a text that stays bad is marked once (CONTROL: a stop added names its row, and good text takes the mark off)', async () => {
+  await place();
+  const written = [];
+  const watch = new MutationObserver((records) => written.push(...records.map((record) => record.attributeName)));
+  watch.observe(host, { attributes: true, subtree: true, attributeFilter: ['aria-label', 'aria-invalid'] });
+  await drag(0.5, 0.55, 0.6, 0.65);
+  await sendMouse({ type: 'up' });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  watch.takeRecords();
+  expect(written.filter((each) => each === 'aria-label'), `${ON}: labels rewritten during a drag`).to.deep.equal([]);
+  part('add').click();
+  await until(() => all('remove').length === 4, 'the new row', 2000);
+  written.push(...watch.takeRecords().map((record) => record.attributeName));
+  expect(written.includes('aria-label'), 'CONTROL: the new row is named').to.equal(true);
+  written.length = 0;
+  for (const text of ['no background', 'no background either', 'still none']) say(field(), text);
+  written.push(...watch.takeRecords().map((record) => record.attributeName));
+  expect(written.filter((each) => each === 'aria-invalid'), 'marked once').to.have.length(1);
+  say(field(), THREE);
+  expect(field().hasAttribute('aria-invalid'), 'CONTROL').to.equal(false);
+  watch.disconnect();
+});
+
+it('the rows are named in the page\'s numerals (CONTROL: Latin in English)', async () => {
+  await place(THREE, 'lang="ar-EG" color-text="لون {n}"');
+  expect([all('color')[2].getAttribute('aria-label'), all('remove')[2].getAttribute('aria-label')]).to.deep.equal(['لون ٣', 'Remove stop ٣']);
+  await place();
+  expect(all('remove')[2].getAttribute('aria-label'), 'CONTROL').to.equal('Remove stop 3');
+});
+
 it('a text that is no gradient puts the list away, one that is no background is marked, and both stay as typed', async () => {
   await place();
   say(field(), 'red');

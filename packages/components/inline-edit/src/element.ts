@@ -26,6 +26,8 @@ type Field = HTMLInputElement | HTMLTextAreaElement;
 /** `inlineeditsave`'s detail. `waitUntil` counts only while the event is being dispatched, as a service worker's does. */
 export type InlineEditSaveDetail = { value: string; previous: string; waitUntil: (saved: Promise<unknown>) => void };
 
+/** What ends a press on our buttons, heard on the document only while one is under way. */
+const ENDS = ['pointerup', 'mouseup', 'pointercancel'] as const;
 /** The input types a value typed as text belongs to. A date, a checkbox or a select is "left" in another sense, and is not served. */
 const TEXT = /^(?:text|search|url|tel|email|number)$/;
 const isField = (node: Element): node is Field => node.localName === 'textarea' || (node.localName === 'input' && TEXT.test((node as HTMLInputElement).type));
@@ -181,11 +183,26 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
       void save();
     }
   };
+  /**
+   * The document is heard only from a press on our save or cancel button to that press's end: a table of 500 editable cells would
+   * otherwise keep 1,500 listeners, and every pointer up on the page would run them all.
+   */
+  let hearing = false;
+  const hear = (on: boolean): void => {
+    if (on === hearing) return;
+    hearing = on;
+    const doc = host.ownerDocument;
+    for (const type of ENDS) {
+      if (on) doc.addEventListener(type, onPointerEnd);
+      else doc.removeEventListener(type, onPointerEnd);
+    }
+  };
   /** Heard as `mousedown` too: after a tap the pointer is up before the mouse events that move focus. */
   const onPointerDown = (event: Event): void => {
     if (partOf(host, event) === null) return;
     pressing = true;
     win.clearTimeout(ending);
+    hear(true);
   };
   /** The press is over. One released elsewhere pressed nothing, so if focus has gone the field was left. */
   const onPointerEnd = (): void => {
@@ -193,6 +210,7 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     win.clearTimeout(ending);
     ending = win.setTimeout(() => {
       pressing = false;
+      hear(false);
       if (!host.matches(':focus-within')) leave();
     }, 0);
   };
@@ -203,12 +221,14 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   };
 
   let timer = 0;
+  /** The field's mark, lent: one the author wrote is theirs when the element lets go. */
+  const marked = borrow();
   const serve = (): void => {
     const now = fieldOf(host);
     if (now === field) return;
-    field?.removeAttribute('data-vera-inline-edit');
+    marked.giveBack();
     field = now;
-    field?.setAttribute('data-vera-inline-edit', '');
+    if (field !== null) marked.write(field, 'data-vera-inline-edit', '');
     settle(field?.value ?? '');
     if (__DEV__) {
       win.clearTimeout(timer);
@@ -221,7 +241,6 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   if (__DEV__ && field === null) timer = win.setTimeout(() => warn(host, field), 0);
   const observer = new win.MutationObserver(serve);
   observer.observe(host, { childList: true, subtree: true });
-  const doc = host.ownerDocument;
   const dropReset = onReset(
     host,
     () => field?.form,
@@ -234,9 +253,6 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   host.addEventListener('pointerdown', onPointerDown);
   host.addEventListener('mousedown', onPointerDown);
   host.addEventListener('click', onClick);
-  doc.addEventListener('pointerup', onPointerEnd);
-  doc.addEventListener('mouseup', onPointerEnd);
-  doc.addEventListener('pointercancel', onPointerEnd);
   return () => {
     unfail();
     observer.disconnect();
@@ -250,10 +266,8 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     host.removeEventListener('mousedown', onPointerDown);
     host.removeEventListener('click', onClick);
     dropReset();
-    doc.removeEventListener('pointerup', onPointerEnd);
-    doc.removeEventListener('mouseup', onPointerEnd);
-    doc.removeEventListener('pointercancel', onPointerEnd);
-    field?.removeAttribute('data-vera-inline-edit');
+    hear(false);
+    marked.giveBack();
   };
 };
 

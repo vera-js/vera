@@ -84,6 +84,39 @@ describe('inline-edit: saving', () => {
     expect(second.field.value).to.equal('Three');
   });
 
+  it('the document is heard only through a press on save, which still saves; the author\'s own mark stays (CONTROL: ours goes)', async () => {
+    const heard = new Map();
+    const { addEventListener: add, removeEventListener: remove } = document;
+    document.addEventListener = function (type, ...rest) {
+      if (type === 'pointerup') heard.set('add', (heard.get('add') ?? 0) + 1);
+      return add.call(this, type, ...rest);
+    };
+    document.removeEventListener = function (type, ...rest) {
+      if (type === 'pointerup') heard.set('remove', (heard.get('remove') ?? 0) + 1);
+      return remove.call(this, type, ...rest);
+    };
+    try {
+      const { host, field } = await place(TITLE + BUTTONS);
+      expect(heard.get('add') ?? 0, 'nothing on the document at rest').to.equal(0);
+      await retype(field, 'Two');
+      await press(host.querySelector('[data-vera-part="save"]'));
+      await until(() => saves.length > 0, 'the save', 3000);
+      await until(() => (heard.get('remove') ?? 0) === 1, 'the listener taken off after the press', 3000);
+      expect(heard.get('add'), 'CONTROL: heard through the press').to.equal(1);
+    } finally {
+      document.addEventListener = add;
+      document.removeEventListener = remove;
+    }
+    const mine = await place('<input aria-label="Title" value="One" data-vera-inline-edit="mine">');
+    /** Its mark is there from the start, so the wait is for the serve itself: a task. */
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mine.field.getAttribute('data-vera-inline-edit'), 'CONTROL: served, ours over theirs').to.equal('');
+    const ours = await place(TITLE);
+    box.innerHTML = '';
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect([mine.field.getAttribute('data-vera-inline-edit'), ours.field.hasAttribute('data-vera-inline-edit')]).to.deep.equal(['mine', false]);
+  });
+
   it('a press on save saves once, and a press on cancel puts the value back and saves nothing', async () => {
     const { host, field } = await place(TITLE + BUTTONS);
     await retype(field, 'Two');
