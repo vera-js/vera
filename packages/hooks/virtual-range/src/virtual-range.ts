@@ -7,6 +7,12 @@
  */
 import type { Range, View, VirtualRange, VirtualRangeOptions } from './types.js';
 
+/**
+ * An offset this near a row's start, in pixels, is that row's: sums of fractions added in another order differ in their last
+ * bits, and the smallest step of a layout is many times this.
+ */
+const NEAR = 1 / 1024;
+
 export const createVirtualRange = ({ count: first, estimate, overscan = 4 }: VirtualRangeOptions): VirtualRange => {
   let count = 0;
   /** Each row's size, and the tree: at `i` the sum of the sizes of the rows below `i` that its lowest bit covers. */
@@ -40,7 +46,7 @@ export const createVirtualRange = ({ count: first, estimate, overscan = 4 }: Vir
     let at = 0;
     let left = offset;
     for (let step = top; step > 0; step = Math.floor(step / 2))
-      if (at + step <= count && sums[at + step] <= left) {
+      if (at + step <= count && sums[at + step] <= left + NEAR) {
         at += step;
         left -= sums[at];
       }
@@ -67,8 +73,8 @@ export const createVirtualRange = ({ count: first, estimate, overscan = 4 }: Vir
     offsetOf,
     indexAt,
     measure: (index, size) => {
-      /** A row that is not laid out says nothing of its size. */
-      if (!(index >= 0 && index < count) || !(size > 0)) return 0;
+      /** A row that is not laid out has no size to tell. */
+      if (!Number.isInteger(index) || index < 0 || index >= count || !Number.isFinite(size) || size <= 0) return 0;
       const by = size - sizes[index];
       if (by === 0) return 0;
       sizes[index] = size;
