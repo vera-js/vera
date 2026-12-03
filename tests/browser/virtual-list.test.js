@@ -383,6 +383,40 @@ it('inside a transform, rows measure the same', async () => {
   expect(Math.abs(sizes() - plain) < 1, `${ON}: ${sizes()} for ${plain}`).to.equal(true);
 });
 
+it('development says once, a second after it connects, what keeps it from working, and nothing where all is well', async () => {
+  const { warn } = console;
+  const warned = [];
+  console.warn = (...args) => warned.push(args.join(' '));
+  /**
+   * The codes of one list, by its own markup; with `fills` the page renders the rows it asks for. A second one with no list at all connects
+   * after it, so once that one is warned about, the first has had its time.
+   */
+  const codes = async (count, style, inner, fills) => {
+    warned.length = 0;
+    names = Array.from({ length: count }, (_, i) => `r${i}`);
+    heightOf = () => 40;
+    holder?.remove();
+    holder = document.body.appendChild(document.createElement('div'));
+    holder.innerHTML = `<vera-virtual-list count="${count}" estimate="40" aria-label="Rows" style="inline-size:300px;${style}">${inner}</vera-virtual-list><vera-virtual-list count="1" aria-label="Last"></vera-virtual-list>`;
+    host = holder.firstElementChild;
+    list = host.querySelector('ul');
+    if (fills) host.addEventListener('virtualrange', ({ detail }) => draw(detail));
+    const found = () => warned.map((text) => text.match(/virtual-list-[a-z-]+/)?.[0] ?? text);
+    const sentinel = inner === '<div></div>' ? 2 : 1;
+    await until(() => found().filter((code) => code === 'virtual-list-no-list').length === sentinel, `${ON}: the last one's warning`, 5000);
+    return found().slice(0, -1);
+  };
+  try {
+    expect(await codes(1000, 'block-size:400px', '<ul></ul>', true), `${ON}: CONTROL, all is well`).to.deep.equal([]);
+    expect(await codes(1000, 'block-size:400px', '<div></div>', false), ON).to.deep.equal(['virtual-list-no-list']);
+    expect(await codes(1000, 'block-size:400px', '<ul></ul>', false), ON).to.deep.equal(['virtual-list-no-rows']);
+    expect(await codes(450_000, 'block-size:400px', '<ul></ul>', true), `${ON}: 18,000,000 px`).to.deep.equal(['virtual-list-too-high']);
+    expect(await codes(300, '', '<ul></ul>', true), `${ON}: no limit to its height`).to.deep.equal(['virtual-list-no-height']);
+  } finally {
+    console.warn = warn;
+  }
+});
+
 it('taken out of the page it gives back what it wrote', async () => {
   await mount();
   expect(list.getAttribute('role'), `${ON}: the mark WebKit needs`).to.equal('list');
