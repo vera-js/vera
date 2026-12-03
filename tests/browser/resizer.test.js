@@ -1,0 +1,156 @@
+/**
+ * **`data-vera-resizer` in the engines**: a real drag in each layout, the target's own CSS bounds, a padded content box, a target after the bar,
+ * right to left, Escape, what is left of a collapsed one, the size served in the markup, and a shadow root.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { adopt } from '../../packages/components/resizer/dist/development/vera-resizer.js';
+import { until } from './until.js';
+import { ON } from './engine.js';
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const line = (way = 'vertical', more = '') => `<div data-vera-resizer role="separator" tabindex="0" aria-orientation="${way}" aria-valuenow="200" aria-label="Size" ${more}></div>`;
+const ROW = 'display:flex;width:800px;height:200px';
+
+let holder;
+afterEach(async () => {
+  await sendMouse({ type: 'up' });
+  holder?.remove();
+});
+/** A parent of `style` with the target (`aside`), the bar and the rest. */
+const mount = (style, { aside = 'width:200px;height:200px', bar = line(), dir = 'ltr', after = false } = {}) => {
+  holder = document.body.appendChild(document.createElement('div'));
+  const target = `<aside id="rz" style="${aside}">needle</aside>`;
+  const rest = '<main style="flex:1;min-width:0">Editor</main>';
+  holder.innerHTML = `<div dir="${dir}" style="${style}">${after ? rest + bar + target : target + bar + rest}</div>`;
+  const heard = [];
+  holder.addEventListener('resizerresize', ({ detail }) => heard.push(detail));
+  return { aside: holder.querySelector('aside'), bar: holder.querySelector('[data-vera-resizer]'), heard };
+};
+const center = (node) => {
+  const { left, top, width, height } = node.getBoundingClientRect();
+  return [Math.round(left + width / 2), Math.round(top + height / 2)];
+};
+const grab = async (bar, dx, dy) => {
+  const [x, y] = center(bar);
+  await sendMouse({ type: 'move', position: [x, y] });
+  await sendMouse({ type: 'down' });
+  await sendMouse({ type: 'move', position: [x + Math.round(dx / 2), y + Math.round(dy / 2)] });
+  await sendMouse({ type: 'move', position: [x + dx, y + dy] });
+};
+const drag = async (bar, dx, dy) => {
+  await grab(bar, dx, dy);
+  await sendMouse({ type: 'up' });
+  await frame();
+};
+const near = (read, want, what) => expect(Math.abs(read - want), `${ON}: ${what}, read ${read}`).to.be.at.most(2);
+
+for (const [name, style, way, dx, dy, side, written] of [
+  ['a flex row', ROW, 'vertical', 60, 0, 'width', 'flex'],
+  ['a flex column', 'display:flex;flex-direction:column;width:400px;height:600px', 'horizontal', 0, 60, 'height', 'flex'],
+  ['a grid with an auto track', 'display:grid;grid-template-columns:auto auto 1fr;width:800px;height:200px', 'vertical', 60, 0, 'width', 'width'],
+  ['a block', 'width:800px', 'horizontal', 0, 60, 'height', 'height'],
+])
+  it(`${name}: a drag adds its travel over the page's own inline size, in one property, and is told once`, async () => {
+    const { aside, bar, heard } = mount(style, { bar: line(way) });
+    near(aside.getBoundingClientRect()[side], 200, 'CONTROL: the page\'s size');
+    await drag(bar, dx, dy);
+    near(aside.getBoundingClientRect()[side], 260, name);
+    expect(aside.style.getPropertyValue(written), `${ON}: ${written}`).to.not.equal('');
+    expect(heard.map(({ reason }) => reason), ON).to.deep.equal(['pointer']);
+    near(Number(bar.getAttribute('aria-valuenow')), 260, 'aria-valuenow');
+  });
+
+it('a track of 1fr does not follow, and nothing is told (as the README says)', async () => {
+  const { aside, bar, heard } = mount('display:grid;grid-template-columns:1fr auto 1fr;width:800px;height:200px', { aside: 'min-width:0' });
+  const before = aside.getBoundingClientRect().width;
+  await drag(bar, -60, 0);
+  const wide = aside.getBoundingClientRect().width;
+  /** The item itself may be narrower than its track: the track is what does not follow. */
+  near(bar.getBoundingClientRect().left, holder.firstChild.getBoundingClientRect().left + before, `the bar stands where it was (${wide})`);
+  expect(heard.length, ON).to.be.at.most(1);
+});
+
+it('a content box with padding does not jump, and its bounds are the box\'s', async () => {
+  const { aside, bar } = mount(ROW, { aside: 'box-sizing:content-box;width:200px;padding:0 30px;max-width:250px' });
+  near(aside.getBoundingClientRect().width, 260, 'CONTROL: the box is wider than its width');
+  await drag(bar, 20, 0);
+  near(aside.getBoundingClientRect().width, 280, 'by the travel alone');
+  await drag(bar, 200, 0);
+  near(aside.getBoundingClientRect().width, 310, 'the max and the padding');
+  expect(bar.getAttribute('aria-valuemax'), ON).to.equal('310');
+});
+
+it('a percentage holds it too, and the bar says the size it got', async () => {
+  const { aside, bar } = mount(ROW, { aside: 'width:200px;max-width:40%' });
+  await drag(bar, 300, 0);
+  near(aside.getBoundingClientRect().width, 320, '40% of 800');
+  expect(bar.getAttribute('aria-valuenow'), ON).to.equal('320');
+  expect(bar.hasAttribute('aria-valuemax'), ON).to.equal(false);
+});
+
+it('a target after the bar grows toward it, and right to left one before it does', async () => {
+  const right = mount(ROW, { after: true, bar: line('vertical', 'aria-controls="rz"') });
+  await drag(right.bar, -60, 0);
+  near(right.aside.getBoundingClientRect().width, 260, 'after');
+  holder.remove();
+  const rtl = mount(ROW, { dir: 'rtl' });
+  await drag(rtl.bar, -60, 0);
+  near(rtl.aside.getBoundingClientRect().width, 260, 'rtl');
+});
+
+it('Escape in a drag puts it back and tells nothing; a click changes nothing and arrives', async () => {
+  const { aside, bar, heard } = mount(ROW);
+  let clicks = 0;
+  bar.addEventListener('click', () => clicks++);
+  await grab(bar, 60, 0);
+  near(aside.getBoundingClientRect().width, 260, 'CONTROL: it moved');
+  await sendKeys({ press: 'Escape' });
+  near(aside.getBoundingClientRect().width, 200, 'back');
+  await sendMouse({ type: 'up' });
+  clicks = 0;
+  await sendMouse({ type: 'click', position: center(bar) });
+  await until(() => clicks === 1, `${ON}: the click`, 1000);
+  expect([heard.length, aside.style.flex], ON).to.deep.equal([0, '']);
+});
+
+it('Enter leaves nothing of it, whatever the page says of its width and display, with focus on the bar; Enter brings back the size it had', async () => {
+  const { aside, bar, heard } = mount(ROW, { aside: 'display:flex;width:200px;min-width:120px;padding:10px' });
+  bar.focus();
+  await sendKeys({ press: 'ArrowRight' });
+  await until(() => heard.length === 1, `${ON}: the arrow`, 1000);
+  const had = aside.getBoundingClientRect().width;
+  await sendKeys({ press: 'Enter' });
+  near(aside.getBoundingClientRect().width, 0, 'collapsed');
+  expect(aside.getAttribute('hidden'), ON).to.equal('onbeforematch' in aside ? 'until-found' : '');
+  expect(document.activeElement === bar, ON).to.equal(true);
+  near(holder.querySelector('main').getBoundingClientRect().left, bar.getBoundingClientRect().right, 'the rest took its place');
+  await sendKeys({ press: 'Enter' });
+  near(aside.getBoundingClientRect().width, had, 'as it was');
+});
+
+it('the size served inline is the first paint\'s, and a drag goes on from it', async () => {
+  const { aside, bar } = mount(ROW, { aside: 'width:200px;flex:0 0 333px' });
+  near(aside.getBoundingClientRect().width, 333, 'served');
+  await drag(bar, 20, 0);
+  near(aside.getBoundingClientRect().width, 353, 'from there');
+});
+
+it('in a shadow root: nothing before adopt, then a key and a drag act once each', async () => {
+  holder = document.body.appendChild(document.createElement('div'));
+  const root = holder.attachShadow({ mode: 'open' });
+  root.innerHTML = `<div style="${ROW}"><aside style="width:200px">x</aside>${line()}<main>y</main></div>`;
+  const bar = root.querySelector('[data-vera-resizer]');
+  const sizes = [];
+  bar.addEventListener('resizerresize', ({ detail }) => sizes.push(detail.size));
+  bar.focus();
+  await sendKeys({ press: 'ArrowRight' });
+  expect(sizes, `${ON}: CONTROL, not adopted`).to.deep.equal([]);
+  adopt(root);
+  adopt(root);
+  await sendKeys({ press: 'ArrowRight' });
+  await until(() => sizes.length > 0, `${ON}: the key`, 1000);
+  await drag(bar, 60, 0);
+  expect(sizes.length, `${ON}: ${sizes}`).to.equal(2);
+  near(sizes[1], 270, 'the drag');
+});

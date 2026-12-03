@@ -45,6 +45,7 @@ const MIGRATED = [
   ['components/inline-edit', 'dist/*.min.js'],
   ['components/popover', 'dist/*.min.js'],
   ['components/hover-card', 'dist/*.min.js'],
+  ['components/resizer', 'dist/*.min.js'],
   ['components/copy-button', 'dist/*.min.js'],
   ['components/mention-input', 'dist/*.min.js'],
   ['components/virtual-list', 'dist/*.min.js'],

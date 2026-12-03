@@ -1,0 +1,13 @@
+/** **@vera-components/resizer's diagnostics: DEVELOPMENT ONLY prose.** Each is said once per bar. */
+import type { Prose } from '@verajs/shared-utils';
+
+export const PROSE: Record<string, Prose> = {
+  'resizer-no-target': () => [
+    'has nothing to resize: its aria-controls names no element, and there is no element before it.',
+    'Put it after the element it resizes, or name that one by its id in aria-controls.',
+  ],
+  'resizer-not-separator': () => [
+    'lacks role="separator", tabindex or aria-orientation, so a keyboard or a screen reader cannot use it.',
+    'Write role="separator" tabindex="0" and aria-orientation: "vertical" for a line between left and right, "horizontal" for one between top and bottom.',
+  ],
+};

@@ -1,0 +1,62 @@
+# @vera-components/resizer
+
+A bar you write between two elements, which resizes one of them: a sidebar, an inspector, a console. Private until launch.
+
+```html
+<div style="display:flex">
+  <aside id="sidebar" style="width:240px;min-width:160px;max-width:480px">…</aside>
+  <div data-vera-resizer role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="240"
+       aria-controls="sidebar" aria-label="Sidebar width"></div>
+  <main style="flex:1;min-width:0">…</main>
+</div>
+<script type="module">
+  import '@vera-components/resizer';
+</script>
+```
+
+**In the document** importing the package is enough. There is no element, and nothing is set up for a bar nobody touches. A shadow root is adopted:
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/resizer';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <div style="display:flex">
+    <aside style="width:200px">Files</aside>
+    <div data-vera-resizer role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="200" aria-label="Files width"></div>
+    <main>Editor</main>
+  </div>`;
+```
+
+**What it resizes.** The element its `aria-controls` names, else the one before it. One that stands after the bar, an inspector on the right, grows
+as the bar goes toward the other side; right to left needs nothing.
+
+**The axis is `aria-orientation`**, which is the line's own: `vertical` stands between left and right and changes the width, `horizontal`, a separator's
+default, changes the height.
+
+**The bounds are your CSS:** `min-width` and `max-width` (or the heights) of the element. A percentage holds too, and the bar does not say it as its limit.
+
+**Keys.** The arrows move it 10 pixels, with Shift 50. Home and End go to the bounds; with no `max-width`, End does nothing. Enter collapses the element to nothing and
+brings it back at the size it had. In a drag, Escape puts it back. A double click gives the size back to your CSS.
+
+**Collapsed**, the element has `data-vera-collapsed` and `hidden`, which is `until-found` where the browser has it: find-in-page reaches its text and opens it.
+Take `hidden` off and it is open again. Serve both and it starts collapsed.
+
+**`resizerresize`** fires on the bar and bubbles, once for each drag, key or double click that changed something, and when find-in-page opens it. `detail` is
+`{ size, collapsed, reason }`: whole pixels (0 while collapsed), and `pointer`, `keyboard` or `find`.
+
+**Keeping the size.** Store `detail.size` and serve it as the element's inline style; the first paint is right with no script. In a flex row
+whose width changes, or a flex column whose height does, that is `flex: 0 0 300px`; elsewhere `width: 300px` or `height: 300px`. The bar writes that same one
+property and nothing else, so a rule in a media query that has to win over a dragged size needs `!important`.
+
+**Where it does nothing.** A grid track of `fr` or a fixed length does not follow its item: use `auto`.
+
+**Words.** A screen reader hears "240 pixels" and "Collapsed". `data-value-text="{count} px"` and `data-collapsed-text` on the bar are your own;
+`data-value-text-one`, `-few`, `-other` and so on are the plural forms of the language around it.
+
+**Off:** `aria-disabled="true"` on the bar.
+
+**The look** is a line of 1 pixel in `--vera-border` with a wider place to press, wider still for touch, and `--vera-focus` when focused.
+`data-vera-look="none"` on the bar or around it leaves the cursor. `resizer.css` in the package is the same sheet for a `<link>`.

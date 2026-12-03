@@ -1,0 +1,168 @@
+/**
+ * **`data-vera-resizer` in jsdom**, which has no layout: the target's rect is a stub that reads the property the bar writes. The keys' arithmetic,
+ * the bounds, what the bar says, the event, collapsing, and what must do nothing. Drags and real layouts are tests/browser/resizer.test.js's.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { load } from './dist.mjs';
+
+const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'ShadowRoot', 'Event', 'CustomEvent', 'KeyboardEvent']) globalThis[key] = dom.window[key];
+const doc = dom.window.document;
+
+const heardOnRoot = [];
+const { addEventListener } = doc;
+doc.addEventListener = function (...args) {
+  heardOnRoot.push(args[0]);
+  return addEventListener.apply(this, args);
+};
+const { adopt } = await load('vera-components/resizer');
+adopt(doc);
+delete doc.addEventListener;
+
+const rect = (left, width, top = 0, height = 40) => ({ left, width, right: left + width, top, height, bottom: top + height });
+
+/** A flex row: the target is 200 wide until the bar writes, its bar stands after it (or before it, `after`). */
+const mount = ({ style = 'min-width:100px;max-width:300px', bar = '', after = false } = {}) => {
+  const line = `<div data-vera-resizer role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width" ${after ? 'aria-controls="t"' : ''} ${bar}></div>`;
+  const aside = `<aside id="t" style="${style}">x</aside>`;
+  doc.body.innerHTML = `<div style="display:flex">${after ? line + aside : aside + line}</div>`;
+  const target = doc.querySelector('aside');
+  const el = doc.querySelector('[data-vera-resizer]');
+  const width = () => (target.hasAttribute('hidden') ? 0 : parseFloat(target.style.flexBasis) || 200);
+  target.getBoundingClientRect = () => rect(after ? 10 : 0, width());
+  el.getBoundingClientRect = () => rect(after ? 0 : width(), 7);
+  const heard = [];
+  el.addEventListener('resizerresize', ({ detail }) => heard.push([detail.size, detail.collapsed, detail.reason]));
+  return { target, bar: el, heard };
+};
+/** Whether the key was taken. */
+const press = (node, key, init = {}) => !node.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+
+test('it listens once in a root, however often it is adopted', () => {
+  assert.deepEqual(heardOnRoot, ['pointerdown', 'dblclick', 'keydown', 'focusin', 'beforematch']);
+});
+
+test('an arrow is 10 pixels, with Shift 50: one property, the value said, one event each', () => {
+  const { target, bar, heard } = mount();
+  assert.equal(target.style.flex, '', 'CONTROL: nothing written before a key');
+  assert.equal(press(bar, 'ArrowRight'), true);
+  assert.equal(target.style.flex, '0 0 210px');
+  press(bar, 'ArrowRight', { shiftKey: true });
+  press(bar, 'ArrowLeft');
+  assert.deepEqual([bar.getAttribute('aria-valuenow'), bar.getAttribute('aria-valuetext')], ['250', '250 pixels']);
+  assert.deepEqual(heard, [[210, false, 'keyboard'], [260, false, 'keyboard'], [250, false, 'keyboard']]);
+  assert.equal(press(bar, 'ArrowDown'), false, 'a vertical line leaves the other axis to the page');
+});
+
+test('a target after the bar grows as the bar goes the other way', () => {
+  const { target, bar } = mount({ after: true });
+  press(bar, 'ArrowLeft');
+  assert.equal(target.style.flex, '0 0 210px');
+  press(bar, 'ArrowRight', { shiftKey: true });
+  assert.equal(target.style.flex, '0 0 160px');
+});
+
+test('the bounds are the target\'s CSS: Home and End go to them, a step past one says nothing; with no max, End does nothing', () => {
+  const { target, bar, heard } = mount();
+  press(bar, 'End');
+  assert.equal(target.style.flex, '0 0 300px');
+  press(bar, 'ArrowRight');
+  assert.equal(heard.length, 1);
+  assert.equal(target.style.flex, '0 0 300px', 'what it had is put back');
+  press(bar, 'Home');
+  assert.deepEqual([target.style.flex, bar.getAttribute('aria-valuemin'), bar.getAttribute('aria-valuemax')], ['0 0 100px', '100', '300']);
+  const open = mount({ style: 'min-width:50px' });
+  press(open.bar, 'End');
+  press(open.bar, 'ArrowRight');
+  assert.deepEqual([open.heard, open.bar.hasAttribute('aria-valuemax')], [[[210, false, 'keyboard']], false]);
+});
+
+test('Enter collapses and Enter brings back the size it had; a held Enter is one, and an arrow on a collapsed one changes nothing', () => {
+  const { target, bar, heard } = mount();
+  press(bar, 'ArrowRight');
+  press(bar, 'Enter');
+  press(bar, 'Enter', { repeat: true });
+  assert.deepEqual([target.hasAttribute('hidden'), target.hasAttribute('data-vera-collapsed')], [true, true]);
+  assert.deepEqual([bar.getAttribute('aria-valuenow'), bar.getAttribute('aria-valuemin'), bar.getAttribute('aria-valuetext')], ['0', '0', 'Collapsed']);
+  press(bar, 'ArrowRight');
+  press(bar, 'Enter');
+  assert.deepEqual([target.hasAttribute('hidden'), target.hasAttribute('data-vera-collapsed'), target.style.flex], [false, false, '0 0 210px']);
+  assert.deepEqual(heard, [[210, false, 'keyboard'], [0, true, 'keyboard'], [210, false, 'keyboard']]);
+});
+
+test('find-in-page opens a collapsed one, and its bar says so; another element\'s beforematch is the page\'s', () => {
+  const { target, bar, heard } = mount();
+  press(bar, 'Enter');
+  target.dispatchEvent(new dom.window.Event('beforematch', { bubbles: true }));
+  assert.equal(target.hasAttribute('hidden'), false);
+  assert.deepEqual(heard.at(-1), [200, false, 'find']);
+  target.dispatchEvent(new dom.window.Event('beforematch', { bubbles: true }));
+  assert.equal(heard.length, 2);
+});
+
+test('a double click gives the size back to the page\'s CSS, and opens a collapsed one', () => {
+  const { target, bar, heard } = mount();
+  const twice = () => bar.dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+  twice();
+  assert.deepEqual(heard, [], 'nothing to give back');
+  press(bar, 'ArrowRight');
+  twice();
+  assert.deepEqual([target.style.flex, heard.at(-1)], ['', [200, false, 'pointer']]);
+  press(bar, 'Enter');
+  twice();
+  assert.deepEqual([target.hasAttribute('hidden'), heard.at(-1)], [false, [200, false, 'pointer']]);
+});
+
+test('a horizontal line changes the height; focus has the bar say what is so', () => {
+  const { target, bar } = mount({ style: 'min-height:20px' });
+  bar.setAttribute('aria-orientation', 'horizontal');
+  bar.focus();
+  assert.deepEqual([bar.getAttribute('aria-valuenow'), bar.getAttribute('aria-valuemin')], ['40', '20']);
+  target.getBoundingClientRect = () => rect(0, 200, 0, parseFloat(target.style.height) || 40);
+  press(bar, 'ArrowDown');
+  assert.equal(target.style.height, '50px', 'across the flex row, so the height and not the flex');
+});
+
+test('the author\'s words, with the count in them', () => {
+  const { bar } = mount({ bar: 'data-value-text="{count} Pixel breit" data-collapsed-text="Zu"' });
+  press(bar, 'ArrowRight');
+  assert.equal(bar.getAttribute('aria-valuetext'), '210 Pixel breit');
+  press(bar, 'Enter');
+  assert.equal(bar.getAttribute('aria-valuetext'), 'Zu');
+});
+
+test('a disabled bar, a chord, a canceled key and a key on what the page put in the bar do nothing', () => {
+  const { target, bar, heard } = mount({ bar: 'aria-disabled="true"' });
+  press(bar, 'ArrowRight');
+  bar.removeAttribute('aria-disabled');
+  press(bar, 'ArrowRight', { ctrlKey: true });
+  const refuse = (event) => event.preventDefault();
+  bar.addEventListener('keydown', refuse);
+  press(bar, 'ArrowRight');
+  bar.removeEventListener('keydown', refuse);
+  bar.innerHTML = '<span></span>';
+  press(bar.firstChild, 'ArrowRight');
+  assert.deepEqual([heard, target.style.flex], [[], '']);
+  press(bar, 'ArrowRight');
+  assert.equal(heard.length, 1, 'CONTROL: the same key on the bar itself');
+});
+
+test('development says what a bar lacks, once; production says nothing', async () => {
+  const said = [];
+  const { warn } = console;
+  console.warn = (...args) => said.push(String(args[0]));
+  try {
+    doc.body.innerHTML = '<div data-vera-resizer tabindex="0"></div>';
+    const bar = doc.body.firstChild;
+    bar.focus();
+    bar.blur();
+    bar.focus();
+  } finally {
+    console.warn = warn;
+  }
+  const codes = ['resizer-no-target', 'resizer-not-separator'].filter((code) => said.some((line) => line.includes(code)));
+  if (process.env.VERA_DIST === 'production') assert.deepEqual(said, []);
+  else assert.deepEqual([codes.length, said.length], [2, 2]);
+});

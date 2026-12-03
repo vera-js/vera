@@ -43,6 +43,7 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 export const ENTRY = {
   'vera-components/data-grid': ['components/data-grid', 'vera-data-grid'],
   'vera-components/data-grid/element': ['components/data-grid', 'vera-data-grid-element'],
+  'vera-components/resizer': ['components/resizer', 'vera-resizer'],
   'vera-components/code-editor': ['components/code-editor', 'vera-code-editor'],
   'vera-components/code-editor/element': ['components/code-editor', 'vera-code-editor-element'],
   'vera-components/code-editor/live': ['components/code-editor', 'vera-code-editor-live'],
