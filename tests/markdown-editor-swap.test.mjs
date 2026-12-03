@@ -135,7 +135,7 @@ test('a fieldset around it, at any depth, turns the editor off and on (CONTROL: 
   inner.append(host);
   await swap.load();
   const content = editor().querySelector('[role="textbox"]');
-  const on = () => [content.contentEditable, content.getAttribute('aria-disabled'), swap.live.view.state.readOnly];
+  const on = () => [content.getAttribute('contenteditable'), content.getAttribute('aria-disabled'), swap.live.view.state.readOnly];
   assert.deepEqual(on(), ['true', null, false], 'CONTROL');
   for (const set of [outer, inner]) {
     set.disabled = true;
