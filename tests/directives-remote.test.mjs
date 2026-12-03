@@ -37,6 +37,9 @@ const server = createServer((req, res) => {
   if (url.pathname === '/markup')
     return send(200, 'text/html',
       `<button id="arrived" data-vd-on-click="{ clicks: clicks + 1 }">arrived over the network</button>`);
+  /** A redirect: to another origin (an address not on the allow list), or on this one. */
+  if (url.pathname === '/hop') { res.writeHead(302, { location: `${url.searchParams.get('at') === 'allowed' ? FOREIGN : OTHER}${url.searchParams.get('to')}` }); return res.end(); }
+  if (url.pathname === '/hop-home') { res.writeHead(302, { location: '/markup' }); return res.end(); }
   if (url.pathname === '/boom') return send(500, 'text/plain', 'no');
   if (url.pathname === '/counted') { countedHits++; return send(200, 'application/json', JSON.stringify({ n: countedHits })); }
   /**
@@ -440,7 +443,7 @@ class TestEventSource {
             if (line.startsWith('event:')) name = line.slice(6).trim();
             else if (line.startsWith('data:')) data.push(line.slice(5).trim());
           }
-          if (data.length) for (const fn of this._listeners[name] ?? []) fn({ data: data.join('\n') });
+          if (data.length) for (const fn of this._listeners[name] ?? []) fn({ data: data.join('\n'), origin: href.includes('origin=') ? { none: undefined, empty: '', opaque: 'null' }[new URL(href).searchParams.get('origin')] : new URL(href, location.href).origin });
         }
       });
     });
@@ -572,5 +575,70 @@ test('stream: the WebSocket half — queue, pump, dedupe, establishment, reconne
     await settled();
   } finally {
     globalThis.WebSocket = RealWebSocket;
+  }
+});
+
+/** The site another origin runs: it allows every request, as a hostile one would. `seen` is what reached it. */
+let seen = [];
+const foreign = createServer((req, res) => {
+  seen.push(req.url);
+  res.writeHead(200, { 'access-control-allow-origin': '*', 'content-type': req.url === '/j' ? 'application/json' : 'text/html' });
+  res.end(req.url === '/j' ? '{"total":666}' : '<b id="foreign">x</b>');
+});
+await new Promise((ok) => foreign.listen(0, '127.0.0.1', ok));
+test.after(() => { foreign.closeAllConnections?.(); foreign.close(); });
+const OTHER = `http://127.0.0.1:${foreign.address().port}`;
+
+test('a same-origin address that redirects to another site: its markup and its JSON are refused, and not kept', async () => {
+  seen = [];
+  const host = await mount(`
+    <div data-vd-state="{ total: 1 }">
+      <b data-vd-text="total"></b>
+      <button id="m" data-vd-fetch="{ url: '${ORIGIN}/hop?to=/m', on: 'click', cache: 60, into: '#into' }">m</button>
+      <button id="j" data-vd-fetch="{ url: '${ORIGIN}/hop?to=/j', on: 'click', cache: 60 }">j</button>
+      <button id="home" data-vd-fetch="{ url: '${ORIGIN}/hop-home', on: 'click', into: '#into' }">home</button>
+      <div id="into"></div>
+    </div>`);
+  for (const id of ['m', 'j', 'm', 'j']) {
+    host.querySelector('#' + id).click();
+    await new Promise((ok) => setTimeout(ok, 120));
+  }
+  assert.ok(rejections(host.querySelector('#m')).some((r) => r.code === 'fetch-url-refused'), 'markup: the code');
+  assert.ok(rejections(host.querySelector('#j')).some((r) => r.code === 'fetch-url-refused'), 'JSON: the code');
+  assert.equal(host.querySelector('#foreign'), null, 'no markup from the other site');
+  assert.equal(host.querySelector('b').textContent, '1', 'no state from the other site');
+  assert.equal(seen.filter((u) => u === '/m').length, 2, 'CONTROL: the cache was never filled by a refused answer, so each click asked again');
+  host.querySelector('#home').click();
+  await until(() => host.querySelector('#arrived'), 'CONTROL: a redirect on this origin still works');
+  host.remove();
+  await settled();
+});
+
+test('a redirect to an ALLOWLISTED origin: its JSON passes, its markup does not', async () => {
+  const host = await mount(`
+    <div data-vd-state="{ total: 1 }">
+      <b data-vd-text="total"></b>
+      <button id="j" data-vd-fetch="{ url: '${ORIGIN}/hop?at=allowed&to=/state', on: 'click' }">j</button>
+      <button id="m" data-vd-fetch="{ url: '${ORIGIN}/hop?at=allowed&to=/markup', on: 'click', into: '#into' }">m</button>
+      <div id="into"></div>
+    </div>`);
+  host.querySelector('#j').click();
+  await until(() => host.querySelector('b').textContent === '120', 'JSON from an allowed origin, after a redirect');
+  host.querySelector('#m').click();
+  await until(() => rejections(host.querySelector('#m')).some((r) => r.code === 'fetch-foreign-markup'), 'the code');
+  assert.equal(host.querySelector('#into').innerHTML, '', 'nothing was swapped in');
+  host.remove();
+  await settled();
+});
+
+test('stream: a message that names no origin, an empty one or an opaque one is refused', async () => {
+  for (const origin of ['none', 'empty', 'opaque']) {
+    const host = await mount(`
+      <div data-vd-state="{ total: 0 }"><b data-vd-text="total"></b>
+        <div id="s" data-vd-stream="{ url: '${ORIGIN}/sse?mode=patch&origin=${origin}' }"></div></div>`);
+    await until(() => rejections(host.querySelector('#s')).some((r) => r.code === 'stream-url-refused'), `${origin}: the code`);
+    assert.equal(host.querySelector('b').textContent, '0', `${origin}: nothing was patched`);
+    host.remove();
+    await settled();
   }
 });

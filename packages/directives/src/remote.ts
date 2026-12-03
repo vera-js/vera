@@ -88,7 +88,7 @@ const resolveUrl = (raw: unknown): { href: string; sameOrigin: boolean } | null 
 };
 
 /** GET responses held for `cache:` replay — keyed by resolved URL, shared across elements. */
-const responseCache = new Map<string, { at: number; type: string; body: string }>();
+const responseCache = new Map<string, { at: number; type: string; body: string; sameOrigin: boolean }>();
 
 
 /** The element a swap writes into: a selector, or the element itself. */
@@ -180,7 +180,7 @@ const fetchDirective: Directive = {
             if (cacheFor && method === 'GET') {
               const held = responseCache.get(target.href);
               if (held && Date.now() - held.at < cacheFor) {
-                applyResponse(held.type, held.body);
+                applyResponse(held.type, held.body, held.sameOrigin);
                 if (status) context.set(status, 'idle');
                 return;
               }
@@ -198,6 +198,19 @@ const fetchDirective: Directive = {
               ...(read('body') !== undefined ? { body: JSON.stringify(deep(cfg['body'])) } : {}),
             });
 
+            /**
+             * **The answer is judged by where it came from, not by what was asked for:** a same-origin address may
+             * redirect to another site, and `fetch` follows. An address off the list refuses it. Markup needs `basic`,
+             * this origin's own answer (a service worker's own reads the same): a `cors` one passed through another
+             * origin, even when its last hop came back to this one.
+             */
+            const answered = resolveUrl(response.url);
+            if (!answered) {
+              if (status) context.set(status, 'error');
+              context.reject('fetch-url-refused', [response.url]);
+              return;
+            }
+            const own = answered.sameOrigin && response.type === 'basic';
             if (!response.ok) {
               if (status) context.set(status, 'error');
               context.reject('fetch-failed', [target.href, String(response.status)]);
@@ -206,8 +219,8 @@ const fetchDirective: Directive = {
 
             const type = response.headers.get('content-type') ?? '';
             const body = await response.text();
-            if (cacheFor && method === 'GET') responseCache.set(target.href, { at: Date.now(), type, body });
-            applyResponse(type, body);
+            if (cacheFor && method === 'GET') responseCache.set(target.href, { at: Date.now(), type, body, sameOrigin: own });
+            applyResponse(type, body, own);
             if (status) context.set(status, 'idle');
           } catch (error) {
             /** An abort is this pack's own doing — the successor request owns the outcome. */
@@ -221,7 +234,7 @@ const fetchDirective: Directive = {
 
         /** ONE RESPONSE LAW, both arrivals: the wire and the cache replay come through here,
          *  so a cached JSON patch or markup swap behaves exactly as its first landing did. */
-        const applyResponse = (type: string, body: string): void => {
+        const applyResponse = (type: string, body: string, sameOrigin: boolean): void => {
             if (type.includes('json')) {
               /** A STATE PATCH. Every reflection already reads these keys, so nothing here
                *  renders anything — the page updates itself. */
@@ -242,7 +255,7 @@ const fetchDirective: Directive = {
                * document. Refused after the response rather than before, because only the
                * response says which kind it is.
                */
-              if (!target.sameOrigin) {
+              if (!sameOrigin) {
                 if (status) context.set(status, 'error');
                 context.reject('fetch-foreign-markup');
                 return;
@@ -446,7 +459,7 @@ const statusAll = (shared: SharedStream, value: string): void => {
  * refusal. A pushed swap rides the flip door: discrete by definition, and never establishment —
  * the page rendered its own establishment before the stream opened.
  */
-const deliver = (shared: SharedStream, sub: StreamSub, data: string): void => {
+const deliver = (sub: StreamSub, data: string, sameOrigin: boolean): void => {
   let parsed: unknown;
   let isJson = true;
   try {
@@ -465,7 +478,7 @@ const deliver = (shared: SharedStream, sub: StreamSub, data: string): void => {
     sub.context.reject('stream-json-not-object');
     return;
   }
-  if (!shared.sameOrigin) {
+  if (!sameOrigin) {
     sub.context.reject('stream-foreign-markup');
     return;
   }
@@ -497,7 +510,14 @@ const ensureListening = (shared: SharedStream, names: readonly string[]): void =
     if (shared.listening.has(name)) continue;
     const dispatch = (event: Event): void => {
       for (const sub of shared.subs) {
-        if (sub.events.includes(name)) deliver(shared, sub, String((event as MessageEvent).data));
+        if (!sub.events.includes(name)) continue;
+        /**
+         * EventSource follows redirects, and a message names the origin it came from. Compared as it is, never resolved:
+         * an opaque origin reads "null", which resolves to an address of this page.
+         */
+        const { origin, data } = event as MessageEvent;
+        if (origin === location.origin || allowedOrigins.includes(origin)) deliver(sub, String(data), origin === location.origin);
+        else sub.context.reject('stream-url-refused', [origin]);
       }
     };
     shared.listening.set(name, dispatch);
@@ -534,7 +554,8 @@ const connectStream = (href: string, shared: SharedStream): void => {
     for (const waiting of shared.queue.splice(0)) socket.send(waiting);
   };
   socket.onmessage = (event) => {
-    for (const sub of shared.subs) deliver(shared, sub, String(event.data));
+    /** A WebSocket handshake follows no redirect: the address asked for is the one that answers. */
+    for (const sub of shared.subs) deliver(sub, String(event.data), shared.sameOrigin);
   };
   socket.onerror = () => statusAll(shared, 'error');
   /**
