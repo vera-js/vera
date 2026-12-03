@@ -64,6 +64,8 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   /** The boxes changed size: the engine snaps again by itself, and that is no move of anybody's. */
   let resized = true;
   let timer = 0;
+  /** A hand came on it since it was last still. */
+  let hand = false;
 
   const rtl = (): boolean => win.getComputedStyle(list).direction === 'rtl';
   const slides = (): HTMLElement[] => [...list.children] as HTMLElement[];
@@ -154,7 +156,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
       host.dispatchEvent(new win.CustomEvent('carouselchange', { detail, bubbles: true }));
     }
     reason = 'scroll';
-    resized = false;
+    resized = hand = false;
   };
   const soon = (): void => {
     win.clearTimeout(timer);
@@ -188,10 +190,11 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     target = null;
     reason = 'scroll';
     resized = false;
+    hand = true;
   };
-  /** A press under way keeps its news: what it moves is the reader's doing, whatever changed size meanwhile. */
+  /** A press or a hand's own scroll under way keeps its news: what it moves is the reader's doing, whatever changed meanwhile (a feed that puts more at the end). */
   const onChange = (): void => {
-    if (target === null) resized = true;
+    if (target === null && !(hand && timer !== 0)) resized = true;
     soon();
   };
   /** The engine snaps again for a width alone. An image that loads is a height, and so is the observer's first reading, which may come late. */

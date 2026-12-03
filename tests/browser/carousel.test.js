@@ -265,3 +265,18 @@ it('a press before the observer has read the list for the first time is told too
   await until(() => changes.length > 0, `${ON}: the change`, 4000);
   expect(changes, ON).to.deep.equal([[1, 3, 'button']]);
 });
+
+it('a scroll by hand is told when a slide is put at the end meanwhile; a hand that did not scroll leaves a change of slides quiet (CONTROL)', async () => {
+  for (const scrolls of [true, false]) {
+    changes = [];
+    await place();
+    list.dispatchEvent(new Event('wheel'));
+    if (scrolls) {
+      list.scrollTo({ left: 200, behavior: 'smooth' });
+      await until(() => list.scrollLeft > 0, `${ON}: CONTROL, it scrolls`, 2000);
+    }
+    list.append(document.createElement('li'));
+    await until(() => part('pages').childElementCount === 5, `${ON}: the fifth page`, 4000);
+    expect(changes, `${ON}: ${scrolls ? 'scrolled' : 'CONTROL'}`).to.deep.equal(scrolls ? [[1, 5, 'scroll']] : []);
+  }
+});
