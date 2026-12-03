@@ -171,20 +171,20 @@
       "gzip": 366
     },
     "components/select": {
-      "raw": 28644,
-      "gzip": 8737
+      "raw": 29234,
+      "gzip": 8955
     },
     "select-elements": {
-      "raw": 28453,
-      "gzip": 8656
+      "raw": 29043,
+      "gzip": 8875
     },
     "hooks/listbox": {
-      "raw": 4765,
-      "gzip": 2090
+      "raw": 4868,
+      "gzip": 2144
     },
     "hooks/light-dismiss": {
-      "raw": 685,
-      "gzip": 418
+      "raw": 717,
+      "gzip": 438
     }
   },
   "apps": [

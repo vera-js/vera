@@ -50,10 +50,10 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/motion-presets` | 1.09 KB | 376 B |
 | `@verajs/motion/motion-springs` | 523 B | 389 B |
 | `@verajs/motion/motion-stagger` | 552 B | 366 B |
-| `@vera-components/select` | 27.97 KB | 8.53 KB |
-| `@vera-components/select/elements` | 27.79 KB | 8.45 KB |
-| `@vera-hooks/listbox` | 4.65 KB | 2.04 KB |
-| `@vera-hooks/light-dismiss` | 685 B | 418 B |
+| `@vera-components/select` | 28.55 KB | 8.75 KB |
+| `@vera-components/select/elements` | 28.36 KB | 8.67 KB |
+| `@vera-hooks/listbox` | 4.75 KB | 2.09 KB |
+| `@vera-hooks/light-dismiss` | 717 B | 438 B |
 <!--/size:table.modules-->
 
 Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives`, `@vera-components/select`, `@vera-components/select/elements` and `@vera-hooks/listbox`.
