@@ -385,7 +385,11 @@ export const setup = (host: SchedulerHost) => {
       const ask = (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason): boolean => {
         const ours = items.filter((item) => eventAt(item) === item);
         if (ours.length === 0 || parseDay(to.day) === null || (to.time !== null && !TIME.test(to.time)) || !may(ours, to)) return false;
+        /** Asked before: the page may render it anew as it hears this. */
+        const wasCut = moving.cut().some((item) => ours.includes(item));
         if (!fire('schedulermove', { items: ours, from: ours.map(placeOf), to, reason } satisfies SchedulerMoveDetail, true)) return false;
+        /** It went another way than by the keys that cut it. */
+        if (wasCut) drop();
         say('moved-message', '{count} moved to {date}', { count: ours.length, date: full.format((parseDay(to.day) as number) * MS) });
         return true;
       };

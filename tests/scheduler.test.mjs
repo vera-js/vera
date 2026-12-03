@@ -291,6 +291,23 @@ test('a cut event is carried past the end of the range, with the day it came fro
   assert.equal(host.resizeTo(link('a').parentElement, { day: '2026-12-03', time: '24:00' }), true);
 });
 
+test('a cut event that goes by moveTo is moved and not given up, though the page renders it anew', async () => {
+  await mount(DAYS);
+  item('2026-12-03').focus();
+  press('Enter');
+  press('x', { ctrlKey: true });
+  const was = link('a').parentElement;
+  host.addEventListener('schedulermove', () => {
+    was.remove();
+    item('2026-12-08').querySelector('ul').insertAdjacentHTML('beforeend', event('a2'));
+  });
+  assert.equal(host.moveTo([was], { day: '2026-12-08' }), true);
+  await settle();
+  await wait(400);
+  assert.match(told(), /1 moved to/);
+  assert.doesNotMatch(told(), /Not moved/);
+});
+
 test('the page takes the cut event away as the month turns: that is said, and Enter is no longer a move; a second list of a day holds no events', async () => {
   await mount(DAYS);
   item('2026-12-03').insertAdjacentHTML('beforeend', '<ul><li><a href="#tag">tag</a></li></ul>');

@@ -57,8 +57,8 @@ Buttons of yours with `data-vera-part="previous"`, `"next"` and `"today"` step t
 Nothing is moved by the element. `schedulermove` says which events go where; write your data and render. Cancel it and nothing is said. `to.time` is null in a view without hours: the event keeps its time.
 
 - **A drag**, with `movable`. It is the platform's own. On a touch screen a long press begins it where the browser has that; don't rest on it.
-- **A page that loads by month keeps a cut event**: leave the node with `data-vera-cut` in the list when you write the next month, or the move is given up and that is said.
 - **Keys**, with `movable`: Ctrl+X on an event, the arrows to a day, then Enter or Ctrl+V. Escape stops it. In a view with hours, where the events are in the Tab order, the arrows lead the cut event from time to time by the view's `next`. An agenda has no places for the arrows: go to an event of the other day by Tab and press Ctrl+V. A day with no event can't be reached so; that is what `moveTo` is for.
+- **A page that loads by month keeps a cut event**: leave the node with `data-vera-cut` in the list when you write the next month, or the move is given up and that is said.
 - **A "Move to…" button with a date field: write one.** It is the way for a finger, and the one WCAG 2.5.7 asks for: `scheduler.moveTo([item], { day: field.value })`.
 - **From a list outside**: call `scheduler.takeDrag(event, data)` in its `dragstart`; the drop fires `schedulerdrop` with your `data`.
 
