@@ -1595,6 +1595,11 @@ from another machine, or after that is undone, has a variable changed.
   in `event.clipboardData` on all three engines, and in `data` on Chromium and WebKit only. Consequence: a row reads the event's. (The same runs.)
 - **Playwright's WebKit on Windows has no color input.** `input.type = 'color'` read back as `text` there, and as `color` on Chromium and Firefox
   (control: `range` was kept on all three). Safari on a Mac was not measured. Consequence: a row about a color input asks the engine first. (The same runs.)
+- **A textarea out of sight by `opacity: 0` lays its whole text out at every write.** 10,000 lines (339,000 characters), one character more
+  each time, 40 writes: the layout after each took 63 ms on Chromium 159, 50 ms on Firefox 159 and 0.3 ms on Playwright's WebKit 27 (Windows,
+  2026-12-02). With `content-visibility: hidden` it took 0.1 ms on Chromium and 48 ms, no less, on Firefox; `visibility: hidden` and
+  `contain: strict` helped neither much. Consequence: the textarea under a live editor has it, and a `required` one still shows the engine's
+  message (the browser rows of markdown-editor). On Firefox a text that long costs that layout once a frame.
 
 ## Competitors, as their own benchmark entries write them
 

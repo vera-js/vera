@@ -119,3 +119,22 @@ it('with 10,000 lines it draws only what is near, and a typed letter is in the t
   await sendKeys({ type: 'x' });
   expect([field.value.length, field.value.slice(0, 6)], ON).to.deep.equal([text.length + 1, 'linex ']);
 });
+
+it('the unseen textarea of a long text is not laid out at a letter (Chromium; CONTROL: the same one laid out costs more than twice that)', async function () {
+  this.timeout(20000);
+  if (!ON.startsWith('Chromium')) this.skip();
+  const { field, view } = await place(Array.from({ length: 10000 }, (_, i) => `line ${i} of some words`).join('\n'));
+  const cost = () => {
+    const begun = performance.now();
+    for (let i = 0; i < 10; i++) {
+      view.dispatch({ changes: { from: 0, insert: 'x' } });
+      field.getBoundingClientRect();
+    }
+    return performance.now() - begun;
+  };
+  cost();
+  const unseen = cost();
+  field.style.contentVisibility = 'visible';
+  cost();
+  expect(cost() > 2 * unseen, `${ON}: ${unseen} ms for ten letters`).to.equal(true);
+});
