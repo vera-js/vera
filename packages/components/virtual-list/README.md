@@ -34,7 +34,7 @@ Render by key (the row's own id), so a row that stays is the same element. The e
 whenever it changes. The nearer the estimate, the truer the scroll bar. What is seen does not move when a row above it turns out higher.
 
 **Rows that come and go.** More at the end, or fewer: set `count`. Anywhere else, call `splice(at, removed, added)` as you
-change your data, and it writes `count` for you: the sizes of the other rows stay theirs, and what is seen stays in view. At the very top, new first rows are shown.
+change your data and before you render, and it writes `count` for you: the sizes of the other rows stay theirs, and what is seen stays in view. At the very top, new first rows are shown.
 
 ```js
 messages.unshift(...older);

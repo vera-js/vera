@@ -160,6 +160,98 @@ it('rows that come above leave what is seen where it was, and at the very top th
   await until(() => row('newest') !== null && topOf('newest') > -1, `${ON}: the newest is seen`, 2000);
 });
 
+/** The seen row's top in each frame from a change on, the first as it is painted. */
+const each = async (name, change, n = 12) => {
+  const tops = [topOf(name)];
+  change();
+  for (let i = 0; i < n; i++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    tops.push(row(name) === null ? 'gone' : Math.round(topOf(name) * 10) / 10);
+  }
+  return tops;
+};
+
+it('in no frame after a splice above is the seen row anywhere else, by a page that renders at once and by a keyed one that renders later', async () => {
+  for (const later of [false, true]) {
+    await mount({ height: () => 60 });
+    host.scrollTop = 6000;
+    await until(covered, `${ON}: CONTROL`, 2000);
+    await frames(6);
+    if (later) {
+      host.addEventListener('virtualrange', (event) => {
+        event.stopImmediatePropagation();
+        queueMicrotask(() => draw(event.detail));
+      }, { capture: true });
+    }
+    const name = middle();
+    const tops = await each(name, () => {
+      names.unshift(...Array.from({ length: 50 }, (_, i) => `new${i}`));
+      host.splice(0, 0, 50);
+    });
+    expect(tops.filter((top) => top === 'gone' || Math.abs(top - tops[0]) > 1), `${ON}: later ${later}: ${tops}`).to.deep.equal([]);
+    expect(row(name).dataset.index, `${ON}: CONTROL, it was numbered anew`).to.equal(String(names.indexOf(name)));
+    holder.remove();
+  }
+});
+
+it('a focused row out of view keeps focus when rows come above it, and the last row taken is told', async () => {
+  await mount();
+  const button = row('r2').firstElementChild;
+  button.focus();
+  host.scrollTop = 9000;
+  await until(() => host.range.keep === 2, `${ON}: kept`, 2000);
+  names.unshift(...Array.from({ length: 10 }, (_, i) => `new${i}`));
+  host.splice(0, 0, 10);
+  await frames(14);
+  expect([host.range.keep, document.activeElement === button, row('r2').getAttribute('aria-posinset')], ON).to.deep.equal([12, true, '13']);
+  names = [];
+  host.splice(0, 1010, 0);
+  await frames(3);
+  expect([list.children.length, host.range.end], `${ON}: to nothing`).to.deep.equal([0, 0]);
+});
+
+it('a row that is kept as one above turns out higher: what is seen does not jump', async () => {
+  await mount();
+  row('r2').firstElementChild.focus();
+  host.scrollTop = 300;
+  await frames(6);
+  const name = middle();
+  expect(host.range.keep, `${ON}: CONTROL, not yet kept`).to.equal(-1);
+  /** By steps, so the turn in which it is kept is among them. */
+  let was = 0;
+  let turned = false;
+  const jumps = [];
+  for (let i = 0; i < 40; i++) {
+    const seen = middle();
+    const before = topOf(seen);
+    if (i % 5 === 0) list.children[list.children.length > 6 ? 1 : 0].style.blockSize = `${130 + i}px`;
+    was = host.scrollTop;
+    host.scrollTop += 40;
+    await frames(2);
+    if (host.range.keep === 2) turned = true;
+    const moved = row(seen) === null ? NaN : before - topOf(seen);
+    /** The step, and at most the one row whose size was just changed. */
+    if (!(moved > -45 - i && moved < 41)) jumps.push([i, moved, host.scrollTop - was]);
+  }
+  expect(turned, `${ON}: CONTROL, it was kept on the way`).to.equal(true);
+  expect(jumps, `${ON}: from ${name}`).to.deep.equal([]);
+});
+
+it('a keyed page that renders later and only renumbers its rows is heard', async () => {
+  await mount({ count: 5, height: () => 50 });
+  const rowsNow = [...list.children];
+  host.splice(0, 1, 0);
+  names.shift();
+  rowsNow[0].remove();
+  rowsNow.slice(1).forEach((each_, i) => each_.setAttribute('data-index', String(i)));
+  await frames(3);
+  expect([...list.children].map((each_) => each_.getAttribute('aria-posinset')), ON).to.deep.equal(['1', '2', '3', '4']);
+  list.children[0].setAttribute('data-index', '1');
+  list.children[1].setAttribute('data-index', '0');
+  await frames(3);
+  expect([...list.children].slice(0, 2).map((each_) => each_.getAttribute('aria-posinset')), `${ON}: by the attribute alone`).to.deep.equal(['2', '1']);
+});
+
 it('scrollToIndex brings a row to the start, the center and the end, over rows nobody has measured', async () => {
   await mount({ height: (name) => 30 + (Number(name.slice(1)) % 7) * 20 });
   for (const [block, want] of [['start', () => 0], ['center', (h) => (400 - h) / 2], ['end', (h) => 400 - h]]) {
@@ -216,9 +308,10 @@ it('inside a transform, rows measure the same', async () => {
 
 it('taken out of the page it gives back what it wrote', async () => {
   await mount();
+  expect(list.getAttribute('role'), `${ON}: the mark WebKit needs`).to.equal('list');
   host.remove();
   await frames();
-  expect([list.hasAttribute('style'), list.hasAttribute('data-vera-virtual-rows'), list.firstElementChild.hasAttribute('aria-setsize')], ON).to.deep.equal([false, false, false]);
+  expect([list.hasAttribute('role'), list.hasAttribute('style'), list.hasAttribute('data-vera-virtual-rows'), list.firstElementChild.hasAttribute('aria-setsize')], ON).to.deep.equal([false, false, false, false]);
   holder.append(host);
   await until(() => list.firstElementChild.hasAttribute('aria-setsize'), `${ON}: served again`, 2000);
 });

@@ -37,6 +37,8 @@ const STILL = 150;
 /** Firefox 159 gives a box of 20,000,000 px no height at all, and holds 17,000,000. */
 const HIGHEST = 17_000_000;
 
+/** How long after a splice rows that nobody renumbered are taken to be right as they are, in milliseconds: a page may only rewrite the text in them. */
+const LATE = 500;
 /** How many frames a scroll to a row may take to be put right. */
 const TURNS = 10;
 const FOCUSABLE = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]';
@@ -76,12 +78,20 @@ const serve = (host: VirtualListHost): Served => {
   let started = false;
   let gaveTabindex = false;
   let gaveRole = false;
-  /** After a splice the page's rows carry their old numbers until it renders: from here on they are not measured. */
-  let stale = Infinity;
+  /** The page is told at the next turn, whatever the numbers are. */
+  let anew = false;
+  /** After a splice the page's rows carry their old numbers until it renders: what each is now, -1 for one that went. */
+  let renumber: ((index: number) => number) | null = null;
+  let late = 0;
+  let gaveList = false;
 
+  const numberIn = (row: Element): number => {
+    const index = indexOf(row);
+    return renumber === null || !(index >= 0) ? index : renumber(index);
+  };
   /** The rows in the document now, in order, and their indexes. */
   const standing = (): { row: HTMLElement; index: number }[] =>
-    ([...(list?.children ?? [])] as HTMLElement[]).map((row) => ({ row, index: indexOf(row) })).filter(({ index }) => index >= 0 && index < rows.count);
+    ([...(list?.children ?? [])] as HTMLElement[]).map((row) => ({ row, index: numberIn(row) })).filter(({ index }) => index >= 0 && index < rows.count);
   /** A transform around the list scales every box read here, and no length written. `offsetHeight` is whole: less than a pixel is its rounding. */
   const scale = (): number => {
     const { height } = host.getBoundingClientRect();
@@ -100,11 +110,12 @@ const serve = (host: VirtualListHost): Served => {
   const measure = (): void => {
     const by = scale();
     const above = rows.indexAt(viewTop());
-    const inFlow = standing().filter(({ row, index }) => index < stale && !row.hasAttribute('data-vera-kept'));
+    const inFlow = standing().filter(({ row }) => !row.hasAttribute('data-vera-kept'));
     const boxes = inFlow.map(({ row }) => row.getBoundingClientRect());
-    inFlow.forEach(({ index }, i) => {
+    inFlow.forEach(({ row, index }, i) => {
       let size = 0;
-      if (inFlow[i + 1]?.index === index + 1) size = (boxes[i + 1].top - boxes[i].top) / by;
+      /** Beside each other in the page too: one that went may stand between until the page renders. */
+      if (inFlow[i + 1]?.index === index + 1 && row.nextElementSibling === inFlow[i + 1].row) size = (boxes[i + 1].top - boxes[i].top) / by;
       else if (index === rows.count - 1) size = boxes[i].height / by;
       const more = rows.measure(index, size);
       if (!anchors && index < above) debt += more;
@@ -158,25 +169,28 @@ const serve = (host: VirtualListHost): Served => {
   /** The row with focus, or -1. */
   const focused = (): number => {
     for (let at = (host.getRootNode() as Document | ShadowRoot).activeElement; at !== null && at !== host; at = at.parentElement)
-      if (at.parentElement === list) return indexOf(at);
+      if (at.parentElement === list) return numberIn(at);
     return -1;
   };
-  /** What to render for the view as it is. The page is told when it changed, and what it renders at once is laid out at once. */
-  const update = (): void => {
+  /** What to render for the view as it is, or as it is about to be. The page is told when it changed, and what it renders at once is laid out at once. */
+  const update = (top?: number): void => {
     const height = host.clientHeight;
     if (!started || list === null || height === 0) return;
+    hear();
     measure();
-    const { start, end } = rows.range({ top: viewTop(), height, travel });
+    const { start, end } = rows.range({ top: top ?? viewTop(), height, travel });
     const held = focused();
     const keep = held >= 0 && held < rows.count && (held < start || held >= end) ? held : -1;
-    if (start === now.start && end === now.end && keep === now.keep) return space();
+    if (!anew && start === now.start && end === now.end && keep === now.keep) return space();
+    anew = false;
     /** A row that leaves the flow, or comes back to it, takes the engine's anchoring with it: one that stays is held by hand. */
     const mark = keep === now.keep ? undefined : standing().find(({ row, index }) => index >= start && index < end && !row.hasAttribute('data-vera-kept'));
     const from = mark?.row.getBoundingClientRect().top ?? 0;
     now = { start, end, keep };
     host.dispatchEvent(new win.CustomEvent<VirtualListRange>('virtualrange', { detail: { ...now } }));
+    hear();
     space();
-    if (mark?.row.parentElement === list && indexOf(mark.row) === mark.index) {
+    if (mark?.row.parentElement === list && numberIn(mark.row) === mark.index) {
       const moved = (mark.row.getBoundingClientRect().top - from) / scale();
       if (Math.abs(moved) > 0.5) go(moved);
     }
@@ -200,13 +214,12 @@ const serve = (host: VirtualListHost): Served => {
       }
   };
   let frame = 0;
-  /** At the next frame: the rows are followed, and what focus and a splice left open is read again. */
+  /** At the next frame: the rows are followed, and what focus or the page changed is read again. */
   const soon = (again = false): void => {
     if (again) pending = true;
     if (frame === 0)
       frame = win.requestAnimationFrame(() => {
         frame = 0;
-        stale = Infinity;
         follow();
         if (pending) update();
         pending = false;
@@ -218,26 +231,52 @@ const serve = (host: VirtualListHost): Served => {
     if (list === null) return;
     for (const name of ['--_vera-virtual-before', '--_vera-virtual-after']) unstyle(list, name);
     list.removeAttribute('data-vera-virtual-rows');
-    for (const { row } of standing()) {
+    if (gaveList && list.getAttribute('role') === 'list') list.removeAttribute('role');
+    gaveList = false;
+    for (const row of list.children as HTMLCollectionOf<HTMLElement>) {
       for (const name of ['aria-setsize', 'aria-posinset', 'data-vera-kept']) row.removeAttribute(name);
       unstyle(row, '--_vera-virtual-at');
     }
   };
-  /** The list, or its rows, changed. A page that renders later than the event: the spacers follow its rows before they are painted. */
-  const track = (): void => {
+  /** The list in the host now, and its rows are watched. */
+  const find = (): void => {
     const found = listOf(host);
-    if (found !== list) {
-      giveBack();
-      list = found;
-      list?.setAttribute('data-vera-virtual-rows', '');
-      changes.disconnect();
-      changes.observe(host, { childList: true });
-      if (list !== null) changes.observe(list, { childList: true });
+    if (found === list) return;
+    giveBack();
+    list = found;
+    changes.disconnect();
+    numbers.disconnect();
+    changes.observe(host, { childList: true });
+    if (list === null) return;
+    list.setAttribute('data-vera-virtual-rows', '');
+    /** With no marker WebKit does not tell a list as one. */
+    if (!list.hasAttribute('role')) {
+      list.setAttribute('role', 'list');
+      gaveList = true;
     }
+    changes.observe(list, { childList: true });
+    numbers.observe(list, { subtree: true, attributes: true, attributeFilter: ['data-index'] });
+  };
+  /** The page rendered: its rows have the new numbers. */
+  const renumbered = (): void => {
+    win.clearTimeout(late);
+    renumber = null;
+    find();
+  };
+  /** What the page did since an observer last told, inside its own listener among it. */
+  const hear = (): void => {
+    if (changes.takeRecords().length + numbers.takeRecords().length === 0) return;
+    renumbered();
+    soon();
+  };
+  /** A page that renders later than the event: the spacers follow its rows before they are painted. */
+  const track = (): void => {
+    renumbered();
     space();
     soon(true);
   };
   const changes = new win.MutationObserver(track);
+  const numbers = new win.MutationObserver(track);
 
   const onScroll = (): void => {
     const at = host.scrollTop;
@@ -256,15 +295,20 @@ const serve = (host: VirtualListHost): Served => {
 
   let turning = 0;
   const onUser = (): void => win.cancelAnimationFrame(turning);
-  /** Scrolls until the view begins at `goal`: each turn the rows around it are truer. The user's own scroll ends it. */
+  /**
+   * Scrolls until the view begins at `goal`: each turn the rows around it are truer. The rows there are rendered first and the scroll is
+   * written from where they are laid out, so whatever the engine's own anchoring did by then is counted. The user's own scroll ends it.
+   */
   const aim = (goal: () => number): void => {
     win.cancelAnimationFrame(turning);
     const turn = (left: number): void => {
       const before = host.scrollTop;
+      travel = 0;
+      space(true);
+      update(goal());
+      measure();
       space(true);
       go(goal() - viewTop());
-      travel = 0;
-      update();
       if (left > 0 && (left === TURNS || Math.abs(host.scrollTop - before) > 0.5)) turning = win.requestAnimationFrame(() => turn(left - 1));
     };
     turn(TURNS);
@@ -295,6 +339,7 @@ const serve = (host: VirtualListHost): Served => {
       update();
     },
     splice: (at, removed, added) => {
+      hear();
       const from = viewTop();
       const seen = rows.indexAt(from);
       const into = from - rows.offsetOf(seen);
@@ -302,17 +347,23 @@ const serve = (host: VirtualListHost): Served => {
       const place = Math.max(0, Math.min(before, Math.trunc(at) || 0));
       rows.splice(place, removed, added);
       const gone = Math.min(before - place, Math.max(0, removed));
-      stale = Math.min(stale, place);
-      /** The page's rows are numbered anew, so it is told whatever the numbers are. */
-      now = NONE;
+      const by = rows.count - before;
+      const earlier = renumber;
+      renumber = (old) => {
+        const index = earlier === null ? old : earlier(old);
+        if (index < place) return index;
+        return index < place + gone ? -1 : index + by;
+      };
+      win.clearTimeout(late);
+      late = win.setTimeout(track, LATE);
+      anew = true;
       host.setAttribute('count', String(rows.count));
       /** At the very top new rows are seen; further down the row seen first stays where it was, and where it went the one after it. */
       if (from > 0 && place <= seen && rows.count > 0) {
         const held = seen >= place + gone;
-        const index = held ? seen + rows.count - before : Math.min(place, rows.count - 1);
+        const index = held ? seen + by : Math.min(place, rows.count - 1);
         aim(() => rows.offsetOf(index) + (held ? into : 0));
       } else update();
-      soon(true);
     },
     scrollToIndex: (index, block) => {
       if (rows.count === 0 || list === null) return;
@@ -323,11 +374,12 @@ const serve = (host: VirtualListHost): Served => {
       });
     },
     release: () => {
-      for (const timer of [first, still, look]) win.clearTimeout(timer);
+      for (const timer of [first, still, look, late]) win.clearTimeout(timer);
       win.cancelAnimationFrame(turning);
       win.cancelAnimationFrame(frame);
       resized.disconnect();
       changes.disconnect();
+      numbers.disconnect();
       host.removeEventListener('scroll', onScroll);
       for (const type of ['focusin', 'focusout']) host.removeEventListener(type, onFocus);
       for (const type of ['wheel', 'touchmove']) host.removeEventListener(type, onUser);
