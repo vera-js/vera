@@ -44,7 +44,7 @@ const mount = async (days, own = 'date="2026-12-03" today="2026-12-03" movable s
   heard = [];
   document.body.innerHTML = `<vera-scheduler ${own}>${before}<ol>${days}</ol></vera-scheduler><button id="out">Out</button>`;
   host = document.querySelector('vera-scheduler');
-  for (const type of ['schedulermove', 'schedulerselect', 'schedulerrange', 'schedulerdrop']) host.addEventListener(type, ({ detail }) => heard.push([type, detail]));
+  for (const type of ['schedulermove', 'schedulerpick', 'schedulerselect', 'schedulerrange', 'schedulerdrop']) host.addEventListener(type, ({ detail }) => heard.push([type, detail]));
   await settle();
 };
 const list = () => host.querySelector('ol');
@@ -278,6 +278,69 @@ test('put down where it is, it stays marked and that is said; Escape gives it up
   assert.equal(host.querySelectorAll('[data-vera-cut], [data-vera-part="cut"]').length, 0);
   await wait(400);
   assert.match(told(), /Not moved/);
+});
+
+const ALL = 'date="2026-12-03" movable multiple selectable';
+const click = (node, init = {}) => !node.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...init }));
+const picked = () => [...host.querySelectorAll('li[data-vera-picked] > a')].map((each) => each.textContent);
+
+test('picked by a press: Ctrl one, Shift a range over days in the order of the list, a plain press and a press on nothing let go (CONTROL: without multiple the press is the link own)', async () => {
+  await mount(DAYS, 'date="2026-12-03" movable selectable');
+  assert.deepEqual([click(link('a'), { ctrlKey: true }), picked()], [false, []]);
+  await mount(DAYS, ALL);
+  assert.deepEqual([click(link('b'), { ctrlKey: true }), picked()], [true, ['b']]);
+  assert.deepEqual([click(link('c'), { shiftKey: true }), picked()], [true, ['b', 'c']]);
+  assert.deepEqual([click(link('a'), { shiftKey: true }), picked()], [true, ['a', 'b']]);
+  assert.deepEqual([click(link('a'), { metaKey: true }), picked()], [true, ['b']]);
+  click(item('2026-12-05'));
+  assert.deepEqual([picked(), heard.at(-1)[1].items.length, heard.some(([type]) => type === 'schedulerselect')], [[], 0, false]);
+  click(item('2026-12-05'));
+  assert.equal(heard.at(-1)[0], 'schedulerselect', 'CONTROL: the next one is a choice');
+  click(link('a'), { ctrlKey: true });
+  assert.deepEqual([click(link('b')), picked()], [false, []]);
+  assert.equal(host.querySelector('[data-vera-part="picked"]'), null);
+});
+
+test('picked by keys: Space on a link, Shift and Down, Ctrl+A, Escape; Ctrl+X takes them all, the held one first', async () => {
+  await mount(DAYS, ALL);
+  item('2026-12-03').focus();
+  press('Enter');
+  press(' ');
+  assert.deepEqual(picked(), ['a']);
+  press('ArrowDown', { shiftKey: true });
+  assert.deepEqual([picked(), at()], [['a', 'b'], '#b']);
+  press('a', { ctrlKey: true });
+  assert.deepEqual([picked(), heard.map(([type, { items }]) => [type, items.length])], [['a', 'b', 'c'], [['schedulerpick', 1], ['schedulerpick', 2], ['schedulerpick', 3]]]);
+  await wait(400);
+  assert.match(told(), /3 picked/);
+  press('x', { ctrlKey: true });
+  press('ArrowRight');
+  press('Enter');
+  assert.deepEqual(heard.at(-1)[1].items.map((each) => each.querySelector('a').textContent), ['b', 'a', 'c']);
+  assert.deepEqual(heard.at(-1)[1].from.map((each) => each.day), ['2026-12-03', '2026-12-03', '2026-12-08']);
+  link('b').focus();
+  press('Escape');
+  assert.deepEqual([picked(), at()], [[], '#b'], 'the first Escape lets go, and the focus stays');
+  press('Escape');
+  assert.equal(at(), '2026-12-03');
+});
+
+test('picked by the page: pick() tells nobody; one that goes, is hidden or is not on show is let go, and that is told once', async () => {
+  await mount(day('2026-12-03', event('long', 'data-end="2026-12-08"') + event('b')) + day('2026-12-08', event('c')) + day('2027-01-20', event('far')), ALL);
+  const items = ['long', 'b', 'c', 'far'].map((name) => link(name).parentElement);
+  host.pick(items);
+  assert.deepEqual([picked(), heard, host.querySelectorAll('[data-vera-own="later"][data-vera-picked]').length], [['long', 'b', 'c'], [], 1]);
+  items[1].hidden = true;
+  items[2].remove();
+  await settle();
+  assert.deepEqual([picked(), heard.map(([type, { reason, items: now }]) => [type, reason, now.length])], [['long'], [['schedulerpick', 'script', 1]]]);
+  assert.equal(host.querySelector('[data-vera-own="later"]').textContent, 'long', 'our words are not in the name');
+  host.date = '2027-01-20';
+  await settle();
+  assert.deepEqual([picked(), heard.length], [[], 2]);
+  host.removeAttribute('multiple');
+  host.pick([items[3]]);
+  assert.deepEqual(picked(), []);
 });
 
 test('without movable the keys are the page own', async () => {

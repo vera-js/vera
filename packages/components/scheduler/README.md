@@ -55,6 +55,16 @@ Nothing is moved by the element. `schedulermove` says which events go where; wri
 - **A "Move to…" button with a date field: write one.** It is the way for a finger, and the one WCAG 2.5.7 asks for: `scheduler.moveTo([item], { day: field.value })`.
 - **From a list outside**: call `scheduler.takeDrag(event, data)` in its `dragstart`; the drop fires `schedulerdrop` with your `data`.
 
+### Several at once
+
+With `multiple`, Ctrl or Cmd and a press picks an event, Shift and a press all from the last one to it, in the order of your list. By keys: Space on a link (Ctrl+Space on a button; macOS may keep that one for itself), Shift with Up and Down, Ctrl+A for all on show, Escape to let go. The mouse draws a box from the empty part of a day without hours; it picks what is on show and does not scroll the list. A drag or Ctrl+X of a picked event takes them all, and `schedulermove` has the held one first in `items`.
+
+- **A press that picks opens no tab**: with `multiple` that is the middle button or the context menu.
+- **For a finger, write a Select mode or checkboxes**: `scheduler.pick(items)` picks exactly those. `schedulerpick` says what is picked after each change of the user's.
+- **The picks are your nodes.** An event rendered anew, hidden, or no longer on show is not picked any more, and `schedulerpick` says so with the reason `script`; pick the new node.
+- **To take some and refuse others**, cancel the event and write the ones you allow: `event.preventDefault(); move(event.detail.items.filter(mayGo))`. What is said is then yours.
+- `to` is one place for all. To keep the days between them, add each one's distance from `from[0]`.
+
 `scheduler.unavailable = (date) => date < today` closes days: no move, no drop, no choice.
 
 In the month the links and buttons in your events get `tabindex="-1"`, also those that come later, and what was there comes back when the view changes or the element goes. The other views write none.

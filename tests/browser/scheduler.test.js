@@ -32,7 +32,7 @@ const mount = async (days = DAYS, own = 'movable selectable', width = '760px') =
   holder.innerHTML = `<span id="outside" draggable="true">Outside</span><button id="before">Before</button><vera-scheduler date="2026-12-03" today="2026-12-03" first-day="sun" lang="en" ${own}><ol>${days}</ol></vera-scheduler><button id="after">After</button>`;
   host = holder.querySelector('vera-scheduler');
   heard = [];
-  for (const type of ['schedulermove', 'schedulerdrop', 'schedulerrange', 'schedulerselect']) host.addEventListener(type, ({ detail }) => heard.push([type, detail.to?.day ?? detail.to ?? detail.start?.day, detail.reason ?? detail.data]));
+  for (const type of ['schedulermove', 'schedulerpick', 'schedulerdrop', 'schedulerrange', 'schedulerselect']) host.addEventListener(type, ({ detail }) => heard.push([type, detail.to?.day ?? detail.to ?? detail.start?.day, detail.reason ?? detail.data]));
   await frame();
 };
 afterEach(async () => {
@@ -244,6 +244,62 @@ describe('vera-scheduler', () => {
     await sendMouse({ type: 'up' });
     await until(() => to !== undefined, `${ON}: asked`, 2000);
     expect(to, ON).to.deep.equal({ day: '2026-12-04', time: '10:00', lane: null });
+  });
+
+  it('a button in an event longer than what is shown comes clear of the strip', async () => {
+    await hours(day('2026-12-03', '<li><button id="whole">whole</button></li><li data-start="04:00" data-end="23:00"><button id="timed">timed</button></li>'));
+    const list = host.querySelector('ol');
+    const at = holder.querySelector('#timed');
+    const strip = () => list.querySelector('[data-vera-own="hours"]').firstElementChild.getBoundingClientRect().bottom;
+    holder.querySelector('#whole').focus();
+    list.scrollTop += at.getBoundingClientRect().top - strip() + 100;
+    expect(at.getBoundingClientRect().top < strip() - 50 && at.parentElement.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom, `${ON}: CONTROL`).to.equal(true);
+    await sendKeys({ press: 'Tab' });
+    await frame();
+    expect(at.getBoundingClientRect().top >= strip() - 1, ON).to.equal(true);
+  });
+
+  it('a box from the empty part of a day picks what it lies over and is no choice of a day; Escape gives it up (CONTROL: a press is a choice)', async () => {
+    await mount(DAYS, 'movable multiple selectable');
+    const picked = () => [...host.querySelectorAll('li[data-vera-picked] > a')].map((each) => each.textContent);
+    const from = item('2026-12-02').getBoundingClientRect();
+    const to = item('2026-12-08').getBoundingClientRect();
+    const start = [Math.round(from.left + from.width / 2), Math.round(from.bottom - 6)];
+    const end = [Math.round(to.right - 6), Math.round(to.bottom - 6)];
+    const draw = async () => {
+      await sendMouse({ type: 'move', position: start });
+      await sendMouse({ type: 'down' });
+      await sendMouse({ type: 'move', position: [start[0] - 10, start[1] + 10] });
+      await sendMouse({ type: 'move', position: end });
+      await frame();
+    };
+    await draw();
+    expect([host.querySelector('[data-vera-part="box"]') !== null, picked(), getSelection().isCollapsed], ON).to.deep.equal([true, ['c'], true]);
+    await sendKeys({ press: 'Escape' });
+    await sendMouse({ type: 'up' });
+    await frame();
+    expect([picked(), heard, host.querySelector('[data-vera-part="box"]')], ON).to.deep.equal([[], [], null]);
+    await draw();
+    await sendMouse({ type: 'up' });
+    await frame();
+    expect(heard.map(([type]) => type), ON).to.deep.equal(['schedulerpick']);
+    await sendMouse({ type: 'click', position: start });
+    await frame();
+    expect([picked(), heard.map(([type]) => type)], `${ON}: lets go`).to.deep.equal([[], ['schedulerpick', 'schedulerpick']]);
+    await sendMouse({ type: 'click', position: start });
+    await frame();
+    expect(heard.at(-1)[0], ON).to.equal('schedulerselect');
+  });
+
+  it('a drag of a picked event takes them all, the held one first', async () => {
+    await mount(DAYS, 'movable multiple selectable');
+    host.pick(['a', 'b', 'c'].map((name) => link(name).parentElement));
+    let items;
+    host.addEventListener('schedulermove', ({ detail }) => (items = detail.items.map((each) => each.querySelector('a').textContent)));
+    await drag(link('b'), item('2026-12-16'));
+    await sendMouse({ type: 'up' });
+    await until(() => items !== undefined, `${ON}: asked`, 2000);
+    expect(items, ON).to.deep.equal(['b', 'a', 'c']);
   });
 
   it('the first event in an empty day leaves the hours where the user scrolled them (CONTROL: another view and back opens at eight)', async () => {

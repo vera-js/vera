@@ -12,6 +12,9 @@ export type SchedulerPlace = { day: string; time: string | null; lane: string | 
 /** `schedulermove`'s detail: the events' own `<li>`s and where each is now. The page writes its data; canceled, nothing is said. */
 export type SchedulerMoveDetail = { items: HTMLElement[]; from: SchedulerPlace[]; to: SchedulerPlace; reason: SchedulerReason };
 
+/** `schedulerpick`'s detail: all that is picked now. `script`: some went from the page, or are no longer on show. */
+export type SchedulerPickDetail = { items: HTMLElement[]; reason: SchedulerReason };
+
 /** `schedulerselect`'s detail: an empty place was chosen. In a day without hours both are that day. */
 export type SchedulerSelectDetail = { start: SchedulerPlace; end: SchedulerPlace; reason: SchedulerReason };
 

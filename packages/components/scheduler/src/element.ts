@@ -20,9 +20,12 @@ import { eventOf } from './scheduler/later.js';
 import { agenda, month } from './scheduler/month.js';
 import { serveMove } from './scheduler/move.js';
 import type { Moving } from './scheduler/move.js';
+import { servePick } from './scheduler/pick.js';
+import type { Picking } from './scheduler/pick.js';
 import { LOOK, SHEET } from './scheduler/sheet.js';
 import type { SchedulerDay, SchedulerRules, SchedulerServed, SchedulerView } from './scheduler/views.js';
-import type { SchedulerDropDetail, SchedulerMoveDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerSelectDetail } from './types.js';
+import { isWords } from './scheduler/words-on.js';
+import type { SchedulerDropDetail, SchedulerMoveDetail, SchedulerPickDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerSelectDetail } from './types.js';
 
 /** What `define` hands the setup: the element, with its declared attributes and properties. */
 export interface SchedulerHost extends HTMLElement {
@@ -36,11 +39,12 @@ export interface SchedulerHost extends HTMLElement {
   views: Readonly<Record<string, SchedulerView>> | null;
   unavailable: ((date: string) => boolean) | null;
   moveTo(items: Iterable<HTMLElement>, to: { day: string; time?: string | null }): boolean;
+  pick(items: Iterable<HTMLElement>): void;
   takeDrag(event: DragEvent, data: unknown, may?: (to: SchedulerPlace) => boolean): boolean;
 }
 
 /** What the methods reach while the element is connected. */
-type Live = { ask: (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason) => boolean; moving: Moving };
+type Live = { ask: (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason) => boolean; moving: Moving; picking: Picking };
 /** Private to this copy: one class serves an element. */
 const LIVE = Symbol('scheduler.live');
 type Marked = HTMLElement & { [LIVE]?: Live };
@@ -54,6 +58,9 @@ export const options = {
   methods: {
     moveTo(this: SchedulerHost, items: Iterable<HTMLElement>, { day, time = null }: { day: string; time?: string | null }): boolean {
       return (this as Marked)[LIVE]?.ask([...items], { day, time, lane: null }, 'script') ?? false;
+    },
+    pick(this: SchedulerHost, items: Iterable<HTMLElement>): void {
+      if (this.hasAttribute('multiple')) (this as Marked)[LIVE]?.picking.set(items, 'script');
     },
     takeDrag(this: SchedulerHost, event: DragEvent, data: unknown, may: (to: SchedulerPlace) => boolean = () => true): boolean {
       return (this as Marked)[LIVE]?.moving.takeDrag(event, data, may) ?? false;
@@ -307,6 +314,7 @@ export const setup = (host: SchedulerHost) => {
           /** The page took the cut event away. */
           if (aim !== null && moving.cut().length === 0) drop();
         }
+        picking.refresh();
         refocus();
         observer.takeRecords();
       };
@@ -350,6 +358,7 @@ export const setup = (host: SchedulerHost) => {
         host,
         list,
         eventAt,
+        withIt: (item) => picking.withIt(item),
         placeAt: (x, y, held) => {
           const place = served?.placeAt(x, y) ?? null;
           if (place === null || place.time === null || held === null) return place;
@@ -371,6 +380,39 @@ export const setup = (host: SchedulerHost) => {
         cutText: () => words(host, 'cut-label', 'to move'),
         dropped: (data, to) => void fire('schedulerdrop', { data, to } satisfies SchedulerDropDetail),
       });
+      const onShowing = (): HTMLElement[] => days.flatMap(eventsOf).filter((event) => !event.hidden);
+      const picking = servePick({
+        host,
+        list,
+        eventAt: (node) => eventAt(eventOf(node as Element) ?? node),
+        isDay: (x, y) => served?.placeAt(x, y)?.time === null,
+        events: onShowing,
+        pickedText: () => words(host, 'picked-label', 'picked'),
+        changed: (items, reason) => {
+          if (reason !== 'script') say('picked-message', '{count} picked', { count: items.length });
+          fire('schedulerpick', { items, reason } satisfies SchedulerPickDetail);
+        },
+      });
+      /** The keys that pick: whether one was taken. Space presses a button, so there it is Ctrl+Space. */
+      const pickBy = (event: KeyboardEvent, day: SchedulerDay, item: HTMLElement | null): boolean => {
+        const { key, shiftKey, target } = event;
+        const held = event.ctrlKey || event.metaKey;
+        if (held && !shiftKey && letterOf(event) === 'a') picking.set(onShowing(), 'keyboard');
+        else if (item === null) return false;
+        else if (key === ' ' && !shiftKey && (held || (target as Element).closest('a') !== null)) {
+          /** Firefox presses a button as the key goes up, whatever its going down was told. */
+          target?.addEventListener('keyup', (up) => up.preventDefault(), { once: true });
+          if (!event.repeat) picking.toggle(item, 'keyboard');
+        } else if (shiftKey && !held && (key === 'ArrowUp' || key === 'ArrowDown')) {
+          const order = (view.single ? eventsOf(day) : onShowing()).filter((each) => !each.hidden && focusable(each).length > 0);
+          const next = order[order.indexOf(item) + (key === 'ArrowUp' ? -1 : 1)];
+          if (next === undefined) return true;
+          picking.widen(next, item, 'keyboard');
+          focusable(next)[0].focus();
+        } else if (key === 'Escape' && moving.cut().length === 0 && picking.picked().length > 0) picking.set([], 'keyboard');
+        else return false;
+        return true;
+      };
       const whole = (day: string): SchedulerPlace => ({ day, time: null, lane: null });
       const put = (to: SchedulerPlace): void => {
         const items = moving.cut();
@@ -440,8 +482,14 @@ export const setup = (host: SchedulerHost) => {
       };
       const onKey = (event: KeyboardEvent): void => {
         const day = dayAt(event.target);
-        if (day === undefined || event.defaultPrevented || event.altKey || event.shiftKey || (event.target as Element).closest(FIELD) !== null) return;
+        if (day === undefined || event.defaultPrevented || event.altKey || (event.target as Element).closest(FIELD) !== null) return;
         const item = eventAt(event.target);
+        if (host.hasAttribute('multiple') && pickBy(event, day, item)) {
+          event.stopPropagation();
+          event.preventDefault();
+          return;
+        }
+        if (event.shiftKey) return;
         const inside = item !== null || event.target !== day.item;
         const cut = moving.cut();
         if (event.key === 'Escape' && cut.length > 0) {
@@ -452,8 +500,9 @@ export const setup = (host: SchedulerHost) => {
           if (event.repeat || !host.hasAttribute('movable')) return;
           if (letter === 'x' && item !== null) {
             drop();
-            moving.mark([item]);
-            say('cut-message', '{count} to move', { count: 1 });
+            const items = picking.withIt(item);
+            moving.mark(items);
+            say('cut-message', '{count} to move', { count: items.length });
             /** Where the arrows walk the days. */
             if (view.single) day.item.focus();
           } else if (letter === 'v' && cut.length > 0) put(aim ?? whole(day.day));
@@ -515,7 +564,7 @@ export const setup = (host: SchedulerHost) => {
 
       /** The page redraws at each key typed in a form beside it: a text alone is none of ours, but for one with later parts, which have its name. */
       const observer = new win.MutationObserver((records) => {
-        if (records.some(({ type, target, addedNodes, removedNodes }) => type === 'attributes' || (target.parentElement?.closest('[data-end*="-"]') ?? null) !== null || [...addedNodes, ...removedNodes].some((node) => node.nodeType === 1))) show?.();
+        if (records.some(({ type, target, addedNodes, removedNodes }) => type === 'attributes' || (target.parentElement?.closest('[data-end*="-"]') ?? null) !== null || [...addedNodes, ...removedNodes].some((node) => node.nodeType === 1 && !isWords(node)))) show?.();
       });
       show();
       observer.observe(list, { childList: true, characterData: true, subtree: true, attributeFilter: ['data-day', 'data-start', 'data-end', 'hidden'] });
@@ -527,7 +576,7 @@ export const setup = (host: SchedulerHost) => {
         ['focusout', onFocusOut],
       ] as const;
       for (const [type, listener] of heard) host.addEventListener(type, listener as EventListener);
-      (host as Marked)[LIVE] = { ask, moving };
+      (host as Marked)[LIVE] = { ask, moving, picking };
       const follow = show;
       show = () => {
         const asked = parseDay(host.date);
@@ -544,6 +593,7 @@ export const setup = (host: SchedulerHost) => {
         observer.disconnect();
         for (const [type, listener] of heard) host.removeEventListener(type, listener as EventListener);
         moving.release();
+        picking.release();
         point(null);
         for (const item of [...buttons.keys()]) unbutton(item);
         served?.release();

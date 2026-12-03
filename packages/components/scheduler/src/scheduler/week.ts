@@ -78,8 +78,8 @@ const serve = ({ host, days: shown, range, before: earlier, rules, again }: Sche
   /** By keys alone: a press would move what is under the pointer. The sheet's scroll padding keeps it clear of the strip (WCAG 2.4.11). */
   const onFocus = (event: FocusEvent): void => {
     const target = event.target as Element;
-    /** The whole event, with its edge: its link alone may be clear of the strip and its top not. */
-    if (target.matches(':focus-visible')) (target.closest('li[data-day]>:is(ol,ul)>li') ?? target).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    /** The whole event, with its edge: its link alone may be clear of the strip and its top not. Then the link: one longer than what is shown is not moved by the first. */
+    if (target.matches(':focus-visible')) for (const each of [target.closest('li[data-day]>:is(ol,ul)>li'), target]) each?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   list.addEventListener('focusin', onFocus);
 

@@ -48,7 +48,7 @@ if (SCENARIO === 'ssr') {
     const { element: Class } = await load('vera-components/scheduler');
     const element = document.createElement(TAG);
     element.innerHTML = `${['previous', 'next', 'today', 'heading'].map((name) => `<button type="button" data-vera-part="${name}"></button>`).join('')}<ol><li data-day="2026-12-03"><h3>3</h3><ul><li><a href="#">a</a></li><li data-end="2026-12-09">b</li></ul></li></ol>`;
-    for (const [name, value] of [['date', '2026-12-03'], ['movable', ''], ['selectable', '']]) element.setAttribute(name, value);
+    for (const [name, value] of [['date', '2026-12-03'], ['movable', ''], ['multiple', ''], ['selectable', '']]) element.setAttribute(name, value);
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
@@ -57,6 +57,20 @@ if (SCENARIO === 'ssr') {
     element.querySelector('a').focus();
     element.querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'x', ctrlKey: true, bubbles: true }));
     out.states['an event cut'] = parts();
+    element.querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    element.pick([element.querySelector('a').closest('li')]);
+    const press = (type, x) => {
+      const event = new window.MouseEvent(type, { bubbles: true, button: 0, buttons: 1, clientX: x, clientY: x });
+      Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+      element.querySelector('h3').dispatchEvent(event);
+    };
+    out.states['an event picked'] = parts();
+    /** jsdom has no layout: the day is where the press is. */
+    element.querySelector('li[data-day="2026-12-03"]').getBoundingClientRect = () => ({ left: 0, right: 99, top: 0, bottom: 99, width: 99, height: 99 });
+    press('pointerdown', 5);
+    press('pointermove', 50);
+    out.states['a box drawn'] = parts();
+    press('pointerup', 50);
     const hours = { range: (day) => [day, day], step: (day, by) => day + by, serve: () => ({ placeAt: () => null, rectOf: () => ({ left: 0, top: 0, width: 9, height: 9 }), next: (place) => ({ ...place, time: '10:00' }), refresh: () => undefined, release: () => undefined }) };
     element.views = { hours };
     element.setAttribute('view', 'hours');

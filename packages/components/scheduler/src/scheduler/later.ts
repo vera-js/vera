@@ -7,6 +7,7 @@ import { borrowStyle, nameOf, parseDay } from '@verajs/components-utils';
 import { eventsOf, lastDay } from './days.js';
 import { columnsOf } from './hours.js';
 import type { SchedulerDay } from './views.js';
+import { withoutWords } from './words-on.js';
 
 /** A part over `span` days from the day `at`, in a line that no other part of its row has. `first`: the page's own node. */
 export type Part = { event: HTMLElement; at: number; span: number; line: number; first: boolean };
@@ -97,9 +98,7 @@ export const painter = (): Painter => {
         box._$veraEvent$ = event;
       }
       boxes.set(key, box);
-      /** Without our own words in a cut one, which are its last. */
-      const cut = event.querySelector(':scope > [data-vera-part="cut"]')?.textContent ?? '';
-      const name = nameOf(event, event).slice(0, cut === '' ? undefined : -cut.length).trim();
+      const name = withoutWords(event, nameOf(event, event));
       if (box.textContent !== name) box.textContent = name;
       if (box.parentNode !== list) list.append(box);
       return box;

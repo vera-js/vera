@@ -6,12 +6,15 @@
  * a `dragover` most engines let no data be read. The clipboard is never read or written: the two keys are heard, no more.
  */
 import type { SchedulerPlace, SchedulerReason } from '../types.js';
+import { withoutWords, wordsOn } from './words-on.js';
 
 export type MoveCalls = {
   host: HTMLElement;
   list: HTMLElement;
   /** The event a node is in, or null. */
   eventAt: (node: EventTarget | null) => HTMLElement | null;
+  /** The events that go with one: those picked, the one itself first. */
+  withIt: (item: HTMLElement) => HTMLElement[];
   /** `held`: how far below the start of an event with a time the pointer took it, else null. */
   placeAt: (x: number, y: number, held: number | null) => SchedulerPlace | null;
   /** The day's own box, which carries the mark of a drop. */
@@ -34,26 +37,15 @@ export type Moving = {
   release: () => void;
 };
 
-const CUT = 'data-vera-cut';
 const DROP = 'data-vera-drop';
 
-export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, dropped, point, cutText }: MoveCalls): Moving => {
+export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, ask, dropped, point, cutText }: MoveCalls): Moving => {
   const doc = host.ownerDocument;
   let cut: HTMLElement[] = [];
   const mark = (items: readonly HTMLElement[]): void => {
-    for (const item of cut) {
-      item.removeAttribute(CUT);
-      item.querySelector(':scope > [data-vera-part="cut"]')?.remove();
-    }
+    for (const item of cut) wordsOn(item, 'cut', null);
     cut = [...items];
-    for (const item of cut) {
-      item.setAttribute(CUT, '');
-      /** In words, read with the event: a list's item has no state for it. */
-      const text = doc.createElement('span');
-      text.setAttribute('data-vera-part', 'cut');
-      text.textContent = cutText();
-      item.append(text);
-    }
+    for (const item of cut) wordsOn(item, 'cut', cutText());
   };
 
   let pressed: HTMLElement | null = null;
@@ -104,13 +96,13 @@ export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, drop
     const item = host.hasAttribute('movable') ? eventAt(event.target) : null;
     /** Not a selection of text, whose target is the text. A link or a picture in it is the event's own drag. */
     if (item === null || event.target === null || (event.target as Node).nodeType !== 1) return;
-    dragged = [item];
+    dragged = withIt(item);
     held = item.dataset.start === undefined ? null : event.clientY - item.getBoundingClientRect().top;
     doc.addEventListener('pointermove', onStray, true);
     if (event.dataTransfer === null) return;
     event.dataTransfer.effectAllowed = 'copyMove';
     /** A link's drag has its address; an item's needs something, or an engine may not start it. */
-    if (event.target === item) event.dataTransfer.setData('text/plain', (item.textContent ?? '').trim());
+    if (event.target === item) event.dataTransfer.setData('text/plain', withoutWords(item, item.textContent ?? ''));
   };
   const takes = (to: SchedulerPlace): boolean => (taken !== null ? may([], to) && taken.may(to) : dragged !== null && may(dragged, to));
   const onOver = (event: DragEvent): void => {
