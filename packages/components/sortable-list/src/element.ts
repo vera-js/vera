@@ -6,14 +6,14 @@
  * look, what is said and the events are here.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, nameOf } from '@verajs/components-utils';
+import { adoptOwnSheet, nameOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { sortable } from '@vera-hooks/sortable';
 import type { SortableChange } from '@vera-hooks/sortable';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sortable-list/sheet.js';
-import { fill, WORDS } from './sortable-list/words.js';
+import { WORDS } from './sortable-list/words.js';
 import type { SortableChangeDetail } from './types.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. The list in it is the author's. */
@@ -83,9 +83,10 @@ export const setup = (host: HTMLElement) => {
       say: (message, item, control, place, count) => {
         /** One list is always its own. */
         if (message === 'refused') return;
-        const text = host.getAttribute(`${message}-message`) ?? WORDS[`${message}-message`];
+        /** One pass, so a name that itself holds "{count}" is said as it is; the numbers in the page's numerals, and `-one` and the rest for a language's forms. */
+        const text = words(host, `${message}-message`, WORDS[`${message}-message`], { item: nameOf(item, control), position: place + 1, count });
         /** One key: a burst of moves says its last. */
-        if (text !== '') announce(host, fill(text, nameOf(item, control), place + 1, count), { key: 'vera-sortable-list' });
+        if (text !== '') announce(host, text, { key: 'vera-sortable-list' });
       },
       before: (change) => host.dispatchEvent(new win.CustomEvent('beforesortablechange', { detail: detailOf(change), bubbles: true, cancelable: true })),
       after: (change) => void host.dispatchEvent(new win.CustomEvent('sortablechange', { detail: detailOf(change), bubbles: true })),

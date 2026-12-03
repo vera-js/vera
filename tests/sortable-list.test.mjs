@@ -433,6 +433,14 @@ test('what is said: the item\'s name without its controls, the author\'s words, 
   assert.ok((await spoken()).length <= before + 1, 'one key: one message at a time');
 });
 
+test('the position and the count are said in the page\'s numerals (CONTROL: English above)', async () => {
+  await mount(`<vera-sortable-list lang="ar-EG"><ul>${row('Milk')}${row('Bread')}</ul></vera-sortable-list>`);
+  const [one, two] = [1, 2].map((n) => new Intl.NumberFormat('ar-EG').format(n));
+  assert.notEqual(one, '1', 'CONTROL: this Node has the numerals');
+  click(handle('Milk'));
+  assert.match((await spoken()).at(-1), new RegExp(`^Milk lifted, ${one} of ${two}\\.`));
+});
+
 test('role="list" is ours on a <ul> with no role, and goes with us; an author\'s role and an <ol> are left alone', async () => {
   await mount();
   const list = host.querySelector('ul');
