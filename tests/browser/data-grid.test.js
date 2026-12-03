@@ -44,7 +44,10 @@ it('Tab goes into the grid and out of it in two presses, though each row has a c
 });
 
 it('the editor lies over its cell and follows it on a scroll; Tab past the last cell keeps the edit and goes on', async () => {
-  await mount(4);
+  /** In a scroller of its own: with the page's scroll a box placed in the page moves by itself. */
+  await mount(4, 'block-size:70px;overflow:auto');
+  const scroller = holder.querySelector('[data-vera-table-scroll]');
+  scroller.scrollTop = 1000;
   await sendMouse({ type: 'click', position: middle(cell(4, 1)) });
   expect(document.activeElement === cell(4, 1), `${ON}: CONTROL, at the cell`).to.equal(true);
   await sendKeys({ press: 'F2' });
@@ -54,12 +57,12 @@ it('the editor lies over its cell and follows it on a scroll; Tab past the last 
     return [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height].every((off) => Math.abs(off) < 1);
   };
   expect(over(), `${ON}: over it`).to.equal(true);
-  holder.style.paddingBlockEnd = '3000px';
+  /** The editor's ResizeObserver says once where it begins, and would put the box right after the scroll. */
+  for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
   const top = cell(4, 1).getBoundingClientRect().top;
-  scrollBy(0, 40);
+  scroller.scrollTop -= 15;
   await until(() => Math.abs(cell(4, 1).getBoundingClientRect().top - top) > 10, `${ON}: CONTROL, it scrolled`, 2000);
   await until(over, `${ON}: still over it`, 2000);
-  scrollTo(0, 0);
   await sendKeys({ type: '42' });
   await sendKeys({ press: 'Tab' });
   await until(() => field() === null, `${ON}: closed`, 2000);
