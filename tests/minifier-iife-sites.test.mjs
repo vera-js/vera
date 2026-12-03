@@ -38,7 +38,7 @@ const PINS = {
   'packages/directives/dist/vera-directives-expressions.min.js': 0,
   'packages/directives/dist/vera-directives-interactions.min.js': 1,
   'packages/directives/dist/vera-directives-query.min.js': 6,
-  'packages/directives/dist/vera-directives-remote.min.js': 3,
+  'packages/directives/dist/vera-directives-remote.min.js': 2, // 3 → 2 (2026-12-03): resolveUrl judges the address that answered too, its second caller, so it is no longer pasted in
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
   'packages/directives/dist/vera-directives-standalone.min.js': 24, // 23 → 24 (2026-12-05): the same, runAttrAssignments inline; 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
   'packages/directives/dist/vera-directives-core.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
