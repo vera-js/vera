@@ -4,8 +4,9 @@
  *
  * The page renders the rows and the element says which: no row is made, moved or removed here, so a framework's list
  * works as a plain one does. The arithmetic is `@vera-hooks/virtual-range`'s. The rows are in normal flow between two
- * spacers; when a row above the view turns out taller than its estimate the engine's scroll anchoring holds the view,
- * and no scroll position is written while the user scrolls.
+ * spacers. When a row above the view turns out taller than its estimate the spacer above gives that much way, so what is seen stays and no
+ * scroll position is written while the user scrolls; once the scroll is still the two are put right together. The engines' own scroll
+ * anchoring is off: they differ in when it acts, and one path is the same on all three.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet } from '@verajs/components-utils';
@@ -32,7 +33,7 @@ export const options = {
   },
 } as const;
 
-/** Without scroll anchoring, how long a scroll is still before the difference is written, in milliseconds. */
+/** How long a scroll is still before the difference is written, in milliseconds. */
 const STILL = 150;
 /** Firefox 159 gives a box of 20,000,000 px no height at all, and holds 17,000,000. */
 const HIGHEST = 17_000_000;
@@ -58,7 +59,6 @@ const unstyle = (element: HTMLElement, name: string): void => {
 
 const serve = (host: VirtualListHost): Served => {
   const win = host.ownerDocument.defaultView as Window & typeof globalThis;
-  const anchors = win.CSS?.supports?.('overflow-anchor', 'auto') ?? false;
   const wanted = (): number => Math.trunc(numberOf(host.getAttribute('count'), 0));
   const said = (): { estimate: number; overscan: number } => ({
     estimate: numberOf(host.getAttribute('estimate'), 40) || 40,
@@ -72,7 +72,7 @@ const serve = (host: VirtualListHost): Served => {
   /** The scroll position last read, and which way it went. */
   let scrolled = host.scrollTop;
   let travel: -1 | 0 | 1 = 0;
-  /** Without anchoring: how much taller the rows above the view are than the top spacer allows for, until the scroll is still. */
+  /** How much taller the rows above the view are than the top spacer allows for, until the scroll is still. */
   let debt = 0;
   let still = 0;
   let started = false;
@@ -106,6 +106,11 @@ const serve = (host: VirtualListHost): Served => {
     scrolled = host.scrollTop;
   };
 
+  /** The scroll is still: the spacer and the scroll are put right together. */
+  const payUp = (): void => {
+    space(true);
+    update();
+  };
   /** The rows' real sizes, each from its top to the next one's, so margins and gaps are in it. */
   const measure = (): void => {
     const by = scale();
@@ -118,7 +123,7 @@ const serve = (host: VirtualListHost): Served => {
       if (inFlow[i + 1]?.index === index + 1 && row.nextElementSibling === inFlow[i + 1].row) size = (boxes[i + 1].top - boxes[i].top) / by;
       else if (index === rows.count - 1) size = boxes[i].height / by;
       const more = rows.measure(index, size);
-      if (!anchors && index < above) debt += more;
+      if (index < above) debt += more;
     });
   };
   /** The spacers and the kept row's place, for the rows that are in the document: a page may render later than it is told. `settle` writes the difference. */
@@ -144,6 +149,8 @@ const serve = (host: VirtualListHost): Served => {
         if (row.getAttribute(name) !== String(value)) row.setAttribute(name, String(value));
     }
     go(due);
+    win.clearTimeout(still);
+    if (debt !== 0) still = win.setTimeout(payUp, STILL);
     reach(all.some(({ row }) => row.querySelector(FOCUSABLE) !== null));
   };
   /** A scroller a keyboard cannot get into cannot be scrolled by one. It is not taken back from under focus. */
@@ -183,17 +190,13 @@ const serve = (host: VirtualListHost): Served => {
     const keep = held >= 0 && held < rows.count && (held < start || held >= end) ? held : -1;
     if (!anew && start === now.start && end === now.end && keep === now.keep) return space();
     anew = false;
-    /** A row that leaves the flow, or comes back to it, takes the engine's anchoring with it: one that stays is held by hand. */
-    const mark = keep === now.keep ? undefined : standing().find(({ row, index }) => index >= start && index < end && !row.hasAttribute('data-vera-kept'));
-    const from = mark?.row.getBoundingClientRect().top ?? 0;
     now = { start, end, keep };
     host.dispatchEvent(new win.CustomEvent<VirtualListRange>('virtualrange', { detail: { ...now } }));
     hear();
     space();
-    if (mark?.row.parentElement === list && numberIn(mark.row) === mark.index) {
-      const moved = (mark.row.getBoundingClientRect().top - from) / scale();
-      if (Math.abs(moved) > 0.5) go(moved);
-    }
+    /** The new rows are measured before they are painted, and what they differ by is in the spacer then. */
+    measure();
+    space();
     soon();
     return undefined;
   };
@@ -288,13 +291,10 @@ const serve = (host: VirtualListHost): Served => {
     const at = host.scrollTop;
     if (at !== scrolled) travel = at > scrolled ? 1 : -1;
     scrolled = at;
+    /** The end is the end, however much higher the rows there turn out: read before they are rendered. */
+    const last = travel === 1 && at + host.clientHeight >= host.scrollHeight - 1;
     update();
-    if (debt === 0) return;
-    win.clearTimeout(still);
-    still = win.setTimeout(() => {
-      space(true);
-      update();
-    }, STILL);
+    if (last) aim(() => rows.total() - host.clientHeight);
   };
   /** Not at once: while focus goes, the row it leaves must stand. */
   const onFocus = (): void => soon(true);
@@ -303,7 +303,7 @@ const serve = (host: VirtualListHost): Served => {
   const onUser = (): void => win.cancelAnimationFrame(turning);
   /**
    * Scrolls until the view begins at `goal`: each turn the rows around it are truer. The rows there are rendered first and the scroll is
-   * written from where they are laid out, so whatever the engine's own anchoring did by then is counted. The user's own scroll ends it.
+   * written from where they are laid out. The user's own scroll ends it.
    */
   const aim = (goal: () => number): void => {
     win.cancelAnimationFrame(turning);
@@ -312,7 +312,6 @@ const serve = (host: VirtualListHost): Served => {
       travel = 0;
       space(true);
       update(goal());
-      measure();
       space(true);
       go(goal() - viewTop());
       if (left > 0 && (left === TURNS || Math.abs(host.scrollTop - before) > 0.5)) turning = win.requestAnimationFrame(() => turn(left - 1));

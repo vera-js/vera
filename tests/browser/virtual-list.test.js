@@ -89,7 +89,9 @@ it('asks for the rows in view and a few more, and the bar is as long as all of t
   expect([first.getAttribute('aria-posinset'), first.getAttribute('aria-setsize')], ON).to.deep.equal(['1', '1000']);
   host.scrollTop = host.scrollHeight;
   await until(() => row('r999') !== null && covered(), `${ON}: the last row`, 2000);
+  await frames(30);
   expect(host.range.end, ON).to.equal(1000);
+  expect(Math.abs(topOf('r999') + 120 - 400) <= 1.5, `${ON}: it stands at the end, ${topOf('r999')}`).to.equal(true);
 });
 
 it('a press of Arrow Up over rows three times their estimate moves what is seen by the step alone', async () => {
@@ -123,7 +125,8 @@ it('a row with focus stays when it is scrolled away, out of the flow, and comes 
   const button = row('r2').firstElementChild;
   button.focus();
   host.scrollTop = 9000;
-  await until(() => host.range.keep === 2 && covered(), `${ON}: kept`, 2000);
+  await frames(6);
+  expect([host.range.keep, document.activeElement === button, covered()], `${ON}: kept, ${JSON.stringify(host.range)} at ${host.scrollTop}`).to.deep.equal([2, true, true]);
   expect(document.activeElement === button, `${ON}: it has focus still`).to.equal(true);
   expect(getComputedStyle(row('r2')).position, ON).to.equal('absolute');
   expect(topOf('r2') < -1000, `${ON}: at its own place, far above`).to.equal(true);
@@ -265,8 +268,10 @@ it('a page that renders before it calls splice has its numbers taken as they are
 it('a keyed page that renders later and only renumbers its rows is heard', async () => {
   await mount({ count: 5, height: () => 50 });
   const rowsNow = [...list.children];
+  /** A page that renders in its own time: not in the event. */
+  host.addEventListener('virtualrange', (event) => event.stopImmediatePropagation(), { capture: true });
   host.splice(0, 1, 0);
-  names.shift();
+  await frames(1);
   rowsNow[0].remove();
   rowsNow.slice(1).forEach((each_, i) => each_.setAttribute('data-index', String(i)));
   await frames(3);
@@ -275,6 +280,19 @@ it('a keyed page that renders later and only renumbers its rows is heard', async
   list.children[1].setAttribute('data-index', '0');
   await frames(3);
   expect([...list.children].slice(0, 2).map((each_) => each_.getAttribute('aria-posinset')), `${ON}: by the attribute alone`).to.deep.equal(['2', '1']);
+});
+
+it('a standing row that changes its height as the page renders, inside the callback too, is no loop for the window', async () => {
+  await mount();
+  host.addEventListener('virtualrange', () => {
+    for (const each_ of [...list.children].slice(0, 3)) each_.style.blockSize = `${parseFloat(each_.style.blockSize) + 10}px`;
+  });
+  for (let i = 0; i < 12; i++) {
+    list.children[2].style.blockSize = `${200 + i * 60}px`;
+    if (i % 3 === 0) host.scrollTop += 300;
+    await frames(2);
+  }
+  expect(covered(), `${ON}: CONTROL, it goes on`).to.equal(true);
 });
 
 it('scrollToIndex brings a row to the start, the center and the end, over rows nobody has measured', async () => {
