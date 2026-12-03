@@ -408,6 +408,11 @@ it('with tab-indents Tab goes from cell to cell and selects it, back with Shift,
   expect([selected(), view.state.selection.main.from > text.indexOf('one') + 4], `${ON}: the empty one`).to.deep.equal(['', true]);
   await sendKeys({ press: 'Tab' });
   expect([view.hasFocus, field.value], `${ON}: after the last`).to.deep.equal([false, text]);
+  /** One in a list stays text, so Tab is the list's. */
+  const listed = await place('- | a | b |\n  | - | - |', 'tab-indents');
+  select(listed.view, 4);
+  await sendKeys({ press: 'Tab' });
+  expect([listed.view.hasFocus, listed.field.value.startsWith('  - | a | b |')], `${ON}: in a list`).to.deep.equal([true, true]);
   const plain = await place(text);
   select(plain.view, text.indexOf('b'));
   await sendKeys({ press: 'Tab' });
