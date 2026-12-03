@@ -81,7 +81,8 @@ opening clears a text, the input fires `input`, so your results can follow.
 **Nested pages** ("Change theme…") are not built in. Give the command `data-stay` and write the list and the input's text in its click.
 
 **Words**: `count-label` ("Results: {total}"), `empty-label` ("No results") and `loading-label` ("Loading") are said when they change,
-a second after typing rests. `data-vera-part="empty"` is yours, and shown while nothing is found.
+a second after typing rests. `{total}` is in the page's numerals, and `count-label-one`, `count-label-few` and the rest give a language's
+plural forms. `data-vera-part="empty"` is yours, and shown while nothing is found.
 
 **What is written on your markup**, from the first opening: roles, ids, `tabindex="-1"` on the commands and the list, the input's ARIA and
 `autocomplete`, `hidden`. It is given back when the element goes, where it is still as the element wrote it. An element taken out while

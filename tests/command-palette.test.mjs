@@ -487,6 +487,30 @@ test('the shortcut opens and closes; repeated, canceled by the page, composing o
   assert.equal(dialog().open, false, 'pressed again');
 });
 
+test('the count takes the plural form its language asks (CONTROL: the other form)', async () => {
+  await fresh(PALETTE(' count-label="{total} found" count-label-one="One found"'));
+  $('vera-command-palette').show();
+  await type('reset');
+  await wait(1300);
+  assert.ok(spoken().includes('One found'), spoken());
+  await type('set');
+  await wait(1300);
+  assert.ok(spoken().includes('2 found'), `CONTROL: ${spoken()}`);
+});
+
+test('mod is Command where the client hints say Apple, whatever the older platform name says (CONTROL: Control is not)', async () => {
+  Object.defineProperty(win.navigator, 'userAgentData', { value: { platform: 'macOS' }, configurable: true });
+  try {
+    await fresh(PALETTE(' shortcut="mod+k"'));
+    await press('k', { ctrlKey: true }, document.body);
+    assert.equal(dialog().open, false, 'CONTROL: Control is not mod on Apple');
+    await press('k', { metaKey: true }, document.body);
+    assert.equal(dialog().open, true);
+  } finally {
+    delete win.navigator.userAgentData;
+  }
+});
+
 test('the shortcut is refused under another modal, in a shadow root too, and goes with its attribute and with the element', async () => {
   const host = await fresh(`${PALETTE(' shortcut="mod+k"')}<dialog id="other"></dialog><div id="shadow"></div>`);
   $('#other').showModal();
@@ -591,6 +615,8 @@ test('development says what the markup lacks, and production nothing', async () 
     [PALETTE().replace(/<input[^>]*>/, ''), ['command-palette-missing']],
     [PALETTE().replace('<ul>', '<ul role="menu">'), ['command-palette-missing']],
     [PALETTE().replace(' aria-label="Commands"', ''), ['command-palette-no-name']],
+    [PALETTE().replace(' aria-label="Commands"', ' aria-labelledby="nowhere"'), ['command-palette-no-name']],
+    [PALETTE().replace(' aria-label="Commands"', ' aria-label=" "'), ['command-palette-no-name']],
     [PALETTE().replace(' placeholder="Type a command"', ''), ['command-palette-no-name']],
     [PALETTE('', '<li>Pages<ul><li><a href="#a">A</a></li></ul></li>'), ['command-palette-no-name']],
     [PALETTE(' shortcut="k"'), ['command-palette-shortcut']],

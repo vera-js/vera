@@ -10,12 +10,11 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, fold, labelName, languageOf, matching, nextId } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, fold, labelName, languageOf, matching, nextId, ownLabel, words } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { best, nameOf } from './command-palette/commands.js';
 import type { Command } from './command-palette/commands.js';
-import { lend } from './command-palette/lent.js';
 import { LOOK, SHEET } from './command-palette/sheet.js';
 import { parseShortcut } from './command-palette/shortcut.js';
 import type { Shortcut } from './command-palette/shortcut.js';
@@ -45,7 +44,7 @@ const COMMAND = 'a[href], button';
 /** How long typing rests before the count is said: a message in the middle of it talks over the typed letters. */
 const SAY_MS = 1000;
 
-/** What the element says, by attribute. No plural is needed, so one template serves each language. */
+/** What the element says, by attribute; `count-label-one`, `-few` and the rest where a language counts in forms. */
 const WORDS = { 'count-label': 'Results: {total}', 'empty-label': 'No results', 'loading-label': 'Loading' } as const;
 
 const roleOf = (node: Element): string => node.getAttribute('role') ?? '';
@@ -78,9 +77,15 @@ const opensApart = (node: HTMLElement): node is HTMLAnchorElement => {
 const serve = (host: PaletteHost) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  const apple = /Mac|iPhone|iPad/.test(win.navigator.platform);
+  /** Apple's platforms, by the client hints first (Chromium), else the older name. */
+  const nav = win.navigator as Navigator & { userAgentData?: { platform?: string } };
+  const apple = /Mac|iPhone|iPad|iOS/.test(nav.userAgentData?.platform || nav.platform || '');
   const id = nextId('vcp');
-  const lent = lend();
+  const lent = borrow();
+  /** Writes it where the node has none: the author's own stays. */
+  const give = (node: Element, name: string, value: string): void => {
+    if (!node.hasAttribute(name)) lent.write(node, name, value);
+  };
   let count = 0;
   let parts = partsOf(host);
   let commands: Command[] = [];
@@ -100,7 +105,8 @@ const serve = (host: PaletteHost) => {
   const isBusy = (): boolean => parts.list?.getAttribute('aria-busy') === 'true';
   const message = (): string => {
     const name = isBusy() ? 'loading-label' : found.length === 0 ? 'empty-label' : 'count-label';
-    return (host.getAttribute(name) ?? WORDS[name]).replace('{total}', found.length.toLocaleString(language));
+    /** `{total}` in the page's numerals, and in the plural form its language asks. */
+    return words(host, name, WORDS[name], { count: found.length, total: found.length });
   };
   /** Said when it changes, once typing rests. */
   const say = (): void => {
@@ -119,7 +125,7 @@ const serve = (host: PaletteHost) => {
   /** Our mark, which the look is keyed on, and the part's name for the page's own rules. */
   const mark = (node: Element, name: string): void => {
     lent.write(node, MARK, name);
-    lent.give(node, 'data-vera-part', name);
+    give(node, 'data-vera-part', name);
   };
   /** The command at `node`, with the lists around it inside `list` added to `groups`; null where the author's own role or `hidden` is on the way. */
   const commandAt = (node: HTMLElement, list: Element, groups: Set<Element>): Command | null => {
@@ -149,15 +155,15 @@ const serve = (host: PaletteHost) => {
       language = languageOf(input);
       mark(list, 'list');
       identify(list);
-      lent.give(list, 'role', 'listbox');
+      give(list, 'role', 'listbox');
       /** A list that scrolls is a tab stop of its own in some engines. */
       lent.write(list, 'tabindex', '-1');
       const name = labelName(input) || dialog?.getAttribute('aria-label') || input.placeholder;
-      if (name && !list.hasAttribute('aria-labelledby')) lent.give(list, 'aria-label', name);
+      if (name && !list.hasAttribute('aria-labelledby')) give(list, 'aria-label', name);
       lent.write(input, MARK, 'input');
-      lent.give(input, 'role', 'combobox');
-      lent.give(input, 'aria-autocomplete', 'list');
-      lent.give(input, 'autocomplete', 'off');
+      give(input, 'role', 'combobox');
+      give(input, 'aria-autocomplete', 'list');
+      give(input, 'autocomplete', 'off');
       lent.write(input, 'aria-controls', list.id);
 
       const groups = new Set<Element>();
@@ -167,26 +173,26 @@ const serve = (host: PaletteHost) => {
         commands.push(command);
         mark(node, 'option');
         identify(node);
-        lent.give(node, 'role', 'option');
+        give(node, 'role', 'option');
         lent.write(node, 'tabindex', '-1');
         lent.write(node, 'aria-selected', active?.node === node ? 'true' : null);
       }
       for (const group of groups) {
         mark(group, 'group');
-        lent.give(group, 'role', 'group');
+        give(group, 'role', 'group');
         const heading = headingOf(group);
         if (heading === null) continue;
         /** A command may stand there too, and stays one. */
         if (!heading.matches(COMMAND)) {
           mark(heading, 'group-label');
-          lent.give(heading, 'role', 'presentation');
+          give(heading, 'role', 'presentation');
         }
         if (group.hasAttribute('aria-label') || group.hasAttribute('aria-labelledby')) continue;
         identify(heading);
         lent.write(group, 'aria-labelledby', heading.id);
       }
       /** A listbox holds options and groups: its rows are neither. */
-      for (const holder of [list, ...groups]) for (const row of holder.children) if (row.localName === 'li') lent.give(row, 'role', 'none');
+      for (const holder of [list, ...groups]) for (const row of holder.children) if (row.localName === 'li') give(row, 'role', 'none');
     }
     watch.takeRecords();
   };
@@ -420,7 +426,8 @@ const warn = (host: HTMLElement): void => {
   const missing = dialog === null ? 'no <dialog>' : input === null ? 'no text input' : list === null ? 'no list' : '';
   if (dialog === null || input === null || list === null)
     return console.warn(diagnostic('command-palette', subject, 'command-palette-missing', __DEV__ && PROSE['command-palette-missing'](missing)));
-  const named = (node: Element): boolean => node.hasAttribute('aria-label') || node.hasAttribute('aria-labelledby');
+  /** The name a reader would say: an aria-labelledby naming no element, or an empty aria-label, is none. */
+  const named = (node: Element): boolean => ownLabel(node) !== '';
   const nameless = !named(dialog)
     ? 'a dialog'
     : labelName(input) === '' && input.placeholder === ''
