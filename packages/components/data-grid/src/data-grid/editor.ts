@@ -14,8 +14,8 @@ export type Editor = {
   /** The open cell, or null. */
   cell: () => Cell | null;
   field: () => Field | null;
-  /** Opens `cell`, unless the page cancels. Whatever was open is closed by the caller first. */
-  open: (cell: Cell) => boolean;
+  /** Opens `cell`, unless the page cancels, with `typed` in place of its value where given. Whatever was open is closed by the caller first. */
+  open: (cell: Cell, typed?: string) => boolean;
   /** Whether what was typed is valid; what is wrong is shown and said. */
   check: () => boolean;
   /** Keeps what was typed and closes; false where it is not valid, and then it stays open. */
@@ -32,6 +32,14 @@ const UID = Symbol.for('vera.uid');
 
 /** The input types whose value is one text. A checkbox's or a file's is not. */
 export const TYPES = /^(?:text|number|date|time|datetime-local|month|week|email|tel|url|search)$/;
+
+/** The fields a typed letter can begin: the others (a date, a `<select>`) open with the cell's value. */
+const WRITES = /^(?:text|search|tel|url|email|number)$/;
+/** What `typed` the field takes: an emptied one any input or textarea, a letter only one of text. */
+const takes = (field: Field, typed: string): boolean =>
+  field.localName === 'textarea' || (field.localName === 'input' && (typed === '' || WRITES.test((field as HTMLInputElement).type)));
+/** Where the caret can be set: other types throw. */
+const CARET = /^(?:text|search|tel|url|password)$/;
 
 /** The column's own field (`<template data-vera-part="editor">` in its header), else an input of the type `data-editable` names. */
 const fieldFor = (header: Cell, doc: Document): Field => {
@@ -93,15 +101,16 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
   return {
     cell: () => open?.cell ?? null,
     field: () => open?.field ?? null,
-    open: (cell) => {
+    open: (cell, typed) => {
       const row = cell.parentElement as HTMLTableRowElement;
       const header = headerOf(table, cell);
       if (header === null) return false;
       const value = valueOf(cell);
-      const detail: DataGridEditDetail = { key: row.getAttribute('data-key'), column: header.getAttribute('data-key'), cell, before: value, value };
+      const field = fieldFor(header, doc);
+      const writes = typed !== undefined && takes(field, typed);
+      const detail: DataGridEditDetail = { key: row.getAttribute('data-key'), column: header.getAttribute('data-key'), cell, before: value, value: writes ? typed : value };
       if (!fire('beforecelledit', detail, true)) return false;
       cell.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-      const field = fieldFor(header, doc);
       const box = doc.createElement('div');
       box.setAttribute('data-vera-part', 'editor');
       box.setAttribute('data-vera-data-grid', '');
@@ -117,7 +126,7 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
       box.append(field, message);
       /** No form owner: an invalid value left open must not block a form around the grid. */
       field.setAttribute('form', '');
-      field.value = value;
+      field.value = writes ? typed : value;
       field.addEventListener('input', onInput);
       host.append(box);
       open = { cell, box, field, message, detail };
@@ -126,7 +135,13 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
       win.addEventListener('resize', place);
       watch?.observe(table);
       field.focus({ preventScroll: true });
-      if (field.localName === 'input') (field as HTMLInputElement).select();
+      /** What was typed goes on from its end; a value opened as it was is chosen whole, to be typed over. */
+      if (!writes) {
+        if (field.localName === 'input') (field as HTMLInputElement).select();
+      } else if (field.localName === 'textarea' || CARET.test((field as HTMLInputElement).type)) {
+        const end = field.value.length;
+        (field as HTMLInputElement).setSelectionRange(end, end);
+      }
       return true;
     },
     check,

@@ -81,10 +81,12 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     return row === null ? null : cellIn(row, 0);
   };
 
+  /** The indexes of the edited columns, read once a change: a renderer's thousand rows are one change, not a thousand reads of the header. */
+  const editedColumns = (): number[] =>
+    [...(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? [])].filter((header) => header.hasAttribute('data-editable')).map((header) => header.cellIndex);
   /** Controls are no stops of their own, and an editable cell says so over the grid's `aria-readonly`. */
-  const take = (within: Element): void => {
+  const take = (within: Element, columns: readonly number[]): void => {
     for (const node of [within, ...within.querySelectorAll(CONTROLS)]) if (node !== stop && node.matches(CONTROLS) && cellOf(table, node) !== null) lent.write(node, 'tabindex', '-1');
-    const columns = [...(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? [])].filter((header) => header.hasAttribute('data-editable')).map((header) => header.cellIndex);
     if (columns.length === 0) return;
     /** A row, a cell of one that came alone, or what holds rows. */
     const around = within.closest<HTMLTableRowElement>('tr');
@@ -96,12 +98,12 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
   const settle = (): void => {
     if (!editor.keep()) editor.drop('left');
   };
-  const edit = (cell: Cell): void => {
+  const edit = (cell: Cell, typed?: string): void => {
     settle();
     /** The page may have rendered the cell away as it kept the last edit. */
     if (!table.contains(cell)) return;
     rest(cell, cell);
-    if (!editor.open(cell)) cell.focus();
+    if (!editor.open(cell, typed)) cell.focus();
   };
   /** The next editable cell in reading order, over the rows' ends. */
   const nextEditable = (from: Cell, step: 1 | -1): Cell | null => {
@@ -214,6 +216,15 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
       else if (controls.length > 0) go(cell, controls[0]);
       else return;
       return event.preventDefault();
+    } else if (!event.ctrlKey && !event.metaKey && isEditable(table, cell) && (key === 'Backspace' || key === 'Delete' || (key !== ' ' && [...key].length === 1))) {
+      /**
+       * As a spreadsheet does: a letter begins an edit with it, Backspace with the cell emptied, and Delete empties it and keeps that. An input
+       * method's first key is composing, and passed over above: there Enter or F2 opens the cell. Space is left to row selection.
+       */
+      event.preventDefault();
+      edit(cell, key === 'Backspace' || key === 'Delete' ? '' : key);
+      if (key === 'Delete' && editor.cell() === cell && editor.keep()) go(cell, cell);
+      return;
     }
     const to = toward(cell, event);
     if (to === undefined) return;
@@ -273,7 +284,10 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
       for (const node of addedNodes) if (node.nodeType === 1 && table.contains(node)) came.add(node as Element);
     }
     if (gone) lent.giveBack((node) => node !== table && !table.contains(node));
-    for (const node of came) take(node);
+    if (came.size > 0) {
+      const columns = editedColumns();
+      for (const node of came) take(node, columns);
+    }
     const open = editor.cell();
     /** The editor's field has the focus for the cell under it. */
     const had = held || (open !== null && root.activeElement === editor.field());
@@ -304,7 +318,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
   lent.write(table, 'data-vera-data-grid', '');
   lent.write(table, 'role', 'grid');
   lent.write(table, 'aria-readonly', 'true');
-  take(table);
+  take(table, editedColumns());
   rest(first());
   const observer = new win.MutationObserver(onChange);
   observer.observe(table, { childList: true, subtree: true, attributeFilter: ['hidden'] });

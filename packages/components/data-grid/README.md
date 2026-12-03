@@ -42,6 +42,8 @@ package's; write its attributes on the same table.
 | Home, End | the row's first and last cell; with Ctrl or Command the table's |
 | Page Up, Page Down | as many rows as fit, less one, within the body |
 | Enter, F2 | edit the cell; or go in to its controls |
+| a letter, Backspace | edit the cell, with that letter or emptied |
+| Delete | empty the cell |
 | Tab | leave the grid: it is one stop |
 
 A cell with one control gives it the focus. A text field or a `<select>` keeps the arrows; Escape goes back to the cell. In a cell with
@@ -53,6 +55,11 @@ and yours back after. A Vera element inside a cell may have a stop of its own.
 `data-editable` on a column's `<th>` makes its body cells editable; its value is the input's type (`number`, `date`; empty is text). For a
 `<select>`, or an input with `min` or `required`, write the field in the header: `<template data-vera-part="editor"><select>…</select></template>`.
 `data-editable="false"` on a cell leaves that one out. What is edited is the cell's `data-value`, else its text.
+
+A letter typed on an editable cell opens it with that letter as its text, as a spreadsheet does; Backspace opens it emptied, and Delete
+empties it and keeps that (a `required` field stays open). `beforecelledit` hears each, with what will be in the field as `value`, so your
+code can refuse it. A date, a `<select>` or another field that takes no letter opens with the cell's value. With an input method the first
+key is the method's, so there Enter or F2 opens the cell; Space is left to row selection.
 
 **Nothing is written into your table.** The field lies over the cell, and `celledit` says what was typed; your code changes its data and renders.
 
@@ -85,5 +92,4 @@ The field's own `input` and `change` reach your listeners on the element too. It
 
 - **`colspan` and `rowspan`**: such a table is left a plain one, and development says so. A body row of one cell across all ("No orders") is fine.
 - Virtual rows, ranges of cells, moving and resizing columns, copy and paste, filtering.
-- A typed letter does not begin an edit: with an input method the first key would be lost.
 - **If you scroll while a cell is open**, its field follows the cell and is not cut off at the edge of the scroller.

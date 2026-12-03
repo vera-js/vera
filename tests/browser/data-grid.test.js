@@ -43,6 +43,17 @@ it('Tab goes into the grid and out of it in two presses, though each row has a c
   expect(document.activeElement?.id, `${ON}: out`).to.equal('after');
 });
 
+it('real keys typed on a cell go into its field, the first among them, and Enter keeps them', async () => {
+  await mount();
+  cell(1, 0).focus();
+  await sendKeys({ press: 'ArrowRight' });
+  expect(document.activeElement === cell(1, 1), `${ON}: CONTROL: on the cell`).to.equal(true);
+  await sendKeys({ type: '42' });
+  expect(field()?.value, `${ON}: every key in the field`).to.equal('42');
+  await sendKeys({ press: 'Enter' });
+  expect(log, ON).to.deep.equal([['celledit', '0', '42']]);
+});
+
 it('the editor lies over its cell and follows it on a scroll; Tab past the last cell keeps the edit and goes on', async () => {
   /** In a scroller of its own: with the page's scroll a box placed in the page moves by itself. */
   await mount(4, 'block-size:70px;overflow:auto');

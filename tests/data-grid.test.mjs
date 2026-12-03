@@ -102,6 +102,49 @@ test('F2 opens an editor outside the table; Enter keeps and goes down, Escape gi
   assert.equal(field(), null, 'canceled');
 });
 
+test('a letter opens the cell with it, Backspace emptied, Delete empties and keeps; the page can refuse each (CONTROL: a letter on a cell not edited moves nothing)', async () => {
+  await mount();
+  const asked = [];
+  el.addEventListener('beforecelledit', ({ detail }) => asked.push(detail.value));
+  to(1, 3);
+  assert.equal(key('x'), true, 'the letter is taken');
+  assert.deepEqual([field().value, field().selectionStart, asked], ['x', 1, ['x']]);
+  key('Enter');
+  assert.deepEqual(log, [['celledit', '1', 'note', 'n1', 'x']]);
+  to(2, 3);
+  key('Backspace');
+  assert.deepEqual([field().value, asked], ['', ['x', '']]);
+  key('Escape');
+  key('Delete');
+  assert.deepEqual([field(), active() === cell(2, 3), log.at(-1)], [null, true, ['celledit', '2', 'note', 'n2', '']]);
+  /** A number column: a letter is typed in as it is, and is not valid there. */
+  to(1, 1);
+  key('7');
+  assert.equal(field().value, '7');
+  key('Escape');
+  el.addEventListener('beforecelledit', (event) => event.preventDefault(), { once: true });
+  key('y');
+  assert.equal(field(), null, 'refused');
+  key(' ');
+  assert.equal(field(), null, 'Space is not a letter here');
+  to(1, 0);
+  assert.deepEqual([key('z'), field(), active() === cell(1, 0)], [false, null, true], 'CONTROL');
+  to(1, 3);
+  key('a', { ctrlKey: true });
+  assert.equal(field(), null, 'Ctrl+A is no letter');
+});
+
+test('Delete on a required field keeps it open with its message; a date column opens with its value on a letter', async () => {
+  await mount(HEAD.replace('Note</th>', 'Note<template data-vera-part="editor"><input required></template></th>').replace('data-editable="number"', 'data-editable="date"'), ROWS.replaceAll('data-value="10"', 'data-value="2026-12-03"'));
+  to(1, 3);
+  key('Delete');
+  assert.deepEqual([field()?.value, field()?.getAttribute('aria-invalid')], ['', 'true']);
+  key('Escape');
+  to(1, 1);
+  key('q');
+  assert.equal(field().value, '2026-12-03');
+});
+
 test('Tab in an open cell keeps it and opens the next editable one over the row\'s end; past the last one Tab is the browser\'s', async () => {
   await mount();
   to(2, 1);
