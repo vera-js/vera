@@ -65,8 +65,9 @@ whole element it would hold our button too, and the button's name would be read 
 expect two there. Safari on a Mac may open its own calendar at a press in the field, whatever is hidden. A tap on the input is left to the engine, and our button opens ours. None of this is tested yet.
 
 **Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element drops it, and keeps the placement.
+In a part of the page that runs the other way than the page, `@vera-hooks/anchor` places the popup while it is open. An exit transition of your own that keeps it shown (`display … allow-discrete`) plays where the engine's anchor positioning puts it.
 
 **`./element`** registers nothing: import `@vera-components/calendar` beside it.
 
 **Not in this version:** a range, a time, presets, a clear button, typing in another format. **Not tested:** any screen reader,
-voice control, Safari itself, a phone. The rows for the three engines are written and have not run.
+voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

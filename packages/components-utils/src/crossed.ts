@@ -1,5 +1,5 @@
 /**
- * **A popup whose target runs the other way than the page**: a right-to-left part of a left-to-right page, or the reverse.
+ * **A popup that runs the other way than the page**: a right-to-left part of a left-to-right page, or the reverse.
  *
  * Firefox 159 (Windows) resolves `position-area` wrongly there: near a side of the window the popup is out of view. Where
  * the two directions are the same, all three engines place it alike and nothing here runs. Where they differ the popup is
@@ -41,7 +41,8 @@ export const createCrossed = (popup: HTMLElement, target: Element, place: Place,
     frame = 0;
     /** Refused after all, or gone. */
     if (popup.getClientRects().length === 0) return;
-    const rtl = view.getComputedStyle(target).direction === 'rtl';
+    /** The popup's, as `position-area`'s `self-` reads it, and not the target's: an engine may give a date field a direction of its own. */
+    const rtl = view.getComputedStyle(popup).direction === 'rtl';
     if (rtl === (view.getComputedStyle(popup.ownerDocument.documentElement).direction === 'rtl')) return;
     popup.setAttribute(CROSSED, '');
     /** The page's own rule places it. */

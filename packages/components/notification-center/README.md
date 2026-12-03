@@ -100,4 +100,4 @@ element (`cloneNode(true)`) brings the hidden words along.
 **`./element`** registers nothing: `defineAs('my-inbox')` registers it under your tag.
 
 **Not here:** snooze and archive (your own buttons in a row), filters (tabs around the lists), settings, fetching, web push, a count in the page's
-title. **Not tested:** any screen reader, Safari itself, a phone. The rows for the three engines are written and have not run.
+title. **Not tested:** any screen reader, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

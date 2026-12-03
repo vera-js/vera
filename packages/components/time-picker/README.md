@@ -78,4 +78,4 @@ keeps it, beside ours. A tap on the input is left to the engine, and our button 
 **`./element`** registers nothing: `defineAs('my-time-picker')` registers it under your tag.
 
 **Not in this version:** seconds, columns, a clock face, durations, a range, time zones, "now". **Not tested:** any screen reader,
-voice control, Safari itself, a phone. The rows for the three engines are written and have not run.
+voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.
