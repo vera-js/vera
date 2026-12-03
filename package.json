@@ -127,6 +127,8 @@
         "./packages/components/mention-input:build",
         "./packages/hooks/virtual-range:build",
         "./packages/components/virtual-list:build",
+        "./packages/hooks/sortable:build",
+        "./packages/components/kanban:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

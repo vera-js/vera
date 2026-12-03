@@ -1,0 +1,23 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "kanban-no-column",
+      "params": [],
+      "message": "has no <ul data-column> or <ol data-column> in it, so there is no column.",
+      "fix": "Mark each column's own list: <ul data-column=\"todo\">."
+    },
+    {
+      "code": "kanban-no-handle",
+      "params": [],
+      "message": "has cards and no <button data-vera-part=\"handle\"> in any, so none can be moved. The handle must be a real <button>: its click is what a keyboard and a screen reader send.",
+      "fix": "Start each card with <button type=\"button\" data-vera-part=\"handle\" aria-label=\"Move Fix login\"></button>."
+    },
+    {
+      "code": "kanban-no-name",
+      "params": [],
+      "message": "has a column with no name, so a screen reader is not told where a card went.",
+      "fix": "Name the section around the list by its heading: <section aria-labelledby=\"todo\"><h3 id=\"todo\">To do</h3><ul data-column=\"todo\">."
+    }
+  ]
+}

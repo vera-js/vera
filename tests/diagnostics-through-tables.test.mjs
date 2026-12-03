@@ -47,6 +47,7 @@ const MIGRATED = [
   ['components/copy-button', 'dist/*.min.js'],
   ['components/mention-input', 'dist/*.min.js'],
   ['components/virtual-list', 'dist/*.min.js'],
+  ['components/kanban', 'dist/*.min.js'],
   ['components/transfer-list', 'dist/*.min.js'],
   ['components/alert', 'dist/*.min.js'],
   ['components/toast', 'dist/*.min.js'],

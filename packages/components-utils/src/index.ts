@@ -9,6 +9,7 @@ export * from './field-value.js';
 export * from './finding.js';
 export * from './hover-layer.js';
 export * from './intl-options.js';
+export * from './item-name.js';
 export * from './language.js';
 export * from './live-swap.js';
 export * from './mark-anchor.js';

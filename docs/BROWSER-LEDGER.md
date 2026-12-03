@@ -773,6 +773,11 @@ from another machine, or after that is undone, has a variable changed.
 - **The End key's smooth scroll ends where the end was at the press** (Chromium and Firefox): a list that grows while it is
   passed is left short of its end. Consequence: `<vera-virtual-list>` takes End itself and goes there at once. (The same
   engines and system, 2026-12-02.)
+- **A list scrolled under a held item did not end its scroll in Firefox until `overflow-anchor` was `none`.** A kanban column that
+  scrolls itself, with one of its own cards held at its edge, scrolled on without end; Chromium and WebKit ended. The rule
+  was the only product change between the red run and the green one, so scroll anchoring is taken as the cause; it was not
+  shown by a probe. Consequence: `<vera-kanban>` and `<vera-sortable-list>` set it on the host and all in it while an item is
+  held. (Playwright's Firefox 159, headless, Windows 11, 2026-12-02.)
 
 ## Process and garbage
 

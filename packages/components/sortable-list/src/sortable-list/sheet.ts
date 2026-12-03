@@ -21,6 +21,8 @@ export const LOOK =
   `:where(${ROOT}${HANDLE}){touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
   `:where(${ROOT}[data-vera-sorting]){-webkit-user-select:none;user-select:none}` +
   `:where(${ROOT} [data-vera-lifted]){position:relative;z-index:1}` +
+  /** A scroller that follows the held item, or one standing aside, as its anchor scrolls on without end. */
+  `:where(${ROOT}[data-vera-sorting],${ROOT}[data-vera-sorting] *){overflow-anchor:none!important}` +
   `${on('')}{display:block;color:${FG}}` +
   `${on('>:is(ul,ol)')}{margin:0;padding:0}` +
   `${on('>ul')}{list-style:none}` +

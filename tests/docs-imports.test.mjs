@@ -128,6 +128,8 @@ const PACKAGES = {
   '@vera-components/mention-input': 'vera-components/mention-input',
   '@vera-hooks/virtual-range': 'vera-hooks/virtual-range',
   '@vera-components/virtual-list': 'vera-components/virtual-list',
+  '@vera-hooks/sortable': 'vera-hooks/sortable',
+  '@vera-components/kanban': 'vera-components/kanban',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
