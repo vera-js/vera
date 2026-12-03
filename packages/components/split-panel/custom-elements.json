@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-split-panel.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-split-panel",
+          "name": "VeraSplitPanel",
+          "description": "Panes of the author's own side by side or stacked, with a bar between each two (the APG window splitter) that resizes them by a drag or by keys, within each pane's own CSS bounds; a pane may collapse.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "root",
+              "description": "The element's one rendered part."
+            }
+          ],
+          "cssProperties": [],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

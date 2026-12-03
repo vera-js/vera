@@ -1,0 +1,59 @@
+# @vera-components/split-panel
+
+`<vera-split-panel>`: your own panes side by side or stacked, with a bar between each two that resizes them. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/split-panel';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-split-panel sizes="240px 1fr 320px" style="block-size: 100vh">
+    <nav aria-label="Files" style="min-width: 160px" data-vera-collapsible>Files</nav>
+    <main>Editor</main>
+    <aside aria-label="Terminal">Terminal</aside>
+  </vera-split-panel>`;
+```
+
+**The panes** are the element's own children, as many as there are. They are never moved or wrapped, so an editor or a terminal lives on in one.
+A child with `hidden` is no pane for as long, and its bar goes too. Panels nest.
+
+**`sizes`** has one size for each pane, and the unit says what happens when the window changes: a pane in `px`, `em`, `rem` or `ch` keeps its size,
+and those in `fr` share what is left. With none in `fr` the last pane takes the rest. A percentage is a share: 30% and 70% are `3fr 7fr`.
+After a drag a length is in `px`. Write `sizes` and the panes move; a drag writes it once, at its end.
+
+**Bounds are your CSS:** each pane's `min-width` and `max-width` (or the heights, stacked). The minimum holds with no script; the maximum is the bar's.
+A bar moves the two panes beside it and stops where either is at a bound.
+
+**Collapsing.** `data-vera-collapsible` on a pane allows it: by Enter on the bar beside it, or by dragging past half its minimum. Its value is what is left, such as
+`"48px"`; with none it is nothing. `data-vera-collapsed` on the pane is the state, yours to write too, so a button of your own toggles it. A pane with nothing left is out of reach of
+Tab and of screen readers, and where the browser has `hidden="until-found"` find-in-page opens it. It comes back at the size it had.
+A terminal or an editor in it measures itself again by the event or by a `ResizeObserver`.
+
+**Keys on a bar:** the arrows move it 10 pixels, with Shift 50, following the writing direction. Home and End go as far as the bounds let it. Enter collapses and brings back.
+In a drag, Escape puts it back. A double click gives back the `sizes` the panel was served with.
+
+**`snap="25% 50% repeat(100px)"`** holds a dragged bar at those places from the panel's start, within `snap-threshold` pixels (12).
+
+**`splitpanelresize`** fires on the element and bubbles, once for each change made by hand or by find-in-page: `{ sizes, collapsed, pane, reason }`. `pane` is the one before the bar and `reason` is
+`pointer`, `keyboard` or `find`. Store `sizes` and `collapsed`, and serve them in the markup.
+
+**The bars** are the APG's window splitter: `role="separator"`, the share of the pane before it as `aria-valuenow`, and a name: that pane's own label or first heading, else `divider-label`,
+else "Resize". Write your own `<div data-vera-part="divider">` between two panes for a grip in it, or for a name of its own; `aria-disabled="true"` on it fixes that one. **`disabled`** on the panel fixes them all.
+
+**The layout is `grid`**, read by the sheet from `--vera-split-panel`, so your own rule wins over a dragged layout with no `!important`. On a phone:
+
+```css
+@media (max-width: 40rem) {
+  vera-split-panel { display: block }
+  vera-split-panel > [data-vera-part='divider'] { display: none }
+}
+```
+
+**Before the script** the panes are blocks, one after the other. `data-vera-look="none"` drops the bars' look and keeps the layout.
+
+**Not here:** an event for each move, a bar that moves more than the two panes beside it, a grid in two directions.
+
+`@vera-components/split-panel/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no side effect at import.

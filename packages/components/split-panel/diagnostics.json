@@ -1,0 +1,17 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "split-panel-panes",
+      "params": [],
+      "message": "has fewer than two panes (its element children, without the bars), so there is nothing to resize.",
+      "fix": "Put the panes in it as its own element children, such as two <section>s."
+    },
+    {
+      "code": "split-panel-sizes",
+      "params": [],
+      "message": "has a sizes attribute that is not one length or share for each pane, so the panes share the room evenly.",
+      "fix": "Write one size for each pane: sizes=\"240px 1fr\". A percentage is a share: 30% and 70% are 3fr and 7fr."
+    }
+  ]
+}

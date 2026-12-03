@@ -131,6 +131,7 @@
         "./packages/components/kanban:build",
         "./packages/components/data-grid:build",
         "./packages/components/resizer:build",
+        "./packages/components/split-panel:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

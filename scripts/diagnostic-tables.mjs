@@ -102,6 +102,7 @@ const LISTED = [
   { name: 'components/kanban', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/data-grid', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/resizer', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/split-panel', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },
