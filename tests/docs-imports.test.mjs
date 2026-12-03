@@ -134,6 +134,7 @@ const PACKAGES = {
   '@vera-components/resizer': 'vera-components/resizer',
   '@vera-components/split-view': 'vera-components/split-view',
   '@vera-components/file-browser': 'vera-components/file-browser',
+  '@vera-components/scheduler': 'vera-components/scheduler',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/scheduler': ['components/scheduler', 'vera-scheduler'],
+  'vera-components/scheduler/element': ['components/scheduler', 'vera-scheduler-element'],
   'vera-components/file-browser': ['components/file-browser', 'vera-file-browser'],
   'vera-components/file-browser/element': ['components/file-browser', 'vera-file-browser-element'],
   'vera-components/split-view': ['components/split-view', 'vera-split-view'],
