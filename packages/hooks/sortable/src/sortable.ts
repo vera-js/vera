@@ -1,16 +1,16 @@
 /**
- * **Items of a list put in order by their user**, by drag, by keys and by press, for the component that has the list: it
- * says what is moved aloud and dispatches its own events.
+ * **Items of a list, or of several, put in order by their user**, by drag, by keys and by press, for the component that has
+ * the lists: it says what is moved aloud and dispatches its own events.
  *
  * Every listener is on the host, so items added later work and nothing is kept per item. While an item is held the DOM
  * does not change: the held row and the ones standing aside are moved by `translate`, whether a pointer or the keys move
  * it, and the DOM changes once, at the end. A press on a handle is read from its `click`, never its `keydown`: a screen
  * reader's press often sends only the first.
  */
-import { asideOf, offsetAt, placeAt } from './place.js';
-import type { Row } from './place.js';
+import { asideOf, offsetAt, offsetIn, placeAt, placeIn, roomFor, zoneAt } from './place.js';
+import type { Row, Zone } from './place.js';
 import { scrollersOf, scrollStep } from './scroll.js';
-import type { SortableChange, SortableOptions, SortableReason } from './types.js';
+import type { SortableChange, SortableOptions, SortablePlace, SortableReason } from './types.js';
 
 /** A button of the author's that can be pressed. Written out, since jsdom's selector engine refuses an `:is()` before a `:not()`. */
 const enabled = (part: string): string => `button[data-vera-part="${part}"]:not(:disabled,[aria-disabled="true"])`;
@@ -24,7 +24,7 @@ const SETTLE = 160;
 const PATIENCE = 1000;
 
 /** A pointer down on a handle, until it is up. */
-type Press = { handle: HTMLElement; item: HTMLElement; id: number; startX: number; startY: number; y: number };
+type Press = { handle: HTMLElement; item: HTMLElement; id: number; startX: number; startY: number; x: number; y: number };
 
 /** An item being held. */
 type Move = {
@@ -32,15 +32,20 @@ type Move = {
   by: SortableReason;
   handle: HTMLElement;
   item: HTMLElement;
-  list: Element;
-  rows: Row[];
+  /** Every list, its own among them. */
+  zones: Zone[];
+  home: number;
   from: number;
+  /** The list it is over, and the place there. */
+  at: number;
   to: number;
   /** How far the held row is from its own place. */
-  offset: number;
-  /** The list's top in the window when the rows were read. */
-  top: number;
-  scrollers: Element[];
+  x: number;
+  y: number;
+  /** The list under the pointer that takes nothing. */
+  refused: Element | null;
+  /** What scrolls the lists sideways, with more than one. */
+  across: Element[];
   /** The last frame's time, for a speed that does not follow the frame rate. */
   time: number;
 };
@@ -53,7 +58,8 @@ const readRows = (list: Element): Row[] => {
   const rows: Row[] = [];
   let index = -1;
   for (const child of list.children) {
-    if (child.localName !== 'li') continue;
+    /** The author's "nothing here" row is no item and no place. */
+    if (child.localName !== 'li' || child.getAttribute('data-vera-part') === 'empty') continue;
     index++;
     const item = child as HTMLElement;
     if (!shown(item)) continue;
@@ -63,24 +69,24 @@ const readRows = (list: Element): Row[] => {
   return rows;
 };
 
-const setTranslate = (row: Row, y: number): void => {
-  row.item.style.translate = y === 0 ? row.own : `0 ${y}px`;
+const setTranslate = (row: Row, x: number, y: number): void => {
+  row.item.style.translate = x === 0 && y === 0 ? row.own : `${x === 0 ? 0 : `${x}px`} ${y}px`;
   if (row.item.getAttribute('style') === '') row.item.removeAttribute('style');
 };
 
 /** Serves `host`, whose `options.mark` attribute says what is its own. Answers the release. */
 export const sortable = (host: HTMLElement, options: SortableOptions): (() => void) => {
-  const { list, say } = options;
+  const { lists, say } = options;
   const doc = host.ownerDocument;
   const win = doc.defaultView as (Window & typeof globalThis) | null;
   if (win === null) return () => {};
 
-  /** The author's item that holds `node`, or null outside this host's own list. */
+  /** The author's item that holds `node`, or null outside this host's own lists. */
   const itemAround = (node: Element): HTMLElement | null => {
-    const within = list();
+    const within = lists();
     let at: Element | null = node;
-    while (at !== null && at.parentElement !== within) at = at.parentElement;
-    return at !== null && within !== null && at.localName === 'li' ? (at as HTMLElement) : null;
+    while (at !== null && (at.parentElement === null || !within.includes(at.parentElement))) at = at.parentElement;
+    return at !== null && at.localName === 'li' ? (at as HTMLElement) : null;
   };
 
   /**
@@ -96,15 +102,20 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     return null;
   };
 
-  /** The item of this host's own list that an event happened in. */
-  const itemOf = (event: Event): HTMLElement | null => {
-    const within = list();
+  /** The item of this host's own lists that an event happened in, and the list, which may be pressed beside its items. */
+  const spotOf = (event: Event): { item: HTMLElement | null; list: Element } | null => {
+    const within = lists();
+    let item: HTMLElement | null = null;
     for (const node of event.composedPath()) {
       if (node === host) return null;
-      if (within !== null && (node as Element).parentElement === within && (node as Element).localName === 'li') return node as HTMLElement;
+      if (within.includes(node as Element)) return { item, list: node as Element };
+      item = (node as Element).localName === 'li' ? (node as HTMLElement) : null;
     }
     return null;
   };
+
+  /** Beside the items of a list is a place (its end), but not where the list is the only one. */
+  const isPlace = (spot: ReturnType<typeof spotOf>): spot is NonNullable<typeof spot> => spot !== null && (spot.item !== null || lists().length > 1);
 
   let press: Press | null = null;
   let move: Move | null = null;
@@ -121,36 +132,64 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     release();
   });
 
-  /** The held row goes to `offset`, over `to`, and each row between stands aside. Writes only. */
-  const place = (held: Move, to: number, offset: number): void => {
-    const { rows, from } = held;
-    if (to !== held.to)
-      rows.forEach((row, at) => {
-        const aside = asideOf(rows, from, to, at);
-        if (at === from || aside === row.aside) return;
-        row.aside = aside;
-        setTranslate(row, aside);
+  /** Where each list is now: one may have scrolled, or the page. */
+  const measure = (held: Move): void => {
+    for (const zone of held.zones) {
+      zone.box = zone.list.getBoundingClientRect();
+      zone.dx = zone.box.left - zone.left;
+      zone.dy = zone.box.top - zone.top;
+    }
+  };
+  /** How many items the list has with the held one in it. */
+  const countIn = (held: Move, at: number): number => held.zones[at].rows.length + (at === held.home ? 0 : 1);
+  /** How far from its own place the held row stands in place `to` of the list `at`. */
+  const restAt = (held: Move, at: number, to: number): { x: number; y: number } => {
+    const home = held.zones[held.home];
+    return at === held.home ? { x: 0, y: offsetAt(home.rows, held.from, to) } : offsetIn(held.zones[at], home, held.from, to);
+  };
+
+  /** The held row goes to `x` and `y`, over place `to` of the list `at`, and the rows there stand aside. Writes only. */
+  const place = (held: Move, at: number, to: number, x: number, y: number): void => {
+    const { zones, home, from } = held;
+    if (at !== held.at || to !== held.to)
+      zones.forEach(({ rows }, zone) => {
+        /** Its own list closes behind it once it is over another. */
+        const asideFor = (i: number): number => {
+          if (zone === home) return asideOf(rows, from, at === home ? to : rows.length - 1, i);
+          return zone === at && i >= to ? roomFor(zones[at], zones[home], from) : 0;
+        };
+        rows.forEach((row, i) => {
+          const aside = asideFor(i);
+          if ((zone === home && i === from) || aside === row.aside) return;
+          row.aside = aside;
+          setTranslate(row, 0, aside);
+        });
       });
-    if (offset !== held.offset) setTranslate(rows[from], offset);
-    held.to = to;
-    held.offset = offset;
+    if (x !== held.x || y !== held.y) setTranslate(zones[home].rows[from], x, y);
+    Object.assign(held, { at, to, x, y });
   };
 
   /** Picks the item up. Everything is read before anything is written. */
   const begin = (handle: HTMLElement, item: HTMLElement, by: SortableReason): Move | null => {
     unwait();
-    const within = list();
-    if (within === null || item.parentElement !== within) return null;
-    const rows = readRows(within);
+    const all = lists();
+    const home = all.indexOf(item.parentElement as Element);
+    if (home === -1) return null;
+    const pointer = by === 'pointer';
+    const zones = all.map((list): Zone => {
+      const box = list.getBoundingClientRect();
+      const closed = list !== item.parentElement && options.takes?.(list) === false;
+      return { list, rows: readRows(list), closed, left: box.left, top: box.top, box, dx: 0, dy: 0, scrollers: pointer ? scrollersOf(list, 'y') : [] };
+    });
+    const { rows } = zones[home];
     const from = rows.findIndex((row) => row.item === item);
     if (from === -1) return null;
-    const { top } = within.getBoundingClientRect();
-    const scrollers = by === 'pointer' ? scrollersOf(within) : [];
+    const across = pointer && zones.length > 1 ? scrollersOf(zones[home].list, 'x') : [];
     if (__DEV__ && rows.length > 1 && rows[0].bottom > rows[0].top && rows[1].top < (rows[0].top + rows[0].bottom) / 2) options.flat?.();
     host.setAttribute('data-vera-sorting', by);
     item.setAttribute('data-vera-lifted', '');
-    observer.observe(within, { childList: true });
-    move = { by, handle, item, list: within, rows, from, to: from, offset: 0, top, scrollers, time: 0 };
+    for (const { list } of zones) observer.observe(list, { childList: true });
+    move = { by, handle, item, zones, home, from, at: home, to: from, x: 0, y: 0, refused: null, across, time: 0 };
     return move;
   };
 
@@ -161,65 +200,74 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     /** First: without it no row has a transition, so none animates back. */
     host.removeAttribute('data-vera-sorting');
     move.item.removeAttribute('data-vera-lifted');
-    for (const row of move.rows) if (row.aside !== 0 || row.item === move.item) setTranslate(row, 0);
+    for (const { rows } of move.zones) for (const row of rows) if (row.aside !== 0 || row.item === move.item) setTranslate(row, 0, 0);
     move = null;
     win.cancelAnimationFrame(frame);
     frame = 0;
   };
 
   /** The dropped row glides from where it was let go. */
-  const settle = (item: HTMLElement, by: number): void => {
-    if (Math.abs(by) < 1 || typeof item.animate !== 'function' || win.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    item.animate([{ translate: `0 ${by}px` }, { translate: '0 0' }], { duration: SETTLE, easing: 'ease' });
+  const settle = (item: HTMLElement, x: number, y: number): void => {
+    if (Math.hypot(x, y) < 1 || typeof item.animate !== 'function' || win.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    item.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: SETTLE, easing: 'ease' });
   };
 
   const cancel = (keepFocus: boolean): void => {
     if (move === null) return;
-    const { by, handle, item, list, offset } = move;
+    const { by, handle, item, zones, home, x, y, refused } = move;
+    const { list } = zones[home];
     end();
     /** Read again: the rows may have changed, which is one reason to be here. */
     const rows = readRows(list);
     const at = rows.findIndex((row) => row.item === item);
     if (at === -1) return;
-    if (by === 'pointer') settle(item, offset);
+    if (by === 'pointer') settle(item, x, y);
     if (keepFocus) handle.focus({ preventScroll: true });
-    say('canceled', item, handle, at, rows.length);
+    if (refused === null) say('canceled', item, handle, at, rows.length, list);
+    else say('refused', item, handle, at, rows.length, refused);
   };
 
   /**
-   * The one place the DOM changes. Canceled, the page moves its own data, and its framework the item: at the list's
+   * The one place the DOM changes. Canceled, the page moves its own data, and its framework the item: at the lists'
    * first change focus is given back if it was lost, and the item's place is said. With no change in `PATIENCE` it was
    * refused. Answers whether the item is now where it was let go.
    */
-  const change = (list: Element, item: HTMLElement, control: HTMLElement, rows: Row[], from: number, to: number, reason: SortableReason): boolean => {
+  const change = (item: HTMLElement, control: HTMLElement, home: Zone, from: number, zone: Zone, to: number, reason: SortableReason): boolean => {
     unwait();
     control.focus({ preventScroll: true });
-    if (to === from) {
-      say('dropped', item, control, from, rows.length);
+    const same = zone === home;
+    const { list, rows } = zone;
+    if (same && to === from) {
+      say('dropped', item, control, from, rows.length, list);
       return true;
     }
-    const target = rows[to].item;
-    const detail: SortableChange = { item, from: rows[from].index, to: rows[to].index, reason };
+    /** The row whose place it takes; past the last row of another list there is none. */
+    const target = rows[to] as Row | undefined;
+    const last = rows[rows.length - 1] as Row | undefined;
+    const place = (index: number, within: Element): SortablePlace => ({ list: within, index });
+    const detail: SortableChange = { item, from: place(home.rows[from].index, home.list), to: place(target?.index ?? (last?.index ?? -1) + 1, list), reason };
     if (options.before(detail)) {
-      /** A listener may have changed the list. */
-      if (item.parentNode !== list || target.parentNode !== list) return false;
-      const next = to > from ? target.nextSibling : target;
+      /** A listener may have changed the lists. */
+      const near = target ?? last;
+      if (item.parentNode !== home.list || (near !== undefined && near.item.parentNode !== list)) return false;
+      const next = target === undefined ? (last?.item.nextSibling ?? null) : same && to > from ? target.item.nextSibling : target.item;
       /** `moveBefore` keeps an iframe, a playing video and focus; where an engine lacks it, focus is given back. */
       const mover = list as Element & { moveBefore?: (node: Node, child: Node | null) => void };
       if (typeof mover.moveBefore === 'function') mover.moveBefore(item, next);
       else list.insertBefore(item, next);
       control.focus({ preventScroll: true });
-      say('dropped', item, control, to, rows.length);
+      say('dropped', item, control, to, rows.length + (same ? 0 : 1), list);
       options.after(detail);
       return true;
     }
     const tell = (): void => {
       unwait();
-      if (!item.isConnected || item.parentElement === null) return;
+      const now = item.parentElement;
+      if (!item.isConnected || now === null) return;
       if (doc.activeElement === null || doc.activeElement === doc.body) control.focus({ preventScroll: true });
-      const now = readRows(item.parentElement);
-      const at = now.findIndex((row) => row.item === item);
-      if (at !== -1) say(at === from ? 'canceled' : 'dropped', item, control, at, now.length);
+      const shownNow = readRows(now);
+      const at = shownNow.findIndex((row) => row.item === item);
+      if (at !== -1) say(now === home.list && at === from ? 'canceled' : 'dropped', item, control, at, shownNow.length, now);
     };
     const changes = new win.MutationObserver(tell);
     const timer = win.setTimeout(tell, PATIENCE);
@@ -227,37 +275,56 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
       changes.disconnect();
       win.clearTimeout(timer);
     };
-    changes.observe(list, { childList: true });
+    for (const each of new Set([home.list, list])) changes.observe(each, { childList: true });
     /** A page that moved it inside its listener is done already. */
-    if (readRows(list).findIndex((row) => row.item === item) !== from) tell();
+    if (item.parentElement !== home.list || readRows(home.list).findIndex((row) => row.item === item) !== from) tell();
     return false;
   };
 
   const drop = (reason: SortableReason): void => {
     if (move === null) return;
-    const { by, handle, item, list, rows, from, to, offset } = move;
-    const rest = offsetAt(rows, from, to);
+    const { by, handle, item, zones, home, from, at, to, x, y, refused } = move;
+    if (refused !== null) return cancel(true);
+    const rest = restAt(move, at, to);
     end();
-    if (change(list, item, handle, rows, from, to, reason) && by === 'pointer' && item.isConnected) settle(item, offset - rest);
+    if (change(item, handle, zones[home], from, zones[at], to, reason) && by === 'pointer' && item.isConnected) settle(item, x - rest.x, y - rest.y);
   };
 
-  /** Follows the pointer: every box is read, then the scroll and the rows are written. Answers whether it scrolled. */
-  const follow = (held: Move, y: number, startY: number, elapsed: number): boolean => {
-    const { rows, from, list } = held;
-    const box = list.getBoundingClientRect();
-    const step = elapsed === 0 ? null : scrollStep(held.scrollers, y, box, elapsed);
-    /** The pointer's travel, less the list's own: it scrolls under the pointer. The row stays within the list. */
-    const travel = y - startY - (box.top - (step?.by ?? 0) - held.top);
-    const offset = Math.max(offsetAt(rows, from, 0), Math.min(offsetAt(rows, from, rows.length - 1), travel));
+  /** Follows the pointer: every box is read, then the scrolling and the rows are written. Answers whether it scrolled. */
+  const follow = (held: Move, x: number, y: number, startX: number, startY: number, elapsed: number): boolean => {
+    const { zones, from } = held;
+    measure(held);
+    const home = zones[held.home];
+    const { rows } = home;
+    const over = zoneAt(zones, x, y);
+    const zone = zones[over];
+    const down = elapsed === 0 ? null : scrollStep(zone.scrollers, 'y', y, zone.box.top, zone.box.bottom, elapsed);
+    const across =
+      elapsed === 0 || zones.length === 1
+        ? null
+        : scrollStep(held.across, 'x', x, Math.min(...zones.map(({ box }) => box.left)), Math.max(...zones.map(({ box }) => box.right)), elapsed);
+    /** What is about to scroll goes under the pointer, with every list in it. */
+    for (const each of zones) {
+      if (down?.scroller.contains(each.list)) each.dy -= down.by;
+      if (across?.scroller.contains(each.list)) each.dx -= across.by;
+    }
+    /** The pointer's travel, less the own list's. */
+    let moved = { x: x - startX - home.dx, y: y - startY - home.dy };
+    /** Alone, the row stays within its list. */
+    if (zones.length === 1) moved = { x: 0, y: Math.max(offsetAt(rows, from, 0), Math.min(offsetAt(rows, from, rows.length - 1), moved.y)) };
     /** `instant`: a page's smooth scrolling would still be under way at the next frame's read. */
-    step?.scroller.scrollBy({ top: step.by, behavior: 'instant' });
-    place(held, placeAt(rows, from, offset), offset);
-    return step !== null;
+    down?.scroller.scrollBy({ top: down.by, behavior: 'instant' });
+    across?.scroller.scrollBy({ left: across.by, behavior: 'instant' });
+    held.refused = zone.closed ? zone.list : null;
+    if (zone.closed) place(held, held.home, from, moved.x, moved.y);
+    else if (over === held.home) place(held, over, placeAt(rows, from, moved.y), moved.x, moved.y);
+    else place(held, over, placeIn(zone, (rows[from].top + rows[from].bottom) / 2 + home.dy + moved.y), moved.x, moved.y);
+    return down !== null || across !== null;
   };
   const onFrame = (time: number): void => {
     frame = 0;
     if (move?.by !== 'pointer' || press === null) return;
-    const scrolled = follow(move, press.y, press.startY, move.time === 0 ? 16 : Math.min(50, time - move.time));
+    const scrolled = follow(move, press.x, press.y, press.startX, press.startY, move.time === 0 ? 16 : Math.min(50, time - move.time));
     move.time = scrolled ? time : 0;
     /** It goes on scrolling under a pointer that stays still. */
     if (scrolled) draw();
@@ -270,6 +337,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     if (press === null || event.pointerId !== press.id) return;
     /** Released where the page could not hear it. */
     if (event.buttons === 0) return onPointerCancel(event);
+    press.x = event.clientX;
     press.y = event.clientY;
     if (move?.by !== 'pointer') {
       if (Math.hypot(event.clientX - press.startX, event.clientY - press.startY) < THRESHOLD) return;
@@ -287,12 +355,12 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
   };
   const onPointerUp = (event: PointerEvent): void => {
     if (press === null || event.pointerId !== press.id) return;
-    const { startY } = press;
+    const { startX, startY } = press;
     release();
     if (move?.by !== 'pointer') return;
     dragged = true;
     /** The last move may not have had its frame. */
-    follow(move, event.clientY, startY, 0);
+    follow(move, event.clientX, event.clientY, startX, startY, 0);
     drop('pointer');
   };
   const onPointerCancel = (event: PointerEvent): void => {
@@ -340,7 +408,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     const handle = pressed(event, HANDLE);
     const item = handle === null ? null : itemAround(handle);
     if (handle === null || item === null) return;
-    press = { handle, item, id: event.pointerId, startX: event.clientX, startY: event.clientY, y: event.clientY };
+    press = { handle, item, id: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY };
     doc.addEventListener('pointermove', onPointerMove);
     doc.addEventListener('pointerup', onPointerUp);
     doc.addEventListener('pointercancel', onPointerCancel);
@@ -361,13 +429,18 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     if (event.defaultPrevented || move?.by === 'pointer') return;
     const reason: SortableReason = event.detail === 0 ? 'keyboard' : 'pointer';
     if (move !== null) {
-      const item = itemOf(event);
-      if (item === null) return;
+      const spot = spotOf(event);
+      if (!isPlace(spot)) return;
       /** A press anywhere in a row is that row's place, not its link's or its button's. */
       event.preventDefault();
-      const at = move.rows.findIndex((row) => row.item === item);
-      /** The place as seen: a row that stands aside is one away from its own. */
-      if (at !== -1 && at !== move.from) goTo(move, at + Math.sign(move.rows[at].aside));
+      const zone = move.zones.findIndex(({ list }) => list === spot.list);
+      if (zone === -1) return;
+      const { rows, closed, list } = move.zones[zone];
+      const at = rows.findIndex((row) => row.item === spot.item);
+      if (closed) move.refused = list;
+      /** The place as seen: a row that stands aside is one away from its own. Beside the rows it is the end. */
+      else if (at === -1) goTo(move, zone, countIn(move, zone) - 1);
+      else if (zone !== move.home || at !== move.from) goTo(move, zone, at + Math.sign(rows[at].aside));
       return drop(reason);
     }
     const handle = pressed(event, HANDLE);
@@ -381,17 +454,31 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
       if (held === null) return;
       /** WebKit does not focus a pressed button. */
       handle.focus({ preventScroll: true });
-      return say('lifted', item, handle, held.from, held.rows.length);
+      return say('lifted', item, handle, held.from, countIn(held, held.home), held.zones[held.home].list);
     }
-    const within = list() as Element;
+    const within = item.parentElement as Element;
     const rows = readRows(within);
     const from = rows.findIndex((row) => row.item === item);
     const to = from + (control.getAttribute('data-vera-part') === 'earlier' ? -1 : 1);
     if (from === -1) return;
-    if (to < 0 || to >= rows.length) return say('moved', item, control, from, rows.length);
-    change(within, item, control, rows, from, to, reason);
+    if (to < 0 || to >= rows.length) return say('moved', item, control, from, rows.length, within);
+    const zone = { list: within, rows } as Zone;
+    change(item, control, zone, from, zone, to, reason);
   };
-  const goTo = (held: Move, to: number): void => place(held, to, offsetAt(held.rows, held.from, to));
+  const goTo = (held: Move, at: number, to: number): void => {
+    /** With one list nothing is read: the rows move by what was read at the start. */
+    if (held.zones.length > 1) measure(held);
+    const { x, y } = restAt(held, at, to);
+    place(held, at, to, x, y);
+  };
+  /** The next list that takes it, to the left or the right as they stand; itself where there is none. */
+  const beside = (held: Move, key: string): number => {
+    const rightward = win.getComputedStyle(host).direction !== 'rtl';
+    const step = (key === 'ArrowRight') === rightward ? 1 : -1;
+    let at = held.at + step;
+    while (at >= 0 && at < held.zones.length && held.zones[at].closed) at += step;
+    return at >= 0 && at < held.zones.length ? at : held.at;
+  };
 
   const onKeyDown = (event: KeyboardEvent): void => {
     const onHandle = pressed(event, HANDLE) !== null;
@@ -404,20 +491,23 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
       return cancel(true);
     }
     if (!onHandle) return;
-    const last = move.rows.length - 1;
+    const sideways = (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && move.zones.length > 1;
+    const at = sideways ? beside(move, event.key) : move.at;
+    const last = countIn(move, at) - 1;
     const places: Record<string, number | undefined> = { ArrowUp: move.to - 1, ArrowDown: move.to + 1, Home: 0, End: last };
-    const to = places[event.key];
+    /** Across, the same place, or the last one there. */
+    const to = sideways ? Math.min(move.to, last) : places[event.key];
     if (to === undefined) return;
     event.preventDefault();
-    if (to < 0 || to > last) return;
-    goTo(move, to);
-    move.item.scrollIntoView?.({ block: 'nearest' });
-    say('moved', move.item, move.handle, to, last + 1);
+    if (to < 0 || to > last || (sideways && at === move.at)) return;
+    goTo(move, at, to);
+    move.item.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    say('moved', move.item, move.handle, to, last + 1, move.zones[at].list);
   };
 
   /** A press on a row while an item is held moves no focus: leaving the list is what cancels. */
   const onMouseDown = (event: MouseEvent): void => {
-    if (move?.by === 'keyboard' && itemOf(event) !== null) event.preventDefault();
+    if (move?.by === 'keyboard' && isPlace(spotOf(event))) event.preventDefault();
   };
   /** Focus left the list with an item held: it goes back. A window that lost focus keeps its `activeElement`. */
   const onFocusOut = (event: FocusEvent): void => {

@@ -10,6 +10,7 @@ import { adoptOwnSheet } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { sortable } from '@vera-hooks/sortable';
+import type { SortableChange } from '@vera-hooks/sortable';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sortable-list/sheet.js';
 import { fill, nameOf, WORDS } from './sortable-list/words.js';
@@ -73,16 +74,22 @@ export const setup = (host: HTMLElement) => {
 
     /** Development: said once. */
     let toldFlat = false;
+    const detailOf = ({ item, from, to, reason }: SortableChange): SortableChangeDetail => ({ item, from: from.index, to: to.index, reason });
     const release = sortable(host, {
       mark: 'data-vera-sortable-list',
-      list: () => listOf(host),
+      lists: () => {
+        const list = listOf(host);
+        return list === null ? [] : [list];
+      },
       say: (message, item, control, place, count) => {
+        /** One list is always its own. */
+        if (message === 'refused') return;
         const text = host.getAttribute(`${message}-message`) ?? WORDS[`${message}-message`];
         /** One key: a burst of moves says its last. */
         if (text !== '') announce(host, fill(text, nameOf(item, control), place + 1, count), { key: 'vera-sortable-list' });
       },
-      before: (detail: SortableChangeDetail) => host.dispatchEvent(new win.CustomEvent('beforesortablechange', { detail, bubbles: true, cancelable: true })),
-      after: (detail: SortableChangeDetail) => void host.dispatchEvent(new win.CustomEvent('sortablechange', { detail, bubbles: true })),
+      before: (change) => host.dispatchEvent(new win.CustomEvent('beforesortablechange', { detail: detailOf(change), bubbles: true, cancelable: true })),
+      after: (change) => void host.dispatchEvent(new win.CustomEvent('sortablechange', { detail: detailOf(change), bubbles: true })),
       flat: () => {
         if (!__DEV__ || toldFlat) return;
         toldFlat = true;
