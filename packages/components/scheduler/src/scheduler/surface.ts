@@ -24,6 +24,7 @@ export const schedulerSurface = {
     { name: 'day-label', description: "A day's name in the month. {date} and {count} are filled in; day-label-one and its like are asked first. Default \"{date}, {count} events\"." },
     { name: 'range-message', description: 'Said when the user went to other days. {range} is filled in; empty says nothing. Default "{range}".' },
     { name: 'cut-message', description: 'Said after Ctrl+X. {count} is filled in. Default "{count} to move".' },
+    { name: 'place-message', description: 'Said where the arrows lead a cut event in a view with hours. {place} is filled in. Default "{place}".' },
     { name: 'moved-message', description: 'Said after a move the page did not cancel. {count} and {date} are filled in. Default "{count} moved to {date}".' },
     { name: 'unmoved-message', description: 'Said after Escape, or where a day takes nothing. Default "Not moved".' },
     { name: 'data-vera-look', description: '"none" on the host: no look at all, and the behavior stays.' },
@@ -69,6 +70,7 @@ export const schedulerSurface = {
     { name: 'heading', description: "The page's empty node: what is on show is written in it, such as December 2026." },
     { name: 'weekdays', description: "The month's row of weekday names, put before the list and taken away again. Not read out: each day's name says it." },
     { name: 'add', description: "With selectable: the button in each day, at its end. Yours to style; it is taken away again." },
+    { name: 'place', description: 'In a view with hours: the box of the time a drag or the arrows point at, absolute in the host. Not read out.' },
     { name: 'cut', description: 'The words in a cut event, for a screen reader.' },
   ],
   states: [

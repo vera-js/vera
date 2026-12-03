@@ -51,7 +51,7 @@ A wall time is never converted. An instant (`Z` or an offset) is, into `timeZone
 Nothing is moved by the element. `schedulermove` says which events go where; write your data and render. Cancel it and nothing is said. `to.time` is null in a view without hours: the event keeps its time.
 
 - **A drag**, with `movable`. It is the platform's own. On a touch screen a long press begins it where the browser has that; don't rest on it.
-- **Keys**, with `movable`: Ctrl+X on an event, the arrows to a day, then Enter or Ctrl+V. Escape stops it.
+- **Keys**, with `movable`: Ctrl+X on an event, the arrows to a day, then Enter or Ctrl+V. Escape stops it. In a view of your own with hours, where the events are in the Tab order, the arrows lead the cut event from time to time by the view's `next`.
 - **A "Move to…" button with a date field: write one.** It is the way for a finger, and the one WCAG 2.5.7 asks for: `scheduler.moveTo([item], { day: field.value })`.
 - **From a list outside**: call `scheduler.takeDrag(event, data)` in its `dragstart`; the drop fires `schedulerdrop` with your `data`.
 

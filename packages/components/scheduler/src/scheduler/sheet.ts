@@ -19,7 +19,9 @@ const AGENDA = '[data-vera-view="agenda"]';
 const on = (selector: string): string => `:where(${HOST}${selector})`;
 
 export const LOOK =
-  `:where(${ROOT}){display:block}` +
+  `:where(${ROOT}){display:block;position:relative}` +
+  `:where(${ROOT}>[data-vera-part="place"]){position:absolute;box-sizing:border-box;pointer-events:none;z-index:3}` +
+  `${on('>[data-vera-part="place"]')}{border:2px dashed ${FOCUS};border-radius:${RADIUS}}` +
   `:where(${ROOT}${MONTH}${LIST}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
   `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
   /** An agenda is the days that hold something. */

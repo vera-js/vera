@@ -355,6 +355,45 @@ test('a view of the page: its range, its refresh and its release; a frame holds 
   assert.deepEqual(log.at(-1), ['release']);
 });
 
+test('a working week of the page own, with hours: a cut event is led by its next, day by day where it answers none, and put with its time', async () => {
+  const clock = (time, by) => {
+    const minutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) + by;
+    return minutes < 480 || minutes > 1050 ? null : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  };
+  const week = {
+    range: (from) => [from - ((from + 3) % 7), from - ((from + 3) % 7) + 4],
+    step: (from, by) => from + by * 7,
+    serve: () => ({
+      placeAt: () => ({ day: '2026-12-04', time: '11:30', lane: null }),
+      rectOf: ({ time }) => (time === null ? null : { left: 10, top: Number(time.slice(0, 2)), width: 50, height: 20 }),
+      next: (place, key) => {
+        if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
+        const time = clock(place.time, key === 'ArrowUp' ? -30 : 30);
+        return time === null ? place : { ...place, time };
+      },
+      refresh: () => undefined,
+      release: () => undefined,
+    }),
+  };
+  await mount(DAYS);
+  host.views = { week };
+  host.view = 'week';
+  await settle();
+  assert.deepEqual(shown(), ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']);
+  link('a').focus();
+  assert.equal(press('ArrowDown'), false, 'CONTROL: with nothing cut the arrows are the page own');
+  press('x', { ctrlKey: true });
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowUp']) assert.equal(press(key), true, key);
+  assert.equal(host.querySelector('[data-vera-part="place"]').style.width, '50px');
+  await wait(400);
+  assert.match(told(), /Friday, December 4, 2026, 09:30/);
+  press('Enter');
+  assert.deepEqual(heard.map(([type, { to, from }]) => [type, to, from[0].time]), [['schedulermove', { day: '2026-12-04', time: '09:30', lane: null }, '09:00']]);
+  assert.deepEqual([host.querySelector('[data-vera-part="place"]'), host.querySelector('[data-vera-cut]')], [null, null]);
+  item('2026-12-04').dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
+  assert.equal(heard.at(-1)[1].start.time, '11:30', 'a press chooses a time');
+});
+
 test('the page buttons step and go to today, and the heading follows', async () => {
   const parts = ['previous', 'next', 'today'].map((name) => `<button type="button" data-vera-part="${name}">${name}</button>`).join('') + '<b data-vera-part="heading"></b>';
   await mount(DAYS, 'date="2026-12-31" today="2026-12-03"', parts);

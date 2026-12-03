@@ -57,6 +57,13 @@ if (SCENARIO === 'ssr') {
     element.querySelector('a').focus();
     element.querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'x', ctrlKey: true, bubbles: true }));
     out.states['an event cut'] = parts();
+    const hours = { range: (day) => [day, day], step: (day, by) => day + by, serve: () => ({ placeAt: () => null, rectOf: () => ({ left: 0, top: 0, width: 9, height: 9 }), next: (place) => ({ ...place, time: '10:00' }), refresh: () => undefined, release: () => undefined }) };
+    element.views = { hours };
+    element.setAttribute('view', 'hours');
+    flush();
+    element.querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'x', ctrlKey: true, bubbles: true }));
+    element.querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    out.states['led to a time'] = parts();
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));

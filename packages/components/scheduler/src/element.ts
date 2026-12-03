@@ -129,6 +129,19 @@ export const setup = (host: SchedulerHost) => {
       let days: SchedulerDay[] = [];
       let served: SchedulerServed | undefined;
       let full = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' });
+      /** Where a cut event would go in a view with hours: the arrows lead it. */
+      let aim: SchedulerPlace | null = null;
+      /** The box of a place with a time: a day's own box would say less. */
+      const spot = host.ownerDocument.createElement('div');
+      spot.setAttribute('data-vera-part', 'place');
+      spot.setAttribute('aria-hidden', 'true');
+      const point = (to: SchedulerPlace | null): void => {
+        const box = to === null || to.time === null ? null : (served?.rectOf(to) ?? null);
+        if (box === null) return spot.remove();
+        const { left, top } = host.getBoundingClientRect();
+        Object.assign(spot.style, { left: `${box.left - left - host.clientLeft}px`, top: `${box.top - top - host.clientTop}px`, width: `${box.width}px`, height: `${box.height}px` });
+        if (spot.parentNode !== host) host.append(spot);
+      };
       /** The day whose events the focus is in: there its controls are in the Tab order. */
       let entered: string | null = null;
       /** Where the focus was seen last, for a page that renders the day anew under it. */
@@ -273,9 +286,15 @@ export const setup = (host: SchedulerHost) => {
         mark(read.out, read.before);
         const others = before.length !== days.length || days.some(({ item, list: events }, index) => item !== before[index].item || events !== before[index].list);
         if (served === undefined || changed || moved || others) {
+          aim = null;
+          point(null);
           served?.release();
           served = view.serve({ host, range, days, before: read.before, rules });
-        } else served.refresh(days, read.before);
+        } else {
+          served.refresh(days, read.before);
+          /** The page took the cut event away. */
+          if (aim !== null && moving.cut().length === 0) drop();
+        }
         refocus();
         observer.takeRecords();
       };
@@ -309,9 +328,8 @@ export const setup = (host: SchedulerHost) => {
         say('moved-message', '{count} moved to {date}', { count: ours.length, date: full.format((parseDay(to.day) as number) * MS) });
         return true;
       };
-      const select = (day: string, reason: SchedulerReason): void => {
-        const place: SchedulerPlace = { day, time: null, lane: null };
-        if (host.hasAttribute('selectable') && !isClosed(day)) fire('schedulerselect', { start: place, end: place, reason } satisfies SchedulerSelectDetail);
+      const select = (place: SchedulerPlace, reason: SchedulerReason): void => {
+        if (host.hasAttribute('selectable') && !isClosed(place.day)) fire('schedulerselect', { start: place, end: place, reason } satisfies SchedulerSelectDetail);
       };
       const moving = serveMove({
         host,
@@ -321,15 +339,42 @@ export const setup = (host: SchedulerHost) => {
         itemOf: (place) => days.find(({ day }) => day === place.day)?.item ?? null,
         may,
         ask,
+        point,
         cutText: () => words(host, 'cut-label', 'to move'),
         dropped: (data, to) => void fire('schedulerdrop', { data, to } satisfies SchedulerDropDetail),
       });
-      const put = (day: string): void => {
+      const whole = (day: string): SchedulerPlace => ({ day, time: null, lane: null });
+      const put = (to: SchedulerPlace): void => {
         const items = moving.cut();
         /** Refused, they stay marked, and another day can be tried. Canceled by the page, what is said is the page's. */
-        if (!may(items, { day, time: null, lane: null })) return say('unmoved-message', 'Not moved', {});
+        if (!may(items, to)) return say('unmoved-message', 'Not moved', {});
+        drop();
+        ask(items, to, 'keyboard');
+      };
+      const drop = (): void => {
         moving.mark([]);
-        ask(items, { day, time: null, lane: null }, 'keyboard');
+        aim = null;
+        point(null);
+      };
+      /** A key in a view of more than one tab stop, while an event is cut: the arrows lead it from place to place, and Enter puts it there. */
+      const lead = ({ key }: KeyboardEvent, from: SchedulerPlace): boolean => {
+        if (key === 'Enter') {
+          if (aim === null) return false;
+          put(aim);
+          return true;
+        }
+        if (!/^Arrow/.test(key)) return false;
+        const at = aim ?? from;
+        const across = key === 'ArrowLeft' || key === 'ArrowRight' ? ((key === 'ArrowRight') === host.matches(':dir(rtl)') ? -1 : 1) : 0;
+        const beside = isoOf((parseDay(at.day) as number) + across);
+        const next = served?.next(at, key) ?? (across !== 0 && at.time !== null && days.some(({ day }) => day === beside) ? { ...at, day: beside } : null);
+        /** At an end of the hours the key is spent all the same. */
+        if (next === null) return at.time !== null;
+        aim = next;
+        point(next);
+        const date = full.format((parseDay(next.day) as number) * MS);
+        say('place-message', '{place}', { place: next.time === null ? date : `${date}, ${next.time}` });
+        return true;
       };
 
       /** Out of a day's events, onto the day. */
@@ -359,8 +404,8 @@ export const setup = (host: SchedulerHost) => {
         else if (key === 'Enter') {
           if (event.repeat) return true;
           const first = eventsOf(day).flatMap(focusable)[0];
-          if (moving.cut().length > 0) put(day.day);
-          else if (first === undefined) select(day.day, 'keyboard');
+          if (moving.cut().length > 0) put(whole(day.day));
+          else if (first === undefined) select(whole(day.day), 'keyboard');
           else first.focus();
         } else return false;
         return true;
@@ -372,19 +417,22 @@ export const setup = (host: SchedulerHost) => {
         const inside = item !== null || event.target !== day.item;
         const cut = moving.cut();
         if (event.key === 'Escape' && cut.length > 0) {
-          moving.mark([]);
+          drop();
           say('unmoved-message', 'Not moved', {});
         } else if (event.ctrlKey || event.metaKey) {
           const letter = letterOf(event);
           if (event.repeat || !host.hasAttribute('movable')) return;
           if (letter === 'x' && item !== null) {
+            drop();
             moving.mark([item]);
             say('cut-message', '{count} to move', { count: 1 });
             /** Where the arrows walk the days. */
             if (view.single) day.item.focus();
-          } else if (letter === 'v' && cut.length > 0) put(day.day);
+          } else if (letter === 'v' && cut.length > 0) put(aim ?? whole(day.day));
           else return;
-        } else if (!view.single || !(inside && event.key === 'Escape' ? out(day) : (item !== null || !inside) && walk(event, day, item))) return;
+        } else if (!view.single) {
+          if (cut.length === 0 || view === agenda || (event.repeat && event.key === 'Enter') || !lead(event, placeOf(cut[0]))) return;
+        } else if (!(inside && event.key === 'Escape' ? out(day) : (item !== null || !inside) && walk(event, day, item))) return;
         /** Spent: a dialog around the calendar stays, and the page does not scroll. */
         event.stopPropagation();
         event.preventDefault();
@@ -400,10 +448,10 @@ export const setup = (host: SchedulerHost) => {
           return;
         }
         const day = dayAt(target);
-        if (part === 'add' && day !== undefined) return select(day.day, event.detail === 0 ? 'keyboard' : 'pointer');
+        if (part === 'add' && day !== undefined) return select(whole(day.day), event.detail === 0 ? 'keyboard' : 'pointer');
         /** The empty part of a day: no event, no control of the page's, and not the end of a selection of text. */
         if (day === undefined || eventAt(target) !== null || target.closest('a,button,label,summary,input,select,textarea') !== null || win.getSelection()?.isCollapsed === false) return;
-        select(day.day, 'pointer');
+        select(served?.placeAt(event.clientX, event.clientY) ?? whole(day.day), 'pointer');
       };
       const onFocusIn = (event: FocusEvent): void => {
         const day = dayAt(event.target);
@@ -465,6 +513,7 @@ export const setup = (host: SchedulerHost) => {
         observer.disconnect();
         for (const [type, listener] of heard) host.removeEventListener(type, listener as EventListener);
         moving.release();
+        point(null);
         for (const item of [...buttons.keys()]) unbutton(item);
         served?.release();
         borrowed.giveBack();

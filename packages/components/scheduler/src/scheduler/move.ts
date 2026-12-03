@@ -19,6 +19,8 @@ export type MoveCalls = {
   may: (items: readonly HTMLElement[], to: SchedulerPlace) => boolean;
   ask: (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason) => boolean;
   dropped: (data: unknown, to: SchedulerPlace) => void;
+  /** Marks a place with a time, which is less than its day; null takes the mark away. */
+  point: (to: SchedulerPlace | null) => void;
   /** What a cut event says of itself when a reader comes back to it. */
   cutText: () => string;
 };
@@ -34,7 +36,7 @@ export type Moving = {
 const CUT = 'data-vera-cut';
 const DROP = 'data-vera-drop';
 
-export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, dropped, cutText }: MoveCalls): Moving => {
+export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, dropped, point, cutText }: MoveCalls): Moving => {
   const doc = host.ownerDocument;
   let cut: HTMLElement[] = [];
   const mark = (items: readonly HTMLElement[]): void => {
@@ -63,6 +65,7 @@ export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, drop
 
   const leave = (): void => {
     over?.removeAttribute(DROP);
+    if (asked !== null) point(null);
     over = asked = null;
   };
   const unpress = (): void => {
@@ -120,6 +123,7 @@ export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, drop
       if (asked === asking && asking.may) {
         over = itemOf(to as SchedulerPlace);
         over?.setAttribute(DROP, '');
+        point(to);
       }
     }
     if (asked === null || !asked.may) return;
