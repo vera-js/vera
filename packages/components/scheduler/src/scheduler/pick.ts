@@ -5,6 +5,7 @@
  */
 import type { SchedulerReason } from '../types.js';
 import { serveBox } from './box.js';
+import { FIELD } from './days.js';
 import { eventOf } from './later.js';
 import { wordsOn } from './words-on.js';
 
@@ -38,7 +39,7 @@ export type Picking = {
 };
 
 /** A control that is none of an event's own links and buttons: a press on it is its own, such as the page's checkbox. */
-const FIELD = 'input,label,select,textarea,summary,[contenteditable]';
+const OWN = `${FIELD},label,summary`;
 
 export const servePick = ({ host, list, eventAt, isDay, events, pickedText, changed }: PickCalls): Picking => {
   let picked = new Set<HTMLElement>();
@@ -76,6 +77,8 @@ export const servePick = ({ host, list, eventAt, isDay, events, pickedText, chan
     anchor ??= from;
     const order = events();
     const [one, other] = [order.indexOf(anchor), order.indexOf(item)];
+    /** One that began before the range is in no range. */
+    if (one === -1 || other === -1) return;
     set(order.slice(Math.min(one, other), Math.max(one, other) + 1), reason);
   };
 
@@ -84,7 +87,7 @@ export const servePick = ({ host, list, eventAt, isDay, events, pickedText, chan
   const box = serveBox({
     host,
     list,
-    begins: ({ target, clientX, clientY }) => host.hasAttribute('multiple') && eventAt(target) === null && (target as Element).closest(`a,button,${FIELD}`) === null && isDay(clientX, clientY),
+    begins: ({ target, clientX, clientY }) => host.hasAttribute('multiple') && eventAt(target) === null && (target as Element).closest(`a,button,${OWN}`) === null && isDay(clientX, clientY),
     boxes: () => {
       const here = events();
       return [...here.map((item) => [item, item] as const), ...laters().map((node) => [eventOf(node) as HTMLElement, node] as const).filter(([item]) => here.includes(item))];
@@ -103,12 +106,12 @@ export const servePick = ({ host, list, eventAt, isDay, events, pickedText, chan
 
   /** Shift and a press would select the text between. */
   const onMouseDown = (event: MouseEvent): void => {
-    if (event.shiftKey && host.hasAttribute('multiple') && eventAt(event.target) !== null && (event.target as Element).closest(FIELD) === null) event.preventDefault();
+    if (event.shiftKey && host.hasAttribute('multiple') && eventAt(event.target) !== null && (event.target as Element).closest(OWN) === null) event.preventDefault();
   };
   /** Before the page's own listeners: a press that picks opens nothing. One with the middle button is an `auxclick`, and opens its tab. */
   const onClick = (event: MouseEvent): void => {
     const target = event.target as Element;
-    if (!host.hasAttribute('multiple') || event.detail === 0 || target.closest(FIELD) !== null) return;
+    if (!host.hasAttribute('multiple') || event.detail === 0 || target.closest(OWN) !== null) return;
     const item = eventAt(target);
     if (item !== null && event.shiftKey) widen(item, item, 'pointer');
     else if (item !== null && (event.ctrlKey || event.metaKey)) toggle(item, 'pointer');

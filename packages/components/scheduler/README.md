@@ -46,12 +46,18 @@ if (days[0].day !== '2026-12-03' || days[0].events[0].event.title !== 'Stand-up'
 
 A wall time is never converted. An instant (`Z` or an offset) is, into `timeZone`, or the runtime's own zone without it: **on a server give it**, or each reader gets the server's day. An event that repeats is given once for each time: there are no recurrence rules here.
 
+## Going to other days
+
+Buttons of yours with `data-vera-part="previous"`, `"next"` and `"today"` step the view, and an empty node with `data-vera-part="heading"` gets what is on show. `schedulerrange` says that the user went to other days, with `from` and `to`: load what is in them, and write it into the list.
+
+`first-day` is `sun` to `sat`; without it the language's own. Words of ours are attributes, `day-label`, `add-label`, `moved-message` and their like, all in `custom-elements.json`. `data-vera-look="none"` takes our look off and leaves the layout.
+
 ## Moving
 
 Nothing is moved by the element. `schedulermove` says which events go where; write your data and render. Cancel it and nothing is said. `to.time` is null in a view without hours: the event keeps its time.
 
 - **A drag**, with `movable`. It is the platform's own. On a touch screen a long press begins it where the browser has that; don't rest on it.
-- **Keys**, with `movable`: Ctrl+X on an event, the arrows to a day, then Enter or Ctrl+V. Escape stops it. In a view of your own with hours, where the events are in the Tab order, the arrows lead the cut event from time to time by the view's `next`.
+- **Keys**, with `movable`: Ctrl+X on an event, the arrows to a day, then Enter or Ctrl+V. Escape stops it. In a view with hours, where the events are in the Tab order, the arrows lead the cut event from time to time by the view's `next`. An agenda has no places for the arrows: go to an event of the other day by Tab and press Ctrl+V. A day with no event can't be reached so; that is what `moveTo` is for.
 - **A "Move to…" button with a date field: write one.** It is the way for a finger, and the one WCAG 2.5.7 asks for: `scheduler.moveTo([item], { day: field.value })`.
 - **From a list outside**: call `scheduler.takeDrag(event, data)` in its `dragstart`; the drop fires `schedulerdrop` with your `data`.
 
@@ -87,7 +93,7 @@ With `multiple`, Ctrl or Cmd and a press picks an event, Shift and a press all f
   ```
 - **The picture under the pointer is the held event's alone**: the engine draws it. Show the count of `schedulerpick` on the page.
 
-`scheduler.unavailable = (date) => date < today` closes days: no move, no drop, no choice.
+`scheduler.unavailable = (date) => date < today` closes days: no move, no drop, no choice, and no event made to end there.
 
 In the month the links and buttons in your events get `tabindex="-1"`, also those that come later, and what was there comes back when the view changes or the element goes. The other views write none.
 

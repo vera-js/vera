@@ -13,10 +13,21 @@ const CONTROLS = 'a[href],button,input,select,textarea,summary,[tabindex],[conte
 export const listOf = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(':scope > ol, :scope > ul');
 export const isOwn = (item: Element): boolean => item.hasAttribute(OWN);
 export const controlsOf = (node: Element): HTMLElement[] => [...node.querySelectorAll<HTMLElement>(CONTROLS)];
+/** What is written in: its keys, and a press in its text, are its own. */
+export const FIELD = 'input,textarea,select,[contenteditable]';
 /** Those that take the focus now. */
 export const focusable = (event: Element): HTMLElement[] => controlsOf(event).filter((control) => !control.matches(':disabled') && control.closest('[hidden]') === null);
 /** A day's events. */
 export const eventsOf = ({ list }: SchedulerDay): HTMLElement[] => ([...list.children].filter((child) => child.localName === 'li' && !isOwn(child)) as HTMLElement[]);
+
+/** The event a node is in and its day, whether that day is on show or not: an event that was cut is carried to another month, and one may reach in from the last. */
+export const ownEvent = (list: Element, node: Node | null): { day: string; event: HTMLElement } | null => {
+  let at = node;
+  while (at !== null && at.parentNode?.parentNode?.parentNode !== list) at = at.parentNode;
+  const event = at as HTMLElement | null;
+  const day = (event?.parentElement?.parentElement as HTMLElement | null | undefined)?.dataset.day;
+  return event === null || event.localName !== 'li' || isOwn(event) || !/^[ou]l$/.test((event.parentElement as HTMLElement).localName) || parseDay(day ?? null) === null ? null : { day: day as string, event };
+};
 
 /** A day with no list yet has one of ours until the page writes its own: a view puts parts of other days' events there. */
 const readDay = (item: HTMLElement): SchedulerDay => {
@@ -86,9 +97,7 @@ export const readDays = (list: HTMLElement, [first, last]: readonly [number, num
     const item = doc.createElement('li');
     item.setAttribute(OWN, '');
     item.dataset.day = isoOf(day);
-    const head = doc.createElement(heading);
-    head.textContent = title(day);
-    item.append(head, doc.createElement('ul'));
+    item.append(doc.createElement(heading), doc.createElement('ul'));
     return item;
   };
 
@@ -102,6 +111,9 @@ export const readDays = (list: HTMLElement, [first, last]: readonly [number, num
       item = own.get(day) ?? make(day);
       if (item.parentNode !== list || item.nextElementSibling !== next) list.insertBefore(item, next);
     }
+    /** The language may have changed. */
+    const head = isOwn(item) ? item.firstElementChild : null;
+    if (head !== null && head.textContent !== title(day)) head.textContent = title(day);
     items.push(item);
     next = item;
   }

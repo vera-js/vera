@@ -4,7 +4,7 @@
  */
 import { dragOn, isoOf, parseDay } from '@verajs/components-utils';
 import type { SchedulerPlace, SchedulerReason } from '../types.js';
-import { focusable, lastDay } from './days.js';
+import { FIELD, focusable, lastDay } from './days.js';
 import { eatClick, eatRelease } from './eat.js';
 import { serveEdge } from './edge.js';
 import { LEAST, minutesOf, timeOf } from './hours.js';
@@ -74,19 +74,12 @@ export const serveLength = ({ host, list, eventAt, dayOf, served, itemOf, draw, 
     const target = event.target as Element;
     const item = eventAt(eventOf(target) ?? target);
     const box = item === null ? null : ((target.closest('[data-vera-own="later"]') as HTMLElement | null) ?? item);
-    if (item === null || box === null || target.closest('button,input,select,textarea,[contenteditable]') !== null) return null;
-    /** An edge is where the sheet draws one, and says so by its cursor: a view of the page's may draw its own. */
+    if (item === null || box === null || target.closest(`button,${FIELD}`) !== null) return null;
+    /** An edge is where the sheet draws one, on the part the event ends in, and says so by its cursor: a view of the page's may draw its own. */
     if (!/^(?:ew|ns)-resize$/.test((list.ownerDocument.defaultView as Window).getComputedStyle(box, '::after').cursor)) return null;
-    const day = box === item ? dayOf(item) : (box.closest('[data-day]')?.getAttribute('data-day') ?? '');
     const timed = box.hasAttribute('data-vera-timed');
-    const end = endOf(item, dayOf(item));
     const { left, right, bottom } = box.getBoundingClientRect();
-    if (timed) {
-      return end.day === day && event.clientY > bottom - GRIP ? { item, box, timed, to: null } : null;
-    }
-    const span = Number(box.style.getPropertyValue('--_vera-scheduler-span')) || 1;
-    const until = item.dataset.start === undefined ? end.day : isoOf(Math.max(parseDay(dayOf(item)) as number, lastDay(item) ?? 0));
-    if (isoOf((parseDay(day) as number) + span - 1) !== until) return null;
+    if (timed) return event.clientY > bottom - GRIP ? { item, box, timed, to: null } : null;
     return (host.matches(':dir(rtl)') ? event.clientX < left + GRIP : event.clientX > right - GRIP) ? { item, box, timed, to: null } : null;
   };
 
@@ -184,7 +177,7 @@ export const serveLength = ({ host, list, eventAt, dayOf, served, itemOf, draw, 
       if (time !== null && time !== was.time && may(item, to)) ask(item, to, was, 'keyboard');
       return true;
     },
-    to: (item, end) => eventAt(item) === item && parseDay(end.day) !== null && (end.time === null) === (item.dataset.start === undefined) && may(item, end) && ask(item, end, endOf(item, dayOf(item)), 'script'),
+    to: (item, end) => eventAt(item) === item && parseDay(end.day) !== null && (end.time === null ? item.dataset.start === undefined : item.dataset.start !== undefined && minutesOf(end.time) !== null) && may(item, end) && ask(item, end, endOf(item, dayOf(item)), 'script'),
     release: () => {
       drop();
       stop();

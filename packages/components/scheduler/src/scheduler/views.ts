@@ -32,6 +32,8 @@ export type SchedulerServed = {
 };
 
 export type SchedulerView = {
+  /** A list, with no places beside each other: the arrows lead a cut event nowhere, and stay the page's. */
+  flat?: boolean;
   /** One tab stop, a day, walked by the arrows, with Enter into its events. Without it the events are in the Tab order as the page wrote them. */
   single?: boolean;
   /** The first and the last day on show, for a date in it. */
@@ -43,7 +45,7 @@ export type SchedulerView = {
   serve(frame: SchedulerFrame): SchedulerServed;
 };
 /** A view's arithmetic without its drawing. */
-export type SchedulerSpan = Pick<SchedulerView, 'single' | 'range' | 'step' | 'label'>;
+export type SchedulerSpan = Pick<SchedulerView, 'flat' | 'single' | 'range' | 'step' | 'label'>;
 
 /** The first day of the week that `day` is in. */
 export const weekStart = (day: number, { first }: SchedulerRules): number => day - ((weekdayOf(day) - first + 7) % 7);
@@ -65,6 +67,7 @@ export const MONTH: SchedulerSpan = {
 
 /** The days of the month alone: a list has no week to fill. */
 export const AGENDA: SchedulerSpan = {
+  flat: true,
   range: (day) => [monthStart(monthOf(day)), monthStart(monthOf(day) + 1) - 1],
   step: byMonth,
   label: monthLabel,

@@ -6,8 +6,9 @@
  * a `dragover` most engines let no data be read. The clipboard is never read or written: the two keys are heard, no more.
  */
 import type { SchedulerPlace, SchedulerReason } from '../types.js';
+import { FIELD } from './days.js';
 import { serveEdge } from './edge.js';
-import { withoutWords, wordsOn } from './words-on.js';
+import { ownName, wordsOn } from './words-on.js';
 
 export type MoveCalls = {
   host: HTMLElement;
@@ -88,7 +89,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     if (event.defaultPrevented) return;
     const item = eventAt(event.target);
     /** A field's text is selected by a press and a drag, and a finger would never reach it. */
-    if (!host.hasAttribute('movable') || item === null || item.hasAttribute('draggable') || (event.target as Element).closest('input,textarea,select,[contenteditable]') !== null) return;
+    if (!host.hasAttribute('movable') || item === null || item.hasAttribute('draggable') || (event.target as Element).closest(FIELD) !== null) return;
     item.setAttribute('draggable', 'true');
     pressed = item;
   };
@@ -106,7 +107,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     if (event.dataTransfer === null) return;
     event.dataTransfer.effectAllowed = 'copyMove';
     /** A link's drag has its address; an item's needs something, or an engine may not start it. */
-    if (event.target === item) event.dataTransfer.setData('text/plain', withoutWords(item, item.textContent ?? ''));
+    if (event.target === item) event.dataTransfer.setData('text/plain', ownName(item));
   };
   const takes = (to: SchedulerPlace): boolean => (taken !== null ? may([], to) && taken.may(to) : dragged !== null && may(dragged, to));
   let last: readonly [number, number] = [0, 0];

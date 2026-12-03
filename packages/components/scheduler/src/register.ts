@@ -5,6 +5,7 @@
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
+import type { SchedulerHost } from './element.js';
 
 if (!customElements.get(options.tag)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')
@@ -13,6 +14,9 @@ else if (__DEV__ && typeof console !== 'undefined')
 /** The class that serves the tag: the registered one, so `instanceof` tells the truth under a stand-down and under hot. */
 export const element = customElements.get(options.tag);
 
+export type { SchedulerHost } from './element.js';
+export type { SchedulerDropDetail, SchedulerMoveDetail, SchedulerPickDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerResizeDetail, SchedulerSelectDetail } from './types.js';
+
 declare global {
   /**
    * Types `document.createElement('vera-scheduler')`, `querySelector` and a TSX element's handlers (`e.currentTarget`).
@@ -20,6 +24,6 @@ declare global {
    */
   // eslint-disable-next-line no-restricted-syntax -- HTMLElementTagNameMap is the DOM library's interface; only an interface merges into it
   interface HTMLElementTagNameMap {
-    'vera-scheduler': HTMLElement;
+    'vera-scheduler': SchedulerHost;
   }
 }

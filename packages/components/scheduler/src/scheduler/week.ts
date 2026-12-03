@@ -44,10 +44,10 @@ const serve = ({ host, days: shown, range, before: earlier, rules, again }: Sche
   const draw = (): void => {
     paint.begin();
     const whole = partsOf([...before, ...days], range, days.length, ({ dataset: { start, end } }) => spanOf(start, end) === null);
-    for (const { event, at, span, line, first } of whole) paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--_vera-scheduler-line': line, '--_vera-scheduler-span': span });
+    for (const { event, at, span, line, first, last } of whole) paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--_vera-scheduler-line': line, '--_vera-scheduler-span': span }, undefined, last);
     const lines = Math.max(0, ...whole.map(({ line }) => line + 1));
 
-    const timed: [HTMLElement, readonly [number, number]][][] = days.map(() => []);
+    const timed: [HTMLElement, readonly [number, number], boolean][][] = days.map(() => []);
     for (const day of [...before, ...days])
       for (const event of eventsOf(day)) {
         const { start, end = '' } = event.dataset;
@@ -56,14 +56,14 @@ const serve = ({ host, days: shown, range, before: earlier, rules, again }: Sche
         const first = (parseDay(day.day) as number) - range[0];
         const last = Math.max(first, (lastDay(event) ?? -Infinity) - range[0]);
         for (let at = Math.max(0, first); at <= Math.min(last, days.length - 1); at++)
-          if (at === first) timed[at].push([event, span]);
-          else timed[at].push([paint.later(event, at + range[0], days[at].list), [0, at < last ? 1440 : Math.max(LEAST, minutesOf(end.slice(11, 16)) || 1440)]]);
+          if (at === first) timed[at].push([event, span, at === last]);
+          else timed[at].push([paint.later(event, at + range[0], days[at].list), [0, at < last ? 1440 : Math.max(LEAST, minutesOf(end.slice(11, 16)) || 1440)], at === last]);
       }
     for (const each of timed) {
       const columns = columnsOf(each.map(([, span]) => span));
-      each.forEach(([node, [begins, ends]], index) => {
+      each.forEach(([node, [begins, ends], last], index) => {
         const { column, columns: all } = columns[index];
-        paint.write(node, { '--_vera-scheduler-from': begins / 60, '--_vera-scheduler-for': (ends - begins) / 60, '--_vera-scheduler-column': column, '--_vera-scheduler-columns': all }, 'data-vera-timed');
+        paint.write(node, { '--_vera-scheduler-from': begins / 60, '--_vera-scheduler-for': (ends - begins) / 60, '--_vera-scheduler-column': column, '--_vera-scheduler-columns': all }, 'data-vera-timed', last);
       });
     }
     paint.end();

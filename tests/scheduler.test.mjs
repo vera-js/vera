@@ -267,6 +267,63 @@ test('Ctrl+X, the arrows and Enter ask for a move and move nothing; the cut even
   assert.match(told(), /1 moved to Friday, December 4, 2026/);
 });
 
+test('a cut event is carried past the end of the range, with the day it came from; moveTo and resizeTo know an event that is not on show', async () => {
+  await mount(DAYS + day('2027-01-20', event('far', 'data-end="2027-01-21"')));
+  item('2026-12-03').focus();
+  press('Enter');
+  press('x', { ctrlKey: true });
+  press('PageDown');
+  assert.equal(at(), '2027-01-03');
+  heard.length = 0;
+  press('Enter');
+  assert.deepEqual(heard.map(([type, { from, to }]) => [type, from[0].day, to.day]), [['schedulermove', '2026-12-03', '2027-01-03']]);
+  host.date = '2026-12-03';
+  await settle();
+  heard.length = 0;
+  const far = link('far').parentElement;
+  assert.deepEqual([host.moveTo([far], { day: '2026-12-10' }), host.resizeTo(far, { day: '2027-01-25' })], [true, true]);
+  assert.deepEqual([heard[0][1].from[0].day, heard[1][1].was.day], ['2027-01-20', '2027-01-21']);
+  for (const time of ['', '9:30', '24:00', '25:00']) assert.equal(host.moveTo([far], { day: '2026-12-10', time }), false, `a time that is none: ${time}`);
+  assert.equal(host.resizeTo(link('a').parentElement, { day: '2026-12-03', time: '9:30' }), false);
+  assert.equal(host.resizeTo(link('a').parentElement, { day: '2026-12-03', time: '24:00' }), true);
+});
+
+test('a view that nobody gave is the agenda, also by its mark, and is warned about once the page had its time to give it', async () => {
+  await mount(DAYS, 'date="2026-12-03" view="three"');
+  assert.equal(host.dataset.veraView, 'agenda');
+  await mount('', 'date="2026-12-03"');
+  document.body.innerHTML = `<vera-scheduler date="2026-12-03" view="week"><ol>${DAYS}</ol></vera-scheduler>`;
+  host = document.querySelector('vera-scheduler');
+  warned.length = 0;
+  flush();
+  host.views = { week: (await load('vera-components/scheduler/week')).week };
+  await settle();
+  assert.deepEqual([host.dataset.veraView, warned], ['week', []]);
+});
+
+test('the part an event ends in is marked, and no other; its name is its own with our words in the middle', async () => {
+  await mount(day('2026-12-03', event('long', 'data-end="2026-12-08"') + event('past', 'data-end="2027-03-01"')));
+  const ends = () => [...host.querySelectorAll('[data-vera-ends]')].map((each) => [each.closest('[data-day]').dataset.day, each.textContent]);
+  assert.deepEqual(ends(), [['2026-12-06', 'long']]);
+  item('2026-12-03').focus();
+  press('Enter');
+  press('x', { ctrlKey: true });
+  link('long').parentElement.append(' (moved)');
+  link('long').parentElement.dataset.end = '2026-12-09';
+  await settle();
+  assert.deepEqual(ends(), [['2026-12-06', 'long (moved)']]);
+});
+
+test('our own days are named anew in another language', async () => {
+  await mount(DAYS, 'date="2026-12-03" lang="en"');
+  const name = () => item('2026-12-04').querySelector('h3').textContent;
+  const was = name();
+  host.setAttribute('lang', 'de');
+  host.view = 'agenda';
+  await settle();
+  assert.deepEqual([was, name()], ['Friday, December 4, 2026', 'Freitag, 4. Dezember 2026']);
+});
+
 test('put down where it is, it stays marked and that is said; Escape gives it up', async () => {
   await mount(DAYS);
   item('2026-12-03').focus();
@@ -613,8 +670,8 @@ test('taken out, the page has its markup back, an author own tabindex and name t
 });
 
 test('development says what is wrong with the markup, once each; a good one says nothing (the rows above)', { skip: isProduction }, async () => {
-  await mount(day('2026-12-08', event('x', 'data-start="10:00" data-end="09:00"')) + day('2026-12-03') + day('2026-12-03') + day('2026-02-30'), 'date="soon" first-day="monday" view="year"');
-  const codes = ['scheduler-bad-date', 'scheduler-bad-day', 'scheduler-bad-end', 'scheduler-bad-first-day', 'scheduler-day-twice', 'scheduler-no-view', 'scheduler-order'];
+  await mount(day('2026-12-08', event('x', 'data-start="10:00" data-end="09:00"')) + day('2026-12-03') + day('2026-12-03') + day('2026-02-30'), 'date="soon" first-day="monday" from="9" view="year"');
+  const codes = ['scheduler-bad-date', 'scheduler-bad-day', 'scheduler-bad-end', 'scheduler-bad-first-day', 'scheduler-bad-time', 'scheduler-day-twice', 'scheduler-no-view', 'scheduler-order'];
   assert.deepEqual(codes.filter((code) => warned.filter((line) => line.includes(code)).length !== 1), [], warned.join('\n'));
   document.body.innerHTML = '<vera-scheduler></vera-scheduler>';
   await settle();

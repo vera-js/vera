@@ -13,5 +13,6 @@ export const PROSE: Record<string, Prose> = {
   'scheduler-bad-end': (end, day) => [`has an event on ${day} that ends (${end}) before it begins.`, 'data-end is HH:MM on the same day, YYYY-MM-DD for a last day, or both as YYYY-MM-DDTHH:MM.'],
   'scheduler-no-view': (view, views) => [`has a view that nobody gave (${view}), so the agenda is shown.`, `Write one of these, or give the view in the views property: ${views}.`],
   'scheduler-bad-date': (name, value) => [`has a ${name} that is no date (${value}), so it is read as absent.`, 'Write YYYY-MM-DD, a date that exists.'],
+  'scheduler-bad-time': (name, value) => [`has a ${name} that is no time (${value}), so it is read as absent.`, 'Write HH:MM, with two digits each; data-end may be YYYY-MM-DD or YYYY-MM-DDTHH:MM too.'],
   'scheduler-bad-first-day': (value) => [`has a first-day that is no day (${value}), so the language's own first day is used.`, 'Write sun, mon, tue, wed, thu, fri or sat.'],
 };

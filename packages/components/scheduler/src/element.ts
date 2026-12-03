@@ -14,8 +14,8 @@ import { adoptOwnSheet, borrow, dateOf, dayOf, FIRST_DAY, isoOf, languageOf, LAS
 import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
-import { clearOwn, continuing, controlsOf, eventsOf, focusable, isOwn, listOf, readDays } from './scheduler/days.js';
-import { timeOf } from './scheduler/hours.js';
+import { clearOwn, continuing, controlsOf, eventsOf, FIELD, focusable, isOwn, listOf, ownEvent, readDays } from './scheduler/days.js';
+import { minutesOf, timeOf } from './scheduler/hours.js';
 import { eventOf } from './scheduler/later.js';
 import { serveLength } from './scheduler/length.js';
 import type { Length } from './scheduler/length.js';
@@ -77,14 +77,21 @@ export const options = {
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const VIEWS: Readonly<Record<string, SchedulerView>> = { month, agenda };
+const END = /^(?:\d{4}-\d\d-\d\d)?(?:(?:^|T)(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00))?$/;
 const MS = 864e5;
-const FIELD = 'input,textarea,select,[contenteditable]';
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 /** The reader's own date, by the reader's clock and zone. */
 const readersToday = (): number => {
   const now = new Date();
   return dayOf(now.getFullYear(), now.getMonth(), now.getDate());
+};
+
+/** Development. A page often gives its views after the element is there, so not at connect. */
+const warnView = (host: SchedulerHost): void => {
+  const names = Object.keys({ ...VIEWS, ...host.views });
+  const asked = host.view ?? 'month';
+  if (!names.includes(asked)) console.warn(diagnostic('scheduler', `<${host.localName}>`, 'scheduler-no-view', __DEV__ && PROSE['scheduler-no-view'](asked, names.join(', '))));
 };
 
 /** Development: what the markup holds that cannot be read. Each code is named literally at its call. */
@@ -102,6 +109,9 @@ const warn = (host: SchedulerHost, list: HTMLElement): void => {
     last = day;
     for (const event of item.querySelectorAll<HTMLElement>(':scope > :is(ul,ol) > li[data-end]')) {
       const { start = '', end = '' } = event.dataset;
+      for (const [name, value, fits] of [['data-start', start, minutesOf(start) !== null], ['data-end', end, END.test(end)]] as const)
+        if (value !== '' && !fits) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-time', __DEV__ && PROSE['scheduler-bad-time'](name, value)));
+      if (!END.test(end)) continue;
       /** `09:00`, `2026-12-05` or both: what has no day ends on this one. */
       const full = end.length >= 10 ? end : `${day}T${end}`;
       if (full < (full.length === 10 ? day : `${day}T${start}`)) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-end', __DEV__ && PROSE['scheduler-bad-end'](end, day)));
@@ -109,6 +119,8 @@ const warn = (host: SchedulerHost, list: HTMLElement): void => {
   }
   for (const [name, value] of [['date', host.date], ['today', host.today]] as const)
     if (value && parseDay(value) === null) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-date', __DEV__ && PROSE['scheduler-bad-date'](name, value)));
+  for (const [name, value] of [['from', host.from], ['to', host.to]] as const)
+    if (value && minutesOf(value) === null) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-time', __DEV__ && PROSE['scheduler-bad-time'](name, value)));
   if (host.firstDay !== null && !DAYS.includes(host.firstDay)) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-first-day', __DEV__ && PROSE['scheduler-bad-first-day'](host.firstDay)));
 };
 
@@ -139,16 +151,17 @@ export const setup = (host: SchedulerHost) => {
       /** The day that holds the tab stop: often the same, and never the one that decides the range, or a press on a day beside the month would turn it. */
       let tab = at;
       let name = '';
+      /** Development: what was wrong at connect is said, so what comes later is said at once. */
+      let warned = false;
       let view: SchedulerView = agenda;
       /** The view on show, and not only the one asked for. */
       let serving: SchedulerView | undefined;
       let rules: SchedulerRules = { first: 0, language: undefined, hours: ['08:00', '18:00'] };
       let range: readonly [number, number] = [at, at];
       let days: SchedulerDay[] = [];
-      /** Those before them whose events reach in. */
-      let earlier: readonly SchedulerDay[] = [];
       let served: SchedulerServed | undefined;
       let full = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' });
+      let digits = new Intl.NumberFormat();
       /** Where a cut event would go in a view with hours: the arrows lead it. */
       let aim: SchedulerPlace | null = null;
       /** The box of a place with a time: a day's own box would say less. */
@@ -169,10 +182,9 @@ export const setup = (host: SchedulerHost) => {
 
       const active = (): Element | null => (host.getRootNode() as Document | ShadowRoot).activeElement ?? null;
       const dayAt = (node: EventTarget | null): SchedulerDay | undefined => days.find(({ item }) => item.contains(node as Node | null));
-      const eventAt = (node: EventTarget | null): HTMLElement | null => {
-        const day = dayAt(node);
-        return day === undefined ? null : (eventsOf(day).find((event) => event.contains(node as Node)) ?? null);
-      };
+      /** Of the page's, on show or not. */
+      const eventAt = (node: EventTarget | null): HTMLElement | null => ownEvent(list, node as Node | null)?.event ?? null;
+      const dayOf = (item: HTMLElement): string => ownEvent(list, item)?.day ?? '';
       const isClosed = (day: string): boolean => typeof host.unavailable === 'function' && host.unavailable(day);
       const say = (attribute: string, english: string | readonly [string, string], values: Readonly<Record<string, string | number>>): void => {
         const text = words(host, attribute, english, values);
@@ -187,7 +199,7 @@ export const setup = (host: SchedulerHost) => {
         return {
           first: given === -1 ? weekIn(language).first : given,
           language,
-          hours: [TIME.test(host.from ?? '') ? (host.from as string) : '08:00', TIME.test(host.to ?? '') ? (host.to as string) : '18:00'],
+          hours: [TIME.test(host.from ?? '') ? (host.from as string) : '08:00', minutesOf(host.to ?? '') !== null ? (host.to as string) : '18:00'],
         };
       };
       const label = (): string => view.label?.(at, rules) ?? new Intl.DateTimeFormat(rules.language, { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(range[0] * MS, range[1] * MS);
@@ -239,7 +251,6 @@ export const setup = (host: SchedulerHost) => {
         const goOn = view.single ? continuing([...before, ...days], range) : null;
         const today = isoOf(parseDay(host.today) ?? readersToday());
         const inside = isoOf(at).slice(0, 7);
-        const digits = new Intl.NumberFormat(rules.language);
         for (const item of out) borrowed.write(item, 'data-vera-out', '');
         for (const day of days) {
           const { item, list: events } = day;
@@ -264,7 +275,10 @@ export const setup = (host: SchedulerHost) => {
         }
         stop();
         /** The page's own heading, left empty for it. */
-        for (const heading of host.querySelectorAll('[data-vera-part="heading"]')) if (heading.textContent !== label()) heading.textContent = label();
+        const headings = host.querySelectorAll('[data-vera-part="heading"]');
+        if (headings.length === 0) return;
+        const text = label();
+        for (const heading of headings) if (heading.textContent !== text) heading.textContent = text;
       };
 
       /** The focus goes to the day that took the place of the one it was in, and nowhere else: the user may be elsewhere by now. */
@@ -282,12 +296,16 @@ export const setup = (host: SchedulerHost) => {
 
       show = () => {
         const views = { ...VIEWS, ...host.views };
-        name = host.view ?? 'month';
-        if (__DEV__ && !Object.hasOwn(views, name)) console.warn(diagnostic('scheduler', `<${host.localName}>`, 'scheduler-no-view', __DEV__ && PROSE['scheduler-no-view'](name, Object.keys(views).join(', '))));
-        const next = Object.hasOwn(views, name) ? views[name] : agenda;
+        const asked = host.view ?? 'month';
+        name = Object.hasOwn(views, asked) ? asked : 'agenda';
+        const next = views[name];
+        if (__DEV__ && warned) warnView(host);
         const now = readRules();
         const changed = next !== view || JSON.stringify(now) !== JSON.stringify(rules);
-        if (now.language !== rules.language || served === undefined) full = new Intl.DateTimeFormat(now.language, { dateStyle: 'full', timeZone: 'UTC' });
+        if (now.language !== rules.language || served === undefined) {
+          full = new Intl.DateTimeFormat(now.language, { dateStyle: 'full', timeZone: 'UTC' });
+          digits = new Intl.NumberFormat(now.language);
+        }
         view = next;
         rules = now;
         const [first, last] = view.range(at, rules);
@@ -297,7 +315,6 @@ export const setup = (host: SchedulerHost) => {
         const before = days;
         const read = readDays(list, range, (day) => full.format(day * MS));
         days = read.days;
-        earlier = read.before;
         if (!days.some(({ day }) => day === isoOf(tab))) tab = at;
         if (entered !== null && !days.some(({ day }) => day === entered)) entered = null;
         const kept = new Set(days.map(({ item }) => item));
@@ -353,12 +370,12 @@ export const setup = (host: SchedulerHost) => {
         if (focus) days.find((each) => each.day === isoOf(tab))?.item.focus();
       };
 
-      const placeOf = (item: HTMLElement): SchedulerPlace => ({ day: dayAt(item)?.day ?? '', time: item.dataset.start ?? null, lane: null });
+      const placeOf = (item: HTMLElement): SchedulerPlace => ({ day: dayOf(item), time: item.dataset.start ?? null, lane: null });
       const may = (items: readonly HTMLElement[], to: SchedulerPlace): boolean =>
-        !isClosed(to.day) && (items.length === 0 || items.some((item) => dayAt(item)?.day !== to.day || (to.time !== null && to.time !== placeOf(item).time)));
+        !isClosed(to.day) && (items.length === 0 || items.some((item) => dayOf(item) !== to.day || (to.time !== null && to.time !== placeOf(item).time)));
       const ask = (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason): boolean => {
         const ours = items.filter((item) => eventAt(item) === item);
-        if (ours.length === 0 || parseDay(to.day) === null || !may(ours, to)) return false;
+        if (ours.length === 0 || parseDay(to.day) === null || (to.time !== null && !TIME.test(to.time)) || !may(ours, to)) return false;
         if (!fire('schedulermove', { items: ours, from: ours.map(placeOf), to, reason } satisfies SchedulerMoveDetail, true)) return false;
         say('moved-message', '{count} moved to {date}', { count: ours.length, date: full.format((parseDay(to.day) as number) * MS) });
         return true;
@@ -371,7 +388,7 @@ export const setup = (host: SchedulerHost) => {
         host,
         list,
         eventAt,
-        dayOf: (item) => [...days, ...earlier].find(({ item: day }) => day.contains(item))?.day ?? '',
+        dayOf,
         served: () => served,
         itemOf: (day) => days.find((each) => each.day === day)?.item ?? null,
         draw: drawSpot,
@@ -549,7 +566,7 @@ export const setup = (host: SchedulerHost) => {
           } else if (letter === 'v' && cut.length > 0) put(aim ?? whole(day.day));
           else return;
         } else if (!view.single) {
-          if (cut.length === 0 || view === agenda || (event.repeat && event.key === 'Enter') || !lead(event, placeOf(cut[0]))) return;
+          if (cut.length === 0 || view.flat === true || (event.repeat && event.key === 'Enter') || !lead(event, placeOf(cut[0]))) return;
         } else if (!(inside && event.key === 'Escape' ? out(day) : (item !== null || !inside) && walk(event, day, item))) return;
         /** Spent: a dialog around the calendar stays, and the page does not scroll. */
         event.stopPropagation();
@@ -625,7 +642,13 @@ export const setup = (host: SchedulerHost) => {
         follow();
       };
       /** A task after connect, so a framework that fills the list after the element has run. */
-      const warning = __DEV__ ? win.setTimeout(() => warn(host, list), 0) : 0;
+      const warning = __DEV__
+        ? win.setTimeout(() => {
+            warned = true;
+            warnView(host);
+            warn(host, list);
+          }, 0)
+        : 0;
 
       return () => {
         win.clearTimeout(warning);
