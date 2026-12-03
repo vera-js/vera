@@ -1,0 +1,25 @@
+/** **@vera-components/sortable-list's diagnostics: DEVELOPMENT ONLY prose.** */
+import type { Prose } from '@verajs/shared-utils';
+
+/**
+ * This package's own codes. `defined-twice` is shared-utils' (one text for every component, one code in one
+ * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
+ */
+export const PROSE: Record<string, Prose> = {
+  'sortable-list-no-list': () => [
+    'has no <ul> or <ol> as a direct child, so there is nothing to sort.',
+    'Put your own list directly inside it, one <li> per item.',
+  ],
+  'sortable-list-no-handle': () => [
+    'has items and no <button data-vera-part="handle"> or data-vera-part="earlier" or "later" in any, so none can be moved. The handle must be a real <button>: its click is what a keyboard and a screen reader send.',
+    'Start each item with <button type="button" data-vera-part="handle" aria-label="Move Milk"></button>.',
+  ],
+  'sortable-list-no-name': (part) => [
+    `has a ${part} button with no name, so a screen reader says only "button".`,
+    'Name it for its item: aria-label="Move Milk".',
+  ],
+  'sortable-list-not-vertical': () => [
+    'has items side by side, and it sorts one column only: the row would follow the pointer up and down.',
+    'Stack the items, or give them data-vera-part="earlier" and "later" buttons and no handle.',
+  ],
+};

@@ -27,5 +27,5 @@ export const checkboxSurface = {
   parts: [],
   states: [],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-accent-fg', '--vera-border-control', '--vera-focus', '--vera-hover', '--vera-surface'],
+  tokens: ['--vera-accent', '--vera-accent-fg', '--vera-border-control', '--vera-danger', '--vera-focus', '--vera-hover', '--vera-surface'],
 } as const satisfies ComponentSurface;

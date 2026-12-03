@@ -1,0 +1,23 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "transfer-list-entry",
+      "params": [],
+      "message": "has a <template data-vera-part=\"entry\"> whose first element is no <li>, so the default entry is used.",
+      "fix": "Put one <li> in the template, with data-vera-part=\"label\" where the name goes."
+    },
+    {
+      "code": "transfer-list-no-list",
+      "params": [],
+      "message": "has no <ul> or <ol> marked data-vera-part=\"chosen\", so a ticked row has nowhere to go.",
+      "fix": "Write the second list, empty: <vera-sortable-list><ul data-vera-part=\"chosen\"></ul></vera-sortable-list>."
+    },
+    {
+      "code": "transfer-list-no-rows",
+      "params": [],
+      "message": "has no checkbox in an <li> outside its chosen list, so nothing can be chosen.",
+      "fix": "Write each choice as <li><label><input type=\"checkbox\" name=\"cols\" value=\"size\"> Size</label></li>."
+    }
+  ]
+}

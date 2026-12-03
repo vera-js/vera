@@ -4,4 +4,4 @@
  * pressed again cycles its matches. Pure: a buffer, the caller's clock and the caller's rows, no store and no DOM.
  */
 export { createTypeahead } from './typeahead.js';
-export type { TypeaheadRow } from './typeahead.js';
+export type { TypeaheadOptions, TypeaheadRow } from './typeahead.js';

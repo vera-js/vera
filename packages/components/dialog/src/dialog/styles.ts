@@ -1,7 +1,7 @@
 /**
  * **`<vera-dialog>`'s sheet**, adopted by the element into its root (`adoptOwnSheet`, menu's and tabs' way). Every rule
  * is keyed on our mark on the author's own `<dialog>` (`[data-vera-part="dialog"]` inside `[data-vera-dialog]`) and is
- * zero specificity, so a page's own rule wins; `data-vera-look="none"` on the host drops the look and keeps the scroll
+ * zero specificity, so a page's own rule wins, but for the page's lock, which is behavior; `data-vera-look="none"` on the host drops the look and keeps the scroll
  * lock and the placement.
  *
  * **Two sheets.** `LOCK` (the page's scroll lock) is adopted into the DOCUMENT: it styles the root element, which a sheet
@@ -27,9 +27,13 @@ const look = (selector: string): string => `:where([data-vera-dialog]:not([data-
 const D = ':where(dialog[data-vera-part="dialog"])';
 const at = (placement: string, rest = ''): string => `:where([data-vera-dialog][placement="${placement}"]) > ${D}${rest}`;
 
-/** `:has` crosses no shadow boundary, so the lock keys on the root's own mark, set while a dialog is open. */
+/** A drawer is off its own edge: `translate` is physical, so right to left each takes the other's. */
+const slide = (state: string): string =>
+  `${at('end', state)},${at('start', `${state}:dir(rtl)`)}{translate:100% 0}${at('start', `${state}:dir(ltr)`)},${at('end', `${state}:dir(rtl)`)}{translate:-100% 0}`;
+
+/** `:has` crosses no shadow boundary, so the lock keys on the root's own mark, set while a dialog is open. Behavior, not look, so it outweighs a page's `html{overflow-y:scroll}`. */
 export const LOCK =
-  ':where(:root[data-vera-locked]){overflow:hidden}' + ':where(:root[data-vera-locked][data-vera-scrolled]){scrollbar-gutter:stable}';
+  ':root[data-vera-locked]{overflow:hidden}' + ':root[data-vera-locked][data-vera-scrolled]{scrollbar-gutter:stable}';
 
 export const LOOK =
   `${DIALOG}{overscroll-behavior:contain}` +
@@ -45,7 +49,6 @@ export const LOOK =
   `${look(D)},${look(`${D}::backdrop`)}{transition:opacity 160ms ease,translate 160ms ease,display 160ms allow-discrete,overlay 160ms allow-discrete}` +
   `${look(`${D}:not([open])`)},${look(`${D}:not([open])::backdrop`)}{opacity:0}` +
   `@starting-style{${look(`${D}[open]`)},${look(`${D}[open]::backdrop`)}{opacity:0}}` +
-  `${at('end', ':not([open])')}{translate:100% 0}` +
-  `${at('start', ':not([open])')}{translate:-100% 0}` +
+  `${slide(':not([open])')}` +
   `${at('bottom', ':not([open])')}{translate:0 100%}` +
-  `@starting-style{${at('end', '[open]')}{translate:100% 0}${at('start', '[open]')}{translate:-100% 0}${at('bottom', '[open]')}{translate:0 100%}}}`;
+  `@starting-style{${slide('[open]')}${at('bottom', '[open]')}{translate:0 100%}}}`;

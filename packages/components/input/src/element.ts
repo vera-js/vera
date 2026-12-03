@@ -9,12 +9,13 @@
  * the user's children.
  */
 import { effect, html, inserts, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clearShown, COPIED, copiedFrom, escapeClears, warnings } from './input/decide.js';
 import type { ClearState } from './input/decide.js';
 import { capsHint } from './input/caps.js';
+import { place } from './input/place.js';
 import { revealing } from './input/reveal.js';
 import { LOOK, SHEET } from './input/sheet.js';
 
@@ -38,6 +39,8 @@ interface InputHost extends HTMLElement {
   capsLockHint: string | null;
   capsLockMessage: string | null;
   scale: string | null;
+  /** A server's input beside the author's nodes, served as it is and never rendered over. `_$`, so no build mangles it. */
+  _$inputKept$?: HTMLInputElement | null;
 }
 
 /**
@@ -170,11 +173,13 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
   button.setAttribute('aria-label', host.clearLabel ?? 'Clear');
   const show = (): void => void (button.hidden = !clearShown(stateOf(input)));
   const onClick = (): void => {
-    clear(input);
+    /** Asked again: nothing says that the page has made the input read-only or disabled since, and then the deletion would be another field's. */
+    if (clearShown(stateOf(input))) clear(input);
     show();
   };
   const onKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.isComposing || !escapeClears(input.type, stateOf(input))) return;
+    /** 229: Safari's key that ends an input method's composition comes after it, with `isComposing` false. */
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !escapeClears(input.type, stateOf(input))) return;
     event.preventDefault();
     clear(input);
     show();
@@ -192,7 +197,7 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
     if (event.persisted) show();
   };
   const root = input.getRootNode();
-  input.after(button);
+  place(input, button);
   show();
   button.addEventListener('click', onClick);
   button.addEventListener('mousedown', keepFocus);
@@ -234,7 +239,7 @@ const busy = (input: HTMLInputElement): (() => void) => {
   mark.setAttribute('aria-hidden', 'true');
   const theirs = input.hasAttribute('aria-busy');
   if (!theirs) input.setAttribute('aria-busy', 'true');
-  input.after(mark);
+  place(input, mark);
   return () => {
     mark.remove();
     if (!theirs) input.removeAttribute('aria-busy');
@@ -249,7 +254,7 @@ const busy = (input: HTMLInputElement): (() => void) => {
  * input into `current` only when it changes. Returns the release.
  */
 const tracking = (
-  host: Element,
+  host: InputHost,
   current: { value: HTMLInputElement | null },
   own: { value: boolean },
 ): (() => void) | undefined => {
@@ -262,6 +267,10 @@ const tracking = (
     if (input !== untrack(() => current.value)) current.value = input;
     /** A user's input arrived after connect: the default input is dropped from the render, and theirs is served. */
     if (input !== null && !isOurs(input) && untrack(() => own.value)) own.value = false;
+    if (input !== null && !isOurs(input) && host._$inputKept$) {
+      host._$inputKept$.remove();
+      host._$inputKept$ = null;
+    }
     observer.disconnect();
     if (input === null || isOurs(input)) {
       observer.observe(host, { childList: true, subtree: true });
@@ -290,15 +299,35 @@ const tracking = (
  */
 export const setup = (host: InputHost) => {
   const supplied = inputOf(host);
-  const own = signal(supplied === null || isOurs(supplied));
+  const ours = supplied === null || isOurs(supplied);
+  /**
+   * Where the author's nodes are there and hydration is wired, a first render would clear them (`beginsAlone`): a server's input beside
+   * them is served as it is, with what was typed in it, and with none the default input comes in the layout effect.
+   */
+  let alone = !ours || isServer() || beginsAlone(host, 'input', true);
+  /** The page took the kept one out while the host was away: nothing was ever rendered here, so this is the first time again. */
+  if (host._$inputKept$ && !host.contains(host._$inputKept$)) {
+    host._$inputKept$ = null;
+    alone = !ours || host.firstChild === null;
+  }
+  if (!alone) host._$inputKept$ = supplied;
   /** Read once: a host given its own input at connect never renders, so its children are never a render's. */
-  const renders = own.value;
+  const renders = ours && !host._$inputKept$;
+  let late = renders && !alone;
+  const own = signal(ours && !late);
   if (!isServer()) {
     /**
      * The look, adopted into the root the element renders in as a layout effect: a move into another document or a
      * shadow root re-runs it there before the parts paint (kbd's and spinner's rule).
      */
-    effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+    effect(
+      () => {
+        adoptOwnSheet(host, SHEET, LOOK);
+        if (late && inputOf(host) === null) own.value = true;
+        late = false;
+      },
+      { timing: 'layout' },
+    );
     const current = signal<HTMLInputElement | null>(null);
     effect(() => tracking(host, current, own));
     /**

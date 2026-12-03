@@ -16,9 +16,11 @@
  * costs no script per textarea and fights no resize observer. Under it the engine ignores `rows`, so the floor is
  * restated as rules: `rows="1"` to `rows="10"` (2, the HTML default, when there is none) as that many lines of content.
  * Those rules set `box-sizing: content-box`, so `min-block-size` counts lines only, whatever the padding and border,
- * and they hold under `data-vera-look="none"` too: the grow is behavior, not look. They are `textarea[…]` (0,1,1 and
- * up), not zero specificity, because a page's `*, ::before, ::after { box-sizing: border-box }` would otherwise turn
- * the floor into lines minus padding. A `rows` outside 1–10 gets no floor rule: write `min-block-size: <n>lh` on it.
+ * and they hold under `data-vera-look="none"` too: the grow is behavior, not look. The box-sizing is `textarea[…]`
+ * (0,1,1), not zero specificity, because a page's `*, ::before, ::after { box-sizing: border-box }` would otherwise turn
+ * the floor into lines minus padding; the floors are `:where`, so a page's class sets its own. A content box is wider
+ * than its `width` by its padding and border, so `width: 100%` would overflow: `max-inline-size` is the room there is
+ * (`stretch`, by each engine's older name too). A `rows` outside 1–10 gets no floor rule: write `min-block-size: <n>lh` on it.
  * A cap is the author's: `max-block-size: 8lh` scrolls past eight lines (overflow is never touched).
  *
  * **No resize handle under auto-grow**: a drag writes an inline `height`, and from then on the box no longer grows
@@ -35,7 +37,7 @@ export const SHEET = '_$veraTextareaLook$';
 const served = (more = ''): string => `:where(textarea[data-vera-textarea]:not([data-vera-look="none"],[data-vera-look="none"] *)${more})`;
 
 /** The floor for `rows="n"` under auto-grow: n lines of content (2 with no `rows`, the HTML default). */
-const floor = (rows: number): string => `textarea[data-vera-autosize][rows="${rows}"]{min-block-size:${rows}lh}`;
+const floor = (rows: number): string => `:where(textarea[data-vera-autosize][rows="${rows}"]){min-block-size:${rows}lh}`;
 
 const ROWS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -52,5 +54,6 @@ export const LOOK =
   `@media (prefers-reduced-motion:reduce){${served()}{transition:none}}` +
   `@media (forced-colors:active){${served(':focus-visible')}{outline-color:Highlight}}` +
   'textarea[data-vera-autosize]{field-sizing:content;box-sizing:content-box;resize:none}' +
-  'textarea[data-vera-autosize]:not([rows]){min-block-size:2lh}' +
+  ':where(textarea[data-vera-autosize]){max-inline-size:-moz-available;max-inline-size:-webkit-fill-available;max-inline-size:stretch}' +
+  ':where(textarea[data-vera-autosize]:not([rows])){min-block-size:2lh}' +
   ROWS.map(floor).join('');

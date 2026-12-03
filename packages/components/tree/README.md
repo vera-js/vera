@@ -6,7 +6,7 @@
 first child element that is not a list: a `<span>`, or an `<a href>` for a link. A nested `<ul>` inside an `<li>` makes
 that item a branch. The element writes `role="tree"`, `treeitem` and `group`, `aria-expanded` on branches, and
 `aria-level`, `aria-posinset` and `aria-setsize` on every item, kept current as you add, remove or move items. It
-renders nothing of its own and never moves your nodes.
+never moves your nodes, and puts one of its own among them only while an item is renamed.
 
 <!-- recipe -->
 ```js
@@ -58,14 +58,70 @@ fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason
 **Opening and closing** fires `treetoggle` on the host, bubbling, with `detail: { item, expanded, reason }` (`reason` is
 `'pointer'`, `'keyboard'` or `'find'`).
 
+**An item with `hidden`** is passed over by the keys, typing and the tab stop, and so is what is in it. It still counts in
+`aria-posinset` and `aria-setsize`, unless a filter is on. Hiding the item that holds the focus moves nothing: that is yours to do.
+
+**Filter.** `tree.filter(text)` hides the items whose label does not hold the text, in the language of the nearest `lang` and
+whatever the case, and answers how many match. The branches around a match stay, open. A branch that matches by its own name shows
+all its items, as open as it was unless a match is inside; the count is of the matches only. `tree.filter('')` brings back what was shown and open before, also where somebody opened or closed a
+branch meanwhile.
+
+```js
+search.addEventListener('input', () => {
+  const found = tree.filter(search.value);
+  status.textContent = search.value === '' ? '' : `${found} found`;
+});
+```
+
+- **The count is yours to announce**, in a `role="status"` of the page: only the page knows when somebody has stopped typing, and it
+  usually shows the count anyway, which would then be said twice.
+- Keys, typing, the tab stop and the positions go by what is shown. Focus on an item that is hidden goes to the branch shown around it,
+  else to the next shown item, else to the last; with none shown, to the list itself.
+- A selected item that is hidden stays selected, and is in `beforetreeselect`'s items when a choice adds to it.
+- A branch that was never loaded is neither loaded nor searched. Items you add are filtered as they arrive; a label you rewrite in place,
+  by its text node, waits for the next `filter` or change of items.
+- An item you hid is not compared, and stays as you hid it. The filter hides by the same `hidden`, so a rule of yours that sets `display`
+  on the items needs `:not([hidden])`. While a filter is on, `hidden` and `aria-expanded` are its own to give back.
+- No `treetoggle` is fired for the branches a filter opens and closes again.
+
+**Rename.** `tree.rename(item)` puts an `<input>` in the place of a shown item's label, and answers whether it is open. With `renamable` on
+the host, F2 does it for the focused item. On touch there is no F2: call it from a button or a menu. If that menu gives the focus back to its
+trigger as it closes, call it after that, since focus leaving the field ends the rename.
+
+| In the field | Does |
+| --- | --- |
+| Enter | keeps the name; an empty one, or one a sibling has, stays with a validity message |
+| Escape | puts the name back |
+| leaving it | keeps a name that is valid and changed; puts an invalid one back and says so |
+
+The name is selected up to its last extension, a branch's whole. Spaces around a typed name are dropped. Names are compared exactly, so
+`readme.md` beside `README.md` is yours to refuse. After Enter and Escape the item has the focus; after leaving, it stays where the user went.
+
+The host fires `beforetreerename`, bubbling and cancelable, with `detail: { item, name, previous }`, then writes the name into the label and fires
+`treerename`. `treerename` means that the element wrote the name into the label: where the page took the item out by then, or left its label with no one
+text to write in, only the first is fired. Cancel the first to render the name yourself, or to refuse it: the old label is back by then. Saving is yours, and so is a link's
+`href`: a renamed link is the link it was. In a filtered tree the renamed item stays until the next `filter`.
+
+- **What is renamed is the label's one text.** The whole label is out of sight meanwhile, an icon in it too, and comes back as it was. An
+  `<svg>` and whatever is `aria-hidden="true"` are not its text. A label with text in two places (`a<b>.md</b>`), or none, is not renamed:
+  `rename` answers `false`, and development says why.
+- The field has no `name` and belongs to no form, so it is in no form's data, blocks no submission, and its Enter submits none. Its `input` and
+  `change` events do bubble.
+- Your words: `rename-label` ("Rename {name}"), `rename-empty-message` ("A name is needed"), `rename-taken-message` ("{name} is already taken") and
+  `rename-undone-message` ("Not renamed. {message}").
+- An item you remove or move, or the element going, closes the field and keeps nothing. A label you render again meanwhile is written as it is then.
+
+**Not tested** for these two: any screen reader, touch, an IME's own composition (its events are imitated), a framework's render in answer to
+`beforetreerename`.
+
 **Lazy branches.** Serve a branch closed with an empty `<ul data-vera-lazy>`. Opening it fires `treeload`, bubbling and
 cancelable, with `detail: { item }`; the item is `aria-busy` until your items arrive in its group. Then the count is
 announced (`loaded-message` on the host, default `"{count} items"`), and if the branch had focus it moves to the first
-new item.
+new item that is shown. The count is of all that arrived.
 
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
 each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.
 
-**Not in this version:** interactive content inside items (put actions in a `<vera-menu opener="context">` over the tree
+**Not in this version:** interactive content of yours inside items (put actions in a `<vera-menu opener="context">` over the tree
 or a toolbar), drag and drop, and a flat or virtualized mode for very large trees. Every name is in
 `custom-elements.json`.

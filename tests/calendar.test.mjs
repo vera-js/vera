@@ -1,0 +1,399 @@
+/**
+ * **<vera-calendar> in jsdom, through the built bundle, both builds**: the date edges (month lengths, leap years, year
+ * ends, years before 100, zones with daylight saving, each in its own process), the language's week, min and max, the
+ * keys, the events, a script's writes, hostile text and the development warnings. jsdom has no form association and no
+ * layout: the form, the focus ring and the look are the browser rows'.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+
+const dom = new JSDOM('<!doctype html><html lang="en-US"><body></body></html>', { url: 'https://app.example/', pretendToBeVisual: true });
+const win = dom.window;
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
+  globalThis[key] = win[key];
+const warned = [];
+console.warn = (...args) => warned.push(String(args[0]));
+const { flush, wire } = await load('core');
+wire([(await load('renderer')).renderer]);
+await load('vera-components/calendar');
+
+/** Past the task the development warnings wait for. */
+const settle = async () => {
+  flush();
+  await Promise.resolve();
+  flush();
+  await new Promise((resolve) => win.setTimeout(resolve, 5));
+  flush();
+};
+const fresh = async (markup) => {
+  document.body.innerHTML = '';
+  await settle();
+  warned.length = 0;
+  document.body.innerHTML = markup;
+  await settle();
+  return document.querySelector('vera-calendar');
+};
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+const days = () => $$('td[data-date]');
+const cell = (date) => $(`td[data-date="${date}"]`);
+/** The grid's tab stop: exactly one, or the list says how many. */
+const stop = () => {
+  const stops = $$('td[tabindex="0"]').map((node) => node.getAttribute('data-date'));
+  return stops.length === 1 ? stops[0] : stops;
+};
+const press = (key, more = {}) => {
+  const event = new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more });
+  document.activeElement.dispatchEvent(event);
+  flush();
+  return event;
+};
+const click = (node) => {
+  node.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  flush();
+};
+/** From a value, focus its day, press, and read where focus is. */
+const from = async (value, key, more = {}, attributes = '') => {
+  await fresh(`<vera-calendar value="${value}"${attributes}></vera-calendar>`);
+  cell(value).focus();
+  press(key, more);
+  assert.equal(document.activeElement.getAttribute('data-date'), stop(), `${value} ${key}: focus is on the one tab stop`);
+  return stop();
+};
+const codes = () => warned.map((line) => /\(([a-z-]+)\)'?\s*$/.exec(line)?.[1] ?? line);
+
+if (process.env.VERA_ZONE_ROW) {
+  const out = { offsets: [new Date(2026, 0, 1).getTimezoneOffset(), new Date(2026, 6, 1).getTimezoneOffset()], naive: new Date('2026-03-08').getDate() };
+  await fresh('<vera-calendar value="2026-03-07"></vera-calendar>');
+  cell('2026-03-07').focus();
+  out.march = [];
+  for (let i = 0; i < 3; i++) {
+    press('ArrowRight');
+    out.march.push(stop());
+  }
+  out.dates = days().map((node) => node.getAttribute('data-date'));
+  out.spoken = cell('2026-03-08').getAttribute('aria-label');
+  await fresh('<vera-calendar value="2026-11-01"></vera-calendar>');
+  cell('2026-11-01').focus();
+  press('ArrowDown');
+  out.november = stop();
+  /** The reader's own day: 2026-12-02T02:30Z, the evening before in the west. */
+  const RealDate = Date;
+  globalThis.Date = class extends RealDate {
+    constructor(...args) {
+      super(...(args.length === 0 ? ['2026-12-02T02:30:00Z'] : args));
+    }
+  };
+  await fresh('<vera-calendar></vera-calendar>');
+  out.today = $$('td[aria-current="date"]').map((node) => node.getAttribute('data-date'));
+  process.stdout.write(JSON.stringify(out));
+  process.exit(0);
+}
+
+test('no zone and no daylight saving moves a day; today is the reader\'s own', () => {
+  const run = (TZ) => {
+    const result = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url)], { encoding: 'utf8', env: { ...process.env, TZ, VERA_ZONE_ROW: '1' } });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  const west = run('America/Los_Angeles');
+  const east = run('Pacific/Auckland');
+  assert.deepEqual([west.offsets, east.offsets], [[480, 420], [-780, -720]], 'CONTROL: the zones are the ones asked for, with daylight saving');
+  assert.deepEqual([west.naive, east.naive], [7, 8], 'CONTROL: the classic bug is there to make, west of Greenwich');
+  for (const at of [west, east]) {
+    assert.deepEqual(at.march, ['2026-03-08', '2026-03-09', '2026-03-10']);
+    assert.equal(at.dates.length, 31);
+    assert.equal(new Set(at.dates).size, 31, 'no day twice, none missing');
+    assert.equal(at.spoken, 'Sunday, March 8, 2026');
+    assert.equal(at.november, '2026-11-08');
+  }
+  assert.deepEqual([west.today, east.today], [['2026-12-01'], ['2026-12-02']]);
+});
+
+test('a month is its own days, six rows, in the right columns', async () => {
+  await fresh('<vera-calendar value="2026-12-02"></vera-calendar>');
+  assert.equal(days().length, 31);
+  assert.equal($$('tbody tr').length, 6);
+  assert.equal(cell('2026-12-01').cellIndex, 2, 'a Tuesday, the week starting on Sunday');
+  assert.equal($('[data-vera-part="heading"]').textContent, 'December 2026');
+  assert.equal($('table').getAttribute('role'), 'grid');
+  assert.equal($('table').getAttribute('aria-label'), 'December 2026');
+  assert.equal(cell('2026-12-02').getAttribute('aria-label'), 'Wednesday, December 2, 2026');
+  assert.equal(cell('2026-12-02').textContent, '2');
+  assert.deepEqual($$('td[aria-selected]').map((node) => node.getAttribute('data-date')), ['2026-12-02']);
+  assert.deepEqual($$('tr[aria-hidden]').map((row) => row.sectionRowIndex), [5], 'the empty row is hidden from a screen reader');
+  for (const [month, length] of [['2026-02', 28], ['2028-02', 29], ['1900-02', 28], ['2000-02', 29], ['2026-04', 30]]) {
+    await fresh(`<vera-calendar month="${month}"></vera-calendar>`);
+    assert.equal(days().length, length, month);
+  }
+});
+
+test('paging keeps the date, or takes the month\'s last', async () => {
+  assert.equal(await from('2026-01-31', 'PageDown'), '2026-02-28');
+  assert.equal(await from('2028-01-31', 'PageDown'), '2028-02-29');
+  assert.equal(await from('2026-03-31', 'PageUp'), '2026-02-28');
+  assert.equal(await from('2026-01-15', 'PageDown'), '2026-02-15', 'CONTROL: a date both months have');
+  assert.equal(await from('2028-02-29', 'PageDown', { shiftKey: true }), '2029-02-28');
+  assert.equal(await from('2028-02-29', 'PageUp', { shiftKey: true }), '2027-02-28');
+  assert.equal(await from('2026-12-31', 'PageDown'), '2027-01-31');
+  assert.equal(await from('2026-01-31', 'PageUp'), '2025-12-31');
+});
+
+test('the arrows, Home and End, over the ends of months and years', async () => {
+  assert.equal(await from('2026-12-31', 'ArrowRight'), '2027-01-01');
+  assert.equal(await from('2027-01-01', 'ArrowLeft'), '2026-12-31');
+  assert.equal(await from('2028-02-28', 'ArrowRight'), '2028-02-29');
+  assert.equal(await from('2026-02-28', 'ArrowRight'), '2026-03-01');
+  assert.equal(await from('2026-12-30', 'ArrowDown'), '2027-01-06');
+  assert.equal(await from('2026-12-02', 'ArrowUp'), '2026-11-25');
+  assert.equal(await from('2026-12-02', 'Home'), '2026-11-29');
+  assert.equal(await from('2026-12-02', 'End'), '2026-12-05');
+  assert.equal(await from('2026-12-02', 'Home', {}, ' first-day="mon"'), '2026-11-30');
+  assert.equal(await from('2026-12-02', 'End', {}, ' first-day="mon"'), '2026-12-06');
+});
+
+test('a key with a modifier, or one that is not ours, is left to the page (CONTROL: the plain key is taken)', async () => {
+  await fresh('<vera-calendar value="2026-12-02"></vera-calendar>');
+  cell('2026-12-02').focus();
+  for (const more of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) assert.equal(press('ArrowRight', more).defaultPrevented, false, JSON.stringify(more));
+  assert.equal(press('a').defaultPrevented, false);
+  assert.equal(stop(), '2026-12-02');
+  assert.equal(press('ArrowRight').defaultPrevented, true);
+  assert.equal(stop(), '2026-12-03');
+});
+
+test('right to left, Left and Right swap and Up and Down do not', async () => {
+  const at = async (key) => {
+    await fresh('<div dir="rtl"><vera-calendar value="2026-12-16"></vera-calendar></div>');
+    cell('2026-12-16').focus();
+    press(key);
+    return stop();
+  };
+  assert.equal(await at('ArrowLeft'), '2026-12-17');
+  assert.equal(await at('ArrowRight'), '2026-12-15');
+  assert.equal(await at('ArrowDown'), '2026-12-23');
+  assert.equal(await from('2026-12-16', 'ArrowLeft'), '2026-12-15', 'CONTROL: left to right');
+});
+
+test('years before 100, and the first and last day there are', async () => {
+  assert.equal(await from('0099-12-31', 'ArrowRight'), '0100-01-01');
+  await fresh('<vera-calendar value="0004-02-29"></vera-calendar>');
+  assert.equal(days().length, 29, 'year 4, not 1904');
+  assert.equal(cell('0004-02-29').getAttribute('aria-selected'), 'true');
+  assert.equal(await from('0001-01-01', 'ArrowLeft'), '0001-01-01');
+  assert.equal(await from('0001-01-01', 'PageUp'), '0001-01-01');
+  assert.equal(await from('9999-12-31', 'ArrowRight'), '9999-12-31');
+  assert.equal(await from('9999-12-31', 'PageDown'), '9999-12-31');
+});
+
+test('the week is the language\'s, and first-day overrides it', async () => {
+  const shape = async (lang, more = '') => {
+    await fresh(`<div lang="${lang}"><vera-calendar month="2026-12" previous-label="x" next-label="y"${more}></vera-calendar></div>`);
+    return { first: cell('2026-12-01').cellIndex, weekend: [...new Set($$('td[data-weekend]').map((node) => node.cellIndex))].sort(), digits: cell('2026-12-02').textContent, head: $('th').textContent };
+  };
+  /** 1 December 2026 was a Tuesday. */
+  assert.deepEqual(await shape('en-US'), { first: 2, weekend: [0, 6], digits: '2', head: 'Sun' });
+  assert.deepEqual(await shape('fr-FR'), { first: 1, weekend: [5, 6], digits: '2', head: 'lun.' });
+  const egypt = await shape('ar-EG');
+  assert.equal(egypt.first, 3, 'Saturday first');
+  assert.equal(egypt.digits, '٢');
+  assert.equal((await shape('en-US', ' first-day="mon"')).first, 1);
+  assert.equal((await shape('fr-FR', ' first-day="sun"')).first, 2);
+});
+
+test('with no week info in the engine, the first day is the region\'s (CONTROL: the method is gone)', async () => {
+  const proto = Intl.Locale.prototype;
+  const saved = ['getWeekInfo', 'weekInfo'].map((name) => [name, Object.getOwnPropertyDescriptor(proto, name)]).filter(([, held]) => held);
+  assert.ok(saved.length > 0, 'CONTROL: this engine has week info to take away');
+  for (const [name] of saved) delete proto[name];
+  try {
+    assert.equal(new Intl.Locale('en').getWeekInfo, undefined, 'CONTROL');
+    for (const [lang, first] of [['en', 2], ['en-GB', 1], ['fr', 1], ['ar-EG', 3], ['ja', 2]]) {
+      await fresh(`<div lang="${lang}"><vera-calendar month="2026-12"></vera-calendar></div>`);
+      assert.equal(cell('2026-12-01').cellIndex, first, lang);
+    }
+  } finally {
+    for (const [name, held] of saved) Object.defineProperty(proto, name, held);
+  }
+});
+
+test('a language with its own calendar still shows Gregorian dates', async () => {
+  await fresh('<div lang="th"><vera-calendar value="2026-12-02" previous-label="x" next-label="y"></vera-calendar></div>');
+  assert.match($('[data-vera-part="heading"]').textContent, /2026/);
+  assert.match(new Intl.DateTimeFormat('th', { year: 'numeric' }).format(new Date('2026-06-01')), /2569/, 'CONTROL: the language\'s own year is another');
+});
+
+test('min and max in mid-month: days past them are shown, focusable and refused; months past them are not reached', async () => {
+  const host = await fresh('<vera-calendar value="2026-12-10" min="2026-12-07" max="2027-01-20"></vera-calendar>');
+  const refused = () => $$('td[aria-disabled]').map((node) => +node.textContent);
+  assert.deepEqual(refused(), [1, 2, 3, 4, 5, 6]);
+  assert.equal($('[data-vera-part="previous"]').getAttribute('aria-disabled'), 'true');
+  assert.equal($('[data-vera-part="previous"]').disabled, false, 'still focusable, so a press on it never loses focus');
+  click($('[data-vera-part="previous"]'));
+  assert.equal(host.month ?? '2026-12', '2026-12');
+  cell('2026-12-10').focus();
+  press('ArrowUp');
+  assert.equal(document.activeElement.getAttribute('data-date'), '2026-12-03', 'a refused day is reached');
+  press('Enter');
+  click(cell('2026-12-04'));
+  assert.equal(host.value, '2026-12-10');
+  cell('2026-12-04').focus();
+  press('ArrowUp');
+  assert.equal(stop(), '2026-12-01', 'the arrows stop at the month that holds min');
+  press('PageUp');
+  assert.equal(stop(), '2026-12-01');
+  press('PageDown', { shiftKey: true });
+  assert.equal(stop(), '2027-01-01', 'a year on is past max: the last month');
+  assert.deepEqual(refused(), [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
+  assert.equal($('[data-vera-part="next"]').getAttribute('aria-disabled'), 'true');
+  click(cell('2027-01-20'));
+  assert.equal(host.value, '2027-01-20', 'CONTROL: max itself is allowed');
+});
+
+test('unavailable is asked with ISO dates; its days are focusable and refused', async () => {
+  const host = await fresh('<vera-calendar value="2026-12-10"></vera-calendar>');
+  const asked = [];
+  host.unavailable = (date) => (asked.push(date), date === '2026-12-11');
+  await settle();
+  assert.ok(asked.includes('2026-12-31'));
+  assert.deepEqual($$('td[aria-disabled]').map((node) => node.getAttribute('data-date')), ['2026-12-11']);
+  cell('2026-12-10').focus();
+  press('ArrowRight');
+  assert.equal(document.activeElement.getAttribute('data-date'), '2026-12-11');
+  press(' ');
+  assert.equal(host.value, '2026-12-10');
+  press('ArrowRight');
+  press(' ');
+  assert.equal(host.value, '2026-12-12', 'CONTROL: the next day is taken');
+});
+
+test('a choice asks, then input and change; canceled, nothing changes; the chosen day again says nothing', async () => {
+  const host = await fresh('<vera-calendar value="2026-12-10"></vera-calendar>');
+  const heard = [];
+  let refuse = true;
+  for (const type of ['beforecalendarselect', 'input', 'change'])
+    document.body.addEventListener(type, (event) => {
+      heard.push([type, host.value, event.detail ?? null]);
+      if (type === 'beforecalendarselect' && refuse) event.preventDefault();
+    });
+  click(cell('2026-12-11'));
+  assert.deepEqual(heard, [['beforecalendarselect', '2026-12-10', { value: '2026-12-11', previous: '2026-12-10', reason: 'pointer' }]]);
+  assert.equal(host.value, '2026-12-10');
+  assert.equal(cell('2026-12-11').hasAttribute('aria-selected'), false);
+  refuse = false;
+  heard.length = 0;
+  cell('2026-12-11').focus();
+  press('Enter');
+  assert.deepEqual(heard.map(([type, value]) => [type, value]), [['beforecalendarselect', '2026-12-10'], ['input', '2026-12-11'], ['change', '2026-12-11']]);
+  assert.equal(heard[0][2].reason, 'keyboard');
+  assert.equal(host.getAttribute('value'), '2026-12-10', 'the attribute stays what a reset goes back to');
+  heard.length = 0;
+  press('Enter');
+  click(cell('2026-12-11'));
+  assert.deepEqual(heard, []);
+});
+
+test('a script\'s value and month are followed, with no event; an attribute\'s too', async () => {
+  const host = await fresh('<vera-calendar value="2026-12-10"></vera-calendar>');
+  const heard = [];
+  for (const type of ['beforecalendarselect', 'input', 'change', 'calendarmonth']) host.addEventListener(type, () => heard.push(type));
+  host.value = '2027-03-05';
+  await settle();
+  assert.equal(stop(), '2027-03-05');
+  assert.equal(cell('2027-03-05').getAttribute('aria-selected'), 'true');
+  host.month = '2027-02';
+  await settle();
+  assert.equal($('[data-vera-part="heading"]').textContent, 'February 2027');
+  assert.equal(host.value, '2027-03-05');
+  host.setAttribute('value', '2025-01-31');
+  await settle();
+  assert.equal(stop(), '2025-01-31');
+  host.value = null;
+  await settle();
+  assert.deepEqual($$('td[aria-selected]'), []);
+  assert.deepEqual(heard, []);
+  click($('[data-vera-part="next"]'));
+  assert.deepEqual(heard, ['calendarmonth'], 'CONTROL: the user\'s own move is said');
+  assert.equal(host.month, '2025-02');
+});
+
+test('a month turned by a button is live; while a day has focus the heading is quiet', async () => {
+  await fresh('<vera-calendar value="2026-12-10"></vera-calendar>');
+  const heading = $('[data-vera-part="heading"]');
+  const button = $('[data-vera-part="next"]');
+  assert.equal(heading.getAttribute('aria-live'), 'polite');
+  cell('2026-12-10').focus();
+  press('PageDown');
+  assert.equal(heading.textContent, 'January 2027');
+  assert.equal(heading.getAttribute('aria-live'), 'off');
+  button.focus();
+  click(button);
+  assert.equal(heading.textContent, 'February 2027');
+  assert.equal(heading.getAttribute('aria-live'), 'polite');
+  assert.equal(document.activeElement === button, true, 'the button keeps focus');
+  assert.equal($$('[aria-live]').length, 1, 'one voice');
+});
+
+test('a disabled calendar has no tab stop and takes no choice', async () => {
+  const host = await fresh('<vera-calendar value="2026-12-10"></vera-calendar>');
+  assert.equal(stop(), '2026-12-10', 'CONTROL');
+  host.formDisabledCallback(true);
+  await settle();
+  assert.deepEqual(stop(), []);
+  assert.equal($$('td[tabindex]').length, 0);
+  assert.equal($('[data-vera-part="next"]').disabled, true);
+  click(cell('2026-12-11'));
+  assert.equal(host.value, '2026-12-10');
+  host.formDisabledCallback(false);
+  await settle();
+  click(cell('2026-12-11'));
+  assert.equal(host.value, '2026-12-11');
+  host.formResetCallback();
+  await settle();
+  assert.equal(host.value, '2026-12-10', 'a reset goes back to the attribute');
+});
+
+test('hostile text in a label and in a value stays text', async () => {
+  const host = await fresh('<vera-calendar month="2026-12"></vera-calendar>');
+  const hostile = '"><img src=x onerror=alert(1)>';
+  host.previousLabel = hostile;
+  host.value = hostile;
+  await settle();
+  assert.equal($('[data-vera-part="previous"]').getAttribute('aria-label'), hostile, 'CONTROL: it arrived');
+  assert.equal($('img'), null);
+  assert.equal(days().length, 31);
+});
+
+test('properties set before the element is connected are kept', async () => {
+  document.body.innerHTML = '';
+  const host = document.createElement('vera-calendar');
+  host.value = '2026-02-14';
+  host.unavailable = (date) => date === '2026-02-15';
+  document.body.append(host);
+  await settle();
+  assert.equal(stop(), '2026-02-14');
+  assert.equal(cell('2026-02-15').getAttribute('aria-disabled'), 'true');
+  host.remove();
+  await settle();
+  document.body.append(host);
+  await settle();
+  assert.equal($$('table').length, 1, 'taken out and put back, it renders once');
+  assert.equal(stop(), '2026-02-14');
+});
+
+test('development says what cannot be read, and production nothing', async () => {
+  const said = async (markup) => (await fresh(markup), codes());
+  const expected = (...list) => (isProduction ? [] : list);
+  assert.deepEqual(await said('<vera-calendar value="2026-12-02" min="2026-01-01"></vera-calendar>'), [], 'CONTROL: nothing is wrong');
+  assert.deepEqual(await said('<vera-calendar value="2026-02-30"></vera-calendar>'), expected('calendar-bad-date'));
+  assert.deepEqual(await said('<vera-calendar value="12/02/2026"></vera-calendar>'), expected('calendar-bad-date'));
+  assert.deepEqual(await said('<vera-calendar month="2026-13"></vera-calendar>'), expected('calendar-bad-month'));
+  assert.deepEqual(await said('<vera-calendar first-day="1"></vera-calendar>'), expected('calendar-bad-first-day'));
+  assert.deepEqual(await said('<vera-calendar min="2026-12-02" max="2026-12-01"></vera-calendar>'), expected('calendar-empty-range'));
+  assert.deepEqual(await said('<div lang="fr"><vera-calendar></vera-calendar></div>'), expected('calendar-english-labels'));
+  if (!isProduction) assert.match(warned[0], /^\[vera\] /);
+});

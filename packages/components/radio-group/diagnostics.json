@@ -1,0 +1,29 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "radio-group-names",
+      "params": [],
+      "message": "holds radios that do not all have one same name. A radio with no name is alone: nothing unchecks it, and it is not submitted. Two names are two choices.",
+      "fix": "Give every radio in it the same name, and put a second choice in its own <vera-radio-group>."
+    },
+    {
+      "code": "radio-group-no-label",
+      "params": [],
+      "message": "holds a <fieldset> with no <legend>, aria-label or aria-labelledby, so a screen reader announces the choices without the question.",
+      "fix": "Put a <legend> first in the <fieldset>, or give it an aria-label."
+    },
+    {
+      "code": "radio-group-no-radios",
+      "params": [],
+      "message": "holds no <fieldset> with an <input type=\"radio\"> in it, so it has nothing to serve: there is no default render, because a control the script made would be no control before the script runs.",
+      "fix": "Write them inside it: <vera-radio-group><fieldset><legend>Plan</legend><label><input type=\"radio\" name=\"plan\" value=\"free\"> Free</label></fieldset></vera-radio-group>."
+    },
+    {
+      "code": "radio-group-unnamed",
+      "params": [],
+      "message": "holds a radio with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only \"radio button\".",
+      "fix": "Put text in its <label>."
+    }
+  ]
+}

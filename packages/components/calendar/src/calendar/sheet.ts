@@ -1,0 +1,42 @@
+/**
+ * **<vera-calendar>'s look**, adopted into the host's own root, every selector `:where()` so any rule of the page wins.
+ * `data-vera-look="none"` on the host drops all of it.
+ *
+ * Nothing is told by color alone: the chosen day is a filled box in bold, today is underlined, and a day that cannot be
+ * chosen is struck through. Forced colors drop fills, so there the chosen day names its system colors. Nothing moves,
+ * so there is nothing for reduced motion to stop.
+ */
+import { ACCENT, ACCENT_FG, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+
+export const SHEET = '_$veraCalendar$';
+
+const HOST = ':where([data-vera-calendar]:not([data-vera-look="none"]))';
+const part = (name: string, state = ''): string => `${HOST} :where([data-vera-part="${name}"]${state})`;
+const buttons = (state = ''): string => `${HOST} :where(:is([data-vera-part="previous"],[data-vera-part="next"])${state})`;
+/** WCAG 2.5.8's 24px at least, and larger with the text. */
+const SIDE = 'inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0';
+
+export const LOOK =
+  `${HOST}{display:block;inline-size:fit-content;color:${FG}}` +
+  `${part('header')}{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block-end:4px}` +
+  `${part('heading')}{font-weight:600;text-align:center}` +
+  `${buttons()}{${SIDE};border:0;background:none;color:inherit;font:inherit;border-radius:${RADIUS};cursor:pointer;touch-action:manipulation}` +
+  `${buttons(':hover')}{background:${HOVER}}` +
+  `${buttons(':is([aria-disabled="true"],:disabled)')}{opacity:.4;background:none;cursor:default}` +
+  `${part('grid')}{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums}` +
+  `${part('weekday')}{font-size:.8em;font-weight:400;color:${FG_MUTED};padding:4px 0}` +
+  `${HOST} :where(td){box-sizing:border-box;${SIDE};text-align:center}` +
+  `${part('day')}{border-radius:${RADIUS};cursor:pointer;user-select:none}` +
+  `${part('day', '[data-weekend]')}{color:${FG_MUTED}}` +
+  `${part('day', ':hover')}{background:${HOVER}}` +
+  `${part('day', '[aria-current="date"]')}{font-weight:600;text-decoration:underline 2px;text-underline-offset:.25em}` +
+  `${part('day', '[aria-disabled="true"]')}{color:${FG_MUTED};text-decoration:line-through;background:none;cursor:default}` +
+  `${part('day', '[aria-current="date"][aria-disabled="true"]')}{text-decoration:underline line-through}` +
+  `${part('day', '[aria-selected="true"]')}{background:${ACCENT};color:${ACCENT_FG};font-weight:700}` +
+  `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
+  '@media (forced-colors:active){' +
+  `${part('day', '[aria-disabled="true"]')}{color:GrayText}` +
+  `${part('day', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
+  `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-calendar][hidden]:not([hidden="until-found"])){display:none}';

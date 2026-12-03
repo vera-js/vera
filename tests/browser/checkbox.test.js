@@ -177,6 +177,25 @@ describe('the look', () => {
     wrap.remove();
   });
 
+  it('on paper the box and the thumb are painted: browsers leave backgrounds out by default (CONTROL: look none asks for nothing)', async () => {
+    const wrap = await mount(`<vera-checkbox>${LABELED(' checked')}</vera-checkbox><vera-switch>${LABELED(' checked')}</vera-switch><vera-checkbox data-vera-look="none">${LABELED(' checked')}</vera-checkbox>`);
+    const printed = (s) => s.printColorAdjust || s.webkitPrintColorAdjust;
+    expect([...wrap.querySelectorAll('input')].map((input) => printed(style(input))), ON).to.deep.equal(['exact', 'exact', 'economy']);
+    wrap.remove();
+  });
+
+  it('a failed check has an edge of its own, checked or not, on both tags (CONTROL: before, the edge is the usual one)', async () => {
+    const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox><vera-checkbox>${LABELED(' checked')}</vera-checkbox><vera-switch>${LABELED()}</vera-switch><vera-switch>${LABELED(' checked')}</vera-switch>`);
+    wrap.style.setProperty('--vera-danger', 'rgb(200, 1, 2)');
+    for (const input of wrap.querySelectorAll('input')) {
+      const which = `${ON}: ${input.closest('vera-switch') ? 'switch' : 'checkbox'}${input.checked ? ', checked' : ''}`;
+      expect(style(input).boxShadow, `${which}, CONTROL`).to.not.contain('rgb(200, 1, 2)');
+      input.setAttribute('aria-invalid', 'true');
+      expect(style(input).boxShadow, which).to.contain('rgb(200, 1, 2)');
+    }
+    wrap.remove();
+  });
+
   it("look none leaves the engine's own control", async () => {
     const wrap = await mount(`<vera-checkbox data-vera-look="none">${LABELED()}</vera-checkbox><vera-switch data-vera-look="none">${LABELED()}</vera-switch>`);
     for (const input of wrap.querySelectorAll('input')) {

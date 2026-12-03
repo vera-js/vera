@@ -1,0 +1,96 @@
+# @vera-components/command-palette
+
+`<vera-command-palette>`: finding and running a command over your own links and buttons, in your own `<dialog>`. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/command-palette';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <button type="button" commandfor="commands" command="show-modal">Commands</button>
+  <vera-command-palette shortcut="mod+k">
+    <dialog id="commands" aria-label="Commands">
+      <input type="search" placeholder="Type a command">
+      <ul>
+        <li><strong>Pages</strong><ul>
+          <li><a href="/settings" data-keywords="preferences options">Settings</a></li></ul></li>
+        <li><button type="button" value="new-file">New file <kbd>Ctrl+N</kbd></button></li>
+      </ul>
+      <p data-vera-part="empty" hidden>No results.</p>
+    </dialog>
+  </vera-command-palette>`;
+document.addEventListener('beforecommand', (event) => console.log(event.detail.value));
+```
+
+**A command is a link or a button of yours**, and running it is a click on it. So a link goes where it goes, with a router or without one,
+and a button runs the listeners it has. The list is your first `<ul>` or `<ol>` in the element. A list you gave another role, and
+anything `hidden`, holds no commands.
+
+**The dialog** is the element's own child, or the one the element is in: your own, or a `<vera-dialog>`'s. It opens by the `shortcut`, by
+`show()`, or by anything else that calls `showModal()`. The text is cleared at each opening, and the input gets focus (`close()` and `showModal()`
+of yours in one task are not seen as an opening; `show()` is). The backdrop,
+the rest of the page being inert, and giving focus back are the platform's. For a press outside that closes it, write
+`closedby="any"` where the engine has it.
+
+**With no script**, the button in the recipe opens the dialog where the engine has `command` and `commandfor`, and what is in it is a
+plain list. Elsewhere use a link to a page that lists the commands.
+
+| Key | Does |
+| --- | --- |
+| Down, Up | moves, and wraps from the last to the first |
+| Enter | runs the active command; held down, it runs one |
+| Ctrl+Enter, Command+Enter | on a link, opens it in a new page |
+| Escape | closes the dialog, with a text typed too |
+| Left, Right, Home, End | the caret's |
+
+**Focus stays in the input and the first match is active at once**, so Enter runs it. Keys are left alone during a composition (an IME).
+
+**What is found**: commands whose name or `data-keywords` hold each word of the text, anywhere and in any order, case and marks
+aside, in the language of the nearest `lang`. The text in a `<kbd>` is not searched. The order stays yours. The active command is the first one with a word that
+begins with the text, else the first one: with "set", "Settings" is active under a "Reset" above it. "stg" finds nothing: there is no fuzzy match.
+
+**Running a command**, in order:
+
+1. `beforecommand` on the element, with `{ value, item }`. It bubbles. `value` is the command's `value` attribute, else its name. Canceled, nothing
+   runs and the dialog stays open.
+2. The dialog closes, and focus goes back.
+3. The click. A command that focuses a field or opens a dialog therefore keeps that focus.
+
+With `data-stay` on the command the dialog stays open. An `aria-disabled="true"` command is reached and does nothing; a
+`disabled` button is passed over. Ctrl+Enter on an `http:` or `https:` link, or one into this page, calls
+`window.open` in place of the click, with `noopener`, so the link's own listeners are not run: a click made by a script opens no new
+page in every engine. A press with Ctrl, Command or the middle button is the browser's own.
+
+**Groups** are lists inside a row, with the group's name in an element just before them. A group with no match is hidden. Name them for
+what the commands do ("Pages", "Actions"): links and buttons become `role="option"`, so a screen reader no longer says "link", and the
+group's name is what tells. The element hides rows with `hidden`, and a rule of yours that gives a row a
+`display` wins over that: add `[hidden] { display: none !important }`.
+
+**`shortcut`** is heard on the document. `mod` is Command on Apple systems and Control elsewhere. It needs `mod`, `ctrl`,
+`meta` or `alt`: a letter alone is typed into fields and spoken by accident. `mod+space` is the space bar. Pressed again it closes the dialog. It is left alone where the page canceled the key,
+during a composition, and while another modal dialog is open. It takes the key from the browser: Ctrl+K goes to the address or search
+bar in some, and your visitors lose that. With no `shortcut` there is none.
+
+**From a server**: `filter="none"`, and write the list again at `input`. Set `aria-busy="true"` on it while you wait. The first
+command is then the active one, and one the user moved to stays active while one with the same value is there. Where an
+opening clears a text, the input fires `input`, so your results can follow.
+
+**Nested pages** ("Change theme…") are not built in. Give the command `data-stay` and write the list and the input's text in its click.
+
+**Words**: `count-label` ("Results: {total}"), `empty-label` ("No results") and `loading-label` ("Loading") are said when they change,
+a second after typing rests. `data-vera-part="empty"` is yours, and shown while nothing is found.
+
+**What is written on your markup**, from the first opening: roles, ids, `tabindex="-1"` on the commands and the list, the input's ARIA and
+`autocomplete`, `hidden`. It is given back when the element goes, where it is still as the element wrote it. An element taken out while
+its own dialog is open closes it.
+
+**Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element or on a part drops it, and the list still scrolls inside
+itself. A dialog around the element keeps its own look. `--vera-command-palette-backdrop` is the backdrop's color.
+
+**`./element`** registers nothing: `defineAs('my-palette')` registers it under your tag.
+
+**Not here:** fuzzy match, recent commands, a preview. **Not tested:** any screen reader, an IME, a phone, Safari itself. The rows
+for the three engines are written and have not run.

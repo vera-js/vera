@@ -1,0 +1,42 @@
+/** **@vera-components/tree's cross-file types.** */
+import type { RovingFocus } from '@vera-hooks/roving-focus';
+
+/** The detail of `beforetreerename` and `treerename`: the item, the name it was given and the one it had. */
+export type TreeRenameDetail = { item: Element; name: string; previous: string };
+
+/** What a filter wrote on the author's nodes, to give back: made at the first filter, gone when it is cleared. */
+export type Sifted = {
+  /** The items it hid. */
+  readonly hid: Set<Element>;
+  /** Each branch, and the `hidden` its group had before the filter (`null`: it was open). */
+  readonly was: Map<Element, string | null>;
+  /** The branches this text opened, each once, so one the user closes again is left closed. */
+  readonly opened: Set<Element>;
+};
+
+/** An open rename. `focused`: the field has the focus. `close` puts the label back and keeps nothing; `leave` keeps the name where it is valid and changed. */
+export type RenameField = { readonly item: Element; readonly input: HTMLInputElement; readonly focused: () => boolean; readonly close: () => void; readonly leave: () => void };
+
+/** One connected tree, as its two methods find it on the host. */
+export type Wired = {
+  readonly host: HTMLElement;
+  readonly tree: HTMLElement;
+  /** The items a user can reach now, in document order: outside every closed branch, not `hidden` and not inside one that is. */
+  readonly visible: () => HTMLElement[];
+  /** The roles and positions, over a list and all below it. */
+  readonly wire: (list: Element, level: number) => void;
+  /** True the first time it is asked about a development warning's code. */
+  readonly first: (code: string) => boolean;
+  /** The one tab stop; undefined before the element's effect has run, and after it is released. */
+  roving: RovingFocus | undefined;
+  /** The filter's text; empty where there is none. */
+  text: string;
+  sifted: Sifted | null;
+  /** Renamed under this filter: shown until the next one, whatever it is called now. */
+  kept: Element | null;
+  /** Whether the tree itself carries our `tabindex`, holding the focus because no item is shown. */
+  parked: boolean;
+  field: RenameField | null;
+  /** The key that closed a rename: its repeats, while it is still held, are not the item's. */
+  pressed: string;
+};

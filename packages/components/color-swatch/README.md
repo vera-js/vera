@@ -1,0 +1,41 @@
+# @vera-components/color-swatch
+
+A look for your own button, radio or checkbox that stands for a color. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/color-swatch';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <style>.coral { --vera-color-swatch-color: coral } .sea { --vera-color-swatch-color: rgb(0 128 128 / .5) }</style>
+  <button type="button" data-vera-color-swatch class="coral" aria-label="Coral" aria-pressed="true"></button>
+  <fieldset>
+    <legend>Paint</legend>
+    <label data-vera-color-swatch class="coral"><input type="radio" name="paint" value="coral" checked> Coral</label>
+    <label data-vera-color-swatch class="sea"><input type="radio" name="paint" value="sea"> Sea, half clear</label>
+  </fieldset>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element and no script after the
+sheet.
+
+**The color** is `--vera-color-swatch-color` on the swatch or around it: from a rule, or from a script with
+`element.style.setProperty(…)`, which a strict Content-Security-Policy allows where a `style` attribute is refused. It is painted over
+a checkerboard, so a transparent color shows how transparent it is. `--vera-color-swatch-size` (2em) never goes below 24px.
+
+**Name it in words**: "Coral", never "#ff7f50", which a screen reader is likely to spell out (not tested). A button takes `aria-label`; a radio or a
+checkbox takes its label's text, shown or hidden visually. Nothing here runs per swatch, so nothing checks it for you.
+
+**To show a color and nothing more**, write `<span data-vera-color-swatch role="img" aria-label="Coral"></span>`, or
+`aria-hidden="true"` where the words are beside it.
+
+**Disabled** is a line across the color, which keeps the color true. Some libraries draw such a line for "no color".
+
+**Selected** is `:checked`, or `aria-pressed="true"` on a button, which you write. It is a ring around the color with a gap between,
+so it shows on any color. Leave 8px or more between swatches for it.
+
+**Forced colors** keep the swatch's color, and draw its edge and rings in system colors.
+
+**Look.** Every rule has zero specificity, so yours win. `data-vera-look="none"` on the button or the label drops it.

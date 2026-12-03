@@ -1,0 +1,27 @@
+# @vera-components/rating
+
+`<vera-rating>`: a rating shown as stars, beside your own words. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/rating';
+
+wire([renderer]);
+document.body.innerHTML = '<vera-rating value="3.7">3.7 out of 5</vera-rating>';
+```
+
+**Choosing** a rating is `<vera-radio-group appearance="rating">` (`@vera-components/radio-group`): your own radios, with a form
+value. This one only shows one.
+
+**The words are yours and stay.** A screen reader reads them, a translation changes them, and a page with no script has them.
+The stars are decoration, hidden from assistive technology, so there is no role and no name to give. To show only stars, hide
+the words visually and keep them in the page. Development warns where there are none.
+
+**`value`** is held to 0 and `max`, and drawn to a tenth of a star; missing or not a number, every star is empty. **`max`** is the
+number of stars, 5 unless you say. At most 20 are drawn, and the value is scaled to them. The element does not write the words, so change them with the value.
+
+**Look.** `font-size` is the size. `--vera-rating-glyph` is any CSS shape (`circle(45%)`, `polygon(…)`, `path(…)`). An empty star is an
+outline, its middle in `--vera-surface`. Every rule has zero specificity, so yours win, and `data-vera-look="none"` drops them
+all. A server renders the stars' markup; the look arrives with the script.

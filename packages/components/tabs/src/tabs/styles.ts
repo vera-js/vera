@@ -14,11 +14,12 @@
  * positioning the selected tab draws its own underline and nothing slides. Reduced motion: no slide. Forced colors: the
  * indicator is `Highlight`, and the selected tab is also bold.
  */
-import { ACCENT, BORDER, FG, FG_MUTED, RADIUS } from '@verajs/components-utils';
+import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, RADIUS } from '@verajs/components-utils';
 
 export const SHEET = '_$veraTabs$';
 
-const look = (selector: string): string => `:where([data-vera-tabs]:not([data-vera-look="none"])) ${selector}`;
+/** The list is the host's child: tabs inside a panel are asked for their own host's look. */
+const look = (selector: string): string => `:where([data-vera-tabs]:not([data-vera-look="none"])) > ${selector}`;
 const LIST = ':where([data-vera-part="tablist"][data-vera-tabs])';
 const TAB = `${LIST} > :where([role="tab"])`;
 
@@ -29,7 +30,7 @@ export const LOOK =
   `${look(`${TAB}:hover`)},${look(`${TAB}[aria-selected="true"]`)}{color:${FG}}` +
   `${look(`${LIST}[aria-orientation="vertical"] > :where([role="tab"])`)}{text-align:start;padding-inline-start:16px}` +
   `${look(`${TAB}:disabled`)},${look(`${TAB}[aria-disabled="true"]`)}{opacity:.5;cursor:default}` +
-  `${look(`${TAB}:focus-visible`)}{outline:2px solid ${ACCENT};outline-offset:-2px;border-radius:${RADIUS}}` +
+  `${look(`${TAB}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:-2px;border-radius:${RADIUS}}` +
   '@supports (top: anchor(bottom)){' +
   `${look(`${TAB}[aria-selected="true"]`)}{anchor-name:var(--_vera-tabs-anchor)}` +
   `${look(`${LIST}::after`)}{content:"";position:absolute;position-anchor:var(--_vera-tabs-anchor);` +

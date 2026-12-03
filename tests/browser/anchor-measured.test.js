@@ -171,6 +171,43 @@ describe('anchor, measured path', () => {
    * layer is observed by the same ResizeObserver as the target, so its own resize re-places it. Read on a centered
    * placement, where a stale width shows as an off-center layer.
    */
+  it("a squeezed layer never grows past its own max-height when room comes back, from a sheet, a percentage, inline, or with padding outside it (CONTROL: with none it grows)", async () => {
+    const own = Math.round(innerHeight * 0.6);
+    for (const [css, inline, edges] of [
+      [`max-height: ${own}px; box-sizing: border-box`, '', 0],
+      ['max-height: 60%; box-sizing: border-box', '', 0],
+      ['box-sizing: border-box', `${own}px`, 0],
+      [`max-height: ${own}px; padding: 10px`, '', 20],
+      ['box-sizing: border-box', '', null],
+    ]) {
+      const sheet = document.createElement('style');
+      sheet.textContent = `.own-cap { overflow: auto; ${css} }`;
+      document.head.append(sheet);
+      const { target, layer } = fixture(holder(`height: ${innerHeight}px`), 40, Math.round(innerHeight / 2) - 15);
+      layer.className = 'own-cap';
+      layer.style.height = '';
+      layer.style.maxHeight = inline;
+      layer.innerHTML = '<div style="height: 3000px"></div>';
+      const placed = anchor(layer, target, { squeeze: true });
+      placed.open();
+      const what = `${css} ${inline}`;
+      const squeezed = layer.getBoundingClientRect().height;
+      expect(squeezed < own, `CONTROL, ${what}: squeezed to ${squeezed}`).to.equal(true);
+      target.style.top = '4px';
+      window.dispatchEvent(new Event('resize'));
+      await frames(4);
+      const { height, top } = layer.getBoundingClientRect();
+      if (edges === null) expect(height > own + 1, `CONTROL, no cap: ${height}`).to.equal(true);
+      else near(height, own + edges, `${what}: its own cap, all of it`);
+      near(top, target.getBoundingClientRect().bottom + 4, `${what}: on its target`);
+      placed.close();
+      expect(layer.style.maxHeight, what).to.equal(inline);
+      layer.remove();
+      target.remove();
+      sheet.remove();
+    }
+  });
+
   it('a squeezed layer whose content comes to fit is re-placed by its own resize, centered again', async () => {
     const { target, layer } = fixture(holder(`height: ${innerHeight}px`), 200, Math.round(innerHeight / 2));
     cleanup.push(() => layer.remove());
@@ -213,6 +250,27 @@ describe('anchor, measured path', () => {
     near(l.top, t.bottom + 4, 'top');
     near(l.right, t.right, 'right edges aligned: start is the right edge in right-to-left');
     placed.close();
+  });
+
+  it('a popover opened while a transform of its own plays stands at its target once that is over, capped as without it', () => {
+    for (const own of ['scale: 0.5', 'transform: scale(0.5) translateY(20px)', 'rotate: 10deg', 'translate: 30px 10px', '']) {
+      const { target, layer } = fixture(holder('height: 200px'), 140, 20);
+      cleanup.push(() => layer.remove());
+      layer.popover = 'manual';
+      layer.style.cssText += `margin: 0; padding: 0; border: 0; ${own}`;
+      layer.innerHTML = '<div style="height: 3000px"></div>';
+      layer.style.height = 'auto';
+      layer.showPopover();
+      const placed = anchor(layer, target, { squeeze: true });
+      placed.open();
+      layer.style.scale = layer.style.transform = layer.style.rotate = layer.style.translate = 'none';
+      const t = target.getBoundingClientRect();
+      const l = layer.getBoundingClientRect();
+      near(l.top, t.bottom + 4, `${own || 'CONTROL, none'}: top`);
+      near(l.left, t.left, `${own || 'CONTROL, none'}: left`);
+      near(l.bottom, innerHeight - 8, `${own || 'CONTROL, none'}: its end`);
+      placed.release();
+    }
   });
 
   it('close() puts back exactly the inline style it found, and stops placing', async () => {

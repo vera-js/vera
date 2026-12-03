@@ -1,0 +1,119 @@
+{
+  "name": "@vera-components/rating",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows a rating as stars beside the author's own words: <vera-rating value=\"3.7\" max=\"5\">3.7 out of 5</vera-rating>. The words stay the content, so a screen reader and a page with no script have them; the stars are decoration, filled to the value. Choosing a rating is <vera-radio-group appearance=\"rating\">.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/rating"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-rating.min.js",
+  "types": "./dist/development/vera-rating.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-rating.d.ts",
+      "development": "./dist/development/vera-rating.js",
+      "default": "./dist/vera-rating.min.js"
+    },
+    "./element": {
+      "types": "./dist/development/vera-rating-element.d.ts",
+      "development": "./dist/development/vera-rating-element.js",
+      "default": "./dist/vera-rating-element.min.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/development/vera-rating.js",
+    "./dist/vera-rating.min.js"
+  ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.1"
+  },
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types"
+      ]
+    },
+    "build:development": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ]
+    }
+  },
+  "filename": "vera-rating"
+}

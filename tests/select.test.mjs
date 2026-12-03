@@ -1426,3 +1426,145 @@ test('clearable reflects as a property, as searchable does', async () => {
   assert.equal(element.hasAttribute('clearable'), false);
   element.remove();
 });
+
+const keyOn = (node, key, more = {}) => {
+  const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true, ...more });
+  node.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+const removeButtons = (element) => [...root(element).querySelectorAll('[part="pill-remove"]')];
+const multi = (more = '') =>
+  mount((element) => {
+    element.toggleAttribute('multi', true);
+    for (const name of more.split(' ').filter(Boolean)) element.toggleAttribute(name, true);
+    element.value = ['a', 'b'];
+  });
+
+test('a disabled multi select has no remove buttons, and one pressed before the next render removes nothing (CONTROL: enabled it does)', async () => {
+  const element = await multi();
+  const [first] = removeButtons(element);
+  element.disabled = true;
+  first.click();
+  assert.deepEqual(element.value, ['a', 'b']);
+  await frame();
+  assert.equal(removeButtons(element).length, 0);
+  element.disabled = false;
+  await frame();
+  removeButtons(element)[0].click();
+  assert.deepEqual(element.value, ['b'], 'CONTROL');
+  element.remove();
+});
+
+test('a key on a remove or clear button is that button\'s: the list stays closed and no pill goes (CONTROL: on the trigger they act)', async () => {
+  const element = await multi('clearable');
+  const trigger = root(element).querySelector('[part="trigger"]');
+  for (const button of [removeButtons(element)[0], root(element).querySelector('[part="clear"]')]) {
+    assert.deepEqual([keyOn(button, 'Enter'), keyOn(button, ' '), keyOn(button, 'Backspace'), keyOn(button, 'x')], [false, false, false, false]);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(element.value, ['a', 'b']);
+  }
+  keyOn(trigger, 'Backspace');
+  assert.deepEqual(element.value, ['a'], 'CONTROL');
+  keyOn(trigger, 'Enter');
+  await frame();
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'CONTROL');
+  element.remove();
+});
+
+test('arrows on a remove button while the list is open move no row (CONTROL: on the trigger they do)', async () => {
+  const element = await multi();
+  const trigger = root(element).querySelector('[part="trigger"]');
+  keyOn(trigger, 'ArrowDown');
+  await frame();
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'CONTROL, open');
+  const row = () => root(element).querySelector('[data-active]')?.textContent.trim() ?? null;
+  const before = row();
+  assert.deepEqual([keyOn(removeButtons(element)[0], 'ArrowDown'), keyOn(removeButtons(element)[0], 'ArrowUp')], [false, false]);
+  await frame();
+  assert.equal(row(), before);
+  keyOn(trigger, 'ArrowDown');
+  await frame();
+  assert.notEqual(row(), before, 'CONTROL');
+  element.remove();
+});
+
+test('in a shadow root, input is heard outside it and change is not, as a native control\'s (CONTROL: both are heard inside)', async () => {
+  const element = await multi();
+  const outer = dom.window.document.body.appendChild(dom.window.document.createElement('div'));
+  const shadow = outer.attachShadow({ mode: 'open' });
+  shadow.append(element);
+  await frame();
+  const heard = [];
+  for (const type of ['input', 'change']) {
+    shadow.addEventListener(type, () => heard.push(`in ${type}`));
+    outer.addEventListener(type, () => heard.push(`out ${type}`));
+  }
+  removeButtons(element)[0].click();
+  assert.deepEqual(heard, ['in input', 'out input', 'in change']);
+  outer.remove();
+});
+
+test('keys of an input method\'s composition pick, create and remove nothing (CONTROL: plain, they do)', async () => {
+  const element = await multi('creatable');
+  const trigger = root(element).querySelector('[part="trigger"]');
+  for (const more of [{ isComposing: true }, { keyCode: 229 }]) {
+    keyOn(trigger, 'Backspace', more);
+    assert.deepEqual(element.value, ['a', 'b']);
+  }
+  element.open();
+  await frame();
+  const search = root(element).querySelector('[part="search"]');
+  search.value = 'new';
+  search.dispatchEvent(new dom.window.Event('input', { bubbles: true, composed: true }));
+  await frame();
+  for (const more of [{ isComposing: true }, { keyCode: 229 }]) {
+    keyOn(search, 'Enter', more);
+    assert.deepEqual(element.value, ['a', 'b']);
+  }
+  keyOn(search, 'Enter');
+  assert.deepEqual(element.value, ['a', 'b', 'new'], 'CONTROL');
+  element.remove();
+});
+
+test('picking the one already chosen closes the list and says nothing (CONTROL: another one is said)', async () => {
+  const element = await mount((each) => (each.value = 'a'));
+  const heard = [];
+  for (const type of ['input', 'change']) element.addEventListener(type, () => heard.push(type));
+  for (const index of [0, 1]) {
+    element.open();
+    await frame();
+    root(element).querySelectorAll('[part="option"]')[index].click();
+    assert.deepEqual(heard, index === 0 ? [] : ['input', 'change'], index === 0 ? 'the same one' : 'CONTROL');
+  }
+  element.remove();
+});
+
+test('a pill removed by its focused button hands focus to the next one\'s, then to the one before, then to the trigger', async () => {
+  const element = await multi();
+  const focus = () => (element.shadowRoot ?? dom.window.document).activeElement;
+  const [first, second] = removeButtons(element);
+  first.focus();
+  assert.equal(focus() === first, true, 'CONTROL');
+  first.click();
+  await frame();
+  assert.equal(focus() === second, true);
+  second.click();
+  await frame();
+  assert.equal(focus() === root(element).querySelector('[part="trigger"]'), true);
+  element.remove();
+});
+
+test('Home and End in the search line are the text\'s, ArrowUp opens a closed list, and one option is "1 option"', async () => {
+  const element = await mount((each) => each.toggleAttribute('searchable', true));
+  const trigger = root(element).querySelector('[part="trigger"]');
+  assert.equal(keyOn(trigger, 'ArrowUp'), true);
+  await frame();
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  const search = root(element).querySelector('[part="search"]');
+  assert.deepEqual([keyOn(search, 'End'), keyOn(search, 'Home'), keyOn(search, 'ArrowDown')], [false, false, true], 'CONTROL: the last moves the row');
+  search.value = 'beta';
+  search.dispatchEvent(new dom.window.Event('input', { bubbles: true, composed: true }));
+  await frame();
+  assert.equal(root(element).querySelector('[part="status"]').textContent, '1 option');
+  element.remove();
+});

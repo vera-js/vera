@@ -173,11 +173,12 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
   };
 
   const pick = (option: SelectOption | undefined) => {
-    if (!option || option.disabled) return;
+    if (!option || option.disabled || disabled()) return;
     if (multi()) {
       commit(chosen(option) ? state.value.filter((entry) => entry.value !== option.value) : [...state.value, option]);
     } else {
-      commit([option]);
+      /** The one already chosen is no change, and a native select says nothing for it. */
+      if (!chosen(option)) commit([option]);
       close();
     }
   };
@@ -199,6 +200,7 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
 
   /** Activate row `index`: a real row picks; the create row hands the label to the host. */
   const activate = (index: number) => {
+    if (disabled()) return;
     const rows = matches();
     if (index === rows.length && createLabel()) config.onCreate?.(createLabel());
     else pick(rows[index]);
@@ -248,8 +250,11 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
     }
   };
 
+  /** A key of an input method's composition: Safari's last one comes after it, with `isComposing` false and the code 229. */
+  const composing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
+
   const onTriggerKeydown = (event: KeyboardEvent) => {
-    if (disabled()) return;
+    if (disabled() || composing(event)) return;
     /** Clearable: Delete clears everything; Backspace too in single mode (multi keeps its chips gesture, below). */
     if (config.clearable?.() && state.value.length && (event.key === 'Delete' || (event.key === 'Backspace' && !multi()))) {
       event.preventDefault();
@@ -272,7 +277,7 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
       onMenuKeydown(event);
       return;
     }
-    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       open();
     }
@@ -286,6 +291,7 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
 
   /** One keydown for the open menu — arrows, Enter, Space, Tab. Escape belongs to `lightDismiss`. */
   const onMenuKeydown = (event: KeyboardEvent) => {
+    if (composing(event)) return;
     if (event.key === ' ' && !typesText(event)) {
       /** Space selects like click and Enter — ARIA and native parity. Always consumed while the
        *  menu is open (even with no active row), or the browser scrolls the page underneath it. */
@@ -294,7 +300,7 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       step(event.key === 'ArrowDown' ? 1 : -1);
-    } else if (event.key === 'Home' || event.key === 'End') {
+    } else if ((event.key === 'Home' || event.key === 'End') && !typesText(event)) {
       event.preventDefault();
       state.active = event.key === 'Home' ? firstEnabled() : lastEnabled();
     } else if (event.key === 'Enter') {

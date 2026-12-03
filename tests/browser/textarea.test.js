@@ -118,6 +118,27 @@ describe('textarea: data-vera-autosize', () => {
     }
   });
 
+  it('with width:100% it stays inside its box (CONTROL: content-box with no limit passes it)', async () => {
+    const [grown] = await place('<textarea data-vera-textarea data-vera-autosize style="width:100%"></textarea>');
+    const widths = () => [grown.getBoundingClientRect().width, box.getBoundingClientRect().width];
+    expect(getComputedStyle(grown).boxSizing, 'CONTROL').to.equal('content-box');
+    expect(widths()[0]).to.be.at.most(widths()[1] + 0.5);
+    grown.style.maxInlineSize = 'none';
+    expect(widths()[0], 'CONTROL').to.be.above(widths()[1] + 5);
+  });
+
+  it("a page's own class sets the floor (CONTROL: without it the floor is two lines)", async () => {
+    const page = document.head.appendChild(document.createElement('style'));
+    page.textContent = '.tall-floor { min-block-size: 200px }';
+    try {
+      const [plain, tall, rows] = await place('<textarea data-vera-textarea data-vera-autosize></textarea><textarea class="tall-floor" data-vera-textarea data-vera-autosize></textarea><textarea class="tall-floor" data-vera-textarea data-vera-autosize rows="3"></textarea>');
+      expect(height(plain), 'CONTROL').to.be.below(150);
+      for (const each of [tall, rows]) expect(height(each)).to.be.at.least(200);
+    } finally {
+      page.remove();
+    }
+  });
+
   it('grows with its text, where a native textarea with the same rows does not', async () => {
     const [grown, native] = await place('<textarea data-vera-textarea data-vera-autosize rows="2"></textarea><textarea data-vera-textarea rows="2"></textarea>');
     const empty = height(grown);

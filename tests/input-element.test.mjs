@@ -370,3 +370,94 @@ test('an EMPTY wrapper first, then the input into it (a renderer appending top-d
   assert.equal(mine.nextElementSibling?.getAttribute('data-vera-part'), 'clear', 'clear beside it');
   assert.deepEqual([...new dom.window.FormData(document.querySelector('form')).keys()], ['q']);
 });
+
+test('clear pressed after the page made the input read-only or disabled clears nothing and goes (CONTROL: enabled it clears)', async () => {
+  for (const name of ['readOnly', 'disabled', null]) {
+    const element = await mount('<label>q <vera-input clearable><input value="keep"></vera-input></label>');
+    const input = element.querySelector('input');
+    const clear = part(element, 'clear');
+    assert.equal(clear.hidden, false, 'CONTROL');
+    if (name !== null) input[name] = true;
+    clear.click();
+    assert.equal(input.value, name === null ? '' : 'keep', String(name));
+    assert.equal(clear.hidden, true, String(name));
+  }
+});
+
+test('Escape the page took, or one of an input method, clears nothing (CONTROL: a plain one does)', async () => {
+  const element = await mount('<label>q <vera-input clearable><input type="search" value="hello"></vera-input></label>');
+  const input = element.querySelector('input');
+  const escape = (more) => input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...more }));
+  const take = (event) => event.preventDefault();
+  document.addEventListener('keydown', take, true);
+  escape();
+  document.removeEventListener('keydown', take, true);
+  assert.equal(input.value, 'hello', 'taken');
+  escape({ keyCode: 229 });
+  assert.equal(input.value, 'hello', 'an input method');
+  escape();
+  assert.equal(input.value, '', 'CONTROL');
+});
+
+test('reveal: an input moved into a form after setup is a password again at its submit (CONTROL: another form leaves it shown)', async () => {
+  const element = await mount('<form id="other"></form><form id="mine"></form><vera-input reveal><input type="password" aria-label="p" value="s"></vera-input>');
+  const input = element.querySelector('input');
+  document.querySelector('#mine').append(element);
+  part(element, 'reveal').click();
+  const submit = (id) => {
+    const form = document.querySelector(id);
+    form.addEventListener('submit', (event) => event.preventDefault(), { once: true });
+    form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  };
+  submit('#other');
+  assert.equal(input.type, 'text', 'CONTROL');
+  submit('#mine');
+  assert.equal(input.type, 'password');
+});
+
+test('reveal: while the password is shown nothing checks, capitalizes or corrects it, and the page has its own attributes back after', async () => {
+  const names = ['spellcheck', 'autocapitalize', 'autocorrect'];
+  const element = await mount('<label>p <vera-input reveal><input type="password" spellcheck="true"></vera-input></label>');
+  const input = element.querySelector('input');
+  const read = () => names.map((name) => input.getAttribute(name));
+  const reveal = part(element, 'reveal');
+  assert.deepEqual(read(), ['true', null, null], 'CONTROL');
+  reveal.click();
+  assert.deepEqual(read(), ['false', 'off', 'off']);
+  reveal.click();
+  assert.deepEqual(read(), ['true', null, null]);
+  reveal.click();
+  input.setAttribute('autocapitalize', 'words');
+  reveal.click();
+  assert.deepEqual(read(), ['true', 'words', null], "the page's own, written meanwhile, stays");
+});
+
+test('the parts stand in one order, whichever option came first (CONTROL: all from the start)', async () => {
+  const order = (element) => [...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part'));
+  const input = '<input type="password" aria-label="p" value="s">';
+  const all = ['caps-lock', 'reveal', 'loading', 'clear'];
+  assert.deepEqual(order(await mount(`<vera-input clearable loading reveal caps-lock-hint>${input}</vera-input>`)), all, 'CONTROL');
+  for (const names of [['caps-lock-hint', 'reveal', 'loading', 'clearable'], ['loading', 'clearable', 'caps-lock-hint', 'reveal']]) {
+    const element = await mount(`<vera-input>${input}</vera-input>`);
+    for (const name of names) {
+      element.setAttribute(name, '');
+      await settle();
+    }
+    assert.deepEqual(order(element), all, names.join(', '));
+  }
+});
+
+test('caps-lock-hint: while the hint shows, the Caps Lock key going down is not read, its keyup is; while it does not, its keydown may show it', async () => {
+  const element = await mount('<label>Password <vera-input caps-lock-hint><input type="password"></vera-input></label>');
+  const input = element.querySelector('input');
+  const hint = part(element, 'caps-lock');
+  const key = (type, name, on) => input.dispatchEvent(new dom.window.KeyboardEvent(type, { key: name, bubbles: true, modifierCapsLock: on }));
+  input.focus();
+  assert.equal(hint.hidden, true, 'CONTROL');
+  key('keydown', 'CapsLock', true);
+  assert.equal(hint.hidden, false, 'turned on: an engine may send no keyup for it');
+  key('keydown', 'CapsLock', false);
+  assert.equal(hint.hidden, false, 'shown: the keydown is not read');
+  key('keyup', 'CapsLock', false);
+  assert.equal(hint.hidden, true, 'the keyup is');
+});

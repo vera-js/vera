@@ -1,0 +1,200 @@
+/**
+ * **<vera-calendar> in the three engines: what jsdom cannot answer.** The form, real focus across a month's change, the
+ * look's sizes and states, server markup adopted, and axe-core over the rendered grid (its control: axe reports a grid
+ * with its name taken away). No row reads an accessibility tree; `labeled.test.js` says why.
+ */
+import { expect } from '@esm-bundle/chai';
+import { flush, wire } from '../../packages/core/dist/development/vera.js';
+import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
+import { hydration } from '../../packages/renderer/dist/development/vera-renderer-hydration.js';
+import '../../packages/components/calendar/dist/development/vera-calendar.js';
+import { ON } from './engine.js';
+
+wire([renderer, hydration]);
+
+await new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = '/node_modules/axe-core/axe.min.js';
+  script.onload = resolve;
+  script.onerror = reject;
+  document.head.appendChild(script);
+});
+
+let fixture;
+const settle = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const mount = async (markup) => {
+  fixture = document.createElement('div');
+  fixture.lang = 'en-US';
+  fixture.innerHTML = markup;
+  document.body.append(fixture);
+  await settle();
+  return fixture.querySelector('vera-calendar');
+};
+afterEach(() => fixture?.remove());
+const $ = (selector) => fixture.querySelector(selector);
+const cell = (date) => $(`td[data-date="${date}"]`);
+const focused = () => document.activeElement?.getAttribute('data-date');
+const press = async (key, more = {}) => {
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more }));
+  await settle();
+};
+const violations = async () => (await globalThis.axe.run(fixture, { resultTypes: ['violations'] })).violations.map((found) => found.id);
+
+describe('vera-calendar', () => {
+  it('submits its date, follows a reset and a disabled fieldset', async () => {
+    const host = await mount('<form><fieldset><vera-calendar name="when" value="2026-12-02"></vera-calendar></fieldset></form>');
+    const form = $('form');
+    const sent = () => new FormData(form).get('when');
+    expect(sent(), ON).to.equal('2026-12-02');
+    cell('2026-12-09').click();
+    await settle();
+    expect(sent(), ON).to.equal('2026-12-09');
+    host.value = 'nonsense';
+    await settle();
+    expect(sent(), `${ON}: no date, no entry`).to.equal(null);
+    form.reset();
+    await settle();
+    expect(sent(), ON).to.equal('2026-12-02');
+    $('fieldset').disabled = true;
+    await settle();
+    expect(sent(), ON).to.equal(null);
+    expect(fixture.querySelectorAll('td[tabindex]').length, ON).to.equal(0);
+    $('fieldset').disabled = false;
+    await settle();
+    expect(sent(), `${ON}: CONTROL`).to.equal('2026-12-02');
+    expect(cell('2026-12-02').getAttribute('tabindex'), ON).to.equal('0');
+  });
+
+  it('focus is kept when the month changes under it', async () => {
+    const host = await mount('<vera-calendar value="2026-01-31"></vera-calendar>');
+    cell('2026-01-31').focus();
+    expect(focused(), `${ON}: CONTROL, a cell takes focus`).to.equal('2026-01-31');
+    await press('ArrowLeft');
+    expect(focused(), `${ON}: CONTROL, a move within the month`).to.equal('2026-01-30');
+    await press('ArrowRight');
+    expect(focused(), `${ON}: CONTROL, and back`).to.equal('2026-01-31');
+    await press('PageDown');
+    expect(focused(), ON).to.equal('2026-02-28');
+    await press('ArrowDown');
+    expect(focused(), ON).to.equal('2026-03-07');
+    host.value = '2030-06-15';
+    await settle();
+    expect(focused(), `${ON}: a script's write`).to.equal('2030-06-15');
+  });
+
+  it('a month turned by its button leaves focus on the button, after a move that kept focus in the grid too', async () => {
+    await mount('<vera-calendar value="2026-01-31"></vera-calendar>');
+    cell('2026-01-31').focus();
+    await press('PageDown');
+    expect(focused(), `${ON}: CONTROL, focus went on with the day`).to.equal('2026-02-28');
+    const next = $('[data-vera-part="next"]');
+    next.focus();
+    next.click();
+    await settle();
+    expect(document.activeElement === next, ON).to.equal(true);
+    expect(cell('2026-03-28') !== null, `${ON}: CONTROL, the month was turned`).to.equal(true);
+  });
+
+  it('a script\'s write takes no focus from outside the grid', async () => {
+    const host = await mount('<button>Elsewhere</button><vera-calendar value="2026-01-31"></vera-calendar>');
+    $('button').focus();
+    host.value = '2030-06-15';
+    await settle();
+    expect(document.activeElement === $('button'), ON).to.equal(true);
+    expect(cell('2030-06-15').getAttribute('tabindex'), `${ON}: CONTROL, it was followed`).to.equal('0');
+  });
+
+  it('the arrows follow the engine\'s own writing direction', async () => {
+    await mount('<div dir="rtl"><vera-calendar value="2026-12-16"></vera-calendar></div>');
+    cell('2026-12-16').focus();
+    const left = (date) => cell(date).getBoundingClientRect().left;
+    expect(left('2026-12-17') < left('2026-12-16'), `${ON}: CONTROL, the next day is on the left`).to.equal(true);
+    await press('ArrowLeft');
+    expect(focused(), ON).to.equal('2026-12-17');
+  });
+
+  it('every target is 24px or more, and the height is the same in every month', async () => {
+    const host = await mount('<div style="font-size:8px"><vera-calendar month="2026-02"></vera-calendar></div>');
+    const targets = [...fixture.querySelectorAll('td[data-date], button')];
+    expect(targets.length, `${ON}: CONTROL`).to.equal(30);
+    for (const target of targets) {
+      const box = target.getBoundingClientRect();
+      expect(Math.min(box.width, box.height) >= 23.99, `${ON}: ${target.textContent} ${box.width}x${box.height}`).to.equal(true);
+    }
+    const before = host.getBoundingClientRect().height;
+    host.month = '2026-08';
+    await settle();
+    expect(fixture.querySelectorAll('td[data-date]').length, `${ON}: CONTROL, the month changed`).to.equal(31);
+    expect(Math.abs(host.getBoundingClientRect().height - before) < 0.5, ON).to.equal(true);
+  });
+
+  it('chosen, today and refused are told by more than color, and the look can be dropped', async () => {
+    const host = await mount('<vera-calendar value="2026-12-16" today="2026-12-10" min="2026-12-05"></vera-calendar>');
+    const style = (date) => getComputedStyle(cell(date));
+    expect(style('2026-12-14').textDecorationLine, `${ON}: CONTROL`).to.equal('none');
+    expect(style('2026-12-10').textDecorationLine, ON).to.equal('underline');
+    expect(style('2026-12-04').textDecorationLine, ON).to.equal('line-through');
+    expect(Number(style('2026-12-16').fontWeight), ON).to.equal(700);
+    expect(style('2026-12-16').backgroundColor, ON).to.not.equal(style('2026-12-14').backgroundColor);
+    host.setAttribute('data-vera-look', 'none');
+    expect(style('2026-12-10').textDecorationLine, ON).to.equal('none');
+  });
+
+  it('server markup is adopted: the same nodes, nothing said, and the reader\'s today added after', async () => {
+    const now = new Date();
+    const pad = (number) => String(number).padStart(2, '0');
+    const month = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+    const today = `${month}-${pad(now.getDate())}`;
+    /** What a server sends: a client's own render, with the mark a server never writes taken out. */
+    await mount(`<vera-calendar month="${month}"></vera-calendar>`);
+    expect(cell(today).getAttribute('aria-current'), `${ON}: CONTROL, a client marks today`).to.equal('date');
+    cell(today).removeAttribute('aria-current');
+    const served = $('vera-calendar').innerHTML.replace(/<!--.*?-->/g, '');
+    fixture.remove();
+    const said = [];
+    const { warn, error } = console;
+    console.warn = console.error = (...args) => said.push(args.map(String).join(' '));
+    try {
+      fixture = document.createElement('div');
+      fixture.lang = 'en-US';
+      fixture.innerHTML = `<vera-calendar month="${month}">${served}</vera-calendar>`;
+      const table = $('table');
+      const day = cell(today);
+      document.body.append(fixture);
+      flush();
+      await settle();
+      expect($('table') === table, `${ON}: the table kept`).to.equal(true);
+      expect(cell(today) === day, `${ON}: the day kept`).to.equal(true);
+      expect(day.getAttribute('aria-current'), ON).to.equal('date');
+    } finally {
+      Object.assign(console, { warn, error });
+    }
+    expect(said, ON).to.deep.equal([]);
+  });
+
+  it('a live heading, the one label on the host, and axe finds nothing (CONTROL: it reports a button with no name)', async () => {
+    const host = await mount('<vera-calendar aria-label="Departure" value="2026-12-16" min="2026-12-05"></vera-calendar>');
+    expect(host.getAttribute('role'), ON).to.equal('group');
+    expect($('table').getAttribute('aria-label'), ON).to.equal($('[data-vera-part="heading"]').textContent);
+    expect(await violations(), ON).to.deep.equal([]);
+    const next = $('[data-vera-part="next"]');
+    next.removeAttribute('aria-label');
+    next.textContent = '';
+    expect(await violations(), `${ON}: CONTROL`).to.include('button-name');
+  });
+});
+
+it('calendar: what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
+  for (const [markup, selector] of [
+    ['<vera-calendar value="2026-12-02"></vera-calendar>', 'vera-calendar'],
+  ]) {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = markup;
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const node = box.querySelector(selector);
+    expect(getComputedStyle(node).display, `${ON}: CONTROL, ${selector}`).to.not.equal('none');
+    node.hidden = true;
+    expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
+    box.remove();
+  }
+});

@@ -46,4 +46,6 @@ export const LOOK =
   `${stepPart('step-down')}:hover,${stepPart('step-up')}:hover{background-color:${HOVER}}` +
   `${stepPart('step-down')}{background:${BAR} center/.625em .125em no-repeat}` +
   `${stepPart('step-up')}{background:${BAR} center/.625em .125em no-repeat,${BAR} center/.125em .625em no-repeat}` +
+  /** At a limit: faded, and no hover. Not the box's cursor, which says the whole input is off. */
+  `${stepPart('step-down', '[data-limit]')},${stepPart('step-up', '[data-limit]')}{opacity:.4;cursor:default;background-color:transparent}` +
   `${stepOff('step-down')},${stepOff('step-up')}{cursor:inherit;background-color:transparent}`;

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-date-picker.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-date-picker",
+          "name": "VeraDatePicker",
+          "description": "A calendar for your own <input type=\"date\">: a button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.",
+          "attributes": [
+            {
+              "name": "trigger-label",
+              "description": "What the button and the opened calendar are called, before the input's own label. Default \"Choose date\". Read at connect and at each opening."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host: no look. The placement stays, and the engine's own picker button stays hidden where it can be."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "trigger",
+              "description": "The button that opens the calendar. Yours, when you write a button with this part; you then name it."
+            },
+            {
+              "name": "popup",
+              "description": "The popover, role=\"dialog\". Yours, when you write it as a child of the host: put a <vera-calendar> in it to set that one up, and anything else beside it."
+            },
+            {
+              "name": "point",
+              "description": "An empty aria-hidden node the popover is placed by where an ancestor is transformed, made then."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

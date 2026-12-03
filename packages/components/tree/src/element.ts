@@ -9,7 +9,8 @@
  * After the script: the roles, `aria-level`, `aria-posinset` and `aria-setsize` on every item (kept current as items
  * change), one tab stop moved by the arrows and typeahead, Right and Left to open, close and move between parent and
  * child (swapped right to left), collapsed groups `hidden="until-found"` where the engine has it, so find-in-page opens
- * them, and lazy branches loaded by a cancelable `treeload`.
+ * them, and lazy branches loaded by a cancelable `treeload`. Two methods, which run nothing until they are
+ * called: `filter(text)` (`tree/filter.ts`) and `rename(item)` (`tree/rename.ts`).
  */
 import { effect } from '@verajs/core';
 import { adoptOwnSheet } from '@verajs/components-utils';
@@ -18,14 +19,40 @@ import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
+import { filterTree, settleFocus, sift, unsift } from './tree/filter.js';
+import { expanded, focusNear, groupOf, isHidden, labelOf } from './tree/items.js';
+import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
+import type { Wired } from './types.js';
 
-/** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
-export const options = { tag: 'vera-tree', attributes: ['selection'], ownsChildren: true } as const;
-
-interface TreeHost extends HTMLElement {
+export interface TreeHost extends HTMLElement {
   selection: string | null;
+  /** Shows the items whose label holds `text` and the branches around them; answers how many match. Empty: no filter. */
+  filter(text?: string): number;
+  /** Opens a field for the item's name; answers whether it is open. */
+  rename(item: Element): boolean;
 }
+
+/** On a host: its connected tree, for the two methods. Private to this copy: one class serves an element. */
+const WIRED = Symbol('tree.wired');
+type Marked = HTMLElement & { [WIRED]?: Wired };
+
+/** The tag, the element's declared attributes and its methods, handed to core's `define` by `register.ts`. */
+export const options = {
+  tag: 'vera-tree',
+  attributes: ['selection'],
+  ownsChildren: true,
+  methods: {
+    filter(this: TreeHost, text = ''): number {
+      const wired = (this as Marked)[WIRED];
+      return wired === undefined ? 0 : /*@__NOINLINE__*/ filterTree(wired, String(text));
+    },
+    rename(this: TreeHost, item: Element): boolean {
+      const wired = (this as Marked)[WIRED];
+      return wired !== undefined && renameItem(wired, item);
+    },
+  },
+} as const;
 
 /** Why the tree changed. */
 export type TreeReason = 'pointer' | 'keyboard' | 'find' | 'script';
@@ -38,18 +65,6 @@ const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('
 const UNTIL_FOUND =
   typeof HTMLElement !== 'undefined' && 'onbeforematch' in HTMLElement.prototype && typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');
 
-const LIST = /^(ul|ol)$/;
-/** An item's own label: its first child element that is not a list. */
-const labelOf = (item: Element): Element | null => {
-  for (const child of item.children) if (!LIST.test(child.localName)) return child;
-  return null;
-};
-/** An item's own group: its first child list. */
-const groupOf = (item: Element): Element | null => {
-  for (const child of item.children) if (LIST.test(child.localName)) return child;
-  return null;
-};
-const expanded = (item: Element): boolean => item.getAttribute('aria-expanded') === 'true';
 /** The nearest `<li>` from a record's neighbor, past whitespace text and comments. */
 const sibling = (node: Node | null, way: 'nextSibling' | 'previousSibling'): Element | null => {
   while (node !== null && !(node.nodeType === 1 && (node as Element).localName === 'li')) node = node[way];
@@ -122,12 +137,15 @@ export const setup = (host: TreeHost) => {
   };
   wire(tree, 1);
 
-  /** The items a user can reach now: every item not inside a collapsed group, in document order. */
+  /**
+   * The items a user can reach now, in document order: every item not inside a collapsed group, not `hidden` and not
+   * inside one that is. The first list, at connect, is made without reading `hidden` on every item (`skip` looks then).
+   */
   const visible = (): HTMLElement[] => {
     const out: HTMLElement[] = [];
     const walk = (list: Element) => {
       for (const child of list.children) {
-        if (child.localName !== 'li') continue;
+        if (child.localName !== 'li' || (wired.roving !== undefined && child.hasAttribute('hidden'))) continue;
         out.push(child as HTMLElement);
         const group = groupOf(child);
         if (group !== null && expanded(child)) walk(group);
@@ -139,14 +157,28 @@ export const setup = (host: TreeHost) => {
   const parentOf = (item: Element): HTMLElement | null => (item.parentElement === tree ? null : (item.parentElement?.closest('li') as HTMLElement | null) ?? null);
 
   const typeahead = createTypeahead();
+  const wired: Wired = { host, tree, visible, wire, first, roving: undefined, text: '', sifted: null, kept: null, parked: false, field: null, pressed: '' };
+  (host as Marked)[WIRED] = wired;
 
   effect(() => {
     /**
-     * Every visible item stays reachable: an item is an `<li>`, which is never natively disabled, and an `aria-disabled`
+     * Skipped: at connect, where `visible` has not read `hidden`, an item that is hidden or inside one. The hook asks it up
+     * to the first item that is not, to place the tab stop, so a tree pays no read per item. From then on `visible` leaves
+     * such items out and nothing is skipped: an item is an `<li>`, which is never natively disabled, and an `aria-disabled`
      * one is reachable as the APG asks. Passing `skip` also keeps the hook's default (`matches(':disabled')`) out of a
      * server render, where the SSR DOM refuses that pseudo-class and the tree's markup would be empty.
      */
-    const roving = rovingFocus(tree, { items: visible, orientation: 'vertical', skip: () => false });
+    const roving = rovingFocus(tree, {
+      items: visible,
+      orientation: 'vertical',
+      skip: (item) => wired.roving === undefined && /*@__NOINLINE__*/ isHidden(tree, item),
+    });
+    wired.roving = roving;
+    /** A filter outlives a run of this effect (the selection changed, the tree moved to another window). */
+    if (wired.text !== '') {
+      sift(wired, true);
+      settleFocus(wired);
+    }
     const selecting = host.selection === 'single' || host.selection === 'multiple';
     /** A tree that stops selecting drops every aria-selected, so it says nothing of selection (NVDA's "not selected"). */
     if (selecting) {
@@ -188,6 +220,13 @@ export const setup = (host: TreeHost) => {
     const onKey = (event: KeyboardEvent) => {
       const item = event.target as Element;
       if (item.getAttribute?.('role') !== 'treeitem' || !tree.contains(item)) return;
+      /** The key that closed a rename is still held: it is not this item's, and not the page's. */
+      if (event.repeat && event.key === wired.pressed) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      wired.pressed = '';
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const rtl = item.matches(':dir(rtl)');
       const key = rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : event.key;
@@ -217,6 +256,9 @@ export const setup = (host: TreeHost) => {
         const all = visible();
         const index = typeahead.type(key, event.timeStamp, all.map((other) => ({ label: labelOf(other)?.textContent?.trim() ?? '' })), Math.max(0, all.indexOf(item as HTMLElement)));
         if (index >= 0) roving.focus(all[index]);
+      } else if (key === 'F2' && host.hasAttribute('renamable')) {
+        event.preventDefault();
+        renameItem(wired, item);
       }
     };
 
@@ -259,6 +301,8 @@ export const setup = (host: TreeHost) => {
       for (const record of records) {
         if (record.type !== 'childList') continue;
         for (const node of record.removedNodes) {
+          /** An item the page took out or moved closes its rename, and keeps nothing: nobody left the field. */
+          if (wired.field !== null && node.contains(wired.field.input) && !wired.field.focused()) wired.field.close();
           if (held !== null && node.nodeType === 1 && (node === held || node.contains(held)) && (doc.activeElement === doc.body || doc.activeElement === null)) {
             lost = sibling(record.nextSibling, 'nextSibling') ?? sibling(record.previousSibling, 'previousSibling');
             parent = (record.target as Element).closest('li');
@@ -283,9 +327,16 @@ export const setup = (host: TreeHost) => {
        * records' lists is the step if a large tree with live labels shows the cost.
        */
       wire(tree, 1);
+      if (wired.text !== '') sift(wired, false);
       roving.refresh();
+      /** The first of the arrivals that can be reached: the author may have hidden the first one. */
+      if (handoff !== null) {
+        const group = handoff.parentElement;
+        handoff = visible().find((other) => other.parentElement === group) ?? null;
+      }
       const next = !dropped ? handoff : lost?.isConnected ? lost : parent?.isConnected && tree.contains(parent) ? parent : (visible()[0] ?? null);
-      if (next) roving.focus(next as HTMLElement);
+      if (next) focusNear(wired, next);
+      else if (wired.text !== '') settleFocus(wired);
     });
 
     /**
@@ -308,6 +359,9 @@ export const setup = (host: TreeHost) => {
     observer.observe(tree, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
+      wired.field?.close();
+      unsift(wired);
+      wired.roving = undefined;
       tree.removeEventListener('focusin', onFocusIn);
       tree.removeEventListener('focusout', onFocusOut);
       tree.removeEventListener('keydown', onKey);

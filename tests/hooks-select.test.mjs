@@ -63,6 +63,24 @@ test('lightDismiss: outside pointerdown dismisses, inside does not, Escape passe
   assert.equal(calls.length, 2, 'deactivated means silent');
 });
 
+test('lightDismiss without CloseWatcher: an Escape that ends a composition is the input method\'s (CONTROL: a plain one dismisses)', () => {
+  const element = host();
+  const calls = [];
+  const dismiss = lightDismiss(element, () => calls.push('dismiss'));
+  dismiss.activate();
+  const escape = (more) => {
+    const event = new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...more });
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(escape({ isComposing: true }), false);
+  assert.equal(escape({ keyCode: 229 }), false, 'Safari, at the end of one');
+  assert.deepEqual(calls, []);
+  assert.equal(escape({}), true, 'CONTROL');
+  assert.deepEqual(calls, ['dismiss'], 'CONTROL');
+  dismiss.deactivate();
+});
+
 /**
  * The README's sharpest dismissal claim, pinned: "recognizes the element's own subtree through
  * `composedPath()` (correct across shadow boundaries)." The hard case is the element living inside

@@ -43,3 +43,12 @@ test('the buffer goes cold 500 ms after its last character, and warm says so (CO
   assert.equal(t.warm(500), false, 'cold at 500 ms');
   assert.equal(t.type('a', 600, ROWS, 1), 0, 'a fresh buffer: "a" finds Apple, not "ca"');
 });
+
+test('doubled: the same character twice is a prefix where a row has it, and cycles where none has (CONTROL: without it, it cycles)', () => {
+  const rows = ['20:00', '20:30', '21:00', '22:00', '22:30', '23:00'].map((label) => ({ label }));
+  const twice = (t, character, list = rows) => t.type(character, 100, list, t.type(character, 0, list, -1));
+  assert.equal(twice(createTypeahead(), '2'), 1, 'CONTROL');
+  assert.equal(twice(createTypeahead({ doubled: true }), '2'), 3);
+  assert.equal(twice(createTypeahead({ doubled: true }), 'c', ROWS), 3, 'nothing starts with cc: the next c');
+  assert.equal(twice(createTypeahead({ doubled: true }), '2', rows.map((row, i) => ({ ...row, disabled: i === 3 }))), 4, 'a disabled row is passed over');
+});

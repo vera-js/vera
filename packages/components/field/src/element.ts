@@ -46,6 +46,8 @@ type Wired = {
    * parts without `hidden`, so only an explicit server signal says the value was judged.
    */
   standing: Element | null;
+  /** A reset is to be followed a task later, unless a check fails before. */
+  forgets: boolean;
 };
 
 /**
@@ -196,8 +198,8 @@ const onFocusOut = (event: Event): void => {
  */
 const ATTEMPT = Symbol('vera-field-attempt');
 /**
- * The attempt: the event that made it (a canceled one submits nothing, so moves no focus), whether its focus is queued,
- * and who reports it: the field whose control is its first invalid, or the browser (a bare control, or a field with
+ * The attempt: the event that made it, or the click its Enter caused (a canceled one submits nothing, so moves no focus),
+ * whether its focus is queued, and who reports it: the field whose control is its first invalid, or the browser (a bare control, or a field with
  * `native-messages`, came first).
  */
 type Form = HTMLFormElement & { [ATTEMPT]?: { event: Event; queued: boolean; reports?: 'field' | 'native' } };
@@ -239,7 +241,12 @@ const focusFirstInvalid = (form: Form): void => {
 const attempted = (form: HTMLFormElement | null | undefined, event: Event): void => {
   if (!form) return;
   const marked = form as Form;
-  if (marked[ATTEMPT] !== undefined) return;
+  /** Enter's click on the submit button comes after the keydown and is what submits: canceled, it moves no focus either. */
+  const made = marked[ATTEMPT];
+  if (made !== undefined) {
+    if (made.event.type === 'keydown' && event.type === 'click') made.event = event;
+    return;
+  }
   marked[ATTEMPT] = { event, queued: false };
   /** Cleared a task later, so a later silent `checkValidity()` on the same form moves no focus. */
   (form.ownerDocument.defaultView ?? globalThis).setTimeout(() => delete marked[ATTEMPT], 0);
@@ -275,6 +282,7 @@ const onInvalid = (event: Event): void => {
   if (!native || live?.reports === 'field') event.preventDefault();
   if (found === null) return;
   found[1].tried = true;
+  found[1].forgets = false;
   render(found[1]);
   if (form) focusFirstInvalid(form);
 };
@@ -283,7 +291,8 @@ const onInvalid = (event: Event): void => {
  * counts, and a field under any tag is found by its mark). The `reset` event fires BEFORE the form restores values,
  * and after a user's reset Chromium and WebKit still run the microtask before the restore (Firefox restores first),
  * so the count is re-read a task later, which sees the restored value on all three; what the
- * count has spoken is left as it is (only committed input judges it).
+ * count has spoken is left as it is (only committed input judges it). Nothing is forgotten before that task either: a
+ * listener after this one may cancel the reset. A check that fails in between is a try of its own.
  */
 const onReset = (event: Event): void => {
   const form = event.target as (Element & { elements?: Iterable<Element> }) | null;
@@ -292,15 +301,22 @@ const onReset = (event: Event): void => {
   for (const control of form.elements) {
     const found = markedAround(control);
     if (found === null || found[1].control !== control) continue;
-    found[1].tried = false;
-    found[1].edited = false;
-    found[1].standing = null;
-    render(found[1]);
+    found[1].forgets = true;
     fields.push(found);
   }
   if (fields.length > 0)
     (form.ownerDocument.defaultView ?? globalThis).setTimeout(() => {
-      for (const [field, wired] of fields) if (field[MARK] === wired) counted(field, wired, false);
+      if (event.defaultPrevented) return;
+      for (const [field, wired] of fields) {
+        if (field[MARK] !== wired) continue;
+        if (wired.forgets) {
+          wired.tried = false;
+          wired.edited = false;
+          wired.standing = null;
+          render(wired);
+        }
+        counted(field, wired, false);
+      }
     }, 0);
 };
 
@@ -357,7 +373,7 @@ const wire = (field: Marked, control: Element): Wired => {
   const standing =
     errors.find((error) => error.getAttribute('data-when') === 'server' && said(error)) ??
     (judged ? (errors.find((error) => !error.hasAttribute('data-when') && said(error)) ?? null) : null);
-  const wired: Wired = { control, label, hint, count, errors, wiring, tried: false, edited: false, spoken: 0, standing };
+  const wired: Wired = { control, label, hint, count, errors, wiring, tried: false, edited: false, forgets: false, spoken: 0, standing };
   render(wired);
   counted(field, wired, false);
   return wired;

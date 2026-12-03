@@ -195,6 +195,33 @@ for (const wait of [0, 90])
     }
   });
 
+/** A slotted trigger takes the part's place and leaves again, so the next open finds new nodes. */
+it('vera-select under transform: translate(), its trigger given way to a slotted one and back between two opens: the list is on it again (CONTROL: it was not drawn meanwhile, and the first open was on it)', async () => {
+  const box = boxOf(CASES['transform: translate()']);
+  const part = (name) => deep(box).find((node) => node.getAttribute('part') === name);
+  const first = await OPEN['vera-select'](box);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const before = first.again();
+  expect(Math.abs(before.x), `${ON}: CONTROL, the first open is on it (${before.x})`).to.be.lessThan(3);
+  await sendKeys({ press: 'Escape' });
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  const select = box.querySelector('vera-select');
+  const old = part('trigger');
+  const slotted = select.appendChild(document.createElement('button'));
+  slotted.slot = 'trigger';
+  slotted.textContent = 'Pick';
+  await until(() => old.getClientRects().length === 0, `${ON}: CONTROL, the slotted trigger took its place`, 2000);
+  slotted.remove();
+  await until(() => part('trigger')?.getClientRects().length > 0, `${ON}: CONTROL, the part is back`, 2000);
+  await frame();
+  part('trigger').click();
+  await until(() => part('menu')?.matches(':popover-open'), `${ON}: the list opened again`, 2000);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const now = offset(select, part('menu'));
+  expect(Math.abs(now.x - before.x), `${ON}: across, ${now.x} against ${before.x}`).to.be.lessThan(3);
+  expect(Math.abs(now.y - before.y), `${ON}: down, ${now.y} against ${before.y}`).to.be.lessThan(3);
+});
+
 /** The node of ours sits in the trigger: it must change neither the trigger's box nor its text. */
 it('vera-select under transform: translate(): the trigger is the same size with the same text before, during and after an open (CONTROL: the node was there)', async () => {
   const box = boxOf(CASES['transform: translate()']);

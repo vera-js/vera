@@ -18,6 +18,7 @@
  * - **Scale** sets the box's font size: `md` the page's (1em), `sm` and `lg` around it, so the three are ordered whatever
  *   the page's size; the input inherits it (an `<input>` does not inherit a font by itself, so the box's rule gives it
  *   `font: inherit`), and the buttons and marks are sized in `em`, so all of it moves together.
+ * - **One reveal glyph:** Edge's own (`::-ms-reveal`) is hidden beside ours.
  * - **One clear glyph:** while our clear button sits beside a search input, the engine's own cancel button is hidden
  *   (Chromium and WebKit draw one). All three engines keep the rule, Firefox 159 included (measured); it is a rule of
  *   its own, so an engine that ever drops the pseudo-element loses only that rule.
@@ -95,6 +96,7 @@ export const LOOK =
   'border:.125em solid color-mix(in srgb,currentColor 25%,transparent);border-block-start-color:currentColor;' +
   'border-radius:50%;animation:vera-input-turn .8s linear infinite}' +
   `${part('caps-lock', ':not([hidden])')}{display:inline-block;font-size:.875em}` +
+  `${served('', ':has(~[data-vera-part="reveal"][data-vera-input])')}::-ms-reveal{display:none}` +
   `${served('', ':has(~[data-vera-part="clear"][data-vera-input])')}::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}` +
   '@keyframes vera-input-turn{to{transform:rotate(1turn)}}' +
   '@keyframes vera-input-pulse{50%{opacity:.35}}' +

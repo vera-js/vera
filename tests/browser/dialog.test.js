@@ -163,8 +163,15 @@ for (const tall of [false, true])
     const el = await mount();
     const root = document.documentElement;
     expect(getComputedStyle(root).scrollbarGutter, 'CONTROL: no gutter before it opens').to.equal('auto');
-    el.setAttribute('open', '');
-    await until(() => modal(el), 'open', 2000);
+    /** The runner's bars take no room, so the window says they do where the page scrolls, as a classic one makes it. */
+    const real = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    if (tall) Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => root.clientWidth + 15 });
+    try {
+      el.setAttribute('open', '');
+      await until(() => modal(el), 'open', 2000);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', real);
+    }
     expect(root.hasAttribute('data-vera-scrolled'), `${ON}: the root's mark`).to.equal(tall);
     expect(getComputedStyle(root).scrollbarGutter, `${ON}: the root's gutter while open`).to.equal(tall ? 'stable' : 'auto');
     el.removeAttribute('open');
@@ -182,6 +189,71 @@ it('the page does not scroll while a dialog is open (CONTROL: it does again afte
   await until(() => !dialogOf(el).open, 'closed', 2000);
   await frame();
   expect(getComputedStyle(html).overflow, `${ON}: CONTROL: released`).to.not.equal('hidden');
+});
+
+const locked = () => document.documentElement.hasAttribute('data-vera-locked');
+
+it('a dialog closing in the page leaves it locked under one still open in a shadow root (CONTROL: the last one unlocks it)', async () => {
+  const outer = document.body.appendChild(document.createElement('div'));
+  made.push(outer);
+  const root = outer.attachShadow({ mode: 'open' });
+  root.innerHTML = '<vera-dialog><dialog><h2>Under</h2><button>a</button></dialog></vera-dialog>';
+  const el = await mount();
+  root.querySelector('dialog').showModal();
+  dialogOf(el).showModal();
+  await frame();
+  dialogOf(el).close();
+  await frame();
+  expect(root.querySelector('dialog').matches(':modal'), `${ON}: CONTROL, the other is open`).to.equal(true);
+  expect(locked(), `${ON}: still locked`).to.equal(true);
+  root.querySelector('dialog').close();
+  await until(() => !locked(), `${ON}: CONTROL, the last one unlocks`, 2000);
+});
+
+it('a page rule that always shows the scrollbar does not undo the lock (CONTROL: it applies while nothing is open)', async () => {
+  const rule = document.head.appendChild(document.createElement('style'));
+  made.push(rule);
+  rule.textContent = 'html{overflow-y:scroll}';
+  const overflow = () => getComputedStyle(document.documentElement).overflowY;
+  const el = await mount();
+  expect(overflow(), `${ON}: CONTROL`).to.equal('scroll');
+  /** Where the engine's bars take room. A page shorter than the window has one too under this rule. */
+  const bar = innerWidth - document.documentElement.clientWidth;
+  const width = document.body.getBoundingClientRect().width;
+  dialogOf(el).showModal();
+  expect(overflow(), ON).to.equal('hidden');
+  expect(document.body.getBoundingClientRect().width, `${ON}: the page does not move (a bar of ${bar}px)`).to.equal(width);
+  dialogOf(el).close();
+  await until(() => overflow() === 'scroll', `${ON}: CONTROL, after`, 2000);
+});
+
+it('a dialog the page shows with show() stays as it is and locks nothing, and one whose opening it canceled leaves no lock (CONTROL: a modal locks)', async () => {
+  const el = await mount();
+  dialogOf(el).show();
+  await frame();
+  await frame();
+  await until(() => !locked(), `${ON}: show(), no lock`, 2000);
+  expect([dialogOf(el).open, modal(el), el.hasAttribute('open')], `${ON}: show()`).to.deep.equal([true, false, false]);
+  dialogOf(el).close();
+  await frame();
+  dialogOf(el).addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true });
+  dialogOf(el).showModal();
+  await frame();
+  expect(dialogOf(el).open, `${ON}: canceled`).to.equal(false);
+  await until(() => !locked(), `${ON}: canceled, no lock`, 2000);
+  dialogOf(el).showModal();
+  await frame();
+  expect([modal(el), locked()], `${ON}: CONTROL`).to.deep.equal([true, true]);
+});
+
+it('a drawer comes from its own side in both directions (CONTROL: the two sides differ)', async () => {
+  const side = async (dir, placement) => {
+    const el = await mount(FORM, `dir="${dir}" placement="${placement}"`);
+    return getComputedStyle(dialogOf(el)).translate;
+  };
+  const ltr = [await side('ltr', 'end'), await side('ltr', 'start')];
+  expect(ltr, `${ON}: CONTROL`).to.deep.equal(['100%', '-100%']);
+  expect([await side('rtl', 'end'), await side('rtl', 'start')], `${ON}: rtl`).to.deep.equal(['-100%', '100%']);
 });
 
 it('a dialog inside another element\'s shadow root locks the page too (CONTROL: released after)', async () => {

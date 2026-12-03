@@ -1,0 +1,466 @@
+/**
+ * **<vera-command-palette>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * The author's own links and buttons in a list, a text field that finds them, and a modal `<dialog>` around both: the
+ * element's child, or the one it is in. Focus, the backdrop and giving focus back are the platform's. Focus stays in the
+ * input and `aria-activedescendant` points at the active command, which is the first match at once. A command runs by a click
+ * on the author's own node. Nothing is read or written before the first opening; from then on what is written stays until
+ * the element goes.
+ */
+import { effect, isServer } from '@verajs/core';
+import { announce } from '@vera-hooks/announce';
+import { adoptOwnSheet, fold, labelName, languageOf, matching } from '@verajs/components-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { best, nameOf } from './command-palette/commands.js';
+import type { Command } from './command-palette/commands.js';
+import { lend } from './command-palette/lent.js';
+import { LOOK, SHEET } from './command-palette/sheet.js';
+import { parseShortcut } from './command-palette/shortcut.js';
+import type { Shortcut } from './command-palette/shortcut.js';
+
+/** What `define` hands the setup: the element, with the opening its method calls while it is connected. `_$`, so no build mangles it. */
+export interface PaletteHost extends HTMLElement {
+  _$paletteShow$?: (() => void) | undefined;
+}
+
+/** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read by an observer or at use. */
+export const options = {
+  tag: 'vera-command-palette',
+  ownsChildren: true,
+  methods: {
+    /** Opens the dialog as a modal, with no text. */
+    show(this: PaletteHost) {
+      this._$paletteShow$?.();
+    },
+  },
+} as const;
+
+/** `beforecommand`'s detail: the author's own link or button, and its `value`, else its name. */
+export type CommandDetail = { value: string; item: HTMLElement };
+
+/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
+const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
+
+const MARK = 'data-vera-command-palette';
+const COMMAND = 'a[href], button';
+/** How long typing rests before the count is said: a message in the middle of it talks over the typed letters. */
+const SAY_MS = 1000;
+
+/** What the element says, by attribute. No plural is needed, so one template serves each language. */
+const WORDS = { 'count-label': 'Results: {total}', 'empty-label': 'No results', 'loading-label': 'Loading' } as const;
+
+const roleOf = (node: Element): string => node.getAttribute('role') ?? '';
+const isNested = (node: Element): boolean => node.localName === 'ul' || node.localName === 'ol';
+/** What stands just before a list in its row: the group's name. */
+const headingOf = (group: Element): Element | null => {
+  const before = group.previousElementSibling;
+  return before === null || group.parentElement?.localName !== 'li' || isNested(before) ? null : before;
+};
+
+type Parts = { dialog: HTMLDialogElement | null; input: HTMLInputElement | null; list: HTMLElement | null; empty: Element | null };
+const partsOf = (host: HTMLElement): Parts => ({
+  dialog: ([...host.children].find(({ localName }) => localName === 'dialog') as HTMLDialogElement | undefined) ?? host.closest('dialog'),
+  input: [...host.querySelectorAll('input')].find(({ type }) => type === 'search' || type === 'text') ?? null,
+  /** The outermost, and one the author gave another role is the author's. */
+  list: [...host.querySelectorAll<HTMLElement>('ul, ol')].find((node) => /^(?:listbox)?$/.test(roleOf(node)) && !host.contains(node.parentElement?.closest('ul, ol') ?? null)) ?? null,
+  empty: host.querySelector('[data-vera-part="empty"]'),
+});
+
+/** A link that a new page can be opened for: never a script, and no download. `protocol` and `href` are as the engine resolved them. */
+const opensApart = (node: HTMLElement): node is HTMLAnchorElement => {
+  const { protocol, href } = node as HTMLAnchorElement;
+  return (
+    node.localName === 'a' &&
+    !node.hasAttribute('download') &&
+    (protocol === 'http:' || protocol === 'https:' || (href.includes('#') && href.split('#')[0] === node.ownerDocument.URL.split('#')[0]))
+  );
+};
+
+const serve = (host: PaletteHost) => {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView as Window & typeof globalThis;
+  const apple = /Mac|iPhone|iPad/.test(win.navigator.platform);
+  const id = `vcp${++uid.n}`;
+  const lent = lend();
+  let count = 0;
+  let parts = partsOf(host);
+  let commands: Command[] = [];
+  let found: Command[] = [];
+  let active: Command | null = null;
+  let language: string | undefined;
+  /** The dialog is open, and what follows from that is done. */
+  let shown = false;
+  /** The user moved to the active command, so it stays while it is found. */
+  let moved = false;
+  /** The click under way is our own, and `beforecommand` came before it. */
+  let clicking = false;
+  let said = '';
+  let saying = 0;
+  let shortcut: Shortcut | null = null;
+
+  const isBusy = (): boolean => parts.list?.getAttribute('aria-busy') === 'true';
+  const message = (): string => {
+    const name = isBusy() ? 'loading-label' : found.length === 0 ? 'empty-label' : 'count-label';
+    return (host.getAttribute(name) ?? WORDS[name]).replace('{total}', found.length.toLocaleString(language));
+  };
+  /** Said when it changes, once typing rests. */
+  const say = (): void => {
+    win.clearTimeout(saying);
+    saying = win.setTimeout(() => {
+      const text = message();
+      if (text === said) return;
+      said = text;
+      announce(host, text, { key: id });
+    }, SAY_MS);
+  };
+
+  const identify = (node: Element): void => {
+    if (node.id === '') lent.write(node, 'id', `${id}-${++count}`);
+  };
+  /** Our mark, which the look is keyed on, and the part's name for the page's own rules. */
+  const mark = (node: Element, name: string): void => {
+    lent.write(node, MARK, name);
+    lent.give(node, 'data-vera-part', name);
+  };
+  /** The command at `node`, with the lists around it inside `list` added to `groups`; null where the author's own role or `hidden` is on the way. */
+  const commandAt = (node: HTMLElement, list: Element, groups: Set<Element>): Command | null => {
+    const boxes: Element[] = [];
+    const around: Element[] = [];
+    for (let at: Element | null = node; at !== null && at !== list; at = at.parentElement) {
+      if (!(at === node ? /^(?:option)?$/ : /^(?:none|presentation|group)?$/).test(roleOf(at))) return null;
+      if (at.hasAttribute('hidden') && !lent.isOurs(at, 'hidden')) return null;
+      if (at === node || at.localName === 'li') boxes.push(at);
+      else if (isNested(at)) around.push(at);
+    }
+    for (const group of around) groups.add(group);
+    const name = nameOf(node);
+    return { node, boxes, value: node.getAttribute('value') ?? name, text: `${fold(name, language)}\n${fold(node.getAttribute('data-keywords') ?? '', language)}` };
+  };
+
+  /** Reads the author's markup and writes what it lacks. Writes only what differs, and drops the observer's records of it. */
+  const read = (): void => {
+    parts = partsOf(host);
+    lent.giveBack((node) => !host.contains(node));
+    commands = [];
+    const { dialog, input, list, empty } = parts;
+    /** One around the element has its own look. */
+    if (dialog !== null && dialog.parentElement === host) lent.write(dialog, MARK, 'dialog');
+    if (empty !== null) lent.write(empty, MARK, 'empty');
+    if (input !== null && list !== null) {
+      language = languageOf(input);
+      mark(list, 'list');
+      identify(list);
+      lent.give(list, 'role', 'listbox');
+      /** A list that scrolls is a tab stop of its own in some engines. */
+      lent.write(list, 'tabindex', '-1');
+      const name = labelName(input) || dialog?.getAttribute('aria-label') || input.placeholder;
+      if (name && !list.hasAttribute('aria-labelledby')) lent.give(list, 'aria-label', name);
+      lent.write(input, MARK, 'input');
+      lent.give(input, 'role', 'combobox');
+      lent.give(input, 'aria-autocomplete', 'list');
+      lent.give(input, 'autocomplete', 'off');
+      lent.write(input, 'aria-controls', list.id);
+
+      const groups = new Set<Element>();
+      for (const node of list.querySelectorAll<HTMLElement>(COMMAND)) {
+        const command = commandAt(node, list, groups);
+        if (command === null) continue;
+        commands.push(command);
+        mark(node, 'option');
+        identify(node);
+        lent.give(node, 'role', 'option');
+        lent.write(node, 'tabindex', '-1');
+        lent.write(node, 'aria-selected', active?.node === node ? 'true' : null);
+      }
+      for (const group of groups) {
+        mark(group, 'group');
+        lent.give(group, 'role', 'group');
+        const heading = headingOf(group);
+        if (heading === null) continue;
+        /** A command may stand there too, and stays one. */
+        if (!heading.matches(COMMAND)) {
+          mark(heading, 'group-label');
+          lent.give(heading, 'role', 'presentation');
+        }
+        if (group.hasAttribute('aria-label') || group.hasAttribute('aria-labelledby')) continue;
+        identify(heading);
+        lent.write(group, 'aria-labelledby', heading.id);
+      }
+      /** A listbox holds options and groups: its rows are neither. */
+      for (const holder of [list, ...groups]) for (const row of holder.children) if (row.localName === 'li') lent.give(row, 'role', 'none');
+    }
+    watch.takeRecords();
+  };
+
+  const point = (command: Command | null): void => {
+    if (active !== null && active.node !== command?.node && host.contains(active.node)) lent.write(active.node, 'aria-selected', null);
+    active = command;
+    if (command !== null) lent.write(command.node, 'aria-selected', 'true');
+    if (parts.input !== null) lent.write(parts.input, 'aria-activedescendant', command?.node.id ?? null);
+  };
+  /** Every box that scrolls around it, the list first. The page behind has nothing to scroll: the dialog is in view. */
+  const reveal = (): void => active?.node.scrollIntoView({ block: 'nearest' });
+  /** Those that keys move over: a disabled button can hold no click. */
+  const reachable = (): Command[] => found.filter(({ node }) => !node.matches(':disabled'));
+
+  /** What the text finds, shown: the rest is hidden, with each group that has none. The order is the author's. */
+  const draw = (): void => {
+    const { input, empty } = parts;
+    if (input === null) return;
+    const own = host.getAttribute('filter') === 'none';
+    found = own ? commands : matching(commands, input.value, language);
+    const kept = new Set(found.flatMap(({ boxes }) => boxes));
+    for (const { boxes } of commands)
+      for (const box of boxes)
+        if (kept.has(box)) lent.undo(box, 'hidden');
+        else lent.write(box, 'hidden', '');
+    if (empty !== null) lent.write(empty, 'hidden', found.length === 0 && !isBusy() ? null : '');
+    lent.write(input, 'aria-expanded', String(found.length > 0));
+    const reach = reachable();
+    /** A renderer may have written the same command anew. */
+    const same = moved && active !== null ? (reach.find(({ node }) => node === active?.node) ?? reach.find(({ value }) => value === active?.value)) : undefined;
+    point(same ?? best(reach, own ? '' : fold(input.value.trim(), language)));
+    watch.takeRecords();
+  };
+
+  /** Everything that follows from the markup and from whether the dialog is open. */
+  const refresh = (): void => {
+    parts = partsOf(host);
+    const written = host.getAttribute('shortcut');
+    shortcut = written === null ? null : parseShortcut(written, apple);
+    if (shortcut === null) doc.removeEventListener('keydown', onShortcut);
+    else doc.addEventListener('keydown', onShortcut);
+    const { dialog, input, list } = parts;
+    if (dialog === null || !dialog.open) {
+      shown = false;
+      win.clearTimeout(saying);
+      return;
+    }
+    const opened = !shown;
+    const before = active?.node;
+    if (opened) {
+      moved = false;
+      if (input !== null && input.value !== '') {
+        /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
+        Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!.call(input, '');
+        input.dispatchEvent(new win.Event('input', { bubbles: true, composed: true }));
+      }
+      shown = true;
+    }
+    read();
+    draw();
+    if (opened) {
+      input?.focus({ preventScroll: true });
+      if (list !== null) list.scrollTop = 0;
+      /** The count is said when it changes: at the opening the reader says the dialog, the field and the active command. */
+      said = isBusy() || found.length === 0 ? '' : message();
+    }
+    if (opened || active?.node !== before) reveal();
+    if (input !== null && list !== null) say();
+  };
+  const watch = new win.MutationObserver(refresh);
+
+  const show = (): void => {
+    const { dialog } = partsOf(host);
+    if (dialog === null || dialog.open || !dialog.isConnected) return;
+    /** Closed and opened again in one task: the observer would see no change. */
+    shown = false;
+    dialog.showModal();
+    refresh();
+  };
+  /** The user's own close: `cancel` comes first, and the page may refuse it. */
+  const ask = (dialog: HTMLDialogElement): void => {
+    if (typeof dialog.requestClose === 'function') dialog.requestClose();
+    else if (dialog.dispatchEvent(new win.Event('cancel', { cancelable: true }))) dialog.close();
+    refresh();
+  };
+
+  /**
+   * An Enter that ran a command, still held down: the dialog is closed, and the button that opened it has focus again. These two
+   * listeners outlive the element on purpose, since a command may take it out; the key let go, or pressed anew, takes them off.
+   */
+  const onHeld = (event: KeyboardEvent): void => {
+    if (event.key !== 'Enter') return;
+    if (event.type === 'keyup' || !event.repeat) return letGo();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const hold = (): void => {
+    doc.addEventListener('keydown', onHeld, true);
+    doc.addEventListener('keyup', onHeld, true);
+  };
+  const letGo = (): void => {
+    doc.removeEventListener('keydown', onHeld, true);
+    doc.removeEventListener('keyup', onHeld, true);
+  };
+
+  /**
+   * What comes before a command's click. The dialog closes first: closing gives focus back, which would take it from a field or a
+   * dialog the command opens (measured on three engines). False: it is not to run.
+   */
+  const start = ({ node: item, value }: Command): boolean => {
+    if (item.getAttribute('aria-disabled') === 'true' || item.matches(':disabled')) return false;
+    const detail: CommandDetail = { value, item };
+    if (!host.dispatchEvent(new win.CustomEvent('beforecommand', { detail, bubbles: true, cancelable: true }))) return false;
+    if (!item.hasAttribute('data-stay')) {
+      parts.dialog?.close();
+      refresh();
+    }
+    return true;
+  };
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const { input, dialog } = parts;
+    /** 229: Safari's key that ends a composition says nothing else of it. */
+    if (!shown || dialog === null || input === null || event.composedPath()[0] !== input || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    const { key } = event;
+    const apart = event.ctrlKey || event.metaKey;
+    if (key === 'Escape') {
+      /** A search field with a text may keep Escape for itself, by engine: here it is always the dialog's. */
+      event.preventDefault();
+      ask(dialog);
+    } else if ((key === 'ArrowDown' || key === 'ArrowUp') && !apart && !event.altKey && !event.shiftKey) {
+      event.preventDefault();
+      const reach = reachable();
+      const at = reach.findIndex(({ node }) => node === active?.node);
+      moved = true;
+      point((key === 'ArrowDown' ? reach[(at + 1) % reach.length] : reach.at(Math.max(at, 0) - 1)) ?? null);
+      reveal();
+    } else if (key === 'Enter') {
+      event.preventDefault();
+      /** Held down since before: it opened the dialog, or ran a command that stays. */
+      if (event.repeat || active === null) return;
+      const { node } = active;
+      if (!start(active)) return;
+      hold();
+      /** A made click with Control opens no page on WebKit (measured), so it is asked for by name, on every engine. */
+      if (apart && opensApart(node)) win.open(node.href, '_blank', 'noopener');
+      else {
+        clicking = true;
+        node.click();
+        clicking = false;
+      }
+    }
+  };
+  const onInput = (event: Event): void => {
+    const { input, list } = parts;
+    if (!shown || input === null || event.composedPath()[0] !== input) return;
+    /** The page may have written the list, or closed the dialog, in this very task: `draw` drops what is recorded. */
+    if (watch.takeRecords().length > 0) refresh();
+    if (!shown) return;
+    moved = false;
+    draw();
+    if (list !== null) list.scrollTop = 0;
+    reveal();
+    say();
+  };
+  /** A press on a command, in capture, so what comes before it does. The click itself goes on, modifiers and all. */
+  const onClick = (event: Event): void => {
+    if (clicking) {
+      clicking = false;
+      return;
+    }
+    if (!shown) return;
+    const path = event.composedPath();
+    const command = commands.find(({ node }) => path.includes(node));
+    if (command === undefined || start(command)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  /** Focus and the caret stay in the input. */
+  const onMouseDown = (event: Event): void => {
+    if (shown && parts.list !== null && event.composedPath().includes(parts.list)) event.preventDefault();
+  };
+  const onShortcut = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || shortcut === null || !shortcut(event)) return;
+    const { dialog } = parts;
+    /** The path too: a modal in a shadow root is found by no query of the document, and holds the focus. */
+    const others = [...doc.querySelectorAll('dialog[open]'), ...(event.composedPath() as Element[])];
+    if (dialog === null || others.some((node) => node !== dialog && node.localName === 'dialog' && node.matches(':modal'))) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (dialog.open) ask(dialog);
+    else show();
+  };
+
+  host.addEventListener('keydown', onKeyDown);
+  host.addEventListener('input', onInput);
+  host.addEventListener('click', onClick, true);
+  host.addEventListener('mousedown', onMouseDown);
+  watch.observe(host, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['open', 'shortcut', 'filter', 'hidden', 'href', 'value', 'disabled', 'aria-busy', 'data-keywords'],
+  });
+  const around = host.closest('dialog');
+  if (around !== null) watch.observe(around, { attributes: true, attributeFilter: ['open'] });
+  host._$paletteShow$ = show;
+  refresh();
+
+  return () => {
+    host._$paletteShow$ = undefined;
+    watch.disconnect();
+    win.clearTimeout(saying);
+    doc.removeEventListener('keydown', onShortcut);
+    host.removeEventListener('keydown', onKeyDown);
+    host.removeEventListener('input', onInput);
+    host.removeEventListener('click', onClick, true);
+    host.removeEventListener('mousedown', onMouseDown);
+    /** Taken out while open it would come back open and not modal. */
+    if (parts.dialog !== null && parts.dialog.parentElement === host && parts.dialog.open) parts.dialog.close();
+    lent.giveBack(() => true);
+  };
+};
+
+/** Development: what the markup lacks. Each code is named literally at its call. */
+const warn = (host: HTMLElement): void => {
+  const subject = `<${host.localName}>`;
+  const { dialog, input, list } = partsOf(host);
+  const missing = dialog === null ? 'no <dialog>' : input === null ? 'no text input' : list === null ? 'no list' : '';
+  if (dialog === null || input === null || list === null)
+    return console.warn(diagnostic('command-palette', subject, 'command-palette-missing', __DEV__ && PROSE['command-palette-missing'](missing)));
+  const named = (node: Element): boolean => node.hasAttribute('aria-label') || node.hasAttribute('aria-labelledby');
+  const nameless = !named(dialog)
+    ? 'a dialog'
+    : labelName(input) === '' && input.placeholder === ''
+      ? 'a text input'
+      : [...list.querySelectorAll('ul, ol')].some((node) => /^(?:group)?$/.test(roleOf(node)) && !named(node) && headingOf(node) === null)
+        ? 'a group'
+        : '';
+  if (nameless !== '') console.warn(diagnostic('command-palette', subject, 'command-palette-no-name', __DEV__ && PROSE['command-palette-no-name'](nameless)));
+  const written = host.getAttribute('shortcut');
+  if (written !== null && parseShortcut(written, false) === null)
+    console.warn(diagnostic('command-palette', subject, 'command-palette-shortcut', __DEV__ && PROSE['command-palette-shortcut'](quoted(written))));
+  const language = languageOf(input);
+  const english = Object.keys(WORDS).filter((name) => !host.hasAttribute(name));
+  if (language !== undefined && !/^en\b/.test(language) && english.length > 0)
+    console.warn(diagnostic('command-palette', subject, 'command-palette-english-words', __DEV__ && PROSE['command-palette-english-words'](language, english.join(', '))));
+};
+
+/** The setup: no render (the children are the author's). One effect, before paint, adopts the look and serves them. */
+export const setup = (host: PaletteHost) => {
+  if (isServer()) return undefined;
+  effect(
+    () => {
+      adoptOwnSheet(host, SHEET, LOOK);
+      const win = host.ownerDocument.defaultView as Window & typeof globalThis;
+      host.setAttribute(`${MARK}-host`, '');
+      /** No modal dialogs (jsdom): what the author wrote is left as it is. */
+      const release = typeof win.HTMLDialogElement.prototype.showModal === 'function' ? serve(host) : undefined;
+      let timer = 0;
+      /** A task later, so a framework that fills the host after it, and a `<vera-dialog>` that names its dialog, have run. */
+      if (__DEV__) timer = win.setTimeout(() => warn(host), 0);
+      return () => {
+        if (__DEV__) win.clearTimeout(timer);
+        release?.();
+        host.removeAttribute(`${MARK}-host`);
+      };
+    },
+    { timing: 'layout' },
+  );
+  return undefined;
+};

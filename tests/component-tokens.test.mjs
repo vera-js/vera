@@ -207,14 +207,20 @@ for (const name of components)
     }
     assert.deepEqual(found, [], `${name}: move these onto packages/components-utils/src/tokens.ts`);
     const src = join(ROOT, 'packages/components', name, 'src');
-    const folder = readdirSync(src).find((entry) => existsSync(join(src, entry, 'surface.ts')));
+    const folders = readdirSync(src).filter((entry) => existsSync(join(src, entry, 'surface.ts')));
     /** An attribute has no element and so no surface (package-structure's rule); a component without one is a find. */
-    if (folder === undefined) {
+    if (folders.length === 0) {
       const kind = JSON.parse(readFileSync(join(ROOT, 'packages/components', name, 'package.json'), 'utf8')).vera?.kind;
       assert.equal(kind, 'attribute', `${name}: no src/*/surface.ts, and it is not an attribute`);
       assert.equal(readNames(files).length === 0, DRAWS_NOTHING.includes(name), `CONTROL: ${name}'s look reads a token, or is listed as drawing nothing`);
       return;
     }
-    const surface = Object.values(await import(pathToFileURL(join(src, folder, 'surface.ts')).href))[0];
-    assert.deepEqual([...surface.tokens].sort(), readNames(files), `${name}: its surface's tokens list is not what its look reads`);
+    /** A package with two tags has two surfaces over one look: together they name what it reads. Which tag reads which is not seen. */
+    const declared = new Set();
+    for (const folder of folders) {
+      const listed = Object.values(await import(pathToFileURL(join(src, folder, 'surface.ts')).href))[0].tokens;
+      assert.equal(new Set(listed).size, listed.length, `${name}/${folder}: a token is listed twice`);
+      for (const token of listed) declared.add(token);
+    }
+    assert.deepEqual([...declared].sort(), readNames(files), `${name}: its surfaces' tokens lists are not what its look reads`);
   });

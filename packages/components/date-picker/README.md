@@ -1,0 +1,73 @@
+# @vera-components/date-picker
+
+`<vera-date-picker>`: a calendar for your own `<input type="date">`. A button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/date-picker';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-date-picker>
+    <label>Departure <input type="date" name="departure" min="2026-12-07" required></label>
+  </vera-date-picker>`;
+document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
+```
+
+With no script the input is there and works. For a date people know, such as a birthday, a calendar is in the way: use
+the input alone, or three text fields as GOV.UK does.
+
+**The input is the one truth.** Read its `value`, listen to its `input` and `change`, and set `min`, `max`, `required`,
+`disabled` and `readonly` on it. The calendar is filled from it each time it opens, so a value a script wrote is shown. While
+it is open it follows typing, the input's attributes and a reset; a script's write to `value` alone is seen at the next
+opening. `min` and `max` also limit the calendar; `step` does not. A disabled or read-only input never opens it.
+
+**The date is shown in two languages, if your page's is not the browser's**: the engine writes the input in the browser's own
+language, and the calendar follows the nearest `lang`. The submitted value is `YYYY-MM-DD` either way.
+
+| Key | In | Does |
+| --- | --- | --- |
+| Space, F4, Alt+Down | the input | opens the calendar; the key is canceled, so the engine's own picker should not open (not tested) |
+| Enter, Space | the button | opens the calendar, or closes it |
+| the calendar's keys | the calendar | move, as `@vera-components/calendar` says |
+| Enter, Space | a day | writes it to the input and closes |
+| Escape | the calendar | closes; nothing changes |
+
+Focus goes to the chosen day, else to the calendar's tab stop, and comes back to the button, or to the input when a key
+there opened it. A press outside, or focus leaving the element, closes it and focus is not taken back.
+
+**A day refused or canceled** leaves it open. `beforecalendarselect` bubbles from the calendar and can be canceled. The
+calendar's own `input` and `change` stop at the element, so a form hears each once, from the input.
+
+**Your own popover**, to set up the calendar or put something beside it. Write it as a child of the element, with the
+`popover` attribute, so nothing shows before the script:
+
+```html
+<vera-date-picker>
+  <label>Delivery <input type="date" name="delivery"></label>
+  <div data-vera-part="popup" popover>
+    <vera-calendar first-day="mon" previous-label="Mois précédent" next-label="Mois suivant"></vera-calendar>
+    <p>We deliver on weekdays.</p>
+  </div>
+</vera-date-picker>
+```
+
+Its `unavailable` function works as ever, but the input does not know it: a day typed there is yours to check. `min` and `max`
+on the calendar are overwritten by the input's. A `<button data-vera-part="trigger">` of yours is used too, and you name it.
+
+**Words.** The button and the calendar are called "Choose date" and the input's label: "Choose date, Departure".
+`trigger-label` replaces the first part. A `<label>` goes around the input alone, or points at it with `for`: around the
+whole element it would hold our button too, and the button's name would be read in the input's.
+
+**The engine's own picker.** The look hides its button by `::-webkit-calendar-picker-indicator`. Firefox documents no way to hide its own, so
+expect two there. Safari on a Mac may open its own calendar at a press in the field, whatever is hidden. A tap on the input is left to the engine, and our button opens ours. None of this is tested yet.
+
+**Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element drops it, and keeps the placement.
+In a part of the page that runs the other way than the page, `@vera-hooks/anchor` places the popup while it is open. An exit transition of your own that keeps it shown (`display … allow-discrete`) plays where the engine's anchor positioning puts it.
+
+**`./element`** registers nothing: import `@vera-components/calendar` beside it.
+
+**Not in this version:** a range, a time, presets, a clear button, typing in another format. **Not tested:** any screen reader,
+voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

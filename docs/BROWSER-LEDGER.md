@@ -232,6 +232,19 @@ from another machine, or after that is undone, has a variable changed.
   comes back "hello" on Chromium and Firefox (pinned: their own deletion does) and either answer on macOS WebKit, with
   the setter as its control. Safari itself was not measured (Playwright's build and synthetic keys only): whether a
   native keystroke closes the undo step there is open. (Headless, 2026-11-22.)
+- **In an input, `1ch` plus the `letter-spacing` is the digits' pitch, and `execCommand('insertText')` is cut by
+  `maxlength` and undone.** Six digits in Consolas at 16 and 32px with `letter-spacing: 1.5em` sat within about 0.5px
+  of `1ch + 1.5em` on all three engines, by their painted ink, and `scrollLeft` stayed 0 at the sixth. `insertText` of
+  "123456" over a selected "9" with `maxlength="6"` fired one `input`, and undo brought "9" back; "123-456" was cut to
+  "123-45". Dividing the input's `clientWidth` read a drift of up to 24px that the ink does not have. Consequence:
+  `<vera-otp-input>` draws its boxes from `ch` and the spacing, never from a width read by script, and puts a cleaned
+  paste in with `insertText`. Not measured: the command called inside `beforeinput`, page zoom, iOS. (Playwright's
+  Chromium 159, Firefox 159 and WebKit 27.2, Windows 11, headless, 2026-12-02.)
+- **`selectionchange` reaches the document for an input's caret on all three engines, and a `value` a script writes
+  fires none on WebKit.** Keys that move the caret and `setSelectionRange` were heard at the document on all three; at
+  focus only Chromium fired it at the input. Consequence: `<vera-otp-input>` listens at the document, and reads the
+  caret at `input` and at focus too. (Playwright's Chromium 159, Firefox 159 and WebKit 27.2, Windows 11, headless,
+  2026-12-02.)
 - **HTML folds case by ASCII only, everywhere a name or keyword is folded.** `createElement`, `tagName`, attribute
   names (set or parsed), parsed tag names, `getElementsByTagName` and a selector's `i` flag fold A–Z and nothing else:
   `createElement('x-\u212A')` (the Kelvin sign) keeps it, `setAttribute('\u212Aey')` is not `key`,
@@ -637,6 +650,15 @@ from another machine, or after that is undone, has a variable changed.
   `CSS.supports('forced-color-adjust', 'none')` is false (Playwright 1.65, headless, Windows 11, 2026-11-25); WebKit has
   no forced-colors mode for the rule to apply in. Consequence: the checkbox and switch looks' forced-colors rules are
   checked as parsed, the property where the engine supports it.
+- **Firefox resolves `position-area` wrongly where the popup runs the other way than the page.** A popover of 260 px under an
+  input of 120 px, `position-area: self-block-end span-self-inline-end` with the three flip fallbacks, near a side of the
+  window: in a right-to-left part of a left-to-right page it is out of view on Firefox 159, and in view on Chromium 159 and
+  WebKit 27. With the whole document right to left Firefox places it as the other two do. A popup that fits on neither side
+  of its input is slid over the input by `position-area`, and cut off by `top: anchor(bottom)` with `inset-inline-start:
+  anchor(self-start)`, on all three. `@vera-hooks/anchor` with `squeeze`, in both directions of page and part, with room and
+  without, 80 and 400 px high, at the top, middle and bottom of the window: 48 of 48 in view and none over the input, on
+  each engine. Consequence: the components keep `position-area`, and `createCrossed` hands the popup to the hook where the two
+  directions differ. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
 
 ## Rendering, frames and timing
 

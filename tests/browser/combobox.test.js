@@ -1,0 +1,393 @@
+/**
+ * **<vera-combobox> in the three engines: what jsdom cannot answer.** Real keys and presses, undo after a choice, when
+ * `change` comes (once, at blur, and before `submit`), focus that never leaves the input, Escape inside a modal dialog, the
+ * top layer and its place, scrolling inside the list alone, a shadow root, `<vera-input>`, validity in a real form, the look,
+ * and references and axe-core's rules (its control: axe reports the list with its name taken away). No row reads an
+ * accessibility tree. A real IME, a phone's keyboard and screen readers are by hand.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/combobox';
+import '@vera-components/input';
+import { ON } from './engine.js';
+import { until } from './until.js';
+
+wire([renderer]);
+
+await new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = '/node_modules/axe-core/axe.min.js';
+  script.onload = resolve;
+  script.onerror = reject;
+  document.head.appendChild(script);
+});
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const made = [];
+afterEach(() => {
+  for (const node of made.splice(0)) node.remove();
+  window.scrollTo(0, 0);
+});
+const CITIES = '<option>Oslo</option><option value="Paris">France</option><option>São Paulo</option><option>Porto</option>';
+const COMBOBOX = (own = '', host = '', options = CITIES) => `<vera-combobox${host}><label>City <input name="city" list="c"${own}></label><datalist id="c">${options}</datalist></vera-combobox>`;
+/** The markup in a holder, or in a shadow root on it. */
+const mount = async (markup, shadow = false) => {
+  const holder = document.body.appendChild(document.createElement('div'));
+  holder.lang = 'en-US';
+  holder.style.padding = '20px';
+  made.push(holder);
+  const root = shadow ? holder.attachShadow({ mode: 'open' }) : holder;
+  root.innerHTML = markup;
+  await frame();
+  const $ = (selector) => root.querySelector(selector);
+  const list = () => $('[data-vera-part="list"]');
+  const input = $('vera-combobox input');
+  return {
+    $,
+    holder,
+    host: $('vera-combobox'),
+    input,
+    list,
+    rows: () => [...list().querySelectorAll('[role="option"]')].filter((row) => !row.hidden),
+    isOpen: () => list().matches(':popover-open'),
+    focused: () => (shadow ? root : document).activeElement === input,
+    /** The row the input points at, resolved in its own root. */
+    active: () => {
+      const id = input.getAttribute('aria-activedescendant');
+      return id === null ? null : (shadow ? root : document).getElementById(id);
+    },
+  };
+};
+const center = (node) => {
+  const box = node.getBoundingClientRect();
+  return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+};
+const press = (node) => sendMouse({ type: 'click', position: center(node) });
+const log = (node, names) => {
+  const heard = [];
+  for (const name of names) node.addEventListener(name, (event) => heard.push(event.type));
+  return heard;
+};
+
+describe('vera-combobox', () => {
+  it('typing opens it, Down and Enter take a row, and one undo brings the typed text back', async () => {
+    const c = await mount(COMBOBOX());
+    c.input.focus();
+    expect(c.isOpen(), `${ON}: CONTROL, closed at first`).to.equal(false);
+    await sendKeys({ type: 'fr' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    expect(c.input.value, ON).to.equal('Paris');
+    expect(c.isOpen(), ON).to.equal(false);
+    expect(c.focused(), ON).to.equal(true);
+    document.execCommand('undo');
+    expect(c.input.value, `${ON}: undone`).to.equal('fr');
+  });
+
+  it('type="email": one undo after a choice brings the typed text back', async () => {
+    const c = await mount(COMBOBOX(' type="email"', '', '<option>ada@example.com</option><option>bob@example.com</option>'));
+    c.input.focus();
+    await sendKeys({ type: 'bo' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    expect(c.input.value, `${ON}: CONTROL, chosen`).to.equal('bob@example.com');
+    document.execCommand('undo');
+    expect(c.input.value, ON).to.equal('bo');
+  });
+
+  it('CONTROL: a value written by the setter is not undone to the typed text', async () => {
+    const c = await mount(COMBOBOX());
+    c.input.focus();
+    await sendKeys({ type: 'fr' });
+    c.input.value = 'Paris';
+    document.execCommand('undo');
+    expect(c.input.value, ON).to.not.equal('fr');
+  });
+
+  it('change comes once, at blur, after a choice', async () => {
+    const c = await mount(`${COMBOBOX()}<button class="after">after</button>`);
+    const heard = log(c.host, ['input', 'change', 'comboboxselect']);
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    expect(heard, `${ON}: at the choice`).to.deep.equal(['input', 'comboboxselect']);
+    c.$('.after').focus();
+    expect(heard, `${ON}: at blur`).to.deep.equal(['input', 'comboboxselect', 'change']);
+  });
+
+  it('a choice, then Enter: one submit with the chosen value, and change before it', async () => {
+    const c = await mount(`<form>${COMBOBOX()}<button>Send</button></form>`);
+    const form = c.$('form');
+    const heard = log(form, ['change', 'submit']);
+    let sent = null;
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      sent = new FormData(form).get('city');
+    });
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    await frame();
+    expect(heard, `${ON}: the Enter that takes a row submits nothing`).to.deep.equal([]);
+    await sendKeys({ press: 'Enter' });
+    await until(() => sent !== null, `${ON}: submitted`, 2000);
+    expect(sent, ON).to.equal('Oslo');
+    expect(heard, ON).to.deep.equal(['change', 'submit']);
+  });
+
+  it('Enter with nothing active submits the typed text once, the list open', async () => {
+    const c = await mount(`<form>${COMBOBOX()}<button>Send</button></form>`);
+    const sent = [];
+    c.$('form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      sent.push(new FormData(event.target).get('city'));
+    });
+    c.input.focus();
+    await sendKeys({ type: 'o' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    await sendKeys({ press: 'Enter' });
+    await until(() => sent.length > 0, `${ON}: submitted`, 2000);
+    await frame();
+    expect(sent, ON).to.deep.equal(['o']);
+  });
+
+  it('a press on the input opens it; a press on a row takes it, and focus stays in the input', async () => {
+    const c = await mount(`${COMBOBOX()}<p class="bare" style="margin-top:20em">bare</p>`);
+    await press(c.input);
+    await until(c.isOpen, `${ON}: open`, 2000);
+    let blurs = 0;
+    c.input.addEventListener('blur', () => blurs++);
+    await press(c.rows()[1]);
+    expect(c.input.value, ON).to.equal('Paris');
+    expect(c.isOpen(), ON).to.equal(false);
+    expect([c.focused(), blurs], ON).to.deep.equal([true, 0]);
+    await press(c.input);
+    await until(c.isOpen, `${ON}: open again`, 2000);
+    await press(c.$('.bare'));
+    expect([c.focused(), c.isOpen(), blurs], `${ON}: CONTROL, a press elsewhere blurs and closes`).to.deep.equal([false, false, 1]);
+  });
+
+  it('a press on the label\'s text focuses the input and opens nothing; CONTROL: a press on the input opens', async () => {
+    const c = await mount(COMBOBOX());
+    let clicks = 0;
+    c.input.addEventListener('click', () => clicks++);
+    const text = document.createRange();
+    text.selectNodeContents(c.$('label').firstChild);
+    await press(text);
+    await until(c.focused, `${ON}: focused`, 2000);
+    await frame();
+    expect([clicks, c.isOpen()], `${ON}: the platform clicked the input`).to.deep.equal([1, false]);
+    await press(c.input);
+    await until(c.isOpen, `${ON}: CONTROL, open`, 2000);
+  });
+
+  it('a click on the input with no pointer before it, as a screen reader\'s, opens it', async () => {
+    const c = await mount(COMBOBOX());
+    c.input.click();
+    expect(c.isOpen(), ON).to.equal(true);
+  });
+
+  it('the label holds the same text open and closed, and no part of the list', async () => {
+    const c = await mount(COMBOBOX());
+    const [label] = c.input.labels;
+    const closed = label.textContent;
+    await press(c.input);
+    await until(c.isOpen, `${ON}: open`, 2000);
+    expect(c.rows().length, `${ON}: CONTROL, there are rows to leak`).to.equal(4);
+    expect(label.textContent, ON).to.equal(closed);
+    expect(label.contains(c.list()), ON).to.equal(false);
+    expect(c.input.labels.length, ON).to.equal(1);
+    expect(c.list().getAttribute('aria-label'), ON).to.equal('City');
+  });
+
+  it('list written again while served: off again, the caret and the text stay, and the new list is followed', async () => {
+    const c = await mount(`${COMBOBOX()}<datalist id="d"><option>Lima</option></datalist>`);
+    c.input.focus();
+    await sendKeys({ type: 'li' });
+    c.input.setAttribute('list', 'd');
+    await until(() => !c.input.hasAttribute('list'), `${ON}: taken off`, 2000);
+    expect([c.focused(), c.input.value, c.input.selectionStart], ON).to.deep.equal([true, 'li', 2]);
+    await until(() => c.isOpen() && c.rows()[0]?.textContent === 'Lima', `${ON}: followed`, 2000);
+  });
+
+  it('Escape in a modal dialog closes the list first, and the dialog at the next one', async () => {
+    const c = await mount(`<dialog>${COMBOBOX()}</dialog>`);
+    const dialog = c.$('dialog');
+    dialog.showModal();
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await until(c.isOpen, `${ON}: open over the dialog`, 2000);
+    await sendKeys({ press: 'Escape' });
+    expect([c.isOpen(), dialog.open, c.focused()], ON).to.deep.equal([false, true, true]);
+    await sendKeys({ press: 'Escape' });
+    await until(() => !dialog.open, `${ON}: CONTROL, the dialog closes`, 2000);
+  });
+
+  it('Tab closes it, leaves the text, and goes to the next control, not to the list', async () => {
+    const c = await mount(`${COMBOBOX('', '', Array.from({ length: 60 }, (_, at) => `<option>Room ${at}</option>`).join(''))}<input class="after" aria-label="After">`);
+    c.input.focus();
+    await sendKeys({ type: 'room' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Tab' });
+    expect(document.activeElement === c.$('.after'), ON).to.equal(true);
+    expect([c.isOpen(), c.input.value], ON).to.deep.equal([false, 'room']);
+  });
+
+  it('the active row is scrolled into view inside the list, and the page does not move', async () => {
+    const c = await mount(`<div style="position:sticky;top:0">${COMBOBOX('', '', Array.from({ length: 60 }, (_, at) => `<option>Room ${at}</option>`).join(''))}</div><div style="block-size:3000px"></div>`);
+    window.scrollTo(0, 400);
+    await frame();
+    c.input.focus({ preventScroll: true });
+    const before = window.scrollY;
+    expect(before, `${ON}: CONTROL, the page is scrolled`).to.be.greaterThan(0);
+    await sendKeys({ press: 'ArrowUp' });
+    await until(() => c.active() !== null, `${ON}: the last row`, 2000);
+    await frame();
+    const row = c.active().getBoundingClientRect();
+    const list = c.list().getBoundingClientRect();
+    expect(row.bottom <= list.bottom + 1 && row.top >= list.top - 1, `${ON}: ${row.top}..${row.bottom} in ${list.top}..${list.bottom}`).to.equal(true);
+    expect(c.list().scrollTop, `${ON}: CONTROL, the list scrolled`).to.be.greaterThan(0);
+    expect(window.scrollY, ON).to.equal(before);
+  });
+
+  it('it is under the input, as wide at least, under a transform and inside a box that clips', async () => {
+    for (const css of ['', 'transform:translate(30px,10px)', 'block-size:70px;overflow:hidden']) {
+      const c = await mount(`<div style="${css}">${COMBOBOX()}</div>`);
+      c.input.focus();
+      await sendKeys({ press: 'ArrowDown' });
+      await until(c.isOpen, `${ON}: open`, 2000);
+      await frame();
+      const input = c.input.getBoundingClientRect();
+      const list = c.list().getBoundingClientRect();
+      expect(Math.abs(list.left - input.left) < 2 && list.top >= input.bottom && list.top - input.bottom < 8, `${ON}, "${css}": ${list.left},${list.top} under ${input.left},${input.bottom}`).to.equal(true);
+      expect(list.width >= input.width - 1, `${ON}, "${css}": ${list.width} for ${input.width}`).to.equal(true);
+      const at = document.elementFromPoint(...center(c.rows()[3]));
+      expect(c.rows()[3].contains(at), `${ON}, "${css}": its last row can be pressed`).to.equal(true);
+      made.pop().remove();
+    }
+  });
+
+  it('in a shadow root: the datalist, the active row and a choice', async () => {
+    const c = await mount(COMBOBOX(), true);
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await until(() => c.active() !== null, `${ON}: pointed at inside the root`, 2000);
+    expect(c.active() === c.rows()[0], ON).to.equal(true);
+    expect(c.active().getAttribute('aria-selected'), ON).to.equal('true');
+    if ('ariaActiveDescendantElement' in c.input) expect(c.input.ariaActiveDescendantElement === c.rows()[0], `${ON}: the engine resolves it`).to.equal(true);
+    await sendKeys({ press: 'Enter' });
+    expect([c.input.value, c.focused()], ON).to.deep.equal(['Oslo', true]);
+  });
+
+  it('a value longer than maxlength is written whole', async () => {
+    const c = await mount(COMBOBOX(' maxlength="3"'));
+    c.input.focus();
+    await sendKeys({ type: 'osloo' });
+    expect(c.input.value, `${ON}: CONTROL, typing is cut`).to.equal('osl');
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    expect(c.input.value, ON).to.equal('Oslo');
+  });
+
+  it('an edit the page refuses in beforeinput is not forced, and is no choice, where the engine asks the page before a command', async () => {
+    const c = await mount(COMBOBOX());
+    const heard = log(c.host, ['comboboxselect']);
+    let asked = 0;
+    c.input.addEventListener('beforeinput', (event) => {
+      asked++;
+      event.preventDefault();
+    }, { once: true });
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    expect([c.input.value, heard.length], `${ON}: asked ${asked} times`).to.deep.equal(asked === 0 ? ['Oslo', 1] : ['', 0]);
+    console.log(`${ON}: beforeinput for a command, ${asked}`);
+    if (asked === 0) return;
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    expect([c.input.value, heard.length], `${ON}: CONTROL`).to.deep.equal(['Oslo', 1]);
+  });
+
+  it('strict: a text that is no suggestion does not submit and is kept; a choice does', async () => {
+    const c = await mount(`<form>${COMBOBOX('', ' strict')}<button>Send</button></form>`);
+    let sent = 0;
+    c.$('form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      sent++;
+    });
+    c.input.focus();
+    await sendKeys({ type: 'Osl' });
+    await sendKeys({ press: 'Enter' });
+    await frame();
+    expect([sent, c.input.value, c.input.validity.customError], ON).to.deep.equal([0, 'Osl', true]);
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'Enter' });
+    await sendKeys({ press: 'Enter' });
+    await until(() => sent === 1, `${ON}: CONTROL, submitted`, 2000);
+  });
+
+  it('in a <vera-input>: Escape closes the list and the search text stays; the list is as wide as the box', async () => {
+    const c = await mount('<vera-combobox><vera-input clearable><input type="search" aria-label="City" list="c"></vera-input><datalist id="c"><option>Oslo</option></datalist></vera-combobox>');
+    c.input.focus();
+    await sendKeys({ type: 'os' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    await frame();
+    expect(c.list().getBoundingClientRect().width >= c.$('vera-input').getBoundingClientRect().width - 1, ON).to.equal(true);
+    await sendKeys({ press: 'Escape' });
+    expect([c.isOpen(), c.input.value], ON).to.deep.equal([false, 'os']);
+    await sendKeys({ press: 'Escape' });
+    expect(c.input.value, `${ON}: CONTROL, the next one clears`).to.equal('');
+  });
+
+  it('the open button shows every suggestion, and focus stays in the input', async () => {
+    const c = await mount(COMBOBOX(' value="Oslo"').replace('<datalist', '<button data-vera-part="trigger" aria-label="Show cities">v</button><datalist'));
+    await press(c.$('button'));
+    await until(c.isOpen, `${ON}: open`, 2000);
+    expect([c.rows().length, c.focused()], ON).to.deep.equal([4, true]);
+    await press(c.$('button'));
+    await frame();
+    expect([c.isOpen(), c.focused()], `${ON}: and closes`).to.deep.equal([false, true]);
+  });
+
+  it('the look: the active row is told, hidden hides, and data-vera-look="none" drops it and keeps the scrolling', async () => {
+    const c = await mount(COMBOBOX());
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    const [active, other] = c.rows().map((row) => getComputedStyle(row).borderInlineStartColor);
+    expect(active, ON).to.not.equal(other);
+    expect(getComputedStyle(c.host).display, `${ON}: CONTROL`).to.equal('inline-flex');
+    c.host.hidden = true;
+    expect(getComputedStyle(c.host).display, ON).to.equal('none');
+    const plain = await mount(COMBOBOX('', ' data-vera-look="none"'));
+    plain.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await until(plain.isOpen, `${ON}: open`, 2000);
+    expect(getComputedStyle(plain.rows()[0]).paddingTop, ON).to.equal('0px');
+    expect(getComputedStyle(plain.list()).overflowY, ON).to.equal('auto');
+  });
+
+  it('axe: an open list with more than it draws has no violation, and the label names it; CONTROL: an option with a wrong state has one', async () => {
+    const c = await mount(COMBOBOX('', '', Array.from({ length: 140 }, (_, at) => `<option>Room ${at}</option>`).join('')));
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    expect(c.$('[data-vera-part="more"]').textContent, `${ON}: CONTROL, the last line is there`).to.equal('100 of 140');
+    const run = async () => {
+      const { violations } = await window.axe.run(c.holder, {
+        runOnly: { type: 'rule', values: ['aria-allowed-attr', 'aria-input-field-name', 'aria-required-attr', 'aria-required-children', 'aria-required-parent', 'aria-valid-attr-value', 'duplicate-id-aria', 'label'] },
+      });
+      return violations.map(({ id }) => id);
+    };
+    expect(await run(), ON).to.deep.equal([]);
+    /** Asked by hand: axe passes over the name of a combobox's list. */
+    expect(c.list().getAttribute('aria-label'), ON).to.equal('City');
+    c.$('[role="option"]').setAttribute('aria-selected', 'maybe');
+    expect(await run(), `${ON}: CONTROL`).to.include('aria-valid-attr-value');
+  });
+});

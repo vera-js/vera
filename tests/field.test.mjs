@@ -86,9 +86,52 @@ test('a form reset hides every error and forgets that the user tried', async () 
   control.dispatchEvent(new dom.window.Event('invalid', { cancelable: true }));
   assert.deepEqual(shown(f), ['Required.']);
   host.dispatchEvent(new dom.window.Event('reset', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(shown(f), []);
   type(control, '');
   assert.deepEqual(shown(f), [], 'an edit after a reset does not show it again until a blur');
+  host.remove();
+});
+
+test('a reset canceled as late as on the window keeps the errors, a server\'s standing one too (CONTROL: one let through hides them)', async () => {
+  const tried = await field('<label>A</label><input required><small data-vera-part="error">Required.</small>');
+  tried.control.dispatchEvent(new dom.window.Event('invalid', { cancelable: true }));
+  const served = await field('<label>Email</label><input value="a" aria-invalid="true"><small data-vera-part="error">That email is taken.</small>');
+  const cancel = (event) => event.preventDefault();
+  for (const [{ host, field: f }, text] of [[tried, 'Required.'], [served, 'That email is taken.']]) {
+    dom.window.addEventListener('reset', cancel);
+    host.reset();
+    dom.window.removeEventListener('reset', cancel);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(shown(f), [text]);
+    host.reset();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(shown(f), [], 'CONTROL');
+    host.remove();
+  }
+});
+
+test('a page that cancels a reset, asks, and resets from inside its listener hides the errors (CONTROL: shown before)', async () => {
+  const { host, field: f } = await field('<label>A</label><input required><small data-vera-part="error">Required.</small>');
+  host.checkValidity();
+  assert.deepEqual(shown(f), ['Required.'], 'CONTROL');
+  host.addEventListener('reset', (event) => (event.preventDefault(), host.reset()), { once: true });
+  host.reset();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(shown(f), []);
+  host.remove();
+});
+
+test('a check that fails right after a reset, in the same task, shows its error (CONTROL: the reset alone hides it)', async () => {
+  const { host, field: f } = await field('<label>A</label><input required><small data-vera-part="error">Required.</small>');
+  host.checkValidity();
+  host.reset();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(shown(f), [], 'CONTROL');
+  host.reset();
+  host.checkValidity();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(shown(f), ['Required.']);
   host.remove();
 });
 
@@ -310,6 +353,7 @@ test('a part data-when="server" stands through connect with no aria-invalid, hid
   host.remove();
   const again = await field('<label>Email</label><input><small data-vera-part="error" data-when="server">Taken.</small>');
   again.host.dispatchEvent(new dom.window.Event('reset', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(shown(again.field), [], 'a reset clears it');
   again.host.remove();
 });
@@ -336,6 +380,48 @@ test('an Enter that confirms an IME candidate, or one the app canceled, is no su
   f.checkValidity();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.notEqual(document.activeElement?.id, 'here', 'CONTROL: a plain Enter is an attempt, and focus moves');
+  f.remove();
+});
+
+test('the click an Enter causes decides for it: canceled, no focus moves (CONTROL: uncanceled, it does)', async () => {
+  const f = document.createElement('form');
+  f.innerHTML = '<input id="here"><vera-field><label>A</label><input required></vera-field><button>Send</button>';
+  document.body.append(f);
+  await flush();
+  const here = f.querySelector('#here');
+  /** Enter as a browser runs it: the keydown, then a click on the form's first submit button. */
+  const enter = async (cancel) => {
+    here.focus();
+    here.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, composed: true }));
+    const button = f.querySelector('button');
+    if (cancel) button.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    button.click();
+    f.checkValidity();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return document.activeElement?.id;
+  };
+  assert.equal(await enter(true), 'here');
+  assert.notEqual(await enter(false), 'here', 'CONTROL');
+  f.remove();
+});
+
+test('a submit press that clicks another submit button, canceled, is still the attempt: focus moves', async () => {
+  const f = document.createElement('form');
+  f.innerHTML = '<input id="here"><vera-field><label>A</label><input id="bad" required></vera-field><button id="a">A</button><button id="b">B</button>';
+  document.body.append(f);
+  await flush();
+  let canceled = 0;
+  f.querySelector('#b').addEventListener('click', (event) => {
+    event.preventDefault();
+    canceled++;
+  });
+  f.querySelector('#a').addEventListener('click', () => f.querySelector('#b').click());
+  f.querySelector('#here').focus();
+  f.querySelector('#a').click();
+  f.checkValidity();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(canceled, 1, 'CONTROL: the other button was pressed');
+  assert.equal(document.activeElement?.id, 'bad');
   f.remove();
 });
 

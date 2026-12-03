@@ -9,7 +9,7 @@ import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/field/dist/development/vera-field.js';
 import '../../packages/components/input/dist/development/vera-input.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
 wire([renderer]);
 
@@ -63,6 +63,31 @@ describe('vera-field', () => {
     f.querySelector('button').focus();
     await sendKeys({ press: 'Enter' });
     await until(() => count.textContent === '0 / 40', 'the count re-read after the restore', 2000);
+    f.remove();
+  });
+
+  it('Enter whose click the page cancels moves no focus, though the page checks the form (CONTROL: uncanceled, it does)', async () => {
+    const f = form('<input id="ok" value="x"><vera-field><label>Email</label><input required id="email"></vera-field><button>Send</button>');
+    await flush();
+    const [ok, email] = f.querySelectorAll('input');
+    let visits = 0;
+    let checked = 0;
+    email.addEventListener('focus', () => visits++);
+    const cancel = (event) => {
+      event.preventDefault();
+      f.checkValidity();
+      checked++;
+    };
+    f.addEventListener('click', cancel);
+    ok.focus();
+    await sendKeys({ press: 'Enter' });
+    await until(() => checked > 0, 'the click came', 2000);
+    await frames(2);
+    expect([checked, visits], 'the click came and was canceled').to.deep.equal([1, 0]);
+    f.removeEventListener('click', cancel);
+    ok.focus();
+    await sendKeys({ press: 'Enter' });
+    await until(() => visits === 1, 'CONTROL: the field takes focus', 2000);
     f.remove();
   });
 

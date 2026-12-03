@@ -1,0 +1,69 @@
+/**
+ * **The table's look, one rule set**, on the `<table>` the author writes (`data-vera-table`) and the wrapper around it
+ * (`data-vera-table-scroll`).
+ *
+ * - **Zero specificity** (`:where`), so any rule a page writes wins; a sort sign's rule weighs its one pseudo-element.
+ *   `data-vera-look="none"` on the table drops the look and keeps the behavior. Only its own cells are served: a table in a
+ *   cell is the author's.
+ * - **No rule sets `display` on a table, a section, a row or a cell**: in an engine that ties roles to it, that would take the
+ *   table away from a screen reader.
+ * - **Separate borders at no spacing**, because a collapsed border belongs to the table and stays behind when a cell sticks.
+ * - **The sort sign** is drawn in the button with empty alternative text: both triangles where the column can be sorted, one
+ *   where it is (a shape, never color alone). The declaration without the text comes first, for an engine that refuses the other.
+ * - **Sticky**: the `<thead>` itself, and the first cell of each row. Stuck cells take their row's background, so each row has an
+ *   opaque one: a stripe is painted over the surface, since a page's hover color may let text through. `isolation` keeps the `z-index`es inside the table.
+ * - **Stripes** count the rows that show: a hidden row and a detail row are skipped.
+ */
+import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
+
+/** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
+export const SHEET = '_$veraTableLook$';
+
+const at = (inside = '', more = ''): string => `:where([data-vera-table]:not([data-vera-look="none"])${more}${inside})`;
+const CELL = '>:is(thead,tbody,tfoot)>tr>:is(td,th)';
+const SORT = '>thead>tr>th [data-vera-part="sort"]';
+const sorted = (direction: string): string => `>thead>tr>th[aria-sort="${direction}"] [data-vera-part="sort"]`;
+const HEADER = '[data-sticky~="header"]';
+const COLUMN = '[data-sticky~="column"]';
+const ALL = '[data-borders="all"]';
+/** A row's first cell that shows: the page may hide a column. */
+const FIRST = `${CELL}:nth-child(1 of :not([hidden]))`;
+/** CSS's escape for a new line, inside a string. */
+const LINE = '\\a ';
+
+export const LOOK =
+  `:where([data-vera-table-scroll]){position:relative;overflow:auto;max-inline-size:100%}` +
+  /** Inside the edge: the wrapper's own box may be cut by what is around it. */
+  `:where([data-vera-table-scroll]:focus-visible){outline:2px solid ${FOCUS};outline-offset:-2px}` +
+  `${at()}{isolation:isolate;border-collapse:separate;border-spacing:0;inline-size:100%;color:${FG}}` +
+  `${at('>caption')}{padding-block:.5em;font-weight:600;text-align:start}` +
+  `${at(CELL)}{padding:.5em .75em;border:0 solid ${BORDER};border-block-end-width:1px;text-align:start;vertical-align:top}` +
+  `${at(CELL, '[data-density="compact"]')}{padding:.25em .5em}` +
+  `${at(CELL, '[data-density="comfortable"]')}{padding:.75em 1em}` +
+  `${at('>thead>tr>th')}{vertical-align:bottom}` +
+  `${at('>:is(thead,tbody,tfoot)>tr>th')},${at('>tfoot>tr>td')}{font-weight:600}` +
+  `${at(`${CELL}[data-numeric]`)}{text-align:end;font-variant-numeric:tabular-nums}` +
+  `${at(CELL, '[data-borders="none"]')}{border-width:0}` +
+  `${at(CELL, ALL)}{border-inline-end-width:1px}` +
+  `${at('', ALL)}{border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px}` +
+  `${at('>:is(thead,tbody,tfoot)>tr', '[data-sticky]')}{background:${SURFACE}}` +
+  `${at('>tbody>tr:nth-child(even of :not([hidden],[data-vera-part="detail"]))', '[data-zebra]')}{background:linear-gradient(${HOVER},${HOVER}) ${SURFACE}}` +
+  `${at('>tbody>tr:has([data-vera-part="row-check"]:checked)')}{background:color-mix(in srgb,${ACCENT} 12%,${SURFACE})}` +
+  `${at('>thead', HEADER)}{position:sticky;inset-block-start:0;z-index:2}` +
+  /** A focused control is not left under the stuck header; a taller one than this needs the page's own margin. */
+  `${at('>tbody :is(a,button,input,select,textarea,[tabindex])', HEADER)}{scroll-margin-block-start:3.5em}` +
+  `${at(FIRST, COLUMN)}{position:sticky;inset-inline-start:0;z-index:1;border-inline-end-width:1px;background:inherit}` +
+  `${at(SORT)}{display:inline-flex;align-items:center;gap:.375em;box-sizing:border-box;min-inline-size:24px;min-block-size:24px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;text-decoration:none;cursor:pointer}` +
+  `${at(`${SORT}:hover`)}{text-decoration:underline;text-underline-offset:.2em}` +
+  `${at(`${SORT}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:2px}` +
+  `${at(`${SORT}:is(:disabled,[aria-disabled="true"])`)}{color:${FG_MUTED};text-decoration:none;cursor:default}` +
+  `${at(SORT)}::after{content:"▲${LINE}▼";content:"▲${LINE}▼" / "";flex:none;color:${FG_MUTED};font-size:.5em;line-height:1;white-space:pre}` +
+  `${at(sorted('ascending'))}::after{content:"▲";content:"▲" / "";color:inherit}` +
+  `${at(sorted('descending'))}::after{content:"▼";content:"▼" / "";color:inherit}` +
+  /** Stripes and a row's tint go with every other background, so each row keeps a line; the checked box says which is selected. */
+  `@media (forced-colors:active){${at(CELL)}{border-color:CanvasText;border-block-end-width:1px}${at(`${SORT}:is(:disabled,[aria-disabled="true"])`)}{color:GrayText}}` +
+  /** On paper nothing scrolls or sticks; the browser repeats the `<thead>` on each page by itself. */
+  `@media print{:where([data-vera-table-scroll]){overflow:visible}${at('>thead')},${at(FIRST)}{position:static}${at('>:is(thead,tbody,tfoot)>tr')}{break-inside:avoid}` +
+  `${at('>thead>tr>th:not([aria-sort="ascending"],[aria-sort="descending"]) [data-vera-part="sort"]')}::after{content:none}}` +
+  /** Last: the button's display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-table] [data-vera-part="sort"][hidden]:not([hidden="until-found"])){display:none}';

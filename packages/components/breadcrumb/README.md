@@ -1,0 +1,31 @@
+# @vera-components/breadcrumb
+
+A look for your own `<nav>` of links: where a page is in the site. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/breadcrumb';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <nav data-vera-breadcrumb aria-label="Breadcrumb">
+    <ol>
+      <li><a href="/">Home</a></li>
+      <li><a href="/shop">Shop</a></li>
+      <li><a href="/shop/mugs" aria-current="page">Mugs</a></li>
+    </ol>
+  </nav>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element: the markup is yours,
+works with no script, and is what a screen reader gets.
+
+**Write** the `<nav>` with a name, an ordered list, and `aria-current="page"` on the last link, which may also be plain text in a
+`<span aria-current="page">`. The separators are drawn, never read. The default is a chevron that turns with the writing
+direction; `data-separator="slash"` on the `<nav>` is a slash.
+
+**A long one wraps.** To fold the middle, put a `<vera-menu>` of the hidden links in an `<li>` of its own.
+
+**Look.** Every rule has zero specificity, so yours win; a separator (`li::before`) weighs one pseudo-element.
+`data-vera-look="none"` on the `<nav>` drops it.

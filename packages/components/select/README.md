@@ -11,6 +11,8 @@ Shadow DOM by default, light DOM by attribute, restylable without a fight.
 import '@vera-components/select';          // registers <vera-select>
 ```
 
+When any text is allowed and the options only help to write it, use `<vera-combobox>`: there what is submitted is the text.
+
 Buildless-first: options can be authored in plain HTML — `<option>`, `<optgroup>`, and
 `<vera-option>` for rows with markup (icons, rich descriptions), since `<option>`'s parser drops
 element children on engines without the customizable-select relaxation. `selected` seeds the

@@ -1,0 +1,604 @@
+/**
+ * **<vera-command-palette> over the author's own dialog, input, links and buttons, in jsdom, through the built bundle, both
+ * builds**: what it writes at the first opening and takes off again, what a text finds and which command is active, the keys,
+ * the order of a run, the shortcut, groups, what is said, and the development warnings. jsdom has no modal dialogs, layout or
+ * navigation, so a stand-in here keeps which dialog is modal; real focus, the top layer, scrolling, new pages and the
+ * search field's own Escape are the browser rows'.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+import { parseShortcut } from '../packages/components/command-palette/src/command-palette/shortcut.ts';
+
+const said = [];
+const virtualConsole = new VirtualConsole();
+/** The net's named limit: jsdom cannot parse some CSS an engine accepts (@starting-style). */
+virtualConsole.on('jsdomError', (error) => {
+  if (!/^Could not parse CSS stylesheet/.test(error.message)) said.push(String(error.stack ?? error));
+});
+const dom = new JSDOM('<!doctype html><html lang="en-US"><body></body></html>', { url: 'https://app.example/', pretendToBeVisual: true, virtualConsole });
+const win = dom.window;
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
+  globalThis[key] = win[key];
+console.warn = console.error = (...args) => said.push(String(args[0]));
+
+const modal = new Set();
+const { matches } = win.Element.prototype;
+win.Element.prototype.matches = function (selector) {
+  return selector === ':modal' ? modal.has(this) : matches.call(this, selector);
+};
+win.Element.prototype.scrollIntoView = function () {};
+win.HTMLDialogElement.prototype.showModal = function () {
+  this._back = document.activeElement;
+  this.setAttribute('open', '');
+  modal.add(this);
+};
+win.HTMLDialogElement.prototype.close = function () {
+  if (!this.hasAttribute('open')) return;
+  this.removeAttribute('open');
+  modal.delete(this);
+  this._back?.focus();
+};
+const opened = [];
+win.open = (...args) => {
+  opened.push(args);
+  return null;
+};
+
+const { flush, wire } = await load('core');
+wire([(await load('renderer')).renderer]);
+await load('vera-components/command-palette');
+
+const wait = (ms) => new Promise((resolve) => win.setTimeout(resolve, ms));
+const settle = async () => {
+  for (let i = 0; i < 3; i++) {
+    flush();
+    await wait(0);
+  }
+  flush();
+};
+const $ = (selector) => document.querySelector(selector);
+const input = () => $('vera-command-palette input');
+const dialog = () => $('vera-command-palette > dialog');
+/** The command the input points at, by its id, and only if it is the one marked selected. */
+const active = () => {
+  const node = document.getElementById(input().getAttribute('aria-activedescendant') ?? '');
+  const selected = [...document.querySelectorAll('[aria-selected="true"]')];
+  return selected.length === (node === null ? 0 : 1) && (node === null || selected[0] === node) ? (node?.textContent ?? null) : 'two ideas of what is active';
+};
+/** The commands shown. */
+const shown = () => [...document.querySelectorAll('vera-command-palette [role="option"]')].filter((node) => node.closest('[hidden]') === null).map((node) => node.textContent);
+const fresh = async (markup) => {
+  document.body.innerHTML = '';
+  await settle();
+  modal.clear();
+  opened.length = said.length = 0;
+  document.body.innerHTML = markup;
+  await settle();
+  return $('vera-command-palette');
+};
+const press = async (key, more = {}, at = input()) => {
+  const event = new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true, ...more });
+  at.dispatchEvent(event);
+  await settle();
+  return event;
+};
+const type = async (value) => {
+  input().value = value;
+  input().dispatchEvent(new win.InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText' }));
+  await settle();
+};
+const click = async (node, more = {}) => {
+  const event = new win.MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1, ...more });
+  node.dispatchEvent(event);
+  await settle();
+  return event;
+};
+/** The node is what `markup` says, whatever the order of its attributes: an attribute put back comes last. */
+const same = (node, markup) => {
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  return node.isEqualNode(template.content.firstElementChild);
+};
+const codes = () => said.map((line) => /\(([a-z-]+)\)'?\s*$/.exec(line)?.[1] ?? line);
+const spoken = () => $('[data-vera-announce]')?.textContent ?? '';
+const apple = /Mac|iPhone|iPad/.test(win.navigator.platform);
+const MOD = apple ? { metaKey: true } : { ctrlKey: true };
+
+const ITEMS = '<li><button type="button">Reset</button></li><li><a href="#settings" data-keywords="preferences">Settings</a></li><li><button type="button" value="new">New file <kbd>Ctrl+N</kbd></button></li>';
+const PALETTE = (attributes = '', items = ITEMS, after = '') =>
+  `<vera-command-palette${attributes}><dialog aria-label="Commands"><input type="search" placeholder="Type a command"><ul>${items}</ul>${after}</dialog></vera-command-palette>`;
+
+test('nothing is written before the first opening but the mark on the host; then roles and ids, and all of it comes off again', async () => {
+  const markup = PALETTE('', ITEMS, '<p data-vera-part="empty" hidden="">None</p>');
+  const host = await fresh(markup);
+  assert.equal(host.innerHTML, markup.replace(/^<vera-command-palette>|<\/vera-command-palette>$/g, ''));
+  host.show();
+  await settle();
+  assert.equal($('ul').getAttribute('role'), 'listbox');
+  assert.equal($('ul').getAttribute('aria-label'), 'Commands');
+  assert.deepEqual([...document.querySelectorAll('li')].map((row) => row.getAttribute('role')), ['none', 'none', 'none']);
+  assert.deepEqual([$('a').getAttribute('role'), $('a').getAttribute('tabindex')], ['option', '-1']);
+  assert.deepEqual([input().getAttribute('role'), input().getAttribute('aria-expanded'), input().getAttribute('aria-controls') === $('ul').id], ['combobox', 'true', true]);
+  await type('zzz');
+  assert.equal(shown().length, 0, 'CONTROL: there is a hidden to take off');
+  assert.deepEqual(said, []);
+  host.remove();
+  await settle();
+  assert.equal(same(host, markup), true, host.outerHTML);
+  assert.equal(same(host, markup.replace('Reset', 'Other')), false, 'CONTROL: the comparison tells');
+});
+
+test('what the page wrote over ours since is the page\'s (CONTROL: ours comes off)', async () => {
+  const host = await fresh(PALETTE());
+  host.show();
+  await settle();
+  const link = $('a');
+  link.setAttribute('tabindex', '0');
+  host.remove();
+  await settle();
+  assert.deepEqual([link.getAttribute('tabindex'), link.hasAttribute('role')], ['0', false]);
+});
+
+test('show() opens a modal with focus in the input and the first command active, and does nothing while it is open', async () => {
+  const host = await fresh(PALETTE());
+  assert.equal(dialog().open, false, 'CONTROL');
+  host.show();
+  assert.deepEqual([dialog().open, modal.has(dialog()), document.activeElement === input(), active()], [true, true, true, 'Reset'], 'at once');
+  await press('ArrowDown');
+  host.show();
+  assert.equal(active(), 'Settings');
+});
+
+test('opened by anything else, it is served too; the text is cleared at each opening, with an input event', async () => {
+  await fresh(PALETTE());
+  dialog().showModal();
+  await settle();
+  assert.equal(active(), 'Reset');
+  await type('sett');
+  assert.deepEqual(shown(), ['Settings'], 'CONTROL');
+  dialog().close();
+  await settle();
+  let inputs = 0;
+  input().addEventListener('input', () => inputs++);
+  dialog().showModal();
+  await settle();
+  assert.deepEqual([input().value, inputs, shown().length, active()], ['', 1, 3, 'Reset']);
+  dialog().close();
+  $('vera-command-palette').show();
+  await settle();
+  assert.equal(inputs, 1, 'CONTROL: nothing to clear, and no event');
+});
+
+test('closed and opened again by show() in one task, the text is cleared', async () => {
+  const host = await fresh(PALETTE());
+  host.show();
+  await type('sett');
+  dialog().close();
+  host.show();
+  assert.deepEqual([input().value, shown().length], ['', 3]);
+});
+
+test('what a text finds: the name and the keywords, marks and case aside, in the author\'s order; a word that begins with it is active', async () => {
+  const host = await fresh(PALETTE('', `${ITEMS}<li><button type="button" aria-label="Émigré">x</button></li>`));
+  host.show();
+  for (const [text, found, first] of [
+    ['set', ['Reset', 'Settings'], 'Settings'],
+    ['ese', ['Reset'], 'Reset'],
+    ['PREF', ['Settings'], 'Settings'],
+    ['emig', ['x'], 'x'],
+    [' new ', ['New file Ctrl+N'], 'New file Ctrl+N'],
+    ['file new', ['New file Ctrl+N'], 'New file Ctrl+N'],
+    ['ctrl', [], null],
+  ]) {
+    await type(text);
+    assert.deepEqual([shown(), active()], [found, first], text);
+  }
+  assert.equal(input().getAttribute('aria-expanded'), 'false');
+  await type('');
+  assert.deepEqual([shown().length, active(), input().getAttribute('aria-expanded')], [4, 'Reset', 'true']);
+});
+
+test('the arrows wrap; a disabled button is passed over; an aria-disabled one is reached and does nothing, by Enter or a press', async () => {
+  const host = await fresh(PALETTE('', '<li><button type="button" aria-disabled="true">A</button></li><li><button type="button" disabled>B</button></li><li><button type="button">C</button></li>'));
+  const ran = [];
+  host.addEventListener('beforecommand', (event) => ran.push(`before ${event.detail.value}`));
+  for (const button of document.querySelectorAll('button')) button.addEventListener('click', () => ran.push(button.textContent));
+  host.show();
+  assert.equal(active(), 'C', 'the first that does something');
+  assert.equal((await press('ArrowDown')).defaultPrevented, true);
+  assert.equal(active(), 'A', 'wrapped');
+  await press('Enter');
+  await click($('button'));
+  assert.deepEqual([ran, dialog().open], [[], true]);
+  await press('ArrowUp');
+  assert.equal(active(), 'C', 'wrapped back');
+  await press('ArrowUp');
+  assert.equal(active(), 'A', 'B is passed over');
+  await press('ArrowDown');
+  await press('Enter');
+  assert.deepEqual(ran, ['before C', 'C'], 'CONTROL');
+});
+
+test('Left, Right, Home and End stay the caret\'s, and the active command stays', async () => {
+  const host = await fresh(PALETTE());
+  host.show();
+  for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) assert.deepEqual([(await press(key)).defaultPrevented, active()], [false, 'Reset'], key);
+  assert.equal((await press('ArrowDown')).defaultPrevented, true, 'CONTROL');
+});
+
+test('Enter: beforecommand, then the dialog closes, then the click; so a field the command focuses keeps focus', async () => {
+  const host = await fresh(`<input id="field"><button id="opener">open</button>${PALETTE()}`);
+  $('#opener').focus();
+  const log = [];
+  host.addEventListener('beforecommand', (event) => log.push(`before, open ${dialog().open}`, event.detail));
+  const command = $('vera-command-palette button[value]');
+  command.addEventListener('click', () => {
+    log.push(`click, open ${dialog().open}, opener ${document.activeElement === $('#opener')}`);
+    $('#field').focus();
+  });
+  host.show();
+  await type('new');
+  assert.equal((await press('Enter')).defaultPrevented, true);
+  const detail = log.splice(1, 1)[0];
+  assert.deepEqual(log, ['before, open true', 'click, open false, opener true']);
+  assert.deepEqual([Object.keys(detail).sort(), detail.value, detail.item === command], [['item', 'value'], 'new', true]);
+  assert.equal(document.activeElement === $('#field'), true);
+});
+
+test('a press on a command takes the same road, from inside it too; one elsewhere in the dialog is nothing', async () => {
+  const host = await fresh(PALETTE());
+  const log = [];
+  host.addEventListener('beforecommand', (event) => log.push(event.detail.value));
+  $('button[value]').addEventListener('click', () => log.push(dialog().open));
+  host.show();
+  await click($('li'));
+  assert.deepEqual([log, dialog().open], [[], true]);
+  const down = new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true });
+  $('kbd').dispatchEvent(down);
+  assert.equal(down.defaultPrevented, true, 'focus stays in the input');
+  const outside = new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true });
+  input().dispatchEvent(outside);
+  assert.equal(outside.defaultPrevented, false, 'CONTROL: the caret is placed by a press');
+  await click($('kbd'));
+  assert.deepEqual(log, ['new', false]);
+});
+
+test('canceled, nothing runs and the dialog stays, by Enter and by a press; a link is not followed', async () => {
+  const host = await fresh(PALETTE());
+  let refuse = true;
+  let clicks = 0;
+  host.addEventListener('beforecommand', (event) => refuse && event.preventDefault());
+  $('a').addEventListener('click', () => clicks++);
+  host.show();
+  await type('sett');
+  await press('Enter');
+  assert.equal((await click($('a'))).defaultPrevented, true);
+  assert.deepEqual([clicks, dialog().open, win.location.hash], [0, true, '']);
+  refuse = false;
+  await press('Enter');
+  assert.deepEqual([clicks, dialog().open, win.location.hash], [1, false, '#settings'], 'CONTROL');
+  win.location.hash = '';
+});
+
+test('data-stay keeps the dialog open, and its click may write the list and the text', async () => {
+  const host = await fresh(PALETTE('', '<li><button type="button" data-stay>Theme…</button></li><li><button type="button">Other</button></li>'));
+  $('button').addEventListener('click', () => {
+    input().value = '';
+    $('ul').innerHTML = '<li><button type="button">Dark</button></li><li><button type="button">Light</button></li>';
+  });
+  host.show();
+  await type('the');
+  await press('Enter');
+  assert.deepEqual([dialog().open, shown(), active()], [true, ['Dark', 'Light'], 'Dark']);
+  await press('Enter', { repeat: true });
+  assert.equal(dialog().open, true, 'the same press, held');
+  await press('Enter');
+  assert.equal(dialog().open, false, 'CONTROL: a new press, and no data-stay');
+});
+
+test('a command the page clicks while the dialog is closed is the page\'s own click', async () => {
+  const host = await fresh(PALETTE());
+  let before = 0;
+  let clicks = 0;
+  host.addEventListener('beforecommand', () => before++);
+  $('button').addEventListener('click', () => clicks++);
+  host.show();
+  dialog().close();
+  await settle();
+  $('button').click();
+  assert.deepEqual([before, clicks], [0, 1]);
+  host.show();
+  $('button').click();
+  assert.deepEqual([before, clicks], [1, 2], 'CONTROL: while it is open');
+});
+
+test('an Enter held after it ran a command does nothing under the closed dialog, until it is let go', async () => {
+  const host = await fresh(`<button id="opener">open</button>${PALETTE()}`);
+  const opener = $('#opener');
+  opener.focus();
+  let heard = 0;
+  opener.addEventListener('keydown', () => heard++);
+  host.show();
+  await press('Enter', { repeat: true });
+  assert.equal(dialog().open, true, 'held since before the opening, it runs nothing');
+  await press('Enter');
+  assert.equal(dialog().open, false);
+  assert.deepEqual([(await press('Enter', { repeat: true }, opener)).defaultPrevented, heard], [true, 0]);
+  assert.equal((await press('a', { repeat: true }, opener)).defaultPrevented, false, 'another key is let through');
+  heard = 0;
+  opener.dispatchEvent(new win.KeyboardEvent('keyup', { key: 'Enter', bubbles: true, composed: true }));
+  assert.deepEqual([(await press('Enter', { repeat: true }, opener)).defaultPrevented, heard], [false, 1], 'CONTROL: let go');
+});
+
+test('an Enter still held when the command took the element out does nothing either (CONTROL: pressed anew it does)', async () => {
+  const host = await fresh(`<button id="opener">open</button>${PALETTE()}`);
+  const opener = $('#opener');
+  opener.focus();
+  $('button[value]').addEventListener('click', () => host.remove());
+  host.show();
+  await type('new');
+  await press('Enter');
+  assert.equal(host.isConnected, false, 'CONTROL: it is gone');
+  assert.equal((await press('Enter', { repeat: true }, opener)).defaultPrevented, true);
+  assert.equal((await press('Enter', {}, opener)).defaultPrevented, false, 'CONTROL');
+  assert.equal((await press('Enter', { repeat: true }, opener)).defaultPrevented, false, 'and the two listeners are gone');
+});
+
+test('Ctrl or Command with Enter: window.open for a web or same-page link alone; a script, another scheme, a download and a button are clicked', async () => {
+  const items = ['#here', 'https://other.example/x', 'javascript:void(0)', 'mailto:a@example.com', '/file" download="'].map((href) => `<li><a href="${href}">${href.slice(0, 4)}</a></li>`).join('');
+  const host = await fresh(PALETTE('', `${items}<li><button type="button">last</button></li>`));
+  const clicked = [];
+  for (const node of document.querySelectorAll('li > *'))
+    node.addEventListener('click', (event) => {
+      event.preventDefault();
+      clicked.push(node.textContent);
+    });
+  const row = [];
+  for (let at = 0; at < 6; at++) {
+    host.show();
+    for (let step = 0; step < at; step++) await press('ArrowDown');
+    clicked.length = opened.length = 0;
+    await press('Enter', at % 2 === 0 ? { ctrlKey: true } : { metaKey: true });
+    row.push([clicked[0] ?? null, opened[0] ?? null]);
+    assert.equal(dialog().open, false);
+  }
+  assert.deepEqual(row, [
+    [null, ['https://app.example/#here', '_blank', 'noopener']],
+    [null, ['https://other.example/x', '_blank', 'noopener']],
+    ['java', null],
+    ['mail', null],
+    ['/fil', null],
+    ['last', null],
+  ]);
+  host.show();
+  await press('Enter');
+  assert.deepEqual([clicked.at(-1), opened.length], ['#her', 0], 'CONTROL: without it, a click');
+});
+
+test('groups: named by what stands before the list, hidden when nothing in them is found', async () => {
+  const host = await fresh(
+    PALETTE('', '<li><h3>Pages</h3><ul><li><a href="#a">Settings</a></li><li><a href="#b">Billing</a></li></ul></li><li><b>Files</b><ol aria-label="My files"><li><button type="button">New</button></li></ol></li>'),
+  );
+  host.show();
+  const [pages, files] = document.querySelectorAll('[role="group"]');
+  assert.deepEqual([pages.getAttribute('aria-labelledby') === $('h3').id && $('h3').id !== '', $('h3').getAttribute('role')], [true, 'presentation']);
+  assert.deepEqual([files.getAttribute('aria-label'), files.hasAttribute('aria-labelledby')], ['My files', false]);
+  assert.deepEqual([...document.querySelectorAll('li')].map((row) => row.getAttribute('role')), Array(5).fill('none'));
+  await type('bill');
+  assert.deepEqual([shown(), pages.closest('[hidden]') === null, files.closest('[hidden]') !== null, $('b').closest('[hidden]') !== null], [['Billing'], true, true, true]);
+  await type('');
+  assert.equal(files.closest('[hidden]'), null, 'CONTROL: and shown again');
+});
+
+test('a list with a role of the author\'s, and a hidden row, hold no commands', async () => {
+  const host = await fresh(
+    PALETTE(
+      '',
+      '<li hidden><button type="button">Secret</button></li><li><ul role="menu"><li><button type="button">Menu</button></li></ul></li><li><button type="button" role="switch">Switch</button></li><li><button type="button">Plain</button></li>',
+    ).replace('<ul>', '<ul role="tablist"><li><button type="button">Tab</button></li></ul><ul>'),
+  );
+  host.show();
+  assert.deepEqual([active(), shown()], ['Plain', ['Plain']]);
+  await press('ArrowDown');
+  assert.equal(active(), 'Plain', 'there is no other');
+  await type('e');
+  assert.equal($('li[hidden] button').textContent, 'Secret');
+  assert.deepEqual([shown(), $('[role="menu"]').closest('[hidden]')], [[], null], 'nor are they shown or hidden by us');
+  await type('');
+  $('li[hidden]').removeAttribute('hidden');
+  await settle();
+  assert.deepEqual(shown(), ['Secret', 'Plain'], 'CONTROL: the author shows it');
+});
+
+test('nothing found: the empty part shows, and "No results" is said once typing rests, as the count is', async () => {
+  const host = await fresh(PALETTE(' count-label="{total} found"', ITEMS, '<p data-vera-part="empty" hidden>None</p>'));
+  host.show();
+  await wait(1300);
+  assert.equal(spoken(), '', 'the count at the opening is not said');
+  await type('zzz');
+  assert.deepEqual([$('p').hidden, active()], [false, null]);
+  assert.equal((await press('Enter')).defaultPrevented, true);
+  assert.equal(dialog().open, true);
+  assert.equal(spoken(), '', 'CONTROL: not while typing');
+  await wait(1300);
+  assert.ok(spoken().includes('No results'), spoken());
+  await type('set');
+  assert.equal($('p').hidden, true);
+  await wait(1300);
+  assert.ok(spoken().includes('2 found'), spoken());
+});
+
+test('filter="none" and aria-busy: every row is shown, the page\'s first is active, and one the user moved to is followed by its value', async () => {
+  const host = await fresh(PALETTE(' filter="none"', ITEMS, '<p data-vera-part="empty">None</p>'));
+  host.show();
+  await type('set');
+  assert.deepEqual([shown().length, active()], [3, 'Reset']);
+  await press('ArrowDown');
+  await press('ArrowDown');
+  $('ul').innerHTML = '<li><button type="button">First</button></li><li><button type="button" value="new">New, again</button></li>';
+  await settle();
+  assert.equal(active(), 'New, again');
+  $('ul').innerHTML = '<li><button type="button">First</button></li><li><button type="button">Second</button></li>';
+  await settle();
+  assert.equal(active(), 'First', 'it is gone');
+  $('ul').setAttribute('aria-busy', 'true');
+  $('ul').innerHTML = '';
+  await settle();
+  assert.equal($('p').hidden, true, 'it is not known yet that there is none');
+  await wait(1300);
+  assert.ok(spoken().includes('Loading'), spoken());
+  $('ul').removeAttribute('aria-busy');
+  await settle();
+  assert.equal($('p').hidden, false, 'CONTROL');
+});
+
+test('Escape closes by a cancelable cancel, with a text typed too; during a composition no key is ours', async () => {
+  const host = await fresh(PALETTE());
+  host.show();
+  await type('set');
+  for (const more of [{ isComposing: true }, { keyCode: 229 }])
+    for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Escape']) {
+      assert.equal((await press(key, more)).defaultPrevented, false, key);
+      assert.deepEqual([active(), dialog().open], ['Settings', true], key);
+    }
+  dialog().addEventListener('cancel', (event) => event.preventDefault(), { once: true });
+  assert.equal((await press('Escape')).defaultPrevented, true);
+  assert.equal(dialog().open, true, 'the page refused');
+  await press('Escape');
+  assert.equal(dialog().open, false, 'CONTROL');
+});
+
+test('the shortcut opens and closes; repeated, canceled by the page, composing or with another modifier it does nothing', async () => {
+  await fresh(PALETTE(' shortcut="mod+k"'));
+  for (const more of [{ isComposing: true }, { keyCode: 229 }, { shiftKey: true }, { altKey: true }]) {
+    assert.equal((await press('k', { ...MOD, ...more }, document.body)).defaultPrevented, false, JSON.stringify(more));
+    assert.equal(dialog().open, false);
+  }
+  document.body.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+  await press('k', MOD, document.body);
+  assert.equal(dialog().open, false, 'the page has it');
+  assert.equal((await press('K', MOD, document.body)).defaultPrevented, true, 'Caps Lock');
+  assert.equal(dialog().open, true, 'CONTROL');
+  await press('k', { ...MOD, repeat: true });
+  assert.equal(dialog().open, true, 'held');
+  await press('k', MOD);
+  assert.equal(dialog().open, false, 'pressed again');
+});
+
+test('the shortcut is refused under another modal, in a shadow root too, and goes with its attribute and with the element', async () => {
+  const host = await fresh(`${PALETTE(' shortcut="mod+k"')}<dialog id="other"></dialog><div id="shadow"></div>`);
+  $('#other').showModal();
+  assert.deepEqual([(await press('k', MOD, document.body)).defaultPrevented, dialog().open], [false, false]);
+  $('#other').close();
+  const root = $('#shadow').attachShadow({ mode: 'open' });
+  root.innerHTML = '<dialog><button>x</button></dialog>';
+  root.firstElementChild.showModal();
+  assert.deepEqual([(await press('k', MOD, root.querySelector('button'))).defaultPrevented, dialog().open], [false, false]);
+  root.firstElementChild.close();
+  host.removeAttribute('shortcut');
+  await settle();
+  await press('k', MOD, document.body);
+  assert.equal(dialog().open, false, 'no attribute');
+  host.setAttribute('shortcut', 'mod+j');
+  await settle();
+  await press('j', MOD, document.body);
+  assert.equal(dialog().open, true, 'CONTROL: a new one');
+  host.remove();
+  await settle();
+  assert.equal(host.querySelector('dialog').open, false, 'taken out while open, it is closed');
+  assert.equal((await press('j', MOD, document.body)).defaultPrevented, false);
+});
+
+test('two palettes: one shortcut opens the first alone, and each is served by itself', async () => {
+  await fresh(`${PALETTE(' shortcut="mod+k"')}${PALETTE(' shortcut="mod+k"').replaceAll('Reset', 'Second')}`);
+  const [first, second] = document.querySelectorAll('vera-command-palette');
+  await press('k', MOD, document.body);
+  assert.deepEqual([first, second].map((host) => host.firstElementChild.open), [true, false]);
+  await press('k', MOD, first.querySelector('input'));
+  assert.deepEqual([first, second].map((host) => host.firstElementChild.open), [false, false]);
+  second.show();
+  assert.equal(document.getElementById(second.querySelector('input').getAttribute('aria-activedescendant')).textContent, 'Second', 'no id is made twice');
+});
+
+test('parseShortcut: modifiers by any name, the place of the key where its letter is not Latin, Shift for a sign', () => {
+  const event = (key, more = {}) => ({ key, code: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...more });
+  const ctrl = { ctrlKey: true };
+  const meta = { metaKey: true };
+  assert.equal(parseShortcut('mod+k', false)(event('k', ctrl)), true);
+  assert.equal(parseShortcut('mod+k', false)(event('k', meta)), false);
+  assert.equal(parseShortcut('mod+k', true)(event('k', meta)), true);
+  assert.equal(parseShortcut('Ctrl + Shift + P', true)(event('P', { ...ctrl, shiftKey: true })), true);
+  assert.equal(parseShortcut('ctrl+shift+p', true)(event('p', ctrl)), false);
+  assert.equal(parseShortcut('ctrl+k', false)(event('л', { ...ctrl, code: 'KeyK' })), true);
+  assert.equal(parseShortcut('ctrl+k', false)(event('л', { ...ctrl, code: 'KeyL' })), false, 'CONTROL');
+  assert.equal(parseShortcut('mod+space', false)(event(' ', { ...ctrl, code: 'Space' })), true);
+  assert.equal(parseShortcut('mod+space', false)(event(' ', { ...ctrl, shiftKey: true, code: 'Space' })), false, 'CONTROL: Shift makes it another');
+  assert.equal(parseShortcut('alt+n', true)(event('Dead', { altKey: true, code: 'KeyN' })), true);
+  assert.equal(parseShortcut('ctrl+/', false)(event('/', { ...ctrl, shiftKey: true })), true, 'a German keyboard');
+  assert.equal(parseShortcut('ctrl+/', false)(event('7', ctrl)), false, 'CONTROL');
+  assert.deepEqual(['k', 'shift+k', 'mod+', '', 'hyper+k', 'constructor+k'].map((text) => parseShortcut(text, false)), Array(6).fill(null));
+});
+
+test('in a dialog that is the page\'s: it is served when that opens, a command closes it, and it gets no look of ours', async () => {
+  const host = await fresh('<dialog aria-label="Commands"><vera-command-palette><input aria-label="Find"><ul><li><button type="button">Go</button></li></ul></vera-command-palette></dialog>');
+  const outer = $('dialog');
+  let clicks = 0;
+  $('button').addEventListener('click', () => clicks++);
+  assert.equal($('button').hasAttribute('role'), false, 'CONTROL');
+  outer.showModal();
+  await settle();
+  assert.deepEqual([active(), outer.hasAttribute('data-vera-command-palette'), $('ul').getAttribute('aria-label')], ['Go', false, 'Find']);
+  await press('Enter');
+  assert.deepEqual([outer.open, clicks], [false, 1]);
+  host.show();
+  assert.equal(outer.open, true);
+});
+
+test('a dialog that comes later, and an input that is swapped, are served', async () => {
+  const host = await fresh('<vera-command-palette></vera-command-palette>');
+  said.length = 0;
+  host.show();
+  assert.deepEqual(said, [], 'nothing to open, and nothing thrown');
+  host.innerHTML = PALETTE().replace(/^<vera-command-palette>|<\/vera-command-palette>$/g, '');
+  host.show();
+  await settle();
+  const old = input();
+  const next = document.createElement('input');
+  old.replaceWith(next);
+  await settle();
+  assert.deepEqual([old.hasAttribute('role'), next.getAttribute('role'), active()], [false, 'combobox', 'Reset']);
+});
+
+test('an engine with no modal dialogs is left as the author wrote it', async () => {
+  const { showModal } = win.HTMLDialogElement.prototype;
+  delete win.HTMLDialogElement.prototype.showModal;
+  try {
+    const host = await fresh(PALETTE(' shortcut="mod+k"'));
+    host.show();
+    assert.equal((await press('k', MOD, document.body)).defaultPrevented, false);
+  } finally {
+    win.HTMLDialogElement.prototype.showModal = showModal;
+  }
+  await fresh(PALETTE(' shortcut="mod+k"'));
+  assert.equal((await press('k', MOD, document.body)).defaultPrevented, true, 'CONTROL');
+});
+
+test('development says what the markup lacks, and production nothing', async () => {
+  const CASES = [
+    ['<vera-command-palette></vera-command-palette>', ['command-palette-missing']],
+    [PALETTE().replace(/<input[^>]*>/, ''), ['command-palette-missing']],
+    [PALETTE().replace('<ul>', '<ul role="menu">'), ['command-palette-missing']],
+    [PALETTE().replace(' aria-label="Commands"', ''), ['command-palette-no-name']],
+    [PALETTE().replace(' placeholder="Type a command"', ''), ['command-palette-no-name']],
+    [PALETTE('', '<li>Pages<ul><li><a href="#a">A</a></li></ul></li>'), ['command-palette-no-name']],
+    [PALETTE(' shortcut="k"'), ['command-palette-shortcut']],
+    [`<div lang="fr">${PALETTE()}</div>`, ['command-palette-english-words']],
+    [PALETTE(' shortcut="mod+k"'), []],
+  ];
+  for (const [markup, expected] of CASES) {
+    await fresh(markup);
+    assert.deepEqual(codes(), isProduction ? [] : expected, markup);
+  }
+});

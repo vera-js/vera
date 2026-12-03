@@ -1,0 +1,124 @@
+{
+  "name": "@vera-components/combobox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A text field with suggestions over your own <input list> and <datalist>: what is submitted is the text. Suggestions are found by any part of the value or the label, marks and case aside; nothing is taken until the user takes it, undo brings the typed text back, and with no script it is the platform's own field.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/components/combobox"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "main": "./dist/vera-combobox.min.js",
+  "types": "./dist/development/vera-combobox.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/development/vera-combobox.d.ts",
+      "development": "./dist/development/vera-combobox.js",
+      "default": "./dist/vera-combobox.min.js"
+    },
+    "./element": {
+      "types": "./dist/development/vera-combobox-element.d.ts",
+      "development": "./dist/development/vera-combobox-element.js",
+      "default": "./dist/vera-combobox-element.min.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/development/vera-combobox.js",
+    "./dist/vera-combobox.min.js"
+  ],
+  "dependencies": {
+    "@vera-hooks/anchor": "^0.1.0",
+    "@vera-hooks/announce": "^0.1.0",
+    "@vera-hooks/light-dismiss": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.1"
+  },
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "dependencies": [
+        "build:development",
+        "build:production",
+        "build:types"
+      ]
+    },
+    "build:development": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "dev"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.js",
+        "dist/development/*.js.map"
+      ]
+    },
+    "build:production": {
+      "command": "rollup -c",
+      "clean": "if-file-deleted",
+      "env": {
+        "MODE": "prod"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/*.min.js",
+        "dist/*.min.js.map"
+      ]
+    },
+    "build:types": {
+      "command": "rollup -c",
+      "env": {
+        "MODE": "types"
+      },
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../shared-types/src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "tsconfig.json",
+        "../../../tsconfig.json",
+        "rollup.config.js",
+        "../../../defaultRollupConfig.js"
+      ],
+      "output": [
+        "dist/development/*.d.ts",
+        "dist/development/*.d.ts.map"
+      ]
+    }
+  },
+  "filename": "vera-combobox"
+}

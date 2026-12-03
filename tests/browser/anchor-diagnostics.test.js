@@ -96,4 +96,28 @@ describe('anchor, development warnings', () => {
     opened(anchor(between.layer, between.target));
     expect(codes(), 'an overflow below the containing block clips nothing of the layer').to.deep.equal([]);
   });
+
+  it('a popover or a modal dialog under a transformed ancestor that clips warns nothing; one that clips a layer inside itself does', () => {
+    const CLIPS = 'transform: translate(0, 0); overflow: hidden';
+    const popover = fixture(CLIPS, 'holder');
+    opened(anchor(popover.layer, popover.target)).close();
+    expect(codes(), 'CONTROL: the same layer, not in the top layer').to.deep.equal(['anchor-clipped']);
+    warned = [];
+    popover.layer.popover = 'manual';
+    popover.layer.showPopover();
+    opened(anchor(popover.layer, popover.target));
+    expect(codes(), 'in the top layer nothing above it clips it').to.deep.equal([]);
+
+    const modal = fixture(CLIPS, 'holder');
+    const dialog = document.createElement('dialog');
+    modal.holder.append(dialog);
+    dialog.append(modal.layer);
+    dialog.style.overflow = 'visible';
+    dialog.showModal();
+    opened(anchor(modal.layer, modal.target));
+    expect(codes(), 'inside an open modal, what is above the dialog clips nothing').to.deep.equal([]);
+    dialog.style.cssText = CLIPS;
+    opened(anchor(modal.layer, modal.target));
+    expect(codes(), 'CONTROL: the dialog itself can clip').to.deep.equal(['anchor-clipped']);
+  });
 });

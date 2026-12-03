@@ -1,0 +1,372 @@
+/**
+ * **<vera-date-picker> over the author's own date input, in jsdom, through the built bundle, both builds**: what it adds
+ * and takes off again, the one truth between the input and the calendar both ways, the keys it takes from the field, what
+ * a chosen, refused and canceled day do, reset, disabled and read-only, the names, and the development warnings. jsdom has
+ * no popovers, so a stand-in here fires the platform's two events in their order; real focus, Escape, the press outside,
+ * placement and the form's validity are the browser rows'.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+
+/** The net's named limit: jsdom cannot parse some CSS an engine accepts (anchor positioning, @starting-style). */
+const said = [];
+const virtualConsole = new VirtualConsole();
+virtualConsole.on('jsdomError', (error) => {
+  if (!/^Could not parse CSS stylesheet/.test(error.message)) said.push(String(error.stack ?? error));
+});
+const dom = new JSDOM('<!doctype html><html lang="en-US"><body></body></html>', { url: 'https://app.example/', pretendToBeVisual: true, virtualConsole });
+const win = dom.window;
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
+  globalThis[key] = win[key];
+console.warn = (...args) => said.push(String(args[0]));
+console.error = (...args) => said.push(String(args[0]));
+
+/** The platform's part: `beforetoggle` at once, cancelable when it opens; `toggle` in a task; `popovertarget` after the click. */
+const open = new Set();
+const toggled = (popup, type, newState) => {
+  const event = new win.Event(type, { cancelable: type === 'beforetoggle' && newState === 'open' });
+  event.newState = newState;
+  return popup.dispatchEvent(event);
+};
+win.HTMLElement.prototype.showPopover = function () {
+  if (open.has(this) || !toggled(this, 'beforetoggle', 'open')) return;
+  open.add(this);
+  win.setTimeout(() => toggled(this, 'toggle', 'open'), 0);
+};
+win.HTMLElement.prototype.hidePopover = function () {
+  if (!open.has(this)) return;
+  toggled(this, 'beforetoggle', 'closed');
+  open.delete(this);
+  win.setTimeout(() => toggled(this, 'toggle', 'closed'), 0);
+};
+win.addEventListener('click', (event) => {
+  const button = event.target.closest?.('button[popovertarget]');
+  if (!button || button.disabled || event.defaultPrevented) return;
+  const popup = document.getElementById(button.getAttribute('popovertarget'));
+  if (open.has(popup)) popup.hidePopover();
+  else popup.showPopover();
+});
+
+const { flush, wire } = await load('core');
+wire([(await load('renderer')).renderer]);
+await load('vera-components/date-picker');
+
+const settle = async () => {
+  for (let i = 0; i < 3; i++) {
+    flush();
+    await new Promise((resolve) => win.setTimeout(resolve, 0));
+  }
+  flush();
+};
+const fresh = async (markup) => {
+  document.body.innerHTML = '';
+  open.clear();
+  await settle();
+  said.length = 0;
+  document.body.innerHTML = markup;
+  await settle();
+  return document.querySelector('vera-date-picker');
+};
+const $ = (selector) => document.querySelector(selector);
+const input = () => $('input[type="date"]');
+const trigger = () => $('[data-vera-part="trigger"]');
+const popup = () => $('[data-vera-part="popup"]');
+const isOpen = () => open.has(popup());
+const cell = (date) => $(`td[data-date="${date}"]`);
+const focused = () => document.activeElement.getAttribute('data-date') ?? document.activeElement.getAttribute('data-vera-part') ?? document.activeElement.localName;
+const press = async (key, more = {}) => {
+  const event = new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true, ...more });
+  document.activeElement.dispatchEvent(event);
+  await settle();
+  return event;
+};
+const click = async (node) => {
+  node.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }));
+  await settle();
+};
+const heard = () => {
+  const log = [];
+  for (const type of ['input', 'change']) document.body.addEventListener(type, (event) => log.push(`${type} ${event.target.localName}`));
+  return log;
+};
+const codes = () => said.map((line) => /\(([a-z-]+)\)'?\s*$/.exec(line)?.[1] ?? line);
+const LABELED = (attributes = '', host = '') => `<vera-date-picker${host}><label>Departure <input type="date" name="d"${attributes}></label></vera-date-picker>`;
+
+test('at rest: a named button after the label, an empty popover, no calendar made, and nothing said', async () => {
+  const host = await fresh(LABELED(' value="2026-12-16"'));
+  assert.equal(host.querySelector('label').nextElementSibling, trigger(), 'not in the label, whose text names the input');
+  assert.equal(trigger().type, 'button');
+  assert.equal(trigger().getAttribute('popovertarget'), popup().id);
+  assert.equal(trigger().getAttribute('aria-label'), 'Choose date, Departure');
+  assert.equal(popup().getAttribute('popover'), 'auto');
+  assert.equal(popup().getAttribute('role'), 'dialog');
+  assert.equal(popup().getAttribute('aria-label'), 'Choose date, Departure');
+  assert.equal($('vera-calendar'), null, 'made at the first opening');
+  assert.deepEqual(said, []);
+  await click(trigger());
+  assert.notEqual($('vera-calendar table'), null, 'CONTROL: opened, it is there');
+});
+
+test('opening shows the input\'s date and limits, and focuses its day; with no date, the tab stop', async () => {
+  await fresh(LABELED(' value="2026-12-16" min="2026-12-07" max="2027-01-20"'));
+  await click(trigger());
+  assert.equal(isOpen(), true);
+  assert.equal(focused(), '2026-12-16');
+  assert.equal(cell('2026-12-06').getAttribute('aria-disabled'), 'true');
+  assert.equal(cell('2026-12-07').getAttribute('aria-disabled'), null, 'CONTROL: min itself');
+  await fresh(LABELED(' min="9000-05-04"'));
+  await click(trigger());
+  assert.equal(focused(), '9000-05-04', 'a min ahead of today holds the first month');
+});
+
+test('a chosen day is written to the input, said once by it, and focus is back on the button', async () => {
+  await fresh(LABELED(' value="2026-12-16"'));
+  const log = heard();
+  await click(trigger());
+  await click(cell('2026-12-18'));
+  assert.equal(input().value, '2026-12-18');
+  assert.deepEqual(log, ['input input', 'change input'], 'never the calendar\'s own pair');
+  assert.equal(isOpen(), false);
+  assert.equal(focused(), 'trigger');
+  await click(trigger());
+  await press('ArrowRight');
+  assert.equal(isOpen(), true, 'CONTROL: moving is not choosing');
+  await press('Enter');
+  assert.equal(input().value, '2026-12-19');
+  assert.equal(isOpen(), false);
+});
+
+test('the day already chosen closes and says nothing; a refused day and a canceled one keep it open', async () => {
+  const host = await fresh(LABELED(' value="2026-12-16" min="2026-12-10"'));
+  const log = heard();
+  await click(trigger());
+  await click(cell('2026-12-09'));
+  assert.equal(isOpen(), true, 'before min');
+  host.addEventListener('beforecalendarselect', (event) => event.preventDefault(), { once: true });
+  await click(cell('2026-12-20'));
+  assert.equal(isOpen(), true, 'canceled');
+  assert.equal(input().value, '2026-12-16');
+  await press(' ', { ctrlKey: true });
+  assert.equal(isOpen(), true, 'a key with a modifier is not a choice');
+  await click(cell('2026-12-16'));
+  assert.equal(isOpen(), false);
+  assert.deepEqual(log, []);
+});
+
+test('a script\'s write is what the next opening shows, the month paged to before forgotten', async () => {
+  await fresh(LABELED(' value="2026-12-16"'));
+  await click(trigger());
+  await press('PageDown');
+  assert.equal(focused(), '2027-01-16', 'CONTROL: paged');
+  popup().hidePopover();
+  await settle();
+  await click(trigger());
+  assert.equal(focused(), '2026-12-16', 'the same date, its month again');
+  popup().hidePopover();
+  await settle();
+  input().value = '2030-06-15';
+  await click(trigger());
+  assert.equal(focused(), '2030-06-15');
+});
+
+test('while open, what is typed and what the input\'s attributes say are followed', async () => {
+  await fresh(LABELED(' value="2026-12-16"'));
+  await click(trigger());
+  input().value = '2026-12-24';
+  input().dispatchEvent(new win.Event('input', { bubbles: true }));
+  await settle();
+  assert.equal(cell('2026-12-24').getAttribute('aria-selected'), 'true');
+  input().min = '2026-12-20';
+  await settle();
+  assert.equal(cell('2026-12-19').getAttribute('aria-disabled'), 'true');
+  assert.equal(cell('2026-12-20').getAttribute('aria-disabled'), null, 'CONTROL');
+});
+
+test('Space, F4 and Alt+ArrowDown in the input open the calendar and give focus back to the input; other keys are the engine\'s', async () => {
+  await fresh(LABELED(' value="2026-12-16"'));
+  for (const [key, more] of [[' ', {}], ['F4', {}], ['ArrowDown', { altKey: true }]]) {
+    input().focus();
+    assert.equal((await press(key, more)).defaultPrevented, true, key);
+    assert.equal(focused(), '2026-12-16', key);
+    popup().hidePopover();
+    await settle();
+    assert.equal(focused(), 'input', key);
+  }
+  for (const [key, more] of [['ArrowDown', {}], ['1', {}], ['F4', { altKey: true }], [' ', { ctrlKey: true }], ['Tab', {}]]) {
+    assert.equal((await press(key, more)).defaultPrevented, false, `${key} ${JSON.stringify(more)}`);
+    assert.equal(isOpen(), false, key);
+  }
+});
+
+test('focus leaving the element closes it; focus going to its own input does not', async () => {
+  await fresh(`${LABELED(' value="2026-12-16"')}<button id="after">After</button>`);
+  await click(trigger());
+  input().focus();
+  await settle();
+  assert.equal(isOpen(), true, 'CONTROL: the input is inside');
+  $('#after').focus();
+  await settle();
+  assert.equal(isOpen(), false);
+  assert.equal(document.activeElement.id, 'after', 'and it stays there');
+});
+
+test('a reset is followed while open', async () => {
+  await fresh(`<form>${LABELED(' value="2026-12-16"')}</form>`);
+  input().value = '2026-12-20';
+  await click(trigger());
+  assert.equal($('td[aria-selected]').getAttribute('data-date'), '2026-12-20', 'CONTROL');
+  $('form').reset();
+  await settle();
+  assert.equal($('td[aria-selected]').getAttribute('data-date'), '2026-12-16');
+});
+
+test('disabled and read-only: the button is off, nothing opens it, and one set while open closes it', async () => {
+  for (const name of ['disabled', 'readonly']) {
+    await fresh(LABELED(` value="2026-12-16" ${name}`));
+    assert.equal(trigger().disabled, true, name);
+    popup().showPopover();
+    assert.equal(isOpen(), false, `${name}: a script's opening too`);
+    input().removeAttribute(name);
+    await settle();
+    assert.equal(trigger().disabled, false, name);
+    await click(trigger());
+    assert.equal(isOpen(), true, `${name}: CONTROL`);
+    input().setAttribute(name, '');
+    await settle();
+    assert.equal(isOpen(), false, name);
+  }
+  await fresh(`<fieldset disabled>${LABELED(' value="2026-12-16"')}</fieldset>`);
+  popup().showPopover();
+  assert.equal(isOpen(), false, 'a disabled fieldset');
+});
+
+test('the author\'s own button and popover are used, their words kept, and given back when the element goes', async () => {
+  const host = await fresh(
+    '<vera-date-picker><label>Week <input type="date" value="2026-12-16"></label><button data-vera-part="trigger">Open</button>' +
+      '<div data-vera-part="popup" popover aria-label="Week"><vera-calendar first-day="mon"></vera-calendar><p>Note</p></div></vera-date-picker>',
+  );
+  const [button, box] = [trigger(), popup()];
+  assert.equal(host.querySelectorAll('[data-vera-part="trigger"], [data-vera-part="popup"]').length, 2, 'none added');
+  assert.equal(button.hasAttribute('aria-label'), false);
+  assert.equal(box.getAttribute('aria-label'), 'Week');
+  await click(button);
+  assert.equal(document.querySelectorAll('vera-calendar').length, 1);
+  assert.equal(focused(), '2026-12-16');
+  await click(cell('2026-12-17'));
+  assert.equal(input().value, '2026-12-17');
+  assert.equal(button.getAttribute('popovertarget'), box.id, 'CONTROL: wired');
+  assert.equal(button.type, 'button', 'never a submit');
+  host.remove();
+  await settle();
+  for (const name of ['popovertarget', 'type', 'data-vera-date-picker']) assert.equal(button.hasAttribute(name), false, name);
+  for (const name of ['role', 'id', 'data-vera-date-picker']) assert.equal(box.hasAttribute(name), false, name);
+  assert.equal(box.getAttribute('aria-label'), 'Week', 'the author\'s ARIA is left');
+});
+
+test('taken out and put back it is served once; an input that comes later, or is swapped, is served', async () => {
+  const host = await fresh(LABELED(' value="2026-12-16"'));
+  host.remove();
+  await settle();
+  assert.equal(host.querySelector('button'), null);
+  assert.equal(host.querySelector('input').hasAttribute('data-vera-date-picker'), false);
+  document.body.append(host);
+  await settle();
+  assert.equal(host.querySelectorAll('button').length, 1);
+  const other = document.createElement('input');
+  other.type = 'date';
+  other.value = '2027-02-03';
+  other.setAttribute('aria-label', 'Return');
+  host.querySelector('input').replaceWith(other);
+  await settle();
+  assert.equal(host.querySelectorAll('button').length, 1);
+  assert.equal(trigger().getAttribute('aria-label'), 'Choose date, Return');
+  await click(trigger());
+  assert.equal(focused(), '2027-02-03');
+});
+
+test('a wait of its own ends with the element: a warning due and a reset under way', async () => {
+  const host = await fresh(LABELED(' value="2026-12-16"'));
+  const { clearTimeout } = win;
+  const { setTimeout } = win;
+  const waiting = new Set();
+  win.setTimeout = (fn, ms) => {
+    const id = setTimeout.call(win, () => (waiting.delete(id), fn()), ms);
+    waiting.add(id);
+    return id;
+  };
+  win.clearTimeout = (id) => (waiting.delete(id), clearTimeout.call(win, id));
+  try {
+    const again = host.cloneNode(false);
+    again.innerHTML = '<input type="date">';
+    const form = document.body.appendChild(document.createElement('form'));
+    form.append(again);
+    flush();
+    const naming = waiting.size;
+    assert.ok(naming > 0, 'CONTROL: the naming wait is seen');
+    form.reset();
+    assert.equal(waiting.size, naming + 1, 'CONTROL: the reset wait too');
+    again.remove();
+    flush();
+    await Promise.resolve();
+    flush();
+    assert.equal(waiting.size, 0);
+  } finally {
+    Object.assign(win, { clearTimeout, setTimeout });
+  }
+  await settle();
+  assert.deepEqual(said, []);
+});
+
+test('hostile text in the label and in trigger-label stays text', async () => {
+  const hostile = '<img src=x onerror=alert(1)>';
+  const host = await fresh('<vera-date-picker><label><span></span><input type="date"></label></vera-date-picker>');
+  host.querySelector('span').textContent = hostile;
+  host.setAttribute('trigger-label', hostile);
+  await click(trigger());
+  assert.equal(trigger().getAttribute('aria-label'), `${hostile}, ${hostile}`, 'CONTROL: it arrived');
+  assert.equal($('img'), null);
+});
+
+test('development says what is missing, and production nothing', async () => {
+  const expected = (...list) => (isProduction ? [] : list);
+  await fresh(LABELED());
+  assert.deepEqual(codes(), [], 'CONTROL: nothing is wrong');
+  await fresh('<vera-date-picker><input type="text" aria-label="Departure"></vera-date-picker>');
+  assert.deepEqual(codes(), expected('date-picker-no-input'));
+  if (!isProduction) assert.match(said[0], /^\[vera\] /);
+  await fresh('<vera-date-picker><input type="date"></vera-date-picker>');
+  assert.deepEqual(codes(), expected('date-picker-no-name'));
+  assert.equal(trigger().getAttribute('aria-label'), 'Choose date');
+});
+
+test("an input that stops being served before the popover's toggle is heard closes the author's own popover (CONTROL: it was open)", async () => {
+  await fresh('<vera-date-picker><label>D <input type="date" name="d" value="2026-12-16"></label><div data-vera-part="popup" popover></div></vera-date-picker>');
+  const mine = popup();
+  trigger().click();
+  assert.equal(open.has(mine), true, 'CONTROL');
+  /** The observer's microtask, before the task `toggle` comes in. */
+  input().type = 'text';
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(open.has(mine), false);
+});
+
+test('an input that stops being served while a day has focus takes the focus, since the button goes (CONTROL: the day had it)', async () => {
+  await fresh('<vera-date-picker><label>When <input type="date" value="2026-12-10"></label></vera-date-picker>');
+  trigger().click();
+  await settle();
+  assert.equal(document.activeElement.getAttribute('data-date'), '2026-12-10', 'CONTROL');
+  const field = input();
+  field.type = 'text';
+  await settle();
+  assert.equal(document.activeElement === field, true);
+});
+
+test("the button says what it opens, and an author's own aria-haspopup stays", async () => {
+  await fresh('<vera-date-picker><input type="date" aria-label="D"></vera-date-picker>');
+  assert.equal(trigger().getAttribute('aria-haspopup'), 'dialog');
+  await fresh('<vera-date-picker><input type="date" aria-label="D"><button data-vera-part="trigger" aria-haspopup="true">x</button></vera-date-picker>');
+  assert.equal(trigger().getAttribute('aria-haspopup'), 'true');
+});

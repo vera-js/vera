@@ -51,7 +51,7 @@ mirrors under `dir="rtl"`, and jumps instead of sliding under reduced motion. In
 color. `data-vera-look="none"` on the element (or the input) leaves the engine's own control; the element's is read
 when the input is served, so to change it later, set it on the input.
 
-Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-focus`, `--vera-hover`,
+Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-danger`, `--vera-focus`, `--vera-hover`,
 `--vera-surface`.
 
 ## Your own tags

@@ -1,0 +1,40 @@
+# @vera-components/disclosure
+
+A look for your own `<details>`: one disclosure, or an accordion of them. Private until launch.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/disclosure';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = `
+  <div data-vera-accordion>
+    <details name="faq" open><summary>When does it ship?</summary><p>The next working day.</p></details>
+    <details name="faq"><summary>Can I send it back?</summary><p>For 30 days.</p></details>
+  </div>`;
+```
+
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root.
+
+```html
+<details data-vera-disclosure><summary>Advanced</summary><p>…</p></details>
+<details data-vera-disclosure="box"><summary>With an edge around it</summary><p>…</p></details>
+```
+
+**There is no element and no script after the sheet.** The browser opens and closes it, tells a screen reader whether it is open,
+submits nothing, and opens a closed one when find-in-page or a link's target is inside (where the engine does that). Listen to the
+`toggle` event on the `<details>`; set `open` to open it.
+
+**An accordion** is `data-vera-accordion` on what holds the `<details>`, which are its direct children. **One open at a time** is the
+platform's `name`: give them the same one. Without a name any number can be open. An engine with no `name` support leaves several
+open, and every panel can still be reached. Tab goes from one summary to the next; there are no arrow keys.
+
+**Headings.** A heading may go inside the summary, `<summary><h3>Shipping</h3></summary>`, and takes the row's size. Whether a
+screen reader still lists it as a heading there differs by reader and browser, and was not tested here.
+
+**Motion.** The height moves where the engine can animate to `auto` (Chromium today) and opens at once elsewhere, and under reduced
+motion.
+
+**Look.** Every rule has zero specificity, so yours win; a rule on the chevron (`summary::after`) weighs one pseudo-element.
+`data-vera-look="none"` on a `<details>` or on the accordion drops it.

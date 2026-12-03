@@ -49,3 +49,65 @@ test(`the input finds the stepper the page wired (${isProduction ? 'production' 
   assert.deepEqual(parts(host), [], 'its input gone, the stepper goes with it');
   assert.equal(host.hasAttribute('data-vera-input-stepper'), false, 'and the mark');
 });
+
+/** A pointer event with its id, also where jsdom has no PointerEvent. */
+const pointer = (node, type, pointerId) =>
+  node.dispatchEvent(Object.assign(new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }), { pointerId }));
+const later = (ms) => new Promise((resolve) => dom.window.setTimeout(resolve, ms));
+
+test('a second pointer during a hold starts nothing, and its release does not end the first (CONTROL: the first repeats, then ends)', async () => {
+  wire([stepper]);
+  const host = await mount('<vera-input><input aria-label="n" type="number" value="0"></vera-input>');
+  const input = host.querySelector('input');
+  const up = host.querySelector('[data-vera-part="step-up"]');
+  pointer(up, 'pointerdown', 1);
+  pointer(up, 'pointerdown', 2);
+  assert.equal(input.value, '1', 'one step');
+  pointer(up, 'pointerup', 2);
+  await later(600);
+  const held = Number(input.value);
+  assert.ok(held > 1, 'CONTROL: the first is still held');
+  pointer(up, 'pointerup', 1);
+  const ended = input.value;
+  await later(200);
+  assert.equal(input.value, ended, 'and no chain is left');
+});
+
+test('an input listener that takes the element out at the press leaves no timer (CONTROL: the press stepped)', async () => {
+  wire([stepper]);
+  const host = await mount('<vera-input><input aria-label="n" type="number" value="0"></vera-input>');
+  const input = host.querySelector('input');
+  input.addEventListener('input', () => {
+    host.remove();
+    flush();
+  });
+  pointer(host.querySelector('[data-vera-part="step-up"]'), 'pointerdown', 1);
+  assert.equal(input.value, '1', 'CONTROL');
+  await later(600);
+  assert.equal(input.value, '1');
+});
+
+test('a press the page ends inside a repeat says change once (CONTROL: the repeat had begun)', async () => {
+  wire([stepper]);
+  const host = await mount('<vera-input><input aria-label="n" type="number" value="0"></vera-input>');
+  const input = host.querySelector('input');
+  const up = host.querySelector('[data-vera-part="step-up"]');
+  let changes = 0;
+  input.addEventListener('change', () => changes++);
+  input.addEventListener('input', () => {
+    if (input.value === '2') pointer(up, 'pointerup', 1);
+  });
+  pointer(up, 'pointerdown', 1);
+  await later(700);
+  assert.equal(input.value, '2', 'CONTROL');
+  assert.equal(changes, 1);
+});
+
+test('step="ANY" steps by one, as "any" does, with no throw', async () => {
+  wire([stepper]);
+  const host = await mount('<vera-input><input aria-label="n" type="number" value="0.5" step="ANY"></vera-input>');
+  const up = host.querySelector('[data-vera-part="step-up"]');
+  pointer(up, 'pointerdown', 1);
+  pointer(up, 'pointerup', 1);
+  assert.equal(host.querySelector('input').value, '1.5');
+});

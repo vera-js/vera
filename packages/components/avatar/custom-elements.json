@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-avatar.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-avatar",
+          "name": "VeraAvatar",
+          "description": "Wraps the author's own <img>, which it never makes, moves or copies, and shows initials in a color from the name when there is no picture or it fails to load, including one that failed before the script ran. The name is announced exactly once: by the <img>'s alt when it has one, else by the fallback. The <img> carries data-vera-avatar, valued loading, loaded or failed, while it is served.",
+          "attributes": [
+            {
+              "name": "name",
+              "description": "Whose avatar it is: the initials and the color come from it, else from the <img>'s alt. Announced only when there is no alt to speak. Observed."
+            },
+            {
+              "name": "scale",
+              "description": "sm (0.8 of the size) or lg (1.4 of it); any other value, or none, is the size itself. Read by CSS alone."
+            },
+            {
+              "name": "shape",
+              "description": "circle, rounded (--vera-radius) or square; none is --vera-avatar-radius, a circle by default. Read by CSS alone."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host drops the look; on the <img> or the status, that node's alone. Read by CSS alone."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "fallback",
+              "description": "The initials, or a person when there is no name, rendered only while there is no picture to show. aria-hidden, or role=\"img\" with the name when no alt speaks."
+            },
+            {
+              "name": "status",
+              "description": "The author's own child of the host: a dot at the corner, whose text is hidden by the look and read by a screen reader."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-avatar-bg"
+            },
+            {
+              "name": "--vera-avatar-fg"
+            },
+            {
+              "name": "--vera-avatar-radius"
+            },
+            {
+              "name": "--vera-avatar-size"
+            },
+            {
+              "name": "--vera-avatar-status"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [
+            {
+              "on": "status",
+              "attribute": "data-status",
+              "values": [
+                "online",
+                "away",
+                "busy",
+                "offline"
+              ]
+            }
+          ],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+# @vera-components/file-input
+
+`<vera-file-input>`: your own `<input type="file">`, wired in place as a drop zone, with a list of the chosen files, remove buttons, image previews and checked limits. Private until launch. It uploads nothing.
+
+**Not yet run on any engine:** what this page says about a browser is the platform's documentation or our intent, not a measurement.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/file-input';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-file-input max-size="5MB" max-files="3" previews>
+    <label>Photos, up to 3 of 5 MB <input type="file" name="photos" accept="image/*" multiple></label>
+  </vera-file-input>`;
+```
+
+**The input is yours.** It is read where it is and never moved, copied or made, it stays in sight, and it is the keyboard's
+and the screen reader's way in: everything a drop does, its own button does. With no script it is a file input. Its `files`
+are the one truth: submit, `required`, reset and `disabled` (a disabled fieldset's too) are the platform's. A form that
+submits files needs `method="post" enctype="multipart/form-data"`.
+
+**Dropping** anywhere on the element chooses the files and fires `input` and `change` on the input, as a pick does. A drop on a
+disabled one does nothing, and does not open the file. Several files dropped where one is taken, or a folder where the input
+has no `webkitdirectory`, change nothing: the reason is shown (the `refusal` part) and announced. With `webkitdirectory` a
+dropped folder is opened and every file in it chosen. Dropped on the input itself it is left to the browser, which keeps each
+file's path; dropped beside it the path is lost. A drop that misses the element is the page's: the browser may open the file.
+
+**`append`**, with `multiple`: a pick or a drop joins what is chosen, each file once. Without it, it replaces it.
+
+**Limits.** `accept`, `max-size` (`"5MB"`, `"500 kB"`, or bytes; a thousand apart) and `max-files`. A file over a limit stays in
+the list with its reason, and the input has a custom validity message, so the form is not submitted and a `<vera-field>` shows
+it. A message you set with `setCustomValidity` is left alone while it stands. `accept` is compared by extension and by the type
+the system gives the file; a file with no known type passes any type. Check on the server too.
+
+**The list** is made after your markup at the first file, or is an empty `<ul data-vera-part="list">` of yours, left to the
+element to fill. Names are text, never HTML. Sizes follow the nearest `lang`, read again when the host's own changes, not an ancestor's. Removing one moves focus to the next file's button, then the
+previous one's, then the input. `previews` shows image files through object URLs, each given back when its file goes, on a reset
+and when the element leaves. A page with a Content-Security-Policy needs `img-src blob:`.
+
+**Events.** `fileinputchange` after any change (`added`, `removed`, each `{ file, row }`, and `reason`); `beforefileinputdrop` and
+`beforefileinputremove` before one, cancelable. One announcement per pick, drop or removal, and none for a reset or a script.
+
+**Progress is yours.** The row is a list item you may add to, kept while its file is chosen:
+
+```js
+element.addEventListener('fileinputchange', ({ detail }) => {
+  for (const { file, row } of detail.added) {
+    const bar = document.createElement('vera-progress');
+    const progress = document.createElement('progress');
+    progress.max = file.size;
+    progress.value = 0;
+    progress.setAttribute('aria-label', `Uploading ${file.name}`);
+    bar.append(progress);
+    row.append(bar);
+    startUpload(file, (sent) => (progress.value = sent)); // your own
+  }
+  for (const { file } of detail.removed) cancelUpload(file); // your own
+});
+```
+
+**What is not followed.** A script's `input.files = …` or `input.value = ''` fires no event: the list follows at the next change, or
+at once if you dispatch `change`. Where an engine cannot make a `DataTransfer` (Safari before 14.1, by MDN), there is no drop zone
+and there are no remove buttons.
+
+**Look.** Shared tokens only, zero specificity, `data-dragging` on the element while files are over it, `data-invalid` on a row,
+and `data-vera-look="none"` drops it all. Every string is an attribute (`remove-label`, `size-message`, …).

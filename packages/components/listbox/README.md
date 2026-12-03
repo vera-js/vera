@@ -1,0 +1,90 @@
+# @vera-components/listbox
+
+`<vera-listbox>`: your own list of checkboxes or radios, wired in place as a listbox. Private until launch.
+
+**Not yet run on any engine:** touch, screen readers and the browser's message bubble are not tested.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/listbox';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <vera-listbox aria-label="Send to" required>
+      <ul>
+        <li><label><input type="checkbox" name="to" value="ann" checked> Ann</label></li>
+        <li><span>Support</span>
+          <ul>
+            <li><label><input type="checkbox" name="to" value="ben"> Ben <small data-vera-part="description">On call</small></label></li>
+          </ul>
+        </li>
+      </ul>
+    </vera-listbox>
+  </form>`;
+```
+
+**Listbox or radio group?** A long list, one Tab stop and typing to jump are a listbox's. A few choices with descriptions
+to compare are a radio group's. A list of actions is a menu or plain buttons.
+
+**The value is your controls.** The direct child `<ul>` or `<ol>` is the listbox and each `<li>` an option, with one checkbox or
+radio in it. Checkboxes make it multiple, radios of one name single. With no script they are what they look like, and
+submit. The script hides them (a listbox cannot present a control), so submit, `FormData` and reset stay the
+platform's, and `aria-selected` mirrors `checked`. Give the element no `name`: it submits nothing of its own. They stay
+hidden under a rule of yours that displays every `input`. Everything is put back when the element goes.
+
+**Choosing is a click on the control**, so listen to its `input` and `change`, and cancel its `click` to refuse:
+
+```js
+element.addEventListener('click', (event) => {
+  if (event.target.value === 'ben') event.preventDefault();
+});
+```
+
+Ctrl+A or a range is one click per control: several hundred rows are several hundred events. A value a script writes to
+`checked` raises none: the look follows at once, `aria-selected` and the validity when focus next enters, at a reset or at a change.
+After such a write, call `checkValidity()` on the element: it reads the controls.
+
+**Rows with no control** choose through events, with `selection="single"` or `"multiple"` on the element. `beforelistboxselect` can
+be canceled, then `listboxselect` follows; both bubble, with `{ items, reason }`. They have no form value.
+
+**Groups.** An `<li>` holding a nested list is a group, named by its first element or by its own `aria-label`. An `<hr>` or `<li role="separator">` becomes
+presentational. An element marked `data-vera-part="description"` in a row describes the option and is left out of its name.
+Nothing else that can be pressed belongs in a row.
+
+| Key | Does |
+| --- | --- |
+| Up, Down, Home, End | move; in a single list they choose too. The ends do not wrap |
+| Space | chooses, or toggles in a multiple list; while a word is being typed it is a character |
+| Letters | jump to the next option starting with them |
+| Shift+Up, Down, Home, End | multiple: extend a range from where focus was; moving back shrinks it |
+| Shift+Space, Shift+press | multiple: the range from the last option pressed or toggled |
+| Ctrl+Shift+Home, End | multiple: the range to the first or last option (Cmd too) |
+| Ctrl+A | multiple: all that can be chosen, or none when all are (Cmd too) |
+
+A press toggles in a multiple list, with no key held. Enter is left alone. Tab lands on the first chosen option, else the first
+that can be. Rows chosen before a range stay chosen. Where choosing everything matters, add visible "Select all" and
+"Unselect all" buttons: few people know the key.
+
+**Disabled.** A row whose control is `disabled` is passed over. An `<li aria-disabled="true">` can be reached and does nothing. Neither is
+changed by Ctrl+A or a range. A `<fieldset disabled>` around the element, or `disabled` on it, disables every control: nothing is
+submitted and the list is no Tab stop. Only the fieldset works with no script. Rows you hide are passed over and still submitted.
+
+**Required.** A hidden control cannot show a message, so `required` is taken off your controls and the element carries it, as a
+native control does (`validity`, `checkValidity()`, `reportValidity()`). A required checkbox must be checked; a required
+radio asks for one of its name; `required` on the element asks for at least one, and only with the script. The message is
+`required-message`, else the browser's own, in the browser's language and not the page's. To stop requiring a control later, use
+`required` on the element instead: once off the control, taking it off again is nothing to see.
+
+**Its name** is `aria-label` or `aria-labelledby` on the element or the list, or a `<label for>` the element. A `<fieldset>` and `<legend>` around it
+do not name it. Development says so.
+
+**In a `<vera-field>`** mark the element `data-vera-part="control"`: without it the field takes your first checkbox, which is hidden. The
+field's label names the list, its hint and error describe it, and its error replaces the browser's bubble.
+
+**Look.** Shared tokens only, zero specificity, and `data-vera-look="none"` drops it. The list scrolls past 20em; set
+`max-block-size` on your list to change that.
+
+**Not yet:** a virtual list, dragging to reorder, a mode where a press replaces the choice.

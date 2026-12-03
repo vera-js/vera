@@ -1,0 +1,68 @@
+# @vera-components/tag-input
+
+`<vera-tag-input>`: your own checkboxes and text input, wired in place as a tag field. Private until launch.
+
+**Not yet run on any engine:** composition, touch keyboards and screen readers are not tested.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/tag-input';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-tag-input max="5">
+    <fieldset>
+      <legend>Topics</legend>
+      <ul data-vera-part="list">
+        <li><label><input type="checkbox" name="topic" value="css" checked> css</label></li>
+      </ul>
+      <label>Add a topic <input name="topic"></label>
+    </fieldset>
+  </vera-tag-input>`;
+```
+
+**Every tag is a checkbox of the form.** With no script this is a list to uncheck and a field for one more, and it submits
+`topic=css&topic=typed`. The script hides the checkboxes, gives each checked one a remove button, and makes a new checkbox for a
+new tag. So submit, `FormData`, reset and a disabled fieldset are the platform's: a reset brings back a served tag that was removed and takes
+out those that were added. Unchecked ones you serve are hidden. Only checkboxes in `data-vera-part="list"` are tags; with no list,
+one is made. Give the text input the same name: what is still typed in it is submitted too, as typed, separators included. An
+empty one is submitted as `topic=` with no script, so a server skips empties; with the script it is left out.
+
+**Adding.** Enter (the form is submitted only when the input is empty), a separator (`separators`, default `,`), or a paste holding a
+separator or a line break. A composition is never interrupted. Ends are trimmed. A tag already there (in any case), one over `max`,
+one the input's own `type`, `pattern`, `minlength` or `maxlength` refuses, or one you cancel stays in the input with the reason, shown in the `refusal`
+part and as the input's custom validity, so the form does not submit it. Nothing is added on leaving the field: a tag appearing
+between a press and its release would move the submit button from under the pointer.
+
+```js
+element.addEventListener('beforetaginputadd', (event) => {
+  if (!known.has(event.detail.tag)) {
+    event.detail.message = `${event.detail.tag} is not a topic`;
+    event.preventDefault();
+  }
+});
+```
+
+**Removing.** The button; Delete or Backspace on it; or Backspace twice from the empty input, the first going to the last tag.
+Focus goes to a neighbor, then to the input. The tags are one Tab stop: arrows, Home and End move among them, the arrow past the
+last goes to the input, and the arrow back from the start of the input to the last tag, right to left included.
+
+**Events.** `click`, `input` and `change` from each checkbox that changed, as a press on it fires them (to refuse a tag, cancel
+`beforetaginputadd`: its text then stays in the field, and one whose click you prevent is lost); `taginputchange` once per change
+(`added`, `removed`, `tags`, `reason`); `beforetaginputadd` per tag and `beforetaginputremove`, cancelable. One announcement per change,
+the refusal included, none for a reset.
+
+**`readonly`** on the input hides the buttons and takes no tag; the tags are still submitted. **`disabled`**: disable the
+`<fieldset>`; on the input alone the buttons are disabled and the tags still submitted. A `disabled` checkbox is a tag that stays, and is
+not submitted. **`required`** goes on the element, not on the input: one tag satisfies it.
+
+**In a `<vera-field>`**, mark the text input `data-vera-part="control"`: the first control in it is a hidden checkbox. The field shows the refusal
+too; hide one of the two with a rule of yours.
+
+**What is not followed.** A script's `checkbox.checked = …` fires no event: it is read at the next change, or at once if you dispatch
+`input`. Tags added before a reload are not restored by the browser, since their checkboxes are not in the page's markup.
+
+**Look.** Shared tokens only, zero specificity, and `data-vera-look="none"` drops it all. The text input is not styled: put it in a
+`<vera-input>` with `data-vera-part="input"` on it if you want that look. Every string is an attribute (`remove-label`, `added-message`, …).
