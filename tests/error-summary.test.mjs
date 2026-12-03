@@ -68,6 +68,20 @@ test('a refused press lists a link per invalid field and focuses the container; 
   assert.deepEqual(warned, []);
 });
 
+test('Enter in a form with no submit button and one field shows the summary, as a press does (CONTROL: two fields, where Enter sends nothing)', async () => {
+  const enter = (fields) => {
+    document.body.innerHTML = `<form>${BOX}${fields}</form>`;
+    const event = new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    document.querySelector('input').dispatchEvent(event);
+    const box = document.querySelector('[data-vera-error-summary]');
+    return [event.defaultPrevented, box.hidden, box.querySelectorAll('li').length];
+  };
+  assert.deepEqual(enter('<label>Name <input id="n" required></label>'), [true, false, 1]);
+  await settled();
+  assert.equal(document.activeElement, document.querySelector('[data-vera-error-summary]'), 'focus on the summary');
+  assert.deepEqual(enter('<label>Name <input required></label><label>City <input required></label>'), [false, true, 0], 'CONTROL');
+});
+
 test('a radio group is one entry, at its first enabled radio, named by its legend', () => {
   const { form, press, lines } = place('<fieldset><legend>Contact</legend><label><input type="radio" name="by" required disabled> Mail</label><label><input type="radio" name="by" required> Post</label><label><input type="radio" name="by" required> Call</label></fieldset><label><input type="radio" name="other" required> Other</label>');
   press();

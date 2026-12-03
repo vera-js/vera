@@ -117,6 +117,11 @@ const onClick = (event: Event): void => {
   const form = submitter?.form;
   if (submitter === undefined || form == null || !['submit', 'image'].includes(submitter.type)) return;
   if (form.noValidate || submitter.formNoValidate) return;
+  check(form, event);
+};
+
+/** The form is about to be sent: its summary, where it has one, in place of the browser's own bubble. */
+const check = (form: HTMLFormElement, event: Event): void => {
   const box = boxOf(form);
   if (box === undefined) return;
   if (allValid(form)) {
@@ -126,6 +131,22 @@ const onClick = (event: Event): void => {
   /** Before the check: `<vera-field>` moves no focus for a canceled press. */
   event.preventDefault();
   summarize(form);
+};
+
+/** The fields whose Enter sends a form with no submit button, where there is only one of them (implicit submission). */
+const IMPLICIT = /^(?:text|search|url|tel|email|password|date|month|week|time|datetime-local|number)$/;
+const implicit = (node: Element): boolean => node.localName === 'input' && IMPLICIT.test((node as HTMLInputElement).type);
+/** Enter in a form with no submit button sends it with no click: the same check as a press. With one, Enter is that button's click. */
+const onKeyDown = (event: Event): void => {
+  const { key, isComposing } = event as KeyboardEvent;
+  if (event.defaultPrevented || key !== 'Enter' || isComposing) return;
+  const field = event.composedPath()[0] as HTMLInputElement;
+  const form = implicit(field) ? field.form : null;
+  if (form == null || form.noValidate) return;
+  const all = [...form.elements];
+  if (all.some((each) => (each.localName === 'button' || each.localName === 'input') && /^(?:submit|image)$/.test((each as HTMLInputElement).type))) return;
+  if (all.filter(implicit).length > 1) return;
+  check(form, event);
 };
 
 const onReset = (event: Event): void => {
@@ -140,6 +161,7 @@ export const adopt = (root: Document | ShadowRoot): void => {
   if (holder[LISTENING] === true) return;
   holder[LISTENING] = true;
   root.addEventListener('click', onClick);
+  root.addEventListener('keydown', onKeyDown);
   root.addEventListener('reset', onReset);
 };
 

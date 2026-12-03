@@ -39,7 +39,8 @@ replaced at each refused submit, so a framework must not render them. Outside th
 - **A disabled field** is not validated and not listed. **A field that is invalid and not displayed** still refuses the form, as it
   does natively: disable it while it is hidden. Development warns. One in a closed `<details>` is listed, and the link leaves it
   to the browser to open it; which browsers do was not tested. A link to a field disabled or removed since does nothing.
-- A form with no submit button, and `requestSubmit()` from a script, get the browser's own bubble.
+- A form with no submit button is summarized too when Enter sends it (one text field, as the browser's rule is). `requestSubmit()`
+  from a script gets the browser's own bubble.
 
 **`novalidate`**, on the form or `formnovalidate` on the button, means what it says: nothing is checked and the form is sent. To
 check it yourself, or from a script:
