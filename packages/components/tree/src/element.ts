@@ -41,7 +41,7 @@ export interface TreeHost extends HTMLElement {
   takeDrag(event: DragEvent, data: unknown, may?: (to: Element | null) => boolean): boolean;
 }
 
-/** On a host: its connected tree, for the three methods. Private to this copy: one class serves an element. */
+/** On a host: its connected tree, for the methods. Private to this copy: one class serves an element. */
 const WIRED = Symbol('tree.wired');
 type Marked = HTMLElement & { [WIRED]?: Wired };
 

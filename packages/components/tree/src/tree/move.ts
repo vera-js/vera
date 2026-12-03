@@ -197,8 +197,10 @@ export const serveMove = (wired: Wired): (() => void) => {
       /** Refused until it is answered: a `may` of the page's that throws does so once, and not at each `dragover`. */
       const asking = (asked = { to, may: false });
       asking.may = files || (taken !== null ? taken.may(to) : movable(wired, dragged ?? [], to).length > 0);
+      /** The page's `may` ended this drag, or gave another. */
+      if (asked !== asking) return;
     }
-    if (!asked.may) return;
+    if (asked === null || !asked.may) return;
     event.preventDefault();
     if (event.dataTransfer !== null) event.dataTransfer.dropEffect = files ? 'copy' : 'move';
     if (over === null) {
@@ -238,8 +240,13 @@ export const serveMove = (wired: Wired): (() => void) => {
       event.preventDefault();
       const { data, may } = taken;
       /** Asked again: the tree may have changed under the pointer. */
-      const goes = may(to);
-      finish(goes ? to : null);
+      let goes = false;
+      try {
+        goes = may(to);
+      } finally {
+        /** Also where the page's `may` throws. */
+        finish(goes ? to : null);
+      }
       if (!goes) return;
       const { CustomEvent } = host.ownerDocument.defaultView ?? window;
       host.dispatchEvent(new CustomEvent('treedrop', { detail: { data, to } satisfies TreeDropDetail, bubbles: true }));

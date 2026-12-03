@@ -384,6 +384,10 @@ test('takeDrag: may is asked again at the drop, and one that throws throws once 
   });
   for (let i = 0; i < 3; i++) fire('index', 'dragover');
   assert.equal(calls, 1);
+  fire('index', 'drop');
+  assert.equal(calls, 2, 'asked at the drop');
+  assert.equal(fire('index', 'dragover'), false, 'and over, though it threw');
+  assert.equal(calls, 2);
   said.length = 0;
 });
 
@@ -404,9 +408,11 @@ test('takeDrag answers false without movable, for a drag that began in the tree,
   assert.equal(give(row(), 1), false);
   await mount();
   const source = row();
-  source.addEventListener('drag', (event) => assert.equal(el.takeDrag(event, 1), false), { once: true });
+  let took = null;
+  source.addEventListener('drag', (event) => (took = el.takeDrag(event, 1)), { once: true });
   source.dispatchEvent(new dom.window.Event('drag'));
-  let took;
+  assert.equal(took, false, 'outside a dragstart');
+  took = null;
   el.parentNode.addEventListener('dragstart', (event) => (took = el.takeDrag(event, 1)), { once: true });
   let told = 0;
   el.addEventListener('treedrop', () => told++);
@@ -415,4 +421,49 @@ test('takeDrag answers false without movable, for a drag that began in the tree,
   fire('index', 'dragover');
   fire('index', 'drop');
   assert.deepEqual([told, log.length], [0, 2], 'beforetreemove and treemove');
+});
+
+test('takeDrag: a may that ends the drag, or gives another, leaves nothing marked and throws nothing', async () => {
+  await mount();
+  const source = row();
+  give(source, 1, () => {
+    source.dispatchEvent(new dom.window.Event('dragend'));
+    return true;
+  });
+  assert.equal(fire('index', 'dragover'), false);
+  assert.deepEqual([doc.querySelectorAll('[data-vera-drop]').length, said], [0, []]);
+});
+
+test('takeDrag: a closed branch opens under it and closes again where nothing was put in it; the release ends it', async () => {
+  await mount();
+  const source = row();
+  const state = () => byId('lib').getAttribute('aria-expanded');
+  give(source, 1);
+  fire('lib', 'dragover');
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(state(), 'true', 'opened');
+  source.dispatchEvent(new dom.window.Event('dragend'));
+  assert.equal(state(), 'false', 'and closed');
+  give(source, 1);
+  assert.equal(fire('index', 'dragover'), true, 'CONTROL');
+  el.removeAttribute('movable');
+  await settle();
+  assert.equal(doc.querySelectorAll('[data-vera-drop]').length, 0);
+  el.setAttribute('movable', '');
+  await settle();
+  assert.equal(fire('index', 'dragover'), false, 'the release ended it');
+});
+
+test('takeDrag: out of the tree and back in, it goes on', async () => {
+  await mount();
+  let told = 0;
+  el.addEventListener('treedrop', () => told++);
+  give(row(), 1);
+  fire('index', 'dragover');
+  fire('index', 'dragleave');
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(doc.querySelectorAll('[data-vera-drop]').length, 0, 'CONTROL, it was left');
+  assert.equal(fire('index', 'dragover'), true);
+  fire('index', 'drop');
+  assert.equal(told, 1);
 });
