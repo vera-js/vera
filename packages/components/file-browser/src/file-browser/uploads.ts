@@ -10,7 +10,8 @@ export type FileConflict = 'replace' | 'keep';
 export type FileUploadOptions = { signal: AbortSignal; onprogress: (share: number) => void; conflict: FileConflict | null };
 export type Send = (file: File, to: string, options: FileUploadOptions) => Promise<unknown>;
 
-type Going = { file: File; to: string; conflict: FileConflict | null; row: HTMLElement; bar: HTMLProgressElement; reason: HTMLElement; retry: HTMLElement; abort: AbortController | null };
+/** `base` is the folder the whole drop went to: `to` may be deeper. */
+type Going = { file: File; to: string; base: string; conflict: FileConflict | null; row: HTMLElement; bar: HTMLProgressElement; reason: HTMLElement; retry: HTMLElement; abort: AbortController | null };
 
 const AT_ONCE = 2;
 
@@ -21,6 +22,8 @@ export const serveUploads = (
   send: () => Send | null,
   ended: (folder: string) => void,
   failed: (error: unknown) => void,
+  /** Takes the focus when the row that had it was the last. */
+  home: HTMLElement,
 ) => {
   const win = host.ownerDocument.defaultView as Window & typeof globalThis;
   const rows = make('ul', { 'aria-label': words(host, 'uploads-label', 'Uploads') });
@@ -32,19 +35,21 @@ export const serveUploads = (
   const waiting = new Set<Going>();
   let done = 0;
   let lost = 0;
+  const under = (): Going[] => all.filter((each) => each.abort !== null);
 
   const leave = (going: Going): void => {
-    const inside = going.row.contains(host.ownerDocument.activeElement);
+    const inside = going.row.contains((host.getRootNode() as Document | ShadowRoot).activeElement);
     const next = (going.row.nextElementSibling ?? going.row.previousElementSibling)?.querySelector<HTMLElement>('button:not([hidden])');
     all = all.filter((each) => each !== going);
     going.row.remove();
-    if (inside) next?.focus();
+    if (inside) (next ?? home).focus();
   };
-  const after = (to: string): void => {
-    /** Read once, when its last file has come: not after each, and not for one that failed and waits for its button. */
-    if (!all.some((each) => each.to === to && (each.abort !== null || waiting.has(each)))) ended(to);
+  const after = (base: string): void => {
+    /** Read once, when the last file of the drop has come: not after each, nor after each folder in it, nor for one that failed and waits for its button. */
+    if (!all.some((each) => each.base === base && (each.abort !== null || waiting.has(each)))) ended(base);
     next();
-    if (all.some((each) => each.abort !== null) || done + lost === 0) return;
+    if (under().length > 0) return;
+    /** Empty where all were canceled: nothing is uploading any more. */
     status.textContent = [
       ...(done > 0 ? [words(host, 'uploaded-message', ['{count} file uploaded.', '{count} files uploaded.'], { count: done })] : []),
       ...(lost > 0 ? [words(host, 'unuploaded-message', ['{count} file failed.', '{count} files failed.'], { count: lost })] : []),
@@ -63,7 +68,7 @@ export const serveUploads = (
       if (work === null) {
         going.abort = null;
         leave(going);
-        next();
+        after(going.base);
         return;
       }
       const onprogress = (share: number): void => {
@@ -84,11 +89,14 @@ export const serveUploads = (
       going.retry.hidden = false;
       failed(error);
     }
-    after(going.to);
+    after(going.base);
   };
   const next = (): void => {
-    for (const going of waiting) {
-      if (all.filter((each) => each.abort !== null).length >= AT_ONCE) return;
+    for (const going of [...waiting]) {
+      const now = under();
+      if (now.length >= AT_ONCE) return;
+      /** Two of one name go one after the other, so the source sees the first. */
+      if (!waiting.has(going) || now.some((each) => each.to === going.to && each.file.name === going.file.name)) continue;
       waiting.delete(going);
       void start(going);
     }
@@ -102,20 +110,19 @@ export const serveUploads = (
       const retry = make('button', { type: 'button', hidden: '', 'aria-label': words(host, 'retry-label', 'Retry {name}', { name }) }, words(host, 'retry-text', 'Retry'));
       const cancel = make('button', { type: 'button', 'aria-label': words(host, 'cancel-label', 'Cancel {name}', { name }) }, '×');
       const row = make('li', {}, make('bdi', {}, name), ' ', bar, ' ', reason, ' ', retry, ' ', cancel);
-      const going: Going = { file, to: to + folder, conflict: conflictOf(dropped), row, bar, reason, retry, abort: null };
+      const going: Going = { file, to: to + folder, base: to, conflict: conflictOf(dropped), row, bar, reason, retry, abort: null };
       retry.addEventListener('click', () => {
         cancel.focus();
         waiting.add(going);
         next();
       });
       cancel.addEventListener('click', () => {
-        const under = going.abort;
+        const { abort } = going;
         waiting.delete(going);
         going.abort = null;
         leave(going);
-        if (under === null) return;
-        under.abort();
-        after(going.to);
+        abort?.abort();
+        after(going.base);
       });
       all.push(going);
       waiting.add(going);
@@ -129,8 +136,14 @@ export const serveUploads = (
     add,
     /** A folder that moved takes what has not begun with it; what is under way is the source's to finish. */
     follow: (where: (path: string) => string): void => {
-      for (const going of all) going.to = where(going.to);
+      for (const going of all) {
+        going.to = where(going.to);
+        going.base = where(going.base);
+      }
     },
+    /** The names that are on their way into `folder`, which no list shows yet. */
+    coming: (folder: string): string[] =>
+      all.filter((each) => (each.abort !== null || waiting.has(each)) && each.to.startsWith(folder)).map((each) => `${each.to}${each.file.name}`.slice(folder.length).split('/')[0] as string),
     release: (): void => {
       waiting.clear();
       for (const going of all) going.abort?.abort();

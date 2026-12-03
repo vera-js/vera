@@ -44,7 +44,7 @@ export type FileBrowserHost = HTMLElement & { source: FileSource | null; path: s
 /** `before` is always null: a place between two items is a later version's. `files` is an upload's, and empty in every other act. */
 export type FileBrowserActionDetail = { action: Exclude<FileAction, 'open'>; paths: string[]; to: string | null; before: null; files: File[] };
 
-type Tree = HTMLElement & { expand?(item: Element, open: boolean): void; takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean };
+type Tree = HTMLElement & { expand?(item: Element, open: boolean): boolean; takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean };
 type Served = { refresh: () => Promise<void>; follow: () => void; release: () => void };
 const SERVED = Symbol('file-browser.served');
 type Marked = HTMLElement & { [SERVED]?: Served };
@@ -94,6 +94,8 @@ const serve = (host: FileBrowserHost): Served => {
   let given = false;
   /** The last `path` attribute that was followed or written here. It says where the user is only once the folder has answered. */
   let handled = '';
+  /** The folder that was told last: the open one can also get another path. */
+  let told = '';
   /** Whether the tree has the top's folders; it may have none. */
   let rooted = false;
   /** Cut or copied here. The clipboard is neither read nor written. */
@@ -139,11 +141,12 @@ const serve = (host: FileBrowserHost): Served => {
     (folder) => {
       if (!live) return;
       const here = wanted ?? open;
-      /** A folder that came with an upload stands in the open one, though the files went below it. */
-      if (here === '' || within(here, folder)) void show(here);
-      if (reached(folder) !== here) void fill(reached(folder));
+      /** The open folder may be one that the drop brought, below the one it went to. */
+      if (folder === '' || within(folder, here)) void show(here);
+      if (folder !== here) void fill(folder);
     },
     (error) => host.dispatchEvent(new win.CustomEvent('filebrowsererror', { detail: { action: 'upload', error }, bubbles: true })),
+    picker,
   );
   const asked = make('span');
   const clash = make(
@@ -207,12 +210,6 @@ const serve = (host: FileBrowserHost): Served => {
     turns.set(folder, turn);
     return () => live && turns.get(folder) === turn;
   };
-  /** The nearest folder around it that the tree shows: a folder that came with an upload is new there. */
-  const reached = (folder: string): string => {
-    let at = folder;
-    while (at !== '' && branchOf(at) === undefined) at = parentOf(at);
-    return at;
-  };
   const ask = async (folder: string, signal: AbortSignal = new win.AbortController().signal): Promise<readonly FileItem[]> => {
     const found = has('list') ? await (host.source as FileSource).list(folder, { signal }) : [];
     if (__DEV__) {
@@ -221,14 +218,17 @@ const serve = (host: FileBrowserHost): Served => {
     }
     return found;
   };
-  const fill = async (folder: string, opening = false): Promise<void> => {
-    if (!opening && (groupOf(folder) === null || lazy(folder))) return;
+  /** Answers false where it failed. */
+  const fill = async (folder: string, opening = false): Promise<boolean> => {
+    if (!opening && (groupOf(folder) === null || lazy(folder))) return true;
     const last = take(folder);
     try {
       const found = await ask(folder);
       if (last()) grow(folder, found, opening);
+      return true;
     } catch (error) {
-      if (!live) return;
+      /** Another was asked for since, and may have filled it. */
+      if (!last()) return false;
       /** Closed, so that opening it asks again. */
       const item = branchOf(folder);
       if (opening && item !== undefined) {
@@ -236,16 +236,18 @@ const serve = (host: FileBrowserHost): Served => {
         tree.expand?.(item, false);
       }
       fail('list', error);
+      return false;
     }
   };
   /** The branches down to `folder`, loaded where they were not, so that the tree shows where it is. */
   const reveal = async (folder: string, signal: AbortSignal): Promise<void> => {
-    if (!rooted) await fill('', true);
+    if (!rooted && !(await fill('', true))) return;
     for (const step of stepsTo(parentOf(folder))) {
       if (signal.aborted) return;
-      if (lazy(step)) await fill(step, true);
+      if (lazy(step) && !(await fill(step, true))) return;
       const item = branchOf(step);
-      if (item !== undefined) tree.expand?.(item, true);
+      /** A tree that is not served yet reads the attribute when it is. */
+      if (item !== undefined && tree.expand?.(item, true) !== true) item.setAttribute('aria-expanded', 'true');
     }
     if (!signal.aborted) for (const item of branches()) item.setAttribute('aria-selected', String(pathOf(item) === folder));
   };
@@ -334,9 +336,16 @@ const serve = (host: FileBrowserHost): Served => {
       if (last?.() === true) grow(folder, found, folder === '');
       draw();
       mark(folder);
-      /** The row that was opened is gone, and the focus with it. */
-      if (other && inside) (nodes()[0] ?? (steps.lastElementChild?.firstElementChild as HTMLElement)).focus();
-      if (other) host.dispatchEvent(new win.CustomEvent('filebrowserpath', { detail: { path: folder }, bubbles: true }));
+      if (folder !== told) {
+        told = folder;
+        host.dispatchEvent(new win.CustomEvent('filebrowserpath', { detail: { path: folder }, bubbles: true }));
+      }
+      /** The row that was opened is gone, and the focus with it. A task's step later: the list makes its new rows focusable in its own. */
+      if (other && inside) {
+        await null;
+        if (signal.aborted) return;
+        (nodes()[0] ?? (steps.lastElementChild?.firstElementChild as HTMLElement)).focus();
+      }
       await reveal(folder, signal);
       /** The path's links take the branches' own names. */
       if (!signal.aborted) draw();
@@ -502,23 +511,36 @@ const serve = (host: FileBrowserHost): Served => {
     else host.dispatchEvent(new win.CustomEvent('filebrowseropen', { detail: { item: itemsAt(paths)[0] }, bubbles: true }));
   };
 
-  /** Whether a name is there already is asked once for all of them, and only of what is dropped itself: in a folder it is the folder's name. */
+  /**
+   * Whether a name is there already is asked once for all of them, and only of what is dropped itself: in a folder it is the folder's name. One that is
+   * still on its way counts, and so does the second of two in one drop.
+   */
   const upload = async (files: readonly DroppedFile[], to: string): Promise<void> => {
-    if (files.length === 0 || !has('upload') || !can('upload', [to]) || clash.open) return;
+    if (!live || files.length === 0 || !has('upload') || !can('upload', [to])) return;
     const detail = { action: 'upload', paths: [], to, before: null, files: files.map(({ file }) => file) };
     if (!host.dispatchEvent(new win.CustomEvent('beforefilebrowseraction', { detail, bubbles: true, cancelable: true }))) return;
     const topOf = ({ file, folder }: DroppedFile): string => (folder === '' ? file.name : folder.slice(0, folder.indexOf('/')));
-    let there: Set<string>;
+    let there: ReadonlySet<string>;
     try {
-      there = new Set((await ask(to)).map((item) => item.name));
+      const found = await ask(to);
+      there = new Set([...found.map((item) => item.name), ...uploads.coming(to)]);
     } catch (error) {
       if (live) fail('upload', error);
       return;
     }
     if (!live) return;
-    const count = new Set(files.map(topOf).filter((name) => there.has(name))).size;
+    const seen = new Set<string>();
+    const clashing = new Set(
+      files.filter((each) => {
+        const at = each.folder + each.file.name;
+        const twice = seen.has(at);
+        seen.add(at);
+        return twice || there.has(topOf(each));
+      }),
+    );
+    const count = new Set([...clashing].map(topOf)).size;
     let choice = '';
-    if (count > 0 && !clash.open) {
+    if (count > 0) {
       asked.textContent = words(host, 'conflict-question', ['{count} name is there already.', '{count} names are there already.'], { count });
       clash.setAttribute('aria-label', asked.textContent);
       clash.returnValue = '';
@@ -527,11 +549,16 @@ const serve = (host: FileBrowserHost): Served => {
       if (!live) return;
       choice = clash.returnValue;
     }
-    uploads.add(choice === '' ? files.filter((each) => !there.has(topOf(each))) : files, to, (each) => (there.has(topOf(each)) ? (choice as FileConflict) : null));
+    uploads.add(choice === '' ? files.filter((each) => !clashing.has(each)) : files, to, (each) => (clashing.has(each) ? (choice as FileConflict) : null));
   };
+  /** One drop after the other: each may ask. */
+  let drops: Promise<void> = Promise.resolve();
   const brought = async (entries: readonly FileSystemEntry[], files: readonly File[], to: string): Promise<void> => {
     try {
-      await upload(entries.some((entry) => !entry.isFile) ? await filesIn(entries) : files.map((file) => ({ file, folder: '' })), to);
+      const dropped = entries.some((entry) => !entry.isFile) ? await filesIn(entries) : files.map((file) => ({ file, folder: '' }));
+      const turn = drops.then(() => upload(dropped, to));
+      drops = turn.catch(() => {});
+      await turn;
     } catch (error) {
       if (live) fail('upload', error);
     }
@@ -543,21 +570,31 @@ const serve = (host: FileBrowserHost): Served => {
     pick.value = '';
     void brought([], files, open);
   });
+  /** The folder a drop would go into: a row, or the contents for the open one. */
+  let marked: Element | null = null;
+  const point = (node: Element | null): void => {
+    if (node === marked) return;
+    marked?.removeAttribute('data-vera-drop');
+    node?.setAttribute('data-vera-drop', '');
+    marked = node;
+  };
+  contents.addEventListener('dragleave', (event) => {
+    if (!contents.contains(event.relatedTarget as Node | null)) point(null);
+  });
   /** Where nothing takes it the drop is refused, or the browser opens the file and the page is gone. */
   for (const type of ['dragover', 'drop'] as const)
     contents.addEventListener(type, (event) => {
       const data = event.dataTransfer;
       if (data === null || !data.types.includes('Files')) return;
       event.preventDefault();
-      if (!has('upload')) {
-        data.dropEffect = 'none';
-        return;
-      }
-      data.dropEffect = 'copy';
-      if (type === 'dragover') return;
-      const at = pathOf(rowAt(event.target));
+      const node = rowAt(event.target);
+      const into = pathOf(node).endsWith('/') ? pathOf(node) : open;
+      const taken = has('upload') && can('upload', [into]);
+      data.dropEffect = taken ? 'copy' : 'none';
+      point(taken && type === 'dragover' ? (into === open ? contents : node) : null);
+      if (!taken || type === 'dragover') return;
       const entries = [...data.items].map((item) => (item.kind === 'file' ? item.webkitGetAsEntry() : null)).filter((entry) => entry !== null);
-      void brought(entries, [...data.files], at.endsWith('/') ? at : open);
+      void brought(entries, [...data.files], into);
     });
   tree.addEventListener('treefiles', (event) => {
     const { files, entries, to } = (event as CustomEvent<{ files: File[]; entries: FileSystemEntry[]; to: Element | null }>).detail;
@@ -654,7 +691,8 @@ const serve = (host: FileBrowserHost): Served => {
     event.preventDefault();
     const { item, name } = (event as CustomEvent<{ item: Element; name: string }>).detail;
     const at = pathOf(item);
-    if (can('rename', [at])) void act('rename', [at], null, (source) => source.rename(at, name));
+    if (name.includes('/')) say(field.title);
+    else if (can('rename', [at])) void act('rename', [at], null, (source) => source.rename(at, name));
   });
   tree.addEventListener('treeselect', (event) => {
     const [item] = (event as CustomEvent<{ items: Element[] }>).detail.items;

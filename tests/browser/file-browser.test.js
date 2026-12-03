@@ -123,6 +123,7 @@ describe('vera-file-browser', () => {
     expect(chosen(), ON).to.deep.equal(['Pictures']);
     await sendKeys({ press: 'Enter' });
     await soon('it opened', () => where() === 'Files/Pictures');
+    await soon('the focus is on its first row', () => document.activeElement === row('beach.jpg'));
   });
 
   it('F2 asks for a name with the words before the extension selected, and a name that is there is refused in words', async () => {
@@ -236,6 +237,20 @@ describe('vera-file-browser', () => {
     expect((await window.axe.run(fixture, { resultTypes: ['violations'], rules: { region: { enabled: false } } })).violations.map(({ id }) => id), ON).to.deep.equal([]);
     end();
     await soon('it is there', () => row('new.txt') !== undefined && part('uploads').querySelector('li') === null);
+  });
+
+  it('a deep path at the start: the branches down to it are seen', async () => {
+    files.add('Notes/Old/');
+    files.add('Notes/Old/Older/');
+    slow = () => 0;
+    await mount();
+    const other = document.createElement('vera-file-browser');
+    other.source = { ...source, list: async (path) => [...files].filter((each) => around(each) === path).map((each) => ({ path: each, name: nameOf(each), folder: each.endsWith('/') })) };
+    other.path = 'Notes/Old/Older/';
+    host.replaceWith(other);
+    host = other;
+    await soon('it is seen', () => folder('Notes/Old/Older/')?.checkVisibility() && folder('Notes/Old/Older/').getBoundingClientRect().height > 0);
+    expect(folder('Notes/Old/Older/').getAttribute('aria-selected'), ON).to.equal('true');
   });
 
   it('in a narrow place the folders stand above the contents (CONTROL: in a wide one beside them), and nothing is wider than it', async () => {

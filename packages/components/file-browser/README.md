@@ -55,7 +55,10 @@ is missing takes its act, its key and its menu item away.
 
 **Uploading**, where the source has `upload`: the Upload button, and files or folders dropped on the contents, on a folder in them, or on a folder of the
 tree. Two go at a time, each with a bar and Cancel; one that failed stays with Retry. Where a name is there already the user is asked once for all
-of them: replace, keep both or skip. A file in a dropped folder is sent with that folder in `to`, which may not be there yet. With no `upload` a drop
+of them: replace, keep both or skip. A file in a dropped folder is sent with that folder in `to`, which may not be there yet. An empty folder is not
+sent: only files are. Where a dropped FOLDER is there already the answer goes to each of its files, so "keep both" puts them beside those in that folder
+and makes no second one. Each file has a row of its own while it waits, so thousands at once are thousands of rows. The folder is read again when the
+last file of a drop has come. With no `upload` a drop
 on the contents is refused; the rest of the page is the page's to guard. An element that is taken out aborts what is under way.
 
 What is cut or copied is kept in the element: the clipboard is neither read nor written. A message stands until the next act or until it is

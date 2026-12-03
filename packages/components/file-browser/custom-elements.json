@@ -354,6 +354,9 @@
               "name": "--vera-fg-muted"
             },
             {
+              "name": "--vera-focus"
+            },
+            {
               "name": "--vera-radius"
             }
           ],
@@ -363,6 +366,13 @@
               "attribute": "data-vera-cut",
               "values": [
                 "(present from Cut until it is pasted)"
+              ]
+            },
+            {
+              "on": "contents, or a row that is a folder",
+              "attribute": "data-vera-drop",
+              "values": [
+                "(present while files are dragged over it and would go there)"
               ]
             }
           ],

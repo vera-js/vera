@@ -97,7 +97,10 @@ export const fileBrowserSurface = {
     { name: 'conflict', description: 'Asks what to do where a name is there already.' },
     { name: 'dialog', description: 'Asks for a name, or whether to delete.' },
   ],
-  states: [{ on: 'a row, an <li>', attribute: 'data-vera-cut', values: ['(present from Cut until it is pasted)'] }],
+  states: [
+    { on: 'a row, an <li>', attribute: 'data-vera-cut', values: ['(present from Cut until it is pasted)'] },
+    { on: 'contents, or a row that is a folder', attribute: 'data-vera-drop', values: ['(present while files are dragged over it and would go there)'] },
+  ],
   customStates: [],
-  tokens: ['--vera-border', '--vera-fg-muted', '--vera-radius'],
+  tokens: ['--vera-border', '--vera-fg-muted', '--vera-focus', '--vera-radius'],
 } as const satisfies ComponentSurface;

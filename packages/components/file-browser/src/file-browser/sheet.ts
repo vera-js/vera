@@ -1,5 +1,5 @@
 /** **The sheet of `<vera-file-browser>`**, zero specificity, so a page's own rule wins. The tree, the list and the menus bring their own. */
-import { BORDER, FG_MUTED, RADIUS } from '@verajs/components-utils';
+import { BORDER, FG_MUTED, FOCUS, RADIUS } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraFileBrowser$';
@@ -23,4 +23,5 @@ export const LOOK =
   `${look('message')}:where(:has(>button:not([hidden]))){display:flex;gap:.5rem;align-items:center;margin-block:.5rem;padding:.25rem .5rem;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
   `${part('thumbnail')}{inline-size:2.5rem;block-size:2.5rem;object-fit:cover;vertical-align:middle}` +
   `:where([data-vera-file-browser] [layout="grid"] [data-vera-part="thumbnail"]){display:block;inline-size:6rem;block-size:6rem}` +
-  ':where([data-vera-file-browser] [data-vera-cut]){opacity:.5}';
+  ':where([data-vera-file-browser] [data-vera-cut]){opacity:.5}' +
+  `:where([data-vera-file-browser] [data-vera-part="contents"][data-vera-drop],[data-vera-file-browser] [data-vera-part="rows"]>[data-vera-drop]){outline:2px solid ${FOCUS};outline-offset:-2px}`;

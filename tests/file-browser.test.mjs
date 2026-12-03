@@ -329,6 +329,33 @@ test('the branches down to the open folder are open and seen', async () => {
   for (const path of ['a/', 'a/b/']) assert.deepEqual([branch(path).getAttribute('aria-expanded'), branch(path).querySelector('ul').hasAttribute('hidden')], ['true', false], path);
 });
 
+test('the open folder gets another path by a rename around it: that is told', async () => {
+  await mount(disk('A/', 'A/B/').source, 'path="A/B/"');
+  heard.length = 0;
+  part('folders').dispatchEvent(new dom.window.CustomEvent('beforetreerename', { cancelable: true, detail: { item: branch('A/'), name: 'Z' } }));
+  await settle();
+  assert.deepEqual(heard.filter(([type]) => type === 'filebrowserpath'), [['filebrowserpath', { path: 'Z/B/' }]]);
+});
+
+test('a name with a "/" in the tree is refused in words (CONTROL: another is taken)', async () => {
+  await mount(disk('A/').source);
+  const rename = async (name) => {
+    part('folders').dispatchEvent(new dom.window.CustomEvent('beforetreerename', { cancelable: true, detail: { item: branch('A/') ?? branch('B/'), name } }));
+    await settle();
+  };
+  await rename('x/y');
+  assert.deepEqual([names(), message()], [['A'], 'A name has no "/".']);
+  await rename('B');
+  assert.deepEqual(names(), ['B']);
+});
+
+test('a branch on the way that fails is asked for once, and stays closed', async () => {
+  const { source } = disk('a/', 'a/b/', 'a/b/c/');
+  let asked = 0;
+  await mount({ ...source, list: (path, options) => (path === 'a/' ? (asked++, Promise.reject(new Error('Not now'))) : source.list(path, options)) }, 'path="a/b/c/"');
+  assert.deepEqual([asked, branch('a/').getAttribute('aria-expanded')], [1, 'false']);
+});
+
 test('in an <li> of the page: a press beside the rows is no row of it', async () => {
   const { source } = disk('a.txt');
   await mount(source);
@@ -506,6 +533,112 @@ test('the folder is read once for all its files, also where one is alone under w
     if (at % 2 === 1) await settle();
   }
   assert.deepEqual([one.calls, names()], [['list '], ['1', '2', '3', '4']]);
+});
+
+test('two drops at once that both have a name that is there: each asks, and no file goes without a word', async () => {
+  const { source, sent } = held(disk('a', 'b'));
+  await mount(source);
+  drop(part('rows'), [file('a')]);
+  await drop(part('rows'), [file('b')]);
+  assert.deepEqual([part('conflict').hasAttribute('open'), sent.length], [true, 0]);
+  part('conflict').close('replace');
+  await settle();
+  assert.deepEqual([part('conflict').hasAttribute('open'), sent.map(({ name }) => name)], [true, ['a']], 'the second asks');
+  part('conflict').close('keep');
+  await settle();
+  assert.deepEqual(sent.map(({ name, options }) => [name, options.conflict]), [['a', 'replace'], ['b', 'keep']]);
+});
+
+test('a name that is still on its way is a clash, and so is the second of two in one drop; they go one after the other', async () => {
+  const { source, sent } = held(disk());
+  await mount(source);
+  await drop(part('rows'), [file('a')]);
+  await drop(part('rows'), [file('a')]);
+  assert.equal(part('conflict').hasAttribute('open'), true, 'on its way');
+  part('conflict').close('keep');
+  await settle();
+  assert.deepEqual([sent.length, going()], [1, ['a', 'a']], 'not at the same time');
+  sent[0].end();
+  await settle();
+  assert.deepEqual(sent.map(({ options }) => options.conflict), [null, 'keep']);
+  sent[1].end();
+  await settle();
+  await drop(part('rows'), [file('z'), file('z')]);
+  part('conflict').close('');
+  await settle();
+  assert.deepEqual(going(), ['z'], 'the first of the two goes');
+});
+
+test('the focus after Cancel: the next row, and the Upload button after the last, in a shadow root too; the status says nothing is uploading', async () => {
+  for (const shadow of [false, true]) {
+    const { source } = held(disk());
+    await mount(source);
+    if (shadow) {
+      const outer = doc.createElement('div');
+      doc.body.append(outer);
+      outer.attachShadow({ mode: 'open' }).append(host);
+      await settle();
+    }
+    const focus = () => host.getRootNode().activeElement;
+    await drop(part('rows'), ['1', '2'].map(file));
+    const cancels = [...part('uploads').querySelectorAll('li > button:last-child')];
+    cancels[0].focus();
+    cancels[0].click();
+    await settle();
+    assert.equal(focus(), cancels[1], `shadow ${shadow}`);
+    cancels[1].click();
+    await settle();
+    assert.deepEqual([focus() === part('upload'), part('uploads').querySelector('[role="status"]').textContent], [true, ''], `shadow ${shadow}`);
+  }
+});
+
+test('a source replaced in the middle: what waits goes to the new one, and where that takes none the rows go', async () => {
+  const one = held(disk());
+  const two = held(disk());
+  await mount(one.source);
+  await drop(part('rows'), ['1', '2', '3'].map(file));
+  host.source = two.source;
+  one.sent[0].end();
+  await settle();
+  assert.deepEqual([one.sent.length, two.sent.map(({ name }) => name)], [2, ['3']]);
+  two.sent[0].end();
+  one.sent[1].end();
+  await settle();
+  host.source = one.source;
+  await settle();
+  await drop(part('rows'), ['4', '5', '6'].map(file));
+  host.source = disk().source;
+  one.sent[2].end();
+  one.sent[3].end();
+  await settle();
+  assert.deepEqual(going(), []);
+});
+
+test('a dropped folder of folders: the open folder is read once, at the end', async () => {
+  const entry = (name) => ({ isFile: true, name, file: (done) => done(file(name)) });
+  const folderOf = (name, ...inside) => ({ isFile: false, name, createReader: () => ({ readEntries: (done) => done(inside.splice(0)) }) });
+  const one = disk();
+  const { source, sent } = held(one);
+  await mount(source);
+  await drop(part('rows'), [], [folderOf('T', ...['a', 'b', 'c'].map((name) => folderOf(name, entry('x'))))]);
+  one.calls.length = 0;
+  for (let at = 0; at < 3; at++) {
+    sent[at].end();
+    await settle();
+  }
+  assert.deepEqual([sent.map(({ to }) => to), one.calls], [['T/a/', 'T/b/', 'T/c/'], ['list ']]);
+});
+
+test('files over a folder that takes them mark it; over one that does not, the drag says so', async () => {
+  const { source } = held(disk('A/', 'B/', 'a.txt'));
+  await mount({ ...source, can: (action, items) => action !== 'upload' || items[0].path !== 'B/' });
+  const over = (node) => {
+    const event = new dom.window.Event('dragover', { bubbles: true, cancelable: true });
+    event.dataTransfer = { types: ['Files'], files: [], items: [] };
+    node.dispatchEvent(event);
+    return [event.dataTransfer.dropEffect, [...host.querySelectorAll('[data-vera-drop]')].map((each) => each.dataset.path ?? each.dataset.veraPart)];
+  };
+  assert.deepEqual([over(row('A/')), over(row('a.txt')), over(row('B/'))], [['copy', ['A/']], ['copy', ['contents']], ['none', []]]);
 });
 
 test('one that failed says why and can be tried again; one canceled is aborted and makes room', async () => {
