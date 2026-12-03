@@ -1,0 +1,182 @@
+/**
+ * **An event taken to another place**: by a drag, by Ctrl+X and Ctrl+V, or by a drag that began outside and was given with `takeDrag`. Nothing is moved here: the
+ * page is asked, and writes its data.
+ *
+ * The drag is the platform's own, so Escape and the picture under the pointer are the engine's. What is dragged is kept here and not read from the event: during
+ * a `dragover` most engines let no data be read. The clipboard is never read or written: the two keys are heard, no more.
+ */
+import type { SchedulerPlace, SchedulerReason } from '../types.js';
+
+export type MoveCalls = {
+  host: HTMLElement;
+  list: HTMLElement;
+  /** The event a node is in, or null. */
+  eventAt: (node: EventTarget | null) => HTMLElement | null;
+  placeAt: (x: number, y: number) => SchedulerPlace | null;
+  /** The day's own box, which carries the mark of a drop. */
+  itemOf: (place: SchedulerPlace) => HTMLElement | null;
+  /** Whether `items` may go there; of a drag from outside, whether the day takes anything. */
+  may: (items: readonly HTMLElement[], to: SchedulerPlace) => boolean;
+  ask: (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason) => boolean;
+  dropped: (data: unknown, to: SchedulerPlace) => void;
+  /** What a cut event says of itself when a reader comes back to it. */
+  cutText: () => string;
+};
+
+export type Moving = {
+  /** What Ctrl+X marked and the page still has. */
+  cut: () => HTMLElement[];
+  mark: (items: readonly HTMLElement[]) => void;
+  takeDrag: (event: DragEvent, data: unknown, may: (to: SchedulerPlace) => boolean) => boolean;
+  release: () => void;
+};
+
+const CUT = 'data-vera-cut';
+const DROP = 'data-vera-drop';
+
+export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, dropped, cutText }: MoveCalls): Moving => {
+  const doc = host.ownerDocument;
+  let cut: HTMLElement[] = [];
+  const mark = (items: readonly HTMLElement[]): void => {
+    for (const item of cut) {
+      item.removeAttribute(CUT);
+      item.querySelector(':scope > [data-vera-part="cut"]')?.remove();
+    }
+    cut = [...items];
+    for (const item of cut) {
+      item.setAttribute(CUT, '');
+      /** In words, read with the event: a list's item has no state for it. */
+      const text = doc.createElement('span');
+      text.setAttribute('data-vera-part', 'cut');
+      text.textContent = cutText();
+      item.append(text);
+    }
+  };
+
+  let pressed: HTMLElement | null = null;
+  let dragged: HTMLElement[] | null = null;
+  /** A drag that began outside, as the page gave it. Never beside `dragged`. */
+  let taken: { data: unknown; may: (to: SchedulerPlace) => boolean; source: EventTarget } | null = null;
+  /** The place last asked about, and whether it takes what is dragged: a `dragover` comes many times a second. */
+  let asked: { key: string; may: boolean } | null = null;
+  let over: HTMLElement | null = null;
+
+  const leave = (): void => {
+    over?.removeAttribute(DROP);
+    over = asked = null;
+  };
+  const unpress = (): void => {
+    pressed?.removeAttribute('draggable');
+    pressed = null;
+  };
+  const finish = (): void => {
+    leave();
+    unpress();
+    dragged = null;
+    taken?.source.removeEventListener('dragend', finish);
+    taken = null;
+    doc.removeEventListener('pointermove', onStray, true);
+  };
+  /** A source the page rendered anew says no `dragend`. A pointer that moves with no button held says that the drag is over. */
+  const onStray = (event: PointerEvent): void => {
+    if (event.buttons === 0) finish();
+  };
+
+  /** Only the pressed event, so a calendar pays no write for each. An author's own `draggable` is theirs. */
+  const onPress = (event: PointerEvent): void => {
+    unpress();
+    const item = eventAt(event.target);
+    /** A field's text is selected by a press and a drag, and a finger would never reach it. */
+    if (!host.hasAttribute('movable') || item === null || item.hasAttribute('draggable') || (event.target as Element).closest('input,textarea,select,[contenteditable]') !== null) return;
+    item.setAttribute('draggable', 'true');
+    pressed = item;
+  };
+  const onStart = (event: DragEvent): void => {
+    const now = pressed;
+    pressed = null;
+    finish();
+    pressed = now;
+    const item = host.hasAttribute('movable') ? eventAt(event.target) : null;
+    /** Not a selection of text, whose target is the text. A link or a picture in it is the event's own drag. */
+    if (item === null || event.target === null || (event.target as Node).nodeType !== 1) return;
+    dragged = [item];
+    doc.addEventListener('pointermove', onStray, true);
+    if (event.dataTransfer === null) return;
+    event.dataTransfer.effectAllowed = 'copyMove';
+    /** A link's drag has its address; an item's needs something, or an engine may not start it. */
+    if (event.target === item) event.dataTransfer.setData('text/plain', (item.textContent ?? '').trim());
+  };
+  const takes = (to: SchedulerPlace): boolean => (taken !== null ? may([], to) && taken.may(to) : dragged !== null && may(dragged, to));
+  const onOver = (event: DragEvent): void => {
+    if (dragged === null && taken === null) return;
+    const to = placeAt(event.clientX, event.clientY);
+    const key = to === null ? '' : `${to.day} ${to.time} ${to.lane}`;
+    if (asked?.key !== key) {
+      leave();
+      /** Refused until it is answered: a `may` of the page's that throws does so once, and not at each `dragover`. */
+      const asking = { key, may: false };
+      asked = asking;
+      asking.may = to !== null && takes(to);
+      if (asked === asking && asking.may) {
+        over = itemOf(to as SchedulerPlace);
+        over?.setAttribute(DROP, '');
+      }
+    }
+    if (asked === null || !asked.may) return;
+    event.preventDefault();
+    if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'move';
+  };
+  const onLeave = (event: DragEvent): void => {
+    if (!list.contains(event.relatedTarget as Node | null)) leave();
+  };
+  const onDrop = (event: DragEvent): void => {
+    if (dragged === null && taken === null) return;
+    /** Else a link's drop can open its address. */
+    event.preventDefault();
+    const to = placeAt(event.clientX, event.clientY);
+    const items = dragged;
+    const outside = taken;
+    /** Asked again: the page may have changed under the pointer. */
+    let goes = false;
+    try {
+      goes = to !== null && takes(to);
+    } finally {
+      finish();
+    }
+    if (!goes) return;
+    if (items !== null) ask(items, to as SchedulerPlace, 'pointer');
+    else dropped(outside?.data, to as SchedulerPlace);
+  };
+
+  const heard = [
+    ['pointerdown', onPress],
+    ['pointerup', unpress],
+    ['dragstart', onStart],
+    ['dragover', onOver],
+    ['dragleave', onLeave],
+    ['drop', onDrop],
+    ['dragend', finish],
+  ] as const;
+  for (const [type, listener] of heard) list.addEventListener(type, listener as EventListener);
+
+  return {
+    cut: () => (cut = cut.filter((item) => list.contains(item))),
+    mark,
+    takeDrag: (event, data, mayGo) => {
+      const path = event.composedPath();
+      /** The calendar's own drag is the calendar's. */
+      if (!host.hasAttribute('movable') || event.type !== 'dragstart' || path.length === 0 || path.includes(list)) return false;
+      finish();
+      /** On the source, not on a document: a source taken out of the page sends its `dragend` nowhere else. */
+      taken = { data, may: mayGo, source: path[0] };
+      taken.source.addEventListener('dragend', finish);
+      doc.addEventListener('pointermove', onStray, true);
+      return true;
+    },
+    release: () => {
+      mark([]);
+      finish();
+      for (const [type, listener] of heard) list.removeEventListener(type, listener as EventListener);
+    },
+  };
+};

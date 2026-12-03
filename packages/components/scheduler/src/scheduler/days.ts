@@ -1,0 +1,91 @@
+/**
+ * **The days on show**: the page's own `<li data-day>`, with ours between them where the page wrote none, so every day of the range is a place. The page's nodes
+ * are read where they are and never moved; ours carry `data-vera-own` and are taken out again.
+ */
+import { isoOf, parseDay } from '@verajs/components-utils';
+import type { SchedulerDay } from './views.js';
+
+const OWN = 'data-vera-own';
+/** What in an event can hold the focus. */
+const CONTROLS = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]';
+
+export const listOf = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(':scope > ol, :scope > ul');
+export const isOwn = (item: Element): boolean => item.hasAttribute(OWN);
+export const controlsOf = (node: Element): HTMLElement[] => [...node.querySelectorAll<HTMLElement>(CONTROLS)];
+/** A day's events. A day whose list the page has not written yet has none. */
+export const eventsOf = ({ item, list }: SchedulerDay): HTMLElement[] => (list === item ? [] : ([...list.children].filter((child) => child.localName === 'li') as HTMLElement[]));
+
+const readDay = (item: HTMLElement): SchedulerDay => ({ day: item.dataset.day as string, item, list: item.querySelector<HTMLElement>(':scope > ul, :scope > ol') ?? item });
+
+/** The page's days, in the order they stand. One with no date that exists is left out; of two with the same date the first is taken. */
+const pagesDays = (list: Element): Map<number, HTMLElement> => {
+  const days = new Map<number, HTMLElement>();
+  for (const child of list.children) {
+    const day = isOwn(child) ? null : parseDay(child.getAttribute('data-day'));
+    if (day !== null && !days.has(day)) days.set(day, child as HTMLElement);
+  }
+  return days;
+};
+
+/** Takes out our days: all of them, or those `which` answers true for. */
+export const clearOwn = (list: Element, which: (day: number) => boolean = () => true): void => {
+  for (const item of list.querySelectorAll(`:scope > [${OWN}]`)) if (which(parseDay(item.getAttribute('data-day')) as number)) item.remove();
+};
+
+/** How many events that began on an earlier day are still on at each day of the range: they stand in the day they began, and nothing else says that they go on. */
+export const continuing = (days: readonly SchedulerDay[], [first, last]: readonly [number, number]): Map<string, number> => {
+  const found = new Map<string, number>();
+  for (const day of days)
+    for (const event of eventsOf(day)) {
+      const end = event.dataset.end ?? '';
+      const to = end.length < 10 || event.hidden ? null : parseDay(end.slice(0, 10));
+      if (to === null) continue;
+      /** An end at midnight is the day before's. */
+      const until = end.endsWith('T00:00') ? to - 1 : to;
+      for (let at = Math.max(first, (parseDay(day.day) as number) + 1); at <= Math.min(last, until); at++) found.set(isoOf(at), (found.get(isoOf(at)) ?? 0) + 1);
+    }
+  return found;
+};
+
+/** What one reading found: the days of the range in order, the page's earlier ones, and those of its days that are not on show. */
+export type Read = { days: SchedulerDay[]; before: SchedulerDay[]; out: HTMLElement[] };
+
+/** Reads the list, and fills the range. `title` is what the heading of a day of ours says. */
+export const readDays = (list: HTMLElement, [first, last]: readonly [number, number], title: (day: number) => string): Read => {
+  const pages = pagesDays(list);
+  clearOwn(list, (day) => day < first || day > last || pages.has(day));
+  const own = new Map<number, HTMLElement>();
+  for (const item of list.querySelectorAll<HTMLElement>(`:scope > [${OWN}]`)) own.set(parseDay(item.dataset.day) as number, item);
+
+  /** Ours are headed as the page's are, so a reader who walks by headings meets every day. */
+  const heading = list.querySelector(`:scope > :not([${OWN}]) > :is(h2,h3,h4,h5,h6)`)?.localName ?? 'h3';
+  const make = (day: number): HTMLElement => {
+    const doc = list.ownerDocument;
+    const item = doc.createElement('li');
+    item.setAttribute(OWN, '');
+    item.dataset.day = isoOf(day);
+    const head = doc.createElement(heading);
+    head.textContent = title(day);
+    item.append(head, doc.createElement('ul'));
+    return item;
+  };
+
+  /** From the end, so each of ours is put before the day after it. */
+  const late = [...pages].filter(([day]) => day > last).map(([, item]) => item);
+  let next: Element | null = late[0] ?? null;
+  const items: HTMLElement[] = [];
+  for (let day = last; day >= first; day--) {
+    let item = pages.get(day);
+    if (item === undefined) {
+      item = own.get(day) ?? make(day);
+      if (item.parentNode !== list || item.nextElementSibling !== next) list.insertBefore(item, next);
+    }
+    items.push(item);
+    next = item;
+  }
+  const early = [...pages].filter(([day]) => day < first).map(([, item]) => item);
+  return { days: items.reverse().map(readDay), before: early.map(readDay).filter((day) => eventsOf(day).some((event) => reaches(event, isoOf(first)))), out: [...early, ...late] };
+};
+
+/** Whether an event's `data-end` has a day, and it is `first` or later. */
+const reaches = (event: HTMLElement, first: string): boolean => (event.dataset.end ?? '').length >= 10 && (event.dataset.end as string).slice(0, 10) >= first;

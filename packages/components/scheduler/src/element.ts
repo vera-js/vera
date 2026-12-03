@@ -1,15 +1,467 @@
 /**
  * **<vera-scheduler>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
  * entry registers nothing.
+ *
+ * The page writes days, each with its list of events, and with no script that is an agenda. The element says which days are on show, puts the empty ones
+ * between them, and hands them to a view (`scheduler/views.ts`), which is ours or the page's own. Keys, drags, what is said and the events are here, so every
+ * view has them. It writes no date and moves no event: it asks, and the page writes its data.
+ *
+ * **No grid role.** A grid needs rows, and the days are the page's own siblings in one list; rows by `aria-owns` alone are too thinly supported to rest a
+ * calendar on. A reader hears a list of days under headings, each with its list. The month's one tab stop and its arrows are for who sees it.
  */
-import { html } from '@verajs/core';
+import { effect, isServer, untrack } from '@verajs/core';
+import { adoptOwnSheet, borrow, dateOf, dayOf, FIRST_DAY, isoOf, languageOf, LAST_DAY, letterOf, parseDay, weekdayOf, weekIn, words } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import { announce } from '@vera-hooks/announce';
+import { PROSE } from './diagnostics.js';
+import { clearOwn, continuing, controlsOf, eventsOf, isOwn, listOf, readDays } from './scheduler/days.js';
+import { agenda, month } from './scheduler/month.js';
+import { serveMove } from './scheduler/move.js';
+import type { Moving } from './scheduler/move.js';
+import { LOOK, SHEET } from './scheduler/sheet.js';
+import type { SchedulerDay, SchedulerRules, SchedulerServed, SchedulerView } from './scheduler/views.js';
+import type { SchedulerDropDetail, SchedulerMoveDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerSelectDetail } from './types.js';
 
-/** The tag and the element's declared options, handed to core's `define` by `register.ts`. */
-export const options = { tag: 'vera-scheduler' } as const;
+/** What `define` hands the setup: the element, with its declared attributes and properties. */
+export interface SchedulerHost extends HTMLElement {
+  view: string | null;
+  date: string | null;
+  today: string | null;
+  firstDay: string | null;
+  from: string | null;
+  to: string | null;
+  views: Readonly<Record<string, SchedulerView>> | null;
+  unavailable: ((date: string) => boolean) | null;
+  moveTo(items: Iterable<HTMLElement>, to: { day: string; time?: string | null }): boolean;
+  takeDrag(event: DragEvent, data: unknown, may?: (to: SchedulerPlace) => boolean): boolean;
+}
 
-/**
- * The setup: runs once per element; returns its render. Components render in light DOM, where a `<slot>` does
- * nothing (package-structure refuses one): the render is the component's own parts, and children the user wrote are
- * the user's, read where they are and never moved.
- */
-export const setup = () => () => html`<span data-vera-part="root"></span>`;
+/** What the methods reach while the element is connected. */
+type Live = { ask: (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason) => boolean; moving: Moving };
+/** Private to this copy: one class serves an element. */
+const LIVE = Symbol('scheduler.live');
+type Marked = HTMLElement & { [LIVE]?: Live };
+
+/** The tag and the element's options, handed to core's `define` by `register.ts`. The days in it are the author's. */
+export const options = {
+  tag: 'vera-scheduler',
+  attributes: ['view', 'date', 'today', 'first-day', 'from', 'to'],
+  props: { views: null, unavailable: null },
+  ownsChildren: true,
+  methods: {
+    moveTo(this: SchedulerHost, items: Iterable<HTMLElement>, { day, time = null }: { day: string; time?: string | null }): boolean {
+      return (this as Marked)[LIVE]?.ask([...items], { day, time, lane: null }, 'script') ?? false;
+    },
+    takeDrag(this: SchedulerHost, event: DragEvent, data: unknown, may: (to: SchedulerPlace) => boolean = () => true): boolean {
+      return (this as Marked)[LIVE]?.moving.takeDrag(event, data, may) ?? false;
+    },
+  },
+} as const;
+
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const VIEWS: Readonly<Record<string, SchedulerView>> = { month, agenda };
+const MS = 864e5;
+const FIELD = 'input,textarea,select,[contenteditable]';
+const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+/** The reader's own date, by the reader's clock and zone. */
+const readersToday = (): number => {
+  const now = new Date();
+  return dayOf(now.getFullYear(), now.getMonth(), now.getDate());
+};
+
+/** Development: what the markup holds that cannot be read. Each code is named literally at its call. */
+const warn = (host: SchedulerHost, list: HTMLElement): void => {
+  const subject = `<${host.localName}>`;
+  const seen = new Set<string>();
+  let last = '';
+  for (const item of list.children) {
+    if (isOwn(item) || item.localName !== 'li') continue;
+    const day = item.getAttribute('data-day') ?? '';
+    if (parseDay(day) === null) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-day', __DEV__ && PROSE['scheduler-bad-day'](day)));
+    else if (seen.has(day)) console.warn(diagnostic('scheduler', subject, 'scheduler-day-twice', __DEV__ && PROSE['scheduler-day-twice'](day)));
+    else if (day < last) console.warn(diagnostic('scheduler', subject, 'scheduler-order', __DEV__ && PROSE['scheduler-order'](day, last)));
+    seen.add(day);
+    last = day;
+    for (const event of item.querySelectorAll<HTMLElement>(':scope > :is(ul,ol) > li[data-end]')) {
+      const { start = '', end = '' } = event.dataset;
+      /** `09:00`, `2026-12-05` or both: what has no day ends on this one. */
+      const full = end.length >= 10 ? end : `${day}T${end}`;
+      if (full < (full.length === 10 ? day : `${day}T${start}`)) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-end', __DEV__ && PROSE['scheduler-bad-end'](end, day)));
+    }
+  }
+  for (const [name, value] of [['date', host.date], ['today', host.today]] as const)
+    if (value && parseDay(value) === null) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-date', __DEV__ && PROSE['scheduler-bad-date'](name, value)));
+  if (host.firstDay !== null && !DAYS.includes(host.firstDay)) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-first-day', __DEV__ && PROSE['scheduler-bad-first-day'](host.firstDay)));
+};
+
+export const setup = (host: SchedulerHost) => {
+  host.setAttribute('data-vera-scheduler', '');
+  if (isServer()) return;
+  effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+
+  /** Set while the element serves a list. */
+  let show: (() => void) | undefined;
+
+  effect(() =>
+    untrack(() => {
+      /** The host's own window, so a listener's `instanceof` reads its realm's classes. */
+      const win = host.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+      const list = listOf(host);
+      if (win === null) return undefined;
+      if (list === null) {
+        if (__DEV__) console.warn(diagnostic('scheduler', `<${host.localName}>`, 'scheduler-no-list', __DEV__ && PROSE['scheduler-no-list']()));
+        return undefined;
+      }
+
+      const borrowed = borrow();
+      /** The day that holds the tab stop, and whose range is on show. */
+      let at = parseDay(host.date) ?? parseDay(host.today) ?? readersToday();
+      let name = '';
+      let view: SchedulerView = agenda;
+      let rules: SchedulerRules = { first: 0, language: undefined, hours: ['08:00', '18:00'] };
+      let range: readonly [number, number] = [at, at];
+      let days: SchedulerDay[] = [];
+      let served: SchedulerServed | undefined;
+      let full = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' });
+      /** The day whose events the focus is in: there its controls are in the Tab order. */
+      let entered: string | null = null;
+      /** Where the focus was seen last, for a page that renders the day anew under it. */
+      let held: { day: string; node: Element } | null = null;
+
+      const active = (): Element | null => (host.getRootNode() as Document | ShadowRoot).activeElement ?? null;
+      const dayAt = (node: EventTarget | null): SchedulerDay | undefined => days.find(({ item }) => item.contains(node as Node | null));
+      const eventAt = (node: EventTarget | null): HTMLElement | null => {
+        const day = dayAt(node);
+        return day === undefined ? null : (eventsOf(day).find((event) => event.contains(node as Node)) ?? null);
+      };
+      const isClosed = (day: string): boolean => typeof host.unavailable === 'function' && host.unavailable(day);
+      const say = (attribute: string, english: string | readonly [string, string], values: Readonly<Record<string, string | number>>): void => {
+        const text = words(host, attribute, english, values);
+        /** One key: a burst says its last. */
+        if (text !== '') announce(host, text, { key: 'vera-scheduler' });
+      };
+      const fire = (type: string, detail: unknown, cancelable = false): boolean => host.dispatchEvent(new win.CustomEvent(type, { detail, bubbles: true, cancelable }));
+
+      const readRules = (): SchedulerRules => {
+        const language = languageOf(host);
+        const given = DAYS.indexOf(host.firstDay ?? '');
+        return {
+          first: given === -1 ? weekIn(language).first : given,
+          language,
+          hours: [TIME.test(host.from ?? '') ? (host.from as string) : '08:00', TIME.test(host.to ?? '') ? (host.to as string) : '18:00'],
+        };
+      };
+      const label = (): string => view.label?.(at, rules) ?? new Intl.DateTimeFormat(rules.language, { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(range[0] * MS, range[1] * MS);
+
+      /** In a view of one tab stop a day's controls are out of the Tab order, until the focus is in that day. */
+      const stops = (day: SchedulerDay): void => {
+        for (const event of eventsOf(day))
+          for (const control of controlsOf(event))
+            if (view.single && day.day !== entered) borrowed.write(control, 'tabindex', '-1');
+            else borrowed.undo(control, 'tabindex');
+      };
+      const stop = (): void => {
+        if (view.single) for (const { day, item } of days) borrowed.write(item, 'tabindex', day === isoOf(at) ? '0' : '-1');
+      };
+      /** A press on the day itself that is a control for everybody: a list's item is none. In the page's own `<li>`, at its end, and taken away again. */
+      const buttons = new Map<HTMLElement, HTMLButtonElement>();
+      const unbutton = (item: HTMLElement): void => {
+        buttons.get(item)?.remove();
+        buttons.delete(item);
+      };
+      const button = ({ day, item }: SchedulerDay): void => {
+        if (!host.hasAttribute('selectable') || isClosed(day)) return unbutton(item);
+        let add = buttons.get(item);
+        if (add === undefined) {
+          buttons.set(item, (add = host.ownerDocument.createElement('button')));
+          add.type = 'button';
+          add.setAttribute('data-vera-part', 'add');
+          add.textContent = '+';
+        }
+        const text = words(host, 'add-label', 'New event, {date}', { date: full.format((parseDay(day) as number) * MS) });
+        if (add.getAttribute('aria-label') !== text) add.setAttribute('aria-label', text);
+        add.tabIndex = view.single && day !== entered ? -1 : 0;
+        if (add.parentNode !== item) item.append(add);
+      };
+      const enter = (day: string | null): void => {
+        if (day === entered) return;
+        const left = entered;
+        entered = day;
+        for (const each of days)
+          if (each.day === day || each.day === left) {
+            stops(each);
+            button(each);
+          }
+      };
+
+      /** What is written on the days, and given back where a view or a node goes. */
+      const mark = (out: readonly HTMLElement[], before: readonly SchedulerDay[]): void => {
+        const goOn = view.single ? continuing([...before, ...days], range) : null;
+        const today = isoOf(parseDay(host.today) ?? readersToday());
+        const inside = isoOf(at).slice(0, 7);
+        const digits = new Intl.NumberFormat(rules.language);
+        for (const item of out) borrowed.write(item, 'data-vera-out', '');
+        for (const day of days) {
+          const { item, list: events } = day;
+          const number = parseDay(day.day) as number;
+          borrowed.undo(item, 'data-vera-out');
+          borrowed.write(item, 'data-vera-date', digits.format(dateOf(number)));
+          borrowed.write(item, 'data-vera-beside', view.single && day.day.slice(0, 7) !== inside ? '' : null);
+          borrowed.write(item, 'data-vera-unavailable', isClosed(day.day) ? '' : null);
+          borrowed.write(item, 'aria-current', day.day === today ? 'date' : null);
+          if (view.single) {
+            /** An author's own name stays. */
+            if (!item.hasAttribute('aria-label') || borrowed.isOurs(item, 'aria-label')) {
+              const own = words(host, 'day-label', ['{date}, {count} event', '{date}, {count} events'], { date: full.format(number * MS), count: eventsOf(day).filter((event) => !event.hidden).length });
+              const count = goOn?.get(day.day) ?? 0;
+              borrowed.write(item, 'aria-label', count === 0 ? own : `${own}, ${words(host, 'continues-label', ['{count} continues', '{count} continue'], { count })}`);
+            }
+            /** A list that scrolls is a tab stop of its own in some engines. */
+            if (events !== item) borrowed.write(events, 'tabindex', '-1');
+          } else for (const [node, attribute] of [[item, 'aria-label'], [item, 'tabindex'], [events, 'tabindex']] as const) borrowed.undo(node, attribute);
+          stops(day);
+          button(day);
+        }
+        stop();
+        /** The page's own heading, left empty for it. */
+        for (const heading of host.querySelectorAll('[data-vera-part="heading"]')) if (heading.textContent !== label()) heading.textContent = label();
+      };
+
+      /** The focus goes to the day that took the place of the one it was in, and nowhere else: the user may be elsewhere by now. */
+      const refocus = (): void => {
+        if (held === null || held.node.isConnected) return;
+        const { day } = held;
+        held = null;
+        const now = active();
+        if (now === null || now === host.ownerDocument.body) days.find((each) => each.day === day)?.item.focus();
+      };
+
+      show = () => {
+        const views = { ...VIEWS, ...host.views };
+        name = host.view ?? 'month';
+        if (__DEV__ && !Object.hasOwn(views, name)) console.warn(diagnostic('scheduler', `<${host.localName}>`, 'scheduler-no-view', __DEV__ && PROSE['scheduler-no-view'](name, Object.keys(views).join(', '))));
+        const next = Object.hasOwn(views, name) ? views[name] : agenda;
+        const now = readRules();
+        const changed = next !== view || JSON.stringify(now) !== JSON.stringify(rules);
+        if (now.language !== rules.language || served === undefined) full = new Intl.DateTimeFormat(now.language, { dateStyle: 'full', timeZone: 'UTC' });
+        view = next;
+        rules = now;
+        const [first, last] = view.range(at, rules);
+        /** Served again only where the days are others. Else the view is told, which is dear for nobody. */
+        const moved = first !== range[0] || last !== range[1];
+        range = [first, last];
+        const before = days;
+        const read = readDays(list, range, (day) => full.format(day * MS));
+        days = read.days;
+        if (entered !== null && !days.some(({ day }) => day === entered)) entered = null;
+        const kept = new Set(days.map(({ item }) => item));
+        borrowed.giveBack((node) => !list.contains(node) || (node.parentElement === list && !kept.has(node as HTMLElement) && !read.out.includes(node as HTMLElement)));
+        host.setAttribute('data-vera-view', name);
+        list.setAttribute('data-vera-days', '');
+        for (const item of [...buttons.keys()]) if (!kept.has(item)) unbutton(item);
+        mark(read.out, read.before);
+        const others = before.length !== days.length || days.some(({ item, list: events }, index) => item !== before[index].item || events !== before[index].list);
+        if (served === undefined || changed || moved || others) {
+          served?.release();
+          served = view.serve({ host, range, days, before: read.before, rules });
+        } else served.refresh(days);
+        refocus();
+        observer.takeRecords();
+      };
+
+      /** The user goes to a day. The page hears it where other days are on show. */
+      const go = (day: number, reason: SchedulerReason, focus: boolean): void => {
+        const to = Math.max(FIRST_DAY + 366, Math.min(LAST_DAY - 366, day));
+        const [first, last] = range;
+        at = to;
+        host.date = isoOf(to);
+        if (to < first || to > last || (view.range(to, rules)[0] !== first)) {
+          show?.();
+          say('range-message', '{range}', { range: label() });
+          fire('schedulerrange', { date: isoOf(at), from: isoOf(range[0]), to: isoOf(range[1]), reason } satisfies SchedulerRangeDetail);
+        } else stop();
+        if (focus) days.find((each) => each.day === isoOf(at))?.item.focus();
+      };
+
+      const placeOf = (item: HTMLElement): SchedulerPlace => ({ day: dayAt(item)?.day ?? '', time: item.dataset.start ?? null, lane: null });
+      const may = (items: readonly HTMLElement[], to: SchedulerPlace): boolean =>
+        !isClosed(to.day) && (items.length === 0 || items.some((item) => dayAt(item)?.day !== to.day || (to.time !== null && to.time !== placeOf(item).time)));
+      const ask = (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason): boolean => {
+        const ours = items.filter((item) => eventAt(item) === item);
+        if (ours.length === 0 || parseDay(to.day) === null || !may(ours, to)) return false;
+        if (!fire('schedulermove', { items: ours, from: ours.map(placeOf), to, reason } satisfies SchedulerMoveDetail, true)) return false;
+        say('moved-message', '{count} moved to {date}', { count: ours.length, date: full.format((parseDay(to.day) as number) * MS) });
+        return true;
+      };
+      const select = (day: string, reason: SchedulerReason): void => {
+        const place: SchedulerPlace = { day, time: null, lane: null };
+        if (host.hasAttribute('selectable') && !isClosed(day)) fire('schedulerselect', { start: place, end: place, reason } satisfies SchedulerSelectDetail);
+      };
+      const moving = serveMove({
+        host,
+        list,
+        eventAt,
+        placeAt: (x, y) => served?.placeAt(x, y) ?? null,
+        itemOf: (place) => days.find(({ day }) => day === place.day)?.item ?? null,
+        may,
+        ask,
+        cutText: () => words(host, 'cut-label', 'to move'),
+        dropped: (data, to) => void fire('schedulerdrop', { data, to } satisfies SchedulerDropDetail),
+      });
+      const put = (day: string): void => {
+        const items = moving.cut();
+        /** Refused, they stay marked, and another day can be tried. Canceled by the page, what is said is the page's. */
+        if (!may(items, { day, time: null, lane: null })) return say('unmoved-message', 'Not moved', {});
+        moving.mark([]);
+        ask(items, { day, time: null, lane: null }, 'keyboard');
+      };
+
+      /** Out of a day's events, onto the day. */
+      const out = (day: SchedulerDay): boolean => {
+        day.item.focus();
+        return true;
+      };
+      /** A key in a view of one tab stop: whether it was taken. `item` is null on the day itself. */
+      const walk = (event: KeyboardEvent, day: SchedulerDay, item: HTMLElement | null): boolean => {
+        const { key } = event;
+        if (item !== null) {
+          if (key !== 'ArrowUp' && key !== 'ArrowDown') return false;
+          const events = eventsOf(day).filter((each) => controlsOf(each).length > 0);
+          const next = events[events.indexOf(item) + (key === 'ArrowUp' ? -1 : 1)];
+          if (next !== undefined) controlsOf(next)[0].focus();
+          return true;
+        }
+        const number = parseDay(day.day) as number;
+        const rtl = host.matches(':dir(rtl)');
+        const into = (weekdayOf(number) - rules.first + 7) % 7;
+        const told = served?.next({ day: day.day, time: null, lane: null }, key) ?? null;
+        if (told !== null && parseDay(told.day) !== null) go(parseDay(told.day) as number, 'keyboard', true);
+        else if (key === 'ArrowLeft' || key === 'ArrowRight') go(number + ((key === 'ArrowRight') === rtl ? -1 : 1), 'keyboard', true);
+        else if (key === 'ArrowUp' || key === 'ArrowDown') go(number + (key === 'ArrowUp' ? -7 : 7), 'keyboard', true);
+        else if (key === 'Home' || key === 'End') go(number + (key === 'Home' ? -into : 6 - into), 'keyboard', true);
+        else if (key === 'PageUp' || key === 'PageDown') go(view.step(number, key === 'PageUp' ? -1 : 1, rules), 'keyboard', true);
+        else if (key === 'Enter') {
+          if (event.repeat) return true;
+          const first = eventsOf(day).flatMap(controlsOf)[0];
+          if (moving.cut().length > 0) put(day.day);
+          else if (first === undefined) select(day.day, 'keyboard');
+          else first.focus();
+        } else return false;
+        return true;
+      };
+      const onKey = (event: KeyboardEvent): void => {
+        const day = dayAt(event.target);
+        if (day === undefined || event.defaultPrevented || event.altKey || event.shiftKey || (event.target as Element).closest(FIELD) !== null) return;
+        const item = eventAt(event.target);
+        const inside = item !== null || event.target !== day.item;
+        const cut = moving.cut();
+        if (event.key === 'Escape' && cut.length > 0) {
+          moving.mark([]);
+          say('unmoved-message', 'Not moved', {});
+        } else if (event.ctrlKey || event.metaKey) {
+          const letter = letterOf(event);
+          if (event.repeat || !host.hasAttribute('movable')) return;
+          if (letter === 'x' && item !== null) {
+            moving.mark([item]);
+            say('cut-message', '{count} to move', { count: 1 });
+            /** Where the arrows walk the days. */
+            if (view.single) day.item.focus();
+          } else if (letter === 'v' && cut.length > 0) put(day.day);
+          else return;
+        } else if (!view.single || !(inside && event.key === 'Escape' ? out(day) : (item !== null || !inside) && walk(event, day, item))) return;
+        /** Spent: a dialog around the calendar stays, and the page does not scroll. */
+        event.stopPropagation();
+        event.preventDefault();
+      };
+
+      const onClick = (event: MouseEvent): void => {
+        if (event.defaultPrevented) return;
+        const target = event.target as Element;
+        const part = target.closest('button')?.getAttribute('data-vera-part');
+        if (!list.contains(target)) {
+          if (part === 'previous' || part === 'next') go(view.step(at, part === 'next' ? 1 : -1, rules), 'pointer', false);
+          else if (part === 'today') go(parseDay(host.today) ?? readersToday(), 'pointer', false);
+          return;
+        }
+        const day = dayAt(target);
+        if (part === 'add' && day !== undefined) return select(day.day, event.detail === 0 ? 'keyboard' : 'pointer');
+        /** The empty part of a day: no event, no control of the page's, and not the end of a selection of text. */
+        if (day === undefined || eventAt(target) !== null || target.closest('a,button,label,summary,input,select,textarea') !== null || win.getSelection()?.isCollapsed === false) return;
+        select(day.day, 'pointer');
+      };
+      const onFocusIn = (event: FocusEvent): void => {
+        const day = dayAt(event.target);
+        if (day === undefined) return;
+        held = { day: day.day, node: event.target as Element };
+        enter(event.target === day.item ? null : day.day);
+        if (view.single && day.day !== isoOf(at)) {
+          at = parseDay(day.day) as number;
+          host.date = day.day;
+          stop();
+        }
+      };
+      const onFocusOut = (event: FocusEvent): void => {
+        if (event.relatedTarget !== null) {
+          if (!list.contains(event.relatedTarget as Node)) {
+            held = null;
+            enter(null);
+          }
+          return;
+        }
+        /** A press on nothing, or a node taken away under the focus: which one is known a task later. */
+        const node = event.target as Element;
+        win.setTimeout(() => {
+          if (held?.node === node && node.isConnected && active() !== node) held = null;
+        }, 0);
+      };
+
+      /** The page redraws at each key typed in a form beside it: a text alone is none of ours. */
+      const observer = new win.MutationObserver((records) => {
+        if (records.some(({ type, addedNodes, removedNodes }) => type === 'attributes' || [...addedNodes, ...removedNodes].some((node) => node.nodeType === 1))) show?.();
+      });
+      show();
+      observer.observe(list, { childList: true, subtree: true, attributeFilter: ['data-day', 'data-end', 'hidden'] });
+
+      const heard = [
+        ['keydown', onKey],
+        ['click', onClick],
+        ['focusin', onFocusIn],
+        ['focusout', onFocusOut],
+      ] as const;
+      for (const [type, listener] of heard) host.addEventListener(type, listener as EventListener);
+      (host as Marked)[LIVE] = { ask, moving };
+      const follow = show;
+      show = () => {
+        const asked = parseDay(host.date);
+        if (asked !== null) at = asked;
+        follow();
+      };
+      /** A task after connect, so a framework that fills the list after the element has run. */
+      const warning = __DEV__ ? win.setTimeout(() => warn(host, list), 0) : 0;
+
+      return () => {
+        win.clearTimeout(warning);
+        show = undefined;
+        (host as Marked)[LIVE] = undefined;
+        observer.disconnect();
+        for (const [type, listener] of heard) host.removeEventListener(type, listener as EventListener);
+        moving.release();
+        for (const item of [...buttons.keys()]) unbutton(item);
+        served?.release();
+        borrowed.giveBack();
+        clearOwn(list);
+        list.removeAttribute('data-vera-days');
+        host.removeAttribute('data-vera-view');
+      };
+    }),
+  );
+
+  /** What the page sets, shown at once. The first run is after the one above, which has read them all. */
+  let first = true;
+  effect(() => {
+    void [host.view, host.date, host.today, host.firstDay, host.from, host.to, host.views, host.unavailable];
+    if (!first) untrack(() => show?.());
+    first = false;
+  });
+};

@@ -1,6 +1,6 @@
 # @vera-components/scheduler
 
-`<vera-scheduler>`: A calendar of events over days the page writes, each with its list: a month, an agenda and the page's own views, with events moved by a drag, by keys and by a date field. Private until launch.
+`<vera-scheduler>`: a calendar of events over days the page writes, each with its list. A month, an agenda, and views of the page's own, with events moved by a drag, by keys and by a date field. Private until launch.
 
 <!-- recipe -->
 ```js
@@ -9,5 +9,91 @@ import { renderer } from '@verajs/renderer';
 import '@vera-components/scheduler';
 
 wire([renderer]);
-document.body.innerHTML = '<vera-scheduler></vera-scheduler>';
+document.body.innerHTML = `
+  <vera-scheduler date="2026-12-03" movable aria-label="Posts" lang="en">
+    <button type="button" data-vera-part="previous">Earlier</button>
+    <button type="button" data-vera-part="next">Later</button>
+    <strong data-vera-part="heading"></strong>
+    <ol>
+      <li data-day="2026-12-03"><h3>3 December</h3>
+        <ul>
+          <li data-start="09:00" data-end="10:30"><a href="/e/1">Stand-up</a></li>
+          <li><a href="/e/2">Offsite</a></li>
+        </ul>
+      </li>
+    </ol>
+  </vera-scheduler>`;
 ```
+
+With no script it is a list of days under headings. The page writes the days that hold something, **in order**, and draws each event as it likes; the element puts the empty days between them and takes them away again.
+
+## Days and times
+
+- `data-day` is `YYYY-MM-DD`. An event stands once, in the day it begins. `data-start` is `HH:MM`, absent for a whole day. `data-end` is `HH:MM`, a last day `YYYY-MM-DD`, or both.
+- **A day as the end is the event's last day, and it is part of the event** (iCalendar's `DTEND` is the day after).
+- **Times are wall times, in no zone.** So a day always has 24 hours here, also on the two days of the year when the clocks change.
+- **An event over several days is shown in its first day only.** A bar across them is planned.
+
+From an array of events, `daysOf` gives the days, also on a server:
+
+<!-- recipe -->
+```js
+import { daysOf } from '@vera-components/scheduler/days-of';
+
+const days = daysOf([{ start: '2026-12-03T09:00', end: '2026-12-03T10:30', title: 'Stand-up' }], { from: '2026-12-01', to: '2026-12-31' });
+if (days[0].day !== '2026-12-03' || days[0].events[0].event.title !== 'Stand-up') throw new Error('not the day');
+```
+
+A wall time is never converted. An instant (`Z` or an offset) is, into `timeZone`, or the runtime's own zone without it: **on a server give it**, or each reader gets the server's day. An event that repeats is given once for each time: there are no recurrence rules here.
+
+## Moving
+
+Nothing is moved by the element. `schedulermove` says which events go where; write your data and render. Cancel it and nothing is said. `to.time` is null in a view without hours: the event keeps its time.
+
+- **A drag**, with `movable`. It is the platform's own. On a touch screen a long press begins it where the browser has that; don't rest on it.
+- **Keys**, with `movable`: Ctrl+X on an event, the arrows to a day, then Enter or Ctrl+V. Escape stops it.
+- **A "Move to…" button with a date field: write one.** It is the way for a finger, and the one WCAG 2.5.7 asks for: `scheduler.moveTo([item], { day: field.value })`.
+- **From a list outside**: call `scheduler.takeDrag(event, data)` in its `dragstart`; the drop fires `schedulerdrop` with your `data`.
+
+`scheduler.unavailable = (date) => date < today` closes days: no move, no drop, no choice.
+
+In the month the links and buttons in your events get `tabindex="-1"`, also those that come later, and what was there comes back when the view changes or the element goes. The other views write none.
+
+## Keys in the month
+
+One tab stop, a day. The arrows walk the days, past the end into the next month; Home and End the week; Page Up and Page Down a month. Enter goes into a day's events, Up and Down between them, and Escape comes out. With `selectable`, Enter on an empty day fires `schedulerselect`, as a press on the empty part of any day does, and so does a button in each day ("New event, Thursday, December 3, 2026"), which is how a screen reader's user and a finger get there: open your form.
+
+**There is no grid role.** A screen reader hears a list of days under headings, and reads it with its own keys. A day's name has its date, how many events begin on it and how many go on from before. An event is out of the count with `hidden`, not by a style.
+
+**Not tested: no screen reader was run on any of this.**
+
+In a narrow place seven columns serve nobody: set `view="agenda"` there.
+
+## A view of your own
+
+`scheduler.views = { fortnight }`, then `view="fortnight"`. The type and the arithmetic are in `@vera-components/scheduler/views`, and the month is written against the same type.
+
+<!-- recipe -->
+```js
+import { weekStart } from '@vera-components/scheduler/views';
+
+const fortnight = {
+  single: true,
+  range: (day, rules) => [weekStart(day, rules), weekStart(day, rules) + 13],
+  step: (day, by) => day + by * 14,
+  serve: ({ days }) => ({
+    placeAt: (x, y) => {
+      const under = document.elementFromPoint(x, y);
+      const found = days.find(({ item }) => item.contains(under));
+      return found ? { day: found.day, time: null, lane: null } : null;
+    },
+    rectOf: ({ day }) => days.find((each) => each.day === day)?.item.getBoundingClientRect() ?? null,
+    next: () => null,
+    refresh: () => {},
+    release: () => {},
+  }),
+};
+if (fortnight.range(20425, { first: 1 })[0] !== 20423) throw new Error('not a Monday');
+```
+
+A day is its number from 1970-01-01 (`parseDay`, `isoOf`). `serve` is given the days of the range in order, writes classes and properties of its own, and moves no node; keys, drags, what is said and the events are the element's. Style it by `[data-vera-view="fortnight"]`.

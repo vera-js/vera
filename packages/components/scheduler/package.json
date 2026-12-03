@@ -27,12 +27,25 @@
       "types": "./dist/development/vera-scheduler-element.d.ts",
       "development": "./dist/development/vera-scheduler-element.js",
       "default": "./dist/vera-scheduler-element.min.js"
+    },
+    "./days-of": {
+      "types": "./dist/development/vera-scheduler-days-of.d.ts",
+      "development": "./dist/development/vera-scheduler-days-of.js",
+      "default": "./dist/vera-scheduler-days-of.min.js"
+    },
+    "./views": {
+      "types": "./dist/development/vera-scheduler-views.d.ts",
+      "development": "./dist/development/vera-scheduler-views.js",
+      "default": "./dist/vera-scheduler-views.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-scheduler.js",
     "./dist/vera-scheduler.min.js"
   ],
+  "dependencies": {
+    "@vera-hooks/announce": "^0.1.0"
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.2"
   },

@@ -1,0 +1,44 @@
+/**
+ * **The month and the agenda, drawn.** Both are the sheet's work: a view writes next to nothing. Each is written against the type a page's own view is.
+ */
+import { AGENDA, MONTH } from './views.js';
+import type { SchedulerFrame, SchedulerServed, SchedulerView } from './views.js';
+
+/** A view whose places are days: the day under a point, and its box. */
+const byDays = ({ host, days }: SchedulerFrame): Pick<SchedulerServed, 'placeAt' | 'rectOf' | 'next'> => ({
+  placeAt: (x, y) => {
+    const under = (host.getRootNode() as Document | ShadowRoot).elementFromPoint(x, y);
+    const found = days.find(({ item }) => item.contains(under));
+    return found === undefined ? null : { day: found.day, time: null, lane: null };
+  },
+  rectOf: (place) => days.find(({ day }) => day === place.day)?.item.getBoundingClientRect() ?? null,
+  next: () => null,
+});
+
+export const month: SchedulerView = {
+  ...MONTH,
+  serve: (frame) => {
+    const { host, days, range, rules } = frame;
+    const weekday = new Intl.DateTimeFormat(rules.language, { weekday: 'short', timeZone: 'UTC' });
+    /** Beside the list, since a list holds only its days. Each day's own name says its weekday, so this is not read out. */
+    const head = host.ownerDocument.createElement('div');
+    head.setAttribute('data-vera-part', 'weekdays');
+    head.setAttribute('aria-hidden', 'true');
+    for (let at = 0; at < 7; at++) {
+      const name = host.ownerDocument.createElement('span');
+      name.textContent = weekday.format((range[0] + at) * 864e5);
+      head.append(name);
+    }
+    const put = (): void => {
+      const list = days[0].item.parentElement as HTMLElement;
+      if (head.nextElementSibling !== list) list.before(head);
+    };
+    put();
+    return { ...byDays(frame), refresh: put, release: () => head.remove() };
+  },
+};
+
+export const agenda: SchedulerView = {
+  ...AGENDA,
+  serve: (frame) => ({ ...byDays(frame), refresh: () => undefined, release: () => undefined }),
+};

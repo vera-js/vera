@@ -3,9 +3,7 @@
  * against the same type as a page's own.
  */
 import { dateOf, dayIn, monthOf, monthStart, weekdayOf } from '@verajs/components-utils';
-
-/** Where an event can be. `time` is null in a day without hours, and `lane` until a view has lanes. `24:00` is a day's end and only ever an end: the next day's `00:00` may be out of the range. */
-export type SchedulerPlace = { day: string; time: string | null; lane: string | null };
+import type { SchedulerPlace } from '../types.js';
 
 /** The first day of the week, Sunday 0, the language around the element, and the hours shown first, `HH:MM` each: a day has the others too. */
 export type SchedulerRules = { first: number; language: string | undefined; hours: readonly [from: string, to: string] };
@@ -33,6 +31,8 @@ export type SchedulerServed = {
 };
 
 export type SchedulerView = {
+  /** One tab stop, a day, walked by the arrows, with Enter into its events. Without it the events are in the Tab order as the page wrote them. */
+  single?: boolean;
   /** The first and the last day on show, for a date in it. */
   range(day: number, rules: SchedulerRules): readonly [first: number, last: number];
   /** The date `by` steps on: the next month, the next week. A date the next month has not is its last, and stays that: 31 January, 28 February, 28 March. */
@@ -42,7 +42,7 @@ export type SchedulerView = {
   serve(frame: SchedulerFrame): SchedulerServed;
 };
 /** A view's arithmetic without its drawing. */
-export type SchedulerSpan = Pick<SchedulerView, 'range' | 'step' | 'label'>;
+export type SchedulerSpan = Pick<SchedulerView, 'single' | 'range' | 'step' | 'label'>;
 
 /** The first day of the week that `day` is in. */
 export const weekStart = (day: number, { first }: SchedulerRules): number => day - ((weekdayOf(day) - first + 7) % 7);
@@ -53,6 +53,7 @@ const monthLabel = (day: number, { language }: SchedulerRules): string => new In
 
 /** Whole weeks: four to six of them. */
 export const MONTH: SchedulerSpan = {
+  single: true,
   range: (day, rules) => {
     const month = monthOf(day);
     return [weekStart(monthStart(month), rules), weekStart(monthStart(month + 1) - 1, rules) + 6];

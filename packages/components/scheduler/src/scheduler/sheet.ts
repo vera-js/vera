@@ -1,0 +1,60 @@
+/**
+ * **<vera-scheduler>'s sheet**, adopted into the host's own root. The look is `:where()`, so any rule of the page wins, and `data-vera-look="none"` on the host
+ * drops it. What a view is stays without it: the days that are not on show, and the month's seven columns.
+ *
+ * In a month the date in the corner is drawn from `data-vera-date`, and the day's heading is kept for a reader who does not see the grid: the page's headings
+ * and ours then look alike, whatever the page wrote in its own. Nothing is told by color alone: today's date is also bold and underlined, a day that takes
+ * nothing has a dashed edge, and an event that was cut has one too.
+ */
+import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+
+export const SHEET = '_$veraScheduler$';
+
+const ROOT = '[data-vera-scheduler]';
+const HOST = `${ROOT}:not([data-vera-look="none"])`;
+const LIST = '>:is(ol,ul)[data-vera-days]';
+const DAY = `${LIST}>li[data-day]`;
+const MONTH = '[data-vera-view="month"]';
+const AGENDA = '[data-vera-view="agenda"]';
+const on = (selector: string): string => `:where(${HOST}${selector})`;
+
+export const LOOK =
+  `:where(${ROOT}){display:block}` +
+  `:where(${ROOT}${MONTH}${LIST}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
+  `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
+  /** An agenda is the days that hold something. */
+  `${ROOT}${LIST}>[data-vera-out],${ROOT}${AGENDA}${LIST}>[data-vera-own]{display:none!important}` +
+  `${on('')}{color:${FG}}` +
+  `${on(LIST)},${on(`${DAY}>:is(ol,ul)`)}{margin:0;padding:0;list-style:none}` +
+  /** A host with a height of its own shares it among the weeks. */
+  `${on(MONTH)}{display:flex;flex-direction:column}` +
+  `${on(`${MONTH}${LIST}`)}{flex:1 0 auto;grid-auto-rows:minmax(7em,1fr);border:1px solid ${BORDER};border-radius:${RADIUS};overflow:hidden}` +
+  `${on(`${MONTH}>[data-vera-part="weekdays"]`)}{padding:0 1px 4px;font-size:.8em;text-align:center;color:${FG_MUTED}}` +
+  `${on(`${MONTH}>[data-vera-part="weekdays"]>span`)}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
+  /** Hairlines by the cells' own start edges; those on the first column and row lie under the list's. */
+  `${on(`${MONTH}${DAY}`)}{position:relative;display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;margin:-1px 0 0 -1px}` +
+  `${on(`${MONTH}${DAY}:dir(rtl)`)}{margin:-1px -1px 0 0}` +
+  `${on(`${MONTH}${DAY}`)}::before{content:attr(data-vera-date);content:attr(data-vera-date)/"";flex:none;font-size:.85em;line-height:1.6;font-variant-numeric:tabular-nums}` +
+  `${on(`${MONTH}${DAY}>:is(h2,h3,h4,h5,h6)`)},:where(${ROOT} [data-vera-part="cut"]){position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
+  /** WCAG 2.5.8's 24px. Seen where it can be pressed: under a pointer, with the focus in the day, and always where nothing hovers. */
+  `${on(`${DAY}>[data-vera-part="add"]`)}{box-sizing:border-box;min-inline-size:24px;min-block-size:24px;padding:0;border:0;border-radius:${RADIUS};background:${HOVER};color:${FG};font:inherit;line-height:1;cursor:pointer}` +
+  `${on(`${MONTH}${DAY}>[data-vera-part="add"]`)}{position:absolute;inset-block-start:2px;inset-inline-end:2px}` +
+  `@media (hover:hover){${on(`${MONTH}${DAY}:not(:hover,:focus-within)>[data-vera-part="add"]`)}{opacity:0}}` +
+  /** No height of its own: a full day scrolls, and its week stays as high as the others. */
+  `${on(`${MONTH}${DAY}>:is(ol,ul)`)}{flex:1 0 0;block-size:0;min-block-size:0;overflow:hidden auto;scrollbar-width:thin}` +
+  `${on(`${MONTH}${DAY}>:is(ol,ul)>li`)}{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
+  `${on(`${MONTH}${DAY}[data-vera-beside]`)}{color:${FG_MUTED}}` +
+  `${on(`${DAY}[aria-current="date"]`)}::before,${on(`${AGENDA}${DAY}[aria-current="date"]>:is(h2,h3,h4,h5,h6)`)}{font-weight:700;text-decoration:underline 2px;text-underline-offset:.2em;color:${ACCENT}}` +
+  `${on(`${DAY}[data-vera-unavailable]`)}{background:${HOVER}}` +
+  `${on(`${MONTH}${DAY}[data-vera-unavailable]`)}::before{text-decoration:line-through}` +
+  `${on(`${AGENDA}${DAY}`)}{margin-block-end:1em}` +
+  `${on(`${AGENDA}${DAY}>:is(h2,h3,h4,h5,h6)`)}{margin:0 0 .25em;font-size:1em}` +
+  `${on(`${DAY}>:is(ol,ul)>li[data-vera-cut]`)}{opacity:.6;outline:1px dashed currentColor;outline-offset:-1px}` +
+  `${on(`${DAY}[data-vera-drop]`)}{outline:2px dashed ${FOCUS};outline-offset:-2px}` +
+  `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
+  '@media (forced-colors:active){' +
+  `${on(`${DAY}[data-vera-drop]`)}{outline-color:Highlight}` +
+  `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline-color:CanvasText}` +
+  `${on(`${DAY}[data-vera-unavailable]`)}{color:GrayText}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `:where(${ROOT}[hidden]:not([hidden="until-found"])){display:none}`;
