@@ -21,7 +21,9 @@ export const LOOK =
   /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
   '@supports (position-anchor:--a){:where([data-vera-time-picker="popup"]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-time-picker-anchor);' +
   /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */
-  'position-area:block-end span-inline-end;position-area:self-block-end span-self-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}}' +
+  'position-area:block-end span-inline-end;position-area:self-block-end span-self-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
+  /** The input runs the other way than the page: `@vera-hooks/anchor` places it (`createCrossed`). */
+  ':where([data-vera-time-picker="popup"][data-vera-crossed]){position-area:none;position-try-fallbacks:none}}' +
   ':where([data-vera-time-picker="popup"]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:min(20em,100dvb - 8px);overflow:auto;overscroll-behavior:contain}' +
   ':where([data-vera-time-picker="input"])::-webkit-calendar-picker-indicator{display:none}' +
   `${HOST}{display:inline-flex;align-items:center;gap:4px}` +

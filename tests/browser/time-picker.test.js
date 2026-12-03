@@ -323,6 +323,29 @@ describe('vera-time-picker', () => {
     }
   });
 
+  it('a part that runs the other way than the page, near either side: the popup is in the window, beside its input, and nothing is left on it', async function () {
+    this.timeout(20000);
+    /** Taken back however the row ends. */
+    made.push({ remove: () => document.documentElement.removeAttribute('dir') });
+    for (const page of ['ltr', 'rtl'])
+      for (const way of ['ltr', 'rtl'])
+        for (const side of ['left', 'right']) {
+          document.documentElement.dir = page;
+          const p = await mount(`<div dir="${way}" style="position:absolute;top:20px;${side}:4px">${PICKER()}</div>`);
+          await press(p.trigger);
+          await opened(p);
+          await frame();
+          const said = `${ON}: ${way} in ${page}, at the ${side}`;
+          expect(p.popup.hasAttribute('data-vera-crossed'), `${said}: CONTROL, the hook where they differ`).to.equal(way !== page);
+          const [a, b] = [p.popup.getBoundingClientRect(), p.input.getBoundingClientRect()];
+          expect(a.left >= -0.5 && a.right <= document.documentElement.clientWidth + 0.5, `${said}: in the window, ${a.left} to ${a.right}`).to.equal(true);
+          expect(a.top >= b.bottom || a.bottom <= b.top, `${said}: not over it`).to.equal(true);
+          p.popup.hidePopover();
+          await until(() => !p.popup.hasAttribute('data-vera-crossed') && p.popup.style.left === '', `${said}: given back`, 2000);
+          made.pop().remove();
+        }
+  });
+
   it('a page rule of one element wins over the look, the look can be dropped, and a press has 24px (CONTROL: it was there)', async () => {
     const p = await mount(`<div style="font-size:8px">${PICKER()}</div>`);
     await press(p.trigger);

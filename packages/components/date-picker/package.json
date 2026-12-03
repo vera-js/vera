@@ -37,6 +37,9 @@
     "@verajs/core": "^0.5.1",
     "@vera-components/calendar": "^0.1.0"
   },
+  "dependencies": {
+    "@vera-hooks/anchor": "^0.1.0"
+  },
   "files": [
     "dist",
     "custom-elements.json"
@@ -115,7 +118,8 @@
         "dist/development/*.d.ts.map"
       ],
       "dependencies": [
-        "../calendar:build:types"
+        "../calendar:build:types",
+        "../../hooks/anchor:build:types"
       ]
     }
   },

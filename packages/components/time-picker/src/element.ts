@@ -11,6 +11,7 @@
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, createPicker } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
+import { anchor } from '@vera-hooks/anchor';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { PROSE } from './diagnostics.js';
@@ -137,6 +138,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
     input,
     name: 'time-picker',
     opens: 'listbox',
+    anchor,
     icon: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
     popup: null,
     words: () => host.getAttribute('trigger-label') ?? 'Choose time',
