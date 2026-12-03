@@ -50,7 +50,7 @@ test('1. an element that runs or loads is refused, named by a plugin or not (CON
     assert.match(refused(['p', ['em', [tag, 0]]]) ?? '', /not allowed/, `${tag}, inside`);
   }
   for (const tag of ['script', 'iframe', 'object', 'embed', 'base', 'style', 'svg', 'SCRIPT', 'a b', '']) assert.throws(() => markupCheck([tag]), /\[vera\]/, tag);
-  assert.equal(cleaned('<p>a<script>x</script><svg><a href="javascript:1">b</a></svg><style>p{}</style><template><p>c</p></template><form><button>d</button></form></p>'), '<p>ad</p>');
+  assert.equal(cleaned('<div>a<script>x</script><svg><a href="javascript:1">b</a></svg><style>p{}</style><template><p>c</p></template><form><button>d</button></form></div>'), '<div>ad</div>');
 });
 
 test('2. an attribute that runs, reaches out or is an address under another name is refused (CONTROL: the link would run)', () => {
