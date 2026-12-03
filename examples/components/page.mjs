@@ -17,6 +17,9 @@ import { pathToFileURL } from 'node:url';
 const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const titled = (name) => name.replace(/(^|-)([a-z])/g, (_, dash, c) => (dash ? ' ' : '') + c.toUpperCase());
 
+/** A scoped specifier in a bundle of ours: imported, exported from, or loaded later (the editors' `./live`). */
+const IMPORTED = /\b(?:from|import)\s*\(?\s*["'](@[a-z][\w-]*\/[^"']+)["']/g;
+
 /** Every package directory, by its npm name, relative to the repo root. */
 const packageDirs = (root) => {
   const dirs = new Map();
@@ -28,6 +31,15 @@ const packageDirs = (root) => {
     }
   }
   return dirs;
+};
+
+/** A package of someone else's that a bundle imports (CodeMirror, for the editors): its module as `npm install` left it, and what it depends on. */
+const installed = (root, name) => {
+  const dir = `node_modules/${name}`;
+  if (name.startsWith('@ver') || !existsSync(join(root, dir, 'package.json'))) throw new Error(`no package ${name} in this repo, or installed`);
+  const { exports: entry, dependencies = {} } = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));
+  if (typeof entry?.import !== 'string') throw new Error(`${name}: its exports name no one \`import\` module to map`);
+  return { path: `${dir}/${entry.import.replace(/^\.\//, '')}`, needs: Object.keys(dependencies) };
 };
 
 /** A bare specifier's production file, `exports[…].default`, as a repo-relative path; null when it is not exported. */
@@ -139,7 +151,8 @@ const navItem = ({ id }) => `<a href="#${id}">${escape(titled(id))}</a>`;
 export const componentsPage = async (root) => {
   const demos = await componentDemos(root);
   if (demos.length === 0) throw new Error('no component has a demo.ts: nothing to show');
-  const resolve = resolver(root, packageDirs(root));
+  const dirs = packageDirs(root);
+  const resolve = resolver(root, dirs);
   /** Each tag's package, from the surfaces: the page and every frame import packages, not tags. */
   const packageOf = Object.fromEntries(demos.filter(({ surface }) => surface?.tag).map(({ name, surface }) => [surface.tag, name]));
   const packages = [...new Set(demos.map(({ name }) => name))];
@@ -150,10 +163,16 @@ export const componentsPage = async (root) => {
   while (queue.length > 0) {
     const specifier = queue.shift();
     if (imports[specifier]) continue;
+    if (!dirs.has(specifier.split('/', 2).join('/'))) {
+      const { path, needs } = installed(root, specifier);
+      imports[specifier] = `/${path}`;
+      queue.push(...needs);
+      continue;
+    }
     const path = resolve(specifier);
     if (path === null) throw new Error(`${specifier} is imported and not exported`);
     imports[specifier] = `/${path}`;
-    for (const [, next] of readFileSync(join(root, path), 'utf8').matchAll(/(?:from|import)\s*["'](@ver[a-z-]+\/[^"']+)["']/g)) queue.push(next);
+    for (const [, next] of readFileSync(join(root, path), 'utf8').matchAll(IMPORTED)) queue.push(next);
   }
   /** A component's pre-upgrade sheet, where it ships one, so a state looks right before its script runs. */
   const sheets = packages

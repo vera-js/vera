@@ -162,6 +162,13 @@ it('components: every plate\'s component upgrades, and each dialog\'s own form b
   expect(names.length >= 9, `the page has its plates (${names.length})`).to.equal(true);
   await until(() => names.every((name) => win.customElements.get(name)), `every component defined (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, 5000);
 
+  /** The editors load CodeMirror by the page's import map: one name missing in it, and their textareas stay. */
+  for (const tag of ['vera-code-editor', 'vera-markdown-editor']) {
+    const editor = doc.querySelector(`${tag}[load="eager"]`);
+    expect(editor !== null, `CONTROL: the page has a ${tag} that loads at once`).to.equal(true);
+    await until(() => editor.querySelector('.cm-content') !== null, `${tag}: the live editor is there`, 5000);
+  }
+
   /** The dialogs a form closes: the open-at-load one first, as a visitor meets it, then each the trigger opens. */
   const hosts = [...doc.querySelectorAll('vera-dialog')].filter((host) => host.querySelector(':scope > dialog form[method="dialog"] button'));
   expect(hosts.length >= 3, `CONTROL: the page has dialogs with forms (${hosts.length})`).to.equal(true);
