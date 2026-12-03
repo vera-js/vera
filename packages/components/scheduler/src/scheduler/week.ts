@@ -74,7 +74,6 @@ const serve = ({ host, days: shown, rules, again }: SchedulerFrame): SchedulerSe
       event.removeAttribute('data-vera-timed');
     }
     own.write('--vera-lines', String(lines));
-    own.write('--vera-days', String(days.length));
     if (list.firstElementChild !== gutter) list.prepend(gutter);
   };
   const [from, to] = [minutesOf(rules.hours[0]) ?? 0, minutesOf(rules.hours[1]) ?? 1440];

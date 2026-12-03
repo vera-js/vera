@@ -235,7 +235,9 @@ describe('vera-scheduler', () => {
     await sendMouse({ type: 'click', position: [Math.round(names.left + 10), Math.round(list.getBoundingClientRect().bottom - 60)] });
     expect(heard, ON).to.deep.equal([]);
     const box = (node) => node.getBoundingClientRect();
+    list.scrollTop += 300;
     const head = item('2026-12-03').querySelector('h3');
+    expect(Math.abs(box(head).top - list.getBoundingClientRect().top) < 2.5, `${ON}: the head stays`).to.equal(true);
     const add = item('2026-12-03').querySelector('[data-vera-part="add"]');
     expect([box(add).top >= box(head).top - 1, box(add).bottom <= box(head).bottom + 1], ON).to.deep.equal([true, true]);
   });

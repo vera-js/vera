@@ -15,18 +15,19 @@ const look = (selector: string): string => `:where(${selector.replace('[data-ver
 const HEAD = 'var(--vera-head)';
 const STRIP = `calc(${HEAD} + var(--vera-lines,0)*var(--vera-row))`;
 
+/** Flex, not a grid of columns, and a head that spans its column: a sticky grid item stays within its own area. */
 export const WEEK_LOOK =
-  `:where(${LIST}){--vera-head:2.25rem;--vera-row:1.6rem;--vera-hour:3rem;display:grid;grid-template-columns:3.5rem repeat(var(--vera-days,7),minmax(6rem,1fr));max-block-size:min(${STRIP} + var(--vera-shown,10)*var(--vera-hour),80vh);margin:0;padding:0;overflow:auto;list-style:none;scroll-padding-block-start:${STRIP};scroll-padding-inline-start:3.5rem}` +
-  `:where(${DAY}){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:${HEAD};align-content:start;box-sizing:border-box;min-inline-size:0}` +
+  `:where(${LIST}){--vera-head:2.25rem;--vera-row:1.6rem;--vera-hour:3rem;display:flex;align-items:flex-start;max-block-size:min(${STRIP} + var(--vera-shown,10)*var(--vera-hour),80vh);margin:0;padding:0;overflow:auto;list-style:none;scroll-padding-block-start:${STRIP};scroll-padding-inline-start:3.5rem}` +
+  `:where(${DAY}){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:${HEAD} auto;flex:1 0 6rem;box-sizing:border-box;min-inline-size:0}` +
   /** In the head, which stays, and not after 24 hours. */
-  `:where(${DAY}>[data-vera-part="add"]){grid-area:1/1;position:sticky;inset-block-start:0;z-index:3;align-self:center;justify-self:end}` +
-  `:where(${DAY}>:is(h2,h3,h4,h5,h6)){grid-area:1/1;position:sticky;inset-block-start:0;z-index:2;box-sizing:border-box;block-size:${HEAD};margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:${BG}}` +
-  `:where(${DAY}>:is(ol,ul)){grid-row:2;position:relative;box-sizing:border-box;block-size:calc(var(--vera-lines,0)*var(--vera-row) + 24*var(--vera-hour));margin:0;padding:0;list-style:none}` +
+  `:where(${DAY}>[data-vera-part="add"]){grid-area:1/1/3/2;position:sticky;inset-block-start:0;z-index:3;align-self:start;justify-self:end;margin:.3rem .15rem}` +
+  `:where(${DAY}>:is(h2,h3,h4,h5,h6)){grid-area:1/1/3/2;align-self:start;position:sticky;inset-block-start:0;z-index:2;box-sizing:border-box;block-size:${HEAD};margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:${BG}}` +
+  `:where(${DAY}>:is(ol,ul)){grid-area:2/1;position:relative;box-sizing:border-box;block-size:calc(var(--vera-lines,0)*var(--vera-row) + 24*var(--vera-hour));margin:0;padding:0;list-style:none}` +
   /** Behind the whole days: an event with a time goes under it. */
   `:where(${DAY}>:is(ol,ul))::before{content:"";display:block;position:sticky;inset-block-start:${HEAD};z-index:1;block-size:calc(var(--vera-lines,0)*var(--vera-row));margin-block-end:calc(var(--vera-lines,0)*var(--vera-row)*-1);background:${BG}}` +
   `:where(${EVENT}:not([data-vera-timed])){position:sticky;inset-block-start:calc(${HEAD} + var(--vera-line,0)*var(--vera-row));z-index:1;box-sizing:border-box;block-size:var(--vera-row);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   `:where(${EVENT}[data-vera-timed]){position:absolute;box-sizing:border-box;inset-block-start:calc(var(--vera-lines,0)*var(--vera-row) + var(--vera-from)*var(--vera-hour));block-size:calc(var(--vera-for)*var(--vera-hour));inset-inline-start:calc(var(--vera-column)/var(--vera-columns)*100%);inline-size:calc(100%/var(--vera-columns));overflow:hidden}` +
-  `:where(${GUTTER}){position:sticky;inset-inline-start:0;z-index:3;background:${BG}}` +
+  `:where(${GUTTER}){flex:0 0 3.5rem;position:sticky;inset-inline-start:0;z-index:3;background:${BG}}` +
   `:where(${GUTTER}>:first-child){position:sticky;inset-block-start:0;z-index:1;block-size:${STRIP};background:${BG}}` +
   `:where(${GUTTER}>:not(:first-child)){box-sizing:border-box;block-size:var(--vera-hour)}` +
   `${look(LIST)}{border:1px solid ${BORDER};border-radius:${RADIUS}}` +
