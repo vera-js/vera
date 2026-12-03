@@ -128,12 +128,15 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
   else {
     host.addEventListener('pointerover', ask, { signal, once: true });
     field.addEventListener('focus', ask, { signal, once: true });
-    seen = new win.IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      seen?.disconnect();
-      ask();
-    });
-    seen.observe(field);
+    /** Not in jsdom: there it is pointed at or focused. */
+    if (win.IntersectionObserver !== undefined) {
+      seen = new win.IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        seen?.disconnect();
+        ask();
+      });
+      seen.observe(field);
+    }
   }
 
   return {

@@ -20,8 +20,9 @@ export const markdownEditorSurface = {
     { name: 'beforefiles', detail: '{ files: File[]; at: number }', description: 'Bubbling, cancelable: files were pasted, or dropped with accepts-files. Cancel it to take them, then call insert().' },
   ],
   methods: [
-    { name: 'format', description: 'format(name, value?) runs a command as a press on its button does. False where it had nothing to do.' },
-    { name: 'insert', description: 'insert(text, at?) puts text in at a place, or over the selection. False where the textarea takes none.' },
+    { name: 'ready', description: 'ready() loads the live editor. A promise of true once it is in the textarea\'s place, false where the textarea stays.' },
+    { name: 'format', description: 'format(name, value?) runs a command as a press on its button does. False where it had nothing to do or the live editor is not there yet, which it then loads.' },
+    { name: 'insert', description: 'insert(text, at?) puts text in at a place, or over the selection. False where the editor takes none or is not there yet.' },
   ],
   slots: [],
   parts: [{ name: 'editor', description: 'The live editor, in the place of the textarea.' }],

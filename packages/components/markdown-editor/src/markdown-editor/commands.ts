@@ -53,7 +53,6 @@ const joined = (text: string, edits: Edit[], select: [number, number]): Markdown
 
 const inside = (ranges: [number, number][], at: number): [number, number] | undefined => ranges.find(([from, to]) => at >= from && at <= to);
 
-const MARK: Record<'bold' | 'italic' | 'strike', string> = { bold: '**', italic: '*', strike: '~~' };
 const WORD = /[\p{L}\p{N}\p{M}'’]/u;
 
 /** The word around `at` on its line, or nothing. By code unit: a letter outside the basic plane ends it. */
@@ -81,65 +80,6 @@ const holding = (spans: Span[], kind: InlineKind, a: number, b: number): Span | 
   spans.find((span) => span.kind === kind && span.open[0] <= a && span.close[1] >= b);
 
 const drop = ([from, to]: [number, number]): Edit => ({ from, to, insert: '' });
-const inOrder = (edits: Edit[]): Edit[] => edits.sort((a, b) => a.from - b.from || a.to - b.to);
-
-/** Bold, italic or strikethrough: off where every part is in such a span, else on. */
-const emphasis = (state: MarkdownState, kind: 'bold' | 'italic' | 'strike'): MarkdownChange | null => {
-  const { text, from, to } = state;
-  const mark = MARK[kind];
-  let parts = partsOf(state);
-  if (parts.length === 0) {
-    if (from !== to) return null;
-    const line = lineAt(text, from);
-    const at = Math.max(from, line.words);
-    const span = holding(spansOf(text, line.words, line.to), kind, at, at);
-    if (span === undefined) {
-      const word = wordAt(text, at, line);
-      if (word[0] === word[1]) {
-        const size = mark.length;
-        const char = mark[0];
-        let [a, b] = [at, at];
-        while (a > line.words && text[a - 1] === char) a--;
-        while (b < line.to && text[b] === char) b++;
-        /** Between the marks of a press before, with nothing typed: they go. */
-        const run = at - a;
-        if (run > 0 && run === b - at && (run === size || run === 3)) return { from: at - size, to: at + size, insert: '', select: [at - size, at - size] };
-        return { from: at, to: at, insert: mark + mark, select: [at + size, at + size] };
-      }
-      parts = [[line, ...word]];
-    } else parts = [[line, at, at]];
-  }
-  const read = parts.map(([line, a, b]) => {
-    const spans = spansOf(text, line.words, line.to);
-    return { spans, a, b, span: holding(spans, kind, a, b) };
-  });
-  const edits: Edit[] = [];
-  if (read.every(({ span }) => span !== undefined)) for (const { span } of read) edits.push(drop(span!.open), drop(span!.close));
-  else
-    for (const { spans, a, b, span } of read) {
-      if (span !== undefined) continue;
-      let [start, end] = [a, b];
-      /** A span it cuts through is taken in whole: marks may nest, not cross. One of the same kind inside gives up its marks. */
-      for (let grown = true; grown; ) {
-        grown = false;
-        for (const { kind: own, open, close } of spans) {
-          if (open[0] >= end || close[1] <= start || (open[0] >= start && close[1] <= end)) continue;
-          if (open[1] <= start && close[0] >= end && own !== 'code' && own !== kind) continue;
-          [start, end, grown] = [Math.min(start, open[0]), Math.max(end, close[1]), true];
-        }
-      }
-      for (const each of spans) if (each.kind === kind && each.open[0] >= start && each.close[1] <= end) edits.push(drop(each.open), drop(each.close));
-      edits.push({ from: start, to: start, insert: mark }, { from: end, to: end, insert: mark });
-    }
-  inOrder(edits);
-  if (from === to) {
-    const at = moved(edits, from, parts[0][2] !== from || parts[0][1] === from);
-    return joined(text, edits, [at, at]);
-  }
-  const [first, last] = [read[0], read[read.length - 1]];
-  return joined(text, edits, [moved(edits, first.a, true), moved(edits, last.b, false)]);
-};
-
 /** Inline code on one line; a fenced block around several, or off again. */
 const code = (state: MarkdownState): MarkdownChange | null => {
   const { text, from, to } = state;
@@ -331,11 +271,8 @@ export const entered = ({ text, from, to }: MarkdownState): MarkdownChange | nul
   return { from, to, insert, select: [from + insert.length, from + insert.length] };
 };
 
-/** The commands by name. */
+/** The commands by name; bold, italic and strikethrough are `emphasis.ts`'s, by the parser. */
 export const COMMANDS = {
-  bold: (state) => emphasis(state, 'bold'),
-  italic: (state) => emphasis(state, 'italic'),
-  strike: (state) => emphasis(state, 'strike'),
   code,
   link,
   heading: (state, value) => heading(state, Math.min(6, Math.max(0, value === undefined || value === '' ? 2 : Math.trunc(Number(value)) || 0))),
