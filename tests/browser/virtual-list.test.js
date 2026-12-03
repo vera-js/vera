@@ -383,7 +383,9 @@ it('inside a transform, rows measure the same', async () => {
   expect(Math.abs(sizes() - plain) < 1, `${ON}: ${sizes()} for ${plain}`).to.equal(true);
 });
 
-it('development says once, a second after it connects, what keeps it from working, and nothing where all is well', async () => {
+it('development says once, a second after it connects, what keeps it from working, and nothing where all is well', async function () {
+  /** Five lists, a second each. */
+  this.timeout(20000);
   const { warn } = console;
   const warned = [];
   console.warn = (...args) => warned.push(args.join(' '));
