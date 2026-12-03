@@ -24,9 +24,11 @@ export const eventsOf = ({ list }: SchedulerDay): HTMLElement[] => ([...list.chi
 export const ownEvent = (list: Element, node: Node | null): { day: string; event: HTMLElement } | null => {
   let at = node;
   while (at !== null && at.parentNode?.parentNode?.parentNode !== list) at = at.parentNode;
-  const event = at as HTMLElement | null;
-  const day = (event?.parentElement?.parentElement as HTMLElement | null | undefined)?.dataset.day;
-  return event === null || event.localName !== 'li' || isOwn(event) || !/^[ou]l$/.test((event.parentElement as HTMLElement).localName) || parseDay(day ?? null) === null ? null : { day: day as string, event };
+  if (at === null || (at as Element).localName !== 'li' || isOwn(at as Element)) return null;
+  const item = at.parentNode?.parentNode as HTMLElement;
+  /** A day's list is its first, as `readDay` takes it: another is the page's, such as one of tags. */
+  const own = [...item.children].find((child) => /^[ou]l$/.test(child.localName) && child.getAttribute(OWN) !== 'list');
+  return own !== at.parentNode || parseDay(item.dataset.day) === null ? null : { day: item.dataset.day as string, event: at as HTMLElement };
 };
 
 /** A day with no list yet has one of ours until the page writes its own: a view puts parts of other days' events there. */
@@ -113,7 +115,8 @@ export const readDays = (list: HTMLElement, [first, last]: readonly [number, num
     }
     /** The language may have changed. */
     const head = isOwn(item) ? item.firstElementChild : null;
-    if (head !== null && head.textContent !== title(day)) head.textContent = title(day);
+    const text = head === null ? '' : title(day);
+    if (head !== null && head.textContent !== text) head.textContent = text;
     items.push(item);
     next = item;
   }

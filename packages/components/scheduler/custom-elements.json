@@ -390,6 +390,13 @@
             },
             {
               "on": "event",
+              "attribute": "data-vera-ends",
+              "values": [
+                "(present on the part of it that it ends in, where a view draws parts)"
+              ]
+            },
+            {
+              "on": "event",
               "attribute": "data-vera-picked",
               "values": [
                 "(present while it is picked, on its later parts too)"

@@ -36,6 +36,15 @@
       "fix": "Write sun, mon, tue, wed, thu, fri or sat."
     },
     {
+      "code": "scheduler-bad-time",
+      "params": [
+        "name",
+        "value"
+      ],
+      "message": "has a {name} that is no time ({value}), so it is read as absent.",
+      "fix": "Write HH:MM, with two digits each; data-end may be YYYY-MM-DD or YYYY-MM-DDTHH:MM too."
+    },
+    {
       "code": "scheduler-day-twice",
       "params": [
         "day"

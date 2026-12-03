@@ -20,13 +20,10 @@ export const wordsOn = (item: HTMLElement, name: 'cut' | 'picked', text: string 
 /** Whether a node is one of these words. */
 export const isWords = (node: Node): boolean => node.nodeType === 1 && (node as Element).matches('span[data-vera-part="cut"],span[data-vera-part="picked"]');
 
-/** An event's name without them: by what they say and not by their place, since a framework may put its own after them. */
+/** An event's name without them. Read in a document that runs nothing, where one has some: a copy in the page's own would make its elements anew. */
 export const ownName = (item: HTMLElement): string => {
-  let text = nameOf(item, item);
-  if (item.hasAttribute('data-vera-label')) return text;
-  for (const { textContent } of [...item.children].filter(isWords)) {
-    const at = text.lastIndexOf(textContent ?? '');
-    if (at !== -1) text = text.slice(0, at) + text.slice(at + (textContent ?? '').length);
-  }
-  return text.replace(/s+/g, ' ').trim();
+  if (![...item.children].some(isWords)) return nameOf(item, item);
+  const copy = item.ownerDocument.implementation.createHTMLDocument('').importNode(item, true);
+  for (const each of [...copy.children].filter(isWords)) each.remove();
+  return nameOf(copy, copy);
 };

@@ -68,14 +68,16 @@ export const servePick = ({ host, list, eventAt, isDay, events, pickedText, chan
     if (write(new Set([...items].filter((item) => here.has(item)))) && reason !== 'script') changed(inOrder(), reason);
   };
   const toggle = (item: HTMLElement, reason: SchedulerReason): void => {
+    /** A part of one that began before the range. */
+    if (!events().includes(item)) return;
     anchor = item;
     const next = new Set(picked);
     if (!next.delete(item)) next.add(item);
     set(next, reason);
   };
   const widen = (item: HTMLElement, from: HTMLElement, reason: SchedulerReason): void => {
-    anchor ??= from;
     const order = events();
+    if (anchor === null || !order.includes(anchor)) anchor = from;
     const [one, other] = [order.indexOf(anchor), order.indexOf(item)];
     /** One that began before the range is in no range. */
     if (one === -1 || other === -1) return;

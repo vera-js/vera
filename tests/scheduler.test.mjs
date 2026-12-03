@@ -54,6 +54,9 @@ const shown = () => [...list().children].filter((each) => !each.hasAttribute('da
 const press = (key, init = {}) => !document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
 const stops = () => [...list().children].filter((each) => each.getAttribute('tabindex') === '0').map((each) => each.dataset.day);
 const at = () => document.activeElement.dataset.day ?? document.activeElement.getAttribute('href') ?? document.activeElement.getAttribute('data-vera-part');
+const ALL = 'date="2026-12-03" movable multiple selectable';
+const click = (node, init = {}) => !node.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...init }));
+const picked = () => [...host.querySelectorAll('li[data-vera-picked] > a')].map((each) => each.textContent);
 const told = () => [...document.querySelectorAll('[data-vera-announce]')].map((each) => each.textContent).join('|');
 
 test('a month is whole weeks, in order, with the page days where they were and ours between them', async () => {
@@ -288,6 +291,44 @@ test('a cut event is carried past the end of the range, with the day it came fro
   assert.equal(host.resizeTo(link('a').parentElement, { day: '2026-12-03', time: '24:00' }), true);
 });
 
+test('the page takes the cut event away as the month turns: that is said, and Enter is no longer a move; a second list of a day holds no events', async () => {
+  await mount(DAYS);
+  item('2026-12-03').insertAdjacentHTML('beforeend', '<ul><li><a href="#tag">tag</a></li></ul>');
+  assert.equal(host.moveTo([link('tag').parentElement], { day: '2026-12-10' }), false);
+  item('2026-12-03').focus();
+  press('Enter');
+  press('x', { ctrlKey: true });
+  press('PageDown');
+  item('2026-12-03').remove();
+  await settle();
+  await wait(400);
+  assert.match(told(), /Not moved/);
+  heard.length = 0;
+  press('Enter');
+  assert.deepEqual(heard.map(([type]) => type), ['schedulerselect']);
+});
+
+test('a start that is no time is said also where there is no end, and 24:00 where a day begins; an unknown view once', { skip: isProduction }, async () => {
+  const times = () => warned.filter((line) => line.includes('scheduler-bad-time')).length;
+  await mount(day('2026-12-03', event('a', 'data-start="9:00"')), 'date="2026-12-03"');
+  assert.equal(times(), 1);
+  await mount(DAYS, 'date="2026-12-03" from="24:00" to="24:00"');
+  assert.equal(times(), 1);
+  host.view = 'year';
+  await settle();
+  item('2026-12-03').querySelector('ul').insertAdjacentHTML('beforeend', event('d'));
+  await settle();
+  assert.equal(warned.filter((line) => line.includes('scheduler-no-view')).length, 1);
+});
+
+test('a range by Shift begins anew after a press on a part of an event from before the range', async () => {
+  await mount(day('2026-11-20', event('early', 'data-end="2026-12-02"')) + DAYS, ALL);
+  click(host.querySelector('[data-vera-own="later"]'), { ctrlKey: true });
+  assert.deepEqual(picked(), []);
+  click(link('b'), { shiftKey: true });
+  assert.deepEqual(picked(), ['b']);
+});
+
 test('a view that nobody gave is the agenda, also by its mark, and is warned about once the page had its time to give it', async () => {
   await mount(DAYS, 'date="2026-12-03" view="three"');
   assert.equal(host.dataset.veraView, 'agenda');
@@ -308,10 +349,11 @@ test('the part an event ends in is marked, and no other; its name is its own wit
   item('2026-12-03').focus();
   press('Enter');
   press('x', { ctrlKey: true });
-  link('long').parentElement.append(' (moved)');
+  link('long').firstChild.data = 'Press news to move';
+  link('long').parentElement.append(' not to move');
   link('long').parentElement.dataset.end = '2026-12-09';
   await settle();
-  assert.deepEqual(ends(), [['2026-12-06', 'long (moved)']]);
+  assert.deepEqual(ends(), [['2026-12-06', 'Press news to move not to move']], 'the page has our words in its own, and letters of every kind');
 });
 
 test('our own days are named anew in another language', async () => {
@@ -336,10 +378,6 @@ test('put down where it is, it stays marked and that is said; Escape gives it up
   await wait(400);
   assert.match(told(), /Not moved/);
 });
-
-const ALL = 'date="2026-12-03" movable multiple selectable';
-const click = (node, init = {}) => !node.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...init }));
-const picked = () => [...host.querySelectorAll('li[data-vera-picked] > a')].map((each) => each.textContent);
 
 test('picked by a press: Ctrl one, Shift a range over days in the order of the list, a plain press and a press on nothing let go (CONTROL: without multiple the press is the link own)', async () => {
   await mount(DAYS, 'date="2026-12-03" movable selectable');

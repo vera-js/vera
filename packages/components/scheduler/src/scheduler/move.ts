@@ -34,6 +34,8 @@ export type MoveCalls = {
 export type Moving = {
   /** What Ctrl+X marked and the page still has. */
   cut: () => HTMLElement[];
+  /** Whether the page took away all that was marked. */
+  lost: () => boolean;
   mark: (items: readonly HTMLElement[]) => void;
   takeDrag: (event: DragEvent, data: unknown, may: (to: SchedulerPlace) => boolean) => boolean;
   release: () => void;
@@ -173,7 +175,8 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
   for (const [type, listener] of heard) list.addEventListener(type, listener as EventListener);
 
   return {
-    cut: () => (cut = cut.filter((item) => list.contains(item))),
+    cut: () => cut.filter((item) => list.contains(item)),
+    lost: () => cut.length > 0 && !cut.some((item) => list.contains(item)),
     mark,
     takeDrag: (event, data, mayGo) => {
       const path = event.composedPath();

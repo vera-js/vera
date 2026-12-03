@@ -107,11 +107,11 @@ const warn = (host: SchedulerHost, list: HTMLElement): void => {
     else if (day < last) console.warn(diagnostic('scheduler', subject, 'scheduler-order', __DEV__ && PROSE['scheduler-order'](day, last)));
     seen.add(day);
     last = day;
-    for (const event of item.querySelectorAll<HTMLElement>(':scope > :is(ul,ol) > li[data-end]')) {
+    for (const event of item.querySelectorAll<HTMLElement>(':scope > :is(ul,ol) > :is([data-start],[data-end])')) {
       const { start = '', end = '' } = event.dataset;
       for (const [name, value, fits] of [['data-start', start, minutesOf(start) !== null], ['data-end', end, END.test(end)]] as const)
         if (value !== '' && !fits) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-time', __DEV__ && PROSE['scheduler-bad-time'](name, value)));
-      if (!END.test(end)) continue;
+      if (end === '' || !END.test(end)) continue;
       /** `09:00`, `2026-12-05` or both: what has no day ends on this one. */
       const full = end.length >= 10 ? end : `${day}T${end}`;
       if (full < (full.length === 10 ? day : `${day}T${start}`)) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-end', __DEV__ && PROSE['scheduler-bad-end'](end, day)));
@@ -119,8 +119,9 @@ const warn = (host: SchedulerHost, list: HTMLElement): void => {
   }
   for (const [name, value] of [['date', host.date], ['today', host.today]] as const)
     if (value && parseDay(value) === null) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-date', __DEV__ && PROSE['scheduler-bad-date'](name, value)));
+  /** A day ends at 24:00 and does not begin there. */
   for (const [name, value] of [['from', host.from], ['to', host.to]] as const)
-    if (value && minutesOf(value) === null) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-time', __DEV__ && PROSE['scheduler-bad-time'](name, value)));
+    if (value && (name === 'from' ? !TIME.test(value) : minutesOf(value) === null)) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-time', __DEV__ && PROSE['scheduler-bad-time'](name, value)));
   if (host.firstDay !== null && !DAYS.includes(host.firstDay)) console.warn(diagnostic('scheduler', subject, 'scheduler-bad-first-day', __DEV__ && PROSE['scheduler-bad-first-day'](host.firstDay)));
 };
 
@@ -153,6 +154,8 @@ export const setup = (host: SchedulerHost) => {
       let name = '';
       /** Development: what was wrong at connect is said, so what comes later is said at once. */
       let warned = false;
+      /** The view last looked at for it: an unknown one is said once. */
+      let wrong = '';
       let view: SchedulerView = agenda;
       /** The view on show, and not only the one asked for. */
       let serving: SchedulerView | undefined;
@@ -299,7 +302,10 @@ export const setup = (host: SchedulerHost) => {
         const asked = host.view ?? 'month';
         name = Object.hasOwn(views, asked) ? asked : 'agenda';
         const next = views[name];
-        if (__DEV__ && warned) warnView(host);
+        if (__DEV__ && warned && asked !== wrong) {
+          wrong = asked;
+          warnView(host);
+        }
         const now = readRules();
         const changed = next !== view || JSON.stringify(now) !== JSON.stringify(rules);
         if (now.language !== rules.language || served === undefined) {
@@ -338,8 +344,11 @@ export const setup = (host: SchedulerHost) => {
           }
         } else {
           served.refresh(days, read.before);
-          /** The page took the cut event away. */
-          if (aim !== null && moving.cut().length === 0) drop();
+        }
+        /** The page took the cut event away: Enter would else begin something new. */
+        if (moving.lost()) {
+          drop();
+          say('unmoved-message', 'Not moved', {});
         }
         const lost = picking.refresh();
         observer.takeRecords();
@@ -645,6 +654,7 @@ export const setup = (host: SchedulerHost) => {
       const warning = __DEV__
         ? win.setTimeout(() => {
             warned = true;
+            wrong = host.view ?? 'month';
             warnView(host);
             warn(host, list);
           }, 0)
