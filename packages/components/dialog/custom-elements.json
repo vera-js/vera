@@ -11,19 +11,27 @@
           "customElement": true,
           "tagName": "vera-dialog",
           "name": "VeraDialog",
-          "description": "A modal dialog over the author's own <dialog>: wired in place, opened by the platform's invokers or a trigger, named by its heading, light-dismissible on request, with a host open attribute that binds both ways and a CSS-only sheet placement.",
+          "description": "A modal dialog over the author's own <dialog>: wired in place, opened by the platform's invokers or a trigger, named by its heading, light-dismissible on request, with a host open attribute that binds both ways and a CSS-only sheet placement; with nonmodal, beside a page that stays in use.",
           "attributes": [
             {
               "name": "open",
               "description": "Observed. Present: the dialog is open as a modal; written by the app it opens or closes it, and a user close (Escape, a form, an invoker, an outside press) removes it, so bound state stays in step. Not the <dialog>'s own open, which is HTML's non-modal attribute."
             },
             {
+              "name": "nonmodal",
+              "description": "Read at connect. Present: opened beside the page, which stays in use and scrolls; Escape closes it only with the focus inside, a press outside does not, and the trigger toggles it. Not for role=\"alertdialog\"."
+            },
+            {
               "name": "dismiss",
-              "description": "Read at connect. \"outside\": a press and release both outside the dialog close it (closedby where the engine has it). Never for role=\"alertdialog\"."
+              "description": "Read at connect. Not with nonmodal. \"outside\": a press and release both outside the dialog close it (closedby where the engine has it). Never for role=\"alertdialog\"."
             },
             {
               "name": "placement",
               "description": "Read by the sheet. \"end\", \"start\", \"top\" or \"bottom\": docked to that edge, sliding in from it (a drawer); end and start follow the writing direction. Default centered."
+            },
+            {
+              "name": "placement-narrow",
+              "description": "Read by the sheet. The placement in a window under 640 pixels wide, with the same values; any other, such as \"center\", is centered. Absent: placement at every width."
             }
           ],
           "members": [
@@ -47,6 +55,10 @@
             {
               "name": "dialog",
               "description": "The author's direct child <dialog>."
+            },
+            {
+              "name": "handle",
+              "description": "Optional, in a placed dialog: a direct child of the <dialog> that drags it out over its own edge, which closes it."
             },
             {
               "name": "title",
