@@ -37,4 +37,5 @@ export const transferListDemo = {
       markup: `<vera-transfer-list data-vera-look="none"><ul aria-label="Columns">${row('a', 'One', ' checked')}${row('b', 'Two')}</ul><ul data-vera-part="chosen" aria-label="Chosen"></ul></vera-transfer-list>`,
     },
   ],
+  interactive: [{ part: 'handle', how: 'Put the list of the chosen in a <vera-sortable-list>: each entry then has one, as in the README.' }],
 } as const satisfies ComponentDemo;

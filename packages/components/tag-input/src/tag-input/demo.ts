@@ -22,7 +22,7 @@ export const tagInputDemo = {
     },
     {
       title: 'Other words, duplicates allowed',
-      markup: `<vera-tag-input lang="es" duplicates remove-label="Quitar {tag}" added-message="{tag} añadido" added-count-message="{count} añadidos" removed-message="{tag} quitado" duplicate-message="{tag} ya está" max-message="No caben más: el máximo es {max}" long-message="{tag} es demasiado largo" invalid-message="{tag} no se puede añadir" required-message="Añade al menos uno"><fieldset><legend>Temas</legend>${list('tema', 'arte')}<label>Añadir <input name="tema"></label></fieldset></vera-tag-input>`,
+      markup: `<vera-tag-input lang="es" duplicates remove-label="Quitar {tag}" added-message="{tag} añadido" added-count-message="{count} añadidos" removed-message="{tag} quitado" duplicate-message="{tag} ya está" max-message="No caben más: el máximo es {max}" long-message="{tag} es demasiado largo" short-message="{tag} es demasiado corto" invalid-message="{tag} no se puede añadir" required-message="Añade al menos uno"><fieldset><legend>Temas</legend>${list('tema', 'arte')}<label>Añadir <input name="tema"></label></fieldset></vera-tag-input>`,
     },
     { title: 'Read-only', markup: `<vera-tag-input><fieldset><legend>Read-only</legend>${list('fixed', 'css')}<label>Add <input name="fixed" readonly></label></fieldset></vera-tag-input>` },
     { title: 'Disabled', markup: `<vera-tag-input><fieldset disabled><legend>Disabled</legend>${list('off', 'css')}<label>Add <input name="off"></label></fieldset></vera-tag-input>` },

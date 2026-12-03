@@ -483,8 +483,10 @@ for (const { path, body, index } of recipes) {
     const resolved = resolveImports(body, null);
     const result = spawnSync('node', [...(isProduction ? [] : ['--conditions', 'development']), RUNNER, Buffer.from(resolved).toString('base64')], {
       encoding: 'utf8',
+      /** One that never ends is red, and does not hold every suite after it. */
+      timeout: 60_000,
     });
-    assert.equal(result.status, 0, `${path} recipe ${index} threw:\n${result.stderr}`);
+    assert.equal(result.status, 0, `${path} recipe ${index} threw or did not end: ${result.error ?? ''}\n${result.stderr}`);
     assert.deepEqual(
       JSON.parse(result.stdout || '[]'),
       [],

@@ -71,4 +71,5 @@ await import(pathToFileURL(file).href);
 /** The scheduler is rAF; one turn past it is enough for a first render and its effects. */
 await new Promise((resolve) => setTimeout(resolve, 80));
 
-process.stdout.write(JSON.stringify(noise));
+/** Ended by hand: a component may keep a clock for as long as its page is there (`<vera-relative-time>`), and this page never goes. */
+process.stdout.write(JSON.stringify(noise), () => process.exit(0));

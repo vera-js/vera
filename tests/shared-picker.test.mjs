@@ -1,5 +1,5 @@
 /**
- * **shared-utils' `createPicker`, alone**: an input, a button and a popover with nothing a component would put in it. Why it
+ * **components-utils' `createPicker`, alone**: an input, a button and a popover with nothing a component would put in it. Why it
  * closed, where focus goes, an opening refused before and after it was prepared, the rest of the press that chose, the write
  * and its events, the author's own button and what is given back. Through the built bundle, both builds, in jsdom with a
  * stand-in for popovers (`popovers.mjs`); the reasons the platform itself gives are read in `browser/time-picker.test.js`.
@@ -10,7 +10,7 @@ import { JSDOM } from 'jsdom';
 import { isProduction } from './dist.mjs';
 import { popovers } from './popovers.mjs';
 
-const { createPicker, labelName } = await import(`../packages/shared-utils/dist/${isProduction ? 'vera-shared-utils.min.js' : 'development/vera-shared-utils.js'}`);
+const { createPicker, labelName } = await import(`../packages/components-utils/dist/${isProduction ? 'vera-components-utils.min.js' : 'development/vera-components-utils.js'}`);
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://app.example/', pretendToBeVisual: true });
 const win = dom.window;
 const { document } = win;

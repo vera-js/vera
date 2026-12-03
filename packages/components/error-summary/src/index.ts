@@ -88,7 +88,7 @@ export const summarize = (form: HTMLFormElement): boolean => {
 const pressed = <T extends Element>(event: Event, selector: string): T | undefined =>
   event.composedPath().find((node): node is T => (node as Node).nodeType === 1 && (node as Element).matches(selector));
 
-/** The element a link's hash names, as written or decoded (`#caf%C3%A9`). */
+/** The element a link's hash names, as written or decoded (`#caf%c3%a9`). */
 const targetOf = (link: Element): HTMLElement | null => {
   const root = link.getRootNode() as Document | ShadowRoot;
   const id = (link.getAttribute('href') as string).slice(1);

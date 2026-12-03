@@ -142,6 +142,12 @@ const ALLOWED = [
   ],
   [
     'tests/browser/copy-button.test.js',
+    130,
+    'await new Promise((resolve) => setTimeout(resolve, 1200));',
+    "the claim is that time passed: the second press comes late in the first one's two seconds",
+  ],
+  [
+    'tests/browser/copy-button.test.js',
     137,
     'await new Promise((resolve) => setTimeout(resolve, 1200));',
     "the claim is that time passed: the first press's two seconds ran out and it is still marked",
@@ -283,6 +289,18 @@ const ALLOWED = [
     118,
     'await wait(450);',
     'past the time in which the next one opens at once',
+  ],
+  [
+    'tests/browser/markdown-editor.test.js',
+    433,
+    'await new Promise((resolve) => setTimeout(resolve, 60));',
+    "the press is held as a hand holds it: CodeMirror hears of a lost focus 10 ms later",
+  ],
+  [
+    'tests/browser/popover.test.js',
+    63,
+    'await new Promise((resolve) => setTimeout(resolve, 100));',
+    "the claim is that time passed: a press the page refused opens nothing; the CONTROL opens in it",
   ],
   [
     'tests/browser/tooltip.test.js',

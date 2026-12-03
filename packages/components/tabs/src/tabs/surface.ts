@@ -58,5 +58,5 @@ export const tabsSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-border', '--vera-fg', '--vera-fg-muted', '--vera-accent', '--vera-radius'],
+  tokens: ['--vera-border', '--vera-fg', '--vera-fg-muted', '--vera-accent', '--vera-focus', '--vera-radius'],
 } as const satisfies ComponentSurface;

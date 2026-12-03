@@ -43,7 +43,8 @@ test('the import map names every component and the core modules, and each target
   for (const specifier of ['@verajs/core', '@verajs/renderer', '@verajs/renderer/slots', ...demos.map(({ name }) => `@vera-components/${name}`)])
     assert.ok(imports[specifier], `${specifier} is mapped`);
   for (const [specifier, path] of Object.entries(imports)) {
-    assert.match(path, /^\/packages\/.+\.js$/, `${specifier} maps into packages/`);
+    /** Ours is a bundle of this repo; a package of someone else's is as `npm install` left it. */
+    assert.match(path, specifier.startsWith('@ver') ? /^\/packages\/.+\.js$/ : /^\/node_modules\/.+\.js$/, `${specifier} maps to its own place`);
     assert.ok(existsSync(join(root, path)), `${specifier} → ${path} exists`);
   }
 });
