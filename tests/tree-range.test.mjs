@@ -143,3 +143,11 @@ test('createRanging: the anchor is dropped when it is gone, and a range begins w
   assert.equal(is(all, 'd'), 'a b c d');
   assert.equal(is(all, 'a'), 'a -b -c d', 'd was chosen before this range');
 });
+
+test('a range with the keys begins at the item focus left, not at the one chosen last', async () => {
+  await mount();
+  press('a');
+  byId('c').focus();
+  key('ArrowDown', SHIFT);
+  assert.equal(chosen(), 'a c d', 'b, b1 and b2 lie between and were not asked for');
+});

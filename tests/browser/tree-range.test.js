@@ -14,6 +14,7 @@ import { ON } from './engine.js';
 wire([renderer, styles]);
 
 let holder;
+let restore = null;
 const mount = async () => {
   holder = document.body.appendChild(document.createElement('div'));
   holder.innerHTML = `<vera-tree aria-label="Files" selection="multiple" style="display:block;inline-size:300px"><ul><li id="a"><span>alpha one</span></li><li id="b"><span>beta two</span><ul><li id="b1"><span>gamma three</span></li></ul></li><li id="c"><span>delta four</span></li><li id="d"><a href="#d">link five</a></li></ul></vera-tree>`;
@@ -23,6 +24,8 @@ afterEach(async () => {
   await sendKeys({ up: 'Shift' });
   getSelection().removeAllRanges();
   holder.remove();
+  restore?.();
+  restore = null;
 });
 const chosen = () => [...holder.querySelectorAll('[aria-selected="true"]')].map((item) => item.id).join(' ');
 const press = async (id) => {
@@ -32,13 +35,21 @@ const press = async (id) => {
 
 it('Shift and real presses: the range, a shorter one, no text selected, focus on the item, and a link chosen and not followed', async () => {
   await mount();
-  const hash = location.hash;
+  /** Asked at the document, which then holds every press back: a link that is followed would end the run and not the row. */
+  const prevented = [];
+  const onClick = (event) => {
+    prevented.push(event.defaultPrevented);
+    event.preventDefault();
+  };
+  document.addEventListener('click', onClick);
+  restore = () => document.removeEventListener('click', onClick);
   await press('a');
   await until(() => chosen() === 'a', `${ON}: CONTROL, one press`, 2000);
   await sendKeys({ down: 'Shift' });
   await press('d');
   await until(() => chosen() === 'a b b1 c d', `${ON}: the range`, 2000);
-  expect([getSelection().toString(), location.hash, document.hasFocus()], `${ON}: no text, no link, no window`).to.deep.equal(['', hash, true]);
+  expect(prevented, `${ON}: the plain press is the engine's, the link's is not`).to.deep.equal([false, true]);
+  expect(getSelection().toString(), `${ON}: no text`).to.equal('');
   expect(document.activeElement.id, `${ON}: focus`).to.equal('d');
   await press('b');
   await until(() => chosen() === 'a b', `${ON}: shorter`, 2000);

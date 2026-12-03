@@ -519,3 +519,12 @@ test('multiple: a press toggles and the empty space does nothing (CONTROL of ext
   press($('ul'));
   chosen('ab');
 });
+
+test('a range with the keys begins at the row focus left, not at the one chosen last', async () => {
+  await fresh('<vera-listbox aria-label="L" selection="multiple"><ul><li>a</li><li>b</li><li>c</li><li>d</li></ul></vera-listbox>');
+  press($$('li')[0]);
+  $$('li')[2].focus();
+  key('ArrowDown', SHIFT);
+  assert.equal(told(), 'acd', 'b lies between and was not asked for');
+  quiet();
+});
