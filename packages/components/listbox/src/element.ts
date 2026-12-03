@@ -89,6 +89,8 @@ const serve = (host: ListboxHost): Served => {
   let multiple = false;
   /** Rows with no control, chosen through our events. */
   let bare = false;
+  /** `selection="extended"`: a press alone chooses that row and no other. */
+  let replaces = false;
   let disabled = host._$listboxOff$;
   /** The row focus is in, so a row taken away hands focus on only when it had it. */
   let held: HTMLElement | null = null;
@@ -188,6 +190,11 @@ const serve = (host: ListboxHost): Served => {
     range.start(row);
     make(new Map([[row, multiple ? !chosen(row) : true]]), reason);
   };
+  /** Only `row`, or none, rows out of sight too. An `aria-disabled` one is left as it is. */
+  const chooseAlone = (row: HTMLElement | null, reason: ListboxReason): void => {
+    range.start(row);
+    make(new Map(rows.filter((each) => each.getAttribute('aria-disabled') !== 'true').map((each) => [each, each === row])), reason);
+  };
   /** The range to `to`. `left` is the row a key with Shift held moved from. A row that cannot be chosen, or is gone, is left as it is. */
   const extend = (to: HTMLElement, reason: ListboxReason, left?: HTMLElement): void =>
     make(new Map([...range.to(rows, to, left)].filter(([row]) => controls.has(row) && usable(row))), reason);
@@ -250,7 +257,12 @@ const serve = (host: ListboxHost): Served => {
     /** A `<label for>` the element, or a press on its edge. */
     if (path[0] === host) return stop()?.focus();
     const row = path.find((node) => controls.has(node)) as HTMLElement | undefined;
-    if (row === undefined) return;
+    const modified = event.shiftKey || event.ctrlKey || event.metaKey;
+    if (row === undefined) {
+      /** The empty space of the list, and not a group's label or a line. */
+      if (replaces && !modified && path[0] === list && !off()) chooseAlone(null, 'pointer');
+      return;
+    }
     const control = controls.get(row) ?? null;
     if (control !== null && path[0] === control) {
       if (writing) return;
@@ -277,6 +289,7 @@ const serve = (host: ListboxHost): Served => {
     /** detail 0: a click no pointer made, a screen reader's. */
     const reason: ListboxReason = event.detail === 0 ? 'keyboard' : 'pointer';
     if (multiple && event.shiftKey) extend(row, reason);
+    else if (replaces && !modified) chooseAlone(row, reason);
     else choose(row, reason);
   };
   const onChange = (event: Event): void => {
@@ -413,8 +426,9 @@ const serve = (host: ListboxHost): Served => {
       wire(list);
       const first = [...controls.values()].find((control) => control !== null);
       const selection = host.getAttribute('selection');
-      bare = first === undefined && (selection === 'single' || selection === 'multiple');
-      multiple = first === undefined ? selection === 'multiple' : first.type === 'checkbox';
+      replaces = first === undefined && selection === 'extended';
+      bare = replaces || (first === undefined && (selection === 'single' || selection === 'multiple'));
+      multiple = first === undefined ? replaces || selection === 'multiple' : first.type === 'checkbox';
       put(list, 'aria-multiselectable', multiple ? 'true' : undefined);
       put(list, 'aria-disabled', off() ? 'true' : undefined);
       const asks = host.hasAttribute('required') || [...controls.values()].some((control) => control?.type === 'radio' && authored(control, 'required') !== null);

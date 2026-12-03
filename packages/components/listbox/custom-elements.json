@@ -15,7 +15,7 @@
           "attributes": [
             {
               "name": "selection",
-              "description": "For rows with no control: \"single\" or \"multiple\". With checkboxes the list is multiple and with radios single, whatever this says."
+              "description": "For rows with no control: \"single\", \"multiple\", or \"extended\", where a press alone chooses that row and no other, and Ctrl or Cmd adds. With checkboxes the list is multiple and with radios single, whatever this says."
             },
             {
               "name": "required",

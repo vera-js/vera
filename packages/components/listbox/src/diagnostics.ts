@@ -16,7 +16,7 @@ export const PROSE: Record<string, Prose> = {
   ],
   'listbox-no-choice': () => [
     'has rows with no checkbox or radio and no selection attribute, so nothing can be chosen.',
-    'Put an <input type="checkbox"> or <input type="radio"> in each row, or write selection="single" or selection="multiple".',
+    'Put an <input type="checkbox"> or <input type="radio"> in each row, or write selection="single", "multiple" or "extended".',
   ],
   'listbox-mixed': () => [
     'has rows that do not agree: all take a checkbox, or all take a radio of one name, or none takes a control.',
