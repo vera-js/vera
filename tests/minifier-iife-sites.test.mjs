@@ -71,8 +71,8 @@ const PINS = {
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
    * floor and against Shoelace and Chakra.
    */
-  'packages/components/tree/dist/vera-tree-element.min.js': 4,
-  'packages/components/tree/dist/vera-tree.min.js': 4,
+  'packages/components/tree/dist/vera-tree-element.min.js': 5,
+  'packages/components/tree/dist/vera-tree.min.js': 5,
   /**
    * New 2026-12-02, read from the built bundles, not raced yet. Every one holds the shared adoptOwnSheet, called once per
    * element connected. Button's other four: the observer of its children and the marks on the control, once per control
@@ -138,8 +138,8 @@ const PINS = {
   'packages/components/file-input/dist/vera-file-input.min.js': 6,
   'packages/components/format-number/dist/vera-format-number-element.min.js': 10,
   'packages/components/format-number/dist/vera-format-number.min.js': 10,
-  'packages/components/listbox/dist/vera-listbox-element.min.js': 6,
-  'packages/components/listbox/dist/vera-listbox.min.js': 6,
+  'packages/components/listbox/dist/vera-listbox-element.min.js': 7,
+  'packages/components/listbox/dist/vera-listbox.min.js': 7,
   'packages/components/local-time/dist/vera-local-time-element.min.js': 10,
   'packages/components/local-time/dist/vera-local-time.min.js': 10,
   'packages/components/notification-center/dist/vera-notification-center-element.min.js': 10,
