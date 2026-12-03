@@ -20,9 +20,9 @@ document.body.innerHTML = `
 **The panes** are the element's own children, as many as there are. They are never moved or wrapped, so an editor or a terminal lives on in one.
 A child with `hidden` is no pane for as long, and its bar goes too. Panels nest.
 
-**`sizes`** has one size for each pane, and the unit says what happens when the window changes: a pane in `px`, `em`, `rem` or `ch` keeps its size,
+**`sizes`** has one size for each pane, hidden ones too, and the unit says what happens when the window changes: a pane in `px`, `em`, `rem` or `ch` keeps its size,
 and those in `fr` share what is left. With none in `fr` the last pane takes the rest. A percentage is a share: 30% and 70% are `3fr 7fr`.
-After a drag a length is in `px`. Write `sizes` and the panes move; a drag writes it once, at its end.
+After a drag a length is in `px`, and the shares have the same sum as before. Write `sizes` and the panes move; a drag writes it once, at its end.
 
 **Bounds are your CSS:** each pane's `min-width` and `max-width` (or the heights, stacked). The minimum holds with no script; the maximum is the bar's.
 A bar moves the two panes beside it and stops where either is at a bound.
@@ -32,7 +32,8 @@ A bar moves the two panes beside it and stops where either is at a bound.
 Tab and of screen readers, and where the browser has `hidden="until-found"` find-in-page opens it. It comes back at the size it had.
 A terminal or an editor in it measures itself again by the event or by a `ResizeObserver`.
 
-**Keys on a bar:** the arrows move it 10 pixels, with Shift 50, following the writing direction. Home and End go as far as the bounds let it. Enter collapses and brings back.
+**Keys on a bar:** the arrows move it 10 pixels, with Shift 50, following the writing direction. Home and End go as far as the bounds let it. Enter brings back a collapsed pane beside the bar, else collapses
+the one before it, or after it where only that one may; with Shift it asks the one after it first. The last open pane stays open.
 In a drag, Escape puts it back. A double click gives back the `sizes` the panel was served with.
 
 **`snap="25% 50% repeat(100px)"`** holds a dragged bar at those places from the panel's start, within `snap-threshold` pixels (12).
