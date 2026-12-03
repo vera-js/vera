@@ -18,6 +18,10 @@
               "description": "For rows with no control: \"single\", \"multiple\", or \"extended\", where a press alone chooses that row and no other, and Ctrl or Cmd adds. With checkboxes the list is multiple and with radios single, whatever this says."
             },
             {
+              "name": "layout",
+              "description": "\"grid\": the options stand in lines of as many as fit, and all four arrows move, Up and Down by where the options are drawn. Absent: one under the other."
+            },
+            {
               "name": "required",
               "description": "At least one control must be checked. A control's own required keeps its native meaning: that checkbox, or one radio of its name."
             },

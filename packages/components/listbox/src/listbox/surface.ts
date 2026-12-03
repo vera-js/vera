@@ -11,6 +11,7 @@ export const listboxSurface = {
     "A listbox over your own list of checkboxes or radios, wired in place: the controls stay the form's value, and the list becomes one Tab stop with arrows, typeahead and ranges. Rows with no control choose through events.",
   attributes: [
     { name: 'selection', description: 'For rows with no control: "single", "multiple", or "extended", where a press alone chooses that row and no other, and Ctrl or Cmd adds. With checkboxes the list is multiple and with radios single, whatever this says.' },
+    { name: 'layout', description: '"grid": the options stand in lines of as many as fit, and all four arrows move, Up and Down by where the options are drawn. Absent: one under the other.' },
     { name: 'required', description: 'At least one control must be checked. A control\'s own required keeps its native meaning: that checkbox, or one radio of its name.' },
     { name: 'required-message', description: "The validation message when something required is missing. Absent: the browser's own, in the browser's language." },
     { name: 'disabled', description: 'Every control is disabled, so none is submitted, and the list is no Tab stop. A disabled fieldset around it does the same, with no script too.' },

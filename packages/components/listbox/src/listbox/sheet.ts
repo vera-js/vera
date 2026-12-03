@@ -22,6 +22,9 @@ const OFF = ':is([aria-disabled="true"],:has(:disabled))';
 export const LOOK =
   `${HOST}{display:block}` +
   `${on(LIST)}{box-sizing:border-box;max-block-size:20em;overflow:auto;margin:0;padding:4px;list-style:none;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
+  `:where([data-vera-listbox][layout="grid"]:not([data-vera-look="none"])) :where(${LIST}){display:grid;grid-template-columns:repeat(auto-fill,minmax(8em,1fr));align-content:start;gap:4px}` +
+  /** A group or a line between options is a line of the grid by itself. */
+  `:where([data-vera-listbox][layout="grid"]:not([data-vera-look="none"])) :where(${LIST}>:not([role="option"])){grid-column:1/-1}` +
   `${on(`${LIST} :is(ul,ol)[role="group"]`)}{margin:0;padding:0;list-style:none}` +
   `${row()}{display:block;position:relative;box-sizing:border-box;min-block-size:24px;padding-block:4px;padding-inline:2em .5em;border-radius:calc(${RADIUS} - 4px);cursor:default;user-select:none;-webkit-user-select:none;touch-action:manipulation}` +
   `${row('', ' label')}{display:block}` +

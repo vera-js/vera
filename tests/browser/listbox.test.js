@@ -256,4 +256,30 @@ describe('vera-listbox', () => {
     await settle();
     expect((await violations()).includes('nested-interactive'), `${ON}: CONTROL`).to.equal(true);
   });
+
+  it('layout="grid": four arrows move among options in lines, a narrower list wraps anew, and Shift chooses on; without it Left does nothing (CONTROL)', async () => {
+    const seven = Array.from({ length: 7 }, (_, i) => `<li>${i}</li>`).join('');
+    await mount(`<vera-listbox aria-label="Pictures" selection="multiple" layout="grid"><ul style="grid-template-columns:repeat(3,100px);inline-size:340px">${seven}</ul></vera-listbox>`);
+    const rows = [...$$('li')];
+    const at = () => rows.indexOf(document.activeElement);
+    expect(rows[3].getBoundingClientRect().top >= rows[0].getBoundingClientRect().bottom, `${ON}: CONTROL, lines`).to.equal(true);
+    rows[0].focus();
+    const read = [];
+    for (const press of ['ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowUp']) {
+      await sendKeys({ press });
+      read.push(at());
+    }
+    expect(read, ON).to.deep.equal([1, 4, 6, 3, 2, 2]);
+    $('ul').style.gridTemplateColumns = 'repeat(2,100px)';
+    await sendKeys({ press: 'ArrowDown' });
+    expect(at(), `${ON}: wrapped anew`).to.equal(4);
+    await sendKeys({ press: 'Shift+ArrowDown' });
+    expect(rows.filter((row) => row.getAttribute('aria-selected') === 'true').map((row) => row.textContent), ON).to.deep.equal(['4', '5', '6']);
+    $('vera-listbox').removeAttribute('layout');
+    await settle();
+    expect(at(), `${ON}: focus stays`).to.equal(6);
+    expect(rows.filter((row) => row.tabIndex === 0).map((row) => row.textContent), ON).to.deep.equal(['6']);
+    await sendKeys({ press: 'ArrowLeft' });
+    expect(at(), `${ON}: CONTROL`).to.equal(6);
+  });
 });
