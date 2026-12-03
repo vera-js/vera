@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/virtual-list': ['components/virtual-list', 'vera-virtual-list'],
+  'vera-components/virtual-list/element': ['components/virtual-list', 'vera-virtual-list-element'],
   'vera-hooks/virtual-range': ['hooks/virtual-range', 'vera-virtual-range'],
   'vera-components/transfer-list': ['components/transfer-list', 'vera-transfer-list'],
   'vera-components/transfer-list/element': ['components/transfer-list', 'vera-transfer-list-element'],

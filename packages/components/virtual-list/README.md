@@ -1,0 +1,69 @@
+# @vera-components/virtual-list
+
+`<vera-virtual-list>`: a list of thousands of rows that has only those near what is seen in the page. Your page renders them, with
+whatever it renders with, and the element says which. Private until launch. **Not built or run on any engine yet.**
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/virtual-list';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-virtual-list count="10000" estimate="32" aria-label="Files" style="block-size: 20rem">
+    <ul></ul>
+  </vera-virtual-list>`;
+const files = document.querySelector('vera-virtual-list');
+files.addEventListener('virtualrange', ({ detail: { start, end, keep } }) => {
+  const indexes = Array.from({ length: end - start }, (_, i) => start + i);
+  if (keep >= 0) indexes[keep < start ? 'unshift' : 'push'](keep);
+  files.firstElementChild.innerHTML = indexes.map((i) => `<li data-index="${i}">File ${i + 1}</li>`).join('');
+});
+```
+
+**Do you need it?** A few hundred plain rows are fine without. `content-visibility: auto` on the rows of a list of a few thousand costs you
+nothing but a rule, and leaves searching the page, printing and selecting as they are. This is for lists beyond that.
+
+**The contract** is three things. Give the element a height (`block-size`, `max-block-size`, or a place in a layout that has one): it
+is the scroller. Put one empty `<ul>` or `<ol>` directly in it. On `virtualrange`, render an `<li data-index>` for each row from
+`start` up to `end`, in order, and one more for `keep` where that is not -1: the row with focus, which would lose it if it went.
+Render by key (the row's own id), so a row that stays is the same element. The example above makes every row anew, which is fine for text alone.
+
+**Rows may have any height.** `estimate` is what a row is taken for until it has been seen, and each is measured after that, again
+whenever it changes. The nearer the estimate, the truer the scroll bar. What is seen does not move when a row above it turns out higher.
+
+**Rows that come and go.** More at the end, or fewer: set `count`. Anywhere else, call `splice(at, removed, added)` as you
+change your data, and it writes `count` for you: the sizes of the other rows stay theirs, and what is seen stays in view. At the very top, new first rows are shown.
+
+```js
+messages.unshift(...older);
+list.splice(0, 0, older.length);
+```
+
+**`scrollToIndex(index, { block })`** brings a row to the view's `'start'`, `'center'` or `'end'`, at once, and puts it right over the next
+frames as the rows around it are measured. `range` is the last `virtualrange`'s detail, for a page that comes to the element late.
+
+**In React** set your state in the handler inside `flushSync`, so a fast scroll is rendered before it is painted. Without it the rows
+come a frame later, which `overscan` mostly covers.
+
+**For a screen reader** each row is given `aria-setsize` and `aria-posinset`, so it is "12 of 10,000". Where no row holds anything that takes focus, the
+element does (`tabindex="0"`), so the keyboard can scroll it: name it with `aria-label`.
+
+**What a page with only some rows cannot do**, here as in every such list: the browser's own search finds only the rows that are there, and so do
+printing and Ctrl+A. Give the page a search of its own, and print from another view. Tab goes from one row to the next as far as the
+rows that are rendered; as focus moves, more come. Put a way past the list before it.
+
+**How long?** Engines have a highest box: Firefox 159 held 17,000,000 px and gave 20,000,000 no height at all; Chromium 159 and WebKit 27 stop at 33,554,428. That is
+about 400,000 rows of 40 px. Development says so where a list is higher. Show pages, or let a search narrow them.
+
+**Not here:** columns, sideways scrolling, sticky headers, and the window as the scroller.
+
+| Attribute | |
+| --- | --- |
+| `count` | How many rows there are. |
+| `estimate` | A row's height in pixels until it is measured. Default 40. |
+| `overscan` | Rows more at each side of what is seen; half as many behind a scroll. Default 4. |
+
+The arithmetic is `@vera-hooks/virtual-range`, for a table or a tree of your own. There is no look: the rows are yours.
+`./element` has `defineAs(tag)` and registers nothing at import.

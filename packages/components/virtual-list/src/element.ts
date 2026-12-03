@@ -1,0 +1,378 @@
+/**
+ * **<vera-virtual-list>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * The page renders the rows and the element says which: no row is made, moved or removed here, so a framework's list
+ * works as a plain one does. The arithmetic is `@vera-hooks/virtual-range`'s. The rows are in normal flow between two
+ * spacers; when a row above the view turns out taller than its estimate the engine's scroll anchoring holds the view,
+ * and no scroll position is written while the user scrolls.
+ */
+import { effect, isServer } from '@verajs/core';
+import { adoptOwnSheet } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import { createVirtualRange } from '@vera-hooks/virtual-range';
+import { PROSE } from './diagnostics.js';
+import type { Served, VirtualListBlock, VirtualListHost, VirtualListRange } from './types.js';
+import { RULES, SHEET } from './virtual-list/sheet.js';
+
+/** The tag, the element's declared attributes and its methods, handed to core's `define` by `register.ts`. The list in it is the author's. */
+export const options = {
+  tag: 'vera-virtual-list',
+  attributes: ['count', 'estimate', 'overscan'],
+  ownsChildren: true,
+  methods: {
+    /** Brings a row to a place in the view. Its neighbors may not be measured yet: it is put right as they are. */
+    scrollToIndex(this: VirtualListHost, index: number, { block = 'start' }: { block?: VirtualListBlock } = {}) {
+      this._$virtualList$?.scrollToIndex(index, block);
+    },
+    /** Rows went and came: the sizes of the others stay theirs, and what is seen stays in view. It writes `count`. */
+    splice(this: VirtualListHost, at: number, removed: number, added: number) {
+      this._$virtualList$?.splice(at, removed, added);
+    },
+  },
+} as const;
+
+/** Without scroll anchoring, how long a scroll is still before the difference is written, in milliseconds. */
+const STILL = 150;
+/** Firefox 159 gives a box of 20,000,000 px no height at all, and holds 17,000,000. */
+const HIGHEST = 17_000_000;
+
+/** How many frames a scroll to a row may take to be put right. */
+const TURNS = 10;
+const FOCUSABLE = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]';
+const NONE: VirtualListRange = { start: 0, end: 0, keep: -1 };
+
+const listOf = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(':scope > ul, :scope > ol');
+const numberOf = (text: string | null, usual: number): number => {
+  const number = parseFloat(text ?? '');
+  return Number.isFinite(number) && number >= 0 ? number : usual;
+};
+const indexOf = (row: Element): number => parseInt(row.getAttribute('data-index') ?? '', 10);
+/** A style property taken back, and the attribute with it where that leaves it empty. */
+const unstyle = (element: HTMLElement, name: string): void => {
+  element.style.removeProperty(name);
+  if (element.getAttribute('style') === '') element.removeAttribute('style');
+};
+
+const serve = (host: VirtualListHost): Served => {
+  const win = host.ownerDocument.defaultView as Window & typeof globalThis;
+  const anchors = win.CSS?.supports?.('overflow-anchor', 'auto') ?? false;
+  const wanted = (): number => Math.trunc(numberOf(host.getAttribute('count'), 0));
+  const said = (): { estimate: number; overscan: number } => ({
+    estimate: numberOf(host.getAttribute('estimate'), 40) || 40,
+    overscan: Math.trunc(numberOf(host.getAttribute('overscan'), 4)),
+  });
+
+  let how = said();
+  let rows = createVirtualRange({ count: wanted(), ...how });
+  let list: HTMLElement | null = null;
+  let now = NONE;
+  /** The scroll position last read, and which way it went. */
+  let scrolled = host.scrollTop;
+  let travel: -1 | 0 | 1 = 0;
+  /** Without anchoring: how much taller the rows above the view are than the top spacer allows for, until the scroll is still. */
+  let debt = 0;
+  let still = 0;
+  let started = false;
+  let gaveTabindex = false;
+  let gaveRole = false;
+  /** After a splice the page's rows carry their old numbers until it renders: from here on they are not measured. */
+  let stale = Infinity;
+
+  /** The rows in the document now, in order, and their indexes. */
+  const standing = (): { row: HTMLElement; index: number }[] =>
+    ([...(list?.children ?? [])] as HTMLElement[]).map((row) => ({ row, index: indexOf(row) })).filter(({ index }) => index >= 0 && index < rows.count);
+  /** A transform around the list scales every box read here, and no length written. `offsetHeight` is whole: less than a pixel is its rounding. */
+  const scale = (): number => {
+    const { height } = host.getBoundingClientRect();
+    return Math.abs(height - host.offsetHeight) < 1 || host.offsetHeight === 0 ? 1 : height / host.offsetHeight;
+  };
+  /** How far into the rows the view begins. */
+  const viewTop = (): number =>
+    list === null ? 0 : (host.getBoundingClientRect().top - list.getBoundingClientRect().top) / scale() + host.clientTop + debt;
+  /** At once, whatever `scroll-behavior` the page gave it. */
+  const go = (by: number): void => {
+    if (by !== 0) host.scrollTo({ top: host.scrollTop + by, behavior: 'instant' });
+    scrolled = host.scrollTop;
+  };
+
+  /** The rows' real sizes, each from its top to the next one's, so margins and gaps are in it. */
+  const measure = (): void => {
+    const by = scale();
+    const above = rows.indexAt(viewTop());
+    const inFlow = standing().filter(({ row, index }) => index < stale && !row.hasAttribute('data-vera-kept'));
+    const boxes = inFlow.map(({ row }) => row.getBoundingClientRect());
+    inFlow.forEach(({ index }, i) => {
+      let size = 0;
+      if (inFlow[i + 1]?.index === index + 1) size = (boxes[i + 1].top - boxes[i].top) / by;
+      else if (index === rows.count - 1) size = boxes[i].height / by;
+      const more = rows.measure(index, size);
+      if (!anchors && index < above) debt += more;
+    });
+  };
+  /** The spacers and the kept row's place, for the rows that are in the document: a page may render later than it is told. `settle` writes the difference. */
+  const space = (settle = false): void => {
+    if (list === null) return;
+    const all = standing();
+    const outside = (index: number): boolean => index === now.keep && (index < now.start || index >= now.end);
+    const inFlow = all.filter(({ index }) => !outside(index));
+    const first = inFlow[0]?.index ?? now.start;
+    const top = rows.offsetOf(first);
+    const after = rows.total() - (inFlow.length === 0 ? top : rows.offsetOf(inFlow[inFlow.length - 1].index + 1));
+    /** More than the spacer has room for, or a gap above the first row, is written at once. */
+    const due = settle || debt > top || (debt < 0 && first === 0) ? debt : 0;
+    debt -= due;
+    list.style.setProperty('--_vera-virtual-before', `${top - debt}px`);
+    list.style.setProperty('--_vera-virtual-after', `${after}px`);
+    for (const { row, index } of all) {
+      const kept = outside(index);
+      if (kept) row.style.setProperty('--_vera-virtual-at', `${rows.offsetOf(index) - debt}px`);
+      else if (row.hasAttribute('data-vera-kept')) unstyle(row, '--_vera-virtual-at');
+      row.toggleAttribute('data-vera-kept', kept);
+      for (const [name, value] of [['aria-setsize', rows.count], ['aria-posinset', index + 1]] as const)
+        if (row.getAttribute(name) !== String(value)) row.setAttribute(name, String(value));
+    }
+    go(due);
+    reach(all.some(({ row }) => row.querySelector(FOCUSABLE) !== null));
+  };
+  /** A scroller a keyboard cannot get into cannot be scrolled by one. It is not taken back from under focus. */
+  const reach = (reachable: boolean): void => {
+    if (reachable || rows.count === 0) {
+      if (gaveTabindex && !host.matches(':focus')) unreach();
+    } else if (!host.hasAttribute('tabindex')) {
+      host.setAttribute('tabindex', '0');
+      gaveTabindex = true;
+      /** A name is not allowed on an element with no role. */
+      if (!host.hasAttribute('role') && (host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby'))) {
+        host.setAttribute('role', 'group');
+        gaveRole = true;
+      }
+    }
+  };
+  const unreach = (): void => {
+    if (gaveTabindex && host.getAttribute('tabindex') === '0') host.removeAttribute('tabindex');
+    if (gaveRole && host.getAttribute('role') === 'group') host.removeAttribute('role');
+    gaveTabindex = gaveRole = false;
+  };
+
+  /** The row with focus, or -1. */
+  const focused = (): number => {
+    for (let at = (host.getRootNode() as Document | ShadowRoot).activeElement; at !== null && at !== host; at = at.parentElement)
+      if (at.parentElement === list) return indexOf(at);
+    return -1;
+  };
+  /** What to render for the view as it is. The page is told when it changed, and what it renders at once is laid out at once. */
+  const update = (): void => {
+    const height = host.clientHeight;
+    if (!started || list === null || height === 0) return;
+    measure();
+    const { start, end } = rows.range({ top: viewTop(), height, travel });
+    const held = focused();
+    const keep = held >= 0 && held < rows.count && (held < start || held >= end) ? held : -1;
+    if (start === now.start && end === now.end && keep === now.keep) return space();
+    /** A row that leaves the flow, or comes back to it, takes the engine's anchoring with it: one that stays is held by hand. */
+    const mark = keep === now.keep ? undefined : standing().find(({ row, index }) => index >= start && index < end && !row.hasAttribute('data-vera-kept'));
+    const from = mark?.row.getBoundingClientRect().top ?? 0;
+    now = { start, end, keep };
+    host.dispatchEvent(new win.CustomEvent<VirtualListRange>('virtualrange', { detail: { ...now } }));
+    space();
+    if (mark?.row.parentElement === list && indexOf(mark.row) === mark.index) {
+      const moved = (mark.row.getBoundingClientRect().top - from) / scale();
+      if (Math.abs(moved) > 0.5) go(moved);
+    }
+    soon();
+    return undefined;
+  };
+
+  const resized = new win.ResizeObserver(() => update());
+  const followed = new Set<Element>();
+  /** The rows the page rendered: each one's size is followed. Never from inside the observer's own callback, which the window would report as a loop. */
+  const follow = (): void => {
+    const present = new Set<Element>(standing().map(({ row }) => row));
+    for (const row of [...followed].filter((each) => !present.has(each))) {
+      followed.delete(row);
+      resized.unobserve(row);
+    }
+    for (const row of present)
+      if (!followed.has(row)) {
+        followed.add(row);
+        resized.observe(row);
+      }
+  };
+  let frame = 0;
+  /** At the next frame: the rows are followed, and what focus and a splice left open is read again. */
+  const soon = (again = false): void => {
+    if (again) pending = true;
+    if (frame === 0)
+      frame = win.requestAnimationFrame(() => {
+        frame = 0;
+        stale = Infinity;
+        follow();
+        if (pending) update();
+        pending = false;
+      });
+  };
+  let pending = false;
+
+  const giveBack = (): void => {
+    if (list === null) return;
+    for (const name of ['--_vera-virtual-before', '--_vera-virtual-after']) unstyle(list, name);
+    list.removeAttribute('data-vera-virtual-rows');
+    for (const { row } of standing()) {
+      for (const name of ['aria-setsize', 'aria-posinset', 'data-vera-kept']) row.removeAttribute(name);
+      unstyle(row, '--_vera-virtual-at');
+    }
+  };
+  /** The list, or its rows, changed. A page that renders later than the event: the spacers follow its rows before they are painted. */
+  const track = (): void => {
+    const found = listOf(host);
+    if (found !== list) {
+      giveBack();
+      list = found;
+      list?.setAttribute('data-vera-virtual-rows', '');
+      changes.disconnect();
+      changes.observe(host, { childList: true });
+      if (list !== null) changes.observe(list, { childList: true });
+    }
+    space();
+    soon(true);
+  };
+  const changes = new win.MutationObserver(track);
+
+  const onScroll = (): void => {
+    const at = host.scrollTop;
+    if (at !== scrolled) travel = at > scrolled ? 1 : -1;
+    scrolled = at;
+    update();
+    if (debt === 0) return;
+    win.clearTimeout(still);
+    still = win.setTimeout(() => {
+      space(true);
+      update();
+    }, STILL);
+  };
+  /** Not at once: while focus goes, the row it leaves must stand. */
+  const onFocus = (): void => soon(true);
+
+  let turning = 0;
+  const onUser = (): void => win.cancelAnimationFrame(turning);
+  /** Scrolls until the view begins at `goal`: each turn the rows around it are truer. The user's own scroll ends it. */
+  const aim = (goal: () => number): void => {
+    win.cancelAnimationFrame(turning);
+    const turn = (left: number): void => {
+      const before = host.scrollTop;
+      space(true);
+      go(goal() - viewTop());
+      travel = 0;
+      update();
+      if (left > 0 && (left === TURNS || Math.abs(host.scrollTop - before) > 0.5)) turning = win.requestAnimationFrame(() => turn(left - 1));
+    };
+    turn(TURNS);
+  };
+
+  changes.observe(host, { childList: true });
+  track();
+  resized.observe(host);
+  host.addEventListener('scroll', onScroll);
+  for (const type of ['focusin', 'focusout']) host.addEventListener(type, onFocus);
+  for (const type of ['wheel', 'touchmove']) host.addEventListener(type, onUser, { passive: true });
+  /** A task after connect, so the page's listener is there for the first event. */
+  const first = win.setTimeout(() => {
+    started = true;
+    update();
+  }, 0);
+  /** Later than any framework's first render. */
+  const look = __DEV__ ? win.setTimeout(() => warn(host, list, rows.total(), now), 1000) : 0;
+
+  return {
+    range: () => ({ ...now }),
+    refresh: () => {
+      const next = said();
+      const count = wanted();
+      if (next.estimate !== how.estimate || next.overscan !== how.overscan) rows = createVirtualRange({ count, ...(how = next) });
+      else if (count !== rows.count) rows.splice(Math.min(count, rows.count), Math.max(0, rows.count - count), Math.max(0, count - rows.count));
+      space();
+      update();
+    },
+    splice: (at, removed, added) => {
+      const from = viewTop();
+      const seen = rows.indexAt(from);
+      const into = from - rows.offsetOf(seen);
+      const before = rows.count;
+      const place = Math.max(0, Math.min(before, Math.trunc(at) || 0));
+      rows.splice(place, removed, added);
+      const gone = Math.min(before - place, Math.max(0, removed));
+      stale = Math.min(stale, place);
+      /** The page's rows are numbered anew, so it is told whatever the numbers are. */
+      now = NONE;
+      host.setAttribute('count', String(rows.count));
+      /** At the very top new rows are seen; further down the row seen first stays where it was, and where it went the one after it. */
+      if (from > 0 && place <= seen && rows.count > 0) {
+        const held = seen >= place + gone;
+        const index = held ? seen + rows.count - before : Math.min(place, rows.count - 1);
+        aim(() => rows.offsetOf(index) + (held ? into : 0));
+      } else update();
+      soon(true);
+    },
+    scrollToIndex: (index, block) => {
+      if (rows.count === 0 || list === null) return;
+      const target = Math.max(0, Math.min(rows.count - 1, Math.trunc(index) || 0));
+      aim(() => {
+        const room = host.clientHeight - (rows.offsetOf(target + 1) - rows.offsetOf(target));
+        return rows.offsetOf(target) - (block === 'start' ? 0 : block === 'center' ? room / 2 : room);
+      });
+    },
+    release: () => {
+      for (const timer of [first, still, look]) win.clearTimeout(timer);
+      win.cancelAnimationFrame(turning);
+      win.cancelAnimationFrame(frame);
+      resized.disconnect();
+      changes.disconnect();
+      host.removeEventListener('scroll', onScroll);
+      for (const type of ['focusin', 'focusout']) host.removeEventListener(type, onFocus);
+      for (const type of ['wheel', 'touchmove']) host.removeEventListener(type, onUser);
+      unreach();
+      giveBack();
+    },
+  };
+};
+
+/** Development: what keeps it from working. Each code is named literally at its call. */
+const warn = (host: Element, list: Element | null, total: number, { start, end }: VirtualListRange): void => {
+  const subject = `<${host.localName}>`;
+  if (list === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-list', __DEV__ && PROSE['virtual-list-no-list']()));
+  else if (end > start && list.querySelector(':scope > [data-index]') === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-rows', __DEV__ && PROSE['virtual-list-no-rows']()));
+  if (total > HIGHEST) console.warn(diagnostic('virtual-list', subject, 'virtual-list-too-high', __DEV__ && PROSE['virtual-list-too-high'](String(Math.round(total)))));
+  else if (end - start > 200 && host.clientHeight >= host.scrollHeight) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-height', __DEV__ && PROSE['virtual-list-no-height']()));
+};
+
+/** The setup: no render (the rows are the page's). One effect, before paint, adopts the rules and serves the list; another hears the attributes. */
+export const setup = (host: VirtualListHost) => {
+  host.setAttribute('data-vera-virtual-list', '');
+  if (isServer()) return undefined;
+  /** An accessor of its own: one in `methods` is read once, as the class is made. */
+  if (!Object.hasOwn(host, 'range')) Object.defineProperty(host, 'range', { get: () => host._$virtualList$?.range() ?? { ...NONE }, configurable: true });
+  effect(
+    () => {
+      if (host.ownerDocument.defaultView === null) return undefined;
+      adoptOwnSheet(host, SHEET, RULES);
+      const served = serve(host);
+      host._$virtualList$ = served;
+      return () => {
+        served.release();
+        host._$virtualList$ = undefined;
+      };
+    },
+    { timing: 'layout' },
+  );
+  let heard = '';
+  effect(
+    () => {
+      const said = `${host.count} ${host.estimate} ${host.overscan}`;
+      if (heard !== '' && heard !== said) host._$virtualList$?.refresh();
+      heard = said;
+    },
+    { timing: 'layout' },
+  );
+  return undefined;
+};
