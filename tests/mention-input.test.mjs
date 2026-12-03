@@ -56,7 +56,7 @@ const field = () => $('textarea,input');
 const list = () => $('[data-vera-part="list"]');
 /** The rows shown, the active one starred; null while closed. */
 const rows = () => (open.has(list()) ? [...list().querySelectorAll('[role="option"]')].map((row) => `${row.getAttribute('aria-selected') === 'true' ? '*' : ''}${row.textContent}`) : null);
-const PEOPLE = '<option value="ann">Ann Lee</option><option value="bo">Bo Díaz</option><option value="cy" disabled>Cy Ek</option>';
+const PEOPLE = '<option value="ann">Ann Lee</option><option value="bo">Bo Díez</option><option value="cy" disabled>Cy Ek</option>';
 const MARKUP = (host = '', lists = `<datalist>${PEOPLE}</datalist>`, control = '<textarea></textarea>') => `<vera-mention-input${host}><label>Comment ${control}</label>${lists}</vera-mention-input>`;
 const fresh = async (markup = MARKUP()) => {
   document.body.innerHTML = '';
@@ -95,7 +95,7 @@ test('it opens after the trigger at the start, a space, a bracket or a line brea
   for (const text of ['x@a', 'a@b.c', '@ann lee', '@|', 'plain', '@a\n']) {
     await type('');
     await type(text);
-    if (text === '@|') assert.deepEqual(rows(), ['ann Ann Lee', 'bo Bo Díaz', 'cy Cy Ek'], 'the bare trigger: every row, and none is active');
+    if (text === '@|') assert.deepEqual(rows(), ['ann Ann Lee', 'bo Bo Díez', 'cy Cy Ek'], 'the bare trigger: every row, and none is active');
     else assert.equal(rows(), null, JSON.stringify(text));
   }
   assert.deepEqual(said, []);
@@ -143,12 +143,12 @@ test('the arrows go through the rows and past the field itself; a disabled row i
   await fresh();
   await type('@');
   await press('ArrowDown');
-  assert.deepEqual(rows(), ['*ann Ann Lee', 'bo Bo Díaz', 'cy Cy Ek']);
+  assert.deepEqual(rows(), ['*ann Ann Lee', 'bo Bo Díez', 'cy Cy Ek']);
   assert.equal(document.getElementById(field().getAttribute('aria-activedescendant')).textContent, 'ann Ann Lee');
   await press('ArrowUp');
   assert.equal(field().hasAttribute('aria-activedescendant'), false);
   await press('ArrowUp');
-  assert.deepEqual(rows(), ['ann Ann Lee', 'bo Bo Díaz', '*cy Cy Ek']);
+  assert.deepEqual(rows(), ['ann Ann Lee', 'bo Bo Díez', '*cy Cy Ek']);
   await press('Enter');
   assert.equal(field().value, '@');
 });
@@ -163,7 +163,7 @@ test('Escape closes it and is heard by nothing else, and it stays closed for tha
   await type('@an');
   assert.equal(rows(), null);
   await type('@an @b');
-  assert.deepEqual(rows(), ['*bo Bo Díaz'], 'another word');
+  assert.deepEqual(rows(), ['*bo Bo Díez'], 'another word');
   await press('Escape');
   await press('Escape');
   assert.equal(heard, 1, 'CONTROL: closed, it is the page\'s');
@@ -207,7 +207,7 @@ test('two triggers, each with its own list, and one for the others', async () =>
   await type('#u');
   assert.deepEqual(rows(), ['*urgent']);
   await type('##b');
-  assert.deepEqual(rows(), ['*bo Bo Díaz'], 'the longer trigger, and the list for all');
+  assert.deepEqual(rows(), ['*bo Bo Díez'], 'the longer trigger, and the list for all');
 });
 
 test('rows the page writes are drawn while the list is wanted, and the row a key went to stays active', async () => {

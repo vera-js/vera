@@ -14,7 +14,7 @@ wire([renderer]);
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 const UNDO = /Mac/.test(navigator.platform) ? 'Meta+z' : 'Control+z';
-const PEOPLE = '<option value="ann">Ann Lee</option><option value="bo">Bo Díaz</option>';
+const PEOPLE = '<option value="ann">Ann Lee</option><option value="bo">Bo Díez</option>';
 let holder;
 let field;
 afterEach(() => holder.remove());
@@ -82,7 +82,9 @@ it('a word that wraps takes the list to the next line', async () => {
 });
 
 it('right to left, its right edge is at the trigger; under a scale the place holds', async () => {
-  await mount('direction:rtl');
+  await mount();
+  /** The attribute: the hook reads `:dir()`, which does not hear the style property. */
+  holder.dir = 'rtl';
   fill('אב ');
   await sendKeys({ type: '@a' });
   await opened();
@@ -110,6 +112,8 @@ it('Enter takes the row and a press takes one, focus stays, and one undo brings 
   expect(field.value, ON).to.equal('Hi @ann ');
   await sendKeys({ press: UNDO });
   expect(field.value, `${ON}: undone`).to.equal('Hi @an');
+  /** An undo may select what it brought back. */
+  field.setSelectionRange(6, 6);
   await sendKeys({ press: 'Backspace' });
   await opened();
   await sendKeys({ press: 'Backspace' });
