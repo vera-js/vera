@@ -10,7 +10,8 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sheet.js';
 
-/** The detail of `copydone` and `copyfail`, both fired on the button and bubbling. */
+/** The detail of `copying`, `copydone` and `copyfail`, each fired on the button and bubbling. `copying`'s `text` may be changed. */
+export type CopyingDetail = { text: string };
 export type CopyDoneDetail = { text: string };
 export type CopyFailDetail = { error: unknown };
 
@@ -33,8 +34,12 @@ const sourceOf = (button: Element): HTMLElement | null => {
 
 const isControl = (el: Element): el is HTMLInputElement => ['input', 'textarea', 'select'].includes(el.localName);
 
+/**
+ * The text as it is seen: `innerText` keeps a `<br>`'s and a block's line breaks and leaves out what is not rendered (a `hidden` line
+ * number), and is the `textContent` of a source that is not rendered at all. An engine without it (a server's DOM) reads `textContent`.
+ */
 const textOf = (button: Element, source: HTMLElement | null): string =>
-  source === null ? (button.getAttribute('data-copy') ?? '') : isControl(source) ? source.value : (source.textContent ?? '');
+  source === null ? (button.getAttribute('data-copy') ?? '') : isControl(source) ? source.value : (source.innerText ?? source.textContent ?? '');
 
 /** The way for a page with no clipboard API (plain http) or a refused one: a success only if our listener was asked. */
 const copyByCommand = (doc: Document, text: string): boolean => {
@@ -78,7 +83,10 @@ const show = (button: HTMLElement, copied: boolean): void => {
 const copy = async (button: HTMLElement): Promise<void> => {
   const { CustomEvent } = button.ownerDocument.defaultView ?? globalThis;
   const source = sourceOf(button);
-  const text = textOf(button, source);
+  /** The page's last word on what is copied (a shell prompt taken off), or no copy at all. */
+  const asked: CopyingDetail = { text: textOf(button, source) };
+  if (!button.dispatchEvent(new CustomEvent<CopyingDetail>('copying', { detail: asked, bubbles: true, cancelable: true }))) return;
+  const text = String(asked.text);
   if (text === '') {
     if (__DEV__) console.warn(diagnostic('copy-button', '[data-vera-copy-button]', 'copy-button-nothing', __DEV__ && PROSE['copy-button-nothing']()));
     show(button, false);

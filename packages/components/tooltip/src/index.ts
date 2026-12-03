@@ -28,9 +28,10 @@ const triggerOf = (node: Element): Element | undefined => {
   return owner != null && tipOf(owner) !== undefined ? owner : undefined;
 };
 
-/** On a tip whose `aria-hidden` is ours: a `_$…$` name the minifier leaves alone. */
+/** On a tip whose `aria-hidden`, or `role`, is ours: `_$…$` names the minifier leaves alone. */
 const HID = '_$veraTooltipHid$';
-type Tip = HTMLElement & { [HID]?: boolean };
+const ROLED = '_$veraTooltipRole$';
+type Tip = HTMLElement & { [HID]?: boolean; [ROLED]?: boolean };
 
 const show = (tip: Tip, trigger: Element): boolean => {
   if (!tip.hasAttribute('popover')) {
@@ -45,7 +46,10 @@ const show = (tip: Tip, trigger: Element): boolean => {
   if (names) {
     tip[HID] = !tip.hasAttribute('aria-hidden');
     if (tip[HID]) tip.setAttribute('aria-hidden', 'true');
-  } else if (!tip.hasAttribute('role')) tip.setAttribute('role', 'tooltip');
+  } else if (!tip.hasAttribute('role')) {
+    tip.setAttribute('role', 'tooltip');
+    tip[ROLED] = true;
+  }
   markCrossed(tip);
   tip.showPopover({ source: trigger as HTMLElement });
   return true;
@@ -54,6 +58,9 @@ const show = (tip: Tip, trigger: Element): boolean => {
 const hide = (tip: Tip): void => {
   if (tip[HID] && tip.getAttribute('aria-hidden') === 'true') tip.removeAttribute('aria-hidden');
   tip[HID] = false;
+  /** Given back as aria-hidden is: a role the page wrote meanwhile is the page's. */
+  if (tip[ROLED] && tip.getAttribute('role') === 'tooltip') tip.removeAttribute('role');
+  tip[ROLED] = false;
   if (tip.isConnected && tip.matches(':popover-open')) tip.hidePopover();
 };
 

@@ -66,10 +66,15 @@ const onEvent = (event: Event): void => {
   if (event.type === 'click') {
     /** Along the path: the press may begin in an icon's own shadow root. A button in another root is that root's. */
     const button = event.composedPath().find((each) => (each as Element).matches?.('[popovertarget],[commandfor]') && (each as Node).getRootNode() === event.currentTarget) as HTMLButtonElement | undefined;
+    /** A press on no popover button makes no timer: most clicks on a page. */
+    if (button === undefined) {
+      root[PRESSED] = undefined;
+      return;
+    }
     root[PRESSED] = button;
     const popup = openedBy(button);
-    if (button !== undefined && popup !== null && anchors(popup, button)) anchor(popup, button, true);
-    setTimeout(() => {
+    if (popup !== null && anchors(popup, button)) anchor(popup, button, true);
+    (button.ownerDocument.defaultView ?? globalThis).setTimeout(() => {
       root[PRESSED] = undefined;
     }, 0);
     return;

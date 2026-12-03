@@ -98,11 +98,49 @@ describe('alert: what it says it is', () => {
     expect(word(heading)).to.equal('none');
   });
 
+  it('a heading a framework renders after connect names it and takes the word; its id is given back at release (CONTROL: an id of the page\'s stays)', async () => {
+    const alert = place('<vera-alert variant="danger"><p>Not saved</p></vera-alert>');
+    expect([alert.hasAttribute('aria-labelledby'), alert.getAttribute('data-vera-alert-word')], 'CONTROL: no heading yet').to.deep.equal([false, 'Error:']);
+    const heading = document.createElement('h3');
+    heading.textContent = 'Not saved';
+    alert.prepend(heading);
+    await until(() => alert.hasAttribute('aria-labelledby'), 'named by the heading that came', 3000);
+    expect(document.getElementById(alert.getAttribute('aria-labelledby')) === heading).to.equal(true);
+    expect([heading.getAttribute('data-vera-alert-word'), alert.hasAttribute('data-vera-alert-word')]).to.deep.equal(['Error:', false]);
+    heading.remove();
+    await until(() => !alert.hasAttribute('aria-labelledby'), 'a name pointing nowhere taken off', 3000);
+    expect(alert.getAttribute('data-vera-alert-word')).to.equal('Error:');
+    alert.prepend(heading);
+    await until(() => alert.hasAttribute('aria-labelledby'), 'named again', 3000);
+    alert.remove();
+    await until(() => !alert.hasAttribute('data-vera-alert'), 'the release', 3000);
+    expect(heading.id, 'the id we gave is given back').to.equal('');
+    const page = place('<vera-alert><h3 id="t">Here</h3></vera-alert>');
+    page.remove();
+    await until(() => !page.hasAttribute('data-vera-alert'), 'the release', 3000);
+    expect(page.querySelector('h3').id, 'CONTROL').to.equal('t');
+  });
+
   it('with no heading the word is on the box', () => {
     const alert = place('<vera-alert variant="success"><p>Done</p></vera-alert>');
     expect(alert.getAttribute('data-vera-alert-word')).to.equal('Success:');
     expect(alert.hasAttribute('aria-labelledby')).to.equal(false);
   });
+});
+
+it('development names a close button nobody can name, read as every component reads a name (CONTROL: a named one is not)', async () => {
+  const warned = [];
+  const before = console.warn;
+  console.warn = (text) => warned.push(String(text));
+  try {
+    for (const close of ['<button data-vera-part="close" aria-label=""><svg aria-hidden="true"></svg></button>', '<button data-vera-part="close"><svg><title>Dismiss</title></svg></button>', '<button data-vera-part="close" aria-label="Dismiss">×</button>']) {
+      place(`<vera-alert lang="en"><p>Hi</p>${close}</vera-alert>`);
+      await frames(2);
+    }
+  } finally {
+    console.warn = before;
+  }
+  expect(warned.filter((text) => text.includes('alert-close-name')).length).to.equal(1);
 });
 
 describe('alert: dismissing', () => {

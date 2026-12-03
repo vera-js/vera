@@ -51,6 +51,24 @@ describe('copy-button', () => {
     expect(written).to.deep.equal(['one', 'two', 'three']);
   });
 
+  it('an element\'s text is copied as it is seen: a <br> a line break, a hidden line number left out (CONTROL: a source not rendered gives its text)', async () => {
+    await press('<pre id="c"><span hidden>1</span>npm i<br><span hidden>2</span>npm test</pre><button data-vera-copy-button data-copy-from="c">Copy</button>');
+    await press('<div id="n" style="display:none">far <b>away</b></div><button data-vera-copy-button data-copy-from="n">Copy</button>');
+    expect(written).to.deep.equal(['npm i\nnpm test', 'far away']);
+  });
+
+  it('copying comes first: its text changed is what is copied and told, and canceled nothing is copied or shown', async () => {
+    box.addEventListener('copying', (event) => (event.detail.text = event.detail.text.replace(/^\$ /, '')), { once: true });
+    const { events } = await press('<button data-vera-copy-button data-copy="$ npm i">Copy</button>');
+    expect([written, events]).to.deep.equal([['npm i'], [['copydone', { text: 'npm i' }]]]);
+    box.addEventListener('copying', (event) => event.preventDefault(), { once: true });
+    box.innerHTML = '<button data-vera-copy-button data-copy="no">Copy</button>';
+    const button = box.querySelector('button');
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect([written, button.hasAttribute('data-copied')]).to.deep.equal([['npm i'], false]);
+  });
+
   it('the feedback keeps the box and the name, and ends', async () => {
     box.innerHTML = '<button data-vera-copy-button data-copy="one">Copy this</button>';
     const button = box.firstElementChild;

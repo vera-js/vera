@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, messageOf } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, contentName, messageOf, ownLabel } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { speechOf, wordOf } from './alert/decide.js';
@@ -45,7 +45,8 @@ const warn = (host: AlertHost, word: string): void => {
   if (word !== '' && host.variantLabel === null && lang !== '' && !/^en(-|$)/i.test(lang))
     console.warn(diagnostic('alert', subject, 'alert-language', __DEV__ && PROSE['alert-language'](lang, word)));
   const close = host.querySelector('[data-vera-part="close"]');
-  if (close !== null && (close.textContent ?? '').trim() === '' && !close.hasAttribute('aria-label') && !close.hasAttribute('aria-labelledby') && close.querySelector('img[alt],svg title') === null)
+  /** Read as every component reads a name: its own label, else its content (an image's alt, an SVG's title). */
+  if (close !== null && ownLabel(close) === '' && contentName(close) === '')
     console.warn(diagnostic('alert', subject, 'alert-close-name', __DEV__ && PROSE['alert-close-name']()));
 };
 
@@ -73,13 +74,25 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
     host.dispatchEvent(new win.CustomEvent('alertclose', { bubbles: true }));
   };
 
-  /** The severity word's mark, on the heading when there is one (so the heading's own text says it), else on the box. */
+  /** The severity word's mark, on the heading when there is one (so the heading's own text says it), else on the box. Moved only where it differs. */
+  let word = '';
+  let wordAt: Element | null = null;
+  const markWord = (): void => {
+    const at = headingOf(host) ?? host;
+    if (at === wordAt) return;
+    wordAt?.removeAttribute(WORD);
+    wordAt = at;
+    if (word !== '') at.setAttribute(WORD, word);
+  };
   effect(
     () => {
-      const word = wordOf(host.variant, host.variantLabel);
-      const at = headingOf(host) ?? host;
-      if (word !== '') at.setAttribute(WORD, word);
-      return () => at.removeAttribute(WORD);
+      word = wordOf(host.variant, host.variantLabel);
+      wordAt = null;
+      markWord();
+      return () => {
+        wordAt?.removeAttribute(WORD);
+        wordAt = null;
+      };
     },
     { timing: 'layout' },
   );
@@ -91,23 +104,42 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
       if (win === null) return undefined;
       const own = borrow();
       own.write(host, 'data-vera-alert', '');
-      const heading = headingOf(host);
       if (!host.hasAttribute('role')) own.write(host, 'role', 'group');
-      if (heading !== null && !host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby')) {
-        if (heading.id === '') heading.id = `va${++uid.n}`;
+      /**
+       * Named by its heading, also one a framework renders after connect, unless the page names it. The heading's id, where we gave it one,
+       * is given back with the rest.
+       */
+      let named: Element | null = null;
+      let ours = false;
+      const name = (): void => {
+        const heading = headingOf(host);
+        if (heading === named || (!ours && (host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby')))) return;
+        named = heading;
+        if (heading === null) {
+          own.write(host, 'aria-labelledby', null);
+          return;
+        }
+        if (heading.id === '') own.write(heading, 'id', `va${++uid.n}`);
         own.write(host, 'aria-labelledby', heading.id);
-      }
+        ours = true;
+      };
+      name();
       /** Once: this effect runs again when `variant` changes or the alert goes to another window, and neither is a new message. (A move in the page runs nothing.) */
       if (first) say(served);
       first = false;
       if (__DEV__) warn(host, wordOf(host.variant, host.variantLabel));
       host.addEventListener('click', onClick);
       let wasHidden = host.hidden;
-      const shown = new win.MutationObserver(() => {
+      const shown = new win.MutationObserver((records) => {
+        if (records.some(({ type }) => type === 'childList')) {
+          name();
+          markWord();
+        }
         if (wasHidden && !host.hidden) say(false);
         wasHidden = host.hidden;
       });
-      shown.observe(host, { attributes: true, attributeFilter: ['hidden'] });
+      /** The host's `hidden`, and what comes and goes inside: a heading may come after connect. */
+      shown.observe(host, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
       return () => {
         shown.disconnect();
         host.removeEventListener('click', onClick);

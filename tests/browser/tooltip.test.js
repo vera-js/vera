@@ -165,6 +165,9 @@ describe('tooltip: which element, which id', () => {
     await shown($('ta'));
     expect($('ta').getAttribute('role')).to.equal('tooltip');
     expect($('ta').hasAttribute('aria-hidden')).to.equal(false);
+    await away();
+    await hidden($('ta'));
+    expect($('ta').hasAttribute('role'), 'the role we wrote is given back on close').to.equal(false);
   });
 
   it('a name among several ids is a name: its bubble leaves the tree and takes no role', async () => {
