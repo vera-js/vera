@@ -202,9 +202,9 @@ const fetchDirective: Directive = {
              * **The answer is judged by where it came from, not by what was asked for:** a same-origin address may
              * redirect to another site, and `fetch` follows. An address off the list refuses it. Markup needs `basic`,
              * this origin's own answer (a service worker's own reads the same): a `cors` one passed through another
-             * origin, even when its last hop came back to this one.
+             * origin, even when its last hop came back to this one. The usual answer is the address asked for, which is
+             * judged already: only another one is resolved.
              */
-            /** The usual answer is the address asked for, which is judged already: only another one is resolved. */
             const answered = response.url === target.href ? target : resolveUrl(response.url);
             if (!answered) {
               if (status) context.set(status, 'error');
