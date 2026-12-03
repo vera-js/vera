@@ -167,8 +167,12 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
   /** Apple's platforms, by the client hints first (Chromium), else the older name. */
   const nav = win.navigator as Navigator & { userAgentData?: { platform?: string } };
   const mac = /Mac|iPhone|iPad|iOS/.test(nav.userAgentData?.platform || nav.platform || '');
-  /** The items as they are now: here, and at each opening, since the page may have added some. */
+  /**
+   * The items as they are now: here, and at each opening, since the page may have added some. What left the menu since
+   * is given back first, so a menu the page renders anew at each opening holds none of its old items.
+   */
   const dress = (): void => {
+    lent.giveBack((node) => node !== trigger && !menu.contains(node));
     for (const item of items()) {
       /** A shown shortcut is hidden from the item's name and, where it parses as words, said by `aria-keyshortcuts`. */
       const shown = item.querySelector(':scope > kbd, :scope > vera-kbd');
