@@ -659,6 +659,17 @@ from another machine, or after that is undone, has a variable changed.
   without, 80 and 400 px high, at the top, middle and bottom of the window: 48 of 48 in view and none over the input, on
   each engine. Consequence: the components keep `position-area`, and `createCrossed` hands the popup to the hook where the two
   directions differ. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
+- **The same Firefox fault is in every form of `position-area`, not only `self-`, and in `justify-self: anchor-center`; `anchor()` insets
+  do not have it.** A 260 px popup of 80 or 400 px at a 120 px button, near both sides of a 1000 px window and in its middle, high, middle
+  and low, in both directions of page and part. `block-end span-inline-end` with the three flips, page and part differing: 32 of 36 out of
+  view or away from the button on Firefox 159 (724 px in the first read), 0 of 36 on Chromium 159 and WebKit 27.2, and 0 of 36 on all three
+  where the two agree. A popup centered above or below, by the area or by `anchor-center`: 660 to 800 px off in the middle of the window.
+  `top: anchor(bottom); inset-inline-start: anchor(self-start)`, its three other sides, with the flips and two last fallbacks that slide the
+  popup into view (`@position-try { top: auto; bottom: 0 }`, alone and with `flip-inline`): 0 misplaced of 72 on each side on each engine;
+  without the last two, 12 of 72 are cut off, the ones that fit on neither side. `align-self: anchor-center` beside the button holds too.
+  A fallback entry takes one name: `--a --b` in one entry makes the engine drop the whole list. Consequence: popover, menu, tooltip and
+  hover-card keep `position-area` where the directions agree, and `crossedRules` places the popup `markCrossed` marks where they differ;
+  a tooltip or a card above or below then starts where its target starts. (Playwright's builds, headless, Windows 11, 2026-12-02.)
 
 ## Rendering, frames and timing
 

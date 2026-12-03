@@ -7,7 +7,7 @@
  * - **The look**, zero specificity and dropped by `data-vera-look="none"` on the tooltip or around it: the page's text
  *   and background colors swapped, so it stands out in both themes with no token of its own.
  */
-import { BG, FG, RADIUS, SHADOW } from '@verajs/components-utils';
+import { BG, crossedRules, FG, RADIUS, SHADOW } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTooltipLook$';
@@ -21,6 +21,8 @@ export const LOOK =
   '[data-vera-tooltip][popover]{inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}' +
   ':where([data-vera-tooltip]){position-area:block-start}' +
   ['block-end', 'inline-start', 'inline-end'].map((side) => place(side, side)).join('') +
+  /** It runs the other way than the page. */
+  crossedRules('[data-vera-tooltip][popover]', 'block-start', true) +
   `${LOOKED}{box-sizing:border-box;max-inline-size:min(20rem,100vi - 8px);padding:.375em .625em;border:1px solid transparent;` +
   `border-radius:${RADIUS};background:${FG};color:${BG};box-shadow:${SHADOW};font-size:.8125rem;line-height:1.4;` +
   'overflow-wrap:break-word;transition:opacity .12s}' +

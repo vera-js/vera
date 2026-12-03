@@ -24,7 +24,8 @@ until launch.
 - **Escape** closes the tooltip and nothing around it. The next Escape is the dialog's.
 - **Touch** opens nothing: the name or description is in the accessibility tree already.
 - **Text only.** For anything to click, use a button that opens a popover.
-- **Placement:** above, centered, flipping when there is no room. `data-placement="block-end"`, `"inline-start"` or
+- **Placement:** above, centered, flipping when there is no room. Where the tooltip runs the other way than the page (a right-to-left part
+  of a left-to-right page) it starts where its trigger starts: Firefox misplaces a centered one there. `data-placement="block-end"`, `"inline-start"` or
   `"inline-end"` picks another side.
 - **In a shadow root**, call `adopt(root)` once: a move between two elements of one shadow tree never reaches the
   document.

@@ -7,6 +7,7 @@ import { sendKeys, sendMouse, resetMouse } from '@web/test-runner-commands';
 import '../../packages/components/hover-card/dist/development/vera-hover-card.js';
 import { ON } from './engine.js';
 import { until } from './until.js';
+import { readCrossedPlaces } from './crossed-places.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isOpen = (card) => card.matches(':popover-open');
@@ -168,3 +169,18 @@ it('a modal opened from the card holds it open; one around the link does not', a
   await away();
   await until(() => !isOpen(card), 'the modal around it does not hold it', 3000);
 }).timeout(15000);
+
+it('in a part that runs the other way than the page, on each side it can take: in the window, beside its link', async function () {
+  this.timeout(40000);
+  for (const placement of ['block-end', 'block-start', 'inline-start', 'inline-end'])
+    await readCrossedPlaces(
+      (part) => {
+        part.innerHTML = `<a href="#x" data-vera-hover-card="crossed" style="display:inline-block;width:90px">link</a><div id="crossed" popover="manual" data-vera-hover-card data-delay="0" data-placement="${placement}"><div style="width:120px;height:40px"></div></div>`;
+        return { target: part.firstElementChild, popup: part.lastElementChild };
+      },
+      async ({ target, popup }) => {
+        await move(target);
+        await until(() => isOpen(popup), 'opened', 3000);
+      },
+    );
+});

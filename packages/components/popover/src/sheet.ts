@@ -6,7 +6,7 @@
  *   Its height is capped to the viewport and it scrolls, since taller content could not be reached.
  * - **The look**, zero specificity and dropped by `data-vera-look="none"` on the popover or around it.
  */
-import { BORDER, FG, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { BORDER, crossedRules, FG, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraPopoverLook$';
@@ -18,7 +18,9 @@ const place = (side: string, area: string): string => `:where([data-vera-popover
 export const LOOK =
   '@supports (position-area:block-end){[data-vera-popover][popover]{inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
   ':where([data-vera-popover]){position-area:block-end span-inline-end}' +
-  `${place('block-start', 'block-start span-inline-end')}${place('inline-start', 'inline-start span-block-end')}${place('inline-end', 'inline-end span-block-end')}}` +
+  `${place('block-start', 'block-start span-inline-end')}${place('inline-start', 'inline-start span-block-end')}${place('inline-end', 'inline-end span-block-end')}` +
+  /** It runs the other way than the page. */
+  `${crossedRules('[data-vera-popover][popover]', 'block-end')}}` +
   ':where([data-vera-popover][popover]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:calc(100vb - 8px);overflow:auto}' +
   `${LOOKED}{inline-size:max-content;max-inline-size:min(24rem,100vi - 8px);padding:1em;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};transition:opacity .12s}` +
   `@starting-style{${LOOKED}:popover-open{opacity:0}}` +

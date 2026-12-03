@@ -17,7 +17,7 @@
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, createStandIn, isPopoverOpen } from '@verajs/components-utils';
+import { adoptOwnSheet, createStandIn, isPopoverOpen, markCrossed } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -295,6 +295,10 @@ export const setup = (host: MenuHost) => {
       doc.addEventListener('pointerup', onHeldEnd, { once: true, capture: true });
     };
 
+    const onBeforeToggle = (event: Event) => {
+      if ((event as ToggleEvent).newState === 'open') markCrossed(menu);
+    };
+
     /** The popover opened or closed: focus by modality on open; back to the trigger when focus was inside on close. */
     const onToggle = (event: Event) => {
       const opened = (event as ToggleEvent).newState === 'open';
@@ -383,6 +387,7 @@ export const setup = (host: MenuHost) => {
     target?.addEventListener('keydown', onKey);
     target?.addEventListener('keyup', onKeyUp);
     if (target) doc.addEventListener('pointerup', onRelease, true);
+    menu.addEventListener('beforetoggle', onBeforeToggle);
     menu.addEventListener('toggle', onToggle);
     menu.addEventListener('keydown', onMenuKey);
     menu.addEventListener('click', onMenuClick);
@@ -397,6 +402,7 @@ export const setup = (host: MenuHost) => {
       doc.removeEventListener('pointerup', onRelease, true);
       doc.removeEventListener('pointerup', onHeldEnd, true);
       win.clearTimeout(later);
+      menu.removeEventListener('beforetoggle', onBeforeToggle);
       menu.removeEventListener('toggle', onToggle);
       menu.removeEventListener('keydown', onMenuKey);
       menu.removeEventListener('click', onMenuClick);

@@ -3,7 +3,7 @@
  * nothing per link.** A link's `data-vera-hover-card` is the id of the card, found when the pointer or the focus reaches
  * the link. Importing it installs one listener set on the document; `adopt(root)` does the same for a shadow root.
  */
-import { adoptOwnSheet, hoverLayer } from '@verajs/components-utils';
+import { adoptOwnSheet, hoverLayer, markCrossed } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { holds } from './holds.js';
@@ -25,6 +25,7 @@ const show = (card: HTMLElement, link: Element): boolean => {
     if (__DEV__) warnOnce('hover-card', `#${card.id}`, 'hover-card-no-popover', __DEV__ && PROSE['hover-card-no-popover'](), card);
     card.popover = 'manual';
   }
+  markCrossed(card);
   card.showPopover({ source: link as HTMLElement });
   return true;
 };

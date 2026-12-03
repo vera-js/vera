@@ -3,7 +3,7 @@
  * opens, closes, light-dismisses and stacks it, before any script. Importing it adopts the sheet and listens once on the
  * document for a marked popover opening; `adopt(root)` does the same for a shadow root. Nothing runs per popover at load.
  */
-import { adoptOwnSheet, createStandIn, isPopoverOpen, markAnchor } from '@verajs/components-utils';
+import { adoptOwnSheet, createStandIn, isPopoverOpen, markAnchor, markCrossed } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import type { StandIn } from '@verajs/components-utils';
 import { PROSE } from './diagnostics.js';
@@ -80,6 +80,7 @@ const onEvent = (event: Event): void => {
     return;
   }
   if ((event as ToggleEvent).newState !== 'open') return;
+  markCrossed(node);
   if (__DEV__ && !node.hasAttribute('aria-label') && !node.hasAttribute('aria-labelledby')) {
     warnOnce('popover', `#${node.id}`, 'popover-no-name', __DEV__ && PROSE['popover-no-name'](), node);
   }
