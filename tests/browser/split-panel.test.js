@@ -7,6 +7,8 @@ import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/split-panel';
+/** On the same page: its collapsed rules key on the attribute a collapsed pane has too. */
+import '@vera-components/resizer';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
@@ -152,6 +154,8 @@ it('a panel in a panel has its own layout, and the outer\'s tracks do not reach 
   const inner = host.querySelector('vera-split-panel');
   await until(() => bars(inner).length === 1, `${ON}: served`, 2000);
   near(wide(inner), [296, 296], 'even');
+  expect([host, ...panes(host)].map((node) => getComputedStyle(node).getPropertyValue('--vera-split-panel') === ''), `${ON}: the tracks are the host's alone (CONTROL: it has them)`).to.deep.equal([false, true, false]);
+  expect(panes(inner).every((pane) => getComputedStyle(pane).getPropertyValue('--vera-split-panel') === ''), `${ON}: nor the inner's`).to.equal(true);
   await drag(bars(inner)[0], 50);
   near(wide(inner), [346, 246], 'the inner');
   near(wide(host), [200, 600], 'the outer as it was');
@@ -175,4 +179,31 @@ it('a bar\'s value is the share of the pane before it, with what is reachable no
   const [bar] = bars(host);
   bar.focus();
   expect(['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map((name) => bar.getAttribute(name)), ON).to.deep.equal(['25', '13', '75']);
+});
+
+it('a collapsed pane dragged open short of its minimum opens to it: the minimum is read though the pane has none while collapsed', async () => {
+  const host = await mount('<nav aria-label="N" style="min-width:120px" data-vera-collapsible data-vera-collapsed>a</nav><main>b</main>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
+  near(wide(host), [0, 800], 'CONTROL: collapsed');
+  await drag(bars(host)[0], 70);
+  near(wide(host), [120, 680], 'opened');
+  expect(host.getAttribute('sizes'), ON).to.equal('120px 1fr');
+});
+
+it('a bar dragged far toward the last open pane opens the collapsed one and does not shut the other', async () => {
+  const host = await mount('<nav aria-label="N" data-vera-collapsible data-vera-collapsed>a</nav><main style="min-width:100px" data-vera-collapsible>b</main>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
+  near(wide(host), [0, 800], 'CONTROL: collapsed');
+  await drag(bars(host)[0], 780);
+  near(wide(host), [700, 100], 'the other at its minimum');
+  expect(panes(host).map((pane) => pane.hasAttribute('data-vera-collapsed')), ON).to.deep.equal([false, false]);
+});
+
+it('the page opens a pane that was collapsed by hand: it is a pane still, and nothing of ours is left on it', async () => {
+  const host = await mount('<nav aria-label="N" data-vera-collapsible>a</nav><main>b</main>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
+  bars(host)[0].focus();
+  await sendKeys({ press: 'Enter' });
+  near(wide(host), [0, 800], 'CONTROL: collapsed');
+  host.firstChild.removeAttribute('data-vera-collapsed');
+  await until(() => wide(host)[0] > 190, `${ON}: open`, 2000);
+  near(wide(host), [200, 600], 'both panes');
+  expect([host.firstChild.hasAttribute('hidden'), host.firstChild.hasAttribute('data-vera-shut'), bars(host).length], ON).to.deep.equal([false, false, 1]);
 });
