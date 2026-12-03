@@ -27,7 +27,8 @@ document.body.innerHTML = `
 - **On the bar** a press makes a stop of the color that is there (beside a midpoint, the color as if there were none; in a band it parts the band), and it goes on with the pointer. Let go far above or below, a stop is removed; on the way there it
   only looks gone. Escape puts the text back. On the dial Shift goes by 15 degrees.
 - **The last two stops stay.** After a removal a button brings the stop back, until the text changes.
-- **A color** is the browser's own color input where that holds it without a loss, and a text where it does not: opacity, `oklch()`, `var()`.
+- **A color** is the browser's own color input where it is an sRGB color, with an opacity beside it, 0 to 100: either writes the color as `#rrggbb`, or `#rrggbbaa`
+  where it is not whole. Any other color is a text, which holds its own opacity: `oklch()`, `var()`.
 - **A new stop's color** is a hex where the gradient is blended in sRGB, and a `color-mix()` in any other space.
 - **What cannot be placed has no handle:** a length, a `calc()`. It is in the list. A `var()` alone has no position there either, since it could be a direction.
 - **The bar is straight** whatever the type. A length is drawn at that length of the bar, not of your box.
@@ -38,8 +39,8 @@ document.body.innerHTML = `
 - **Types the text cannot have** are off in the list: a conic has no px. A new type drops the angle, and the center where it has none.
 - **Events are the field's own:** `input` while it moves, `change` when it is done. The controls' stay inside, and none of them is sent.
 - **A disabled or read-only field** stops all of it. A form reset is followed. After `field.value = …` in a script, fire `input` on the field.
-- **Words:** every one is an attribute, `{n}` the stop's number (in the page's numerals) and `{unit}` its unit: `color-text`, `position-text`, `midpoint-text`, `remove-text`,
+- **Words:** every one is an attribute, `{n}` the stop's number (in the page's numerals) and `{unit}` its unit: `color-text`, `opacity-text`, `position-text`, `midpoint-text`, `remove-text`,
   `remove-midpoint-text`, `add-text`, `undo-text`, `kind-text`, `kinds-text` (six, with commas between), `angle-text`, `across-text`, `down-text`, `space-text`, `auto-text`.
 - **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it.
-- **Not in this version:** an editor for several layers, presets (your own buttons write the field and fire `input`), a radial's shape and size, a picker of your own, an opacity control for a stop (a stop with opacity is edited as text).
+- **Not in this version:** an editor for several layers, presets (your own buttons write the field and fire `input`), a radial's shape and size, a picker of your own.
   Not tried by hand yet: a screen reader, a touch screen.

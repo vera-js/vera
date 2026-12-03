@@ -12,7 +12,7 @@ export const gradientEditorDemo = {
     {
       title: 'Conic with a band and a midpoint, its own words, look none',
       markup:
-        '<vera-gradient-editor data-vera-look="none" color-text="Tint {n}" position-text="Place {n} in {unit}" midpoint-text="Half way {n} in {unit}" remove-text="Drop {n}" remove-midpoint-text="Drop half way {n}" add-text="One more" undo-text="Bring back" kind-text="Shape" kinds-text="Line, Circle, Cone, Lines, Circles, Cones" angle-text="Turn in {unit}" across-text="Across" down-text="Down" space-text="Mix in" auto-text="As the browser"><label>Background <input value="conic-gradient(from 45deg in oklch, #ff0000 0deg 90deg, 50%, #0000ff)"></label></vera-gradient-editor>',
+        '<vera-gradient-editor data-vera-look="none" color-text="Tint {n}" opacity-text="See-through {n}, %" position-text="Place {n} in {unit}" midpoint-text="Half way {n} in {unit}" remove-text="Drop {n}" remove-midpoint-text="Drop half way {n}" add-text="One more" undo-text="Bring back" kind-text="Shape" kinds-text="Line, Circle, Cone, Lines, Circles, Cones" angle-text="Turn in {unit}" across-text="Across" down-text="Down" space-text="Mix in" auto-text="As the browser"><label>Background <input value="conic-gradient(from 45deg in oklch, #ff0000 0deg 90deg, 50%, #0000ff)"></label></vera-gradient-editor>',
     },
     { title: 'Disabled', markup: '<vera-gradient-editor><label>Background <input value="radial-gradient(circle at 20% 30%, #ffffff, #000000)" disabled></label></vera-gradient-editor>' },
     { title: 'Empty', markup: '<vera-gradient-editor><label>Background <input value=""></label></vera-gradient-editor>' },

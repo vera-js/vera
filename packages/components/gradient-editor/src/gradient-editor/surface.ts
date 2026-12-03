@@ -10,6 +10,7 @@ export const gradientEditorSurface = {
   description: 'A CSS gradient, typed or edited: your text field, with a list of its stops and a bar to drag them on.',
   attributes: [
     { name: 'color-text', description: 'The name of a color, {n} its stop. Read when it is drawn, as the other words with {n} or {unit}.' },
+    { name: 'opacity-text', description: 'The name of an opacity, {n} its stop, in percent.' },
     { name: 'position-text', description: 'The name of a position, {n} its stop, {unit} what it counts in.' },
     { name: 'midpoint-text', description: "The name of a midpoint's position, {n} and {unit}." },
     { name: 'remove-text', description: "The name of a stop's remove button, {n}." },
@@ -37,6 +38,7 @@ export const gradientEditorSurface = {
     { name: 'stops', description: 'The list that is the editor.' },
     { name: 'stop', description: 'A row of it. data-midpoint where it is one.' },
     { name: 'color', description: "A stop's color: a native color input where that holds it, else its text." },
+    { name: 'opacity', description: 'A number, 0 to 100, beside a color the native input holds: written into the color as #rrggbbaa.' },
     { name: 'position', description: 'A position, in the unit it was typed in. Two for a band.' },
     { name: 'remove', description: "A row's button." },
     { name: 'add', description: 'Adds a stop in the widest stretch. In an empty field it starts a gradient.' },

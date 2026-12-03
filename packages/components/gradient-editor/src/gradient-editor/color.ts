@@ -24,11 +24,25 @@ const canonical = (asked: () => Canvas, text: string): string => {
   return one === two ? (one as string) : '';
 };
 
-/** The "#rrggbb" a native color input can hold without a loss; null for one with opacity, a wider one, or none. */
-export const plain = (asked: () => Canvas, text: string): string | null => {
+const HEX8 = /^#[0-9a-f]{8}$/i;
+/** As a canvas writes back a color with opacity, in every engine. */
+const RGBA = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/;
+
+/**
+ * A color as a native color input holds it, "#rrggbb", and its opacity beside it, 0 to 1: an sRGB color with or without opacity.
+ * null for a wider one (`oklch()`), one that depends on where it stands (`var()`), or none. "#rrggbbaa" is read without the canvas.
+ */
+export const opaque = (asked: () => Canvas, text: string): { hex: string; alpha: number } | null => {
+  if (HEX8.test(text)) return { hex: text.slice(0, 7).toLowerCase(), alpha: parseInt(text.slice(7), 16) / 255 };
   const found = canonical(asked, text);
-  return HEX.test(found) ? found : null;
+  if (HEX.test(found)) return { hex: found, alpha: 1 };
+  const [, r, g, b, alpha] = RGBA.exec(found) ?? [];
+  return alpha === undefined ? null : { hex: `#${[r, g, b].map((each) => Number(each).toString(16).padStart(2, '0')).join('')}`, alpha: Number(alpha) };
 };
+
+/** "#rrggbb" with an opacity: two digits more where it is not whole, which every engine reads. */
+export const withAlpha = (hex: string, alpha: number): string =>
+  alpha >= 1 ? hex : `${hex}${Math.round(Math.max(alpha, 0) * 255).toString(16).padStart(2, '0')}`;
 
 /**
  * The color `part` of the way from `a` to `b`, in the gradient's own space: `space` as it is written there, '' for the engine's default.

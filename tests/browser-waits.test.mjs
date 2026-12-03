@@ -328,7 +328,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/gradient-editor.test.js',
-    232,
+    240,
     'await new Promise((resolve) => setTimeout(resolve, 50));',
     "the claim is that time passed: a drag that ended wrote no label it already had",
   ],

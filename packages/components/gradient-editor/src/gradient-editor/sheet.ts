@@ -37,10 +37,11 @@ export const LOOK =
   `${look('handle')}:where([data-midpoint]){inline-size:8px;border-radius:50%}` +
   `${look('stops')}{display:grid;gap:4px;margin:0;padding:0;list-style:none;justify-self:stretch}` +
   `${look('stop')}{display:flex;gap:4px;align-items:center}` +
-  `${look('color', 'position', 'kind', 'space', 'angle', 'across', 'down', 'add', 'undo', 'remove')}{box-sizing:border-box;min-block-size:28px;padding:2px 6px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};font:inherit}` +
+  `${look('color', 'opacity', 'position', 'kind', 'space', 'angle', 'across', 'down', 'add', 'undo', 'remove')}{box-sizing:border-box;min-block-size:28px;padding:2px 6px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};font:inherit}` +
   `${look('color', 'position')}{flex:1 1 6em;min-inline-size:0}` +
   `${look('color')}:where([type="color"]){flex:none;inline-size:44px;padding:2px}` +
   `${look('angle', 'across', 'down')}{inline-size:6em}` +
+  `${look('opacity')}{flex:none;inline-size:4.5em}` +
   `${look('remove')}{flex:none;inline-size:28px}` +
   `:where(${LOOKED}${PANEL} :is(input,select,button):disabled){opacity:.5}` +
   `${look('add', 'undo', 'remove')}:where(:enabled:hover){background:${HOVER}}` +

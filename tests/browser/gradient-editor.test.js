@@ -57,9 +57,9 @@ afterEach(async () => {
 });
 
 it('a position, a color and a removal write their own token, input before change', async () => {
-  const text = 'radial-gradient( circle at 20% 30%,#ff0000,  35%, rgb(0 0 255 / .5) 20px /* c */, var(--x, red) 90%)';
+  const text = 'radial-gradient( circle at 20% 30%,#ff0000,  35%, light-dark(#0000ff, #000080) 20px /* c */, var(--x, red) 90%)';
   await place(text);
-  expect(all('color').map((node) => [node.type, node.value])).to.deep.equal([[COLOR, '#ff0000'], ['text', 'rgb(0 0 255 / .5)'], ['text', 'var(--x, red)']]);
+  expect(all('color').map((node) => [node.type, node.value])).to.deep.equal([[COLOR, '#ff0000'], ['text', 'light-dark(#0000ff, #000080)'], ['text', 'var(--x, red)']]);
   expect(all('position').map((node) => node.getAttribute('aria-label'))).to.deep.equal(['Position of stop 1, %', 'Midpoint 1, %', 'Position of stop 2, px', 'Position of stop 3, %']);
   say(all('position')[1], '40');
   expect(field().value).to.equal(text.replace('35%', '40%'));
@@ -68,7 +68,7 @@ it('a position, a color and a removal write their own token, input before change
   say(all('color')[0], '#123456');
   expect(field().value).to.equal(text.replace('35%', '40%').replace('20px', '25px').replace('#ff0000', '#123456'));
   say(all('color')[1], 'red 10%');
-  expect(field().value, 'two tokens are no color').to.contain('rgb(0 0 255 / .5)');
+  expect(field().value, 'two tokens are no color').to.contain('light-dark(#0000ff, #000080)');
 });
 
 it('opening and leaving it writes nothing', async () => {
@@ -169,11 +169,19 @@ it('the last two stops stay, and a removed one gives its focus to its neighbor',
   expect(part('stops').contains(document.activeElement), `${ON}: focus`).to.equal(true);
 });
 
-it('a color with opacity is a text, so it is never made opaque (CONTROL: without it, a color input)', async () => {
-  await place('linear-gradient(#ff000080, rgb(255 0 0), currentColor)');
-  expect(all('color').map(({ type }) => type)).to.deep.equal(['text', COLOR, 'text']);
+it('an sRGB color is a color input and an opacity, and each writes the color with the other\'s part (CONTROL: currentColor is a text with none)', async () => {
+  await place('linear-gradient(#ff000080, rgb(255 0 0 / .25), currentColor)');
+  expect(all('color').map(({ type }) => type)).to.deep.equal([COLOR, COLOR, 'text']);
+  expect(all('color').map(({ value }) => value).slice(0, 2)).to.deep.equal(['#ff0000', '#ff0000']);
+  expect(all('opacity').map((node) => [node.value, node.getAttribute('aria-label')])).to.deep.equal([['50', 'Opacity of stop 1, %'], ['25', 'Opacity of stop 2, %']]);
+  say(all('opacity')[0], '25');
+  expect(field().value).to.equal('linear-gradient(#ff000040, rgb(255 0 0 / .25), currentColor)');
+  say(all('color')[0], '#00ff00');
+  expect(field().value, 'the color keeps its opacity').to.equal('linear-gradient(#00ff0040, rgb(255 0 0 / .25), currentColor)');
+  say(all('opacity')[1], '100');
+  expect(field().value, 'whole: six digits').to.equal('linear-gradient(#00ff0040, #ff0000, currentColor)');
   say(all('position')[0], '10');
-  expect(field().value).to.equal('linear-gradient(#ff000080 10%, rgb(255 0 0), currentColor)');
+  expect(field().value).to.equal('linear-gradient(#00ff0040 10%, #ff0000, currentColor)');
 });
 
 it('a url() and a var() are never drawn or fetched (CONTROL: a plain one is drawn)', async () => {

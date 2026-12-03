@@ -137,3 +137,21 @@ test('a single token is one, and nothing else is', () => {
   for (const text of ['10%', 'calc(1px + 2%)', 'var(--a, 1, 2)']) assert.equal(isToken(text), true, text);
   for (const text of ['', '10%, blue', '10% 20%', '10%)', '/* a */', 'calc(1px']) assert.equal(isToken(text), false, text);
 });
+
+test('a color as a native input holds it and its opacity, and the two written back as one (opaque, withAlpha; with no canvas, as in a server)', async () => {
+  const { opaque, withAlpha } = await import('../packages/components/gradient-editor/src/gradient-editor/color.ts');
+  const none = () => null;
+  assert.deepEqual(opaque(none, '#FF000080'), { hex: '#ff0000', alpha: 128 / 255 }, 'eight digits are read with no canvas');
+  assert.deepEqual(opaque(none, '#00ff00'), { hex: '#00ff00', alpha: 1 }, 'CONTROL: six digits are whole');
+  assert.equal(opaque(none, 'oklch(0.7 0.1 20)'), null, 'with no canvas, nothing else is known');
+  assert.equal(opaque(none, 'var(--a)'), null);
+  assert.equal(withAlpha('#ff0000', 0.25), '#ff000040');
+  assert.equal(withAlpha('#ff0000', 1), '#ff0000', 'whole: six digits');
+  assert.equal(withAlpha('#ff0000', 0), '#ff000000');
+  assert.equal(withAlpha('#ff0000', -1), '#ff000000', 'below nothing is nothing');
+  /** Each opacity a whole percent comes back as itself, through two digits. */
+  for (let percent = 0; percent <= 100; percent++) {
+    const back = opaque(none, withAlpha('#123456', percent / 100));
+    assert.equal(Math.round((back?.alpha ?? -1) * 100), percent, `${percent}%`);
+  }
+});

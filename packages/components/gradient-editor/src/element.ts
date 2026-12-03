@@ -9,7 +9,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, dragOn, labelName, onReset, serveFound, tellField, words as wordsOf, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { between, canvas, plain, START } from './gradient-editor/color.js';
+import { between, canvas, opaque, START, withAlpha } from './gradient-editor/color.js';
 import type { Canvas } from './gradient-editor/color.js';
 import { CHECKS, LOOK, SHEET } from './gradient-editor/sheet.js';
 import { along, around, clause, drawable, insert, isToken, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from './gradient-editor/text.js';
@@ -22,6 +22,7 @@ const MARK = 'data-vera-gradient-editor';
 /** `{n}` is the stop's number, `{unit}` what its position counts in. */
 const WORDS = {
   'color-text': 'Color of stop {n}',
+  'opacity-text': 'Opacity of stop {n}, %',
   'position-text': 'Position of stop {n}, {unit}',
   'midpoint-text': 'Midpoint {n}, {unit}',
   'remove-text': 'Remove stop {n}',
@@ -44,7 +45,16 @@ const AMOUNT = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%|[a-z]*)$/i;
 const CENTER = /^at\s+([+-]?[\d.]+)%\s+([+-]?[\d.]+)%$/i;
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLButtonElement;
-type Row = { node: HTMLElement; shape: string; color: HTMLInputElement | null; places: HTMLInputElement[]; units: string[]; remove: HTMLButtonElement | null };
+type Row = {
+  node: HTMLElement;
+  shape: string;
+  color: HTMLInputElement | null;
+  /** Beside a color the native input holds, which has no opacity of its own. */
+  opacity: HTMLInputElement | null;
+  places: HTMLInputElement[];
+  units: string[];
+  remove: HTMLButtonElement | null;
+};
 /** What a drag or the typing in one control goes out from: a stop that passes another and comes back leaves no trace. */
 type Base = { text: string; rows: Row[] };
 
@@ -152,22 +162,27 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
   /** The row's controls, made again only where there are more or fewer. A kind that changes keeps the node, and its focus. */
   const fill = (row: Row, g: Gradient, item: Item, at: (number | null)[], number: number): void => {
     const color = item.color === null ? null : slice(g, item.color);
-    const hex = color === null ? null : plain(asked, color);
+    const rgb = color === null ? null : opaque(asked, color);
     const tokens = item.places.map((place) => slice(g, place));
     /** A place the engine gives can be written; a lone `var()` has none. */
     if (tokens.length === 0 && !item.locked) tokens.push(at[0] === null || at[0] === undefined ? '%' : `${Number((at[0] * 100).toFixed(1))}%`);
     const amounts = tokens.map((each) => (each === '%' ? ['', '', '%'] : AMOUNT.exec(each)));
-    const colorType = color === null ? '' : row.color === typing && typing !== null ? row.color!.type : hex === null ? 'text' : 'color';
+    const colorType = color === null ? '' : row.color === typing && typing !== null ? row.color!.type : rgb === null ? 'text' : 'color';
     const types = amounts.map((each, k) => (row.places[k] === typing && typing !== null ? row.places[k]!.type : each === null ? 'text' : 'number'));
-    const shape = `${color === null} ${types.length}`;
+    /** The native color input holds no opacity, so one is beside it; a color written as text holds its own. */
+    const tinted = colorType === 'color';
+    const shape = `${color === null} ${tinted} ${types.length}`;
     if (row.shape !== shape) {
-      const focused = [row.color, ...row.places, row.remove].findIndex((each) => each !== null && each.matches(':focus'));
+      /** By its place, the opacity's held even where there is none, so a control that comes or goes moves no focus to another. */
+      const focused = [row.color, row.opacity, ...row.places, row.remove].findIndex((each) => each !== null && each.matches(':focus'));
       row.shape = shape;
       row.node.replaceChildren();
       row.color = color === null ? null : input(colorType, 'color', row.node);
+      row.opacity = tinted ? input('number', 'opacity', row.node) : null;
+      if (row.opacity !== null) Object.assign(row.opacity, { min: '0', max: '100' });
       row.places = types.map((type) => input(type, 'position', row.node));
       row.remove = button('remove', '×', row.node);
-      if (focused >= 0) ([row.color, ...row.places, row.remove][focused] ?? row.remove).focus({ preventScroll: true });
+      if (focused >= 0) ([row.color, row.opacity, ...row.places, row.remove][focused] ?? row.color ?? row.remove).focus({ preventScroll: true });
     }
     if (row.color !== null && row.color.type !== colorType) row.color.type = colorType;
     row.places.forEach((place, k) => {
@@ -175,8 +190,12 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     });
     row.node.toggleAttribute('data-midpoint', color === null);
     if (row.color !== null) {
-      put(row.color, hex !== null && colorType === 'color' ? hex : (color as string));
+      put(row.color, rgb !== null && tinted ? rgb.hex : (color as string));
       labelAs(row.color, words('color-text', { n: number }));
+    }
+    if (row.opacity !== null && rgb !== null) {
+      put(row.opacity, String(Math.round(rgb.alpha * 100)));
+      labelAs(row.opacity, words('opacity-text', { n: number }));
     }
     row.units = amounts.map((each) => (each === null ? '' : each[2] || '%'));
     row.places.forEach((place, k) => {
@@ -315,7 +334,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     return between(asked, probe, a, b, part, clause(g, 'in')?.replace(/^in\s+/i, '') ?? '');
   };
   const inserted = (g: Gradient, to: number): Moved => insert(g, to, colorAt(g, to));
-  const newRow = (): Row => ({ node: make('li', 'stop', list), shape: '-', color: null, places: [], units: [], remove: null });
+  const newRow = (): Row => ({ node: make('li', 'stop', list), shape: '-', color: null, opacity: null, places: [], units: [], remove: null });
   /** The new stop's row, filled by the next draw. A band it parts has one more after it, for its other half. */
   const addRow = (index: number, more: number): Row => {
     const row = newRow();
@@ -382,8 +401,17 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
       if (g === null) return;
       const index = from.rows.indexOf(row);
       const k = row.places.indexOf(control as HTMLInputElement);
+      /** The native color and its opacity are one color: each writes it with the other's part, as "#rrggbb" or "#rrggbbaa". */
+      /** By the row and the value, not the input's type: an engine with no color input makes it a text, where another color may be typed. */
+      if (control === row.opacity || (control === row.color && row.opacity !== null && /^#[0-9a-f]{6}$/i.test(value))) {
+        const token = g.items[index]?.color;
+        const now = token === null || token === undefined ? null : opaque(asked, slice(g, token));
+        const alpha = control === row.opacity ? Number(value) / 100 : (now?.alpha ?? 1);
+        const hex = control === row.color ? value : now?.hex;
+        if (value !== '' && hex !== undefined && Number.isFinite(alpha)) write(setColor(g, index, withAlpha(hex, Math.min(Math.max(alpha, 0), 1))));
+      }
       /** One word that is a color: "red 10%" would be two tokens. */
-      if (k < 0) {
+      else if (k < 0) {
         const text = value.trim();
         if (text !== '' && (win.CSS?.supports === undefined || win.CSS.supports('color', text))) write(setColor(g, index, text));
       } else if (control.type === 'text') {
