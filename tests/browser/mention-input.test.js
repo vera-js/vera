@@ -104,6 +104,15 @@ it('right to left, its right edge is at the trigger; under a scale the place hol
   expect(Math.abs(at().x - plain.x * 1.5) <= 3, `${ON}: ${at().x} for ${plain.x * 1.5}`).to.equal(true);
 });
 
+it('right to left by the style property alone: the list is in the window and under the line', async () => {
+  await mount('direction:rtl');
+  fill('אב ');
+  await sendKeys({ type: '@a' });
+  await opened();
+  const box = list().getBoundingClientRect();
+  expect(box.left >= -0.5 && box.right <= document.documentElement.clientWidth + 0.5 && at().y > 0, `${ON}: ${box.left} to ${box.right}, ${at().y}`).to.equal(true);
+});
+
 it('Enter takes the row and a press takes one, focus stays, and one undo brings the typed text back', async () => {
   await mount();
   await sendKeys({ type: 'Hi @an' });
