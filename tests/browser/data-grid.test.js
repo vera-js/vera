@@ -99,3 +99,16 @@ it('Page Down goes by what fits the scroller, stays in the body, and the focused
   const view = scroller.getBoundingClientRect();
   expect(box.top >= view.top - 1 && box.bottom <= view.bottom + 1, `${ON}: in view`).to.equal(true);
 });
+
+it('a filter that hides the row of the tab stop leaves the grid in the tab order; one that hides the focused row moves the focus', async () => {
+  await mount();
+  holder.querySelector('#before').focus();
+  cell(1, 0).parentElement.hidden = true;
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement === cell(2, 0), `${ON}: into the next row`).to.equal(true);
+  cell(2, 0).parentElement.hidden = true;
+  await until(() => document.activeElement === cell(3, 0), `${ON}: the focus moved`, 2000);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(document.activeElement === cell(3, 0), `${ON}: and stays`).to.equal(true);
+});

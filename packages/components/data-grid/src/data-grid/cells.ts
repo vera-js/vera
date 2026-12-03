@@ -13,7 +13,11 @@ export const cellOf = (table: HTMLTableElement, node: EventTarget | null): Cell 
   return at as Cell | null;
 };
 
-const shown = (row: HTMLTableRowElement): boolean => !row.hidden && !(row.parentElement as HTMLElement).hidden && row.cells.length > 0;
+/** By `hidden`, the row's or its section's: what a class hides is not asked. */
+export const shown = (row: HTMLTableRowElement): boolean => !row.hidden && !(row.parentElement as HTMLElement).hidden && row.cells.length > 0;
+
+/** Whether focus can go to `cell`: it is in the table, and neither it nor its row is hidden. */
+export const inSight = (table: HTMLTableElement, cell: Cell): boolean => table.contains(cell) && !cell.hidden && shown(cell.parentElement as HTMLTableRowElement);
 
 /** The header, each body and the footer, in the order they are drawn. */
 const sectionsOf = (table: HTMLTableElement): HTMLTableSectionElement[] => [table.tHead, ...table.tBodies, table.tFoot].filter((each) => each !== null);
@@ -45,8 +49,18 @@ export const endRow = (table: HTMLTableElement, step: 1 | -1): HTMLTableRowEleme
   return rows[0] ?? null;
 };
 
-/** The cell of `row` in `column`; its last one where it has fewer. */
-export const cellIn = (row: HTMLTableRowElement, column: number): Cell => row.cells[Math.min(column, row.cells.length - 1)];
+/** The next cell of `row` that shows, from `column` on (it too) by `step`; null past the end. */
+export const along = (row: HTMLTableRowElement, column: number, step: 1 | -1): Cell | null => {
+  let at = column;
+  while (row.cells[at]?.hidden) at += step;
+  return row.cells[at] ?? null;
+};
+
+/** The cell of `row` in `column`, its last one where it has fewer; of a hidden column the nearest that shows, after it first. */
+export const cellIn = (row: HTMLTableRowElement, column: number): Cell => {
+  const at = Math.min(column, row.cells.length - 1);
+  return along(row, at, 1) ?? along(row, at, -1) ?? row.cells[at];
+};
 
 /** The header cell over `cell`: of the last row of the `<thead>`. */
 export const headerOf = (table: HTMLTableElement, cell: Cell): Cell | null => {

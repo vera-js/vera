@@ -250,6 +250,51 @@ test('a row of one cell across all is gone through and not edited, there at conn
   assert.equal(table().getAttribute('role'), null);
 });
 
+test('a row that a filter hides gives its tab stop to the next one, and its focus; hidden with an open edit it says what was typed; none left, the header has it', async () => {
+  await mount();
+  const { rows } = table();
+  rows[1].hidden = true;
+  await settle();
+  assert.deepEqual([stops(), active()], [[cell(2, 0)], doc.body], 'the stop, and no focus taken');
+  to(2, 1);
+  rows[2].hidden = true;
+  await settle();
+  assert.deepEqual([active(), stops()], [cell(3, 1), [cell(3, 1)]], 'the focus too');
+  key('F2');
+  type('31');
+  rows[2].hidden = false;
+  rows[3].hidden = true;
+  await settle();
+  assert.deepEqual([log, field(), active()], [[['celleditcancel', '3', 'total', '30', '31', 'removed']], null, cell(2, 1)]);
+  table().tBodies[0].hidden = true;
+  await settle();
+  assert.deepEqual([stops(), active()], [[active()], cell(0, 0)]);
+});
+
+test('a hidden column is passed over by the arrows, Home and End and Tab in an open cell, and gives its stop away', async () => {
+  await mount();
+  const hide = (column) => [...table().rows].forEach((row) => (row.cells[column].hidden = true));
+  to(1, 0);
+  hide(1);
+  await settle();
+  assert.deepEqual([key('ArrowRight'), active()], [true, cell(1, 2).firstChild]);
+  key('ArrowLeft');
+  assert.equal(active(), cell(1, 0));
+  hide(0);
+  await settle();
+  assert.deepEqual([active(), stops()], [cell(1, 2).firstChild, [cell(1, 2).firstChild]]);
+  key('End');
+  key('F2');
+  assert.equal(field().value, 'n1');
+  key('Tab');
+  assert.equal(field().value, 'n2', 'not the hidden total of the next row');
+  key('Escape');
+  hide(3);
+  await settle();
+  key('Home');
+  assert.equal(active(), cell(2, 2).firstChild);
+});
+
 test('rows that come are taken in; a table with spans is left plain, and development says so', async () => {
   await mount();
   table().tBodies[0].insertAdjacentHTML('beforeend', row(4, 'Di', 40));

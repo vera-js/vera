@@ -67,7 +67,8 @@ and yours back after. A Vera element inside a cell may have a stop of its own.
 in it. **Escape is the way out.** If focus goes to another cell meanwhile, the first is given back and `celleditcancel` says what was typed.
 
 **When your code renders the row away**, the grid looks for its `data-key` again: the edit and the focus go on there. Gone for good, focus
-goes to the same column of the row that took its place, and `celleditcancel` has what was typed.
+goes to the same column of the row that took its place, and `celleditcancel` has what was typed. A row your filter hides is treated the same, and a
+hidden column's cells are passed over: **by the `hidden` attribute.** What only a class hides is not heard, and the arrows still go there.
 
 ## Events
 

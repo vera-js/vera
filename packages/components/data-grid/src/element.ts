@@ -8,7 +8,7 @@
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, composing } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { cellIn, cellOf, endRow, hasSpans, headerOf, isEditable, nextRow, SPANS } from './data-grid/cells.js';
+import { along, cellIn, cellOf, endRow, hasSpans, headerOf, inSight, isEditable, nextRow, shown, SPANS } from './data-grid/cells.js';
 import { createEditor, TYPES } from './data-grid/editor.js';
 import { LOOK, SHEET } from './data-grid/sheet.js';
 import { PROSE } from './diagnostics.js';
@@ -78,7 +78,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
       if (next === null) break;
       row = next;
     }
-    return row?.cells[0] ?? null;
+    return row === null ? null : cellIn(row, 0);
   };
 
   /** Controls are no stops of their own, and an editable cell says so over the grid's `aria-readonly`. */
@@ -108,17 +108,24 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     let row: HTMLTableRowElement | null = from.parentElement as HTMLTableRowElement;
     let column = from.cellIndex + step;
     while (row !== null) {
-      for (; column >= 0 && column < row.cells.length; column += step) if (isEditable(table, row.cells[column])) return row.cells[column];
+      for (; column >= 0 && column < row.cells.length; column += step) if (!row.cells[column].hidden && isEditable(table, row.cells[column])) return row.cells[column];
       row = nextRow(table, row, step);
       column = step === 1 || row === null ? 0 : row.cells.length - 1;
     }
     return null;
   };
-  /** The row of `key`, or the row itself where it is still there. */
+  /** The cell of `key`'s row, where that shows. */
   const again = (key: string | null, column: number): Cell | null => {
     if (key === null) return null;
-    for (const row of table.rows) if (row.getAttribute('data-key') === key && row.cells.length > 0) return cellIn(row, column);
+    for (const row of table.rows) if (row.getAttribute('data-key') === key && shown(row)) return cellIn(row, column);
     return null;
+  };
+
+  /** Where `row` was: itself, else the next body row that shows, else the one before. */
+  const near = (row: HTMLTableRowElement | undefined): HTMLTableRowElement | null => {
+    if (row === undefined || shown(row)) return row ?? null;
+    const [after, before] = ([1, -1] as const).map((step) => nextRow(table, row, step));
+    return after?.parentElement!.localName === 'tbody' ? after : before?.parentElement!.localName === 'tbody' ? before : null;
   };
 
   /** How many rows a page is: those that fit where the table scrolls, less one that stays in view. */
@@ -136,12 +143,12 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     const { key } = event;
     if (key === 'Home' || key === 'End') {
       const to = far ? (endRow(table, key === 'Home' ? -1 : 1) ?? row) : row;
-      return to.cells[key === 'Home' ? 0 : to.cells.length - 1];
+      return along(to, key === 'Home' ? 0 : to.cells.length - 1, key === 'Home' ? 1 : -1) ?? cell;
     }
     if (far || event.shiftKey) return undefined;
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
       const step = (key === 'ArrowRight') === table.matches(':dir(rtl)') ? -1 : 1;
-      return row.cells[column + step] ?? cell;
+      return along(row, column + step, step) ?? cell;
     }
     const step = key === 'ArrowDown' || key === 'PageDown' ? 1 : key === 'ArrowUp' || key === 'PageUp' ? -1 : 0;
     if (step === 0) return undefined;
@@ -264,7 +271,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     if (cell !== null && !event.defaultPrevented && !onControl(event, cell) && isEditable(table, cell)) edit(cell);
   };
 
-  /** By the rows that came and went, not by the table. A row taken off and put back in one task is not gone. */
+  /** By the rows that came and went, not by the table. A row taken off and put back in one task is not gone; one that a filter hides is. */
   const onChange = (records: MutationRecord[]): void => {
     let gone = false;
     const came = new Set<Element>();
@@ -277,7 +284,8 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     const open = editor.cell();
     /** The editor's field has the focus for the cell under it. */
     const had = held || (open !== null && root.activeElement === editor.field());
-    if (open !== null && !table.contains(open)) {
+    const before = place;
+    if (open !== null && !inSight(table, open)) {
       const to = again(was.key, was.column);
       if (to === null || !isEditable(table, to)) editor.drop('removed');
       else {
@@ -285,16 +293,17 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
         rest(to, to);
       }
     }
-    if (place === null || !table.contains(place)) {
+    if (place === null || !inSight(table, place)) {
       const row = table.rows[Math.min(was.row, table.rows.length - 1)] as HTMLTableRowElement | undefined;
-      const near = row === undefined || row.cells.length === 0 || row.hidden ? first() : cellIn(row, was.column);
-      const to = (place === null ? null : again(was.key, was.column)) ?? near;
-      rest(to);
+      const beside = near(row);
+      rest((place === null ? null : again(was.key, was.column)) ?? (beside === null ? first() : cellIn(beside, was.column)));
     } else if (stop !== null && !table.contains(stop)) rest(place);
     else remember();
     /** Only where the focus was in the table and nobody has it since: a row that was only moved loses it too. */
     const now = root.activeElement;
-    if (had && editor.cell() === null && (now === null || now === host.ownerDocument.body)) stop?.focus();
+    /** A hidden node may have the focus until the next frame. */
+    const lost = now === null || now === host.ownerDocument.body || (before !== place && before?.contains(now) === true);
+    if (had && editor.cell() === null && lost) stop?.focus();
   };
 
   lent.write(table, 'data-vera-data-grid', '');
@@ -303,7 +312,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
   take(table);
   rest(first());
   const observer = new win.MutationObserver(onChange);
-  observer.observe(table, { childList: true, subtree: true });
+  observer.observe(table, { childList: true, subtree: true, attributeFilter: ['hidden'] });
   host.addEventListener('keydown', onKeyDown);
   host.addEventListener('focusin', onFocusIn);
   host.addEventListener('focusout', onFocusOut);
