@@ -1674,7 +1674,8 @@ from another machine, or after that is undone, has a variable changed.
   transition ten times as long, while Chromium's went from 88 to 38; `overflow-y` was `clip` at once on both. Firefox 159 does neither. Safari was not measured. (The same setup.)
 - **Headless Chromium 159 may hold back the first keyboard scrolls of a page.** On the first wide scroller of a page two presses of ArrowRight, 400 ms apart,
   left `scrollLeft` at 0 and the third had all three (120); on the six after it each press moved 40. Seen in one run; on another page the first scrolled at
-  once. A smooth `scrollTo` by a carousel's button also began later than 150 ms, in some runs. Consequence: a row presses until it moves; the carousel waits for a press's scroll. (The same setup.)
+  once. A press of a carousel's button was told as the user's scroll in 2 of 5 runs, as it is when a test holds the scroll
+  back past 150 ms; the start itself was not timed. Consequence: a row presses until it moves; the carousel waits for a press's scroll. (The same setup.)
 
 ## Competitors, as their own benchmark entries write them
 
