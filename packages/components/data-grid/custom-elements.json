@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-data-grid.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-data-grid",
+          "name": "VeraDataGrid",
+          "description": "Your own table, its cells gone through by the arrow keys with one tab stop, and edited in a field laid over the cell.",
+          "attributes": [],
+          "members": [],
+          "events": [
+            {
+              "name": "beforecelledit",
+              "type": {
+                "text": "CustomEvent<{ key: string | null; column: string | null; cell: HTMLTableCellElement; before: string; value: string }>"
+              },
+              "description": "Bubbling and cancelable, as a cell is to be opened. Canceled, it stays closed."
+            },
+            {
+              "name": "celledit",
+              "type": {
+                "text": "CustomEvent<{ key: string | null; column: string | null; cell: HTMLTableCellElement; before: string; value: string }>"
+              },
+              "description": "Bubbling, once a changed and valid value is kept. The page writes it."
+            },
+            {
+              "name": "celleditcancel",
+              "type": {
+                "text": "CustomEvent<{ key: string | null; column: string | null; cell: HTMLTableCellElement; before: string; value: string; reason: 'removed' | 'left' | 'disconnected' }>"
+              },
+              "description": "Bubbling, when a changed value is not kept, other than by Escape."
+            }
+          ],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "editor",
+              "description": "The box over the open cell. On a <template> of yours in a header: the field of that column."
+            },
+            {
+              "name": "message",
+              "description": "What is wrong with the value, under the field."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

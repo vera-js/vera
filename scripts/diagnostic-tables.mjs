@@ -100,6 +100,7 @@ const LISTED = [
   { name: 'components/mention-input', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/virtual-list', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/kanban', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/data-grid', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

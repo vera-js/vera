@@ -130,6 +130,8 @@ const PINS = {
   'packages/components/combobox/dist/vera-combobox.min.js': 14,
   'packages/components/command-palette/dist/vera-command-palette-element.min.js': 12,
   'packages/components/command-palette/dist/vera-command-palette.min.js': 12,
+  'packages/components/data-grid/dist/vera-data-grid-element.min.js': 13,
+  'packages/components/data-grid/dist/vera-data-grid.min.js': 13,
   'packages/components/date-picker/dist/vera-date-picker-element.min.js': 8,
   'packages/components/date-picker/dist/vera-date-picker.min.js': 8,
   'packages/components/disclosure/dist/vera-disclosure.min.js': 1,

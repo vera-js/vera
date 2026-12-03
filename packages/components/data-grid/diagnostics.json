@@ -1,0 +1,29 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "data-grid-no-key",
+      "params": [],
+      "message": "has an editable column with no data-key, so its edits do not say which column they are of.",
+      "fix": "Write data-key on its <th>, and on each <tr> too."
+    },
+    {
+      "code": "data-grid-no-table",
+      "params": [],
+      "message": "holds no <table>, so there is nothing to go through.",
+      "fix": "Write your own <table> inside it."
+    },
+    {
+      "code": "data-grid-spans",
+      "params": [],
+      "message": "holds a table with a colspan or a rowspan, which the arrow keys cannot go through, so it was left a plain table.",
+      "fix": "Take the spans off, or use the table without <vera-data-grid>."
+    },
+    {
+      "code": "data-grid-type",
+      "params": [],
+      "message": "has a column whose data-editable is no input type with a text for its value, so it is edited as text.",
+      "fix": "Use text, number, date, time, datetime-local, month, week, email, tel, url or search, or write the field in <template data-vera-part=\"editor\">."
+    }
+  ]
+}

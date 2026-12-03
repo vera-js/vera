@@ -130,6 +130,7 @@ const PACKAGES = {
   '@vera-components/virtual-list': 'vera-components/virtual-list',
   '@vera-hooks/sortable': 'vera-hooks/sortable',
   '@vera-components/kanban': 'vera-components/kanban',
+  '@vera-components/data-grid': 'vera-components/data-grid',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
