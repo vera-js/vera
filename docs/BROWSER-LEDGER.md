@@ -1697,6 +1697,11 @@ from another machine, or after that is undone, has a variable changed.
   click changed nothing more. With `user-select: none` there was no selection on any. Safari was not measured. Consequence: a list chosen in with Shift
   cancels that `mousedown`, and a row that asks whether text was selected cannot show it missing on this WebKit.
   (One run each, headless, Windows 11, 2026-12-03.)
+- **A field with the focus that is removed in the `keydown` of Tab: Chromium's Tab goes on from its place, Firefox's and Playwright's WebKit's does not.**
+  data-grid's editor, the last thing in its element, removed in the handler with the default left alone: the button after the grid had the focus on
+  Chromium 159; on Firefox 159 and WebKit 27 it did not, and `document.activeElement` had no id. Removed after the focus had left, the button had it on all three.
+  Where the focus went was not read further. Consequence: a field that closes on Tab is checked in the `keydown` and removed once the focus has left.
+  (One run each, headless, Windows 11, 2026-12-03.)
 
 ## Competitors, as their own benchmark entries write them
 

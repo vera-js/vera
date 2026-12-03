@@ -1,0 +1,89 @@
+# @vera-components/data-grid
+
+`<vera-data-grid>`: your own `<table>`, its cells gone through by the arrow keys and edited in place. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/data-grid';
+
+wire([renderer, styles]);
+document.body.innerHTML = `
+  <vera-data-grid>
+    <table>
+      <caption>Orders</caption>
+      <thead><tr><th data-key="name">Customer</th><th data-key="total" data-editable="number">Total</th></tr></thead>
+      <tbody>
+        <tr data-key="1"><th scope="row">Ada</th><td data-value="1204.5">$1,204.50</td></tr>
+        <tr data-key="2"><th scope="row">Grace</th><td data-value="99">$99.00</td></tr>
+      </tbody>
+    </table>
+  </vera-data-grid>`;
+
+document.querySelector('vera-data-grid').addEventListener('celledit', ({ detail }) => {
+  detail.cell.setAttribute('data-value', detail.value);
+  detail.cell.textContent = `$${detail.value}`;
+});
+```
+
+**When to use it:** where cells are gone through and edited. For records that are read, use `@vera-components/table` alone: in a grid a
+screen reader gives the arrow keys to the page, and its own ways of reading a table stop. The look, sorting and row selection are that
+package's; write its attributes on the same table.
+
+**Not tested:** any screen reader, Safari itself, a phone.
+
+## Keys
+
+| Key | What it does |
+| --- | --- |
+| Arrows | the next cell; nothing wraps, and Left and Right swap right to left |
+| Home, End | the row's first and last cell; with Ctrl or Command the table's |
+| Page Up, Page Down | as many rows as fit, less one, within the body |
+| Enter, F2 | edit the cell; or go in to its controls |
+| Tab | leave the grid: it is one stop |
+
+A cell with one control gives it the focus. A text field or a `<select>` keeps the arrows; Escape goes back to the cell. In a cell with
+several controls Enter goes in, Tab goes round them, and **Escape is the way out**. Controls get `tabindex="-1"` while the grid has them,
+and yours back after. A Vera element inside a cell may have a stop of its own.
+
+## Editing
+
+`data-editable` on a column's `<th>` makes its body cells editable; its value is the input's type (`number`, `date`; empty is text). For a
+`<select>`, or an input with `min` or `required`, write the field in the header: `<template data-vera-part="editor"><select>…</select></template>`.
+`data-editable="false"` on a cell leaves that one out. What is edited is the cell's `data-value`, else its text.
+
+**Nothing is written into your table.** The field lies over the cell, and `celledit` says what was typed; your code changes its data and renders.
+
+| In the open cell | |
+| --- | --- |
+| Enter, Shift+Enter | keep it, and go one row down or up |
+| Tab, Shift+Tab | keep it and edit the next or previous editable cell; past the last one, leave |
+| Escape | give it back |
+| focus goes elsewhere | keep it |
+
+**A value that is not valid is not kept**: the cell stays open with the browser's message, which is also announced, and Enter and Tab stay
+in it. **Escape is the way out.** If focus goes to another cell meanwhile, the first is given back and `celleditcancel` says what was typed.
+
+**When your code renders the row away**, the grid looks for its `data-key` again: the edit and the focus go on there. Gone for good, focus
+goes to the same column of the row that took its place, and `celleditcancel` has what was typed. A row your filter hides is treated the same, and a
+hidden column's cells are passed over: **by the `hidden` attribute.** What only a class hides is not heard, and the arrows still go there.
+
+## Events
+
+On the element, bubbling. `detail` is `{ key, column, cell, before, value }`: the row's and the header's `data-key`, the cell, what it held and
+what was typed.
+
+- `beforecelledit`: `preventDefault()` leaves the cell closed.
+- `celledit`: kept, and different from before.
+- `celleditcancel`: typed and not kept, other than by Escape. `detail.reason` is `left`, `removed` or `disconnected`.
+
+The field's own `input` and `change` reach your listeners on the element too. It is in no form.
+
+## Not here
+
+- **`colspan` and `rowspan`**: such a table is left a plain one, and development says so. A body row of one cell across all ("No orders") is fine.
+- Virtual rows, ranges of cells, moving and resizing columns, copy and paste, filtering.
+- A typed letter does not begin an edit: with an input method the first key would be lost.
+- **If you scroll while a cell is open**, its field follows the cell and is not cut off at the edge of the scroller.
