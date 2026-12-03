@@ -53,7 +53,9 @@ item whose link is the current page `aria-current="page"`, read when the tree is
 loading a new document sets or clears `aria-current` itself). `selection="single"` or `"multiple"` makes a press, Enter or
 Space choose the item (Ctrl or Cmd with a press, or Space, adds in multiple), with `aria-selected` on each item. The host
 fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason }` (the selection it would make), then
-`treeselect` after. `selection="checkbox"` is reserved for a later checkbox tree and does nothing yet.
+`treeselect` after. In multiple, **Shift** with a press, Up, Down, Home, End or Space chooses the range from the item last chosen (with an arrow,
+Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays.
+The item reached is the last of `items`. Shift with a press on a link item chooses and opens no window. `selection="checkbox"` is reserved for a later checkbox tree and does nothing yet.
 
 **Opening and closing** fires `treetoggle` on the host, bubbling, with `detail: { item, expanded, reason }` (`reason` is
 `'pointer'`, `'keyboard'` or `'find'`).

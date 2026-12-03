@@ -14,7 +14,7 @@
  * and the keys of a `movable` tree).
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, createRanging } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -187,6 +187,10 @@ export const setup = (host: TreeHost) => {
       items: visible,
       orientation: 'vertical',
       skip: (item) => wired.roving === undefined && /*@__NOINLINE__*/ isHidden(tree, item),
+      onMove: (item) => {
+        if (leaving !== null) stretch(item, 'keyboard', leaving);
+        else range.end();
+      },
     });
     wired.roving = roving;
     /** A filter outlives a run of this effect (the selection changed, the tree moved to another window). */
@@ -223,15 +227,46 @@ export const setup = (host: TreeHost) => {
 
     wired.toggle = toggle;
 
+    const chosen = (): Element[] => [...tree.querySelectorAll('li[aria-selected="true"]')];
+    /** The choice is now `items`, unless the page cancels. Only what differs is written: a held Shift+Down comes many times a second. */
+    const commit = (items: Element[], reason: TreeReason) => {
+      if (!host.dispatchEvent(new CustomEvent('beforetreeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true, cancelable: true }))) return;
+      const now = new Set(items);
+      for (const other of chosen()) if (!now.delete(other)) other.setAttribute('aria-selected', 'false');
+      for (const item of now) item.setAttribute('aria-selected', 'true');
+      host.dispatchEvent(new CustomEvent('treeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true }));
+    };
+    const range = createRanging<Element>(chosen);
     const choose = (item: Element, reason: TreeReason, add: boolean) => {
       if (!selecting) return;
-      const next = host.selection === 'multiple' && add ? [...tree.querySelectorAll('li[aria-selected="true"]')] : [];
+      range.start(item);
+      const next = host.selection === 'multiple' && add ? chosen() : [];
       const on = !(add && item.getAttribute('aria-selected') === 'true');
-      const items = on ? [...next.filter((other) => other !== item), item] : next.filter((other) => other !== item);
-      if (!host.dispatchEvent(new CustomEvent('beforetreeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true, cancelable: true }))) return;
-      for (const other of tree.querySelectorAll('li[aria-selected="true"]')) other.setAttribute('aria-selected', 'false');
-      for (const chosen of items) chosen.setAttribute('aria-selected', 'true');
-      host.dispatchEvent(new CustomEvent('treeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true }));
+      const others = next.filter((other) => other !== item);
+      commit(on ? [...others, item] : others, reason);
+    };
+    /** The range to `item`, which is the last of the event's items. `left` is the item a key with Shift held moved from. */
+    const stretch = (item: Element, reason: TreeReason, left?: Element) => {
+      const had = chosen();
+      const items = new Set(had);
+      for (const [each, on] of range.to(visible(), item, left)) {
+        if (on) items.add(each);
+        else items.delete(each);
+      }
+      if (items.size === had.length && had.every((each) => items.has(each))) return;
+      items.delete(item);
+      items.add(item);
+      commit([...items], reason);
+    };
+    /** The item a key with Shift held is leaving. In the capture phase: the roving hook, which moves focus, hears the key before `onKey`. */
+    let leaving: Element | null = null;
+    const onShift = (event: KeyboardEvent) => {
+      const item = event.target as Element;
+      leaving = event.shiftKey && host.selection === 'multiple' && item.getAttribute('role') === 'treeitem' ? item : null;
+    };
+    /** Else the engine selects the text from the last press to this one. */
+    const onMouseDown = (event: MouseEvent) => {
+      if (event.shiftKey && host.selection === 'multiple' && (event.target as Element).closest('[data-vera-part="label"]') !== null) event.preventDefault();
     };
 
     const onKey = (event: KeyboardEvent) => {
@@ -267,6 +302,7 @@ export const setup = (host: TreeHost) => {
         event.preventDefault();
         const label = labelOf(item);
         if (key === 'Enter' && label?.localName === 'a') (label as HTMLElement).click();
+        else if (key === ' ' && event.shiftKey && host.selection === 'multiple') stretch(item, 'keyboard');
         else if (selecting) choose(item, 'keyboard', key === ' ');
         else if (group !== null) toggle(item, !expanded(item), 'keyboard');
       } else if (key.length === 1 && key !== ' ') {
@@ -289,7 +325,11 @@ export const setup = (host: TreeHost) => {
       roving.focus(item as HTMLElement);
       /** detail 0: a click no pointer made (Enter's click on a link label, a screen reader's), so the reason is the key. */
       const reason: TreeReason = event.detail === 0 ? 'keyboard' : 'pointer';
-      if (selecting) choose(item, reason, host.selection === 'multiple' && (event.ctrlKey || event.metaKey));
+      if (event.shiftKey && host.selection === 'multiple') {
+        /** On a link it would open a window too. */
+        event.preventDefault();
+        stretch(item, reason);
+      } else if (selecting) choose(item, reason, host.selection === 'multiple' && (event.ctrlKey || event.metaKey));
       else if (label.localName !== 'a' && groupOf(item) !== null) toggle(item, !expanded(item), reason);
     };
 
@@ -370,7 +410,9 @@ export const setup = (host: TreeHost) => {
     };
     tree.addEventListener('focusin', onFocusIn);
     tree.addEventListener('focusout', onFocusOut);
+    tree.addEventListener('keydown', onShift, true);
     tree.addEventListener('keydown', onKey);
+    tree.addEventListener('mousedown', onMouseDown);
     tree.addEventListener('click', onClick);
     host.addEventListener('beforematch', onMatch);
     observer.observe(tree, { childList: true, subtree: true });
@@ -382,7 +424,9 @@ export const setup = (host: TreeHost) => {
       wired.toggle = undefined;
       tree.removeEventListener('focusin', onFocusIn);
       tree.removeEventListener('focusout', onFocusOut);
+      tree.removeEventListener('keydown', onShift, true);
       tree.removeEventListener('keydown', onKey);
+      tree.removeEventListener('mousedown', onMouseDown);
       tree.removeEventListener('click', onClick);
       host.removeEventListener('beforematch', onMatch);
       roving.release();
