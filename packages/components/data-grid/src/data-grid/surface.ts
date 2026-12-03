@@ -35,5 +35,5 @@ export const dataGridSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-danger', '--vera-fg', '--vera-focus', '--vera-surface'],
+  tokens: ['--vera-danger', '--vera-fg', '--vera-focus', '--vera-surface'],
 } as const satisfies ComponentSurface;
