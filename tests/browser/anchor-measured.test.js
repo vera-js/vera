@@ -253,7 +253,7 @@ describe('anchor, measured path', () => {
   });
 
   it('a popover opened while a transform of its own plays stands at its target once that is over, capped as without it', () => {
-    for (const own of ['scale: 0.5', 'transform: scale(0.5) translateY(20px)', 'rotate: 10deg', '']) {
+    for (const own of ['scale: 0.5', 'transform: scale(0.5) translateY(20px)', 'rotate: 10deg', 'translate: 30px 10px', '']) {
       const { target, layer } = fixture(holder('height: 200px'), 140, 20);
       cleanup.push(() => layer.remove());
       layer.popover = 'manual';
@@ -263,7 +263,7 @@ describe('anchor, measured path', () => {
       layer.showPopover();
       const placed = anchor(layer, target, { squeeze: true });
       placed.open();
-      layer.style.scale = layer.style.transform = layer.style.rotate = 'none';
+      layer.style.scale = layer.style.transform = layer.style.rotate = layer.style.translate = 'none';
       const t = target.getBoundingClientRect();
       const l = layer.getBoundingClientRect();
       near(l.top, t.bottom + 4, `${own || 'CONTROL, none'}: top`);
