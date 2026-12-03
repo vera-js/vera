@@ -1,4 +1,23 @@
 {
-  "about": "Packages whose latest version on npm was published by hand (every package's first is, by rule) and whose Trusted Publisher binding a person read with `npm trust list <name>` (it needs the owner's second factor, so CI cannot read it). Each entry: the workflow file the binding names, the day it was read, and the line the command printed, as printed. scripts/check-publishers.mjs reads it, and is red for an entry once CI has published that package (remove it then). docs/RELEASING.md, Adding a package.",
-  "bindings": {}
+  "about": "Packages whose latest version on npm was published by hand (every package's first is, by rule) and whose Trusted Publisher binding a person read with `npm trust list <name>` (it needs the owner's second factor, so CI cannot read it). Each entry: the workflow file the binding names, the day it was read, who read it, and what the command printed, its lines joined by \"; \" (it prints one binding over several lines and does not name the package). scripts/check-publishers.mjs reads it, and is red for an entry once CI has published that package (remove it then). docs/RELEASING.md, Adding a package.",
+  "bindings": {
+    "@vera-components/select": {
+      "workflow": "release.yml",
+      "read": "2026-12-03",
+      "by": "under the owner's npm login and second factor",
+      "line": "type: github; id: b9f85449-4a60-4849-b876-777447999494; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
+    },
+    "@vera-hooks/listbox": {
+      "workflow": "release.yml",
+      "read": "2026-12-03",
+      "by": "under the owner's npm login and second factor",
+      "line": "type: github; id: 01657df7-c7d1-4712-98cd-74cc58fa7880; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
+    },
+    "@vera-hooks/light-dismiss": {
+      "workflow": "release.yml",
+      "read": "2026-12-03",
+      "by": "under the owner's npm login and second factor",
+      "line": "type: github; id: ff0c4d62-9b83-40b9-9078-528075f83723; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
+    }
+  }
 }

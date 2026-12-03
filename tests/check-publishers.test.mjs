@@ -28,12 +28,12 @@ test('a new version is green only when the latest one came from the trusted publ
 });
 
 /** An entry as `scripts/confirmed-publishers.json` holds one: the line is shaped as a binding line names its repository and file. */
-const CONFIRMED = { workflow: 'release.yml', read: '2026-12-03', line: 'github vera-js/vera release.yml' };
+const CONFIRMED = { workflow: 'release.yml', read: '2026-12-03', line: 'type: github; id: x; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish' };
 
 test('a hand-published latest is green with a whole entry in the confirmed list, and red without one (CONTROL)', () => {
   const ok = verdict('@vera-hooks/listbox', '0.1.1', record('0.1.0', BY_HAND), CONFIRMED);
   assert.equal(ok.verdict, 'ok', ok.why);
-  assert.match(ok.why, /read on 2026-12-03 \(github vera-js\/vera release\.yml\)/);
+  assert.match(ok.why, /read on 2026-12-03 \(type: github; id: x; file: release\.yml; repository: vera-js\/vera;/);
   const red = verdict('@vera-hooks/listbox', '0.1.1', record('0.1.0', BY_HAND));
   assert.equal(red.verdict, 'red', 'CONTROL: the same record with no entry');
   assert.match(red.why, /npm trust list @vera-hooks\/listbox/);
@@ -44,8 +44,10 @@ test('an entry that names another workflow, no day, or no binding line is red, e
   const faults = [
     [{ ...CONFIRMED, workflow: 'ci.yml' }, /names the workflow "ci\.yml"/],
     [{ ...CONFIRMED, read: 'today' }, /has no day it was read/],
-    [{ ...CONFIRMED, line: 'github someone/else release.yml' }, /quotes no `npm trust list` line/],
-    [{ ...CONFIRMED, line: undefined }, /quotes no `npm trust list` line/],
+    [{ ...CONFIRMED, line: CONFIRMED.line.replace('vera-js/vera', 'someone/else') }, /quotes no `npm trust list` binding/],
+    [{ ...CONFIRMED, line: CONFIRMED.line.replace('file: release.yml', 'file: ci.yml') }, /quotes no `npm trust list` binding/],
+    [{ ...CONFIRMED, line: 'github vera-js/vera release.yml' }, /quotes no `npm trust list` binding/],
+    [{ ...CONFIRMED, line: undefined }, /quotes no `npm trust list` binding/],
     [{}, /names the workflow undefined/],
   ];
   for (const [entry, words] of faults) {

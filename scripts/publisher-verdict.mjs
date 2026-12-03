@@ -44,7 +44,7 @@ export const CONFIRMED_LIST = 'scripts/confirmed-publishers.json';
 /**
  * What is wrong with one entry of `CONFIRMED_LIST`, or `undefined` for a whole one: the workflow file the binding names
  * (it must be `release.yml`, the file npm binds to), the day `npm trust list` was read, and that command's line for the
- * binding, quoted as it printed it, which must name this repository and that file.
+ * binding, its lines joined by "; ", which must give this repository and that file as it printed them.
  *
  * @param {unknown} confirmed
  * @returns {string | undefined}
@@ -53,8 +53,10 @@ export const confirmedFault = (confirmed) => {
   const { workflow, read, line } = /** @type {{ workflow?: unknown, read?: unknown, line?: unknown }} */ (confirmed ?? {});
   if (workflow !== 'release.yml') return `names the workflow ${JSON.stringify(workflow)}, not "release.yml"`;
   if (typeof read !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(read)) return 'has no day it was read ("read": "YYYY-MM-DD")';
-  if (typeof line !== 'string' || !line.includes('vera-js/vera') || !line.includes('release.yml'))
-    return 'quotes no `npm trust list` line naming vera-js/vera and release.yml';
+  /** `npm trust list` prints a binding over several lines (`type`, `id`, `file`, `repository`, `permissions`) and does not
+   *  name the package, so the entry quotes them joined by "; ", and the two that decide are required as printed. */
+  if (typeof line !== 'string' || !line.includes('repository: vera-js/vera;') || !line.includes('file: release.yml;'))
+    return 'quotes no `npm trust list` binding with "repository: vera-js/vera" and "file: release.yml"';
   return undefined;
 };
 
