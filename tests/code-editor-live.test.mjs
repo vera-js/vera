@@ -30,6 +30,7 @@ win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, 
 
 const { undo } = await import('@codemirror/commands');
 const { forEachDiagnostic } = await import('@codemirror/lint');
+const { EditorView } = await import('@codemirror/view');
 const { createLive } = await import(at('../packages/components/code-editor/src/live/live.ts'));
 
 const SHOWN = { numbers: true, folding: false, wrap: false };
@@ -96,4 +97,69 @@ test('problems are marked in place of those before, and one past the end is at t
   assert.deepEqual(marked(), [['two', 2, 4]]);
   live.problems([]);
   assert.deepEqual(marked(), []);
+});
+
+test('a place that is no number is the start, or from: CodeMirror is never given NaN (CONTROL: a number is kept)', () => {
+  const { live } = open('abcd');
+  const marked = () => {
+    const found = [];
+    forEachDiagnostic(live.view.state, ({ message }, from, to) => found.push([message, from, to]));
+    return found;
+  };
+  live.problems([{ from: 2, to: 3, severity: 'error', message: 'kept' }]);
+  assert.deepEqual(marked(), [['kept', 2, 3]], 'CONTROL');
+  live.problems([
+    { from: Number.NaN, to: 3, severity: 'error', message: 'a' },
+    { from: 2, to: Number.NaN, severity: 'error', message: 'b' },
+    { from: undefined, to: undefined, severity: 'error', message: 'c' },
+    { from: 1.7, to: -5, severity: 'error', message: 'd' },
+  ]);
+  assert.deepEqual(marked().sort(([x], [y]) => (x < y ? -1 : 1)), [['a', 0, 3], ['b', 2, 2], ['c', 0, 0], ['d', 1, 1]]);
+});
+
+test('the editor says it is invalid while an error is marked, and not for a warning', () => {
+  const { live } = open('abcd');
+  const invalid = () => live.view.contentDOM.getAttribute('aria-invalid');
+  assert.equal(invalid(), null);
+  live.problems([{ from: 0, to: 1, severity: 'warning', message: 'w' }]);
+  assert.equal(invalid(), null);
+  live.problems([{ from: 0, to: 1, severity: 'warning', message: 'w' }, { from: 1, to: 2, severity: 'error', message: 'e' }]);
+  assert.equal(invalid(), 'true');
+  live.problems([]);
+  assert.equal(invalid(), null);
+});
+
+test('with line numbers a problem is marked beside its line too (CONTROL: without them it is not)', () => {
+  for (const numbers of [true, false]) {
+    const { live } = open('a\nb', {}, { ...SHOWN, numbers });
+    live.problems([{ from: 2, to: 3, severity: 'error', message: 'e' }]);
+    assert.equal(live.view.dom.querySelectorAll('.cm-lint-marker-error').length, numbers ? 1 : 0, `numbers ${numbers}`);
+  }
+});
+
+test('line numbers taken off and put back mark the problems beside their lines again, where edits moved them', () => {
+  const { live } = open('a\nb', {});
+  live.problems([{ from: 2, to: 3, severity: 'error', message: 'e' }]);
+  live.show({ ...SHOWN, numbers: false });
+  live.view.dispatch({ changes: { from: 0, insert: 'x\n' } });
+  live.show(SHOWN);
+  assert.equal(live.view.dom.querySelectorAll('.cm-lint-marker-error').length, 1);
+  const found = [];
+  forEachDiagnostic(live.view.state, (_, from, to) => found.push([from, to]));
+  assert.deepEqual(found, [[4, 5]]);
+});
+
+test('plug puts the plugins in place of those before, and keeps the text and undo', () => {
+  const { live } = open('a');
+  const marked = () => live.view.dom.getAttribute('data-plugged');
+  assert.equal(marked(), null);
+  live.plug(EditorView.editorAttributes.of({ 'data-plugged': 'one' }));
+  assert.equal(marked(), 'one');
+  live.view.dispatch({ changes: { from: 1, insert: 'b' } });
+  live.plug(EditorView.editorAttributes.of({ 'data-plugged': 'two' }));
+  assert.deepEqual([marked(), live.state.text], ['two', 'ab']);
+  undo(live.view);
+  assert.equal(live.state.text, 'a');
+  live.plug([]);
+  assert.equal(marked(), null);
 });

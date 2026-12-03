@@ -74,6 +74,36 @@ it('a plugin brings the language, asked once, and its words are colored (CONTROL
   expect(colors((await place(text)).view), `${ON}: CONTROL`).to.equal(0);
 });
 
+it('setPlugins on an open editor brings the new language, keeps the text, and the one set while it loads is the one it has', async () => {
+  const colors = (view) => new Set([...view.contentDOM.querySelectorAll('.cm-line span')].map((node) => getComputedStyle(node).color).filter((color) => color !== getComputedStyle(view.contentDOM).color)).size;
+  const css = [{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }];
+  const text = '/* a note */\n.card { color: "x" }';
+  const { host, field, view } = await place(text);
+  expect(colors(view), `${ON}: CONTROL: none before`).to.equal(0);
+  host.setPlugins(css);
+  await until(() => colors(view) >= 2, 'two colors of words', 3000);
+  expect(field.value, ON).to.equal(text);
+  host.setPlugins([]);
+  await until(() => colors(view) === 0, 'the words plain again', 3000);
+  /** Set while the load waits on a slow plugin: the editor ends with the later list. */
+  const slow = [{ name: 'slow', extensions: () => new Promise((resolve) => setTimeout(() => resolve([]), 300)) }];
+  const late = await place(text, 'load="eager"', '', (h) => {
+    h.plugins = slow;
+    setTimeout(() => h.setPlugins(css), 50);
+  });
+  await until(() => colors(late.view) >= 2, 'the late language', 3000);
+});
+
+it('a problem is marked beside its line in the problem\'s color, a dot of 3:1 or more on the editor', async () => {
+  const { host, view } = await place('a\nb');
+  host.setProblems([{ from: 2, to: 3, severity: 'error', message: 'No.' }]);
+  await until(() => view.dom.querySelector('.cm-lint-marker-error') !== null, 'the mark', 2000);
+  const dot = getComputedStyle(view.dom.querySelector('.cm-lint-marker-error'));
+  expect([dot.backgroundImage, parseFloat(dot.borderTopWidth) > 0], ON).to.deep.equal(['none', true]);
+  expect(contrast(dot.borderTopColor, getComputedStyle(view.dom).backgroundColor), ON).to.be.at.least(3);
+  expect(view.contentDOM.getAttribute('aria-invalid'), ON).to.equal('true');
+});
+
 /** The relative luminance of a color as the canvas paints it, so every way a color is written is read. */
 const luminance = (color) => {
   const pen = document.createElement('canvas').getContext('2d');

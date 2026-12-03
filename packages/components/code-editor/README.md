@@ -29,12 +29,15 @@ document.body.innerHTML = `
 - **The language is a plugin,** so a page pays for the one it names, and it loads with the editor. Set it before that:
   `editor.plugins = [{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }]`. Any CodeMirror extension goes the
   same way (search, completion, your own highlighter, which replaces ours). One that must come before ours says so by CodeMirror's `Prec`. One whose
-  `extensions` fail leaves the textarea, as a failed load does: an editor is never there by half.
+  `extensions` fail leaves the textarea, as a failed load does: an editor is never there by half. To change them later (a language picked on
+  the page), `editor.setPlugins(list)`: the open editor takes the new ones, and where they fail those before stay (`code-editor-no-plugin`).
 - **Tab leaves the editor.** With `tab-indents` Tab and Shift+Tab indent, and Escape lets the next Tab leave: say so beside the editor, and name
   that text in the textarea's `aria-describedby`.
 - **Line numbers** are on; `no-line-numbers` leaves them out. `folding` folds parts of the code, `wrap` breaks long lines. Each can change while it is open.
 - **Problems:** `editor.setProblems([{ from, to, severity: 'error', message }])` marks them in the text, in place of those before; an empty list clears
-  them. Places are counted in the textarea's value. F8 goes to the next one. The element checks nothing itself.
+  them. Places are counted in the textarea's value; a `from` that is no number is the start, a `to` that is none is `from`. With line numbers
+  on, each is marked beside its line too, and while an error is marked the editor says it is invalid (`aria-invalid`). F8 goes to the next one.
+  The element checks nothing itself.
 - **Not corrected:** the text runs left to right, and nothing is capitalized, corrected or spell checked unless the textarea's own attributes ask for it.
 - **The look** reads the shared `--vera-*` tokens, in light and in dark.
 - **Not tried by hand yet:** a screen reader, a phone, an input method.

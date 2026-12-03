@@ -4,7 +4,7 @@
  */
 import { indentLess, indentMore } from '@codemirror/commands';
 import { bracketMatching, foldGutter, foldKeymap, HighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language';
-import { lintKeymap, setDiagnostics } from '@codemirror/lint';
+import { forEachDiagnostic, lintGutter, lintKeymap, setDiagnostics } from '@codemirror/lint';
 import type { Diagnostic } from '@codemirror/lint';
 import { Compartment } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
@@ -14,7 +14,7 @@ import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
 import { LOOK, WORDS } from './look.js';
 
-/** A problem in the text. A place past its end is the end. */
+/** A problem in the text. A place past its end is the end; a `from` that is no number is the start, a `to` that is none is `from`. */
 export type CodeProblem = {
   from: number;
   to: number;
@@ -35,7 +35,12 @@ export type Live = FieldEditor & {
   indent: (less: boolean) => boolean;
   show: (shown: Shown) => void;
   problems: (list: readonly CodeProblem[]) => void;
+  /** The plugins' extensions, in place of those before. */
+  plug: (extensions: Extension) => void;
 };
+
+/** Said to a screen reader while an error is marked: F8 then goes to it. */
+const WRONG = EditorView.contentAttributes.of({ 'aria-invalid': 'true' });
 
 const { comment, invalid, keyword, literal, meta, string, regexp, tagName, typeName, className, attributeName, heading, strong, emphasis, link } = tags;
 /** The closest name of a word wins, so a string is not colored as the literal it also is. A fallback: a highlighter of the page's, given by a plugin, replaces it. */
@@ -53,28 +58,51 @@ const highlighting = syntaxHighlighting(
 );
 
 const extensionsOf = ({ numbers, folding, wrap }: Shown): Extension => [
-  numbers ? lineNumbers() : [],
+  /** A problem is marked beside its line too, where one sees it with the line off screen, as VS Code does. */
+  numbers ? [lineNumbers(), lintGutter()] : [],
   folding ? [foldGutter(), keymap.of(foldKeymap)] : [],
   wrap ? EditorView.lineWrapping : [],
 ];
 
-export const createLive = ({ shown, ...options }: LiveOptions): Live => {
+export const createLive = ({ shown, extensions = [], ...options }: LiveOptions): Live => {
   const asked = new Compartment();
+  const plugged = new Compartment();
+  const flagged = new Compartment();
+  /** Written only when it changes. */
+  let wrong = false;
+  let numbered = shown.numbers;
   const editor = createFieldEditor({
     ...options,
     code: true,
-    language: [asked.of(extensionsOf(shown)), bracketMatching(), indentOnInput(), keymap.of(lintKeymap), highlighting, EditorView.theme(LOOK)],
+    language: [asked.of(extensionsOf(shown)), flagged.of([]), bracketMatching(), indentOnInput(), keymap.of(lintKeymap), highlighting, EditorView.theme(LOOK)],
+    extensions: plugged.of(extensions),
   });
   const { view } = editor;
   /** Not spread: `state` is read anew at each use. */
   return Object.assign(editor, {
     indent: (less: boolean) => (less ? indentLess : indentMore)(view),
-    show: (now: Shown) => view.dispatch({ effects: asked.reconfigure(extensionsOf(now)) }),
+    show: (now: Shown) => {
+      view.dispatch({ effects: asked.reconfigure(extensionsOf(now)) });
+      /** A gutter put back starts with no mark: the problems in the text, where edits have moved them, are marked there again. */
+      if (now.numbers && !numbered) {
+        const kept: Diagnostic[] = [];
+        forEachDiagnostic(view.state, (problem, from, to) => kept.push({ ...problem, from, to }));
+        if (kept.length > 0) view.dispatch(setDiagnostics(view.state, kept));
+      }
+      numbered = now.numbers;
+    },
     problems: (list: readonly CodeProblem[]) => {
       const { length } = view.state.doc;
-      const inside = (at: number): number => Math.max(0, Math.min(at, length));
-      const marks = list.map(({ from, to, severity, message }): Diagnostic => ({ from: inside(from), to: Math.max(inside(from), inside(to)), severity, message }));
-      view.dispatch(setDiagnostics(view.state, marks));
+      /** CodeMirror throws a RangeError at a place that is NaN. */
+      const inside = (at: unknown, or: number): number => (typeof at === 'number' && !Number.isNaN(at) ? Math.max(0, Math.min(Math.trunc(at), length)) : or);
+      const marks = list.map(({ from, to, severity, message }): Diagnostic => {
+        const start = inside(from, 0);
+        return { from: start, to: Math.max(start, inside(to, start)), severity, message };
+      });
+      const now = marks.some(({ severity }) => severity === 'error');
+      view.dispatch(setDiagnostics(view.state, marks), now === wrong ? {} : { effects: flagged.reconfigure(now ? WRONG : []) });
+      wrong = now;
     },
+    plug: (now: Extension) => view.dispatch({ effects: plugged.reconfigure(now) }),
   });
 };

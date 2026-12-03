@@ -17,7 +17,7 @@ export type { CodeProblem } from './live/live.js';
 /** What a plugin is. The language is one: `{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }`. */
 export type CodePlugin = {
   name: string;
-  /** CodeMirror's own, asked once, as the live editor loads. */
+  /** CodeMirror's own, asked as the live editor loads, and again at `setPlugins`. */
   extensions?: () => Extension | Promise<Extension>;
 };
 
@@ -26,6 +26,7 @@ export type CodeEditor = HTMLElement & {
   plugins?: CodePlugin[];
   ready: () => Promise<boolean>;
   setProblems: (list: readonly CodeProblem[]) => void;
+  setPlugins: (list: CodePlugin[]) => void;
 };
 
 /** Not mangled: the methods are built in one place and the setup in another. */
@@ -33,7 +34,7 @@ const CONTROLS = '_$veraCode$';
 const PROBLEMS = '_$veraCodeProblems$';
 export interface CodeHost extends HTMLElement {
   plugins?: CodePlugin[];
-  [CONTROLS]?: { ready: () => Promise<boolean>; live: () => Live | null };
+  [CONTROLS]?: { ready: () => Promise<boolean>; live: () => Live | null; replug: () => void };
   [PROBLEMS]?: readonly CodeProblem[];
 }
 
@@ -50,6 +51,11 @@ export const options = {
     setProblems(this: CodeHost, list: readonly CodeProblem[]): void {
       this[PROBLEMS] = list;
       this[CONTROLS]?.live()?.problems(list);
+    },
+    /** Puts these plugins in place of those before, in the open editor too: a language picked on the page needs no new element. */
+    setPlugins(this: CodeHost, list: CodePlugin[]): void {
+      this.plugins = list;
+      this[CONTROLS]?.replug();
     },
   },
 } as const;
@@ -82,13 +88,35 @@ const serve = (host: CodeHost, field: HTMLTextAreaElement): (() => void) => {
     return true;
   };
   const no = (): boolean => false;
+  /** The list last asked, and the asking that is the latest: an answer that comes after a later one is dropped. */
+  let asked: CodePlugin[] | undefined;
+  let asking = 0;
+  const ask = (): Promise<Extension[]> => {
+    asked = host.plugins;
+    return Promise.all((asked ?? []).map((plugin) => plugin.extensions?.() ?? []));
+  };
+  /** Before the editor is there the load asks; a list that fails leaves the one before, and warns. */
+  const replug = (): void => {
+    if (swap.live === null) return;
+    const turn = ++asking;
+    ask().then(
+      (extensions) => {
+        if (turn === asking) swap.live?.plug(extensions);
+      },
+      (error: unknown) => {
+        if (__DEV__) console.warn(diagnostic('code-editor', `<${host.localName}>`, 'code-editor-no-plugin', __DEV__ && PROSE['code-editor-no-plugin'](String(error))));
+      },
+    );
+  };
   const swap = swapField<Live>(host, field, {
     create: async () => {
       const { createLive } = await import('@vera-components/code-editor/live');
-      const extensions = await Promise.all((host.plugins ?? []).map((plugin) => plugin.extensions?.() ?? []));
+      const extensions = await ask();
       return (label) => createLive({ field, label, shown: shownOf(host), extensions, onKeyDown, onPaste: no, onDrop: no, onMove: () => {} });
     },
     made: (live) => {
+      /** Plugins set while it loaded. */
+      if (host.plugins !== asked) replug();
       if (host[PROBLEMS] !== undefined) live.problems(host[PROBLEMS]);
       const watched = new win.MutationObserver(() => live.show(shownOf(host)));
       watched.observe(host, { attributeFilter: WATCHED });
@@ -98,7 +126,7 @@ const serve = (host: CodeHost, field: HTMLTextAreaElement): (() => void) => {
       if (__DEV__) console.warn(diagnostic('code-editor', `<${host.localName}>`, 'code-editor-no-live', __DEV__ && PROSE['code-editor-no-live'](String(error))));
     },
   });
-  host[CONTROLS] = { ready: swap.load, live: () => swap.live };
+  host[CONTROLS] = { ready: swap.load, live: () => swap.live, replug };
   return () => {
     host[CONTROLS] = undefined;
     swap.release();

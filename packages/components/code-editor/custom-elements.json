@@ -41,7 +41,7 @@
               "type": {
                 "text": "CodePlugin[]"
               },
-              "description": "Objects whose extensions are CodeMirror's own, the language among them, read once, as the live editor loads."
+              "description": "Objects whose extensions are CodeMirror's own, the language among them, read as the live editor loads. setPlugins changes them later."
             },
             {
               "kind": "method",
@@ -51,7 +51,12 @@
             {
               "kind": "method",
               "name": "setProblems",
-              "description": "setProblems(list) marks { from, to, severity, message } in the text, in place of those before. Kept until the live editor is there."
+              "description": "setProblems(list) marks { from, to, severity, message } in the text, in place of those before. Kept until the live editor is there. A from that is no number is the start, a to that is none is from."
+            },
+            {
+              "kind": "method",
+              "name": "setPlugins",
+              "description": "setPlugins(list) puts these plugins in place of those before, in the open editor too. Where their extensions fail, those before stay."
             }
           ],
           "events": [],

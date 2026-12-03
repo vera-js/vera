@@ -10,6 +10,14 @@
       "fix": "Install the CodeMirror packages the README lists, and see that the extensions of every plugin load; with no bundler, map @vera-components/code-editor/live and them."
     },
     {
+      "code": "code-editor-no-plugin",
+      "params": [
+        "why"
+      ],
+      "message": "could not load the extensions of the plugins it was given, so those before stay ({why}).",
+      "fix": "See that the extensions of every plugin load, then call setPlugins again."
+    },
+    {
       "code": "code-editor-no-textarea",
       "params": [],
       "message": "holds no <textarea>, so it does nothing.",

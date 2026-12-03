@@ -16,4 +16,9 @@ export const LOOK = {
   '&.cm-focused .cm-nonmatchingBracket': { backgroundColor: 'transparent', outline: `1px solid ${DANGER}` },
   '.cm-foldPlaceholder': { color: FG, backgroundColor: HOVER, borderColor: BORDER_CONTROL },
   '.cm-tooltip, .cm-panels': { color: FG, backgroundColor: SURFACE, borderColor: BORDER },
+  /** CodeMirror's marks beside a line are pictures of fixed colors; a dot drawn by its border takes the tokens, and forced colors keep it. */
+  '.cm-lint-marker': { backgroundImage: 'none', boxSizing: 'border-box', width: '.6em', height: '.6em', margin: '.2em', border: '.3em solid', borderRadius: '50%' },
+  '.cm-lint-marker-error': { borderColor: DANGER },
+  '.cm-lint-marker-warning': { borderColor: WARNING },
+  '.cm-lint-marker-info': { borderColor: ACCENT },
 };
