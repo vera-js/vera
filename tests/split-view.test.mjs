@@ -221,7 +221,8 @@ test('taken out of the page it gives back what it wrote, and its bars go', async
   const { body } = doc;
   host.remove();
   await settle();
-  assert.equal(host.innerHTML, '<nav data-vera-collapsible="" data-vera-collapsed="" style="flex-grow: 3;" id="' + host.firstChild.id + '">a</nav><div data-vera-part="divider"></div><main id="' + host.querySelector('main').id + '">b</main><aside>c</aside>');
+  /** The ids it gave the panes are given back too: the markup is the author's again. */
+  assert.equal(host.innerHTML, '<nav data-vera-collapsible="" data-vera-collapsed="" style="flex-grow: 3;">a</nav><div data-vera-part="divider"></div><main>b</main><aside>c</aside>');
   assert.equal(host.children.length, 4, 'CONTROL: no bar of ours');
   body.append(host);
   await settle();

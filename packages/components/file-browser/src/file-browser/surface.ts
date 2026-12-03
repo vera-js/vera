@@ -95,6 +95,7 @@ export const fileBrowserSurface = {
     { name: 'message', description: 'What an act came to, until the next act or until it is dismissed.' },
     { name: 'undo', description: 'The button that takes a deletion back.' },
     { name: 'dismiss', description: "The message's close button." },
+    { name: 'upload-total', description: '"3 of 120" beside the uploads while any is under way, shown and not said; hidden otherwise.' },
     { name: 'uploads', description: 'The files going up, a row each, and one line said at the start and the end.' },
     { name: 'conflict', description: 'Asks what to do where a name is there already.' },
     { name: 'dialog', description: 'Asks for a name, or whether to delete.' },
