@@ -668,7 +668,7 @@ from another machine, or after that is undone, has a variable changed.
   anchor(self-start)`, on all three. `@vera-hooks/anchor` with `squeeze`, in both directions of page and part, with room and
   without, 80 and 400 px high, at the top, middle and bottom of the window: 48 of 48 in view and none over the input, on
   each engine. Consequence: the components keep `position-area` where the two directions agree; where they differ the next entry's
-  rules place the popup, and the hook is no dependency of theirs (it was, for a day). (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
+  rules place the popup, and the hook is no dependency of theirs. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
 - **The same Firefox fault is in every form of `position-area`, not only `self-`, and in `justify-self: anchor-center`; `anchor()` insets
   do not have it.** A 260 px popup of 80 or 400 px at a 120 px button, near both sides of a 1000 px window and in its middle, high, middle
   and low, in both directions of page and part. `block-end span-inline-end` with the three flips, page and part differing: 32 of 36 out of
