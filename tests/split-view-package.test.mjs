@@ -1,6 +1,6 @@
 /**
- * **@vera-components/split-panel: its two entries, as a page and a server meet them** (written by `scripts/new-package.mjs`). `.` registers
- * <vera-split-panel> once however many copies load, and development says so once; `./element` registers nothing at import, and
+ * **@vera-components/split-view: its two entries, as a page and a server meet them** (written by `scripts/new-package.mjs`). `.` registers
+ * <vera-split-view> once however many copies load, and development says so once; `./element` registers nothing at import, and
  * its `defineAs` registers under the caller's tag; a server importing `.` through `@verajs/ssr` renders it.
  */
 import { test } from 'node:test';
@@ -9,12 +9,12 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { distUrl, isProduction, load } from './dist.mjs';
 
-const TAG = 'vera-split-panel';
+const TAG = 'vera-split-view';
 const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 
 if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
-  const { html } = await renderToString(distUrl('vera-components/split-panel'), { tag: TAG });
+  const { html } = await renderToString(distUrl('vera-components/split-view'), { tag: TAG });
   process.stdout.write(JSON.stringify({ html }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
@@ -27,25 +27,25 @@ if (SCENARIO === 'ssr') {
   wire([(await load('renderer')).renderer]);
   const out = { said };
   if (SCENARIO === 'twice') {
-    const a = await load('vera-components/split-panel', '?copy=a');
-    const b = await load('vera-components/split-panel', '?copy=b');
+    const a = await load('vera-components/split-view', '?copy=a');
+    const b = await load('vera-components/split-view', '?copy=b');
     out.one = typeof a.element === 'function' && a.element === b.element && a.element === customElements.get(TAG);
   } else if (SCENARIO === 'element') {
-    out.exports = Object.keys(await load('vera-components/split-panel/element')).sort();
+    out.exports = Object.keys(await load('vera-components/split-view/element')).sort();
     out.untouched = customElements.get(TAG) === undefined;
   } else if (SCENARIO === 'define-as') {
-    const { defineAs } = await load('vera-components/split-panel/element');
-    const Class = defineAs('my-split-panel');
-    out.registered = typeof Class === 'function' && customElements.get('my-split-panel') === Class;
+    const { defineAs } = await load('vera-components/split-view/element');
+    const Class = defineAs('my-split-view');
+    out.registered = typeof Class === 'function' && customElements.get('my-split-view') === Class;
     out.untouched = customElements.get(TAG) === undefined;
-    const element = document.createElement('my-split-panel');
+    const element = document.createElement('my-split-view');
     element.innerHTML = '<p>a</p><p>b</p>';
     document.body.append(element);
     flush();
     await Promise.resolve();
     out.rendered = element.querySelector('[data-vera-part="divider"]') !== null;
   } else if (SCENARIO === 'surface') {
-    const { element: Class } = await load('vera-components/split-panel');
+    const { element: Class } = await load('vera-components/split-view');
     const element = document.createElement(TAG);
     element.innerHTML = '<p>a</p><p>b</p>';
     document.body.append(element);
@@ -98,16 +98,16 @@ if (SCENARIO === 'ssr') {
    * (`getAttribute`) is declared and never observed, which is not drift.
    */
   test('every part the element renders is declared and every declared part renders; no attribute it observes is undeclared', async () => {
-    const { splitPanelSurface } = await import('../packages/components/split-panel/src/split-panel/surface.ts');
+    const { splitViewSurface } = await import('../packages/components/split-view/src/split-view/surface.ts');
     const { states, observed, said } = run('surface');
-    const parts = splitPanelSurface.parts.map((part) => part.name);
+    const parts = splitViewSurface.parts.map((part) => part.name);
     const rendered = [...new Set(Object.values(states).flat())].sort();
     assert.ok(rendered.length > 0, 'CONTROL: the element rendered a part');
     for (const [state, names] of Object.entries(states))
       assert.deepEqual(names.filter((name) => !parts.includes(name)), [], `a part rendered ${state} and not declared: add it to surface.ts with the element`);
     assert.deepEqual(parts.filter((name) => !rendered.includes(name)), [], 'a part declared and rendered in no state the scenario drives: drive that state, or remove the part');
     /** One way only: an attribute read at connect (`getAttribute`) is declared and never observed, which is not drift. */
-    const declared = splitPanelSurface.attributes.map((attribute) => attribute.name);
+    const declared = splitViewSurface.attributes.map((attribute) => attribute.name);
     assert.deepEqual(observed.filter((name) => !declared.includes(name)), [], 'an attribute observed and not declared: add it to surface.ts with the element');
     assert.deepEqual(said, []);
   });

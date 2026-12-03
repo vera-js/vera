@@ -1,19 +1,19 @@
 import type { ComponentSurface } from '@verajs/shared-types';
 
 /**
- * **<vera-split-panel>'s declared surface: every name a consumer can depend on, as data.** `custom-elements.json` is generated
+ * **<vera-split-view>'s declared surface: every name a consumer can depend on, as data.** `custom-elements.json` is generated
  * from it (`scripts/generate-cem.mjs`; the gate's `--check` refuses a manifest that disagrees), so a name added to
  * the element is added here in the same change, and renaming one is a breaking change.
  */
-export const splitPanelSurface = {
-  tag: 'vera-split-panel',
+export const splitViewSurface = {
+  tag: 'vera-split-view',
   description:
     "Panes of the author's own side by side or stacked, with a bar between each two (the APG window splitter) that resizes them by a drag or by keys, within each pane's own CSS bounds; a pane may collapse.",
   attributes: [
     { name: 'orientation', description: 'Observed. "vertical": the panes stacked. Absent: side by side.' },
     { name: 'sizes', description: 'Observed. One length or share (fr) for each pane: "240px 1fr". Written once for each drag, key or double click that moved a bar. Absent: even shares.' },
     { name: 'disabled', description: 'Observed. Present: no bar moves or takes focus.' },
-    { name: 'snap', description: 'Read in a drag. Where a bar is held, from the panel\'s start: lengths in px, percentages, repeat(100px).' },
+    { name: 'snap', description: 'Read in a drag. Where a bar is held, from the view\'s start: lengths in px, percentages, repeat(100px).' },
     { name: 'snap-threshold', description: 'Read in a drag. How near that is, in pixels. Default 12.' },
     { name: 'divider-label', description: 'Observed. The name of a bar whose pane has no label and no heading. Default "Resize".' },
   ],
@@ -24,7 +24,7 @@ export const splitPanelSurface = {
   ],
   events: [
     {
-      name: 'splitpanelresize',
+      name: 'splitviewresize',
       detail: "{ sizes: string, collapsed: boolean[], pane: HTMLElement, reason: 'pointer' | 'keyboard' | 'find' }",
       description: 'After a drag, a key, a double click or find-in-page changed the layout, once, on the host, bubbling. pane is the one before the bar.',
     },

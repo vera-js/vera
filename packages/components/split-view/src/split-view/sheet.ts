@@ -1,17 +1,17 @@
 /**
- * **The sheet of `<vera-split-panel>`**, zero specificity, so a page's own rule wins, in a media query too. Each pane's own `flex` is
- * inline, and does nothing where the page makes the panel a block. The layout stays under `data-vera-look="none"`; the look is the bars'.
+ * **The sheet of `<vera-split-view>`**, zero specificity, so a page's own rule wins, in a media query too. Each pane's own `flex` is
+ * inline, and does nothing where the page makes the view a block. The layout stays under `data-vera-look="none"`; the look is the bars'.
  */
 import { BORDER, FOCUS } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
-export const SHEET = '_$veraSplitPanel$';
+export const SHEET = '_$veraSplitView$';
 
-const HOST = ':where([data-vera-split-panel])';
-const STACKED = ':where([data-vera-split-panel][orientation="vertical"])';
-/** The bars are the host's children, and so is a nested panel's own host. */
-const bar = (more = ''): string => `:where([data-vera-split-panel]>[data-vera-part="divider"]${more})`;
-const look = (more = ''): string => `:where([data-vera-split-panel]:not([data-vera-look="none"])>[data-vera-part="divider"]${more})`;
+const HOST = ':where([data-vera-split-view])';
+const STACKED = ':where([data-vera-split-view][orientation="vertical"])';
+/** The bars are the host's children, and so is a nested view's own host. */
+const bar = (more = ''): string => `:where([data-vera-split-view]>[data-vera-part="divider"]${more})`;
+const look = (more = ''): string => `:where([data-vera-split-view]:not([data-vera-look="none"])>[data-vera-part="divider"]${more})`;
 const WIDE = '[aria-orientation="vertical"]';
 const TALL = '[aria-orientation="horizontal"]';
 

@@ -4,13 +4,13 @@
   "modules": [
     {
       "kind": "javascript-module",
-      "path": "dist/development/vera-split-panel.js",
+      "path": "dist/development/vera-split-view.js",
       "declarations": [
         {
           "kind": "class",
           "customElement": true,
-          "tagName": "vera-split-panel",
-          "name": "VeraSplitPanel",
+          "tagName": "vera-split-view",
+          "name": "VeraSplitView",
           "description": "Panes of the author's own side by side or stacked, with a bar between each two (the APG window splitter) that resizes them by a drag or by keys, within each pane's own CSS bounds; a pane may collapse.",
           "attributes": [
             {
@@ -27,7 +27,7 @@
             },
             {
               "name": "snap",
-              "description": "Read in a drag. Where a bar is held, from the panel's start: lengths in px, percentages, repeat(100px)."
+              "description": "Read in a drag. Where a bar is held, from the view's start: lengths in px, percentages, repeat(100px)."
             },
             {
               "name": "snap-threshold",
@@ -66,7 +66,7 @@
           ],
           "events": [
             {
-              "name": "splitpanelresize",
+              "name": "splitviewresize",
               "type": {
                 "text": "CustomEvent<{ sizes: string, collapsed: boolean[], pane: HTMLElement, reason: 'pointer' | 'keyboard' | 'find' }>"
               },

@@ -132,7 +132,7 @@ const PACKAGES = {
   '@vera-components/kanban': 'vera-components/kanban',
   '@vera-components/data-grid': 'vera-components/data-grid',
   '@vera-components/resizer': 'vera-components/resizer',
-  '@vera-components/split-panel': 'vera-components/split-panel',
+  '@vera-components/split-view': 'vera-components/split-view',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

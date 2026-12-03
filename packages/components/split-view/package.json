@@ -1,5 +1,5 @@
 {
-  "name": "@vera-components/split-panel",
+  "name": "@vera-components/split-view",
   "version": "0.1.0",
   "private": true,
   "description": "Panes of the author's own side by side or stacked, with a bar between each two (the APG window splitter) that resizes them by a drag or by keys, within each pane's own CSS bounds; a pane may collapse.",
@@ -10,28 +10,28 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vera-js/vera.git",
-    "directory": "packages/components/split-panel"
+    "directory": "packages/components/split-view"
   },
   "author": "Brian Grider <hello@verajs.com>",
   "homepage": "https://verajs.dev",
   "type": "module",
-  "main": "./dist/vera-split-panel.min.js",
-  "types": "./dist/development/vera-split-panel.d.ts",
+  "main": "./dist/vera-split-view.min.js",
+  "types": "./dist/development/vera-split-view.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/development/vera-split-panel.d.ts",
-      "development": "./dist/development/vera-split-panel.js",
-      "default": "./dist/vera-split-panel.min.js"
+      "types": "./dist/development/vera-split-view.d.ts",
+      "development": "./dist/development/vera-split-view.js",
+      "default": "./dist/vera-split-view.min.js"
     },
     "./element": {
-      "types": "./dist/development/vera-split-panel-element.d.ts",
-      "development": "./dist/development/vera-split-panel-element.js",
-      "default": "./dist/vera-split-panel-element.min.js"
+      "types": "./dist/development/vera-split-view-element.d.ts",
+      "development": "./dist/development/vera-split-view-element.js",
+      "default": "./dist/vera-split-view-element.min.js"
     }
   },
   "sideEffects": [
-    "./dist/development/vera-split-panel.js",
-    "./dist/vera-split-panel.min.js"
+    "./dist/development/vera-split-view.js",
+    "./dist/vera-split-view.min.js"
   ],
   "peerDependencies": {
     "@verajs/core": "^0.5.2"
@@ -115,5 +115,5 @@
       ]
     }
   },
-  "filename": "vera-split-panel"
+  "filename": "vera-split-view"
 }

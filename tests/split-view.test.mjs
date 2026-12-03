@@ -1,6 +1,6 @@
 /**
- * **`<vera-split-panel>` in jsdom**, which has no layout: each pane's rect is a stub. The layout's text, the bars it makes and takes away,
- * the keys, collapsing, the event, and what it gives back. Drags and real tracks are tests/browser/split-panel.test.js's.
+ * **`<vera-split-view>` in jsdom**, which has no layout: each pane's rect is a stub. The layout's text, the bars it makes and takes away,
+ * the keys, collapsing, the event, and what it gives back. Drags and real tracks are tests/browser/split-view.test.js's.
  */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ const doc = dom.window.document;
 const { wire, flush } = await load('core');
 const { renderer } = await load('renderer');
 wire([renderer]);
-await load('vera-components/split-panel');
+await load('vera-components/split-view');
 
 const settle = async () => {
   flush();
@@ -24,10 +24,10 @@ let host;
 let heard;
 let widths;
 const mount = async (markup, attributes = '') => {
-  doc.body.innerHTML = `<vera-split-panel ${attributes}>${markup}</vera-split-panel>`;
+  doc.body.innerHTML = `<vera-split-view ${attributes}>${markup}</vera-split-view>`;
   host = doc.body.firstChild;
   heard = [];
-  host.addEventListener('splitpanelresize', ({ detail }) => heard.push(detail));
+  host.addEventListener('splitviewresize', ({ detail }) => heard.push(detail));
   await settle();
   widths = new Map();
   for (const node of host.children) node.getBoundingClientRect = () => ({ width: node.hasAttribute('data-vera-shut') || widths.get(node) === undefined ? 0 : widths.get(node), height: 0 });
@@ -67,7 +67,7 @@ test('sizes: with no share the last pane takes the rest; a wrong one is even sha
     console.warn = warn;
   }
   assert.equal(tracks(), '1 1 0% | 1 1 0%');
-  assert.equal(said.filter((line) => line.includes('split-panel-sizes')).length, process.env.VERA_DIST === 'production' ? 0 : 1);
+  assert.equal(said.filter((line) => line.includes('split-view-sizes')).length, process.env.VERA_DIST === 'production' ? 0 : 1);
 });
 
 test('an arrow is 10 pixels, with Shift 50; a length stays one, a share becomes its pixels, and one event has the new text', async () => {
@@ -200,8 +200,8 @@ test('disabled fixes every bar and gives them back; an aria-disabled one of the 
   assert.equal(heard.length, 1);
 });
 
-test('a chord, a canceled key and a key in a pane do nothing; a nested panel\'s keys are its own', async () => {
-  await mount(`<nav><input></nav><vera-split-panel>${TWO}</vera-split-panel>`);
+test('a chord, a canceled key and a key in a pane do nothing; a nested view\'s keys are its own', async () => {
+  await mount(`<nav><input></nav><vera-split-view>${TWO}</vera-split-view>`);
   size(300, 300);
   press(bars()[0], 'ArrowRight', { altKey: true });
   const refuse = (event) => event.preventDefault();
@@ -209,7 +209,7 @@ test('a chord, a canceled key and a key in a pane do nothing; a nested panel\'s 
   press(bars()[0], 'ArrowRight');
   bars()[0].removeEventListener('keydown', refuse);
   press(host.querySelector('input'), 'ArrowRight');
-  const inner = host.querySelector('vera-split-panel');
+  const inner = host.querySelector('vera-split-view');
   press(inner.querySelector('[data-vera-part="divider"]'), 'ArrowRight');
   assert.equal(host.hasAttribute('sizes'), false);
   press(bars()[0], 'ArrowRight');
@@ -243,7 +243,7 @@ test('a page that moves a pane\'s style at each frame does not have the panes an
   assert.equal(asked, 0);
   pane.setAttribute('data-vera-collapsible', '');
   await settle();
-  assert.ok(asked > 0, 'CONTROL: what the panel does read is a search');
+  assert.ok(asked > 0, 'CONTROL: what the view does read is a search');
 });
 
 test('a bar is named as its pane is: by the pane\'s own aria-labelledby, else by its label', async () => {

@@ -1,5 +1,5 @@
 /**
- * **The `./element` entry: <vera-split-panel> under a tag of your own, with no side effect at import.** `defineAs` is its whole
+ * **The `./element` entry: <vera-split-view> under a tag of your own, with no side effect at import.** `defineAs` is its whole
  * surface (a tag in, the registered class out), so the options and the setup stay private and can change freely. The
  * unregistered class joins it once core's `define` can build a class without registering it.
  */
