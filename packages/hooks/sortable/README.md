@@ -9,7 +9,7 @@ import { sortable } from '@vera-hooks/sortable';
 
 - **`sortable(host, options)`** serves the host's lists and returns the release. Each is a `<ul>` or `<ol>`, its items its
   `<li>` children (one marked `data-vera-part="empty"` is no item), its controls `<button>`s marked `data-vera-part="handle"`, `"earlier"` or `"later"`.
-- **`mark`**: the attribute the component writes on its host. A control in another such host inside this one is that one's.
+  The host has `data-vera-sortable` while it is served: a control in another served host inside this one is that one's.
 - **`lists()`**: the lists now, in the order Left and Right cross them (with one list those keys are not used).
   **`takes(list)`**, optional, answers false for a list that takes nothing from another.
 - **`say(message, item, control, place, count, list)`**: `message` is `lifted`, `moved`, `dropped`, `canceled` or `refused` (let go

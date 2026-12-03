@@ -22,6 +22,8 @@ export type Zone = {
   /** Its corner when the rows were read, its own scrolling taken off. */
   left: number;
   top: number;
+  /** Of its content, then. */
+  height: number;
   /** Its box now, and how far its rows have scrolled since. */
   box: DOMRect;
   dx: number;

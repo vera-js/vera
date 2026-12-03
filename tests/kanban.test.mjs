@@ -213,9 +213,17 @@ test('a card taken away while it is held lets it go, and the board works after',
 
 test('columns that come later get their role, and all is given back when the element goes', async () => {
   await mount(column('a', 'A', 'data-limit="0"'));
-  host.insertAdjacentHTML('beforeend', column('b', 'B', 'role="listbox"'));
+  host.insertAdjacentHTML('beforeend', column('b', 'B', 'role="listbox" data-limit="0"'));
   await settle();
   assert.deepEqual([list('a').getAttribute('role'), list('b').getAttribute('role'), list('a').hasAttribute('data-vera-over')], ['list', 'listbox', true]);
+  const gone = list('b');
+  const section = gone.closest('section');
+  assert.equal(gone.hasAttribute('data-vera-over'), true, 'CONTROL');
+  section.remove();
+  await settle();
+  assert.deepEqual([gone.hasAttribute('data-vera-over'), gone.getAttribute('role')], [false, 'listbox'], 'a column that left the board');
+  host.append(section);
+  await settle();
   const [a, b] = [list('a'), list('b')];
   host.remove();
   await settle();

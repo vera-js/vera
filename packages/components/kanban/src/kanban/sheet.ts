@@ -24,7 +24,8 @@ export const LOOK =
   `:where(${ROOT}${COLUMN}){min-block-size:3em}` +
   /** The author's "no cards" row goes while a card is there. */
   `:where(${ROOT}${COLUMN}:has(>li:not([data-vera-part="empty"]))>[data-vera-part="empty"]){display:none}` +
-  `${on('')}{display:flex;align-items:flex-start;gap:12px;padding:4px;overflow-x:auto;scroll-snap-type:x proximity;color:${FG}}` +
+  /** Across only: the rows that make room at the end of the highest column would bring a bar up and down. The room under it is theirs. */
+  `${on('')}{display:flex;align-items:flex-start;gap:12px;padding:4px 4px 3em;overflow:auto hidden;scroll-snap-type:x proximity;color:${FG}}` +
   `${on('>*')}{flex:1 0 min(17em,85%);box-sizing:border-box;min-inline-size:0;scroll-snap-align:start}` +
   `${on(COLUMN)}{box-sizing:border-box;margin:0;padding:6px;list-style:none;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
   `${on(`${COLUMN}[data-vera-over]`)}{border:2px dashed ${DANGER};padding:5px}` +
@@ -38,7 +39,7 @@ export const LOOK =
   `${on(`${HANDLE}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${on('[data-vera-sorting="pointer"]')},${on(`[data-vera-sorting="pointer"]${HANDLE}`)}{cursor:grabbing}` +
   `${on(`[data-vera-sorting="keyboard"]${COLUMN}`)}{cursor:pointer}` +
-  `${on(`[data-vera-sorting]${COLUMN}[data-closed]`)}{opacity:.6;cursor:not-allowed}` +
+  `${on(`[data-vera-sorting]${COLUMN}[data-closed]:not(:has([data-vera-lifted]))`)}{opacity:.6;cursor:not-allowed}` +
   `${on(`${CARD}[data-vera-lifted]`)}{outline:2px solid ${FOCUS};outline-offset:-1px;box-shadow:${SHADOW}}` +
   `@media (prefers-reduced-motion:no-preference){${on(`[data-vera-sorting]${CARD}:not([data-vera-lifted])`)}{transition:translate 160ms ease}}` +
   '@media (forced-colors:active){' +

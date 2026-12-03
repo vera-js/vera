@@ -76,7 +76,6 @@ export const setup = (host: HTMLElement) => {
     let toldFlat = false;
     const detailOf = ({ item, from, to, reason }: SortableChange): SortableChangeDetail => ({ item, from: from.index, to: to.index, reason });
     const release = sortable(host, {
-      mark: 'data-vera-sortable-list',
       lists: () => {
         const list = listOf(host);
         return list === null ? [] : [list];

@@ -12,8 +12,6 @@ export type SortableMessage = 'lifted' | 'moved' | 'dropped' | 'canceled' | 'ref
 
 /** What the component brings. */
 export type SortableOptions = {
-  /** The attribute the component writes on its host: a control in another such host inside this one is that one's. */
-  mark: string;
   /** The lists now, in the order the keys cross them: a framework may render one after the host, or swap it. */
   lists: () => readonly Element[];
   /** False for a list that takes no item of another's. Absent: each takes them. */

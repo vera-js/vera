@@ -50,21 +50,21 @@ export const setup = (host: HTMLElement) => {
     const win = host.ownerDocument.defaultView as (Window & typeof globalThis) | null;
     if (win === null) return undefined;
 
-    /** The lists whose `role` is ours. */
-    const marked = new Set<Element>();
-    const unmark = (list: Element): void => {
-      if (list.getAttribute('role') === 'list') list.removeAttribute('role');
+    /** The lists served, and whether the `role` of each is ours. */
+    const served = new Map<Element, boolean>();
+    const giveBack = (list: Element): void => {
+      if (served.get(list) === true && list.getAttribute('role') === 'list') list.removeAttribute('role');
       list.removeAttribute('data-vera-over');
-      marked.delete(list);
+      served.delete(list);
     };
     const refresh = (): void => {
       const columns = columnsOf(host);
-      for (const list of [...marked]) if (!columns.includes(list as HTMLElement)) unmark(list);
+      for (const list of [...served.keys()]) if (!columns.includes(list as HTMLElement)) giveBack(list);
       for (const list of columns) {
         /** WebKit drops a list's role where a sheet takes its bullets away, and ours does. An author's role stays. */
-        if (!list.hasAttribute('role')) {
-          list.setAttribute('role', 'list');
-          marked.add(list);
+        if (!served.has(list)) {
+          served.set(list, !list.hasAttribute('role'));
+          if (served.get(list) === true) list.setAttribute('role', 'list');
         }
         list.toggleAttribute('data-vera-over', isOver(list));
       }
@@ -75,7 +75,6 @@ export const setup = (host: HTMLElement) => {
     observer.observe(host, { childList: true, subtree: true, attributeFilter: ['data-column', 'data-limit'] });
 
     const release = sortable(host, {
-      mark: 'data-vera-kanban',
       lists: () => columnsOf(host),
       takes: (list) => !list.hasAttribute('data-closed'),
       say: (message, item, control, place, count, list) => {
@@ -101,8 +100,7 @@ export const setup = (host: HTMLElement) => {
       win.clearTimeout(warning);
       observer.disconnect();
       release();
-      for (const list of columnsOf(host)) list.removeAttribute('data-vera-over');
-      for (const list of [...marked]) unmark(list);
+      for (const list of [...served.keys()]) giveBack(list);
     };
   });
 };

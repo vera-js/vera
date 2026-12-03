@@ -9,6 +9,7 @@ import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/kanban';
+import '@vera-components/sortable-list';
 import { ON } from './engine.js';
 
 wire([renderer]);
@@ -162,6 +163,54 @@ describe('vera-kanban', () => {
     /** A frame's own step is larger than this at full speed. */
     expect(worst <= 3, `${ON}: ${worst}px off`).to.equal(true);
     await release();
+  });
+
+  it('a sortable list in a card is its own: a drag there moves its row, and not the card (CONTROL: the card has a handle too)', async () => {
+    const inner = `<li id="card"><button type="button" data-vera-part="handle" aria-label="Move Card"></button> Card<vera-sortable-list><ul>${card('x')}${card('y')}</ul></vera-sortable-list></li>`;
+    await mount(column('a', '', '', inner) + column('b', ''));
+    await grab('x');
+    await dragTo(middle(cardOf('y'), 8));
+    const element = root.querySelector('vera-sortable-list');
+    expect([host.hasAttribute('data-vera-sorting'), element.hasAttribute('data-vera-sorting')], ON).to.deep.equal([false, true]);
+    await release();
+    expect([...element.querySelectorAll('li')].map((li) => li.textContent.trim()).join(' '), ON).to.equal('y x');
+    expect([heard.length, root.querySelector('#card').parentElement === list('a')], ON).to.deep.equal([0, true]);
+    await grab('Card');
+    await dragTo(middle(list('b')));
+    await release();
+    expect(root.querySelector('#card').parentElement === list('b'), `${ON}: CONTROL`).to.equal(true);
+  });
+
+  it('a column that scrolls itself scrolls under a card held at its end, and stops there', async () => {
+    await mount(column('a', 'A') + column('b', 'BCDEFGHIJKLM', 'style="max-block-size:160px;overflow:auto"'));
+    const target = list('b');
+    const height = target.scrollHeight;
+    expect(height > target.clientHeight + 100, `${ON}: CONTROL, there is more`).to.equal(true);
+    await grab('A');
+    const box = target.getBoundingClientRect();
+    await dragTo([Math.round(box.left + box.width / 2), Math.round(box.bottom - 4)]);
+    let last = -1;
+    for (let i = 0; i < 300 && target.scrollTop !== last; i++) {
+      last = target.scrollTop;
+      for (let n = 0; n < 3; n++) await frame();
+    }
+    expect(target.scrollTop === last && target.scrollTop > 100, `${ON}: it came to an end at ${target.scrollTop}`).to.equal(true);
+    expect(target.scrollTop + target.clientHeight <= height + 80, `${ON}: a card past its content at the most`).to.equal(true);
+    await release();
+    expect(board(), ON).to.equal('|B C D E F G H I J K L M A');
+  });
+
+  it('a card held over the end of the highest column brings no bar up, and its own closed column is not dimmed', async () => {
+    await mount(column('a', 'A', 'data-closed') + column('b', 'BCD'));
+    const { clientWidth, clientHeight, offsetHeight } = host;
+    await grab('A');
+    await dragTo(middle(cardOf('D'), -4));
+    expect([host.clientWidth, host.clientHeight, host.offsetHeight, host.scrollTop], ON).to.deep.equal([clientWidth, clientHeight, offsetHeight, 0]);
+    expect(getComputedStyle(cardOf('D')).translate !== 'none', `${ON}: CONTROL, the last one made room`).to.equal(true);
+    expect(cardOf('D').getBoundingClientRect().bottom <= host.getBoundingClientRect().bottom, `${ON}: and is seen`).to.equal(true);
+    expect(getComputedStyle(list('a')).opacity, ON).to.equal('1');
+    await release();
+    expect(board(), ON).to.equal('|B C A D');
   });
 
   it('a finger on a handle does not scroll the page, and the look can be dropped', async () => {

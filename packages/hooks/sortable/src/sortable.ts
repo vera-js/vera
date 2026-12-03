@@ -72,7 +72,10 @@ const setTranslate = (row: Row, x: number, y: number): void => {
   if (row.item.getAttribute('style') === '') row.item.removeAttribute('style');
 };
 
-/** Serves `host`, whose `options.mark` attribute says what is its own. Answers the release. */
+/** On every host this serves, whatever its element: a list in a card of a board is its own, and its handles are not the board's. */
+const MARK = 'data-vera-sortable';
+
+/** Serves `host`. Answers the release. */
 export const sortable = (host: HTMLElement, options: SortableOptions): (() => void) => {
   const { lists, say } = options;
   const doc = host.ownerDocument;
@@ -95,7 +98,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     for (const node of event.composedPath()) {
       if (node === host) return null;
       if ((node as Node).nodeType === 1 && (node as Element).matches(selector))
-        return (node as Element).closest(`[${options.mark}]`) === host ? (node as HTMLElement) : null;
+        return (node as Element).closest(`[${MARK}]`) === host ? (node as HTMLElement) : null;
     }
     return null;
   };
@@ -185,6 +188,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
         closed,
         left: box.left - list.scrollLeft,
         top: box.top - list.scrollTop,
+        height: list.scrollHeight,
         box,
         dx: 0,
         dy: 0,
@@ -317,7 +321,8 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     /** The ends of the rows: past the box of a list that scrolls itself. */
     const own = zone.scrollers.includes(zone.list);
     const first = zone.box.top - (own ? zone.list.scrollTop : 0);
-    const last = own ? first + zone.list.scrollHeight : zone.box.bottom;
+    /** As high as it was at the start: the held card, past its end, makes it higher without end. A card of another list needs its room. */
+    const last = own ? first + zone.height + (over === held.home ? 0 : roomFor(zone, home, from)) : zone.box.bottom;
     const down = elapsed === 0 ? null : scrollStep(zone.scrollers, 'y', y, first, last, elapsed);
     const across =
       elapsed === 0 || zones.length === 1
@@ -543,6 +548,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     if (pressed(event, HANDLE) !== null) event.preventDefault();
   };
 
+  host.setAttribute(MARK, '');
   host.addEventListener('pointerdown', onPointerDown);
   host.addEventListener('click', onClickFirst, true);
   host.addEventListener('click', onClick);
@@ -555,6 +561,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     unwait();
     release();
     end();
+    host.removeAttribute(MARK);
     host.removeEventListener('pointerdown', onPointerDown);
     host.removeEventListener('click', onClickFirst, true);
     host.removeEventListener('click', onClick);
