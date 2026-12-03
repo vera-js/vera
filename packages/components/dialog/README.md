@@ -72,7 +72,7 @@ the placement.
 
 **Beside the page.** `nonmodal` on the host (read when the element connects) opens it beside the page, which stays in use and scrolls: an inspector,
 details, help. The trigger opens and closes it and has `aria-expanded`; it needs the script, since the platform has no command for this. Tab goes on into the page. Escape
-closes it through `cancel`, only with the focus inside and after any menu or list open in it. A press outside does nothing: for a surface that
+closes it through `cancel`, only with the focus inside and after any menu or list open on the page, which the key closes first. A press outside does nothing: for a surface that
 goes away then, use a popover. When it closes, the focus goes back only if it was inside.
 
 - Opening moves the focus in, by `open` on the host too, also from where somebody types. To show it and leave the focus alone, serve or write the `<dialog>`'s own `open`; the host's follows.

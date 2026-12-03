@@ -455,6 +455,43 @@ it('nonmodal: Escape closes it from inside alone, through a cancel that can refu
   await gone(el, 'CONTROL, by Escape from inside');
 });
 
+it('nonmodal: a popover elsewhere on the page, opened from inside, takes Escape first (CONTROL: the next one closes the drawer)', async () => {
+  const el = await mount(PANEL, 'nonmodal');
+  const pop = el.parentElement.appendChild(document.createElement('div'));
+  pop.popover = 'auto';
+  pop.textContent = 'elsewhere';
+  trigger(el).click();
+  await shown(el);
+  el.querySelector('.in').focus();
+  pop.showPopover();
+  await sendKeys({ press: 'Escape' });
+  await until(() => !pop.matches(':popover-open'), `${ON}: the popover's`, 2000);
+  expect(dialogOf(el).open, `${ON}: not also the drawer's`).to.equal(true);
+  await sendKeys({ press: 'Escape' });
+  await gone(el, 'CONTROL');
+});
+
+it('nonmodal: in a form the trigger submits nothing (CONTROL: a plain button there does)', async () => {
+  const holder = document.createElement('form');
+  holder.innerHTML = `<vera-dialog nonmodal>${PANEL.replace('<form method="dialog"><button value="saved">Close</button></form>', '')}</vera-dialog><button class="plain">Send</button>`;
+  let submits = 0;
+  holder.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submits++;
+  });
+  document.body.append(holder);
+  made.push(holder);
+  await frame();
+  const el = holder.querySelector('vera-dialog');
+  trigger(el).click();
+  await shown(el);
+  trigger(el).click();
+  await gone(el);
+  expect(submits, ON).to.equal(0);
+  holder.querySelector('.plain').click();
+  expect(submits, `${ON}: CONTROL`).to.equal(1);
+});
+
 it('nonmodal: Escape in a drawer inside a drawer closes the inner one; a modal opened over both gives them back', async () => {
   const el = await mount(PANEL.replace('<form', '<vera-dialog class="inner" nonmodal><dialog aria-label="Inner"><input class="deep"></dialog></vera-dialog><form'), 'nonmodal');
   const inner = el.querySelector('.inner');

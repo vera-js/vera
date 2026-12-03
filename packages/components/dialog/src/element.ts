@@ -86,7 +86,7 @@ const focusOf = (dialog: Element): Element | null => {
   const { activeElement } = dialog.getRootNode() as Document | ShadowRoot;
   return activeElement === dialog.ownerDocument.body ? null : activeElement;
 };
-/** A layer in the dialog whose own Escape this is. One with `popover="manual"` has none. */
+/** A layer whose own Escape this is, wherever it stands in the dialog's root: a menu opened from in here may be elsewhere. One with `popover="manual"` has none. */
 const LAYERS = ['[popover]:not([popover="manual"]):popover-open', 'select:open'];
 
 /** The page's lock goes once no modal of ours is open. */
@@ -199,7 +199,9 @@ export const setup = (host: DialogHost) => {
   /** Opened by a click on the trigger where the engine has no invokers: its own effect, made only there. */
   if (modal && trigger !== null && !INVOKERS && !beside)
     effect(() => {
-      const onTrigger = () => {
+      const onTrigger = (event: MouseEvent) => {
+        /** An engine that knows no `commandfor` takes it for a plain button, which submits a form around it. */
+        event.preventDefault();
         if (!dialog.open) dialog.showModal();
       };
       trigger.addEventListener('click', onTrigger);
@@ -216,13 +218,16 @@ export const setup = (host: DialogHost) => {
       const observer = new MutationObserver(follow);
       const onTrigger = (event: MouseEvent) => {
         if (event.defaultPrevented) return;
+        /** With no `commandfor` it is a plain button, which submits a form around it. */
+        event.preventDefault();
         if (dialog.open) ask(dialog);
         else dialog.show();
       };
       /** Heard here, so only with the focus inside; `closedby` would hear it wherever the focus is. One key closes one layer, the innermost. */
       const onKey = (event: KeyboardEvent) => {
         if (event.key !== 'Escape' || event.defaultPrevented || composing(event) || !dialog.open || (event.target as Element).closest('dialog') !== dialog) return;
-        if (LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && dialog.querySelector(layer) !== null)) return;
+        const root = dialog.getRootNode() as Document | ShadowRoot;
+        if (LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && root.querySelector(layer) !== null)) return;
         event.preventDefault();
         ask(dialog);
       };
