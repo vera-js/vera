@@ -15,6 +15,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { clearOwn, continuing, controlsOf, eventsOf, focusable, isOwn, listOf, readDays } from './scheduler/days.js';
+import { eventOf } from './scheduler/later.js';
 import { agenda, month } from './scheduler/month.js';
 import { serveMove } from './scheduler/move.js';
 import type { Moving } from './scheduler/move.js';
@@ -456,6 +457,9 @@ export const setup = (host: SchedulerHost) => {
       const onClick = (event: MouseEvent): void => {
         if (event.defaultPrevented) return;
         const target = event.target as Element;
+        /** A later part of an event is pressed as the event. */
+        const whose = eventOf(target);
+        if (whose !== null) return focusable(whose)[0]?.click();
         const part = target.closest('button')?.getAttribute('data-vera-part');
         if (!list.contains(target)) {
           if (part === 'previous' || part === 'next') go(view.step(at, part === 'next' ? 1 : -1, rules), 'pointer', false);
@@ -497,12 +501,12 @@ export const setup = (host: SchedulerHost) => {
         }, 0);
       };
 
-      /** The page redraws at each key typed in a form beside it: a text alone is none of ours. */
+      /** The page redraws at each key typed in a form beside it: a text alone is none of ours, but for one with later parts, which have its name. */
       const observer = new win.MutationObserver((records) => {
-        if (records.some(({ type, addedNodes, removedNodes }) => type === 'attributes' || [...addedNodes, ...removedNodes].some((node) => node.nodeType === 1))) show?.();
+        if (records.some(({ type, target, addedNodes, removedNodes }) => type === 'attributes' || (target.parentElement?.closest('[data-end*="-"]') ?? null) !== null || [...addedNodes, ...removedNodes].some((node) => node.nodeType === 1))) show?.();
       });
       show();
-      observer.observe(list, { childList: true, subtree: true, attributeFilter: ['data-day', 'data-start', 'data-end', 'hidden'] });
+      observer.observe(list, { childList: true, characterData: true, subtree: true, attributeFilter: ['data-day', 'data-start', 'data-end', 'hidden'] });
 
       const heard = [
         ['keydown', onKey],

@@ -6,7 +6,7 @@
  * and ours then look alike, whatever the page wrote in its own. Nothing is told by color alone: today's date is also bold and underlined, a day that takes
  * nothing has a dashed edge, and an event that was cut has one too.
  */
-import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraScheduler$';
 
@@ -23,6 +23,7 @@ export const LOOK =
   `:where(${ROOT}>[data-vera-part="place"]){position:absolute;box-sizing:border-box;pointer-events:none;z-index:3}` +
   `${on('>[data-vera-part="place"]')}{border:2px dashed ${FOCUS};border-radius:${RADIUS}}` +
   `:where(${ROOT}${MONTH}${LIST}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
+  `:where(${ROOT}${MONTH}${DAY}){--vera-date:1.9em;--vera-row:1.6em;position:relative}` +
   `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
   /** An agenda is the days that hold something. */
   `${ROOT}${LIST}>[data-vera-out],${ROOT}${AGENDA}${LIST}>[data-vera-own]{display:none!important}` +
@@ -34,7 +35,7 @@ export const LOOK =
   `${on(`${MONTH}>[data-vera-part="weekdays"]`)}{padding:0 1px 4px;font-size:.8em;text-align:center;color:${FG_MUTED}}` +
   `${on(`${MONTH}>[data-vera-part="weekdays"]>span`)}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   /** Hairlines by the cells' own start edges; those on the first column and row lie under the list's. */
-  `${on(`${MONTH}${DAY}`)}{position:relative;display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;margin:-1px 0 0 -1px}` +
+  `${on(`${MONTH}${DAY}`)}{display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;margin:-1px 0 0 -1px}` +
   `${on(`${MONTH}${DAY}:dir(rtl)`)}{margin:-1px -1px 0 0}` +
   `${on(`${MONTH}${DAY}`)}::before{content:attr(data-vera-date);content:attr(data-vera-date)/"";flex:none;font-size:.85em;line-height:1.6;font-variant-numeric:tabular-nums}` +
   `${on(`${MONTH}${DAY}>:is(h2,h3,h4,h5,h6)`)},:where(${ROOT} [data-vera-part="cut"]){position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
@@ -43,7 +44,7 @@ export const LOOK =
   `${on(`${MONTH}${DAY}>[data-vera-part="add"]`)}{position:absolute;inset-block-start:2px;inset-inline-end:2px}` +
   `@media (hover:hover){${on(`${MONTH}${DAY}:not(:hover,:focus-within)>[data-vera-part="add"]`)}{opacity:0}}` +
   /** No height of its own: a full day scrolls, and its week stays as high as the others. */
-  `${on(`${MONTH}${DAY}>:is(ol,ul)`)}{flex:1 0 0;block-size:0;min-block-size:0;overflow:hidden auto;scrollbar-width:thin}` +
+  `${on(`${MONTH}${DAY}>:is(ol,ul)`)}{flex:1 0 0;block-size:0;min-block-size:0;margin-block-start:calc(var(--vera-bars,0)*var(--vera-row));overflow:hidden auto;scrollbar-width:thin}` +
   `${on(`${MONTH}${DAY}>:is(ol,ul)>li`)}{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   `${on(`${MONTH}${DAY}[data-vera-beside]`)}{color:${FG_MUTED}}` +
   `${on(`${DAY}[aria-current="date"]`)}::before,${on(`${AGENDA}${DAY}[aria-current="date"]>:is(h2,h3,h4,h5,h6)`)}{font-weight:700;text-decoration:underline 2px;text-underline-offset:.2em;color:${ACCENT}}` +
@@ -54,6 +55,13 @@ export const LOOK =
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-cut]`)}{opacity:.6;outline:1px dashed currentColor;outline-offset:-1px}` +
   `${on(`${DAY}[data-vera-drop]`)}{outline:2px dashed ${FOCUS};outline-offset:-2px}` +
   `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
+  /**
+   * An event over days: the page's own node out of its day's list, over the days to its week's end, in a line that every day under it keeps free. Its box is the
+   * day's, so the list that scrolls does not cut it off. After the event's own look.
+   */
+  `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]){position:absolute;z-index:1;box-sizing:border-box;inset-block-start:calc(var(--vera-date) + var(--vera-line)*var(--vera-row));inset-inline-start:0;inline-size:calc(var(--vera-span)*100%);block-size:var(--vera-row)}` +
+  `${on(`${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]`)}{padding-inline:4px;border:1px solid ${BORDER};border-inline-start:3px solid ${ACCENT};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
+  `:where(${ROOT} [data-vera-own="later"]){cursor:pointer}` +
   '@media (forced-colors:active){' +
   `${on(`${DAY}[data-vera-drop]`)}{outline-color:Highlight}` +
   `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline-color:CanvasText}` +

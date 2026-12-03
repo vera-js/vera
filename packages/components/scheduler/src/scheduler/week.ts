@@ -2,13 +2,14 @@
  * **A week and a day with hours**, over the same days with lists as the month: each day's list is its column of hours, and a timed event is placed in it by its
  * minutes. Whole days stand in a strip on top, which stays while the hours scroll under it. No node of the page is moved.
  *
- * **An event that goes on into a later day is drawn in its first day alone**, until midnight where it has a time.
+ * An event over days: a whole day's is stretched over them in the strip, and one with a time has a box of ours in each later day.
  *
  * No grid role, and the events are in the Tab order as the page wrote them: days are lists under headings here too.
  */
-import { adoptOwnSheet, borrowStyle } from '@verajs/components-utils';
-import { eventsOf } from './days.js';
-import { columnsOf, minutesOf, spanOf, timeOf } from './hours.js';
+import { adoptOwnSheet, borrowStyle, parseDay } from '@verajs/components-utils';
+import { eventsOf, lastDay } from './days.js';
+import { columnsOf, LEAST, minutesOf, spanOf, timeOf } from './hours.js';
+import { painter, partsOf } from './later.js';
 import type { SchedulerFrame, SchedulerServed, SchedulerSpan, SchedulerView } from './views.js';
 import { weekStart } from './views.js';
 import { WEEK_LOOK, WEEK_SHEET } from './week-sheet.js';
@@ -16,11 +17,12 @@ import { WEEK_LOOK, WEEK_SHEET } from './week-sheet.js';
 /** What a press, a drag and an arrow go by, in minutes. */
 const STEP = 30;
 
-const serve = ({ host, days: shown, rules, again }: SchedulerFrame): SchedulerServed => {
+const serve = ({ host, days: shown, range, before: earlier, rules, again }: SchedulerFrame): SchedulerServed => {
   const doc = host.ownerDocument;
   const list = shown[0].item.parentElement as HTMLElement;
   adoptOwnSheet(host, WEEK_SHEET, WEEK_LOOK);
   let days = shown;
+  let before = earlier;
 
   /** The hours' names beside the days. Not read out: an event's own text has its time. Its boxes are also what is measured, so the page's type size decides. */
   const gutter = doc.createElement('li');
@@ -38,41 +40,33 @@ const serve = ({ host, days: shown, rules, again }: SchedulerFrame): SchedulerSe
   });
 
   const own = borrowStyle(list);
-  let styled = new Map<HTMLElement, ReturnType<typeof borrowStyle>>();
+  const paint = painter();
   const draw = (): void => {
-    const before = styled;
-    styled = new Map();
-    const style = (event: HTMLElement): ReturnType<typeof borrowStyle> => {
-      const held = before.get(event) ?? borrowStyle(event);
-      before.delete(event);
-      styled.set(event, held);
-      return held;
-    };
-    let lines = 0;
-    for (const day of days) {
-      const timed: [HTMLElement, readonly [number, number]][] = [];
-      let line = 0;
+    paint.begin();
+    const whole = partsOf([...before, ...days], range, days.length, ({ dataset: { start, end } }) => spanOf(start, end) === null);
+    for (const { event, at, span, line, first } of whole) paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--vera-line': line, '--vera-span': span });
+    const lines = Math.max(0, ...whole.map(({ line }) => line + 1));
+
+    const timed: [HTMLElement, readonly [number, number]][][] = days.map(() => []);
+    for (const day of [...before, ...days])
       for (const event of eventsOf(day)) {
-        if (event.hidden) continue;
-        const span = spanOf(event.dataset.start, event.dataset.end);
-        event.toggleAttribute('data-vera-timed', span !== null);
-        if (span === null) style(event).write('--vera-line', String(line++));
-        else timed.push([event, span]);
+        const { start, end = '' } = event.dataset;
+        const span = event.hidden ? null : spanOf(start, end);
+        if (span === null) continue;
+        const first = (parseDay(day.day) as number) - range[0];
+        const last = Math.max(first, (lastDay(event) ?? -Infinity) - range[0]);
+        for (let at = Math.max(0, first); at <= Math.min(last, days.length - 1); at++)
+          if (at === first) timed[at].push([event, span]);
+          else timed[at].push([paint.later(event, at + range[0], days[at].list), [0, at < last ? 1440 : Math.max(LEAST, minutesOf(end.slice(11, 16)) || 1440)]]);
       }
-      lines = Math.max(lines, line);
-      const columns = columnsOf(timed.map(([, span]) => span));
-      timed.forEach(([event, [from, to]], index) => {
-        const { write } = style(event);
-        write('--vera-from', String(from / 60));
-        write('--vera-for', String((to - from) / 60));
-        write('--vera-column', String(columns[index].column));
-        write('--vera-columns', String(columns[index].columns));
+    for (const each of timed) {
+      const columns = columnsOf(each.map(([, span]) => span));
+      each.forEach(([node, [begins, ends]], index) => {
+        const { column, columns: all } = columns[index];
+        paint.write(node, { '--vera-from': begins / 60, '--vera-for': (ends - begins) / 60, '--vera-column': column, '--vera-columns': all }, 'data-vera-timed');
       });
     }
-    for (const [event, held] of before) {
-      held.giveBack();
-      event.removeAttribute('data-vera-timed');
-    }
+    paint.end();
     own.write('--vera-lines', String(lines));
     if (list.firstElementChild !== gutter) list.prepend(gutter);
   };
@@ -120,18 +114,17 @@ const serve = ({ host, days: shown, rules, again }: SchedulerFrame): SchedulerSe
       if (to !== null) hours[Math.floor(to / 60)].scrollIntoView({ block: 'nearest' });
       return { ...place, time: to === null ? null : timeOf(to) };
     },
-    refresh: (now) => {
+    refresh: (now, then) => {
       days = now;
+      before = then;
       draw();
     },
     release: () => {
       list.removeEventListener('focusin', onFocus);
       gutter.remove();
       own.giveBack();
-      for (const [event, held] of styled) {
-        held.giveBack();
-        event.removeAttribute('data-vera-timed');
-      }
+      paint.begin();
+      paint.end();
     },
   };
 };

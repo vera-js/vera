@@ -1,14 +1,17 @@
 /**
  * **The month and the agenda, drawn.** Both are the sheet's work: a view writes next to nothing. Each is written against the type a page's own view is.
  */
+import { linesOf, painter, partsOf } from './later.js';
 import { AGENDA, MONTH } from './views.js';
 import type { SchedulerFrame, SchedulerServed, SchedulerView } from './views.js';
 
-/** A view whose places are days: the day under a point, and its box. */
-const byDays = ({ host, days }: SchedulerFrame): Pick<SchedulerServed, 'placeAt' | 'rectOf' | 'next'> => ({
+/** A view whose places are days: the day under a point, and its box. By the boxes, since an event of an earlier day may lie over this one. */
+const byDays = ({ days }: SchedulerFrame): Pick<SchedulerServed, 'placeAt' | 'rectOf' | 'next'> => ({
   placeAt: (x, y) => {
-    const under = (host.getRootNode() as Document | ShadowRoot).elementFromPoint(x, y);
-    const found = days.find(({ item }) => item.contains(under));
+    const found = days.find(({ item }) => {
+      const { left, right, top, bottom } = item.getBoundingClientRect();
+      return x >= left && x < right && y >= top && y < bottom;
+    });
     return found === undefined ? null : { day: found.day, time: null, lane: null };
   },
   rectOf: (place) => days.find(({ day }) => day === place.day)?.item.getBoundingClientRect() ?? null,
@@ -34,7 +37,28 @@ export const month: SchedulerView = {
       if (head.nextElementSibling !== list) list.before(head);
     };
     put();
-    return { ...byDays(frame), refresh: put, release: () => head.remove() };
+    const paint = painter();
+    const draw = (before: SchedulerFrame['before']): void => {
+      paint.begin();
+      const parts = partsOf([...before, ...days], range, 7, (_, until, day) => until > day);
+      for (const { event, at, span, line, first } of parts)
+        paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--vera-span': span, '--vera-line': line }, 'data-vera-bar');
+      for (const [day, lines] of linesOf(parts)) paint.write(days[day - range[0]].item, { '--vera-bars': lines });
+      paint.end();
+    };
+    draw(frame.before);
+    return {
+      ...byDays(frame),
+      refresh: (_, before) => {
+        put();
+        draw(before);
+      },
+      release: () => {
+        head.remove();
+        paint.begin();
+        paint.end();
+      },
+    };
   },
 };
 

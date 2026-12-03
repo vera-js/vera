@@ -25,7 +25,8 @@ export const WEEK_LOOK =
   `:where(${DAY}>:is(ol,ul)){grid-area:2/1;position:relative;box-sizing:border-box;block-size:calc(var(--vera-lines,0)*var(--vera-row) + 24*var(--vera-hour));margin:0;padding:0;list-style:none}` +
   /** Behind the whole days: an event with a time goes under it. */
   `:where(${DAY}>:is(ol,ul))::before{content:"";display:block;position:sticky;inset-block-start:${HEAD};z-index:1;block-size:calc(var(--vera-lines,0)*var(--vera-row));margin-block-end:calc(var(--vera-lines,0)*var(--vera-row)*-1);background:${BG}}` +
-  `:where(${EVENT}:not([data-vera-timed])){position:sticky;inset-block-start:calc(${HEAD} + var(--vera-line,0)*var(--vera-row));z-index:1;box-sizing:border-box;block-size:var(--vera-row);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
+  /** Each takes no room of its own, so its line alone says where it is, and not its place in the list. */
+  `:where(${EVENT}:not([data-vera-timed])){position:sticky;inset-block-start:calc(${HEAD} + var(--vera-line,0)*var(--vera-row));z-index:1;box-sizing:border-box;inline-size:calc(var(--vera-span,1)*100%);block-size:var(--vera-row);margin-block-end:calc(var(--vera-row)*-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   `:where(${EVENT}[data-vera-timed]){position:absolute;box-sizing:border-box;inset-block-start:calc(var(--vera-lines,0)*var(--vera-row) + var(--vera-from)*var(--vera-hour));block-size:calc(var(--vera-for)*var(--vera-hour));inset-inline-start:calc(var(--vera-column)/var(--vera-columns)*100%);inline-size:calc(100%/var(--vera-columns));overflow:hidden}` +
   `:where(${GUTTER}){flex:0 0 3.5rem;position:sticky;inset-inline-start:0;z-index:3;background:${BG}}` +
   `:where(${GUTTER}>:first-child){position:sticky;inset-block-start:0;z-index:1;block-size:${STRIP};background:${BG}}` +

@@ -16,7 +16,7 @@ export const controlsOf = (node: Element): HTMLElement[] => [...node.querySelect
 /** Those that take the focus now. */
 export const focusable = (event: Element): HTMLElement[] => controlsOf(event).filter((control) => !control.matches(':disabled') && control.closest('[hidden]') === null);
 /** A day's events. A day whose list the page has not written yet has none. */
-export const eventsOf = ({ item, list }: SchedulerDay): HTMLElement[] => (list === item ? [] : ([...list.children].filter((child) => child.localName === 'li') as HTMLElement[]));
+export const eventsOf = ({ item, list }: SchedulerDay): HTMLElement[] => (list === item ? [] : ([...list.children].filter((child) => child.localName === 'li' && !isOwn(child)) as HTMLElement[]));
 
 const readDay = (item: HTMLElement): SchedulerDay => ({ day: item.dataset.day as string, item, list: item.querySelector<HTMLElement>(':scope > ul, :scope > ol') ?? item });
 
@@ -36,7 +36,7 @@ export const clearOwn = (list: Element, which: (day: number) => boolean = () => 
 };
 
 /** The last day of an event whose `data-end` has one, else null. An end at midnight is the day before's. */
-const lastDay = ({ dataset: { end = '' } }: HTMLElement): number | null => {
+export const lastDay = ({ dataset: { end = '' } }: HTMLElement): number | null => {
   const day = end.length < 10 ? null : parseDay(end.slice(0, 10));
   return day !== null && end.endsWith('T00:00') ? day - 1 : day;
 };

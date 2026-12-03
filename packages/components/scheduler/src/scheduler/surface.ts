@@ -71,6 +71,8 @@ export const schedulerSurface = {
     { name: 'weekdays', description: "The month's row of weekday names, put before the list and taken away again. Not read out: each day's name says it." },
     { name: 'add', description: "With selectable: the button in each day, at its end. Yours to style; it is taken away again." },
     { name: 'place', description: 'In a view with hours: the box of the time a drag or the arrows point at, absolute in the host. Not read out.' },
+    { name: 'later', description: 'A later part of an event over several days, with its name: a box of ours in a later week, or in a later day of hours. A press on it presses the event.' },
+    { name: 'hours', description: 'In the week and the day: the names of the hours. Not read out.' },
     { name: 'cut', description: 'The words in a cut event, for a screen reader.' },
   ],
   states: [

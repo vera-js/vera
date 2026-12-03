@@ -149,6 +149,22 @@ describe('vera-scheduler', () => {
     expect(getComputedStyle(host.querySelector('ol')).gridTemplateColumns.split(' ').length, ON).to.equal(7);
   });
 
+  it('a bar over three days is in one line, over days that scroll, and a press on its third day is its own; a drop there is on that day', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => event(`e${i}`)).join('');
+    await mount(day('2026-12-01', '<li data-end="2026-12-03"><a href="#bar">bar</a></li>' + many) + day('2026-12-02', many.replaceAll('#e', '#f')));
+    const bar = link('bar').parentElement.getBoundingClientRect();
+    const third = item('2026-12-03').getBoundingClientRect();
+    expect([Math.abs(bar.left - item('2026-12-01').getBoundingClientRect().left) < 2.5, Math.abs(bar.right - third.right) < 2.5], ON).to.deep.equal([true, true]);
+    const list = item('2026-12-02').querySelector('ul');
+    expect(list.getBoundingClientRect().top >= bar.bottom - 1, ON).to.equal(true);
+    list.scrollTop = 60;
+    const point = [Math.round(third.left + 20), Math.round(bar.top + bar.height / 2)];
+    expect(document.elementFromPoint(...point).closest('li').contains(link('bar')), ON).to.equal(true);
+    await drag(link('e1'), { getBoundingClientRect: () => ({ left: point[0] - 5, top: point[1] - 5, width: 10, height: 10 }) });
+    await until(() => item('2026-12-03').hasAttribute('data-vera-drop'), `${ON}: the third day is marked`, 2000);
+    await sendMouse({ type: 'up' });
+  });
+
   const timed = (name, start, end) => `<li data-start="${start}" data-end="${end}"><a href="#${name}">${name}</a></li>`;
   const hours = async (days, own = 'movable selectable') => {
     await mount(days, own);

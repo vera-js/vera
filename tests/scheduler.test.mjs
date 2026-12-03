@@ -394,6 +394,44 @@ test('a working week of the page own, with hours: a cut event is led by its next
   assert.equal(heard.at(-1)[1].start.time, '11:30', 'a press chooses a time');
 });
 
+test('an event over days in the month: the page node over its week, one box of ours in each later week, and a line for each; a press on ours is the event', async () => {
+  const left = (name) => link(name).parentElement.style;
+  await mount(day('2026-11-28', event('early', 'data-end="2026-11-30"')) + day('2026-12-03', event('a', 'data-end="2026-12-15"') + event('b')) + day('2026-12-04', event('c', 'data-end="2026-12-05"')) + day('2026-12-06', event('one', 'data-end="2026-12-06"')));
+  assert.deepEqual([left('a').getPropertyValue('--vera-span'), left('a').getPropertyValue('--vera-line'), left('c').getPropertyValue('--vera-line')], ['3', '0', '1']);
+  assert.deepEqual([link('b'), link('one')].map((each) => each.parentElement.hasAttribute('data-vera-bar')), [false, false], 'one day is no bar');
+  const boxes = () => [...host.querySelectorAll('[data-vera-own="later"]')].map((each) => [each.closest('[data-day]').dataset.day, each.textContent, each.style.getPropertyValue('--vera-span'), each.getAttribute('aria-hidden')]);
+  assert.deepEqual(boxes().sort(), [['2026-11-29', 'early', '2', 'true'], ['2026-12-06', 'a', '7', 'true'], ['2026-12-13', 'a', '3', 'true']]);
+  assert.deepEqual(['2026-12-04', '2026-12-06', '2026-12-02'].map((date) => item(date).style.getPropertyValue('--vera-bars')), ['2', '1', '']);
+  assert.equal(item('2026-12-06').getAttribute('aria-label'), 'Sunday, December 6, 2026, 1 event, 1 continues', 'ours is not counted');
+  let pressed = 0;
+  link('a').addEventListener('click', (click) => (click.preventDefault(), pressed++));
+  host.querySelector('[data-day="2026-12-06"] [data-vera-own="later"]').click();
+  assert.deepEqual([pressed, heard], [1, []]);
+  link('a').firstChild.data = 'renamed';
+  await settle();
+  assert.equal(boxes().filter(([, name]) => name === 'renamed').length, 2);
+  link('a').parentElement.dataset.end = '2026-12-04';
+  await settle();
+  assert.deepEqual([boxes().length, left('a').getPropertyValue('--vera-span')], [1, '2']);
+  link('a').parentElement.removeAttribute('data-end');
+  host.view = 'agenda';
+  await settle();
+  assert.deepEqual([host.querySelector('[data-vera-own="later"], [data-vera-bar]'), link('a').parentElement.getAttribute('style'), item('2026-12-04').getAttribute('style')], [null, null, null]);
+});
+
+test('the week: a night event goes on in the next day until its end, whole days are stretched, and lines are shared by what overlaps', async () => {
+  const { week } = await load('vera-components/scheduler/week');
+  await mount(day('2026-12-01', event('trip', 'data-end="2026-12-03"')) + day('2026-12-02', event('x')) + day('2026-12-03', event('night', 'data-start="22:00" data-end="2026-12-04T06:30"')), 'date="2026-12-03" first-day="mon"');
+  host.views = { week };
+  host.view = 'week';
+  await settle();
+  const value = (node, name) => node.style.getPropertyValue(name);
+  const night = link('night').parentElement;
+  const [later] = host.querySelectorAll('[data-vera-own="later"]');
+  assert.deepEqual([value(night, '--vera-from'), value(night, '--vera-for'), value(later, '--vera-from'), value(later, '--vera-for'), later.closest('[data-day]').dataset.day], ['22', '2', '0', '6.5', '2026-12-04']);
+  assert.deepEqual([host.querySelectorAll('[data-vera-own="later"]').length, value(link('trip').parentElement, '--vera-span'), value(link('trip').parentElement, '--vera-line'), value(link('x').parentElement, '--vera-line'), value(list(), '--vera-lines')], [1, '3', '0', '1', '2']);
+});
+
 test('the page buttons step and go to today, and the heading follows', async () => {
   const parts = ['previous', 'next', 'today'].map((name) => `<button type="button" data-vera-part="${name}">${name}</button>`).join('') + '<b data-vera-part="heading"></b>';
   await mount(DAYS, 'date="2026-12-31" today="2026-12-03"', parts);

@@ -47,7 +47,7 @@ if (SCENARIO === 'ssr') {
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/scheduler');
     const element = document.createElement(TAG);
-    element.innerHTML = `${['previous', 'next', 'today', 'heading'].map((name) => `<button type="button" data-vera-part="${name}"></button>`).join('')}<ol><li data-day="2026-12-03"><h3>3</h3><ul><li><a href="#">a</a></li></ul></li></ol>`;
+    element.innerHTML = `${['previous', 'next', 'today', 'heading'].map((name) => `<button type="button" data-vera-part="${name}"></button>`).join('')}<ol><li data-day="2026-12-03"><h3>3</h3><ul><li><a href="#">a</a></li><li data-end="2026-12-09">b</li></ul></li></ol>`;
     for (const [name, value] of [['date', '2026-12-03'], ['movable', ''], ['selectable', '']]) element.setAttribute(name, value);
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
