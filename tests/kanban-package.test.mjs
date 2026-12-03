@@ -117,6 +117,6 @@ if (SCENARIO === 'ssr') {
   test('a server imports "." through @verajs/ssr and renders the element', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('data-vera-part="root"'), html);
+    assert.ok(html.includes('data-vera-kanban=""'), html);
   });
 }

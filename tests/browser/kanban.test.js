@@ -107,7 +107,8 @@ describe('vera-kanban', () => {
     for (const closed of [true, false]) {
       list('b').toggleAttribute('data-closed', closed);
       await grab('A');
-      await dragTo(middle(cardOf('C')));
+      /** A little above its middle: at the middle itself the rounding of a pixel decides. */
+      await dragTo(middle(cardOf('C'), -4));
       expect(getComputedStyle(cardOf('C')).translate === 'none', `${ON}: closed ${closed}`).to.equal(closed);
       await release();
       expect(board() === 'A|B C', `${ON}: closed ${closed}: ${board()}`).to.equal(closed);
@@ -133,7 +134,8 @@ describe('vera-kanban', () => {
     expect(host.scrollWidth > host.clientWidth + 100, `${ON}: CONTROL, there is more to the side`).to.equal(true);
     await grab('A');
     const box = host.getBoundingClientRect();
-    const to = [Math.round(box.right - 6), middle(handle('A'))[1]];
+    /** Below the middle of the card it ends beside, so it goes after it. */
+    const to = [Math.round(box.right - 6), middle(handle('A'), 8)[1]];
     await dragTo(to);
     expect(getComputedStyle(host).scrollSnapType, ON).to.equal('none');
     for (let i = 0; i < 240 && host.scrollLeft + host.clientWidth < host.scrollWidth - 1; i++) await frame();
