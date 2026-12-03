@@ -124,8 +124,6 @@ export const serveMove = (wired: Wired): (() => void) => {
 
   /** What is dragged, from this tree; null while no drag is. */
   let dragged: Element[] | null = null;
-  /** The item the drag began on. */
-  let source: Element | null = null;
   let pressed: HTMLElement | null = null;
   let over: Element | null = null;
   let closed: Element | null = null;
@@ -175,7 +173,6 @@ export const serveMove = (wired: Wired): (() => void) => {
     /** Not a selection of text, whose target is the text, nor a field's. */
     if (item === null || (event.target !== item && !labelOf(item)?.contains(event.target as Node))) return;
     dragged = outermost(wired, withSelected(item));
-    source = item;
     if (event.dataTransfer === null) return;
     event.dataTransfer.effectAllowed = 'copyMove';
     /** A link's drag has its address; an item's needs something, or an engine may not start it. */
@@ -237,10 +234,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     const moved = moveItems(wired, items, to, 'pointer');
     finish(moved ? to : null);
   };
-  /** The end of the drag that is on: an earlier one's may come after the next has begun. */
-  const onEnd = (event: Event): void => {
-    if (source === null || itemOf(event.target) === source) finish();
-  };
+  const onEnd = (): void => finish();
 
   const heard = [
     ['keydown', onKey],

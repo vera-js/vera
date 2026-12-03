@@ -4,8 +4,11 @@ import type { RovingFocus } from '@vera-hooks/roving-focus';
 /** The detail of `beforetreerename` and `treerename`: the item, the name it was given and the one it had. */
 export type TreeRenameDetail = { item: Element; name: string; previous: string };
 
-/** The detail of `treerenameend`: the name the item was left with, the old one too; null where the rename was put back, refused, canceled or cut short. */
-export type TreeRenameEndDetail = { item: Element; name: string | null };
+/**
+ * The detail of `treerenameend`: the name the item was left with, the old one too; null where nothing was kept, or the page
+ * canceled. `undone` is Escape, `refused` a name that cannot be, `cut` an item, a label or an element that went.
+ */
+export type TreeRenameEndDetail = { item: Element; name: string | null; reason: 'written' | 'kept' | 'undone' | 'refused' | 'canceled' | 'cut' };
 
 /** The detail of `treefiles`. `entries` are the platform's own, for a folder to be read: taken in the drop, they can be read after it. */
 export type TreeFilesDetail = { files: File[]; entries: FileSystemEntry[]; to: Element | null };

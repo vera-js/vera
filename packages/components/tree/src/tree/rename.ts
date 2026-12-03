@@ -61,9 +61,9 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
   /** A label the author hid stays theirs to show. */
   const hides = !label.hasAttribute('hidden');
   /** Once for each rename that opened, however it ended. */
-  const ended = (name: string | null): void => {
+  const ended = (reason: TreeRenameEndDetail['reason'], name: string | null = null): void => {
     const { CustomEvent } = doc.defaultView ?? window;
-    host.dispatchEvent(new CustomEvent('treerenameend', { detail: { item, name } satisfies TreeRenameEndDetail, bubbles: true }));
+    host.dispatchEvent(new CustomEvent('treerenameend', { detail: { item, name, reason } satisfies TreeRenameEndDetail, bubbles: true }));
   };
   const shut = (): void => {
     wired.field = null;
@@ -75,7 +75,7 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
   const close = (): void => {
     if (wired.field !== field) return;
     shut();
-    ended(null);
+    ended('cut');
   };
   const leave = (): void => {
     if (wired.field !== field) return;
@@ -83,21 +83,21 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
     const message = problem(name);
     shut();
     if (message !== '') announce(host, words('rename-undone-message', 'Not renamed. {message}', '{message}', message));
-    if (message !== '' || name === previous) return ended(message === '' ? name : null);
+    if (message !== '' || name === previous) return message === '' ? ended('kept', name) : ended('refused');
     const { CustomEvent } = doc.defaultView ?? window;
     const detail = { item, name, previous } satisfies TreeRenameDetail;
-    if (!host.dispatchEvent(new CustomEvent('beforetreerename', { detail, bubbles: true, cancelable: true }))) return ended(null);
+    if (!host.dispatchEvent(new CustomEvent('beforetreerename', { detail, bubbles: true, cancelable: true }))) return ended('canceled');
     /**
      * The text the label has NOW: the page may have rendered it again while the field was open, or just now in the event.
      * Gone, or in two pieces, there is nothing to write in, and `treerename` would say what the label does not.
      */
     const now = tree.contains(item) ? labelOf(item) : null;
     const node = now && nameNodeOf(now);
-    if (node === null) return ended(null);
+    if (node === null) return ended('cut');
     /** The spaces the author wrote around the name stay. */
     node.data = node.data.replace(node.data.trim(), () => name);
     host.dispatchEvent(new CustomEvent('treerename', { detail, bubbles: true }));
-    ended(name);
+    ended('written', name);
   };
   const field: RenameField = { item, input, focused, close, leave };
 
@@ -118,7 +118,10 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
     }
     wired.pressed = event.key;
     if (event.key === 'Enter') leave();
-    else close();
+    else {
+      shut();
+      ended('undone');
+    }
   });
   input.addEventListener('input', () => {
     input.setCustomValidity('');

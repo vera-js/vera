@@ -243,7 +243,7 @@ test('a layout with no Latin letters; a filter that is on; a page that renders t
 test('treerenameend comes once for each rename that opened: kept, kept as it was, put back, refused, canceled, and the item or the element gone', async () => {
   await mount('');
   const ends = [];
-  el.addEventListener('treerenameend', ({ detail: { item, name } }) => ends.push(`${item.id} ${name}`));
+  el.addEventListener('treerenameend', ({ detail: { item, name, reason } }) => ends.push(`${item.id} ${name} ${reason}`));
   const rename = (id, value) => {
     assert.equal(el.rename(byId(id)), true);
     const input = byId(id).querySelector('input');
@@ -253,19 +253,40 @@ test('treerenameend comes once for each rename that opened: kept, kept as it was
   rename('readme', 'a.md')('Enter');
   rename('readme')('Enter');
   rename('readme', 'b.md')('Escape');
-  assert.deepEqual(ends.splice(0), ['readme a.md', 'readme a.md', 'readme null']);
+  assert.deepEqual(ends.splice(0), ['readme a.md written', 'readme a.md kept', 'readme null undone']);
   el.addEventListener('beforetreerename', (event) => event.preventDefault(), { once: true });
   rename('readme', 'c.md')('Enter');
   rename('readme', 'LICENSE');
   el.rename(byId('license'));
-  assert.deepEqual(ends.splice(0), ['readme null', 'readme null'], 'canceled, and left with a name that is taken');
+  assert.deepEqual(ends.splice(0), ['readme null canceled', 'readme null refused'], 'canceled, and left with a name that is taken');
   byId('license').remove();
   await settle();
-  assert.deepEqual(ends.splice(0), ['license null']);
+  assert.deepEqual(ends.splice(0), ['license null cut']);
   rename('index');
   el.remove();
   await settle();
-  assert.deepEqual(ends.splice(0), ['index null']);
+  assert.deepEqual(ends.splice(0), ['index null cut']);
+});
+
+test('a page that cancels a rename and renders the name itself is told so, and the item stands by the README's own rule', async () => {
+  await mount('');
+  el.addEventListener('beforetreerename', (event) => {
+    event.preventDefault();
+    event.detail.item.firstElementChild.textContent = event.detail.name;
+  });
+  el.addEventListener('treerenameend', ({ detail: { item, reason } }) => {
+    if (reason === 'undone' || reason === 'refused') item.remove();
+  });
+  const end = (value, name) => {
+    el.rename(byId('readme'));
+    const input = byId('readme').querySelector('input');
+    input.value = value;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  };
+  end('mine.md', 'Enter');
+  assert.equal(byId('readme')?.textContent, 'mine.md');
+  end('x', 'Escape');
+  assert.equal(byId('readme'), null, 'CONTROL, the rule does remove one that was put back');
 });
 
 test('files dropped on the tree are told with their branch; without accepts-files, and where a listener inside took them, they are not', async () => {

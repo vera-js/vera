@@ -102,8 +102,9 @@ The host fires `beforetreerename`, bubbling and cancelable, with `detail: { item
 text to write in, only the first is fired. Cancel the first to render the name yourself, or to refuse it: the old label is back by then. Saving is yours, and so is a link's
 `href`: a renamed link is the link it was. In a filtered tree the renamed item stays until the next `filter`.
 
-`treerenameend` comes last, once for each rename that opened, with `detail: { item, name }`. `name` is what the item was left with, the old name too where
-somebody kept it; `null` where the rename was put back, refused, canceled by you or cut short.
+`treerenameend` comes last, once for each rename that opened, with `detail: { item, name, reason }`. `reason` is `'written'`; `'kept'` (the old name, with Enter or by leaving);
+`'undone'` (Escape); `'refused'` (left with an empty or a taken name); `'canceled'` (you canceled `beforetreerename`, so what the item is called is yours); or `'cut'` (the item, its one text or the element
+went). `name` is what the item was left with in the first two, else `null`.
 
 - **What is renamed is the label's one text.** The whole label is out of sight meanwhile, an icon in it too, and comes back as it was. An
   `<svg>` and whatever is `aria-hidden="true"` are not its text. A label with text in two places (`a<b>.md</b>`), or none, is not renamed:
@@ -114,7 +115,7 @@ somebody kept it; `null` where the rename was put back, refused, canceled by you
   `rename-undone-message` ("Not renamed. {message}").
 - An item you remove or move, or the element going, closes the field and keeps nothing. A label you render again meanwhile is written as it is then.
 
-**Move.** `tree.moveInto(items, branch)` puts items at the end of a branch, or of the top level for `null`, and answers whether they moved. Put it in a
+**Move.** `tree.moveInto(items, branch)` puts items, in the order you give, at the end of a branch, or of the top level for `null`, and answers whether they moved. Put it in a
 menu or a toolbar ("Move to…"): it is the way that needs no drag, and the one to count on for touch. With `movable` on the host:
 
 - **A drag** of a label moves its item, and with it the other selected items that can be seen. On an item that is no branch it goes into the branch that holds it. A
@@ -178,9 +179,9 @@ const actions = {
   delete: () => current?.remove(),
 };
 document.querySelector('vera-menu').addEventListener('menuaction', ({ detail }) => setTimeout(actions[detail.value]));
-/** Escape at a new item's first name takes it away again. Else save it here. */
-tree.addEventListener('treerenameend', ({ detail: { item, name } }) => {
-  if (item === fresh && name === null) item.remove();
+/** Escape at a new item's first name takes it away again, and so does one that cannot be. Else save it here. */
+tree.addEventListener('treerenameend', ({ detail: { item, reason } }) => {
+  if (item === fresh && (reason === 'undone' || reason === 'refused')) item.remove();
   fresh = null;
 });
 /** `data-path` is yours: after a move or a rename the paths below it are old until you write them. */
