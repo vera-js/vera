@@ -175,6 +175,15 @@ export const setup = (host: TreeHost) => {
   const wired: Wired = { host, tree, visible, wire, first, toggle: undefined, takeDrag: undefined, roving: undefined, text: '', sifted: null, kept: null, parked: false, field: null, pressed: '' };
   (host as Marked)[WIRED] = wired;
 
+  /**
+   * The item that holds focus, so a removal moves focus only when it took the focused item with it (focus on the body
+   * alone says nothing: a page with nothing focused is not a tree that lost its item). Kept on a blur with no new
+   * target, since a removed element's blur, where an engine fires one, has none. Out here with the tab stop: the effect
+   * runs again when an attribute it reads changes, and the user is still where they were.
+   */
+  let held: Element | null = null;
+  let stop: HTMLElement | null = null;
+
   effect(() => {
     /**
      * Skipped: at connect, where `visible` has not read `hidden`, an item that is hidden or inside one. The hook asks it up
@@ -193,6 +202,7 @@ export const setup = (host: TreeHost) => {
       },
     });
     wired.roving = roving;
+    if (stop !== null) roving.refresh(stop);
     /** A filter outlives a run of this effect (the selection changed, the tree moved to another window). */
     if (wired.text !== '') {
       sift(wired, true);
@@ -436,12 +446,6 @@ export const setup = (host: TreeHost) => {
       else if (wired.text !== '') settleFocus(wired);
     });
 
-    /**
-     * The item that holds focus, so a removal moves focus only when it took the focused item with it (focus on the body
-     * alone says nothing: a page with nothing focused is not a tree that lost its item). Kept on a blur with no new
-     * target, since a removed element's blur, where an engine fires one, has none.
-     */
-    let held: Element | null = null;
     const onFocusIn = (event: FocusEvent) => {
       held = (event.target as Element).closest?.('li') ?? null;
     };
@@ -450,6 +454,8 @@ export const setup = (host: TreeHost) => {
     };
     tree.addEventListener('focusin', onFocusIn);
     tree.addEventListener('focusout', onFocusOut);
+    /** Run again when the focus has left: there is nothing to hand on. */
+    if (held !== null && !held.contains((tree.getRootNode() as Document | ShadowRoot).activeElement)) held = null;
     tree.addEventListener('keydown', onShift, true);
     tree.addEventListener('keydown', onKey);
     tree.addEventListener('mousedown', onMouseDown);
@@ -469,6 +475,7 @@ export const setup = (host: TreeHost) => {
       tree.removeEventListener('mousedown', onMouseDown);
       tree.removeEventListener('click', onClick);
       host.removeEventListener('beforematch', onMatch);
+      stop = tree.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
       roving.release();
     };
   });

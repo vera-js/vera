@@ -505,3 +505,45 @@ test('a drag whose item went says no end: files brought after it are told as fil
   fire('index', 'drop');
   assert.equal(log.length, 2, 'CONTROL: the next drag is one');
 });
+
+/** The main effect reads these, and runs again when one changes. */
+for (const [attribute, value] of [['selection', 'multiple'], ['movable', ''], ['accepts-files', '']])
+  test(`${attribute} written while an item has the focus: its tab stop stays, and a page that removes it hands the focus on`, async () => {
+    await mount('');
+    byId('readme').focus();
+    const stops = () => [...el.querySelectorAll('[role="treeitem"][tabindex="0"]')].map(({ id }) => id);
+    assert.deepEqual(stops(), ['readme'], 'CONTROL: before');
+    el.setAttribute(attribute, value);
+    await settle();
+    assert.deepEqual([stops(), doc.activeElement.id], [['readme'], 'readme']);
+    byId('readme').remove();
+    await settle();
+    assert.equal(doc.activeElement.id, 'license');
+  });
+
+test('an attribute written when the focus has left the tree: a removal then moves no focus', async () => {
+  await mount('');
+  const outside = el.parentElement.appendChild(doc.createElement('button'));
+  byId('readme').focus();
+  outside.focus();
+  outside.blur();
+  el.setAttribute('selection', 'multiple');
+  await settle();
+  byId('readme').remove();
+  await settle();
+  assert.equal(doc.activeElement, doc.body);
+});
+
+test('a tree the page takes out and puts in again begins anew: its first item is the tab stop, and it hands on no focus it no longer has', async () => {
+  await mount('');
+  const holder = el.parentElement;
+  byId('readme').focus();
+  el.remove();
+  await settle();
+  holder.append(el);
+  await settle();
+  assert.deepEqual([...el.querySelectorAll('[role="treeitem"][tabindex="0"]')].map(({ id }) => id), ['src']);
+  byId('readme').remove();
+  await settle();
+  assert.equal(doc.activeElement, doc.body);
+});
