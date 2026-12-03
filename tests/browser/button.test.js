@@ -96,6 +96,27 @@ describe('vera-button', () => {
     expect(seen, ON).to.deep.equal(['save']);
   });
 
+  it('a pending button moved into another document refuses the submit there, with one mark, drawn (CONTROL: at rest it submits)', async () => {
+    const wrap = await mount('<vera-button pending><button id="go">Save</button></vera-button><iframe title="Other"></iframe>');
+    const host = wrap.firstElementChild;
+    const button = host.firstElementChild;
+    const other = wrap.querySelector('iframe').contentDocument;
+    const form = other.body.appendChild(other.createElement('form'));
+    const seen = counting(form);
+    form.append(host);
+    await settle();
+    expect(button.ownerDocument === other, `${ON}: CONTROL, it is there`).to.equal(true);
+    form.requestSubmit(button);
+    expect(seen, ON).to.deep.equal([]);
+    const marks = button.querySelectorAll('[data-vera-part="pending"]');
+    expect([marks.length, button.getAttribute('aria-disabled')], ON).to.deep.equal([1, 'true']);
+    expect(marks[0].getBoundingClientRect().width, `${ON}: the look went along`).to.be.greaterThan(0);
+    host.removeAttribute('pending');
+    await settle();
+    form.requestSubmit(button);
+    expect(seen, `${ON}: CONTROL`).to.deep.equal(['go']);
+  });
+
   it('a double click and a repeated Enter give exactly one submit when the app sets pending on the first', async () => {
     const wrap = await mount('<form><vera-button><button id="save" type="submit">Save</button></vera-button></form>');
     const form = wrap.querySelector('form');
