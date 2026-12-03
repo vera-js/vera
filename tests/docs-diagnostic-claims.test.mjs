@@ -299,6 +299,7 @@ const CLAIMS = new Map([
   ['packages/components/tabs/README.md#10207baee7', 'tabs-until-found-blocked'], // A page rule giving hidden elements `display: none` blocks this, and development says so.
   ['packages/components/dialog/README.md#c70b13a873', 'dialog-no-label'], // **Its name.** … An unnamed dialog makes development say so.
   ['packages/components/dialog/README.md#ea422d327c', 'pinned by tests/dialog.test.mjs: an alertdialog without autofocus warns dialog-alert-no-autofocus, without a description dialog-alert-no-description, once each'], // An alert dialog … development says when either is missing.
+  ['packages/components/dialog/README.md#b77204dae5', 'not a promise: the markup of a resizer bar, which names the dialog by aria-controls'], // **A drawer that can be resized** has a bar of `@vera-components/resizer` on its inner edge, which names the dialog:
   ['packages/components/menu/README.md#81ba35f604', 'menu-no-label'], // Give the container an `aria-label`, since no trigger names it.
   ['packages/components/icon/README.md#87b616288b', 'icon-two-sources'], // both a child <svg> and src: the child wins — development says so
   ['packages/components/icon/README.md#fe276a1ee1', 'pinned by tests/icon.test.mjs: the decorative default and the label mode switch, both ways'], // naming: aria-hidden by default, role=img + aria-label with label
