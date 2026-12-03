@@ -169,6 +169,18 @@
     "motion-stagger": {
       "raw": 552,
       "gzip": 366
+    },
+    "components/select": {
+      "raw": 28644,
+      "gzip": 8737
+    },
+    "hooks/listbox": {
+      "raw": 4765,
+      "gzip": 2090
+    },
+    "hooks/light-dismiss": {
+      "raw": 685,
+      "gzip": 418
     }
   },
   "apps": [

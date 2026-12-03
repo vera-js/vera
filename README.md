@@ -50,7 +50,12 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/motion/motion-presets` | 1.09 KB | 376 B |
 | `@verajs/motion/motion-springs` | 523 B | 389 B |
 | `@verajs/motion/motion-stagger` | 552 B | 366 B |
+| `@vera-components/select` | 27.97 KB | 8.53 KB |
+| `@vera-hooks/listbox` | 4.65 KB | 2.04 KB |
+| `@vera-hooks/light-dismiss` | 685 B | 418 B |
 <!--/size:table.modules-->
+
+Six rows are one file each, and what that file imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives`, `@vera-components/select` and `@vera-hooks/listbox`.
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->12.9 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.
