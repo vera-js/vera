@@ -4,7 +4,10 @@
  */
 import type { Wired } from '../types.js';
 
-/** Asked of every child of every item at connect, so by its name alone and by sibling: a pattern and the live `children` cost there. */
+/**
+ * Asked of every item's children at connect, so by name and by sibling. A pattern over `children` made 50 trees of 17 items 2.7 to 5.5 % slower to create on
+ * the three engines (2026-12-03, headless on Windows, 80 samples each).
+ */
 const isList = ({ localName }: Element): boolean => localName === 'ul' || localName === 'ol';
 /** An item's own label: its first child element that is not a list. */
 export const labelOf = (item: Element): Element | null => {
