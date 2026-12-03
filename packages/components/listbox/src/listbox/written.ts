@@ -1,6 +1,10 @@
 /**
  * **The attributes written on the author's own nodes, and what was there before**, so each is given back when its node
  * leaves the list or the element goes, and never one the page has written since.
+ *
+ * Not components-utils' `borrow`, on purpose: the list reads the author's own value under ours (`authored`, whether a
+ * description may name a row) and lets one go as the page's (`forget`), which `borrow` has no need of anywhere else, and
+ * each method there is bytes in every bundle that lends. `only` is a sweep over a whole pass, the shape of a list redrawn.
  */
 
 /** Per attribute: what the author had, and what we wrote over it; null is no attribute. */

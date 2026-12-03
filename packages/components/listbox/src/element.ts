@@ -83,6 +83,8 @@ const serve = (host: ListboxHost): Served => {
   let roving: ReturnType<typeof rovingFocus> | null = null;
   /** The options in order, groups' included, and each one's control. */
   let rows: HTMLElement[] = [];
+  /** The rows' words for typing, in their order; null after a change, until the next letter asks. */
+  let labels: string[] | null = null;
   let controls = new Map<EventTarget, HTMLInputElement | null>();
   let multiple = false;
   /** Rows with no control, chosen through our events. */
@@ -240,7 +242,9 @@ const serve = (host: ListboxHost): Served => {
       else choose(row, 'keyboard');
     } else if (key.length === 1) {
       if (key === ' ') event.preventDefault();
-      const index = typeahead.type(key, event.timeStamp, rows.map((each) => ({ label: flatText(wordsOf(each)), disabled: skipped(each) })), rows.indexOf(row));
+      /** Read at the first letter after a change, not at each: the observer sees every change to a row's words. */
+      labels ??= rows.map((each) => flatText(wordsOf(each)));
+      const index = typeahead.type(key, event.timeStamp, rows.map((each, i) => ({ label: (labels as string[])[i] as string, disabled: skipped(each) })), rows.indexOf(row));
       if (index < 0) return;
       range.end();
       roving?.focus(rows[index]);
@@ -406,6 +410,7 @@ const serve = (host: ListboxHost): Served => {
   };
   /** Everything read again from the page's nodes: at connect, and after any change the observer sees. */
   const refresh = (): void => {
+    labels = null;
     const old = rows;
     const found = listIn(host);
     if (found !== list) {

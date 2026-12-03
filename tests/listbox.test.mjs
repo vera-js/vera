@@ -264,6 +264,31 @@ test('typing crosses groups, a space mid-word is a character, and a description 
   chosen('2', 'CONTROL: once the word is over, it chooses');
 });
 
+test('typing reads the rows\' words once until they change, and a renamed row is found by its new words (CONTROL: read once)', async () => {
+  await fresh('<vera-listbox aria-label="L"><ul><li><label><input type="checkbox" value="1">Apple</label></li><li><label><input type="checkbox" value="2">Banana</label></li></ul></vera-listbox>');
+  const second = document.querySelectorAll('li')[1];
+  const { get } = Object.getOwnPropertyDescriptor(win.Node.prototype, 'childNodes');
+  let reads = 0;
+  Object.defineProperty(second, 'childNodes', { configurable: true, get() {
+    reads++;
+    return get.call(this);
+  } });
+  try {
+    $('li').focus();
+    for (const letter of 'bana') key(letter);
+    assert.equal(focused(), '2', 'CONTROL: found');
+    assert.equal(reads, 1, 'four letters, one reading');
+  } finally {
+    delete second.childNodes;
+  }
+  second.querySelector('label').lastChild.textContent = 'Cherry';
+  await settle();
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  $('li').focus();
+  key('c');
+  assert.equal(focused(), '2', 'the new words');
+});
+
 test('required: off the controls and on the element, in step when the page hears input', async () => {
   let host = await fresh(form(radio('a', 'required') + radio('b')));
   let held = validity.get(host);
