@@ -339,8 +339,8 @@ export const setup = (host: TreeHost) => {
       roving.focus(item as HTMLElement);
       /** detail 0: a click no pointer made (Enter's click on a link label, a screen reader's), so the reason is the key. */
       const reason: TreeReason = event.detail === 0 ? 'keyboard' : 'pointer';
-      const held = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
-      if (reason === 'pointer' && !held && (selecting || label.localName === 'a') && groupOf(item) !== null && onChevron(label, event)) {
+      const modified = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
+      if (reason === 'pointer' && !modified && (selecting || label.localName === 'a') && groupOf(item) !== null && onChevron(label, event)) {
         event.preventDefault();
         toggle(item, !expanded(item), reason);
         return;
@@ -383,7 +383,7 @@ export const setup = (host: TreeHost) => {
         /** Our own removal, when items came, is heard here too: the wait is over by then. */
         const group = target as Element;
         const branch = group.closest('li');
-        if (!group.hasAttribute('data-vera-lazy') && group.querySelector('li') === null && branch?.getAttribute('aria-busy') === 'true' && groupOf(branch) === group) loaded(branch, group);
+        if (!group.hasAttribute('data-vera-lazy') && branch?.getAttribute('aria-busy') === 'true' && groupOf(branch) === group) loaded(branch, group);
       }
       if (!lists) return;
       /** Where focus goes: the neighbor, else the parent (kept apart, since a later record in the batch can remove the neighbor too). */
