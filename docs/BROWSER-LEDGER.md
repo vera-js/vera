@@ -1676,6 +1676,12 @@ from another machine, or after that is undone, has a variable changed.
   left `scrollLeft` at 0 and the third had all three (120); on the six after it each press moved 40. Seen in one run; on another page the first scrolled at
   once. A press of a carousel's button was told as the user's scroll in 2 of 5 runs, as it is when a test holds the scroll
   back past 150 ms; the start itself was not timed. Consequence: a row presses until it moves; the carousel waits for a press's scroll. (The same setup.)
+- **A drag whose source is taken out of the page ends with no `dragend` at the document.** Driven drags, the source removed while the drag was
+  over the target: `dragover` went on, and after the release the document heard no `dragend` on Chromium 159, Firefox 159 and Playwright's WebKit 27;
+  with the source left in the page it heard one each time (the control). The source itself was not listened on. No `drop` was heard
+  either, but the removal moved the target up, perhaps from under the pointer, so that says nothing. While the drag was under way no
+  `pointermove` came, and the next moves after it brought `pointermove` on all three. Consequence: state kept from `dragstart` is also ended by
+  the first `pointermove` with no button down. (One run each, headless, Windows 11, 2026-12-02.)
 
 ## Competitors, as their own benchmark entries write them
 
