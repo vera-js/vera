@@ -42,15 +42,21 @@ it('typing writes the textarea, and the form sends it; a reset brings its first 
   await until(() => view.state.doc.toString() === '', 'the reset', 1000);
 });
 
-it('Tab leaves; with tab-indents it indents, and leaves after Escape (CONTROL: each way)', async () => {
+/** CodeMirror lets Tab go for 2 s after Escape by itself; the element's own promise has no clock, so it is read after that. */
+const LATER = 'later';
+const pressed = async (key) => (key === LATER ? new Promise((resolve) => setTimeout(resolve, 2100)) : sendKeys({ press: key }));
+
+it('Tab leaves; with tab-indents it indents, and leaves after Escape, however late (CONTROL: each way)', async function () {
+  this.timeout(10000);
   for (const [attributes, keys, [text, left]] of [
     ['', ['Tab'], ['a', true]],
     ['tab-indents', ['Tab'], ['  a', false]],
     ['tab-indents', ['Escape', 'Tab'], ['a', true]],
+    ['tab-indents', ['Escape', LATER, 'Tab'], ['a', true]],
   ]) {
     const { field, view } = await place('a', attributes);
     view.focus();
-    for (const press of keys) await sendKeys({ press });
+    for (const key of keys) await pressed(key);
     expect([field.value, !view.hasFocus], `${ON}: ${attributes} ${keys}`).to.deep.equal([text, left]);
   }
 });

@@ -145,16 +145,22 @@ it('Mod+B formats; Enter starts the next item and ends an empty one; Shift+Enter
   expect(field.value, `${ON}: an empty one`).to.equal('- one\n');
 });
 
-it('Tab leaves; with tab-indents it indents in a list, and leaves after Escape or outside one (CONTROL: each way)', async () => {
+/** CodeMirror lets Tab go for 2 s after Escape by itself; the element's own promise has no clock, so it is read after that. */
+const LATER = 'later';
+const pressed = async (key) => (key === LATER ? new Promise((resolve) => setTimeout(resolve, 2100)) : sendKeys({ press: key }));
+
+it('Tab leaves; with tab-indents it indents in a list, and leaves after Escape, however late, or outside one (CONTROL: each way)', async function () {
+  this.timeout(10000);
   for (const [attributes, text, keys, want] of [
     ['', '- one', ['Tab'], ['- one', true]],
     ['tab-indents', '- one', ['Tab'], ['  - one', false]],
     ['tab-indents', '- one', ['Escape', 'Tab'], ['- one', true]],
+    ['tab-indents', '- one', ['Escape', LATER, 'Tab'], ['- one', true]],
     ['tab-indents', 'one', ['Tab'], ['one', true]],
   ]) {
     const { field, view } = await place(text, attributes);
     select(view, text.length);
-    for (const key of keys) await sendKeys({ press: key });
+    for (const key of keys) await pressed(key);
     expect([field.value, !view.hasFocus], `${ON}: ${attributes} ${text} ${keys}`).to.deep.equal(want);
     expect(document.activeElement === field, `${ON}: the unseen textarea is no stop`).to.equal(false);
   }
