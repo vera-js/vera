@@ -236,7 +236,13 @@ export const setup = (host: CalendarHost) => {
     live('off');
     if (day !== at.value) show(day);
   };
-  const onFocusOut = (): void => live('polite');
+  /** The render took the focused cell's place from the month, and with its `tabindex` an engine takes the focus. */
+  let taken = false;
+  const onFocusOut = (event: FocusEvent): void => {
+    const cell = event.target as HTMLElement;
+    if (cell.localName === 'td' && event.relatedTarget === null && !cell.hasAttribute('tabindex') && !host.isDisabled) taken = true;
+    live('polite');
+  };
 
   if (!server) {
     const form = (host._$calendarForm$ ??= host.attachInternals?.());
@@ -284,7 +290,8 @@ export const setup = (host: CalendarHost) => {
       () => {
         const cell = host.querySelector<HTMLElement>(`td[data-date="${isoOf(at.value)}"]`);
         const focused = (host.getRootNode() as Document | ShadowRoot).activeElement ?? null;
-        if (cell !== null && focused !== null && focused !== cell && focused.localName === 'td' && host.contains(focused)) cell.focus();
+        if (cell !== null && focused !== cell && (taken || (focused?.localName === 'td' && host.contains(focused)))) cell.focus();
+        taken = false;
       },
       { timing: 'layout' },
     );

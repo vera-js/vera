@@ -297,7 +297,8 @@ export const createPicker = (options: PickerOptions): Picker => {
   /** Focus went past the element's ends: an open popover is not left behind. */
   const onFocusOut = (event: FocusEvent) => {
     const to = event.relatedTarget as Node | null;
-    if (to !== null && !host.contains(to)) close('focus');
+    /** A press elsewhere moves focus before the platform closes: it was the press. */
+    if (to !== null && !host.contains(to)) close(why === 'outside' ? why : 'focus');
   };
 
   /** A disabled button of the author's stays disabled. What we last left it as tells the author's own change from ours. */
