@@ -67,7 +67,8 @@ name is its `data-vera-label`, else its text without its controls', else its han
 no scroll snapping while a card is held, and a least height for a column, since one with no height cannot be dropped on.
 
 **Columns that scroll.** The board may scroll sideways, and the page down. A column with its own `overflow` clips a card that is
-held over another column: it moves and drops all the same, but is not seen on its way.
+held over another column: it moves and drops all the same, but is not seen on its way. The board is clipped 3em under its highest column too, for the look's
+sideways scrolling: give the board more `padding-block-end` where the cards are higher than that.
 
 **Not yet:** a held card above a column that scrolls, swimlanes, several cards at once, a board of thousands of cards. To move the columns themselves, put the board's own
 columns in order from your data. No screen reader and no real finger has been tried.

@@ -200,6 +200,38 @@ describe('vera-kanban', () => {
     expect(board(), ON).to.equal('|B C D E F G H I J K L M A');
   });
 
+  it('a column that scrolls itself ends for a card of its own too, held past its end', async () => {
+    await mount(column('a', 'ABCDEFGHIJKLM', 'style="max-block-size:160px;overflow:auto"') + column('b', ''));
+    const target = list('a');
+    const height = target.scrollHeight;
+    expect(height > target.clientHeight + 100, `${ON}: CONTROL, there is more`).to.equal(true);
+    await grab('A');
+    const box = target.getBoundingClientRect();
+    await dragTo([Math.round(box.left + box.width / 2), Math.round(box.bottom - 4)]);
+    let last = -1;
+    for (let i = 0; i < 300 && target.scrollTop !== last; i++) {
+      last = target.scrollTop;
+      for (let n = 0; n < 3; n++) await frame();
+    }
+    expect(target.scrollTop === last && target.scrollTop > 100, `${ON}: it came to an end at ${target.scrollTop}`).to.equal(true);
+    expect(target.scrollTop + target.clientHeight <= height + 20, `${ON}: a step past its content at the most`).to.equal(true);
+    await release();
+    expect(board(), ON).to.equal('B C D E F G H I J K L M A|');
+  });
+
+  it('a card higher than the room under the columns, taken by the keys to the end of the highest one: the board is not left scrolled', async () => {
+    await mount(column('a', 'A') + column('b', 'BCD'));
+    cardOf('A').style.blockSize = '140px';
+    handle('A').focus();
+    for (const press of ['Space', 'ArrowRight', 'End']) await sendKeys({ press });
+    await frame();
+    expect(host.scrollTop, `${ON}: held`).to.equal(0);
+    await sendKeys({ press: 'Space' });
+    await frame();
+    expect(board(), `${ON}: CONTROL`).to.equal('|B C D A');
+    expect(host.scrollTop, `${ON}: dropped`).to.equal(0);
+  });
+
   it('a card held over the end of the highest column brings no bar up, and its own closed column is not dimmed', async () => {
     await mount(column('a', 'A', 'data-closed') + column('b', 'BCD'));
     const { clientWidth, clientHeight, offsetHeight } = host;
