@@ -1,0 +1,24 @@
+/** **The sheet of `<vera-file-browser>`**, zero specificity, so a page's own rule wins. The tree, the list and the menus bring their own. */
+import { BORDER, FG_MUTED, RADIUS } from '@verajs/components-utils';
+
+/** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
+export const SHEET = '_$veraFileBrowser$';
+
+const HOST = ':where([data-vera-file-browser])';
+const part = (name: string): string => `:where([data-vera-file-browser] [data-vera-part="${name}"])`;
+const look = (name: string): string => `:where([data-vera-file-browser]:not([data-vera-look="none"]) [data-vera-part="${name}"])`;
+
+/** The element's own width decides, not the window's: it may stand in a side panel. */
+export const LOOK =
+  `${HOST}{display:block;container-type:inline-size}` +
+  `${part('body')}{display:grid;grid-template-columns:minmax(10rem,1fr) minmax(0,3fr);gap:1rem}` +
+  `@container (width<36rem){${part('body')}{grid-template-columns:minmax(0,1fr)}${part('folders')}{max-block-size:12rem;overflow:auto}}` +
+  `${part('contents')}{min-inline-size:0}` +
+  `${part('tools')}{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:.5rem}` +
+  `${part('rows')}{min-block-size:12rem;max-block-size:70vh}` +
+  `${part('empty')}:where([hidden]),${part('message')}:where([hidden]){display:none}` +
+  `${look('empty')}{color:${FG_MUTED}}` +
+  `${look('message')}:where(:not([hidden])){display:flex;gap:.5rem;align-items:center;margin-block:.5rem;padding:.25rem .5rem;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
+  `${part('thumbnail')}{inline-size:2.5rem;block-size:2.5rem;object-fit:cover;vertical-align:middle}` +
+  `:where([data-vera-file-browser] [layout="grid"] [data-vera-part="thumbnail"]){display:block;inline-size:6rem;block-size:6rem}` +
+  ':where([data-vera-file-browser] [data-vera-cut]){opacity:.5}';

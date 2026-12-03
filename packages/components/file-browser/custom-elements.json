@@ -1,0 +1,310 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-file-browser.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-file-browser",
+          "name": "VeraFileBrowser",
+          "description": "A file browser over a source the page gives: the folders as a tree, the open folder as a list or a grid, its path, sorting, finding, and the acts the source has (create, rename, move, copy, delete with undo).",
+          "attributes": [
+            {
+              "name": "path",
+              "description": "The open folder: a path that ends in \"/\", or \"\" for the top. Set it to open another; the element writes it as the user goes."
+            },
+            {
+              "name": "layout",
+              "description": "\"grid\", else a list. The button writes it."
+            },
+            {
+              "name": "sort",
+              "description": "\"name\" (the default), \"size\" or \"date\", with a \"-\" before it for descending. Folders come first in each. The menu writes it."
+            },
+            {
+              "name": "folders-label",
+              "description": "Words, English by default: \"Folders\"."
+            },
+            {
+              "name": "path-label",
+              "description": "Words, English by default: \"Folder\"."
+            },
+            {
+              "name": "search-label",
+              "description": "Words, English by default: \"Find in this folder\"."
+            },
+            {
+              "name": "files-label",
+              "description": "Words, English by default: \"Files\"."
+            },
+            {
+              "name": "actions-label",
+              "description": "Words, English by default: \"File actions\"."
+            },
+            {
+              "name": "contents-label",
+              "description": "Words, English by default: \"Contents\"."
+            },
+            {
+              "name": "dismiss-label",
+              "description": "Words, English by default: \"Dismiss\"."
+            },
+            {
+              "name": "open-text",
+              "description": "Words, English by default: \"Open\"."
+            },
+            {
+              "name": "file-text",
+              "description": "Words, English by default: \"New file\"."
+            },
+            {
+              "name": "folder-text",
+              "description": "Words, English by default: \"New folder\"."
+            },
+            {
+              "name": "rename-text",
+              "description": "Words, English by default: \"Rename\"."
+            },
+            {
+              "name": "cut-text",
+              "description": "Words, English by default: \"Cut\"."
+            },
+            {
+              "name": "copy-text",
+              "description": "Words, English by default: \"Copy\"."
+            },
+            {
+              "name": "paste-text",
+              "description": "Words, English by default: \"Paste\"."
+            },
+            {
+              "name": "up-text",
+              "description": "Words, English by default: \"Move to the folder above\"."
+            },
+            {
+              "name": "remove-text",
+              "description": "Words, English by default: \"Delete\"."
+            },
+            {
+              "name": "name-text",
+              "description": "Words, English by default: \"Name\"."
+            },
+            {
+              "name": "size-text",
+              "description": "Words, English by default: \"Size\"."
+            },
+            {
+              "name": "date-text",
+              "description": "Words, English by default: \"Date\"."
+            },
+            {
+              "name": "sort-text",
+              "description": "Words, English by default: \"Sort: {by}, {direction}\"."
+            },
+            {
+              "name": "ascending-text",
+              "description": "Words, English by default: \"ascending\"."
+            },
+            {
+              "name": "descending-text",
+              "description": "Words, English by default: \"descending\"."
+            },
+            {
+              "name": "grid-text",
+              "description": "Words, English by default: \"Grid\"."
+            },
+            {
+              "name": "top-text",
+              "description": "Words, English by default: \"Files\"."
+            },
+            {
+              "name": "kind-text",
+              "description": "Words, English by default: \"Folder\"."
+            },
+            {
+              "name": "undo-text",
+              "description": "Words, English by default: \"Undo\"."
+            },
+            {
+              "name": "ok-text",
+              "description": "Words, English by default: \"OK\"."
+            },
+            {
+              "name": "cancel-text",
+              "description": "Words, English by default: \"Cancel\"."
+            },
+            {
+              "name": "empty-text",
+              "description": "Words, English by default: \"Nothing here.\"."
+            },
+            {
+              "name": "unfound-text",
+              "description": "Words, English by default: \"Nothing found.\"."
+            },
+            {
+              "name": "folder-name",
+              "description": "Words, English by default: \"New folder\"."
+            },
+            {
+              "name": "file-name",
+              "description": "Words, English by default: \"untitled.txt\"."
+            },
+            {
+              "name": "remove-question",
+              "description": "Words, English by default: \"Delete {count} items?\". remove-question-one and the other plural forms of the language are asked first."
+            },
+            {
+              "name": "removed-message",
+              "description": "Words, English by default: \"{count} items deleted.\". removed-message-one and the other plural forms of the language are asked first."
+            },
+            {
+              "name": "cut-message",
+              "description": "Words, English by default: \"{count} items to move.\". cut-message-one and the other plural forms of the language are asked first."
+            },
+            {
+              "name": "copied-message",
+              "description": "Words, English by default: \"{count} items to copy.\". copied-message-one and the other plural forms of the language are asked first."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host: no look, and the layout stays."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "source",
+              "type": {
+                "text": "FileSource | null"
+              },
+              "description": "Where the files are: list, and what else it can do. The first one loads; a later object is only used from then on."
+            },
+            {
+              "kind": "method",
+              "name": "refresh",
+              "description": "Reads the open folder and the tree's open branches again. A promise."
+            }
+          ],
+          "events": [
+            {
+              "name": "filebrowserpath",
+              "type": {
+                "text": "CustomEvent<{ path: string }>"
+              },
+              "description": "Another folder is shown, bubbling."
+            },
+            {
+              "name": "filebrowseropen",
+              "type": {
+                "text": "CustomEvent<{ item: FileItem }>"
+              },
+              "description": "The user opened a file, bubbling. The element does nothing more with it."
+            },
+            {
+              "name": "beforefilebrowseraction",
+              "type": {
+                "text": "CustomEvent<{ action: 'create' | 'rename' | 'move' | 'copy' | 'remove', paths: string[], to: string | null, before: null }>"
+              },
+              "description": "Before the source is asked, bubbling and cancelable. An undo is not asked."
+            },
+            {
+              "name": "filebrowsererror",
+              "type": {
+                "text": "CustomEvent<{ action: 'list' | 'create' | 'rename' | 'move' | 'copy' | 'remove' | 'restore', error: unknown }>"
+              },
+              "description": "The source threw, bubbling. The message is shown in the element too."
+            }
+          ],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "body",
+              "description": "The folders and the contents, side by side, or one over the other where the element is narrow."
+            },
+            {
+              "name": "folders",
+              "description": "The <vera-tree> of folders."
+            },
+            {
+              "name": "contents",
+              "description": "The open folder, with its path above."
+            },
+            {
+              "name": "tools",
+              "description": "The field, the sort menu and the grid button."
+            },
+            {
+              "name": "search",
+              "description": "The field that finds by name in this folder."
+            },
+            {
+              "name": "sort",
+              "description": "The <vera-menu> of the three orders."
+            },
+            {
+              "name": "layout",
+              "description": "The button between list and grid."
+            },
+            {
+              "name": "rows",
+              "description": "The <ul> of what is in the folder."
+            },
+            {
+              "name": "thumbnail",
+              "description": "An item's picture, where it has one."
+            },
+            {
+              "name": "description",
+              "description": "An item's size and date."
+            },
+            {
+              "name": "empty",
+              "description": "Says that there is nothing."
+            },
+            {
+              "name": "message",
+              "description": "What an act came to, until the next act or until it is dismissed."
+            },
+            {
+              "name": "undo",
+              "description": "The button that takes a deletion back."
+            },
+            {
+              "name": "dismiss",
+              "description": "The message's close button."
+            },
+            {
+              "name": "dialog",
+              "description": "Asks for a name, or whether to delete."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ],
+          "vera-states": [
+            {
+              "on": "a row, an <li>",
+              "attribute": "data-vera-cut",
+              "values": [
+                "(present from Cut until it is pasted)"
+              ]
+            }
+          ],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

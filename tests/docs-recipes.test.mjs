@@ -116,6 +116,7 @@ const PACKAGES = {
   '@vera-components/data-grid': 'vera-components/data-grid',
   '@vera-components/resizer': 'vera-components/resizer',
   '@vera-components/split-panel': 'vera-components/split-panel',
+  '@vera-components/file-browser': 'vera-components/file-browser',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -336,6 +337,7 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/file-browser/README.md': 1,
   'packages/components/split-panel/README.md': 1,
   'packages/components/data-grid/README.md': 1,
   'packages/components/code-editor/README.md': 1,

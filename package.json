@@ -132,6 +132,7 @@
         "./packages/components/data-grid:build",
         "./packages/components/resizer:build",
         "./packages/components/split-panel:build",
+        "./packages/components/file-browser:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

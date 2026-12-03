@@ -1,0 +1,584 @@
+/**
+ * **<vera-file-browser>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * The page gives one object, `source`: what it can do is what it has. The element makes a `<vera-tree>` of folders, the open folder as a
+ * `<vera-listbox>`, its path as links, a menu and a dialog, and holds one state of its own, the open folder. What an act answers is the truth: the
+ * folders it touched are read again, and what has another path is followed by the pairs it gives.
+ */
+import { adopt } from '@vera-components/breadcrumb';
+import { effect, isServer } from '@verajs/core';
+import { adoptOwnSheet, languageOf, words } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { mapped, parentOf, stepsTo, within } from './file-browser/paths.js';
+import type { FilePairs } from './file-browser/paths.js';
+import { LOOK, SHEET } from './file-browser/sheet.js';
+
+/** A folder's path ends in `/`. `date` is an ISO date or instant, `thumbnail` an address. */
+export type FileItem = { path: string; name: string; folder: boolean; size?: number; date?: string; thumbnail?: string };
+export type FileAction = 'open' | 'create' | 'rename' | 'move' | 'copy' | 'remove';
+/** The pairs of what has another path, or those with what failed. Nothing where no path changed. */
+export type FileAnswer = FilePairs | { moved?: FilePairs; failed?: readonly { path: string; message: string }[] } | null | undefined | void;
+/** Only `list` is needed. Each other method that is missing takes its act, its key and its menu item away. */
+export type FileSource = {
+  list(path: string, options: { signal: AbortSignal }): Promise<readonly FileItem[]>;
+  create?(folder: string, name: string, options: { folder: boolean }): Promise<unknown>;
+  rename?(path: string, name: string): Promise<FileAnswer>;
+  move?(paths: string[], to: string): Promise<FileAnswer>;
+  /** Into the folder they are in: the source finds a free name. */
+  copy?(paths: string[], to: string): Promise<unknown>;
+  /** Answers what `restore` is given. */
+  remove?(paths: string[]): Promise<unknown>;
+  restore?(token: unknown): Promise<unknown>;
+  /** Whether an act may be done on these now; asked as the menu opens and at a key. */
+  can?(action: FileAction, items: FileItem[]): boolean;
+};
+export type FileBrowserHost = HTMLElement & { source: FileSource | null; path: string | null; layout: string | null; sort: string | null; refresh(): Promise<void> };
+/** `before` is always null: a place between two items is a later version's. */
+export type FileBrowserActionDetail = { action: Exclude<FileAction, 'open'>; paths: string[]; to: string | null; before: null };
+
+type Tree = HTMLElement & { takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean };
+type Served = { refresh: () => Promise<void>; follow: () => void; release: () => void };
+const SERVED = Symbol('file-browser.served');
+type Marked = HTMLElement & { [SERVED]?: Served };
+
+/** The tag and the element's options, handed to core's `define` by `register.ts`. */
+export const options = {
+  tag: 'vera-file-browser',
+  attributes: ['path', 'layout', 'sort'],
+  props: { source: null },
+  ownsChildren: true,
+  methods: {
+    /** Reads the open folder and the tree's open branches again. */
+    refresh(this: HTMLElement): Promise<void> {
+      return (this as Marked)[SERVED]?.refresh() ?? Promise.resolve();
+    },
+  },
+} as const;
+
+const MARK = 'data-vera-file-browser';
+const SORTS = { name: 'Name', size: 'Size', date: 'Date' } as const;
+type Sort = keyof typeof SORTS;
+const ACTS = { open: 'Open', file: 'New file', folder: 'New folder', rename: 'Rename', cut: 'Cut', copy: 'Copy', paste: 'Paste', up: 'Move to the folder above', remove: 'Delete' } as const;
+type Act = keyof typeof ACTS;
+const KEYS: Partial<Record<Act, string>> = { rename: 'F2', remove: 'Delete' };
+/** What the source must have for each. Opening needs nothing, and pasting whichever of the two it ends in. */
+const NEEDS: Partial<Record<Act, 'create' | 'rename' | 'move' | 'copy' | 'remove'>> = { file: 'create', folder: 'create', rename: 'rename', cut: 'move', copy: 'copy', up: 'move', remove: 'remove' };
+
+const pathOf = (node: Element | null | undefined): string => (node as HTMLElement | null | undefined)?.dataset.path ?? '';
+
+const serve = (host: FileBrowserHost): Served => {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView as Window & typeof globalThis;
+  const make = (tag: string, attributes: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElement => {
+    const node = doc.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    node.append(...children);
+    return node;
+  };
+  const part = (name: string): Record<string, string> => ({ 'data-vera-part': name });
+
+  /** The open folder, and the one asked for, which is shown when it answers. Neither is what is chosen. */
+  let open = '';
+  let wanted: string | null = null;
+  let items: readonly FileItem[] = [];
+  let loading: AbortController | null = null;
+  let live = true;
+  let given = false;
+  /** Cut or copied here. The clipboard is neither read nor written. */
+  let kept: { paths: string[]; cut: boolean } | null = null;
+  let undo: { token: unknown; paths: string[] } | null = null;
+  /** One act at a time, in order. */
+  let queue: Promise<void> = Promise.resolve();
+
+  const roots = make('ul');
+  const tree = make('vera-tree', { ...part('folders'), 'aria-label': words(host, 'folders-label', 'Folders'), selection: 'single' }, roots) as Tree;
+  const steps = make('ol');
+  const path = make('nav', { 'data-vera-breadcrumb': '', 'aria-label': words(host, 'path-label', 'Folder') }, steps);
+  const finding = words(host, 'search-label', 'Find in this folder');
+  const search = make('input', { ...part('search'), type: 'search', 'aria-label': finding, placeholder: finding }) as HTMLInputElement;
+  const sortText = make('span');
+  const sorts = make('div', { slot: 'menu', popover: 'auto' }, ...(Object.keys(SORTS) as Sort[]).map((by) => make('button', { type: 'button', role: 'menuitemradio', value: by }, words(host, `${by}-text`, SORTS[by]))));
+  const sorter = make('vera-menu', part('sort'), make('button', { slot: 'trigger', type: 'button' }, sortText), sorts);
+  const layout = make('button', { ...part('layout'), type: 'button' }, words(host, 'grid-text', 'Grid'));
+  const rows = make('ul', part('rows'));
+  const list = make('vera-listbox', { slot: 'target', 'aria-label': words(host, 'files-label', 'Files'), selection: 'extended' }, rows);
+  const entries = new Map(
+    (Object.keys(ACTS) as Act[]).map((act) => [act, make('button', { type: 'button', value: act }, words(host, `${act}-text`, ACTS[act]), ...(KEYS[act] === undefined ? [] : [' ', make('kbd', {}, KEYS[act])]))]),
+  );
+  const actions = make('div', { slot: 'menu', popover: 'auto', 'aria-label': words(host, 'actions-label', 'File actions') }, ...entries.values());
+  const menu = make('vera-menu', { opener: 'context' }, list, actions);
+  const empty = make('p', { ...part('empty'), hidden: '' });
+  /** The buttons are outside the live region: a reader would say them with each message. */
+  const said = make('span', { role: 'status' });
+  const back = make('button', { ...part('undo'), type: 'button', hidden: '' }, words(host, 'undo-text', 'Undo'));
+  const close = make('button', { ...part('dismiss'), type: 'button', 'aria-label': words(host, 'dismiss-label', 'Dismiss') }, '×');
+  const message = make('div', { ...part('message'), hidden: '' }, said, back, close);
+  const question = make('span');
+  const field = make('input', { autocomplete: 'off', required: '', autofocus: '' }) as HTMLInputElement;
+  const buttons = [make('button', { value: 'yes' }, words(host, 'ok-text', 'OK')), make('button', { value: '', formnovalidate: '' }, words(host, 'cancel-text', 'Cancel'))];
+  const dialog = make('dialog', part('dialog'), make('form', { method: 'dialog' }, make('label', {}, question, ' ', field), ' ', ...buttons)) as HTMLDialogElement;
+  const contents = make('section', { ...part('contents'), 'aria-label': words(host, 'contents-label', 'Contents') }, path, make('div', part('tools'), search, sorter, layout), menu, empty, message);
+  const body = make('div', part('body'), tree, contents);
+
+  const focused = (): HTMLElement | null => (host.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
+  const say = (text: string): void => {
+    said.textContent = text;
+    back.hidden = undo === null;
+    message.hidden = text === '' && undo === null;
+  };
+  const fail = (action: string, error: unknown): void => {
+    say(String((error as Error | null)?.message ?? error));
+    host.dispatchEvent(new win.CustomEvent('filebrowsererror', { detail: { action, error }, bubbles: true }));
+  };
+  const has = (name: keyof FileSource): boolean => typeof host.source?.[name] === 'function';
+  const collator = (): Intl.Collator => new Intl.Collator(languageOf(host), { numeric: true });
+  /** Makes `group` hold `nodes` in order. What stands right is not moved, and focus stays where it was. */
+  const arrange = (group: Element, nodes: readonly Element[]): void => {
+    const had = focused();
+    const stay = new Set(nodes);
+    for (const node of [...group.children]) if (!stay.has(node)) node.remove();
+    nodes.forEach((node, i) => {
+      if (group.children[i] !== node) group.insertBefore(node, group.children[i] ?? null);
+    });
+    if (had !== null && group.contains(had) && focused() !== had) had.focus();
+  };
+
+  /** The folders. */
+  const branches = (): HTMLElement[] => [...tree.querySelectorAll<HTMLElement>('li')];
+  const branchOf = (folder: string): HTMLElement | undefined => branches().find((item) => pathOf(item) === folder);
+  const groupOf = (folder: string): Element | null => (folder === '' ? roots : (branchOf(folder)?.querySelector('ul') ?? null));
+  const lazy = (folder: string): boolean => groupOf(folder)?.hasAttribute('data-vera-lazy') === true;
+  const branch = ({ path: at, name }: FileItem): HTMLElement => {
+    const item = branchOf(at) ?? make('li', { 'data-path': at, 'aria-expanded': 'false' }, make('span'), make('ul', { 'data-vera-lazy': '' }));
+    const label = item.firstElementChild as Element;
+    if (label.textContent !== name) label.textContent = name;
+    return item;
+  };
+  /** The folders among `found`, as the branches in `folder`. One that was never loaded is left for its opening. */
+  const grow = (folder: string, found: readonly FileItem[], opening: boolean): void => {
+    const group = groupOf(folder);
+    if (group === null || (!opening && lazy(folder))) return;
+    const { compare } = collator();
+    const folders = found.filter((each) => each.folder).sort((a, b) => compare(a.name, b.name));
+    arrange(group, folders.map(branch));
+    /** Nothing came: this is how the tree is told that the wait is over. */
+    if (folders.length === 0) group.removeAttribute('data-vera-lazy');
+  };
+  const ask = async (folder: string, signal: AbortSignal = new win.AbortController().signal): Promise<readonly FileItem[]> => {
+    const found = has('list') ? await (host.source as FileSource).list(folder, { signal }) : [];
+    if (__DEV__) {
+      const odd = found.find((item) => item.folder !== item.path.endsWith('/'));
+      if (odd !== undefined) console.warn(diagnostic('file-browser', `<${host.localName}>`, 'file-browser-folder', __DEV__ && PROSE['file-browser-folder'](odd.path)));
+    }
+    return found;
+  };
+  const fill = async (folder: string, opening = false): Promise<void> => {
+    if (!opening && (groupOf(folder) === null || lazy(folder))) return;
+    try {
+      const found = await ask(folder);
+      if (live) grow(folder, found, opening);
+    } catch (error) {
+      if (live) fail('list', error);
+    }
+  };
+  /** The branches down to `folder`, loaded where they were not, so that the tree shows where it is. */
+  const reveal = async (folder: string, signal: AbortSignal): Promise<void> => {
+    if (roots.childElementCount === 0) await fill('', true);
+    for (const step of stepsTo(parentOf(folder))) {
+      if (signal.aborted) return;
+      if (lazy(step)) await fill(step, true);
+      branchOf(step)?.setAttribute('aria-expanded', 'true');
+    }
+    if (!signal.aborted) for (const item of branches()) item.setAttribute('aria-selected', String(pathOf(item) === folder));
+  };
+
+  /** The contents. */
+  const about = ({ folder, size, date }: FileItem): string => {
+    const language = languageOf(host);
+    const when = date === undefined ? null : new Date(date);
+    /** A date alone is a day and no instant: in any zone it stays that day. */
+    const style: Intl.DateTimeFormatOptions = /^\d{4}-\d\d-\d\d$/.test(date ?? '') ? { dateStyle: 'medium', timeZone: 'UTC' } : { dateStyle: 'medium', timeStyle: 'short' };
+    const bytes = (value: number): string => new Intl.NumberFormat(language, { notation: 'compact', style: 'unit', unit: 'byte', unitDisplay: 'narrow' }).format(value);
+    const kind = folder ? words(host, 'kind-text', 'Folder') : size === undefined ? '' : bytes(size);
+    const day = when === null ? '' : Number.isNaN(when.getTime()) ? (date as string) : new Intl.DateTimeFormat(language, style).format(when);
+    return [kind, day].filter((text) => text !== '').join(', ');
+  };
+  const row = (item: FileItem, old: ReadonlyMap<string, HTMLElement>): HTMLElement => {
+    const node = old.get(item.path) ?? make('li', { 'data-path': item.path }, make('span', { 'aria-hidden': 'true' }), ' ', make('span'), ' ', make('small', part('description')));
+    const [picture, name, text] = [...node.children] as [Element, Element, Element];
+    node.draggable = has('move');
+    if (name.textContent !== item.name) name.textContent = item.name;
+    const told = about(item);
+    if (text.textContent !== told) text.textContent = told;
+    if (item.thumbnail === undefined) picture.textContent = item.folder ? '📁' : '📄';
+    else if (picture.querySelector('img')?.getAttribute('src') !== item.thumbnail) picture.replaceChildren(make('img', { ...part('thumbnail'), loading: 'lazy', alt: '', draggable: 'false', src: item.thumbnail }));
+    node.toggleAttribute('data-vera-cut', kept?.cut === true && kept.paths.includes(item.path));
+    return node;
+  };
+  const order = (): { by: Sort; down: boolean } => {
+    const text = host.getAttribute('sort') ?? '';
+    const by = text.replace(/^-/, '');
+    return { by: Object.hasOwn(SORTS, by) ? (by as Sort) : 'name', down: text.startsWith('-') };
+  };
+  const draw = (): void => {
+    const language = languageOf(host);
+    const text = search.value.trim().toLocaleLowerCase(language);
+    const { by, down } = order();
+    const { compare } = collator();
+    /** A missing size or date is the least. */
+    const least = (a: string | number | undefined, b: string | number | undefined): number => (a === b ? 0 : a === undefined ? -1 : b === undefined ? 1 : a < b ? -1 : 1);
+    const shown = items.filter((item) => item.name.toLocaleLowerCase(language).includes(text));
+    shown.sort((a, b) => Number(b.folder) - Number(a.folder) || (down ? -1 : 1) * ((by === 'name' ? 0 : least(a[by], b[by])) || compare(a.name, b.name)));
+    const old = new Map(([...rows.children] as HTMLElement[]).map((node) => [pathOf(node), node]));
+    arrange(rows, shown.map((item) => row(item, old)));
+    empty.hidden = shown.length > 0 || wanted !== null;
+    empty.textContent = empty.hidden ? '' : text === '' ? words(host, 'empty-text', 'Nothing here.') : words(host, 'unfound-text', 'Nothing found.');
+    const grid = host.getAttribute('layout') === 'grid';
+    list.setAttribute('layout', grid ? 'grid' : 'list');
+    layout.setAttribute('aria-pressed', String(grid));
+    for (const item of sorts.children) item.setAttribute('aria-checked', String((item as HTMLButtonElement).value === by));
+    const direction = down ? words(host, 'descending-text', 'descending') : words(host, 'ascending-text', 'ascending');
+    sortText.textContent = words(host, 'sort-text', 'Sort: {by}, {direction}', { by: words(host, `${by}-text`, SORTS[by]), direction });
+    const way = ['', ...stepsTo(open)];
+    /** The links that stay are kept, and the focus of someone who went up by one. */
+    while (steps.children.length > way.length) steps.lastElementChild?.remove();
+    while (steps.children.length < way.length) steps.append(make('li', {}, make('a', { href: '#' })));
+    way.forEach((at, i) => {
+      const link = steps.children[i]?.firstElementChild as HTMLElement;
+      link.dataset.path = at;
+      link.textContent = i === 0 ? words(host, 'top-text', 'Files') : (branchOf(at)?.firstElementChild?.textContent ?? at.slice(parentOf(at).length, -1));
+      if (i === way.length - 1) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  };
+  /** A folder that answers late, after another was asked for, is thrown away. */
+  const show = async (folder: string): Promise<void> => {
+    loading?.abort();
+    const { signal } = (loading = new win.AbortController());
+    wanted = folder;
+    list.setAttribute('aria-busy', 'true');
+    try {
+      const found = await ask(folder, signal);
+      if (signal.aborted) return;
+      const other = folder !== open;
+      if (other) search.value = '';
+      open = folder;
+      wanted = null;
+      items = found;
+      grow(folder, found, folder === '');
+      draw();
+      if ((host.getAttribute('path') ?? '') !== folder) host.setAttribute('path', folder);
+      if (other) host.dispatchEvent(new win.CustomEvent('filebrowserpath', { detail: { path: folder }, bubbles: true }));
+      await reveal(folder, signal);
+      /** The path's links take the branches' own names. */
+      if (!signal.aborted) draw();
+    } catch (error) {
+      if (signal.aborted) return;
+      wanted = null;
+      fail('list', error);
+    } finally {
+      if (!signal.aborted) list.removeAttribute('aria-busy');
+    }
+  };
+
+  /** The acts. */
+  const nodes = (): HTMLElement[] => [...rows.children] as HTMLElement[];
+  const chosen = (): string[] => nodes().filter((node) => node.getAttribute('aria-selected') === 'true').map(pathOf);
+  const itemsAt = (paths: readonly string[]): FileItem[] => items.filter((item) => paths.includes(item.path));
+  const focusOn = (paths: readonly string[]): void => nodes().find((node) => paths.includes(pathOf(node)))?.focus();
+  const followPairs = (pairs: FilePairs): void => {
+    for (const node of [...branches(), ...nodes()]) node.dataset.path = mapped(pathOf(node), pairs);
+    open = mapped(open, pairs);
+    if (wanted !== null) wanted = mapped(wanted, pairs);
+    if (kept !== null) kept.paths = kept.paths.map((each) => mapped(each, pairs));
+  };
+  /**
+   * Asks the page, does it, follows the pairs, and reads again what it touched. A partial success is an answer; an act that throws says that nothing is
+   * known, so the folders are read all the same. Answers whether it was done.
+   */
+  const act = (action: FileBrowserActionDetail['action'] | 'restore', paths: string[], to: string | null, work: (source: Required<FileSource>) => Promise<unknown>, after?: (answer: unknown) => void): Promise<boolean> => {
+    const detail = { action, paths, to, before: null };
+    if (action !== 'restore' && !host.dispatchEvent(new win.CustomEvent('beforefilebrowseraction', { detail, bubbles: true, cancelable: true }))) return Promise.resolve(false);
+    let done = false;
+    const turn = queue.then(async () => {
+      if (!live || host.source === null) return;
+      const last = undo;
+      undo = null;
+      say('');
+      const touched = new Set([...paths.map(parentOf), ...(to === null ? [] : [to])]);
+      try {
+        const answer = await work(host.source as Required<FileSource>);
+        if (!live) return;
+        done = true;
+        if (action === 'rename' || action === 'move') {
+          const { moved = [], failed = [] } = (Array.isArray(answer) ? { moved: answer } : (answer ?? {})) as { moved?: FilePairs; failed?: { message: string }[] };
+          followPairs(moved);
+          for (const folder of [...touched]) touched.add(mapped(folder, moved));
+          if (failed.length > 0) say(failed.map((each) => each.message).join(' '));
+        }
+        after?.(answer);
+      } catch (error) {
+        if (!live) return;
+        /** An undo that failed can be tried again. */
+        if (action === 'restore') undo = last;
+        fail(action, error);
+      }
+      for (const folder of touched) if (folder !== (wanted ?? open)) await fill(folder);
+      if (live) await show(wanted ?? open);
+    });
+    queue = turn;
+    return turn.then(() => done);
+  };
+  /** A name where `value` is one, else yes (an empty text) or no. */
+  const inquire = (text: string, value: string | null): Promise<string | null> =>
+    new Promise((resolve) => {
+      question.textContent = text;
+      field.hidden = field.disabled = value === null;
+      field.value = value ?? '';
+      dialog.setAttribute('aria-label', text);
+      dialog.returnValue = '';
+      dialog.addEventListener('close', () => resolve(dialog.returnValue !== 'yes' ? null : value === null ? '' : field.value.trim() || null), { once: true });
+      dialog.showModal();
+      if (value !== null) field.setSelectionRange(0, value.lastIndexOf('.') > 0 ? value.lastIndexOf('.') : value.length);
+    });
+  const move = async (paths: readonly string[], to: string): Promise<void> => {
+    const going = paths.filter((each) => parentOf(each) !== to && !within(each, to));
+    if (going.length > 0) await act('move', going, to, (source) => source.move(going, to));
+  };
+  const create = async (folder: boolean): Promise<void> => {
+    const to = open;
+    const name = await inquire(words(host, folder ? 'folder-text' : 'file-text', ACTS[folder ? 'folder' : 'file']), folder ? words(host, 'folder-name', 'New folder') : words(host, 'file-name', 'untitled.txt'));
+    if (name === null) return;
+    search.value = '';
+    if (await act('create', [], to, (source) => source.create(to, name, { folder }))) focusOn([`${to}${name}${folder ? '/' : ''}`]);
+  };
+  const rename = async (at: string): Promise<void> => {
+    const was = itemsAt([at])[0]?.name ?? '';
+    const name = await inquire(words(host, 'rename-text', ACTS.rename), was);
+    if (name !== null && name !== was) await act('rename', [at], null, (source) => source.rename(at, name));
+  };
+  const remove = async (paths: string[]): Promise<void> => {
+    const count = paths.length;
+    if (!has('restore') && (await inquire(words(host, 'remove-question', ['Delete {count} item?', 'Delete {count} items?'], { count }), null)) === null) return;
+    /** The focus goes to the row after the last of them, else to the one before the first. */
+    const all = nodes().map(pathOf);
+    const inside = rows.contains(focused());
+    const next = all.slice(Math.max(...paths.map((each) => all.indexOf(each))) + 1)[0] ?? all.filter((each) => !paths.includes(each)).at(-1);
+    const done = await act('remove', paths, null, (source) => source.remove(paths), (token) => {
+      if (has('restore')) undo = { token, paths };
+      say(words(host, 'removed-message', ['{count} item deleted.', '{count} items deleted.'], { count }));
+    });
+    if (done && inside && next !== undefined) focusOn([next]);
+  };
+  const restore = async (): Promise<void> => {
+    const last = undo;
+    if (last !== null && (await act('restore', last.paths, null, (source) => source.restore(last.token)))) focusOn(last.paths);
+  };
+  const paste = async (): Promise<void> => {
+    if (kept === null) return;
+    const { paths, cut } = kept;
+    const to = open;
+    if (cut) {
+      kept = null;
+      draw();
+      return move(paths, to);
+    }
+    const going = paths.filter((each) => !within(each, to));
+    if (going.length > 0) await act('copy', going, to, (source) => source.copy(going, to));
+  };
+  const keep = (paths: string[], cut: boolean): void => {
+    kept = { paths, cut };
+    draw();
+    say(words(host, cut ? 'cut-message' : 'copied-message', cut ? ['{count} item to move.', '{count} items to move.'] : ['{count} item to copy.', '{count} items to copy.'], { count: paths.length }));
+  };
+  /** Whether it can be done now; null where the source cannot do it at all. */
+  const may = (name: Act, paths: readonly string[]): boolean | null => {
+    const need = name === 'paste' ? (kept?.cut === false || !has('move') ? 'copy' : 'move') : NEEDS[name];
+    if (need !== undefined && !has(need)) return null;
+    const few = name === 'open' || name === 'rename' ? paths.length === 1 : name === 'file' || name === 'folder' ? true : name === 'paste' ? kept !== null : paths.length > 0;
+    return few && (name !== 'up' || open !== '') && (!has('can') || (host.source as Required<FileSource>).can(need ?? 'open', itemsAt(paths)));
+  };
+  const run = (name: Act, paths: string[]): void => {
+    if (may(name, paths) !== true) return;
+    const first = paths[0] as string;
+    if (name === 'file' || name === 'folder') void create(name === 'folder');
+    else if (name === 'rename') void rename(first);
+    else if (name === 'cut' || name === 'copy') keep(paths, name === 'cut');
+    else if (name === 'paste') void paste();
+    else if (name === 'up') void move(paths, parentOf(open));
+    else if (name === 'remove') void remove(paths);
+    else if (first.endsWith('/')) void show(first);
+    else host.dispatchEvent(new win.CustomEvent('filebrowseropen', { detail: { item: itemsAt(paths)[0] }, bubbles: true }));
+  };
+
+  /** What the user does. A right-click on a row that is not chosen chooses it alone, as a file manager does. */
+  const rowAt = (target: EventTarget | null): HTMLElement | null => (target as Element).closest<HTMLElement>('li');
+  rows.addEventListener('contextmenu', ({ target }) => {
+    const node = rowAt(target);
+    if (node?.getAttribute('aria-selected') === 'false') node.click();
+  });
+  actions.addEventListener('beforetoggle', (event) => {
+    if ((event as ToggleEvent).newState !== 'open') return;
+    const paths = chosen();
+    for (const [name, node] of entries) {
+      const now = may(name, paths);
+      node.hidden = now === null;
+      if (now === false) node.setAttribute('aria-disabled', 'true');
+      else node.removeAttribute('aria-disabled');
+    }
+  });
+  /** A task later: the menu gives the focus back as it closes. */
+  menu.addEventListener('menuaction', (event) => {
+    const { value } = (event as CustomEvent<{ value: string }>).detail;
+    win.setTimeout(() => {
+      if (live) run(value as Act, chosen());
+    }, 0);
+  });
+  sorter.addEventListener('menuaction', (event) => {
+    const { value } = (event as CustomEvent<{ value: string }>).detail;
+    const { by, down } = order();
+    host.setAttribute('sort', value === by && !down ? `-${value}` : value);
+  });
+  layout.addEventListener('click', () => host.setAttribute('layout', host.getAttribute('layout') === 'grid' ? 'list' : 'grid'));
+  search.addEventListener('input', draw);
+  rows.addEventListener('dblclick', ({ target }) => {
+    const node = rowAt(target);
+    if (node !== null) run('open', [pathOf(node)]);
+  });
+  list.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.altKey || event.shiftKey) return;
+    const node = nodes().find((each) => each === event.target);
+    const key = event.key.toLowerCase();
+    if (key === 'escape' && kept !== null) {
+      event.preventDefault();
+      kept = null;
+      draw();
+      say('');
+      return;
+    }
+    const held = event.ctrlKey || event.metaKey;
+    if (held && key === 'z' && undo !== null) {
+      event.preventDefault();
+      void restore();
+      return;
+    }
+    const keys: Record<string, Act> = held ? { c: 'copy', x: 'cut', v: 'paste' } : { enter: 'open', f2: 'rename', delete: 'remove' };
+    const name = Object.hasOwn(keys, key) ? keys[key] : undefined;
+    if (name === undefined || (node === undefined && name !== 'paste')) return;
+    /** Text that is selected is the clipboard's. */
+    if (held && name !== 'paste' && win.getSelection()?.isCollapsed === false) return;
+    const all = chosen();
+    const paths = node !== undefined && (name === 'open' || name === 'rename' || all.length === 0) ? [pathOf(node)] : all;
+    if (may(name, paths) !== true) return;
+    event.preventDefault();
+    run(name, paths);
+  });
+  rows.addEventListener('dragstart', (event) => {
+    const node = rowAt(event.target);
+    if (node === null || event.dataTransfer === null) return;
+    const all = chosen();
+    const paths = all.includes(pathOf(node)) ? all : [pathOf(node)];
+    event.dataTransfer.setData('text/plain', paths.join('\n'));
+    event.dataTransfer.effectAllowed = 'move';
+    tree.takeDrag?.(event, paths, (to) => pathOf(to) !== open && !paths.some((each) => within(each, pathOf(to))));
+  });
+  tree.addEventListener('treedrop', (event) => {
+    const { data, to } = (event as CustomEvent<{ data: string[]; to: Element | null }>).detail;
+    void move(data, pathOf(to));
+  });
+  /** Canceled: the tree would move or name its own items, and no file. */
+  tree.addEventListener('beforetreemove', (event) => {
+    event.preventDefault();
+    const { items: moving, to } = (event as CustomEvent<{ items: Element[]; to: Element | null }>).detail;
+    void move(moving.map(pathOf), pathOf(to));
+  });
+  tree.addEventListener('beforetreerename', (event) => {
+    event.preventDefault();
+    const { item, name } = (event as CustomEvent<{ item: Element; name: string }>).detail;
+    const at = pathOf(item);
+    void act('rename', [at], null, (source) => source.rename(at, name));
+  });
+  tree.addEventListener('treeselect', (event) => {
+    const [item] = (event as CustomEvent<{ items: Element[] }>).detail.items;
+    if (item !== undefined) void show(pathOf(item));
+  });
+  tree.addEventListener('treeload', (event) => void fill(pathOf((event as CustomEvent<{ item: Element }>).detail.item), true));
+  path.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest('a');
+    if (link === null) return;
+    event.preventDefault();
+    void show(pathOf(link));
+  });
+  back.addEventListener('click', () => void restore());
+  close.addEventListener('click', () => {
+    undo = null;
+    say('');
+    (rows.querySelector<HTMLElement>('[tabindex="0"]') ?? search).focus();
+  });
+
+  return {
+    refresh: async () => {
+      await queue;
+      const shown = wanted ?? open;
+      for (const folder of ['', ...branches().filter((item) => item.getAttribute('aria-expanded') === 'true').map(pathOf)]) if (live && folder !== shown) await fill(folder);
+      if (live) await show(wanted ?? open);
+    },
+    follow: () => {
+      tree.toggleAttribute('movable', has('move'));
+      tree.toggleAttribute('renamable', has('rename'));
+      /** Only now, so that the tree is served once, with what it may do. */
+      if (body.parentNode === null) host.append(body, dialog);
+      const folder = host.getAttribute('path') ?? '';
+      /** The first source loads; a later object is only used from then on, since a framework may make one at each render. */
+      if (has('list') && (!given || folder !== (wanted ?? open))) {
+        given = true;
+        void show(folder);
+      } else draw();
+    },
+    release: () => {
+      live = false;
+      loading?.abort();
+      if (dialog.open) dialog.close();
+      body.remove();
+      dialog.remove();
+    },
+  };
+};
+
+/** No render: what it shows is made once. One effect makes it, another follows the source and the attributes. */
+export const setup = (host: FileBrowserHost) => {
+  if (isServer()) return undefined;
+  effect(
+    () => {
+      if (host.ownerDocument.defaultView === null) return undefined;
+      adoptOwnSheet(host, SHEET, LOOK);
+      adopt(host.getRootNode() as Document | ShadowRoot);
+      host.setAttribute(MARK, '');
+      const served = serve(host);
+      (host as Marked)[SERVED] = served;
+      const timer = __DEV__
+        ? setTimeout(() => {
+            if (typeof host.source?.list !== 'function') console.warn(diagnostic('file-browser', `<${host.localName}>`, 'file-browser-source', __DEV__ && PROSE['file-browser-source']()));
+          }, 1000)
+        : 0;
+      return () => {
+        if (__DEV__) clearTimeout(timer);
+        served.release();
+        delete (host as Marked)[SERVED];
+        host.removeAttribute(MARK);
+      };
+    },
+    { timing: 'layout' },
+  );
+  effect(
+    () => {
+      /** Read here, so that a change of any of them runs this again. */
+      void [host.source, host.path, host.layout, host.sort];
+      (host as Marked)[SERVED]?.follow();
+    },
+    { timing: 'layout' },
+  );
+  return undefined;
+};

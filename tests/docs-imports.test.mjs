@@ -133,6 +133,7 @@ const PACKAGES = {
   '@vera-components/data-grid': 'vera-components/data-grid',
   '@vera-components/resizer': 'vera-components/resizer',
   '@vera-components/split-panel': 'vera-components/split-panel',
+  '@vera-components/file-browser': 'vera-components/file-browser',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

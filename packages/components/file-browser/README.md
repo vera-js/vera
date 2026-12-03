@@ -1,0 +1,75 @@
+# @vera-components/file-browser
+
+`<vera-file-browser>`: the folders as a tree, the open folder as a list or a grid, its path, sorting, finding, and the acts your source has. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/file-browser';
+
+wire([renderer]);
+document.body.innerHTML = '<vera-file-browser></vera-file-browser>';
+const browser = document.querySelector('vera-file-browser');
+browser.source = {
+  list: async (folder) =>
+    folder === ''
+      ? [{ path: 'Notes/', name: 'Notes', folder: true }, { path: 'README.md', name: 'README.md', folder: false, size: 4300, date: '2026-06-01' }]
+      : [],
+};
+browser.addEventListener('filebrowseropen', ({ detail }) => console.log(detail.item.path));
+```
+
+**The files are yours.** The element holds no file and sends no request: it asks one object, `source`. Only `list` is needed. A method that
+is missing takes its act, its key and its menu item away.
+
+| Method | Answers |
+| --- | --- |
+| `list(path, { signal })` | What is in the folder: `{ path, name, folder, size?, date?, thumbnail? }` each. |
+| `create(folder, name, { folder: boolean })` | Nothing. A file, or a folder. |
+| `rename(path, name)` | The pairs of what has another path now: `[[from, to]]`. |
+| `move(paths, to)` | The pairs, or `{ moved, failed: [{ path, message }] }` where some did not go. |
+| `copy(paths, to)` | Nothing. `to` can be the folder they are in: find a free name. |
+| `remove(paths)` | Whatever `restore` needs to take it back. |
+| `restore(token)` | Nothing. With it Delete does not ask first and shows Undo; without it Delete asks. |
+| `can(action, items)` | Whether `'open'`, `'create'`, `'rename'`, `'move'`, `'copy'` or `'remove'` may be done on these now. Asked as the menu opens and at a key. |
+
+- **A path is a string that only you read**, but for this: a folder's ends in `/`, the top is `''`, and what is before the last name is the folder around it.
+- `date` is an ISO date (a day) or instant, `size` a number of bytes, `thumbnail` an address, loaded when it comes near the screen.
+- **A folder's pair stands for all below it**, so the open folder, what is cut and the tree follow a folder that was moved or renamed.
+- **Throw an `Error` to refuse.** Its message is shown, and the folders are read again.
+- Acts run one at a time, in order. An answer for a folder the user has left is thrown away, and its `signal` is aborted.
+- The first `source` loads. A later object is only used from then on, so a framework may make one at each render; `refresh()` reads again.
+
+**What the user does**
+
+| With | How |
+| --- | --- |
+| A press, Ctrl or Command, Shift | Chooses one, one more, a range. A double press or Enter opens. |
+| A right press, Shift+F10 | The menu: Open, New file, New folder, Rename, Cut, Copy, Paste, Move to the folder above, Delete. |
+| F2, Delete, Ctrl+X, Ctrl+C, Ctrl+V | The same acts. Escape forgets what was cut or copied. |
+| Ctrl+Z, or Undo in the message | Takes the last deletion back, until another act. |
+| A drag | From the contents into a folder of the tree, and inside the tree. With no drag: Cut and Paste. |
+
+What is cut or copied is kept in the element: the clipboard is neither read nor written. A message stands until the next act or until it is
+dismissed, by no clock.
+
+**Attributes:** `path` (the open folder), `layout="grid"`, and `sort`: `name`, `size` or `date`, with `-` before it for descending. The
+element writes them as the user works, so a page can keep them. Putting the folder in the page's address is the page's.
+
+**Events**, on the element, bubbling: `filebrowserpath` `{ path }` after another folder is shown; `filebrowseropen` `{ item }` for a file, and
+what that does is yours; `beforefilebrowseraction` `{ action, paths, to, before }`, cancelable, before the source is asked (`before` is always
+null); `filebrowsererror` `{ action, error }`.
+
+**Words.** Each has an attribute, English by default, listed in `custom-elements.json`. Those with `{count}` ask the plural form of the
+language first: `removed-message-one`, `removed-message-few`.
+
+**Look.** Zero specificity, so your rules win, and `data-vera-look="none"` drops it. Below 36rem of its own width the folders stand above the contents.
+
+**What a page downloads.** It is made of `<vera-tree>`, `<vera-listbox>`, `<vera-menu>` and the breadcrumb, each its own package. Under a tag of
+your own (`./element`), import those yourself.
+
+**Not in it:** uploading, previews, an order of the user's own inside a folder, and a list drawn in parts for a very long folder. With no script
+there is nothing to see: the source is an object of the page's script. Give such a page a plain list of links.
+
+**Not tested:** a screen reader, touch, and Safari on a phone. A row's size and date are read as its description and not as columns.

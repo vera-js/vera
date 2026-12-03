@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/file-browser': ['components/file-browser', 'vera-file-browser'],
+  'vera-components/file-browser/element': ['components/file-browser', 'vera-file-browser-element'],
   'vera-components/split-panel': ['components/split-panel', 'vera-split-panel'],
   'vera-components/split-panel/element': ['components/split-panel', 'vera-split-panel-element'],
   'vera-components/data-grid': ['components/data-grid', 'vera-data-grid'],

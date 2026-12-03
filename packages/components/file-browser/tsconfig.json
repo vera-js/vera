@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.json",
+  "include": [
+    "src/**/*",
+    "../breadcrumb/src/**/*",
+    "../listbox/src/**/*",
+    "../menu/src/**/*",
+    "../tree/src/**/*",
+    "../../core/src/**/*",
+    "../../renderer/src/**/*",
+    "../../styles/src/**/*",
+    "../../inserts/src/**/*",
+    "../../components-utils/src/**/*",
+    "../../shared-utils/src/**/*",
+    "../../shared-types/src/**/*",
+    "../../hooks/*/src/**/*"
+  ]
+}
