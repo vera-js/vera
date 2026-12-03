@@ -29,7 +29,7 @@ export const treeSurface = {
   ],
   properties: [{ name: 'selection', type: 'string | null', description: 'The selection attribute.' }, { name: 'movable', type: 'string | null', description: 'The movable attribute.' }, { name: 'acceptsFiles', type: 'string | null', description: 'The accepts-files attribute.' }],
   events: [
-    { name: 'treetoggle', detail: "{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' }", description: 'A branch opened or closed, on the host, bubbling.' },
+    { name: 'treetoggle', detail: "{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' | 'script' }", description: 'A branch opened or closed, on the host, bubbling.' },
     { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'Before a selection changes, bubbling and cancelable: items is the selection it would make.' },
     { name: 'treeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'After the selection changed, bubbling.' },
     {
@@ -50,6 +50,7 @@ export const treeSurface = {
       name: 'filter',
       description: 'filter(text): number. Shows the items whose label holds the text, in the tree\'s language and whatever the case, the branches around them, open, and all the items of a branch that matches; answers how many match. An empty text, or none, brings back what was shown and open, and answers 0.',
     },
+    { name: 'expand', description: 'expand(item, open = true): boolean. Opens or closes a branch, and fires treetoggle where that changed it; answers whether it is as asked. Opening an empty lazy branch fires treeload.' },
     { name: 'moveInto', description: 'moveInto(items, to): boolean. Moves items to the end of the branch `to`, or of the top level for null; answers whether they moved. Not into themselves, nor where they are.' },
     { name: 'takeDrag', description: 'takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the tree: the drag marks and opens branches as the tree\'s own does, and its drop fires treedrop. may(to) answers whether a branch may take it. False without movable, and for a drag that began in the tree.' },
     { name: 'rename', description: 'rename(item): boolean. Opens a field in the place of a shown item\'s label; answers whether it is open.' },

@@ -60,7 +60,10 @@ The item reached is the last of `items`. Shift with a press on a link item choos
 **A press on a branch's chevron** (before the label's content) opens or closes it in every tree, also where a press on the label chooses or follows a link.
 
 **Opening and closing** fires `treetoggle` on the host, bubbling, with `detail: { item, expanded, reason }` (`reason` is
-`'pointer'`, `'keyboard'` or `'find'`).
+`'pointer'`, `'keyboard'`, `'find'` or `'script'`). `tree.expand(item)` opens a branch and `tree.expand(item, false)` closes it, with the same event where that
+changed it, and answers whether the branch is as asked. It opens that one and none around it. Writing `aria-expanded` on an item that is already in the tree shows and hides nothing by itself.
+
+**A lazy branch that could not be loaded:** close it with `expand(item, false)`. Closing a branch ends its `aria-busy`, and opened again, while it is empty, it asks again.
 
 **An item with `hidden`** is passed over by the keys, typing and the tab stop, and so is what is in it. It still counts in
 `aria-posinset` and `aria-setsize`, unless a filter is on. Hiding the item that holds the focus moves nothing: that is yours to do.

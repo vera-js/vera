@@ -41,7 +41,7 @@ export type Wired = {
   /** The roles and positions, over a list and all below it. */
   readonly wire: (list: Element, level: number) => void;
   /** Opens or closes a branch, and says so; undefined as `roving` is. */
-  toggle: ((item: Element, open: boolean, reason: 'pointer') => void) | undefined;
+  toggle: ((item: Element, open: boolean, reason: 'pointer' | 'script') => void) | undefined;
   /** The host's `takeDrag`; undefined while nothing serves a drag. */
   takeDrag: ((event: DragEvent, data: unknown, may: (to: Element | null) => boolean) => boolean) | undefined;
   /** True the first time it is asked about a development warning's code. */

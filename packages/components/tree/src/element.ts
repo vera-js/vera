@@ -33,6 +33,8 @@ export interface TreeHost extends HTMLElement {
   filter(text?: string): number;
   /** Opens a field for the item's name; answers whether it is open. */
   rename(item: Element): boolean;
+  /** Opens or closes a branch; answers whether it is as asked. */
+  expand(item: Element, open?: boolean): boolean;
   movable: string | null;
   acceptsFiles: string | null;
   /** Moves items to the end of a branch, or of the top level for null; answers whether they moved. */
@@ -58,6 +60,12 @@ export const options = {
     rename(this: TreeHost, item: Element): boolean {
       const wired = (this as Marked)[WIRED];
       return wired !== undefined && renameItem(wired, item);
+    },
+    expand(this: TreeHost, item: Element, open = true): boolean {
+      const wired = (this as Marked)[WIRED];
+      if (wired?.toggle === undefined || item === wired.tree || !wired.tree.contains(item) || groupOf(item) === null) return false;
+      wired.toggle(item, open, 'script');
+      return expanded(item) === open;
     },
     moveInto(this: TreeHost, items: Iterable<Element>, to: Element | null): boolean {
       const wired = (this as Marked)[WIRED];
@@ -209,13 +217,16 @@ export const setup = (host: TreeHost) => {
 
     const toggle = (item: Element, open: boolean, reason: TreeReason) => {
       const group = groupOf(item);
-      if (group === null || expanded(item) === open) return;
+      /** By the text: an item the page has just put in has none yet, and is not closed by that. */
+      if (group === null || item.getAttribute('aria-expanded') === String(open)) return;
       item.setAttribute('aria-expanded', String(open));
       if (open) group.removeAttribute('hidden');
       else {
         /** Collapsing a branch that holds focus moves focus to the branch (the tree's rule). */
         if (group.contains(host.ownerDocument.activeElement)) roving.focus(item);
         group.setAttribute('hidden', UNTIL_FOUND ? 'until-found' : '');
+        /** A wait ends with the branch closed: opened again, a lazy one asks again. */
+        item.removeAttribute('aria-busy');
       }
       roving.refresh();
       host.dispatchEvent(new CustomEvent('treetoggle', { detail: { item, expanded: open, reason } satisfies TreeToggleDetail, bubbles: true }));
