@@ -4,7 +4,7 @@
  */
 import { isoOf, parseDay } from '@verajs/components-utils';
 
-/** `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, or an instant with `Z` or an offset. A day as the end is its last day, and `T24:00`, which the element's events give, is an end's alone. */
+/** `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, or an instant with `Z` or an offset. A day as the end is its last day, and a time of 24:00, which the element's events give, is an end's alone. */
 export type SchedulerEvent = { start: string; end?: string };
 /** What `data-start` and `data-end` hold: null where there is none, and a day before the time where the end is on a later day. An end at midnight is `24:00` of the day before. */
 export type SchedulerEntry<T> = { event: T; start: string | null; end: string | null };

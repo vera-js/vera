@@ -23,6 +23,8 @@ const SPANISH = [
   'uploading-message="Subiendo: {count}."',
   'uploaded-message="Subidos: {count}."',
   'unuploaded-message="Fallidos: {count}."',
+  'total-text="{done} de {count}"',
+  'unread-message="No se pudieron leer: {count}."',
 ].join(' ');
 
 /**

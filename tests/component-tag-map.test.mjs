@@ -15,7 +15,24 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const componentsDir = join(root, 'packages', 'components');
-const packages = readdirSync(componentsDir).filter((name) => existsSync(join(componentsDir, name, 'src', 'register.ts')));
+const manifest = (name) => JSON.parse(readFileSync(join(componentsDir, name, 'package.json'), 'utf8'));
+/** The component packages a package is made of: its `@vera-components` peers, which its `.` entry imports and keeps external. */
+const madeOf = (name) => Object.keys(manifest(name).peerDependencies ?? {}).flatMap((dep) => (dep.startsWith('@vera-components/') ? [dep.slice(17)] : []));
+/**
+ * Each after the packages it is made of: a tag is charged to the package being imported when it registers, so a composed
+ * element's parts must register first under their own names (file-browser sorts before listbox, menu and tree).
+ */
+const ordered = (names) => {
+  const out = [];
+  const visit = (name) => {
+    if (out.includes(name) || !names.includes(name)) return;
+    for (const dep of madeOf(name)) visit(dep);
+    out.push(name);
+  };
+  for (const name of names) visit(name);
+  return out;
+};
+const packages = ordered(readdirSync(componentsDir).filter((name) => existsSync(join(componentsDir, name, 'src', 'register.ts'))));
 
 /** Every `tag: 'vera-…'` a package's surfaces declare. */
 const surfaceTags = (name) => {
@@ -61,6 +78,12 @@ test('the corpus is the component packages, and the reader finds a tag map where
   assert.ok(packages.length >= 10, `at least 10 component packages with a register entry; found ${packages.length}`);
   assert.deepEqual(mappedTags(typesOf('checkbox', './element')), [], 'CONTROL: the ./element entry registers nothing, so its declaration maps no tag');
   assert.ok(mappedTags(typesOf('select', '.')).includes('vera-select'), 'CONTROL: the reader finds vera-select in select\'s . declaration');
+  const at = (name) => packages.indexOf(name);
+  assert.deepEqual(madeOf('file-browser').sort(), ['breadcrumb', 'listbox', 'menu', 'tree'], 'CONTROL: file-browser is made of four packages');
+  /** breadcrumb has no `.` registration, so it is not in the corpus. */
+  const parts = madeOf('file-browser').filter((dep) => at(dep) >= 0);
+  assert.deepEqual(parts, ['listbox', 'menu', 'tree'], 'CONTROL: three of them register tags');
+  assert.ok(parts.every((dep) => at(dep) < at('file-browser')), 'each package comes after the packages it is made of');
 });
 
 test("each package's . declaration maps exactly the tags its . bundle registers, and those are exactly its surfaces' tags", () => {

@@ -56,6 +56,15 @@
       "@vera-components/*/stepper": [
         "./packages/components/*/src/stepper.ts"
       ],
+      "@vera-components/*/days-of": [
+        "./packages/components/*/src/days-of.ts"
+      ],
+      "@vera-components/*/views": [
+        "./packages/components/*/src/views.ts"
+      ],
+      "@vera-components/*/week": [
+        "./packages/components/*/src/week.ts"
+      ],
       "@vera-components/*": [
         "./packages/components/*/src/register.ts",
         "./packages/components/*/src/index.ts"

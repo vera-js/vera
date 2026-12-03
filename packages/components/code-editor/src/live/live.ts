@@ -39,7 +39,7 @@ export type Live = FieldEditor & {
   plug: (extensions: Extension) => void;
 };
 
-/** Said to a screen reader while an error is marked: F8 then goes to it. */
+/** Said to a screen reader while an error is marked: the eighth function key then goes to it. */
 const WRONG = EditorView.contentAttributes.of({ 'aria-invalid': 'true' });
 
 const { comment, invalid, keyword, literal, meta, string, regexp, tagName, typeName, className, attributeName, heading, strong, emphasis, link } = tags;
