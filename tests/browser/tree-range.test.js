@@ -49,6 +49,7 @@ it('Shift and real presses: the range, a shorter one, no text selected, focus on
   await press('d');
   await until(() => chosen() === 'a b b1 c d', `${ON}: the range`, 2000);
   expect(prevented, `${ON}: the plain press is the engine's, the link's is not`).to.deep.equal([false, true]);
+  /** Playwright's WebKit on Windows selects none between items with a `tabindex` (the browser ledger), so there this cannot fail. */
   expect(getSelection().toString(), `${ON}: no text`).to.equal('');
   expect(document.activeElement.id, `${ON}: focus`).to.equal('d');
   await press('b');

@@ -1691,6 +1691,12 @@ from another machine, or after that is undone, has a variable changed.
   text: `pointerdown`, `mousedown` and `click` had the box as their target, nothing inside took the focus, and Tab from the box went past it, on
   Chromium 159, Firefox 159 and Playwright's WebKit 27. Without `inert` the button inside was the target and Tab reached it (the control).
   (One run each, headless, Windows 11, 2026-12-03.)
+- **A Shift press selects the text since the last press; between items with `tabindex="-1"` Playwright's WebKit does not.** A press on the first of four
+  `<li>`s, then one with Shift on the third: the selection was "one, beta two, gamm" on Chromium 159, Firefox 159 and Playwright's WebKit 27 (the control).
+  With `tabindex="-1"` on each item it was the same on Chromium and Firefox, and on WebKit a caret in the third item and no text. A `focus()` in the
+  click changed nothing more. With `user-select: none` there was no selection on any. Safari was not measured. Consequence: a list chosen in with Shift
+  cancels that `mousedown`, and a row that asks whether text was selected cannot show it missing on this WebKit.
+  (One run each, headless, Windows 11, 2026-12-03.)
 
 ## Competitors, as their own benchmark entries write them
 
