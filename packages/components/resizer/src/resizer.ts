@@ -94,7 +94,7 @@ const putBack = ({ target, had }: Held): void => {
   }
 };
 
-/** The bar says what is so: at focus, and after each change. */
+/** The bar says what is so: at focus, and after each change. Not at each frame of a drag: a screen reader does not drag, and each write is work. */
 const say = (bar: HTMLElement, target: HTMLElement, held: Held): void => {
   const collapsed = isCollapsed(target);
   const size = collapsed ? 0 : Math.round(sizeOf(target, held.tall));
@@ -139,9 +139,11 @@ const collapse = (target: HTMLElement, on: boolean): void => {
 };
 
 const check = (bar: HTMLElement, target: HTMLElement | null): void => {
-  if (target === null) warnOnce('resizer', `#${bar.id}`, 'resizer-no-target', __DEV__ && PROSE['resizer-no-target'](), bar);
+  /** Said once for each bar, the key: the subject is only how the line names it. */
+  const subject = bar.id === '' ? `<${bar.localName}>` : `#${bar.id}`;
+  if (target === null) warnOnce('resizer', subject, 'resizer-no-target', __DEV__ && PROSE['resizer-no-target'](), bar);
   if (bar.getAttribute('role') !== 'separator' || !bar.hasAttribute('tabindex') || !bar.hasAttribute('aria-orientation')) {
-    warnOnce('resizer', `#${bar.id}`, 'resizer-not-separator', __DEV__ && PROSE['resizer-not-separator'](), bar);
+    warnOnce('resizer', subject, 'resizer-not-separator', __DEV__ && PROSE['resizer-not-separator'](), bar);
   }
 };
 
@@ -242,7 +244,8 @@ const onMatch = (event: Event): void => {
   if (!isCollapsed(target)) return;
   target.removeAttribute('data-vera-collapsed');
   for (const bar of (target.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLElement>(BAR)) {
-    if (targetOf(bar) === target) return void setTimeout(() => tell(bar, target, hold(bar, target), 'find'), 0);
+    /** The target's own window: a shadow root adopted into another document times there. */
+    if (targetOf(bar) === target) return void target.ownerDocument.defaultView?.setTimeout(() => tell(bar, target, hold(bar, target), 'find'), 0);
   }
 };
 

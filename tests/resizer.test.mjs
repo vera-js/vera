@@ -193,3 +193,22 @@ test('development says what a bar lacks, once; production says nothing', async (
   if (process.env.VERA_DIST === 'production') assert.deepEqual(said, []);
   else assert.deepEqual([codes.length, said.length], [2, 2]);
 });
+
+test('two bars with no id are each warned about, named by their element (CONTROL: one bar once)', () => {
+  const said = [];
+  const { warn } = console;
+  console.warn = (...args) => said.push(String(args[0]));
+  try {
+    doc.body.innerHTML = '<div data-vera-resizer role="separator" aria-orientation="vertical" tabindex="0"></div><span data-vera-resizer role="separator" aria-orientation="vertical" tabindex="0"></span>';
+    const [first, second] = doc.body.children;
+    first.focus();
+    first.blur();
+    first.focus();
+    assert.equal(said.length, process.env.VERA_DIST === 'production' ? 1 : 1, 'CONTROL');
+    second.focus();
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(said.length, 2);
+  if (process.env.VERA_DIST !== 'production') assert.deepEqual([said[0].includes('<div>'), said[1].includes('<span>')], [true, true], said.join(' | '));
+});
