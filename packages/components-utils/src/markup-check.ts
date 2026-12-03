@@ -40,11 +40,14 @@ const NAMED: ReadonlyMap<string, Names> = new Map<string, Names>([
   ['track', { src: 'url', kind: 'text', srclang: 'text', label: 'text', default: 'text' }],
 ]);
 
+/** An address under these names on every element, whatever a plugin says of them: `href` runs on an `area` too. */
+const ADDRESSES = ['cite', 'href', 'poster', 'src'];
+
 /**
- * Never, whoever names it: it runs, loads or styles by itself, holds a document of its own, or is another namespace, where an animation can write an address. A paste
+ * Never, whoever names it: it runs, loads or styles by itself, holds a document of its own, or is another namespace, where an animation can write an address, or is read as raw text, so that its HTML read again is another. A paste
  * loses what is in them too.
  */
-const NEVER = new Set('script iframe object embed base frame frameset applet link meta style template svg math'.split(' '));
+const NEVER = new Set('script iframe object embed base frame frameset applet fencedframe portal link meta style template svg math noscript noembed noframes xmp plaintext'.split(' '));
 /** Never an attribute's name: handlers, and what reaches out of the element or is an address under another name. */
 const REACHES = /^(?:on.*|id|name|slot|is|style|srcdoc|srcset|imagesrcset|form.*|action|ping|background|data|autofocus|popover.*|command.*|http-equiv|nonce|xmlns.*|.*[\s:].*)$/;
 const TAG = /^[a-z][a-z0-9]*(?:-[a-z0-9-]*)?$/;
@@ -76,7 +79,10 @@ export type MarkupCheck = {
   refused: (answer: unknown, passed?: (value: string) => boolean) => string | null;
   /** The first of a node's attributes that has no `validate` and is neither text, a number, a boolean nor null: an array from a document's JSON would be an element. */
   badValue: (values: Readonly<Record<string, unknown>>, spec: Readonly<Record<string, { validate?: unknown } | undefined>>) => string | null;
-  /** The body of a document that loads and runs nothing, with only what is allowed in it. */
+  /**
+   * The body of a document that loads and runs nothing, with only what is allowed in it. It is for an editor's parser, whose schema drops what it does not name, and
+   * never for a page: `class` and `data-…` are kept, and a page's styles and libraries listen to them.
+   */
   clean: (html: string) => HTMLElement;
 };
 
@@ -87,8 +93,8 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
     const { tag, attributes } = typeof each === 'string' ? { tag: each, attributes: {} } : each;
     if (NEVER.has(tag) || !TAG.test(tag)) throw new Error(`[vera] "${tag}" can't be an element of a document`);
     for (const name of Object.keys(attributes)) if (name !== name.toLowerCase() || REACHES.test(name)) throw new Error(`[vera] "${name}" can't be an attribute of "${tag}"`);
-    /** Our own kinds stand: an `href` is an address whatever a plugin says of it. */
-    allowed.set(tag, { ...attributes, ...(ELEMENTS.get(tag) ?? NAMED.get(tag)) });
+    const addresses = ADDRESSES.filter((name) => Object.hasOwn(attributes, name)).map((name) => [name, 'url'] as const);
+    allowed.set(tag, { ...attributes, ...Object.fromEntries(addresses), ...(ELEMENTS.get(tag) ?? NAMED.get(tag)) });
   }
   const kindOf = (tag: string, name: string): MarkupKind | null => {
     const own = allowed.get(tag) ?? {};
@@ -98,6 +104,9 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
   };
   const takes = (tag: string, name: string, value: string): boolean => {
     const kind = kindOf(tag, name);
+    /** The page that is opened must not reach ours, nor a link another frame. */
+    if (name === 'target') return kind !== null && /^_(?:blank|self)$/i.test(value);
+    if (name === 'rel') return kind !== null && !/(?:^|\s)opener(?:\s|$)/i.test(value);
     return kind === 'text' || (kind === 'url' && isSafeAddress(value));
   };
 
@@ -111,7 +120,9 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
     if (hasOwn) {
       /** A DOM node, or `{ dom }`: what is in it is not seen here. */
       if ('nodeType' in first || 'dom' in first) return `a drawing of <${tag}> holds a node`;
-      for (const [name, value] of Object.entries(first)) {
+      /** With the inherited ones, as the one who draws reads them: a merged `__proto__` from a document's JSON has no name of its own. */
+      for (const name in first) {
+        const value = (first as Record<string, unknown>)[name];
         /** Not written by the one who draws. */
         if (value === null || value === undefined) continue;
         if (!isPlain(value)) return `${name} of <${tag}> is not text`;
@@ -128,17 +139,23 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
   return {
     refused,
     badValue: (values, spec) => {
-      for (const [name, value] of Object.entries(values)) if (!isPlain(value) && (Object.hasOwn(spec, name) ? spec[name]?.validate : undefined) === undefined) return name;
+      for (const name in values) if (!isPlain(values[name]) && (Object.hasOwn(spec, name) ? spec[name]?.validate : undefined) === undefined) return name;
       return null;
     },
     clean: (html) => {
       const { body } = new DOMParser().parseFromString(html, 'text/html');
+      for (const { name } of [...body.attributes]) body.removeAttribute(name);
       for (const node of [...body.querySelectorAll('*')]) {
         const tag = node.localName;
         /** With what is in it; those inside are gone with it, and what is done to them here is nothing. */
         if (NEVER.has(tag)) node.remove();
-        else if (!allowed.has(tag)) node.replaceWith(...node.childNodes);
-        else for (const { name, value } of [...node.attributes]) if (!takes(tag, name, value)) node.removeAttribute(name);
+        else if (!allowed.has(tag)) {
+          /** One by one: a paste can have more children than a call takes arguments. */
+          while (node.firstChild !== null) node.before(node.firstChild);
+          node.remove();
+        }
+        else
+          for (const { name, value } of [...node.attributes]) if (!takes(tag, name, value)) node.removeAttribute(name);
       }
       /** A comment holds nothing a document keeps, and Word's hold much. */
       const comments = body.ownerDocument.createTreeWalker(body, 128);

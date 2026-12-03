@@ -19,7 +19,8 @@ const draw = (answer) => {
   const [tag, ...rest] = answer;
   const node = document.createElement(tag);
   const own = typeof rest[0] === 'object' && rest[0] !== null && !Array.isArray(rest[0]) ? rest.shift() : {};
-  for (const [name, value] of Object.entries(own)) if (value !== null && value !== undefined) node.setAttribute(name, value);
+  /** `for…in`, as ProseMirror's renderSpec has it. */
+  for (const name in own) if (own[name] !== null && own[name] !== undefined) node.setAttribute(name, own[name]);
   for (const child of rest) if (child !== 0) node.append(draw(child));
   return node;
 };
@@ -49,7 +50,7 @@ test('1. an element that runs or loads is refused, named by a plugin or not (CON
     assert.match(refused([tag, 0]) ?? '', /not allowed/, tag);
     assert.match(refused(['p', ['em', [tag, 0]]]) ?? '', /not allowed/, `${tag}, inside`);
   }
-  for (const tag of ['script', 'iframe', 'object', 'embed', 'base', 'style', 'svg', 'SCRIPT', 'a b', '']) assert.throws(() => markupCheck([tag]), /\[vera\]/, tag);
+  for (const tag of ['script', 'iframe', 'object', 'embed', 'base', 'style', 'svg', 'noscript', 'xmp', 'plaintext', 'SCRIPT', 'a b', '']) assert.throws(() => markupCheck([tag]), /\[vera\]/, tag);
   assert.equal(cleaned('<div>a<script>x</script><svg><a href="javascript:1">b</a></svg><style>p{}</style><template><p>c</p></template><form><button>d</button></form></div>'), '<div>ad</div>');
 });
 
@@ -61,6 +62,9 @@ test('2. an attribute that runs, reaches out or is an address under another name
   for (const name of ['onclick', 'onerror', 'srcdoc', 'srcset', 'formaction', 'action', 'ping', 'background', 'id', 'name', 'slot', 'is', 'xlink:href', 'http://www.w3.org/1999/xlink href', 'data', 'autofocus', 'HREF', '__proto__x', 'constructor', 'toString'])
     assert.match(refused(['a', { [name]: '/x' }, 0]) ?? '', /not allowed/, name);
   assert.match(refused(['a', { href: tricky }, 0]), /href/);
+  for (const own of [{ target: '_top' }, { target: 'other' }, { rel: 'opener' }, { rel: 'nofollow OPENER' }]) assert.notEqual(refused(['a', own, 0]), null, JSON.stringify(own));
+  assert.equal(refused(['a', { target: '_blank', rel: 'noopener' }, 0]), null);
+  assert.equal(clean('<body onload="x" style="a:b" class="c">d').outerHTML, '<body>d</body>');
   assert.equal(cleaned('<a href="java&#9;script:1" onclick="x()" id="b" style="position:fixed" data-c="d">e</a>'), '<a data-c="d">e</a>');
   assert.equal(cleaned('<img src="data:image/png;base64,AA" srcset="https://example.com/x 2x" alt="a">'), '<img alt="a">');
 });
@@ -78,6 +82,9 @@ test('3. a value from a document that is no text: refused as an attribute, and a
   const fromJson = JSON.parse('["img",{"src":"x","onerror":"window.ran=3"}]');
   assert.equal(draw(['p', fromJson]).firstChild.localName, 'img', 'CONTROL');
   assert.match(refused(['p', fromJson]), /onerror/);
+  const merged = Object.assign({}, JSON.parse('{"__proto__":{"onclick":"window.ran=3"}}'));
+  assert.deepEqual([Object.keys(merged), draw(['p', merged, 0]).getAttribute('onclick')], [[], 'window.ran=3'], 'CONTROL: no name of its own, and drawn');
+  assert.match(refused(['p', merged, 0]) ?? '', /onclick/);
   assert.match(refused(['a', { href: ['/x'] }, 0]), /not text/);
   assert.match(refused(['a', { href: { toString: () => '/x' } }, 0]), /not text/);
   assert.match(refused(['p', JSON.parse('{"onclick":"x"}'), 0]), /onclick/);
@@ -103,6 +110,7 @@ test('4. a paste is read in a document that runs nothing (CONTROL: in the page t
 
 test('an unknown element goes and its text stays, at any depth; comments go', () => {
   assert.equal(cleaned('<font color="red">a<o:p>b<blink><em>c</em></blink></o:p></font><!--[if mso]>d<![endif]-->'), 'ab<em>c</em>');
+  assert.equal(cleaned(`<font>${'<b></b>'.repeat(150_000)}</font>`).length, 7 * 150_000, 'more children than a call takes arguments');
   assert.equal(cleaned('<center><center><script>x</script><p onclick="x">a</p></center></center>'), '<p>a</p>');
 });
 
@@ -117,5 +125,7 @@ test('a plugin names an element and has its attributes; ours keep their kind, an
   assert.equal(cleaned('<price-card plan="pro" link="javascript:1" onclick="x">a</price-card>', card), '<price-card plan="pro">a</price-card>');
   assert.equal(cleaned('<price-card plan="pro">a</price-card>'), 'a', 'CONTROL: not named, it goes');
   assert.match(markupCheck([{ tag: 'a', attributes: { href: 'text' } }]).refused(['a', { href: 'javascript:1' }]), /href/);
+  assert.equal(Object.assign(document.createElement('area'), { href: 'javascript:1' }).protocol, 'javascript:', 'CONTROL: an area has an address too');
+  for (const name of ['href', 'src', 'poster', 'cite']) assert.notEqual(markupCheck([{ tag: 'area', attributes: { [name]: 'text' } }]).refused(['area', { [name]: 'javascript:1' }]), null, name);
   for (const name of ['onclick', 'style', 'id', 'slot', 'srcdoc', 'formaction', 'a b', 'Plan']) assert.throws(() => markupCheck([{ tag: 'price-card', attributes: { [name]: 'text' } }]), /\[vera\]/, name);
 });
