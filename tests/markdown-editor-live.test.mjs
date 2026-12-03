@@ -34,7 +34,7 @@ const { ensureSyntaxTree } = await import('@codemirror/language');
 const { markdown, markdownLanguage } = await import('@codemirror/lang-markdown');
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
 const { hiddenSigns, marksOf } = await import(new URL('live/styling.ts', SRC).href);
-const { tablesOf } = await import(new URL('live/tables.ts', SRC).href);
+const { contentOf, tablesOf } = await import(new URL('live/tables.ts', SRC).href);
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 
 /** What a reader sees of a text, with the caret at `at` or nowhere. */
@@ -78,17 +78,17 @@ test('no sign that goes out of sight holds a line break (CONTROL: on one line th
 const tables = (text) => {
   const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
   ensureSyntaxTree(state, text.length, 5000);
-  return tablesOf(state);
+  return tablesOf(state).map((table) => ({ ...table, ...contentOf(state, table) }));
 };
 /** Each row's cells, as they are seen. */
 const cells = (text) => tables(text).map(({ rows }) => rows.map((row) => row.map(({ pieces }) => pieces.map((piece) => piece.text).join('')).join('/')).join(' '));
 
 test('a table is read by its bars: empty cells, no bar at the ends, a bar with a backslash, signs out of sight', () => {
   assert.deepEqual(cells('| a | b |\n| - | - |\n| | 2 |\n| 3 | |'), ['a/b /2 3/']);
-  assert.deepEqual(cells('a | b\n- | -\n1 | 2'), ['a/b 1/2']);
+  assert.deepEqual(cells('a | b\n-- | --\n1 | 2'), ['a/b 1/2']);
   assert.deepEqual(cells('| a\\|b | **c** |\n| - | - |'), ['a|b/c']);
   const [{ rows, aligned, from, to }] = tables('x\n\n| a | b | c | d |\n| :-- | :-: | --: | --- |\n| **e** *f* | | | |\n\ny');
-  assert.deepEqual([aligned, from, to], [['left', 'center', 'right', ''], 3, 64]);
+  assert.deepEqual([aligned, from, to], [['left', 'center', 'right', ''], 3, 66]);
   assert.deepEqual(rows[1][0].pieces, [{ text: 'e', parts: ['bold'] }, { text: ' ', parts: [] }, { text: 'f', parts: ['italic'] }]);
 });
 

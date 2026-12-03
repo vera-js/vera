@@ -5,9 +5,9 @@
  * Only a table at the top level: one in a quote or a list has signs of its own at the start of each line.
  */
 import { syntaxTree } from '@codemirror/language';
-import { StateEffect, StateField } from '@codemirror/state';
+import { EditorSelection, Prec, StateEffect, StateField } from '@codemirror/state';
 import type { EditorState, Extension, Range } from '@codemirror/state';
-import { Decoration, EditorView, WidgetType } from '@codemirror/view';
+import { Decoration, EditorView, keymap, WidgetType } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { marksOf, partOf, symbolsShown } from './styling.js';
@@ -21,13 +21,17 @@ export type Cell = {
   at: number;
   pieces: Piece[];
 };
+export type Content = {
+  aligned: string[];
+  rows: Cell[][];
+};
 export type Table = {
   from: number;
   to: number;
   /** Its own text: two tables with the same one are drawn alike. */
   text: string;
-  aligned: string[];
-  rows: Cell[][];
+  /** Read when it is first drawn: never at a letter typed in it, while its text is in sight. */
+  content: Content | null;
 };
 
 /** The words of a cell as they are seen: its signs left out, each run with the looks around it. */
@@ -75,36 +79,45 @@ export const tablesOf = (state: EditorState, before: readonly Table[] = []): Tab
       tables.push({ ...same, from, to });
       continue;
     }
-    const line = node.getChild('TableDelimiter');
-    const header = node.getChild('TableHeader');
-    if (line === null || header === null) continue;
-    const aligned = state
-      .sliceDoc(line.from, line.to)
-      .trim()
-      .replace(/^\||\|$/g, '')
-      .split('|')
-      .map((each) => each.trim())
-      .map((each) => (each.endsWith(':') ? (each.startsWith(':') ? 'center' : 'right') : each.startsWith(':') ? 'left' : ''));
-    tables.push({ from, to, text, aligned, rows: [header, ...node.getChildren('TableRow')].map((row) => cellsOf(state, row, from)) });
+    tables.push({ from, to, text, content: null });
   }
   return tables;
 };
 
+/** What stands in the cells of one of the state's tables. */
+export const contentOf = (state: EditorState, table: Table): Content => {
+  if (table.content !== null) return table.content;
+  const node = syntaxTree(state).topNode.childAfter(table.from);
+  const line = node?.getChild('TableDelimiter');
+  const header = node?.getChild('TableHeader');
+  if (!node || !line || !header) return { aligned: [], rows: [] };
+  const aligned = state
+    .sliceDoc(line.from, line.to)
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((each) => each.trim())
+    .map((each) => (each.endsWith(':') ? (each.startsWith(':') ? 'center' : 'right') : each.startsWith(':') ? 'left' : ''));
+  return (table.content = { aligned, rows: [header, ...node.getChildren('TableRow')].map((row) => cellsOf(state, row, table.from)) });
+};
+
 class Drawn extends WidgetType {
-  readonly table: Table;
-  constructor(table: Table) {
+  readonly text: string;
+  readonly content: Content;
+  constructor(text: string, content: Content) {
     super();
-    this.table = table;
+    this.text = text;
+    this.content = content;
   }
-  override eq({ table }: Drawn): boolean {
-    return table.text === this.table.text;
+  override eq({ text }: Drawn): boolean {
+    return text === this.text;
   }
   override get estimatedHeight(): number {
-    return this.table.rows.length * 24;
+    return this.content.rows.length * 24;
   }
   override toDOM(view: EditorView): HTMLElement {
     const doc = view.dom.ownerDocument;
-    const { aligned, rows } = this.table;
+    const { aligned, rows } = this.content;
     /** The margins of a table are not measured: a box around it is. */
     const box = doc.createElement('div');
     const table = box.appendChild(doc.createElement('table'));
@@ -160,7 +173,7 @@ const draw = (state: EditorState, tables: Table[], focus: boolean): DecorationSe
     : Decoration.set(
         tables
           .filter(({ from, to }) => !focus || !state.selection.ranges.some((range) => range.from <= to && range.to >= from))
-          .map((table) => Decoration.replace({ widget: new Drawn(table), block: true }).range(table.from, table.to)),
+          .map((table) => Decoration.replace({ widget: new Drawn(table.text, contentOf(state, table)), block: true }).range(table.from, table.to)),
       );
 
 /** A state field: a decoration over whole lines may not come from a view plugin. */
@@ -182,4 +195,24 @@ const drawing = StateField.define<Drawing>({
   provide: (field) => EditorView.decorations.from(field, ({ set }) => set),
 });
 
-export const drawnTables = (): Extension => [drawing, EditorView.focusChangeEffect.of((_state, focusing) => focused.of(focusing))];
+/** The editor's own step by a line goes over a block that is drawn: it ends at the table's near edge, which shows its text. */
+const into = (forward: boolean, extend: boolean) => (view: EditorView): boolean => {
+  const { main } = view.state.selection;
+  if (view.state.selection.ranges.length > 1 || (!extend && !main.empty)) return false;
+  const { head } = view.moveVertically(main, forward);
+  const { tables } = view.state.field(drawing);
+  const met = forward ? tables.find(({ from, to }) => from > main.head && to < head) : tables.filter(({ from, to }) => to < main.head && from > head).pop();
+  if (met === undefined) return false;
+  const at = forward ? met.from : met.to;
+  view.dispatch({ selection: EditorSelection.single(extend ? main.anchor : at, at), scrollIntoView: true, userEvent: 'select' });
+  return true;
+};
+/** Before the editor's own keys. */
+const keys = Prec.high(
+  keymap.of([
+    { key: 'ArrowDown', run: into(true, false), shift: into(true, true) },
+    { key: 'ArrowUp', run: into(false, false), shift: into(false, true) },
+  ]),
+);
+
+export const drawnTables = (): Extension => [keys, drawing, EditorView.focusChangeEffect.of((_state, focusing) => focused.of(focusing))];
