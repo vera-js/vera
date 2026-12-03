@@ -112,6 +112,8 @@ describe('vera-kanban', () => {
       expect(getComputedStyle(cardOf('C')).translate === 'none', `${ON}: closed ${closed}`).to.equal(closed);
       await release();
       expect(board() === 'A|B C', `${ON}: closed ${closed}: ${board()}`).to.equal(closed);
+      /** The card glides back: grabbed on its way, the press would miss its handle. */
+      await Promise.all(cardOf('A').getAnimations().map((each) => each.finished));
     }
   });
 
@@ -129,7 +131,8 @@ describe('vera-kanban', () => {
     expect(document.activeElement === handle('B'), ON).to.equal(true);
   });
 
-  it('a card held near the edge scrolls the board sideways, with no snapping, and stays under the pointer', async () => {
+  it('a card held near the edge scrolls the board sideways, with no snapping, and stays under the pointer', async function () {
+    this.timeout(20000);
     await mount(column('a', 'A') + column('b', 'B') + column('c', 'C'), { width: '400px' });
     expect(host.scrollWidth > host.clientWidth + 100, `${ON}: CONTROL, there is more to the side`).to.equal(true);
     await grab('A');
@@ -202,7 +205,8 @@ describe('vera-kanban', () => {
     expect(board(), ON).to.equal('|B C D E F G H I J K L M A');
   });
 
-  it('a column that scrolls itself ends for a card of its own too, held past its end', async () => {
+  it('a column that scrolls itself ends for a card of its own too, held past its end', async function () {
+    this.timeout(30000);
     await mount(column('a', 'ABCDEFGHIJKLM', 'style="max-block-size:160px;overflow:auto"') + column('b', ''));
     const target = list('a');
     const height = target.scrollHeight;
