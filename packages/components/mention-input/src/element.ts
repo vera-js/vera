@@ -88,7 +88,8 @@ const serve = (host: HTMLElement, field: Field): Served => {
   let placed: Anchored | null = null;
   /** Where the box at the caret was last put. */
   let stood = '';
-  /** The last reading of the mirror: a scroll of the field changes none of it. */
+  /** The last reading of the mirror, and the field's width then: a scroll changes none of it, another width wraps the text anew. */
+  let wide = 0;
   let spotted: Spot = { x: 0, y: 0, width: 0, height: 0 };
   /** The row that was active when an edit was announced, for one that then does not come. */
   let parked: Suggestion | null = null;
@@ -151,7 +152,10 @@ const serve = (host: HTMLElement, field: Field): Served => {
 
   /** The box over the trigger's letter. Against where the box itself lands, so a border or a page's own place for the host is no matter. */
   const place = (at: Query, again = true): void => {
-    if (again) spotted = spotOf(field, at.start, host);
+    if (again || field.offsetWidth !== wide) {
+      wide = field.offsetWidth;
+      spotted = spotOf(field, at.start, host);
+    }
     const { width, height } = spotted;
     const x = spotted.x - field.scrollLeft;
     const y = spotted.y - (field.localName === 'textarea' ? field.scrollTop : 0);
