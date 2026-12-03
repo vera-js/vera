@@ -373,3 +373,37 @@ it('a table is drawn without the caret in it; a press in a cell, or the arrow ke
   await until(() => drawn() !== null, 'drawn without focus', 1000);
   expect(field.value, ON).to.equal(text);
 });
+
+it('no arrow key goes over a drawn table, down or up, between lines and as the first or the last thing', async () => {
+  const table = '| a | b |\n| - | - |\n| 1 | 2 |';
+  for (const [text, from, key] of [
+    [`x\n\n${table}\n\ny`, 2, 'ArrowDown'],
+    [`x\n\n${table}\n\ny`, table.length + 4, 'ArrowUp'],
+    [`x\n\n${table}`, 2, 'ArrowDown'],
+    [`${table}\n\ny`, table.length + 1, 'ArrowUp'],
+    [`x\n\n${table}\n\ny`, 2, 'ArrowRight'],
+    [`x\n\n${table}\n\ny`, table.length + 4, 'ArrowLeft'],
+  ]) {
+    const { host, view } = await place(text);
+    select(view, from);
+    expect(host.querySelector('[data-vera-part="table"]') !== null, `${ON}: CONTROL: ${key} drawn`).to.equal(true);
+    await sendKeys({ press: key });
+    const { head } = view.state.selection.main;
+    const start = text.indexOf(table);
+    expect(head >= start && head <= start + table.length, `${ON}: ${key} from ${from} to ${head}, in ${start} to ${start + table.length}`).to.equal(true);
+  }
+});
+
+it('a press on a button with the caret in a table leaves its text in sight, and the command is in the cell', async () => {
+  const text = '| a | b |\n| - | - |\n| one | 2 |';
+  const { host, field, view, bold } = await place(text);
+  select(view, text.indexOf('one'), text.indexOf('one') + 3);
+  let drawn = 0;
+  const watch = new MutationObserver(() => (drawn += host.querySelector('[data-vera-part="table"]') === null ? 0 : 1));
+  watch.observe(host, { childList: true, subtree: true });
+  await press(bold);
+  expect([field.value, drawn], ON).to.deep.equal([text.replace('one', '**one**'), 0]);
+  view.contentDOM.blur();
+  await until(() => drawn > 0, 'CONTROL: drawn without focus', 1000);
+  watch.disconnect();
+});

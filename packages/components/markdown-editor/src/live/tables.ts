@@ -60,14 +60,21 @@ const cellsOf = (state: EditorState, row: SyntaxNode, start: number): Cell[] => 
   });
 };
 
-/** The tables at the top level, as far as the text is parsed. */
-export const tablesOf = (state: EditorState): Table[] => {
+/** The tables at the top level, as far as the text is parsed. One whose text stood in `before` is that one at its place now: its cells are not read again. */
+export const tablesOf = (state: EditorState, before: readonly Table[] = []): Table[] => {
+  const known = new Map(before.map((table) => [table.text, table]));
   const tables: Table[] = [];
   const { topNode } = syntaxTree(state);
   for (let node = topNode.firstChild; node !== null; node = node.nextSibling) {
     if (node.name !== 'Table') continue;
     const { from } = state.doc.lineAt(node.from);
     const { to } = state.doc.lineAt(node.to);
+    const text = state.sliceDoc(from, to);
+    const same = known.get(text);
+    if (same !== undefined) {
+      tables.push({ ...same, from, to });
+      continue;
+    }
     const line = node.getChild('TableDelimiter');
     const header = node.getChild('TableHeader');
     if (line === null || header === null) continue;
@@ -78,7 +85,7 @@ export const tablesOf = (state: EditorState): Table[] => {
       .split('|')
       .map((each) => each.trim())
       .map((each) => (each.endsWith(':') ? (each.startsWith(':') ? 'center' : 'right') : each.startsWith(':') ? 'left' : ''));
-    tables.push({ from, to, text: state.sliceDoc(from, to), aligned, rows: [header, ...node.getChildren('TableRow')].map((row) => cellsOf(state, row, from)) });
+    tables.push({ from, to, text, aligned, rows: [header, ...node.getChildren('TableRow')].map((row) => cellsOf(state, row, from)) });
   }
   return tables;
 };
@@ -167,7 +174,7 @@ const drawing = StateField.define<Drawing>({
     let { focus } = was;
     for (const effect of effects) if (effect.is(focused)) focus = effect.value;
     const read = docChanged || syntaxTree(state) !== syntaxTree(startState);
-    const tables = read ? tablesOf(state) : was.tables;
+    const tables = read ? tablesOf(state, was.tables) : was.tables;
     if (!read && focus === was.focus && transaction.selection === undefined && state.facet(symbolsShown) === startState.facet(symbolsShown)) return was;
     /** Most texts have none, and most caret moves are in none. */
     return { tables, focus, set: tables.length === 0 ? Decoration.none : draw(state, tables, focus) };
