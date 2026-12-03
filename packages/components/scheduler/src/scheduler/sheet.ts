@@ -45,6 +45,8 @@ export const LOOK =
   `@media (hover:hover){${on(`${MONTH}${DAY}:not(:hover,:focus-within)>[data-vera-part="add"]`)}{opacity:0}}` +
   /** No height of its own: a full day scrolls, and its week stays as high as the others. */
   `${on(`${MONTH}${DAY}>:is(ol,ul)`)}{flex:1 0 0;block-size:0;min-block-size:0;margin-block-start:calc(var(--vera-bars,0)*var(--vera-row));overflow:hidden auto;scrollbar-width:thin}` +
+  /** Below the bars there is still an event to see and to press. */
+  `${on(`${MONTH}${DAY}>:is(ol,ul):has(>li:not([data-vera-bar],[hidden]))`)}{min-block-size:max(24px,var(--vera-row))}` +
   `${on(`${MONTH}${DAY}>:is(ol,ul)>li`)}{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   `${on(`${MONTH}${DAY}[data-vera-beside]`)}{color:${FG_MUTED}}` +
   `${on(`${DAY}[aria-current="date"]`)}::before,${on(`${AGENDA}${DAY}[aria-current="date"]>:is(h2,h3,h4,h5,h6)`)}{font-weight:700;text-decoration:underline 2px;text-underline-offset:.2em;color:${ACCENT}}` +

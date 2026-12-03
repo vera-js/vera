@@ -419,6 +419,27 @@ test('an event over days in the month: the page node over its week, one box of o
   assert.deepEqual([host.querySelector('[data-vera-own="later"], [data-vera-bar]'), link('a').parentElement.getAttribute('style'), item('2026-12-04').getAttribute('style')], [null, null, null]);
 });
 
+test('a day with no list has one of ours until the page writes its own, and it goes with the element; a cut event has its own name in its boxes', async () => {
+  await mount(day('2026-12-03', event('a', 'data-end="2026-12-07"')) + '<li data-day="2026-12-06"><h3>6</h3></li>');
+  const ours = () => item('2026-12-06').querySelector('[data-vera-own="list"]');
+  assert.equal(ours().querySelector('[data-vera-own="later"]').textContent, 'a');
+  item('2026-12-03').focus();
+  press('Enter');
+  press('x', { ctrlKey: true });
+  await settle();
+  assert.equal(ours().querySelector('[data-vera-own="later"]').textContent, 'a');
+  item('2026-12-06').insertAdjacentHTML('beforeend', '<ul><li>new</li></ul>');
+  await settle();
+  assert.deepEqual([ours(), item('2026-12-06').querySelectorAll('ul').length, item('2026-12-06').querySelector('[data-vera-own="later"]').textContent], [null, 1, 'a']);
+  item('2026-12-06').querySelector('ul').remove();
+  await settle();
+  assert.notEqual(ours(), null);
+  const node = host;
+  node.remove();
+  await settle();
+  assert.equal(node.querySelector('[data-vera-own]'), null);
+});
+
 test('the week: a night event goes on in the next day until its end, whole days are stretched, and lines are shared by what overlaps', async () => {
   const { week } = await load('vera-components/scheduler/week');
   await mount(day('2026-12-01', event('trip', 'data-end="2026-12-03"')) + day('2026-12-02', event('x')) + day('2026-12-03', event('night', 'data-start="22:00" data-end="2026-12-04T06:30"')), 'date="2026-12-03" first-day="mon"');

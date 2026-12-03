@@ -56,7 +56,9 @@ export const painter = (): Painter => {
   let now = new Map<HTMLElement, Held>();
   let boxes = new Map<string, Later>();
   let kept = new Map<string, Later>();
-  const ids = new Map<HTMLElement, number>();
+  /** Weak: a framework renders events anew, and the view may stand for days. */
+  const ids = new WeakMap<HTMLElement, number>();
+  let count = 0;
   const drop = (node: HTMLElement, { style, mark }: Held): void => {
     style.giveBack();
     if (mark !== undefined) node.removeAttribute(mark);
@@ -83,7 +85,7 @@ export const painter = (): Painter => {
       if (mark !== undefined) node.setAttribute(mark, '');
     },
     later: (event, at, list) => {
-      if (!ids.has(event)) ids.set(event, ids.size);
+      if (!ids.has(event)) ids.set(event, count++);
       const key = `${ids.get(event)} ${at}`;
       let box = kept.get(key);
       kept.delete(key);
@@ -95,7 +97,9 @@ export const painter = (): Painter => {
         box._$veraEvent$ = event;
       }
       boxes.set(key, box);
-      const name = nameOf(event, event);
+      /** Without our own words in a cut one, which are its last. */
+      const cut = event.querySelector(':scope > [data-vera-part="cut"]')?.textContent ?? '';
+      const name = nameOf(event, event).slice(0, cut === '' ? undefined : -cut.length).trim();
       if (box.textContent !== name) box.textContent = name;
       if (box.parentNode !== list) list.append(box);
       return box;

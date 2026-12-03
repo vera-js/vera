@@ -15,10 +15,25 @@ export const isOwn = (item: Element): boolean => item.hasAttribute(OWN);
 export const controlsOf = (node: Element): HTMLElement[] => [...node.querySelectorAll<HTMLElement>(CONTROLS)];
 /** Those that take the focus now. */
 export const focusable = (event: Element): HTMLElement[] => controlsOf(event).filter((control) => !control.matches(':disabled') && control.closest('[hidden]') === null);
-/** A day's events. A day whose list the page has not written yet has none. */
-export const eventsOf = ({ item, list }: SchedulerDay): HTMLElement[] => (list === item ? [] : ([...list.children].filter((child) => child.localName === 'li' && !isOwn(child)) as HTMLElement[]));
+/** A day's events. */
+export const eventsOf = ({ list }: SchedulerDay): HTMLElement[] => ([...list.children].filter((child) => child.localName === 'li' && !isOwn(child)) as HTMLElement[]);
 
-const readDay = (item: HTMLElement): SchedulerDay => ({ day: item.dataset.day as string, item, list: item.querySelector<HTMLElement>(':scope > ul, :scope > ol') ?? item });
+/** A day with no list yet has one of ours until the page writes its own: a view puts parts of other days' events there. */
+const readDay = (item: HTMLElement): SchedulerDay => {
+  let list: HTMLElement | null = null;
+  let ours: HTMLElement | null = null;
+  for (const child of item.querySelectorAll<HTMLElement>(':scope > :is(ul,ol)'))
+    if (child.getAttribute(OWN) === 'list') ours = child;
+    else list ??= child;
+  if (list === null) {
+    list = ours ?? item.ownerDocument.createElement('ul');
+    if (ours === null) {
+      list.setAttribute(OWN, 'list');
+      item.append(list);
+    }
+  } else ours?.remove();
+  return { day: item.dataset.day as string, item, list };
+};
 
 /** The page's days, in the order they stand. One with no date that exists is left out; of two with the same date the first is taken. */
 const pagesDays = (list: Element): Map<number, HTMLElement> => {
@@ -30,9 +45,10 @@ const pagesDays = (list: Element): Map<number, HTMLElement> => {
   return days;
 };
 
-/** Takes out our days: all of them, or those `which` answers true for. */
-export const clearOwn = (list: Element, which: (day: number) => boolean = () => true): void => {
-  for (const item of list.querySelectorAll(`:scope > [${OWN}=""]`)) if (which(parseDay(item.getAttribute('data-day')) as number)) item.remove();
+/** Takes out our days that `which` answers true for; without it all of them, and our lists in the page's. */
+export const clearOwn = (list: Element, which?: (day: number) => boolean): void => {
+  if (which === undefined) for (const ours of list.querySelectorAll(`:scope > li > [${OWN}="list"]`)) ours.remove();
+  for (const item of list.querySelectorAll(`:scope > [${OWN}=""]`)) if (which === undefined || which(parseDay(item.getAttribute('data-day')) as number)) item.remove();
 };
 
 /** The last day of an event whose `data-end` has one, else null. An end at midnight is the day before's. */

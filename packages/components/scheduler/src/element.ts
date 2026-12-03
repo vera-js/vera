@@ -15,6 +15,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { clearOwn, continuing, controlsOf, eventsOf, focusable, isOwn, listOf, readDays } from './scheduler/days.js';
+import { timeOf } from './scheduler/hours.js';
 import { eventOf } from './scheduler/later.js';
 import { agenda, month } from './scheduler/month.js';
 import { serveMove } from './scheduler/move.js';
@@ -239,7 +240,7 @@ export const setup = (host: SchedulerHost) => {
               borrowed.write(item, 'aria-label', count === 0 ? own : `${own}, ${words(host, 'continues-label', ['{count} continues', '{count} continue'], { count })}`);
             }
             /** A list that scrolls is a tab stop of its own in some engines. */
-            if (events !== item) borrowed.write(events, 'tabindex', '-1');
+            borrowed.write(events, 'tabindex', '-1');
           } else for (const [node, attribute] of [[item, 'aria-label'], [item, 'tabindex'], [events, 'tabindex']] as const) borrowed.undo(node, attribute);
           stops(day);
           button(day);
@@ -348,9 +349,16 @@ export const setup = (host: SchedulerHost) => {
         placeAt: (x, y, held) => {
           const place = served?.placeAt(x, y) ?? null;
           if (place === null || place.time === null || held === null) return place;
-          /** Where the event's own start would be: it is taken by its middle as often as by its top. Half a step in, so that a fraction of a pixel is not the step before. */
-          const start = served?.placeAt(x, y - held + (served.rectOf(place)?.height ?? 0) / 2) ?? null;
-          return start === null || start.time === null ? place : start;
+          /**
+           * Where the event's own start would be: it is taken by its middle as often as by its top. Reckoned from two times of the day, since that start may be out of
+           * sight, where no point answers. A view that draws no midnight or no noon has the pointer's own time.
+           */
+          const box = served?.rectOf(place) ?? null;
+          const top = served?.rectOf({ ...place, time: '00:00' })?.top;
+          const noon = served?.rectOf({ ...place, time: '12:00' })?.top;
+          if (box === null || box.height === 0 || top === undefined || noon === undefined || noon <= top) return place;
+          const step = Math.round((box.height * 720) / (noon - top));
+          return { ...place, time: timeOf(Math.max(0, Math.min(1440 - step, Math.round((y - held - top) / box.height) * step))) };
         },
         itemOf: (place) => days.find(({ day }) => day === place.day)?.item ?? null,
         may,

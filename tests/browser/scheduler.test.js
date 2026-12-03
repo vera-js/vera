@@ -165,6 +165,14 @@ describe('vera-scheduler', () => {
     await sendMouse({ type: 'up' });
   });
 
+  it('under three bars an event of the day is still there to press', async () => {
+    const bars = ['x', 'y', 'z1'].map((name) => `<li data-end="2026-12-05"><a href="#${name}">${name}</a></li>`).join('');
+    await mount(day('2026-12-03', bars + event('single')));
+    const { left, top, height, width } = link('single').parentElement.getBoundingClientRect();
+    expect(item('2026-12-03').querySelector('ul').clientHeight >= 24, ON).to.equal(true);
+    expect(document.elementFromPoint(left + Math.min(8, width / 2), top + height / 2).closest('li') === link('single').parentElement, ON).to.equal(true);
+  });
+
   const timed = (name, start, end) => `<li data-start="${start}" data-end="${end}"><a href="#${name}">${name}</a></li>`;
   const hours = async (days, own = 'movable selectable') => {
     await mount(days, own);
@@ -220,6 +228,22 @@ describe('vera-scheduler', () => {
     await sendMouse({ type: 'up' });
     await until(() => to !== undefined, `${ON}: asked`, 2000);
     expect(to, ON).to.deep.equal({ day: '2026-12-04', time: '11:00', lane: null });
+  });
+
+  it('a long event taken by its lower end while its start would be out of sight is put by its start all the same', async () => {
+    await hours(day('2026-12-03', timed('a', '09:00', '17:00')));
+    const list = host.querySelector('ol');
+    const cell = (hour) => list.querySelector('[data-vera-own="hours"]').children[hour + 1].getBoundingClientRect();
+    list.scrollTop += cell(14).top - list.querySelector('[data-vera-own="hours"]').firstElementChild.getBoundingClientRect().bottom;
+    let to;
+    host.addEventListener('schedulermove', ({ detail }) => (to = detail.to));
+    const { left } = item('2026-12-04').getBoundingClientRect();
+    const at = (x, top) => ({ getBoundingClientRect: () => ({ left: x, top, width: 10, height: 10 }) });
+    await drag(at(item('2026-12-03').getBoundingClientRect().left + 20, cell(16).top), at(left + 20, cell(17).top));
+    await until(() => host.querySelector('[data-vera-part="place"]') !== null, `${ON}: the place`, 2000);
+    await sendMouse({ type: 'up' });
+    await until(() => to !== undefined, `${ON}: asked`, 2000);
+    expect(to, ON).to.deep.equal({ day: '2026-12-04', time: '10:00', lane: null });
   });
 
   it('the first event in an empty day leaves the hours where the user scrolled them (CONTROL: another view and back opens at eight)', async () => {

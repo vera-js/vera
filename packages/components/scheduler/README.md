@@ -32,7 +32,7 @@ With no script it is a list of days under headings. The page writes the days tha
 - `data-day` is `YYYY-MM-DD`. An event stands once, in the day it begins. `data-start` is `HH:MM`, absent for a whole day. `data-end` is `HH:MM`, a last day `YYYY-MM-DD`, or both.
 - **A day as the end is the event's last day, and it is part of the event** (iCalendar's `DTEND` is the day after).
 - **Times are wall times, in no zone.** So a day always has 24 hours here, also on the two days of the year when the clocks change.
-- **An event over several days is one bar**: your own node, over the days to its week's end, and a box of ours with its name in each later week. A press on one of ours presses the first link or button of the event; it can't be dragged. A screen reader hears the event once, and each day's name says how many go on.
+- **An event over several days is one bar**: your own node, over the days to its week's end, and a box of ours with its name in each later week. A press on one of ours clicks the first link or button of the event, so Ctrl and the middle button say nothing there, and an event with neither does nothing; it can't be dragged. A screen reader hears the event once, and each day's name says how many go on.
 
 From an array of events, `daysOf` gives the days, also on a server:
 
