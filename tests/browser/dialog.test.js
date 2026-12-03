@@ -295,11 +295,7 @@ const pull = async (el, dx, dy, on = '[data-vera-part="handle"]') => {
   /** A rounded -0 is not 0 to chai. */
   return [Math.round(is.left - was.left) + 0, Math.round(is.top - was.top) + 0];
 };
-/** Long enough for a hand that stopped to count as slow, read from the same clock. */
-const still = async () => {
-  const from = performance.now();
-  await until(() => performance.now() - from > 400, 'the clock', 2000);
-};
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 for (const [placement, dir, dx, dy] of [
   ['end', 'ltr', 120, 0],
   ['end', 'rtl', -120, 0],
@@ -313,7 +309,8 @@ for (const [placement, dir, dx, dy] of [
     /** A top drawer's handle is near the top edge, so the pointer has nowhere to go: the handle is put at its other end. */
     if (placement === 'top') el.querySelector('[data-vera-part="handle"]').style.marginBlockStart = '200px';
     expect(await pull(el, dx, dy), `${ON}: it follows`).to.deep.equal([dx, dy]);
-    await still();
+    /** A hand that stopped is slow, so the way alone closes it: time is what this waits for. */
+    await wait(400);
     await sendMouse({ type: 'up' });
     await until(() => !dialogOf(el).open && !el.hasAttribute('open'), `${ON}: closed`, 2000);
     const { translate, transition, inlineSize } = dialogOf(el).style;
@@ -322,15 +319,17 @@ for (const [placement, dir, dx, dy] of [
 
 it('a short slow drag, one inward, one Escape ended and one that cancel refuses leave it open and at its edge (CONTROL: the same drag, not refused, closes it)', async () => {
   const el = await mount(HANDLED, 'placement="end"');
+  const home = () => Math.abs(dialogOf(el).getBoundingClientRect().right - innerWidth) < 2;
   const rest = async (what) => {
-    await until(() => Math.abs(dialogOf(el).getBoundingClientRect().right - innerWidth) < 2, `${ON}: back, ${what}`, 2000);
+    await until(home, `${ON}: back, ${what}`, 2000);
     expect(dialogOf(el).open, `${ON}: open, ${what}`).to.equal(true);
     dialogOf(el).close();
     await until(() => !el.hasAttribute('open'), `${ON}: closed by hand`, 2000);
   };
   expect(await pull(el, 30, 0), ON).to.deep.equal([30, 0]);
-  await still();
+  await wait(400);
   await sendMouse({ type: 'up' });
+  await until(home, `${ON}: short`, 2000);
   await rest('short');
   expect(await pull(el, -60, 0), `${ON}: not inward`).to.deep.equal([0, 0]);
   await sendMouse({ type: 'up' });
@@ -341,11 +340,12 @@ it('a short slow drag, one inward, one Escape ended and one that cancel refuses 
   await rest('Escape');
   dialogOf(el).addEventListener('cancel', (event) => event.preventDefault(), { once: true });
   await pull(el, 120, 0);
-  await still();
+  await wait(400);
   await sendMouse({ type: 'up' });
+  await until(home, `${ON}: refused`, 2000);
   await rest('refused');
   await pull(el, 120, 0);
-  await still();
+  await wait(400);
   await sendMouse({ type: 'up' });
   await until(() => !dialogOf(el).open, `${ON}: CONTROL, it closes`, 2000);
 });
@@ -359,15 +359,27 @@ it('a flick closes it short of a quarter of its size (CONTROL: the same way gone
     const from = performance.now();
     fire('pointerdown', 500, 1);
     fire('pointermove', 550, 1);
+    /** The frame a real hand has between two events: a style nobody computed is no place to slide from. */
+    dialogOf(el).getBoundingClientRect();
     while (performance.now() - from < ms);
     fire('pointerup', 550, 0);
   };
   el.querySelector('[slot="trigger"]').click();
-  await until(() => modal(el), `${ON}: open`, 2000);
+  await until(() => modal(el) && dialogOf(el).getAnimations().length === 0, `${ON}: open and at rest`, 2000);
   go(400);
   expect(dialogOf(el).open, `${ON}: CONTROL, slow`).to.equal(true);
   go(30);
+  /** The translate the exit slides from; none where the engine closes at once. */
+  const slides = () => dialogOf(el).getAnimations().filter((each) => each.transitionProperty === 'translate').map((each) => parseFloat(each.effect.getKeyframes()[0].translate) || 0);
+  const flicked = slides();
   expect(dialogOf(el).open, `${ON}: a flick`).to.equal(false);
+  await until(() => !el.hasAttribute('open') && dialogOf(el).getAnimations().length === 0, `${ON}: at rest`, 2000);
+  el.querySelector('[slot="trigger"]').click();
+  await until(() => modal(el) && dialogOf(el).getAnimations().length === 0, `${ON}: open again`, 2000);
+  dialogOf(el).close();
+  const plain = slides();
+  expect(flicked, `${ON}: the exit goes on from where the hand left it, where a plain close slides at all (${plain})`).to.deep.equal(plain.map(() => 50));
+  expect(plain, `${ON}: CONTROL, a plain close slides from its edge`).to.deep.equal(plain.map(() => 0));
 });
 
 it('the content does not drag it, nor does a centered dialog\'s handle (CONTROL: the drawer\'s handle does)', async () => {

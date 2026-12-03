@@ -72,7 +72,7 @@ the placement.
 
 **Drag to dismiss.** `<div data-vera-part="handle"></div>` as the dialog's own child drags a drawer out over its edge. Past a quarter of its
 size, or let go in a flick, it closes through `cancel`, so a listener can refuse it; else it goes back, and in a drag Escape puts it back too.
-Nothing but the handle drags, and a centered dialog or an alert dialog does not. Give it a close button as well: not everybody can drag.
+Nothing but the handle drags, and a centered dialog or an alert dialog does not. The handle is looked for once, when the element connects. Give it a close button as well: not everybody can drag.
 
 **Popups above an open dialog.** A modal dialog makes everything outside it inert, including a toast or a select's list
 shown on top of it. Render those inside the open `<dialog>`.
