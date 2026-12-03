@@ -1,0 +1,164 @@
+/**
+ * **<vera-mention-input> in the engines**: the list at the caret, in a scrolled and wrapped field, right to left and under a
+ * transform; a choice by real keys and a real press with one undo; focus that stays; a page that grows no scroll bar; and axe.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/mention-input';
+import { ON } from './engine.js';
+import { until } from './until.js';
+
+wire([renderer]);
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const UNDO = /Mac/.test(navigator.platform) ? 'Meta+z' : 'Control+z';
+const PEOPLE = '<option value="ann">Ann Lee</option><option value="bo">Bo Díaz</option>';
+let holder;
+let field;
+afterEach(() => holder.remove());
+const mount = async (style = '', control = '<textarea style="inline-size:300px;block-size:120px;font:16px/20px monospace;padding:4px;border:1px solid"></textarea>') => {
+  holder = document.body.appendChild(document.createElement('div'));
+  holder.style.cssText = `padding:20px;${style}`;
+  holder.innerHTML = `<vera-mention-input><label>Comment<br>${control}</label><datalist>${PEOPLE}</datalist></vera-mention-input>`;
+  await frame();
+  field = holder.querySelector('textarea,input');
+  field.focus();
+};
+const list = () => holder.querySelector('[data-vera-part="list"]');
+const isOpen = () => list().matches(':popover-open');
+const opened = () => until(isOpen, `${ON}: open`, 2000);
+const fill = (text) => {
+  field.value = text;
+  field.setSelectionRange(text.length, text.length);
+};
+/** From the field's border box to the list's corner nearer the text. */
+const at = () => {
+  const [a, b] = [field.getBoundingClientRect(), list().getBoundingClientRect()];
+  return { x: b.left - a.left, right: b.right - a.left, y: b.top - a.top };
+};
+
+it('the list is under the trigger, not under the field, and moves with the text as the field scrolls', async () => {
+  await mount();
+  fill('one\ntwo ');
+  await sendKeys({ type: '@a' });
+  await opened();
+  const letter = (() => {
+    const canvas = document.createElement('canvas').getContext('2d');
+    canvas.font = '16px monospace';
+    return canvas.measureText('m').width;
+  })();
+  /** Border and padding, four letters, then the second line's end and the hook's own 4 px. */
+  expect(Math.abs(at().x - (5 + 4 * letter)) <= 2, `${ON}: ${at().x} for ${5 + 4 * letter}`).to.equal(true);
+  expect(Math.abs(at().y - (5 + 40 + 4)) <= 3, `${ON}: ${at().y}`).to.equal(true);
+  await sendKeys({ press: 'Escape' });
+  fill(`${'line\n'.repeat(20)}@`);
+  field.scrollTop = field.scrollHeight;
+  await frame();
+  await sendKeys({ type: 'a' });
+  await opened();
+  await frame();
+  const before = at().y;
+  expect(before > 0 && before < 130, `${ON}: in sight, ${before}`).to.equal(true);
+  const was = field.scrollTop;
+  field.scrollTop -= 20;
+  expect(was - field.scrollTop, `${ON}: CONTROL`).to.equal(20);
+  await until(() => Math.abs(at().y - before - 20) <= 1, `${ON}: it follows the scroll`, 2000);
+});
+
+it('a word that wraps takes the list to the next line', async () => {
+  await mount();
+  fill(`${'x'.repeat(20)} `);
+  await sendKeys({ type: '@a' });
+  await opened();
+  const first = at();
+  await sendKeys({ press: 'Escape' });
+  fill(`${'x'.repeat(26)} @aaaaaaaa`);
+  holder.querySelector('datalist').innerHTML = '<option>aaaaaaaaaa</option>';
+  await sendKeys({ type: 'a' });
+  await until(() => isOpen() && at().y >= first.y + 18, `${ON}: on the second line`, 2000);
+  expect(at().x < 20, `${ON}: at its start, ${at().x}`).to.equal(true);
+});
+
+it('right to left, its right edge is at the trigger; under a scale the place holds', async () => {
+  await mount('direction:rtl');
+  fill('אב ');
+  await sendKeys({ type: '@a' });
+  await opened();
+  const { width } = field.getBoundingClientRect();
+  expect(at().right < width && at().right > width - 80, `${ON}: ${at().right} of ${width}`).to.equal(true);
+  holder.remove();
+  await mount();
+  fill('one\ntwo ');
+  await sendKeys({ type: '@a' });
+  await opened();
+  const plain = at();
+  holder.remove();
+  await mount('transform:scale(1.5);transform-origin:0 0');
+  fill('one\ntwo ');
+  await sendKeys({ type: '@a' });
+  await opened();
+  expect(Math.abs(at().x - plain.x * 1.5) <= 3, `${ON}: ${at().x} for ${plain.x * 1.5}`).to.equal(true);
+});
+
+it('Enter takes the row and a press takes one, focus stays, and one undo brings the typed text back', async () => {
+  await mount();
+  await sendKeys({ type: 'Hi @an' });
+  await opened();
+  await sendKeys({ press: 'Enter' });
+  expect(field.value, ON).to.equal('Hi @ann ');
+  await sendKeys({ press: UNDO });
+  expect(field.value, `${ON}: undone`).to.equal('Hi @an');
+  await sendKeys({ press: 'Backspace' });
+  await opened();
+  await sendKeys({ press: 'Backspace' });
+  await until(() => list().querySelectorAll('[role="option"]').length === 2, `${ON}: after the bare trigger`, 2000);
+  const row = list().querySelectorAll('[role="option"]')[1].getBoundingClientRect();
+  await sendMouse({ type: 'click', position: [Math.round(row.left + 10), Math.round(row.top + row.height / 2)] });
+  expect(field.value, `${ON}: pressed`).to.equal('Hi @bo ');
+  expect(document.activeElement === field, ON).to.equal(true);
+  await sendKeys({ type: '@' });
+  await opened();
+  await sendKeys({ press: 'Enter' });
+  expect(field.value, `${ON}: Enter after the bare trigger`).to.equal('Hi @bo @\n');
+});
+
+it('a long text in the field gives the page no scroll bar while the caret is measured, and nothing is left behind', async () => {
+  await mount();
+  const high = document.documentElement.scrollHeight;
+  fill(`${'line\n'.repeat(2000)}`);
+  const count = holder.querySelectorAll('*').length;
+  await sendKeys({ type: '@a' });
+  await opened();
+  expect(document.documentElement.scrollHeight, ON).to.equal(high);
+  await sendKeys({ press: 'Escape' });
+  expect(holder.querySelectorAll('*').length <= count + 3, `${ON}: only the drawn row`).to.equal(true);
+});
+
+it('a one-line field: under it, at the trigger', async () => {
+  await mount('', '<input style="inline-size:300px;block-size:40px;font:16px monospace">');
+  await sendKeys({ type: 'to @a' });
+  await opened();
+  expect(at().x > 20 && at().x < 60 && at().y >= 40, `${ON}: ${JSON.stringify(at())}`).to.equal(true);
+});
+
+it('axe finds nothing with the list open (CONTROL: an option outside a list is found)', async () => {
+  if (window.axe === undefined)
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/node_modules/axe-core/axe.min.js';
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+  await mount();
+  await sendKeys({ type: '@a' });
+  await opened();
+  await frame();
+  const found = async () => (await window.axe.run(holder, { resultTypes: ['violations'] })).violations.map(({ id }) => id);
+  await until(() => getComputedStyle(list()).opacity === '1', `${ON}: shown`, 2000);
+  expect(await found(), ON).to.deep.equal([]);
+  list().removeAttribute('role');
+  expect(await found(), `${ON}: CONTROL`).to.include('aria-required-parent');
+});
