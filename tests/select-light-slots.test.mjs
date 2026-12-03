@@ -342,8 +342,11 @@ test('a server whose id counter has advanced still hydrates cleanly', async () =
   const prefixes = (markup) => [
     ...new Set([...markup.matchAll(/(?:id|aria-controls)="(vs\d+)-/g)].map(([, prefix]) => prefix)),
   ];
-  assert.deepEqual(prefixes(serverHtml), ['vs3'],
-    'CONTROL: the third render really did advance the counter past what a client will produce');
+  /** The counter is the library's one, so the server's number is past three by whatever else it minted; the first page's is the floor. */
+  const served = prefixes(serverHtml);
+  assert.equal(served.length, 1, 'CONTROL: one prefix on the page');
+  assert.ok(Number(served[0].slice(2)) >= 3,
+    `CONTROL: the third render really did advance the counter past what a client will produce (${served[0]})`);
 
   const holder = dom.window.document.createElement('div');
   holder.innerHTML = serverHtml;
@@ -365,7 +368,7 @@ test('a server whose id counter has advanced still hydrates cleanly', async () =
 
   const after = prefixes(element.outerHTML);
   assert.equal(after.length, 1, 'the client settled on exactly one prefix for this instance');
-  assert.notDeepEqual(after, ['vs3'],
+  assert.notDeepEqual(after, served,
     'and it is the client\'s own, not the one the server happened to be up to');
   const trigger = element.querySelector('[role="combobox"]');
   assert.match(trigger.getAttribute('aria-controls'), /^vs\d+-listbox$/,

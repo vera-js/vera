@@ -9,7 +9,7 @@
  * There is no live region: focus moves to the summary. GOV.UK also puts `role="alert"` inside it; which is heard better was not
  * tested with a screen reader, and the role is the author's to write.
  */
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, nextId } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { allValid, entries, questionOf } from './entries.js';
@@ -17,9 +17,6 @@ import { LOOK, SHEET } from './sheet.js';
 
 /** A root's key for "listening", shared by every copy of this package: a `_$…$` name the minifier leaves alone. */
 const LISTENING = '_$veraErrorSummaryOn$';
-
-/** The id counter every Vera package on the page shares (`@vera-hooks/labeled` declares it), so two never hand out one id. */
-const UID = Symbol.for('vera.uid');
 
 /** The form's summary: one inside it, else the one whose attribute holds the form's id. `getAttribute`: a field may be named `id`. */
 const boxOf = (form: HTMLFormElement): HTMLElement | undefined => {
@@ -32,9 +29,8 @@ const boxOf = (form: HTMLFormElement): HTMLElement | undefined => {
 /** The control's id, giving it one when it has none: a link needs something to point at. */
 const idOf = (control: Element): string => {
   if (control.id === '') {
-    const uid = ((globalThis as Record<symbol, unknown>)[UID] ??= { n: 0 }) as { n: number };
     const root = control.getRootNode() as Document | ShadowRoot;
-    do control.id = `vu${++uid.n}`;
+    do control.id = nextId('vu');
     while (root.getElementById(control.id) !== control);
   }
   return control.id;

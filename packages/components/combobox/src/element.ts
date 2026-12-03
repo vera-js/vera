@@ -13,7 +13,7 @@ import { anchor } from '@vera-hooks/anchor';
 import type { Anchored } from '@vera-hooks/anchor';
 import { announce } from '@vera-hooks/announce';
 import { lightDismiss } from '@vera-hooks/light-dismiss';
-import { adoptOwnSheet, flatText, fold, giveAttribute as give, isPopoverOpen as isOpen, labelName, languageOf, matching, optionNode, placeAfter, putAttribute as put, revealIn } from '@verajs/components-utils';
+import { adoptOwnSheet, flatText, fold, giveAttribute as give, isPopoverOpen as isOpen, labelName, languageOf, matching, nextId, optionNode, placeAfter, putAttribute as put, revealIn } from '@verajs/components-utils';
 import type { Suggestion as Row } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
@@ -28,9 +28,6 @@ export const options = { tag: 'vera-combobox', ownsChildren: true } as const;
 export type ComboboxReason = 'pointer' | 'keyboard';
 /** `beforecomboboxselect`'s and `comboboxselect`'s detail. `option` is the author's own `<option>` or row. */
 export type ComboboxSelectDetail = { value: string; label: string; option: HTMLElement; reason: ComboboxReason };
-
-/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 const MARK = 'data-vera-combobox';
 /** The most rows drawn at once. */
@@ -67,7 +64,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const root = input.getRootNode() as Document | ShadowRoot;
-  const id = `vcb${++uid.n}`;
+  const id = nextId('vcb');
   const undo: (() => void)[] = [];
 
   const list = rich ?? doc.createElement('div');

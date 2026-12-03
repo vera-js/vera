@@ -13,6 +13,7 @@
 import { labelName } from './control-name.js';
 import { CROSSED, markCrossed } from './mark-crossed.js';
 import { createStandIn, isPopoverOpen } from './stand-in.js';
+import { nextId } from './next-id.js';
 
 /**
  * Why a picker closed, so the caller can decide what to keep. `chosen` is the caller's own `close()`; `trigger` a press on
@@ -121,8 +122,7 @@ export const createPicker = (options: PickerOptions): Picker => {
   const win = doc.defaultView as Window & typeof globalThis;
   const mark = `data-vera-${name}`;
   /** The counter the library's ids share, so two copies never mint the same. */
-  const uid = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
-  const id = `vera-${name}-${++uid.n}`;
+  const id = nextId(`vera-${name}-`);
   const undo: (() => void)[] = [];
 
   const own = host.querySelector<HTMLButtonElement>(TRIGGER);

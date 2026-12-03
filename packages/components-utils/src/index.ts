@@ -31,6 +31,7 @@ export * from './star.js';
 export * from './resize-rule.js';
 export * from './suggestion.js';
 export * from './tokens.js';
+export * from './next-id.js';
 export * from './until-found.js';
 export * from './words.js';
 export type * from './types.js';

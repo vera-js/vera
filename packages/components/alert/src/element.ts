@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, contentName, messageOf, ownLabel } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, contentName, messageOf, nextId, ownLabel } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { speechOf, wordOf } from './alert/decide.js';
@@ -32,9 +32,6 @@ export interface AlertHost extends HTMLElement {
 }
 
 const WORD = 'data-vera-alert-word';
-
-/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 const headingOf = (host: Element): Element | null => host.querySelector('h1,h2,h3,h4,h5,h6,[data-vera-part="title"]');
 
@@ -119,7 +116,7 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
           own.write(host, 'aria-labelledby', null);
           return;
         }
-        if (heading.id === '') own.write(heading, 'id', `va${++uid.n}`);
+        if (heading.id === '') own.write(heading, 'id', nextId('va'));
         own.write(host, 'aria-labelledby', heading.id);
         ours = true;
       };

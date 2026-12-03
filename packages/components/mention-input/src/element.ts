@@ -11,7 +11,7 @@ import { anchor } from '@vera-hooks/anchor';
 import type { Anchored } from '@vera-hooks/anchor';
 import { announce } from '@vera-hooks/announce';
 import { lightDismiss } from '@vera-hooks/light-dismiss';
-import { adoptOwnSheet, flatText, fold, giveAttribute, isPopoverOpen, labelName, languageOf, matching, optionNode, placeAfter, putAttribute, revealIn } from '@verajs/components-utils';
+import { adoptOwnSheet, flatText, fold, giveAttribute, isPopoverOpen, labelName, languageOf, matching, nextId, optionNode, placeAfter, putAttribute, revealIn } from '@verajs/components-utils';
 import type { Suggestion } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
@@ -29,9 +29,6 @@ export type MentionQueryDetail = { trigger: string; query: string };
 export type MentionSelectDetail = { trigger: string; value: string; label: string; option: HTMLOptionElement };
 
 type Field = HTMLTextAreaElement | HTMLInputElement;
-
-/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 /** The most rows drawn at once. */
 const LIMIT = 100;
@@ -54,7 +51,7 @@ const serve = (host: HTMLElement, field: Field): Served => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const root = field.getRootNode() as Document | ShadowRoot;
-  const id = `vmi${++uid.n}`;
+  const id = nextId('vmi');
   const list = doc.createElement('div');
   for (const [name, value] of [['id', `${id}-list`], ['role', 'listbox'], ['data-vera-part', 'list'], [MARK, 'list'], ['popover', 'manual']]) list.setAttribute(name, value);
   /** Seen only: what it says is announced, and a listbox holds options alone. */

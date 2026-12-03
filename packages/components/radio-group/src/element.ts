@@ -10,7 +10,7 @@
  * follow a right-to-left direction, and Firefox's check the only enabled radio.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName } from '@verajs/components-utils';
+import { adoptOwnSheet, labelName, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './radio-group/sheet.js';
@@ -18,8 +18,7 @@ import { LOOK, SHEET } from './radio-group/sheet.js';
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-radio-group', ownsChildren: true } as const;
 
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
-const idOf = (node: Element, prefix: string): string => node.id || (node.id = `${prefix}${++uid.n}`);
+const idOf = (node: Element, prefix: string): string => node.id || (node.id = nextId(`${prefix}`));
 
 const isRadio = (node: EventTarget | null): node is HTMLInputElement => (node as Element | null)?.localName === 'input' && (node as HTMLInputElement).type === 'radio';
 

@@ -13,7 +13,7 @@
  * have the top layer, but a `<form method="dialog">` does not close one (Chromium, Firefox and WebKit, 2026-12-03).
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, composing, dragOn } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, composing, dragOn, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOCK, LOCK_SHEET, LOOK, NARROW, SHEET } from './dialog/styles.js';
@@ -25,9 +25,6 @@ export const options = { tag: 'vera-dialog', attributes: ['open'], ownsChildren:
 interface DialogHost extends HTMLElement {
   open: string | null;
 }
-
-/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 /** Whether the engine has the platform's invokers, `closedby`, and `requestClose()`. */
 const INVOKERS = typeof HTMLButtonElement !== 'undefined' && 'commandForElement' in HTMLButtonElement.prototype;
@@ -104,7 +101,7 @@ export const setup = (host: DialogHost) => {
     effect(() => sheets(host), { timing: 'layout' });
     return;
   }
-  const id = `vd${++uid.n}`;
+  const id = nextId('vd');
   if (!dialog.id) dialog.id = id;
   dialog.setAttribute('data-vera-part', 'dialog');
   const alert = dialog.getAttribute('role') === 'alertdialog';

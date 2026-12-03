@@ -7,7 +7,7 @@
  * them, and a page that makes the view a block in a media query has it as it asks, over a dragged layout too.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, borrowStyle, dragOn, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, dragOn, nextId, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { even, flexes, moved, parse, resized, snapped } from './split-view/sizes.js';
@@ -39,10 +39,9 @@ const SILENT = ['script', 'style', 'template'];
 /** What in a bar is the author's control and not its grip. */
 const CONTROL = 'a[href],button,input,select,textarea,[contenteditable]:not([contenteditable="false"])';
 
-/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same; written by the marks, which give them back. */
+/** An id from the library's one counter, so two copies never mint the same; written by the marks, which give it back. */
 const idOf = (node: Element, marks: ReturnType<typeof borrow>): string => {
-  const uid = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
-  if (node.id === '') marks.write(node, 'id', `vsp${++uid.n}`);
+  if (node.id === '') marks.write(node, 'id', nextId('vsp'));
   return node.id;
 };
 const isBar = (node: Element): boolean => node.getAttribute('data-vera-part') === 'divider';

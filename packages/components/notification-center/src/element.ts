@@ -8,11 +8,11 @@
  * and giving focus back are the platform's popover.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, messageOf } from '@verajs/components-utils';
+import { adoptOwnSheet, messageOf, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { announce, underBusy } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
-import { serveLayer, uidOf } from './notification-center/layer.js';
+import { serveLayer } from './notification-center/layer.js';
 import { lend } from './notification-center/lent.js';
 import { LOOK, SHEET } from './notification-center/sheet.js';
 
@@ -163,7 +163,7 @@ const serve = (host: HTMLElement) => {
       else before.link.removeAttribute('aria-describedby');
     }
     if (link === null) return;
-    if (node!.id === '') lent.write(node!, 'id', `vera-notification-center-${++uidOf().n}`);
+    if (node!.id === '') lent.write(node!, 'id', nextId('vera-notification-center-'));
     told.set(row, { link, id: node!.id });
     link.setAttribute('aria-describedby', [...tokens(link), node!.id].join(' '));
   };

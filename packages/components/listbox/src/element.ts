@@ -10,7 +10,7 @@
  * element, which is form-associated for that alone: it never submits a value of its own.
  */
 import { effect, isServer, untrack } from '@verajs/core';
-import { adoptOwnSheet, createRanging, flatText } from '@verajs/components-utils';
+import { adoptOwnSheet, createRanging, flatText, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { gridNext, rovingFocus, type RovingNext } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -42,8 +42,6 @@ export const options = {
     },
   },
 } as const;
-
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 const LIST = /^(?:ul|ol)$/;
 const CONTROL = 'input[type="checkbox" i],input[type="radio" i]';
@@ -117,7 +115,7 @@ const serve = (host: ListboxHost): Served => {
   const stop = (): HTMLElement | null => rows.find((row) => row.getAttribute('tabindex') === '0') ?? null;
 
   const idOf = (element: Element): string => {
-    if (element.id === '') put(element, 'id', `vlb${++uid.n}`);
+    if (element.id === '') put(element, 'id', nextId('vlb'));
     /** Ours from an earlier pass: written again, so this pass keeps it. */
     else if (authored(element, 'id') === null) put(element, 'id', element.id);
     return element.id;

@@ -16,7 +16,7 @@
  * `change`: a form control inside a panel fires a bubbling `change` through the host.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
@@ -37,13 +37,6 @@ interface TabsHost extends HTMLElement {
 export type TabChangeReason = 'pointer' | 'keyboard' | 'find' | 'disabled';
 /** `beforetabchange` and `tabchange`'s detail. */
 export type TabChangeDetail = { value: string; previous: string | null; reason: TabChangeReason };
-
-/**
- * Ids this element writes land in the page beside everyone else's, so each carries an instance prefix from the one
- * counter the library's hooks share (`vera.uid`, as `@vera-hooks/labeled` mints its ids), so two copies of the library
- * on one page never mint the same id.
- */
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 /** A tab's key: its `value`, else its position. */
 const keyOf = (tab: Element, index: number): string => tab.getAttribute('value') || String(index);
@@ -69,7 +62,7 @@ export const setup = (host: TabsHost) => {
     if (__DEV__) console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-no-list', __DEV__ && PROSE['tabs-no-list']()));
     return;
   }
-  const id = `vt${++uid.n}`;
+  const id = nextId('vt');
   /** Counted, not a tab's place: one put before the others would take an id already given. */
   let minted = 0;
   const anchor = `--_vera-tabs-${id}`;

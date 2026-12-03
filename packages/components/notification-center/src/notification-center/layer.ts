@@ -2,12 +2,9 @@
  * **The author's popover, placed under its button and given focus when it opens.** The platform opens it, dismisses it and
  * gives focus back; this names the anchor the sheet places it by, with the shared stand-in where a transform needs one.
  */
-import { createStandIn, CROSSED, markCrossed } from '@verajs/components-utils';
+import { createStandIn, CROSSED, markCrossed, nextId } from '@verajs/components-utils';
 
 const ANCHOR = '--_vera-notification-center-anchor';
-
-/** The counter the library's ids share, so two copies never mint the same. */
-export const uidOf = (): { n: number } => ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 export type Layer = {
   /** What it serves: where a render has swapped either, another is made. */
@@ -61,7 +58,7 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
   popup.addEventListener('beforetoggle', onBeforeToggle);
   let unplace = () => {};
   if (trigger !== null && popup.hasAttribute('popover')) {
-    const name = `--_vera-notification-center-${++uidOf().n}`;
+    const name = nextId('--_vera-notification-center-');
     const styled = popup.hasAttribute('style');
     const takeAnchor = giveAnchor(trigger, name);
     const use = (anchorName: string) => popup.style.setProperty(ANCHOR, anchorName);

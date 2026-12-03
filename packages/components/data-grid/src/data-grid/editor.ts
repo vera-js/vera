@@ -3,7 +3,7 @@
  * nothing into the table: what was typed is told by an event, and the page renders its data.
  */
 import { announce } from '@vera-hooks/announce';
-import { flatText } from '@verajs/components-utils';
+import { flatText, nextId } from '@verajs/components-utils';
 import { headerOf, valueOf } from './cells.js';
 import type { Cell } from './cells.js';
 import type { DataGridEditDetail } from '../types.js';
@@ -26,9 +26,6 @@ export type Editor = {
   move: (cell: Cell) => void;
   release: () => void;
 };
-
-/** The id counter every Vera package on the page shares. */
-const UID = Symbol.for('vera.uid');
 
 /** The input types whose value is one text. A checkbox's or a file's is not. */
 export const TYPES = /^(?:text|number|date|time|datetime-local|month|week|email|tel|url|search)$/;
@@ -117,8 +114,7 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
       const message = doc.createElement('span');
       message.setAttribute('data-vera-part', 'message');
       message.hidden = true;
-      const uid = ((globalThis as Record<symbol, unknown>)[UID] ??= { n: 0 }) as { n: number };
-      message.id = `vu${++uid.n}`;
+      message.id = nextId('vu');
       field.setAttribute('aria-describedby', message.id);
       const named = row.querySelector(':scope>th');
       if (!field.hasAttribute('aria-label'))

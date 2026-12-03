@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, onReset, serveFound } from '@verajs/components-utils';
+import { adoptOwnSheet, nextId, onReset, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { nameAt } from './repeater/names.js';
@@ -36,7 +36,6 @@ export const options = {
 } as const;
 
 const MARK = 'data-vera-repeater';
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 const WORDS = {
   'removed-message': 'Row {number} removed. {count} left.',
@@ -92,7 +91,7 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
         if (value !== null && /:\d+$/.test(value)) button.setAttribute('value', value.replace(/\d+$/, String(index)));
       }
     });
-    const spare = `vera-${++uid.n}-`;
+    const spare = `${nextId('vera-')}-`;
     for (const [field, next] of changes) if ((field as HTMLInputElement).type === 'radio') field.setAttribute('name', spare + next);
     for (const [field, next] of changes) field.setAttribute('name', next);
   };
@@ -184,7 +183,7 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     const template = [...host.children, ...list.children].find((child) => child.localName === 'template') as HTMLTemplateElement | undefined;
     const row = (template && doc.importNode(template.content, true).firstElementChild) as HTMLElement | null | undefined;
     if (row == null) return null;
-    const id = `vrp${++uid.n}`;
+    const id = nextId('vrp');
     for (const node of [row, ...row.querySelectorAll('*')])
       for (const { name, value } of [...node.attributes]) if (value.includes('{id}')) node.setAttribute(name, value.replaceAll('{id}', id));
     return row;

@@ -9,7 +9,7 @@ import { effect, isServer } from '@verajs/core';
 import { anchor } from '@vera-hooks/anchor';
 import type { Anchored } from '@vera-hooks/anchor';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, composing, flatText, words as wordsOf } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, composing, flatText, nextId, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET, TARGET_LOOK, TARGET_SHEET } from './tour/sheet.js';
@@ -45,7 +45,6 @@ export const options = {
 const MARK = 'data-vera-tour';
 const TARGET = 'data-vera-tour-target';
 const FOCUS_MARK = 'data-vera-tour-focus';
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 const WORDS = {
   'count-message': '{number} of {count}',
@@ -211,7 +210,7 @@ const serve = (host: TourHost): (() => void) => {
     let from = doc.activeElement;
     while (from?.shadowRoot?.activeElement) from = from.shadowRoot.activeElement;
     const [panel, made] = panelOf();
-    if (panel.id === '') onPanel.write(panel, 'id', `vtr${++uid.n}`);
+    if (panel.id === '') onPanel.write(panel, 'id', nextId('vtr'));
     onPanel.write(panel, 'popover', 'manual');
     if (!panel.hasAttribute('role')) onPanel.write(panel, 'role', 'dialog');
     if (panel.hidden) onPanel.write(panel, 'hidden', null);

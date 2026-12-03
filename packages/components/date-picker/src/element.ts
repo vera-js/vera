@@ -10,7 +10,7 @@
  */
 import { effect, flush, isServer } from '@verajs/core';
 import type { StandIn } from '@verajs/components-utils';
-import { adoptOwnSheet, createStandIn, CROSSED, labelName, markCrossed } from '@verajs/components-utils';
+import { adoptOwnSheet, createStandIn, CROSSED, labelName, markCrossed, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './date-picker/sheet.js';
@@ -20,9 +20,6 @@ export const options = { tag: 'vera-date-picker', ownsChildren: true } as const;
 
 /** What is used of a `<vera-calendar>`. */
 type Calendar = HTMLElement & { value: string | null; min: string | null; max: string | null; month: string | null };
-
-/** Ids and anchor names from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 const MARK = 'data-vera-date-picker';
 const SVG = 'http://www.w3.org/2000/svg';
@@ -48,7 +45,7 @@ const give = (node: Element, name: string, value: string): (() => void) => {
 const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => void; release: () => void } => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  const id = `vdp${++uid.n}`;
+  const id = nextId('vdp');
   const undo: (() => void)[] = [];
   /** The popover is showing, as its own `beforetoggle` last said: `toggle` comes a task later, and no selector is needed that an engine might not parse. */
   let shown = false;

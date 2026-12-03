@@ -14,7 +14,7 @@
  * and the keys of a `movable` tree).
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, createRanging, words } from '@verajs/components-utils';
+import { adoptOwnSheet, createRanging, nextId, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -82,8 +82,6 @@ export type TreeReason = 'pointer' | 'keyboard' | 'find' | 'script';
 export type TreeToggleDetail = { item: Element; expanded: boolean; reason: TreeReason };
 export type TreeSelectDetail = { items: Element[]; reason: TreeReason };
 
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
-
 /** `hidden="until-found"` where the engine has it: the event, and the `content-visibility` it hides with (tabs' rule). */
 const UNTIL_FOUND =
   typeof HTMLElement !== 'undefined' && 'onbeforematch' in HTMLElement.prototype && typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');
@@ -103,7 +101,7 @@ export const setup = (host: TreeHost) => {
     if (__DEV__) console.warn(diagnostic('tree', '<vera-tree>', 'tree-no-list', __DEV__ && PROSE['tree-no-list']()));
     return;
   }
-  const id = `vtr${++uid.n}`;
+  const id = nextId('vtr');
   /** The host's own window: a tree adopted into another document makes its events and its observer there, as move and rename do. */
   const win = (host.ownerDocument.defaultView ?? globalThis) as Window & typeof globalThis;
   tree.setAttribute('role', 'tree');
@@ -133,7 +131,7 @@ export const setup = (host: TreeHost) => {
     const here = host.ownerDocument.location?.href;
     for (let index = 0; index < siblings.length; index++) {
       const item = siblings[index];
-      if (!item.id) item.id = `${id}-${level}-${index}-${++uid.n}`;
+      if (!item.id) item.id = nextId(`${id}-${level}-${index}-`);
       put(item, 'role', 'treeitem');
       if (selecting && !item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', 'false');
       put(item, 'aria-level', String(level));

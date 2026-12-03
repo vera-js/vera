@@ -10,7 +10,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, fold, labelName, languageOf, matching } from '@verajs/components-utils';
+import { adoptOwnSheet, fold, labelName, languageOf, matching, nextId } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { best, nameOf } from './command-palette/commands.js';
@@ -39,9 +39,6 @@ export const options = {
 
 /** `beforecommand`'s detail: the author's own link or button, and its `value`, else its name. */
 export type CommandDetail = { value: string; item: HTMLElement };
-
-/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 const MARK = 'data-vera-command-palette';
 const COMMAND = 'a[href], button';
@@ -82,7 +79,7 @@ const serve = (host: PaletteHost) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const apple = /Mac|iPhone|iPad/.test(win.navigator.platform);
-  const id = `vcp${++uid.n}`;
+  const id = nextId('vcp');
   const lent = lend();
   let count = 0;
   let parts = partsOf(host);

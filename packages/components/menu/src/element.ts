@@ -17,7 +17,7 @@
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, serveFound } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -52,9 +52,6 @@ export interface MenuHost extends HTMLElement {
 export type MenuActionReason = 'pointer' | 'keyboard';
 /** `menuaction`'s detail: the item, its `value` (else its text), its checked state after the choice where it has one. */
 export type MenuActionDetail = { item: Element; value: string; checked: boolean | null; reason: MenuActionReason };
-
-/** Ids and anchor names from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
-const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 const ITEM = 'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
 const CHECKABLE = /^menuitem(checkbox|radio)$/;
@@ -124,7 +121,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
   const lent = borrow();
   const menuStyle = borrowStyle(menu);
   const triggerStyle = trigger === null ? null : borrowStyle(trigger);
-  const id = `vm${++uid.n}`;
+  const id = nextId('vm');
   const name = `--_vera-menu-${id}`;
   if (!menu.id) lent.write(menu, 'id', `${id}-menu`);
   lent.write(menu, 'role', 'menu');

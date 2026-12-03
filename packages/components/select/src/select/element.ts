@@ -32,7 +32,7 @@ import { keyed } from '@verajs/renderer/keyed';
 import { listbox, type SelectOption } from '@vera-hooks/listbox';
 import { slotted } from '@verajs/renderer/slots';
 import { SELECT_STYLES } from './styles.js';
-import { contentName, createStandIn, ownLabel, words, type StandIn } from '@verajs/components-utils';
+import { contentName, createStandIn, nextId, ownLabel, type StandIn, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
@@ -51,15 +51,14 @@ import { parseLightOptions } from './parse-options.js';
  * carries them and the client has to arrive at the same ones. A counter matches whenever the
  * components are instantiated in the same order, which is what hydrating a server-rendered page
  * does. `<vera-select>` is not server-rendered today, so this is design rather than a fix — but it
- * is the reason not to reach for `randomUUID`. The counter is shared through a global symbol, because
- * two copies of this library on one page (`vera-select.min.js` beside an app bundle defining its own tag)
+ * is the reason not to reach for `randomUUID`. The counter is the library's one (`nextId`), shared by every
+ * copy, because two copies on one page (`vera-select.min.js` beside an app bundle defining its own tag)
  * each counting from one gave both a `vs1` — and one menu anchored under the other's trigger.
  */
-const uidSeq: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.select.uid')] ??= { n: 0 }) as { n: number };
 
 type Internal = {
   select: ReturnType<typeof listbox> | null;
-  /** This instance's id prefix — see the note above `uidSeq`. */
+  /** This instance's id prefix — see the note above `Internal`. */
   uid: string;
   /** Values assigned after upgrade but before connect wait here for the controller. Value
    *  entries may be strings — resolvable only once options are known, so resolution waits. */
@@ -171,7 +170,7 @@ const internal = (element: VeraSelect): Internal => {
     }
     entry = {
       select: null,
-      uid: `vs${++uidSeq.n}`,
+      uid: nextId('vs'),
       pending: { options: [], value: [] },
       internals,
       host: createStore({ attrs: {} as Record<string, string | null>, formDisabled: false }),

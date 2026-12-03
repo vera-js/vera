@@ -10,6 +10,7 @@
  */
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { nextId } from '@verajs/components-utils';
 
 type Root = Document | ShadowRoot;
 
@@ -20,17 +21,13 @@ const WROTE = 'data-vera-scrolls';
 const ROOTS = '_$veraTableRoots$';
 type Holder = { [ROOTS]?: Set<WeakRef<Root>> };
 
-/** The id counter every Vera package on the page shares (`@vera-hooks/labeled` declares it), so two never hand out one id. */
-const UID = Symbol.for('vera.uid');
-
 /** The table's own name, as an attribute for the wrapper: its caption's id (given one when it has none), else its ARIA name. */
 const nameOf = (table: HTMLTableElement | null): readonly [string, string] | undefined => {
   const caption = table?.caption;
   if (caption != null) {
     if (caption.id === '') {
-      const uid = ((globalThis as Record<symbol, unknown>)[UID] ??= { n: 0 }) as { n: number };
       const root = caption.getRootNode() as Root;
-      do caption.id = `vu${++uid.n}`;
+      do caption.id = nextId('vu');
       while (root.getElementById(caption.id) !== caption);
     }
     return ['aria-labelledby', caption.id];
