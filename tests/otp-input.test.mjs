@@ -254,6 +254,61 @@ test('the lit box follows the caret while focused: selectionchange at the docume
   form.remove();
 });
 
+test('the document\'s selectionchange is heard only while focus is inside (CONTROL: the lit box still follows it)', async () => {
+  const counts = { add: 0, remove: 0 };
+  const { addEventListener: add, removeEventListener: remove } = doc;
+  doc.addEventListener = function (type, ...rest) {
+    if (type === 'selectionchange') counts.add++;
+    return add.call(this, type, ...rest);
+  };
+  doc.removeEventListener = function (type, ...rest) {
+    if (type === 'selectionchange') counts.remove++;
+    return remove.call(this, type, ...rest);
+  };
+  try {
+    const { form, el, input } = await mount();
+    assert.deepEqual(counts, { add: 0, remove: 0 }, 'at rest');
+    input.focus();
+    edit(input, '123');
+    input.setSelectionRange(1, 1);
+    doc.dispatchEvent(new Event('selectionchange'));
+    assert.equal(lit(el), '1', 'CONTROL');
+    assert.equal(counts.add, 1, 'focus');
+    input.blur();
+    assert.deepEqual(counts, { add: 1, remove: 1 }, 'blur');
+    form.remove();
+  } finally {
+    delete doc.addEventListener;
+    delete doc.removeEventListener;
+  }
+});
+
+test('the lit box moving is not read as the page\'s change (CONTROL: the page\'s own style is)', async () => {
+  const { form, el, input } = await mount();
+  const own = input.toggleAttribute.bind(input);
+  let passes = 0;
+  input.toggleAttribute = (...rest) => {
+    passes++;
+    return own(...rest);
+  };
+  try {
+    input.focus();
+    for (const at of [1, 2, 3]) {
+      edit(input, '1234');
+      input.setSelectionRange(at, at);
+      doc.dispatchEvent(new Event('selectionchange'));
+    }
+    await settle();
+    assert.equal(passes, 0, 'the light moved three times');
+    el.style.setProperty('margin', '1px');
+    await settle();
+    assert.equal(passes, 1, 'CONTROL');
+  } finally {
+    delete input.toggleAttribute;
+    form.remove();
+  }
+});
+
 test("the look's two lengths come back when the page rewrites the host's style (CONTROL: they were gone)", async () => {
   const { form, el } = await mount();
   assert.equal(el.style.getPropertyValue('--_vera-otp-length'), '6');

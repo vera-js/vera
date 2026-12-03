@@ -60,9 +60,13 @@ const serve = (host: HTMLElement): (() => void) => {
   /** The root's, not the document's: in a shadow root the document's is the root's own host. */
   const focused = (): boolean => entry !== null && root.activeElement === entry;
 
+  /** The `style` attribute as our last write left it: the observer passes over a change that is only that. */
+  let styled: string | null = null;
   /** Compared first: the observer below hears the host's own `style`, and a page that rewrites it gets ours back. */
   const place = (name: string, value: string) => {
-    if (host.style.getPropertyValue(name) !== value) host.style.setProperty(name, value);
+    if (host.style.getPropertyValue(name) === value) return;
+    host.style.setProperty(name, value);
+    styled = host.getAttribute('style');
   };
   /** Lights the box the caret is in: the last one when the code is full and the caret is after it. */
   const light = () => {
@@ -159,6 +163,16 @@ const serve = (host: HTMLElement): (() => void) => {
     }, 0);
   };
 
+  /** The document's selectionchange only while focus is inside: a page of many would run them all at each one. */
+  const onFocusIn = () => {
+    doc.addEventListener('selectionchange', light);
+    light();
+  };
+  const onFocusOut = () => {
+    doc.removeEventListener('selectionchange', light);
+    light();
+  };
+
   /** The input there is now: it can come after the host, and a framework can swap it. */
   const track = () => {
     const found = ownNodes<HTMLInputElement>(host, 'input').find((node) => TYPED.test(node.type)) ?? null;
@@ -175,7 +189,11 @@ const serve = (host: HTMLElement): (() => void) => {
   };
 
   track();
-  const observer = new win.MutationObserver(track);
+  const observer = new win.MutationObserver((records) => {
+    /** Its own light moving is no change of the page's: the style stands as it was written. */
+    if (records.every(({ target, attributeName }) => target === host && attributeName === 'style') && host.getAttribute('style') === styled) return;
+    track();
+  });
   observer.observe(host, { childList: true, subtree: true, attributeFilter: ['maxlength', 'style', 'type'] });
   let timer = 0;
   /** Development: a task later, so a framework that appends the input after the host, and a field's label, have run. */
@@ -184,11 +202,10 @@ const serve = (host: HTMLElement): (() => void) => {
   host.addEventListener('input', onInput);
   host.addEventListener('compositionstart', onCompositionStart);
   host.addEventListener('compositionend', onCompositionEnd);
-  host.addEventListener('focusin', light);
-  host.addEventListener('focusout', light);
-  /** Every engine fires it at the document for a light input; the host hears one that stays inside a shadow root. */
+  host.addEventListener('focusin', onFocusIn);
+  host.addEventListener('focusout', onFocusOut);
+  /** Every engine fires it at the document for a light input, heard while focus is inside; the host hears one that stays inside a shadow root. */
   host.addEventListener('selectionchange', light);
-  doc.addEventListener('selectionchange', light);
   root.addEventListener('reset', onReset);
   return () => {
     observer.disconnect();
@@ -199,8 +216,8 @@ const serve = (host: HTMLElement): (() => void) => {
     host.removeEventListener('input', onInput);
     host.removeEventListener('compositionstart', onCompositionStart);
     host.removeEventListener('compositionend', onCompositionEnd);
-    host.removeEventListener('focusin', light);
-    host.removeEventListener('focusout', light);
+    host.removeEventListener('focusin', onFocusIn);
+    host.removeEventListener('focusout', onFocusOut);
     host.removeEventListener('selectionchange', light);
     doc.removeEventListener('selectionchange', light);
     root.removeEventListener('reset', onReset);
