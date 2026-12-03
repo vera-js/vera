@@ -89,6 +89,7 @@ const PACKAGES = {
   '@vera-components/command-palette': 'vera-components/command-palette',
   '@vera-components/transfer-list': 'vera-components/transfer-list',
   '@vera-hooks/sortable': 'vera-hooks/sortable',
+  '@vera-components/kanban': 'vera-components/kanban',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -309,6 +310,7 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/kanban/README.md': 1,
   'packages/components/transfer-list/README.md': 1,
   'packages/components/alert/README.md': 1,
   'packages/components/toast/README.md': 1,

@@ -1,0 +1,192 @@
+/**
+ * **<vera-kanban> in the three engines: what jsdom cannot answer.** A real mouse drag from one column to another and into
+ * an empty one, a column that takes nothing, real keys across, the board scrolling under a held card and not snapping, a
+ * list in a shadow root with its scroller outside, the author's "no cards" row, and axe-core with its control. A real
+ * finger is not here: `sendMouse` has none, so touch is read from the computed `touch-action` alone.
+ */
+import { expect } from '@esm-bundle/chai';
+import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/kanban';
+import { ON } from './engine.js';
+
+wire([renderer]);
+
+await new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = '/node_modules/axe-core/axe.min.js';
+  script.onload = resolve;
+  script.onerror = reject;
+  document.head.appendChild(script);
+});
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const card = (name) => `<li><button type="button" data-vera-part="handle" aria-label="Move ${name}"></button> ${name}</li>`;
+const column = (id, cards, more = '', rest = '') =>
+  `<section aria-labelledby="h-${id}"><h3 id="h-${id}">${id}</h3><ul data-column="${id}" ${more}>${[...cards].map(card).join('')}${rest}</ul></section>`;
+
+let fixture;
+let root;
+let host;
+let heard;
+const mount = async (columns, { width = '700px', shadow = false, before = '', after = '' } = {}) => {
+  fixture = document.createElement('div');
+  fixture.style.inlineSize = width;
+  document.body.append(fixture);
+  root = shadow ? fixture.attachShadow({ mode: 'open' }) : fixture;
+  root.innerHTML = `${before}<vera-kanban>${columns}</vera-kanban>${after}`;
+  host = root.querySelector('vera-kanban');
+  heard = [];
+  host.addEventListener('kanbanchange', ({ detail }) => heard.push([detail.from.list.dataset.column, detail.from.index, detail.to.list.dataset.column, detail.to.index, detail.reason].join(' ')));
+  await frame();
+};
+afterEach(async () => {
+  await resetMouse();
+  fixture?.remove();
+  window.scrollTo(0, 0);
+});
+const list = (id) => root.querySelector(`[data-column="${id}"]`);
+const handle = (name) => root.querySelector(`[aria-label="Move ${name}"]`);
+const cardOf = (name) => handle(name).closest('li');
+const board = () => [...root.querySelectorAll('[data-column]')].map((each) => [...each.querySelectorAll(':scope > li:not([data-vera-part="empty"])')].map((li) => li.textContent.trim()).join(' ')).join('|');
+const middle = (node, by = 0) => {
+  const box = node.getBoundingClientRect();
+  return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2 + by)];
+};
+const move = (position) => sendMouse({ type: 'move', position });
+const grab = async (name) => {
+  await move(middle(handle(name)));
+  await sendMouse({ type: 'down' });
+};
+/** In two steps: the first starts the drag. */
+const dragTo = async ([x, y]) => {
+  await move([x - 8, y]);
+  await frame();
+  await move([x, y]);
+  await frame();
+};
+const release = async () => {
+  await sendMouse({ type: 'up' });
+  await frame();
+};
+
+describe('vera-kanban', () => {
+  it('a mouse drag takes a card to another column, and the DOM changes once, at the release', async () => {
+    await mount(column('a', 'AB') + column('b', 'CD'));
+    await grab('A');
+    const to = middle(cardOf('D'), -4);
+    await dragTo(to);
+    expect(host.getAttribute('data-vera-sorting'), ON).to.equal('pointer');
+    expect(board(), `${ON}: CONTROL, held`).to.equal('A B|C D');
+    const at = middle(handle('A'));
+    expect(Math.hypot(at[0] - to[0], at[1] - to[1]) <= 2, `${ON}: the handle is under the pointer: ${at} for ${to}`).to.equal(true);
+    expect(getComputedStyle(cardOf('B')).translate !== 'none', `${ON}: its own column closes`).to.equal(true);
+    await release();
+    expect(board(), ON).to.equal('B|C A D');
+    expect(heard, ON).to.deep.equal(['a 0 b 1 pointer']);
+    expect(root.querySelector('[data-column] [style]') === null, `${ON}: nothing left behind`).to.equal(true);
+  });
+
+  it('into an empty column, which has a height and shows its row only while it is empty', async () => {
+    await mount(column('a', 'A') + column('b', '', '', '<li data-vera-part="empty">None</li>'));
+    const none = list('b').firstElementChild;
+    expect(none.getBoundingClientRect().height > 0, `${ON}: CONTROL, shown`).to.equal(true);
+    expect(list('b').getBoundingClientRect().height >= 24, ON).to.equal(true);
+    await grab('A');
+    await dragTo(middle(list('b')));
+    await release();
+    expect(board(), ON).to.equal('|A');
+    expect(none.getBoundingClientRect().height, `${ON}: hidden`).to.equal(0);
+    expect(list('a').getBoundingClientRect().height >= 24, `${ON}: the one it left still has a height`).to.equal(true);
+  });
+
+  it('over a column that takes nothing no place opens, and the card goes back (CONTROL: open, it takes it)', async () => {
+    await mount(column('a', 'A') + column('b', 'BC', 'data-closed'));
+    for (const closed of [true, false]) {
+      list('b').toggleAttribute('data-closed', closed);
+      await grab('A');
+      await dragTo(middle(cardOf('C')));
+      expect(getComputedStyle(cardOf('C')).translate === 'none', `${ON}: closed ${closed}`).to.equal(closed);
+      await release();
+      expect(board() === 'A|B C', `${ON}: closed ${closed}: ${board()}`).to.equal(closed);
+    }
+  });
+
+  it('real keys across the columns and back, and focus stays on the handle', async () => {
+    await mount(column('a', 'AB') + column('b', 'C') + column('c', ''));
+    handle('B').focus();
+    for (const press of ['Space', 'ArrowRight']) await sendKeys({ press });
+    await frame();
+    const box = cardOf('B').getBoundingClientRect();
+    const there = list('b').getBoundingClientRect();
+    expect(box.left >= there.left - 1 && box.right <= there.right + 8, `${ON}: it is seen in the column`).to.equal(true);
+    await sendKeys({ press: 'Space' });
+    await frame();
+    expect(board(), ON).to.equal('A|C B|');
+    expect(document.activeElement === handle('B'), ON).to.equal(true);
+  });
+
+  it('a card held near the edge scrolls the board sideways, with no snapping, and stays under the pointer', async () => {
+    await mount(column('a', 'A') + column('b', 'B') + column('c', 'C'), { width: '400px' });
+    expect(host.scrollWidth > host.clientWidth + 100, `${ON}: CONTROL, there is more to the side`).to.equal(true);
+    await grab('A');
+    const box = host.getBoundingClientRect();
+    const to = [Math.round(box.right - 6), middle(handle('A'))[1]];
+    await dragTo(to);
+    expect(getComputedStyle(host).scrollSnapType, ON).to.equal('none');
+    for (let i = 0; i < 240 && host.scrollLeft + host.clientWidth < host.scrollWidth - 1; i++) await frame();
+    expect(host.scrollLeft > 100, `${ON}: ${host.scrollLeft}`).to.equal(true);
+    await frame();
+    const at = middle(handle('A'));
+    expect(Math.abs(at[0] - to[0]) <= 2, `${ON}: ${at} for ${to}`).to.equal(true);
+    await release();
+    expect(board(), ON).to.equal('|B|C A');
+  });
+
+  it('a board in a shadow root whose scroller is the page: the held card is under the pointer in each frame that scrolls', async () => {
+    await mount(column('a', 'AB') + column('b', [...'CDEFGHIJKLMNOPQRSTUVWXYZ'].join('')), { shadow: true, after: '<div style="block-size:2000px"></div>' });
+    await grab('A');
+    const to = [middle(list('b'))[0], document.documentElement.clientHeight - 6];
+    await dragTo(to);
+    const before = window.scrollY;
+    let worst = 0;
+    let scrolled = 0;
+    for (let i = 0; i < 20; i++) {
+      const was = window.scrollY;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (window.scrollY !== was) scrolled++;
+      worst = Math.max(worst, Math.abs(middle(handle('A'))[1] - to[1]));
+    }
+    expect(scrolled > 3 && window.scrollY > before, `${ON}: CONTROL, it scrolled in ${scrolled} frames`).to.equal(true);
+    /** A frame's own step is larger than this at full speed. */
+    expect(worst <= 3, `${ON}: ${worst}px off`).to.equal(true);
+    await release();
+  });
+
+  it('a finger on a handle does not scroll the page, and the look can be dropped', async () => {
+    await mount(column('a', 'A') + column('b', ''));
+    expect(getComputedStyle(handle('A')).touchAction, ON).to.equal('none');
+    expect(getComputedStyle(host).display, `${ON}: CONTROL`).to.equal('flex');
+    host.setAttribute('data-vera-look', 'none');
+    expect(getComputedStyle(host).display, ON).to.not.equal('flex');
+    expect([getComputedStyle(handle('A')).touchAction, list('b').getBoundingClientRect().height >= 24], ON).to.deep.equal(['none', true]);
+  });
+
+  it('axe finds nothing (CONTROL: a handle with no name is found)', async () => {
+    await mount(column('a', 'AB') + column('b', '', '', '<li data-vera-part="empty">None</li>'));
+    const violations = async () => (await window.axe.run(fixture, { resultTypes: ['violations'], rules: { region: { enabled: false } } })).violations.map(({ id }) => id);
+    expect(await violations(), ON).to.deep.equal([]);
+    handle('A').removeAttribute('aria-label');
+    const nameless = root.querySelector('[data-column="a"] button');
+    expect(nameless.hasAttribute('aria-label'), 'CONTROL').to.equal(false);
+    expect(await violations(), `${ON}: CONTROL`).to.include('button-name');
+  });
+
+  it('what the author hides is hidden, though the look sets a display (CONTROL: without it it shows)', async () => {
+    await mount(column('a', 'A'));
+    expect(getComputedStyle(host).display, `${ON}: CONTROL`).to.not.equal('none');
+    host.hidden = true;
+    expect(getComputedStyle(host).display, ON).to.equal('none');
+  });
+});

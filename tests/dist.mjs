@@ -41,6 +41,8 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/kanban': ['components/kanban', 'vera-kanban'],
+  'vera-components/kanban/element': ['components/kanban', 'vera-kanban-element'],
   'vera-hooks/sortable': ['hooks/sortable', 'vera-sortable'],
   'vera-components/transfer-list': ['components/transfer-list', 'vera-transfer-list'],
   'vera-components/transfer-list/element': ['components/transfer-list', 'vera-transfer-list-element'],

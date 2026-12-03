@@ -3,6 +3,7 @@ export * from './control-name.js';
 export * from './date-math.js';
 export * from './finding.js';
 export * from './intl-options.js';
+export * from './item-name.js';
 export * from './language.js';
 export * from './message-of.js';
 export * from './moment.js';

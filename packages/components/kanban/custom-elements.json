@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-kanban.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-kanban",
+          "name": "VeraKanban",
+          "description": "Columns of cards, put in order and moved from one column to another by their user, over the author's own headings and lists.",
+          "attributes": [
+            {
+              "name": "lifted-message",
+              "description": "Said when a card is picked up without a drag. {item}, {column}, {position} and {count} are filled in, here and below. Empty says nothing."
+            },
+            {
+              "name": "moved-message",
+              "description": "Said as a picked-up card moves."
+            },
+            {
+              "name": "dropped-message",
+              "description": "Said when a card is in its new place."
+            },
+            {
+              "name": "canceled-message",
+              "description": "Said when a card went back."
+            },
+            {
+              "name": "refused-message",
+              "description": "Said when a card was let go over a column that takes none, and went back."
+            },
+            {
+              "name": "over-message",
+              "description": "Said after the move that leaves a column over its limit. {column} and {limit} are filled in."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host: no look, and the behavior stays."
+            }
+          ],
+          "members": [],
+          "events": [
+            {
+              "name": "beforekanbanchange",
+              "type": {
+                "text": "CustomEvent<{ item: HTMLElement, from: { list: Element, index: number }, to: { list: Element, index: number }, reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "Before the card moves in the DOM, bubbling and cancelable. Cancel it to refuse, or to move your own data and let your framework render the board."
+            },
+            {
+              "name": "kanbanchange",
+              "type": {
+                "text": "CustomEvent<{ item: HTMLElement, from: { list: Element, index: number }, to: { list: Element, index: number }, reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "After the element moved the card, bubbling. Not fired when the first was canceled."
+            }
+          ],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "handle",
+              "description": "Your <button> that starts a drag, and picks the card up and drops it on a press. One in each card that can move."
+            },
+            {
+              "name": "empty",
+              "description": "Your <li> that says a column has no card. Shown only then. Optional."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [
+            {
+              "on": "host",
+              "attribute": "data-vera-sorting",
+              "values": [
+                "pointer",
+                "keyboard"
+              ]
+            },
+            {
+              "on": "the card being moved, your <li>",
+              "attribute": "data-vera-lifted",
+              "values": [
+                "(present while it is held)"
+              ]
+            },
+            {
+              "on": "a column's list",
+              "attribute": "data-vera-over",
+              "values": [
+                "(present while it has more cards than its data-limit)"
+              ]
+            }
+          ],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

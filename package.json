@@ -106,6 +106,7 @@
         "./packages/components/command-palette:build",
         "./packages/components/transfer-list:build",
         "./packages/hooks/sortable:build",
+        "./packages/components/kanban:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

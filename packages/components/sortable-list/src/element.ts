@@ -6,14 +6,14 @@
  * look, what is said and the events are here.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, nameOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { sortable } from '@vera-hooks/sortable';
 import type { SortableChange } from '@vera-hooks/sortable';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sortable-list/sheet.js';
-import { fill, nameOf, WORDS } from './sortable-list/words.js';
+import { fill, WORDS } from './sortable-list/words.js';
 import type { SortableChangeDetail } from './types.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. The list in it is the author's. */
