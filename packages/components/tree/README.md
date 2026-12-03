@@ -111,7 +111,22 @@ text to write in, only the first is fired. Cancel the first to render the name y
   `rename-undone-message` ("Not renamed. {message}").
 - An item you remove or move, or the element going, closes the field and keeps nothing. A label you render again meanwhile is written as it is then.
 
-**Not tested** for these two: any screen reader, touch, an IME's own composition (its events are imitated), a framework's render in answer to
+**Move.** `tree.moveInto(items, branch)` puts items at the end of a branch, or of the top level for `null`, and answers whether they moved. Put it in a
+menu or a toolbar ("Move to…"): it is the way that needs no drag, and the one to count on for touch. With `movable` on the host:
+
+- **A drag** of a label moves its item, and with it the other selected items that can be seen. On an item that is no branch it goes into the branch that holds it. A
+  closed branch opens under a drag that stays on it, and closes again if nothing is put in it.
+- **Ctrl+X** (Cmd on a Mac) marks the focused item, or the selected ones, and **Ctrl+V** on an item puts them there; Escape unmarks them. The clipboard is neither
+  read nor written. With only branches at the top level the keys cannot reach that level: `moveInto(items, null)` can.
+
+The host fires `beforetreemove`, bubbling and cancelable, then `treemove`, with `detail: { items, to, before, reason }`. `before` is always `null`: a move is into a branch, never
+between two items. Cancel the first to render the move yourself, or to refuse it, such as for a name that is there already. Items are never moved into themselves or to where they
+are, and nothing is fired for that. **A lazy branch that is not loaded** takes the items off the page: they come back with its own when it loads, so save on `treemove`.
+Your words: `moved-message` ("{count} moved to {place}"), `cut-message` ("{count} to move") and `unmoved-message` ("Not moved").
+
+**Not tested** for moving: any screen reader, touch, and whether each engine scrolls the tree under a drag at its edge.
+
+**Not tested** for filter and rename: any screen reader, touch, an IME's own composition (its events are imitated), a framework's render in answer to
 `beforetreerename`.
 
 **Lazy branches.** Serve a branch closed with an empty `<ul data-vera-lazy>`. Opening it fires `treeload`, bubbling and
@@ -123,5 +138,5 @@ new item that is shown. The count is of all that arrived.
 each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.
 
 **Not in this version:** interactive content of yours inside items (put actions in a `<vera-menu opener="context">` over the tree
-or a toolbar), drag and drop, and a flat or virtualized mode for very large trees. Every name is in
+or a toolbar), a place between two items for a drag, and a flat or virtualized mode for very large trees. Every name is in
 `custom-elements.json`.

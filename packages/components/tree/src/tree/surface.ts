@@ -8,7 +8,7 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const treeSurface = {
   tag: 'vera-tree',
   description:
-    "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, lazy branches loaded on request, a filter over the items, and renaming in place.",
+    "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, lazy branches loaded on request, a filter over the items, renaming in place, and moving items into a branch by a drag, by keys or by a call.",
   attributes: [
     {
       name: 'selection',
@@ -20,9 +20,13 @@ export const treeSurface = {
     { name: 'rename-empty-message', description: 'Read when a name is refused. Why an empty one is. Default "A name is needed".' },
     { name: 'rename-taken-message', description: 'Read when a name is refused. Why a sibling\'s is, {name} replaced by it. Default "{name} is already taken".' },
     { name: 'rename-undone-message', description: 'Read when the field is left with a refused name. What is announced, {message} replaced by the reason. Default "Not renamed. {message}".' },
+    { name: 'movable', description: 'Observed. Present: items are dragged into a branch, and cut and put down with Ctrl+X and Ctrl+V (Cmd on a Mac). moveInto(items, to) needs no attribute.' },
+    { name: 'moved-message', description: 'Read at a move. What is announced, {count} and {place} replaced. Default "{count} moved to {place}".' },
+    { name: 'cut-message', description: 'Read at Ctrl+X. What is announced, {count} replaced. Default "{count} to move".' },
+    { name: 'unmoved-message', description: 'Read when a put down is refused or Escape ends it. What is announced. Default "Not moved".' },
     { name: 'data-vera-guides', description: 'Read by the sheet. Present: a guide line down each group.' },
   ],
-  properties: [{ name: 'selection', type: 'string | null', description: 'The selection attribute.' }],
+  properties: [{ name: 'selection', type: 'string | null', description: 'The selection attribute.' }, { name: 'movable', type: 'string | null', description: 'The movable attribute.' }],
   events: [
     { name: 'treetoggle', detail: "{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' }", description: 'A branch opened or closed, on the host, bubbling.' },
     { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'Before a selection changes, bubbling and cancelable: items is the selection it would make.' },
@@ -33,6 +37,8 @@ export const treeSurface = {
       description: 'A lazy branch (its group marked data-vera-lazy and empty) opened, bubbling and cancelable: fill its group with items; until then the item is aria-busy.',
     },
     { name: 'beforetreerename', detail: '{ item: Element, name: string, previous: string }', description: 'Before a name is written, bubbling and cancelable: canceled, the old label stays and nothing more happens.' },
+    { name: 'beforetreemove', detail: "{ items: Element[], to: Element | null, before: null, reason: 'pointer' | 'keyboard' | 'script' }", description: 'Before items move to the end of the branch `to` (null: the top level), bubbling and cancelable: canceled, nothing moves.' },
+    { name: 'treemove', detail: "{ items: Element[], to: Element | null, before: null, reason: 'pointer' | 'keyboard' | 'script' }", description: 'The items moved, bubbling. Moved into a lazy branch that is not loaded, they left the page.' },
     { name: 'treerename', detail: '{ item: Element, name: string, previous: string }', description: 'The name was written into the label, bubbling. Not fired where the label\'s one text was gone by then.' },
   ],
   methods: [
@@ -40,6 +46,7 @@ export const treeSurface = {
       name: 'filter',
       description: 'filter(text): number. Shows the items whose label holds the text, in the tree\'s language and whatever the case, the branches around them, open, and all the items of a branch that matches; answers how many match. An empty text, or none, brings back what was shown and open, and answers 0.',
     },
+    { name: 'moveInto', description: 'moveInto(items, to): boolean. Moves items to the end of the branch `to`, or of the top level for null; answers whether they moved. Not into themselves, nor where they are.' },
     { name: 'rename', description: 'rename(item): boolean. Opens a field in the place of a shown item\'s label; answers whether it is open.' },
   ],
   slots: [],
@@ -48,7 +55,10 @@ export const treeSurface = {
     { name: 'label', description: 'Each item\'s label: its first child element that is not a list.' },
     { name: 'rename', description: 'The <input> an item holds after its hidden label, while it is renamed.' },
   ],
-  states: [],
+  states: [
+    { on: 'an item, your <li>', attribute: 'data-vera-cut', values: ['(present from Ctrl+X until it is put down)'] },
+    { on: 'a branch, your <li>, or the tree', attribute: 'data-vera-drop', values: ['(present while a drag over it would go into it)'] },
+  ],
   customStates: [],
   tokens: ['--vera-radius', '--vera-focus', '--vera-hover', '--vera-border', '--vera-border-control', '--vera-surface', '--vera-fg', '--vera-danger'],
 } as const satisfies ComponentSurface;
