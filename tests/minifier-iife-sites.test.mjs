@@ -86,8 +86,8 @@ const PINS = {
    */
   'packages/components/avatar-group/dist/vera-avatar-group.min.js': 1,
   'packages/components/button-group/dist/vera-button-group.min.js': 1,
-  'packages/components/carousel/dist/vera-carousel-element.min.js': 8,
-  'packages/components/carousel/dist/vera-carousel.min.js': 8,
+  'packages/components/carousel/dist/vera-carousel-element.min.js': 6,
+  'packages/components/carousel/dist/vera-carousel.min.js': 6,
   'packages/components/code-editor/dist/vera-code-editor-element.min.js': 9,
   'packages/components/code-editor/dist/vera-code-editor-live.min.js': 3,
   'packages/components/code-editor/dist/vera-code-editor.min.js': 9,
