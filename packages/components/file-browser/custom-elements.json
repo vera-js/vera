@@ -170,6 +170,10 @@
               "description": "Words, English by default: \"{count} items to copy.\". copied-message-one and the other plural forms of the language are asked first."
             },
             {
+              "name": "pattern-text",
+              "description": "Words, English by default: \"A name has no \"/\".\" Said where a name with a \"/\" is given."
+            },
+            {
               "name": "data-vera-look",
               "description": "\"none\" on the host: no look, and the layout stays."
             }

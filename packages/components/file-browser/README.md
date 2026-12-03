@@ -31,13 +31,14 @@ is missing takes its act, its key and its menu item away.
 | `move(paths, to)` | The pairs, or `{ moved, failed: [{ path, message }] }` where some did not go. |
 | `copy(paths, to)` | Nothing. `to` can be the folder they are in: find a free name. |
 | `remove(paths)` | Whatever `restore` needs to take it back. |
-| `restore(token)` | Nothing. With it Delete does not ask first and shows Undo; without it Delete asks. |
-| `can(action, items)` | Whether `'open'`, `'create'`, `'rename'`, `'move'`, `'copy'` or `'remove'` may be done on these now. Asked as the menu opens and at a key. |
+| `restore(token)` | Nothing. With it Delete does not ask first and shows Undo; without it Delete asks, with the focus on Cancel. |
+| `can(action, items)` | Whether `'open'`, `'create'`, `'rename'`, `'move'`, `'copy'` or `'remove'` may be done on these now. Asked as the menu opens, at a key and at a drag. For `'create'` it is given the open folder, and for a paste what was cut or copied. |
 
 - **A path is a string that only you read**, but for this: a folder's ends in `/`, the top is `''`, and what is before the last name is the folder around it.
 - `date` is an ISO date (a day) or instant, `size` a number of bytes, `thumbnail` an address, loaded when it comes near the screen.
 - **A folder's pair stands for all below it**, so the open folder, what is cut and the tree follow a folder that was moved or renamed.
 - **Throw an `Error` to refuse.** Its message is shown, and the folders are read again.
+- A name with a `/` in it is refused before you are asked.
 - Acts run one at a time, in order. An answer for a folder the user has left is thrown away, and its `signal` is aborted.
 - The first `source` loads. A later object is only used from then on, so a framework may make one at each render; `refresh()` reads again.
 

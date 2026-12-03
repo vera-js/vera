@@ -16,9 +16,9 @@ export const LOOK =
   `${part('contents')}{min-inline-size:0}` +
   `${part('tools')}{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:.5rem}` +
   `${part('rows')}{min-block-size:12rem;max-block-size:70vh}` +
-  `${part('empty')}:where([hidden]),${part('message')}:where([hidden]){display:none}` +
+  `${part('empty')}:where([hidden]),${part('undo')}:where([hidden]),${part('dismiss')}:where([hidden]){display:none}` +
   `${look('empty')}{color:${FG_MUTED}}` +
-  `${look('message')}:where(:not([hidden])){display:flex;gap:.5rem;align-items:center;margin-block:.5rem;padding:.25rem .5rem;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
+  `${look('message')}:where(:has(>button:not([hidden]))){display:flex;gap:.5rem;align-items:center;margin-block:.5rem;padding:.25rem .5rem;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
   `${part('thumbnail')}{inline-size:2.5rem;block-size:2.5rem;object-fit:cover;vertical-align:middle}` +
   `:where([data-vera-file-browser] [layout="grid"] [data-vera-part="thumbnail"]){display:block;inline-size:6rem;block-size:6rem}` +
   ':where([data-vera-file-browser] [data-vera-cut]){opacity:.5}';

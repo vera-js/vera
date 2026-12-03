@@ -6,7 +6,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
-import { mapped, parentOf, stepsTo, within } from '../packages/components/file-browser/src/file-browser/paths.ts';
+import { mapped, nameOf, parentOf, stepsTo, within } from '../packages/components/file-browser/src/file-browser/paths.ts';
 
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'ShadowRoot', 'DocumentFragment', 'Event', 'CustomEvent', 'KeyboardEvent', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame']) globalThis[key] = dom.window[key];
@@ -36,7 +36,6 @@ const settle = async () => {
 const disk = (...paths) => {
   const files = new Set(paths);
   const calls = [];
-  const nameOf = (path) => path.replace(/\/$/, '').split('/').pop();
   const put = (from, to) => {
     for (const path of [...files]) if (within(from, path)) files.delete(path) && files.add(to + path.slice(from.length));
     return [from, to];
@@ -91,7 +90,7 @@ const answer = async (name, value = 'yes') => {
 const choose = (...paths) => {
   for (const each of rows()) each.setAttribute('aria-selected', String(paths.includes(each.dataset.path)));
 };
-const message = () => (part('message').hidden ? null : part('message').querySelector('[role="status"]').textContent);
+const message = () => (part('dismiss').hidden ? null : part('message').querySelector('[role="status"]').textContent);
 
 beforeEach(() => {
   doc.body.innerHTML = '';
@@ -100,6 +99,7 @@ beforeEach(() => {
 
 test('the paths: what is around one, the steps to it, what is below, and where it is after the pairs', () => {
   assert.deepEqual(['a/b/', 'a/b.txt', 'a/', 'a', ''].map(parentOf), ['a/', 'a/', '', '', '']);
+  assert.deepEqual(['a/b/', 'a/b.txt', ''].map(nameOf), ['b', 'b.txt', '']);
   assert.deepEqual([stepsTo('a/b/'), stepsTo('a/b'), stepsTo('')], [['a/', 'a/b/'], ['a/'], []]);
   assert.deepEqual([within('a/', 'a/b'), within('a/', 'a/'), within('a', 'ab'), within('a', 'a/b')], [true, true, false, false]);
   assert.deepEqual([mapped('a/b/c', [['a/b/', 'x/']]), mapped('a/bc', [['a/b', 'x']]), mapped('q', [])], ['x/c', 'a/bc', 'q']);
@@ -215,7 +215,7 @@ test('delete without restore asks first, and No keeps it', async () => {
   choose('a.txt');
   key(row('a.txt'), 'Delete');
   await settle();
-  assert.equal(part('dialog').getAttribute('aria-label'), 'Delete 1 item?');
+  assert.deepEqual([part('dialog').getAttribute('aria-label'), doc.activeElement.textContent], ['Delete 1 item?', 'Cancel'], 'Enter deletes nothing by itself');
   await answer(undefined, '');
   assert.deepEqual(names(), ['a.txt']);
   key(row('a.txt'), 'Delete');
@@ -298,12 +298,126 @@ test('a new folder is asked for by name, made, and has the focus; a create that 
   assert.deepEqual([message(), heard.at(-1)[0], heard.at(-1)[1].action], ['It is there already', 'filebrowsererror', 'create']);
 });
 
+test('a layout written while a slow folder loads leaves that one be', async () => {
+  const { source } = disk('A/', 'A/x.txt', 'B/');
+  let free;
+  await mount({ ...source, list: async (path, options) => (path === 'A/' && (await new Promise((resolve) => (free = resolve))), source.list(path, options)) });
+  [...host.querySelectorAll('[data-vera-part="rows"] > li')][0].dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
+  await settle();
+  assert.deepEqual(names(), ['A', 'B'], 'CONTROL: it is held');
+  host.setAttribute('layout', 'grid');
+  host.source = { ...host.source };
+  await settle();
+  free();
+  await settle();
+  assert.deepEqual([names(), host.getAttribute('path')], [['x.txt'], 'A/']);
+});
+
+test('the folder around the open one is renamed, and a sort meanwhile asks for no old path', async () => {
+  const { source, calls } = disk('A/', 'A/B/', 'A/B/x.txt');
+  await mount(source, 'path="A/B/"');
+  calls.length = 0;
+  part('folders').dispatchEvent(new dom.window.CustomEvent('beforetreerename', { cancelable: true, detail: { item: branch('A/'), name: 'Z' } }));
+  await Promise.resolve();
+  host.setAttribute('sort', '-name');
+  await settle();
+  assert.deepEqual([host.getAttribute('path'), names(), calls.filter((call) => call.startsWith('list A/')), heard.filter(([type]) => type === 'filebrowsererror')], ['Z/B/', ['x.txt'], [], []]);
+});
+
+test('the branches down to the open folder are open and seen', async () => {
+  await mount(disk('a/', 'a/b/', 'a/b/c/').source, 'path="a/b/c/"');
+  for (const path of ['a/', 'a/b/']) assert.deepEqual([branch(path).getAttribute('aria-expanded'), branch(path).querySelector('ul').hasAttribute('hidden')], ['true', false], path);
+});
+
+test('in an <li> of the page: a press beside the rows is no row of it', async () => {
+  const { source } = disk('a.txt');
+  await mount(source);
+  const item = doc.createElement('li');
+  doc.body.append(item);
+  item.append(host);
+  await settle();
+  heard.length = 0;
+  let clicks = 0;
+  item.addEventListener('click', () => clicks++);
+  for (const type of ['dblclick', 'contextmenu']) part('rows').dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, cancelable: true }));
+  assert.deepEqual([heard, clicks], [[], 0]);
+  row('a.txt').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
+  assert.equal(heard[0]?.[0], 'filebrowseropen', 'CONTROL');
+});
+
+test('a top without folders is asked for once', async () => {
+  const { source, calls } = disk('a.txt');
+  await mount(source);
+  assert.deepEqual(calls, ['list ']);
+});
+
+test('a branch that failed to load stops waiting and is closed', async () => {
+  const { source } = disk('A/', 'A/B/');
+  await mount({ ...source, list: (path, options) => (path === 'A/' ? Promise.reject(new Error('Not now')) : source.list(path, options)) });
+  part('folders').expand(branch('A/'), true);
+  await settle();
+  assert.deepEqual([branch('A/').hasAttribute('aria-busy'), branch('A/').getAttribute('aria-expanded'), message()], [false, 'false', 'Not now']);
+});
+
+test('a branch that is moved keeps that it is open', async () => {
+  const { source } = disk('A/', 'B/', 'B/in/');
+  await mount(source);
+  for (const path of ['A/', 'B/']) part('folders').expand(branch(path), true);
+  await settle();
+  const moving = branch('B/');
+  part('folders').dispatchEvent(new dom.window.CustomEvent('beforetreemove', { cancelable: true, detail: { items: [moving], to: branch('A/') } }));
+  await settle();
+  assert.deepEqual([branch('A/B/') === moving, moving.getAttribute('aria-expanded')], [true, 'true']);
+});
+
+test('can is asked at a drag, and for a move and a rename in the tree', async () => {
+  const { source, calls } = disk('A/', 'B/', 'a.txt');
+  const asked = [];
+  await mount({ ...source, can: (action, items) => void asked.push([action, items.map(({ name }) => name)]) });
+  const drag = new dom.window.Event('dragstart', { bubbles: true, cancelable: true });
+  drag.dataTransfer = { setData() {} };
+  row('a.txt').dispatchEvent(drag);
+  assert.equal(drag.defaultPrevented, true);
+  for (const [type, detail] of [['beforetreemove', { items: [branch('B/')], to: branch('A/') }], ['beforetreerename', { item: branch('B/'), name: 'C' }]]) part('folders').dispatchEvent(new dom.window.CustomEvent(type, { cancelable: true, detail }));
+  await settle();
+  assert.deepEqual([asked, calls.filter((call) => call.startsWith('move')), names()], [[['move', ['a.txt']], ['move', ['B']], ['rename', ['B']]], [], ['A', 'B', 'a.txt']]);
+});
+
+test('a source whose move waits for refresh() ends', async () => {
+  const { source } = disk('A/', 'a.txt');
+  await mount({ ...source, move: async (paths, to) => (await host.refresh(), source.move(paths, to)) });
+  choose('a.txt');
+  key(row('a.txt'), 'x', { ctrlKey: true });
+  host.path = 'A/';
+  await settle();
+  await act('paste');
+  await settle();
+  assert.deepEqual(names(), ['a.txt']);
+});
+
+test('the last one deleted: the focus is on Undo. A folder opened by Enter: on its first row, and on its name in the path where it is empty', async () => {
+  await mount(disk('A/', 'A/B/').source);
+  row('A/').focus();
+  key(row('A/'), 'Enter');
+  await settle();
+  assert.equal(doc.activeElement, row('A/B/'));
+  key(row('A/B/'), 'Enter');
+  await settle();
+  assert.equal(doc.activeElement, host.querySelector('nav [aria-current]'));
+  await mount(disk('a.txt').source);
+  row('a.txt').focus();
+  choose('a.txt');
+  key(row('a.txt'), 'Delete');
+  await settle();
+  assert.equal(doc.activeElement, part('undo'));
+});
+
 test('a list that throws is said, and what was shown stays', async () => {
   const { source } = disk('A/', 'a.txt');
   await mount({ ...source, list: (path, options) => (path === 'A/' ? Promise.reject(new Error('Not yours')) : source.list(path, options)) });
   host.path = 'A/';
   await settle();
-  assert.deepEqual([names(), message(), heard.at(-1)[1].action], [['A', 'a.txt'], 'Not yours', 'list']);
+  assert.deepEqual([names(), message(), heard.at(-1)[1].action, host.getAttribute('path')], [['A', 'a.txt'], 'Not yours', 'list', '']);
 });
 
 test('the sort: by size, a missing one is the least, and "-" turns it; the folders stay first', async () => {

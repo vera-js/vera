@@ -49,6 +49,7 @@ export const fileBrowserSurface = {
     { name: 'removed-message', description: "Words, English by default: \"{count} items deleted.\". removed-message-one and the other plural forms of the language are asked first." },
     { name: 'cut-message', description: "Words, English by default: \"{count} items to move.\". cut-message-one and the other plural forms of the language are asked first." },
     { name: 'copied-message', description: "Words, English by default: \"{count} items to copy.\". copied-message-one and the other plural forms of the language are asked first." },
+    { name: 'pattern-text', description: 'Words, English by default: "A name has no "/"." Said where a name with a "/" is given.' },
     { name: 'data-vera-look', description: '"none" on the host: no look, and the layout stays.' },
   ],
   properties: [{ name: 'source', type: 'FileSource | null', description: 'Where the files are: list, and what else it can do. The first one loads; a later object is only used from then on.' }],

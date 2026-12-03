@@ -11,7 +11,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, languageOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { mapped, parentOf, stepsTo, within } from './file-browser/paths.js';
+import { mapped, nameOf, parentOf, stepsTo, within } from './file-browser/paths.js';
 import type { FilePairs } from './file-browser/paths.js';
 import { LOOK, SHEET } from './file-browser/sheet.js';
 
@@ -38,7 +38,7 @@ export type FileBrowserHost = HTMLElement & { source: FileSource | null; path: s
 /** `before` is always null: a place between two items is a later version's. */
 export type FileBrowserActionDetail = { action: Exclude<FileAction, 'open'>; paths: string[]; to: string | null; before: null };
 
-type Tree = HTMLElement & { takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean };
+type Tree = HTMLElement & { expand?(item: Element, open: boolean): void; takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean };
 type Served = { refresh: () => Promise<void>; follow: () => void; release: () => void };
 const SERVED = Symbol('file-browser.served');
 type Marked = HTMLElement & { [SERVED]?: Served };
@@ -86,6 +86,10 @@ const serve = (host: FileBrowserHost): Served => {
   let loading: AbortController | null = null;
   let live = true;
   let given = false;
+  /** The last `path` attribute that was followed or written here. It says where the user is only once the folder has answered. */
+  let handled = '';
+  /** Whether the tree has the top's folders; it may have none. */
+  let rooted = false;
   /** Cut or copied here. The clipboard is neither read nor written. */
   let kept: { paths: string[]; cut: boolean } | null = null;
   let undo: { token: unknown; paths: string[] } | null = null;
@@ -110,13 +114,13 @@ const serve = (host: FileBrowserHost): Served => {
   const actions = make('div', { slot: 'menu', popover: 'auto', 'aria-label': words(host, 'actions-label', 'File actions') }, ...entries.values());
   const menu = make('vera-menu', { opener: 'context' }, list, actions);
   const empty = make('p', { ...part('empty'), hidden: '' });
-  /** The buttons are outside the live region: a reader would say them with each message. */
+  /** The live region is always there, and the buttons are outside it: a reader would say them with each message. */
   const said = make('span', { role: 'status' });
   const back = make('button', { ...part('undo'), type: 'button', hidden: '' }, words(host, 'undo-text', 'Undo'));
-  const close = make('button', { ...part('dismiss'), type: 'button', 'aria-label': words(host, 'dismiss-label', 'Dismiss') }, '×');
-  const message = make('div', { ...part('message'), hidden: '' }, said, back, close);
+  const close = make('button', { ...part('dismiss'), type: 'button', 'aria-label': words(host, 'dismiss-label', 'Dismiss'), hidden: '' }, '×');
+  const message = make('div', part('message'), said, back, close);
   const question = make('span');
-  const field = make('input', { autocomplete: 'off', required: '', autofocus: '' }) as HTMLInputElement;
+  const field = make('input', { autocomplete: 'off', required: '', autofocus: '', pattern: '[^\\/]+', title: words(host, 'pattern-text', 'A name has no "/".') }) as HTMLInputElement;
   const buttons = [make('button', { value: 'yes' }, words(host, 'ok-text', 'OK')), make('button', { value: '', formnovalidate: '' }, words(host, 'cancel-text', 'Cancel'))];
   const dialog = make('dialog', part('dialog'), make('form', { method: 'dialog' }, make('label', {}, question, ' ', field), ' ', ...buttons)) as HTMLDialogElement;
   const contents = make('section', { ...part('contents'), 'aria-label': words(host, 'contents-label', 'Contents') }, path, make('div', part('tools'), search, sorter, layout), menu, empty, message);
@@ -126,7 +130,7 @@ const serve = (host: FileBrowserHost): Served => {
   const say = (text: string): void => {
     said.textContent = text;
     back.hidden = undo === null;
-    message.hidden = text === '' && undo === null;
+    close.hidden = text === '' && undo === null;
   };
   const fail = (action: string, error: unknown): void => {
     say(String((error as Error | null)?.message ?? error));
@@ -150,8 +154,8 @@ const serve = (host: FileBrowserHost): Served => {
   const branchOf = (folder: string): HTMLElement | undefined => branches().find((item) => pathOf(item) === folder);
   const groupOf = (folder: string): Element | null => (folder === '' ? roots : (branchOf(folder)?.querySelector('ul') ?? null));
   const lazy = (folder: string): boolean => groupOf(folder)?.hasAttribute('data-vera-lazy') === true;
-  const branch = ({ path: at, name }: FileItem): HTMLElement => {
-    const item = branchOf(at) ?? make('li', { 'data-path': at, 'aria-expanded': 'false' }, make('span'), make('ul', { 'data-vera-lazy': '' }));
+  const branch = ({ path: at, name }: FileItem, known: ReadonlyMap<string, HTMLElement>): HTMLElement => {
+    const item = known.get(at) ?? make('li', { 'data-path': at, 'aria-expanded': 'false' }, make('span'), make('ul', { 'data-vera-lazy': '' }));
     const label = item.firstElementChild as Element;
     if (label.textContent !== name) label.textContent = name;
     return item;
@@ -162,9 +166,18 @@ const serve = (host: FileBrowserHost): Served => {
     if (group === null || (!opening && lazy(folder))) return;
     const { compare } = collator();
     const folders = found.filter((each) => each.folder).sort((a, b) => compare(a.name, b.name));
-    arrange(group, folders.map(branch));
+    const known = new Map(branches().map((item) => [pathOf(item), item]));
+    if (folder === '') rooted = true;
+    arrange(group, folders.map((each) => branch(each, known)));
     /** Nothing came: this is how the tree is told that the wait is over. */
     if (folders.length === 0) group.removeAttribute('data-vera-lazy');
+  };
+  /** Two answers for one folder can come in the other order: only the one that was asked for last is put into the tree. */
+  const turns = new Map<string, number>();
+  const take = (folder: string): (() => boolean) => {
+    const turn = (turns.get(folder) ?? 0) + 1;
+    turns.set(folder, turn);
+    return () => live && turns.get(folder) === turn;
   };
   const ask = async (folder: string, signal: AbortSignal = new win.AbortController().signal): Promise<readonly FileItem[]> => {
     const found = has('list') ? await (host.source as FileSource).list(folder, { signal }) : [];
@@ -176,20 +189,29 @@ const serve = (host: FileBrowserHost): Served => {
   };
   const fill = async (folder: string, opening = false): Promise<void> => {
     if (!opening && (groupOf(folder) === null || lazy(folder))) return;
+    const last = take(folder);
     try {
       const found = await ask(folder);
-      if (live) grow(folder, found, opening);
+      if (last()) grow(folder, found, opening);
     } catch (error) {
-      if (live) fail('list', error);
+      if (!live) return;
+      /** Closed, so that opening it asks again. */
+      const item = branchOf(folder);
+      if (opening && item !== undefined) {
+        item.removeAttribute('aria-busy');
+        tree.expand?.(item, false);
+      }
+      fail('list', error);
     }
   };
   /** The branches down to `folder`, loaded where they were not, so that the tree shows where it is. */
   const reveal = async (folder: string, signal: AbortSignal): Promise<void> => {
-    if (roots.childElementCount === 0) await fill('', true);
+    if (!rooted) await fill('', true);
     for (const step of stepsTo(parentOf(folder))) {
       if (signal.aborted) return;
       if (lazy(step)) await fill(step, true);
-      branchOf(step)?.setAttribute('aria-expanded', 'true');
+      const item = branchOf(step);
+      if (item !== undefined) tree.expand?.(item, true);
     }
     if (!signal.aborted) for (const item of branches()) item.setAttribute('aria-selected', String(pathOf(item) === folder));
   };
@@ -205,7 +227,7 @@ const serve = (host: FileBrowserHost): Served => {
     const day = when === null ? '' : Number.isNaN(when.getTime()) ? (date as string) : new Intl.DateTimeFormat(language, style).format(when);
     return [kind, day].filter((text) => text !== '').join(', ');
   };
-  const row = (item: FileItem, old: ReadonlyMap<string, HTMLElement>): HTMLElement => {
+  const row = (item: FileItem, old: ReadonlyMap<string, HTMLElement>, cut: ReadonlySet<string>): HTMLElement => {
     const node = old.get(item.path) ?? make('li', { 'data-path': item.path }, make('span', { 'aria-hidden': 'true' }), ' ', make('span'), ' ', make('small', part('description')));
     const [picture, name, text] = [...node.children] as [Element, Element, Element];
     node.draggable = has('move');
@@ -214,7 +236,7 @@ const serve = (host: FileBrowserHost): Served => {
     if (text.textContent !== told) text.textContent = told;
     if (item.thumbnail === undefined) picture.textContent = item.folder ? '📁' : '📄';
     else if (picture.querySelector('img')?.getAttribute('src') !== item.thumbnail) picture.replaceChildren(make('img', { ...part('thumbnail'), loading: 'lazy', alt: '', draggable: 'false', src: item.thumbnail }));
-    node.toggleAttribute('data-vera-cut', kept?.cut === true && kept.paths.includes(item.path));
+    node.toggleAttribute('data-vera-cut', cut.has(item.path));
     return node;
   };
   const order = (): { by: Sort; down: boolean } => {
@@ -232,7 +254,8 @@ const serve = (host: FileBrowserHost): Served => {
     const shown = items.filter((item) => item.name.toLocaleLowerCase(language).includes(text));
     shown.sort((a, b) => Number(b.folder) - Number(a.folder) || (down ? -1 : 1) * ((by === 'name' ? 0 : least(a[by], b[by])) || compare(a.name, b.name)));
     const old = new Map(([...rows.children] as HTMLElement[]).map((node) => [pathOf(node), node]));
-    arrange(rows, shown.map((item) => row(item, old)));
+    const cut = new Set(kept?.cut === true ? kept.paths : []);
+    arrange(rows, shown.map((item) => row(item, old, cut)));
     empty.hidden = shown.length > 0 || wanted !== null;
     empty.textContent = empty.hidden ? '' : text === '' ? words(host, 'empty-text', 'Nothing here.') : words(host, 'unfound-text', 'Nothing found.');
     const grid = host.getAttribute('layout') === 'grid';
@@ -248,10 +271,14 @@ const serve = (host: FileBrowserHost): Served => {
     way.forEach((at, i) => {
       const link = steps.children[i]?.firstElementChild as HTMLElement;
       link.dataset.path = at;
-      link.textContent = i === 0 ? words(host, 'top-text', 'Files') : (branchOf(at)?.firstElementChild?.textContent ?? at.slice(parentOf(at).length, -1));
+      link.textContent = i === 0 ? words(host, 'top-text', 'Files') : (branchOf(at)?.firstElementChild?.textContent ?? nameOf(at));
       if (i === way.length - 1) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+  };
+  const mark = (folder: string): void => {
+    handled = folder;
+    if ((host.getAttribute('path') ?? '') !== folder) host.setAttribute('path', folder);
   };
   /** A folder that answers late, after another was asked for, is thrown away. */
   const show = async (folder: string): Promise<void> => {
@@ -259,17 +286,22 @@ const serve = (host: FileBrowserHost): Served => {
     const { signal } = (loading = new win.AbortController());
     wanted = folder;
     list.setAttribute('aria-busy', 'true');
+    /** A branch that was never opened keeps its own asking. */
+    const last = lazy(folder) ? null : take(folder);
     try {
       const found = await ask(folder, signal);
       if (signal.aborted) return;
       const other = folder !== open;
+      const inside = rows.contains(focused());
       if (other) search.value = '';
       open = folder;
       wanted = null;
       items = found;
-      grow(folder, found, folder === '');
+      if (last?.() === true) grow(folder, found, folder === '');
       draw();
-      if ((host.getAttribute('path') ?? '') !== folder) host.setAttribute('path', folder);
+      mark(folder);
+      /** The row that was opened is gone, and the focus with it. */
+      if (other && inside) (nodes()[0] ?? (steps.lastElementChild?.firstElementChild as HTMLElement)).focus();
       if (other) host.dispatchEvent(new win.CustomEvent('filebrowserpath', { detail: { path: folder }, bubbles: true }));
       await reveal(folder, signal);
       /** The path's links take the branches' own names. */
@@ -277,6 +309,7 @@ const serve = (host: FileBrowserHost): Served => {
     } catch (error) {
       if (signal.aborted) return;
       wanted = null;
+      mark(open);
       fail('list', error);
     } finally {
       if (!signal.aborted) list.removeAttribute('aria-busy');
@@ -286,10 +319,16 @@ const serve = (host: FileBrowserHost): Served => {
   /** The acts. */
   const nodes = (): HTMLElement[] => [...rows.children] as HTMLElement[];
   const chosen = (): string[] => nodes().filter((node) => node.getAttribute('aria-selected') === 'true').map(pathOf);
-  const itemsAt = (paths: readonly string[]): FileItem[] => items.filter((item) => paths.includes(item.path));
+  /** What is known of them: a branch of the tree, or what was cut in another folder, is told by its path alone. */
+  const itemsAt = (paths: readonly string[]): FileItem[] => {
+    const known = new Map(items.map((item) => [item.path, item]));
+    return paths.map((at) => known.get(at) ?? { path: at, name: nameOf(at), folder: at === '' || at.endsWith('/') });
+  };
+  const can = (action: FileAction, paths: readonly string[]): boolean => !has('can') || (host.source as Required<FileSource>).can(action, itemsAt(paths));
   const focusOn = (paths: readonly string[]): void => nodes().find((node) => paths.includes(pathOf(node)))?.focus();
   const followPairs = (pairs: FilePairs): void => {
     for (const node of [...branches(), ...nodes()]) node.dataset.path = mapped(pathOf(node), pairs);
+    items = items.map((item) => ({ ...item, path: mapped(item.path, pairs) }));
     open = mapped(open, pairs);
     if (wanted !== null) wanted = mapped(wanted, pairs);
     if (kept !== null) kept.paths = kept.paths.map((each) => mapped(each, pairs));
@@ -307,7 +346,8 @@ const serve = (host: FileBrowserHost): Served => {
       const last = undo;
       undo = null;
       say('');
-      const touched = new Set([...paths.map(parentOf), ...(to === null ? [] : [to])]);
+      /** Where things go is read first: a branch that moved is then taken over, open as it was, before its old place lets it go. */
+      const touched = new Set([...(to === null ? [] : [to]), ...paths.map(parentOf)]);
       try {
         const answer = await work(host.source as Required<FileSource>);
         if (!live) return;
@@ -325,8 +365,12 @@ const serve = (host: FileBrowserHost): Served => {
         if (action === 'restore') undo = last;
         fail(action, error);
       }
-      for (const folder of touched) if (folder !== (wanted ?? open)) await fill(folder);
-      if (live) await show(wanted ?? open);
+      touched.add(wanted ?? open);
+      for (const folder of touched) {
+        if (!live) return;
+        if (folder === (wanted ?? open)) await show(folder);
+        else await fill(folder);
+      }
     });
     queue = turn;
     return turn.then(() => done);
@@ -334,6 +378,10 @@ const serve = (host: FileBrowserHost): Served => {
   /** A name where `value` is one, else yes (an empty text) or no. */
   const inquire = (text: string, value: string | null): Promise<string | null> =>
     new Promise((resolve) => {
+      if (dialog.open) {
+        resolve(null);
+        return;
+      }
       question.textContent = text;
       field.hidden = field.disabled = value === null;
       field.value = value ?? '';
@@ -341,7 +389,9 @@ const serve = (host: FileBrowserHost): Served => {
       dialog.returnValue = '';
       dialog.addEventListener('close', () => resolve(dialog.returnValue !== 'yes' ? null : value === null ? '' : field.value.trim() || null), { once: true });
       dialog.showModal();
-      if (value !== null) field.setSelectionRange(0, value.lastIndexOf('.') > 0 ? value.lastIndexOf('.') : value.length);
+      /** Enter deletes nothing by itself. */
+      if (value === null) (buttons[1] as HTMLElement).focus();
+      else field.setSelectionRange(0, value.lastIndexOf('.') > 0 ? value.lastIndexOf('.') : value.length);
     });
   const move = async (paths: readonly string[], to: string): Promise<void> => {
     const going = paths.filter((each) => parentOf(each) !== to && !within(each, to));
@@ -370,7 +420,10 @@ const serve = (host: FileBrowserHost): Served => {
       if (has('restore')) undo = { token, paths };
       say(words(host, 'removed-message', ['{count} item deleted.', '{count} items deleted.'], { count }));
     });
-    if (done && inside && next !== undefined) focusOn([next]);
+    if (done && inside) {
+      if (next === undefined) (back.hidden ? search : back).focus();
+      else focusOn([next]);
+    }
   };
   const restore = async (): Promise<void> => {
     const last = undo;
@@ -398,7 +451,8 @@ const serve = (host: FileBrowserHost): Served => {
     const need = name === 'paste' ? (kept?.cut === false || !has('move') ? 'copy' : 'move') : NEEDS[name];
     if (need !== undefined && !has(need)) return null;
     const few = name === 'open' || name === 'rename' ? paths.length === 1 : name === 'file' || name === 'folder' ? true : name === 'paste' ? kept !== null : paths.length > 0;
-    return few && (name !== 'up' || open !== '') && (!has('can') || (host.source as Required<FileSource>).can(need ?? 'open', itemsAt(paths)));
+    const asked = need === 'create' ? [open] : name === 'paste' ? (kept?.paths ?? []) : paths;
+    return few && (name !== 'up' || open !== '') && can(need ?? 'open', asked);
   };
   const run = (name: Act, paths: string[]): void => {
     if (may(name, paths) !== true) return;
@@ -414,7 +468,7 @@ const serve = (host: FileBrowserHost): Served => {
   };
 
   /** What the user does. A right-click on a row that is not chosen chooses it alone, as a file manager does. */
-  const rowAt = (target: EventTarget | null): HTMLElement | null => (target as Element).closest<HTMLElement>('li');
+  const rowAt = (target: EventTarget | null): HTMLElement | null => nodes().find((node) => node.contains(target as Node)) ?? null;
   rows.addEventListener('contextmenu', ({ target }) => {
     const node = rowAt(target);
     if (node?.getAttribute('aria-selected') === 'false') node.click();
@@ -480,6 +534,10 @@ const serve = (host: FileBrowserHost): Served => {
     if (node === null || event.dataTransfer === null) return;
     const all = chosen();
     const paths = all.includes(pathOf(node)) ? all : [pathOf(node)];
+    if (!can('move', paths)) {
+      event.preventDefault();
+      return;
+    }
     event.dataTransfer.setData('text/plain', paths.join('\n'));
     event.dataTransfer.effectAllowed = 'move';
     tree.takeDrag?.(event, paths, (to) => pathOf(to) !== open && !paths.some((each) => within(each, pathOf(to))));
@@ -492,13 +550,14 @@ const serve = (host: FileBrowserHost): Served => {
   tree.addEventListener('beforetreemove', (event) => {
     event.preventDefault();
     const { items: moving, to } = (event as CustomEvent<{ items: Element[]; to: Element | null }>).detail;
-    void move(moving.map(pathOf), pathOf(to));
+    const paths = moving.map(pathOf);
+    if (can('move', paths)) void move(paths, pathOf(to));
   });
   tree.addEventListener('beforetreerename', (event) => {
     event.preventDefault();
     const { item, name } = (event as CustomEvent<{ item: Element; name: string }>).detail;
     const at = pathOf(item);
-    void act('rename', [at], null, (source) => source.rename(at, name));
+    if (can('rename', [at])) void act('rename', [at], null, (source) => source.rename(at, name));
   });
   tree.addEventListener('treeselect', (event) => {
     const [item] = (event as CustomEvent<{ items: Element[] }>).detail.items;
@@ -519,8 +578,8 @@ const serve = (host: FileBrowserHost): Served => {
   });
 
   return {
+    /** The acts under way are not waited for: one of them may be waiting for this. */
     refresh: async () => {
-      await queue;
       const shown = wanted ?? open;
       for (const folder of ['', ...branches().filter((item) => item.getAttribute('aria-expanded') === 'true').map(pathOf)]) if (live && folder !== shown) await fill(folder);
       if (live) await show(wanted ?? open);
@@ -532,8 +591,9 @@ const serve = (host: FileBrowserHost): Served => {
       if (body.parentNode === null) host.append(body, dialog);
       const folder = host.getAttribute('path') ?? '';
       /** The first source loads; a later object is only used from then on, since a framework may make one at each render. */
-      if (has('list') && (!given || folder !== (wanted ?? open))) {
+      if (has('list') && (!given || folder !== handled)) {
         given = true;
+        handled = folder;
         void show(folder);
       } else draw();
     },

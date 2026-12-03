@@ -9,6 +9,9 @@ export type FilePairs = readonly (readonly [from: string, to: string])[];
 /** `'a/b/'` to `'a/'`, `'a/b.txt'` to `'a/'`, `'a/'` to `''`. */
 export const parentOf = (path: string): string => path.slice(0, path.lastIndexOf('/', path.length - 2) + 1);
 
+/** The last name in it, without a folder's `/`. */
+export const nameOf = (path: string): string => path.slice(parentOf(path).length).replace(/\/$/, '');
+
 /** The folders from the top down to `path`, without the top; `path` is the last where it is a folder. */
 export const stepsTo = (path: string): string[] => {
   const steps: string[] = [];

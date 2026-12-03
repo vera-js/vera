@@ -227,9 +227,14 @@ describe('vera-file-browser', () => {
     expect([tops()[0] < tops()[1], fixture.scrollWidth <= fixture.clientWidth], ON).to.deep.equal([true, true]);
   });
 
-  it('a message that is not there and an empty text take no room', async () => {
+  it('a message that is not there and an empty text take no room (CONTROL: one that is there does)', async () => {
     await mount();
-    expect([part('message'), part('empty')].map((node) => getComputedStyle(node).display), ON).to.deep.equal(['none', 'none']);
+    const heights = () => [part('message'), part('empty')].map((node) => node.getBoundingClientRect().height);
+    expect(heights(), ON).to.deep.equal([0, 0]);
+    row('README.md').focus();
+    await sendKeys({ press: 'Delete' });
+    await soon('the message', () => !part('dismiss').hidden);
+    expect(heights()[0] > 10, `${ON}: CONTROL`).to.equal(true);
   });
 
   it('axe finds nothing, at rest and with the dialog open (CONTROL: a button with no name is found)', async () => {

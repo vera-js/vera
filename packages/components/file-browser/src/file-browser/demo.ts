@@ -10,6 +10,7 @@ const SPANISH = [
   'kind-text="Carpeta"', 'undo-text="Deshacer"', 'ok-text="Aceptar"', 'cancel-text="Cancelar"',
   'empty-text="No hay nada."', 'unfound-text="Sin resultados."', 'folder-name="Carpeta nueva"', 'file-name="sin título.txt"',
   'remove-question="¿Eliminar {count}?"', 'removed-message="Eliminados: {count}."', 'cut-message="Por mover: {count}."', 'copied-message="Por copiar: {count}."',
+  'pattern-text="Un nombre no lleva /"',
 ].join(' ');
 
 /**
