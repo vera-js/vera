@@ -21,6 +21,8 @@ export const LOOK =
   `:where(${ROOT}${HANDLE}){touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
   `:where(${ROOT}[data-vera-sorting]){-webkit-user-select:none;user-select:none;scroll-snap-type:none!important}` +
   `:where(${ROOT} [data-vera-lifted]){position:relative;z-index:1}` +
+  /** A scroller that follows the held card, or one standing aside, as its anchor scrolls on without end. */
+  `:where(${ROOT}[data-vera-sorting],${ROOT}[data-vera-sorting] *){overflow-anchor:none!important}` +
   `:where(${ROOT}${COLUMN}){min-block-size:3em}` +
   /** The author's "no cards" row goes while a card is there. */
   `:where(${ROOT}${COLUMN}:has(>li:not([data-vera-part="empty"]))>[data-vera-part="empty"]){display:none}` +

@@ -113,7 +113,13 @@ describe('vera-kanban', () => {
       await release();
       expect(board() === 'A|B C', `${ON}: closed ${closed}: ${board()}`).to.equal(closed);
       /** The card glides back: grabbed on its way, the press would miss its handle. */
-      await Promise.all(cardOf('A').getAnimations().map((each) => each.finished));
+      await Promise.all(cardOf('A').getAnimations().map((each) => each.finished.catch(() => {})));
+      for (let was = NaN, now = middle(handle('A'))[1]; was !== now; ) {
+        was = now;
+        await frame();
+        await frame();
+        now = middle(handle('A'))[1];
+      }
     }
   });
 
