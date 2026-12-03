@@ -150,7 +150,13 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   const settle = (): void => {
     timer = 0;
     measure();
-    if (target !== null && nearest(pages, scrolled()) !== target && waits++ < PATIENCE) return soon();
+    /** The slides may be fewer since the press. */
+    if (target !== null) target = Math.min(target, pages.length - 1);
+    if (target !== null && target >= 0 && nearest(pages, scrolled()) !== target && waits++ < PATIENCE) {
+      /** The slides may have changed meanwhile: the page buttons and the rest are not left behind. */
+      draw();
+      return soon();
+    }
     target = null;
     const was = index;
     index = pages.length === 0 ? -1 : nearest(pages, scrolled());
