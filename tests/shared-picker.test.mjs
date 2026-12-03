@@ -189,7 +189,7 @@ test('write: the prototype\'s setter, the events named, once each; nothing while
   const { input, picker } = make();
   const log = [];
   for (const type of ['input', 'change']) document.body.addEventListener(type, (event) => log.push(`${type} ${event.composed}`));
-  Object.defineProperty(input, 'value', { configurable: true, get: () => 'own', set: () => log.push('own setter') });
+  Object.defineProperty(input, 'value', { configurable: true, get: () => 'own', set: () => { log.push('own setter'); } });
   assert.equal(picker.write('2', ['input']), true);
   assert.equal(picker.write('2', ['change']), true);
   assert.deepEqual(log, ['input true', 'change false']);
