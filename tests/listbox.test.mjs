@@ -473,3 +473,49 @@ test('development says what the markup lacks, once per element, and production n
     assert.deepEqual(codes(), isProduction ? [] : wanted, markup);
   }
 });
+
+test('extended: a press alone chooses one, Ctrl toggles, Shift is the range over what Ctrl chose, and the empty space clears; a disabled row keeps its choice', async () => {
+  const el = await fresh('<vera-listbox aria-label="L" selection="extended"><ul><li>a</li><li>b</li><li>c</li><li>d</li><li aria-disabled="true" aria-selected="true">e</li></ul></vera-listbox>');
+  const said = [];
+  el.addEventListener('listboxselect', ({ detail }) => said.push(detail.items.map(valueOf).join('')));
+  const row = (index) => $$('li')[index];
+  assert.equal($('ul').getAttribute('aria-multiselectable'), 'true');
+  press(row(0));
+  press(row(1));
+  assert.equal(told(), 'be');
+  press(row(1));
+  assert.deepEqual(said, ['ae', 'be'], 'the one chosen already says nothing');
+  press(row(3), CTRL);
+  assert.equal(told(), 'bde');
+  press(row(2), SHIFT);
+  assert.equal(told(), 'bcde');
+  press(row(3), SHIFT);
+  assert.equal(told(), 'bde', 'shorter');
+  press($('ul'), CTRL);
+  assert.equal(told(), 'bde', 'CONTROL: with a key held the empty space does nothing');
+  press($('ul'));
+  assert.equal(told(), 'e');
+  row(0).focus();
+  key('ArrowDown');
+  assert.equal(told(), 'e', 'an arrow chooses nothing');
+  key(' ');
+  key('ArrowDown');
+  key(' ');
+  assert.equal(told(), 'bce', 'Space toggles');
+  el.addEventListener('beforelistboxselect', (event) => event.preventDefault(), { once: true });
+  press(row(0));
+  assert.equal(told(), 'bce', 'canceled');
+  quiet();
+});
+
+test('multiple: a press toggles and the empty space does nothing (CONTROL of extended); with checkboxes extended changes nothing', async () => {
+  await fresh(bare('multiple'));
+  press($$('li')[1]);
+  press($('ul'));
+  assert.equal(told(), 'ab');
+  await fresh(form(box('a', 'checked') + box('b'), 'selection="extended"'));
+  press($$('li')[1]);
+  chosen('ab');
+  press($('ul'));
+  chosen('ab');
+});

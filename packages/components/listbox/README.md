@@ -50,6 +50,10 @@ After such a write, call `checkValidity()` on the element: it reads the controls
 **Rows with no control** choose through events, with `selection="single"` or `"multiple"` on the element. `beforelistboxselect` can
 be canceled, then `listboxselect` follows; both bubble, with `{ items, reason }`. They have no form value.
 
+**`selection="extended"`**, for rows with no control, is `multiple` with the presses of a file manager: a press alone chooses that row and no other, Ctrl or Cmd with a press
+toggles one, Shift with a press is the range, and a press on the empty space of the list chooses none. The keys are those of `multiple`: arrows choose nothing and Space toggles.
+Touch has no Ctrl, so there it chooses one at a time: use `multiple` where several must be chosen by touch.
+
 **Groups.** An `<li>` holding a nested list is a group, named by its first element or by its own `aria-label`. An `<hr>` or `<li role="separator">` becomes
 presentational. An element marked `data-vera-part="description"` in a row describes the option and is left out of its name.
 Nothing else that can be pressed belongs in a row.
@@ -64,7 +68,7 @@ Nothing else that can be pressed belongs in a row.
 | Ctrl+Shift+Home, End | multiple: the range to the first or last option (Cmd too) |
 | Ctrl+A | multiple: all that can be chosen, or none when all are (Cmd too) |
 
-A press toggles in a multiple list, with no key held. Enter is left alone. Tab lands on the first chosen option, else the first
+A press toggles in a multiple list, with no key held, and replaces the choice in an `extended` one. Enter is left alone. Tab lands on the first chosen option, else the first
 that can be. Rows chosen before a range stay chosen. Where choosing everything matters, add visible "Select all" and
 "Unselect all" buttons: few people know the key.
 
@@ -87,4 +91,4 @@ field's label names the list, its hint and error describe it, and its error repl
 **Look.** Shared tokens only, zero specificity, and `data-vera-look="none"` drops it. The list scrolls past 20em; set
 `max-block-size` on your list to change that.
 
-**Not yet:** a virtual list, dragging to reorder, a mode where a press replaces the choice.
+**Not yet:** a virtual list, dragging to reorder, a mode where a press replaces the choice for rows with checkboxes.
