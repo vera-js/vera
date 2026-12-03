@@ -30,7 +30,7 @@ export const options = {
  * (`progress.value = 40`) is an attribute change like any other: one `MutationObserver` hears both and nothing polls.
  * The rest are the host's own, and `lang` on it or inside it.
  */
-const HEARD = ['value', 'max', 'variant', 'shape', 'scale', 'unit', 'lang', 'data-vera-look'];
+const HEARD = ['value', 'max', 'buffer', 'variant', 'shape', 'scale', 'unit', 'lang', 'data-vera-look'];
 
 /** What the element serves now. It outlives the effect, which runs again when the host is moved to another window, so a bar said once is not said there again. */
 type Served = {
@@ -49,6 +49,14 @@ type Served = {
 
 /** The ring's angle, as a share of a turn: a private property on the bar, which only the ring's rule reads. */
 const ANGLE = '--_vera-progress-at';
+/** How far the bar has buffered, as a share of it: a private property only the bar's track reads. */
+const BUFFER = '--_vera-progress-buffer';
+
+/** The host's `buffer`, in the bar's own units, as a share of its `max`; `null` with none, or while the bar is busy. */
+const bufferOf = (host: Element, control: HTMLProgressElement): string | null => {
+  const asked = Number(host.getAttribute('buffer') ?? NaN);
+  return Number.isFinite(asked) && control.position >= 0 ? String(Math.min(Math.max(asked / control.max, 0), 1)) : null;
+};
 
 /** The marks the look keys on, from the host's attributes; released to what the author wrote. */
 const marking = (host: Element, control: HTMLProgressElement | null, value: Element | null): (() => void) => {
@@ -66,8 +74,9 @@ const marking = (host: Element, control: HTMLProgressElement | null, value: Elem
     }
   return () => {
     lent.giveBack();
-    if (control === null || control.style.getPropertyValue(ANGLE) === '') return;
+    if (control === null || (control.style.getPropertyValue(ANGLE) === '' && control.style.getPropertyValue(BUFFER) === '')) return;
     control.style.removeProperty(ANGLE);
+    control.style.removeProperty(BUFFER);
     if (control.style.length === 0) control.removeAttribute('style');
   };
 };
@@ -166,6 +175,10 @@ const tracking = (host: HTMLElement, served: Served): (() => void) | undefined =
     /** Only where it differs: a value written many times a second need not restyle the ring each time. */
     const at = String(Math.max(control.position, 0));
     if (host.getAttribute('shape') === 'circle' && control.style.getPropertyValue(ANGLE) !== at) control.style.setProperty(ANGLE, at);
+    const buffered = bufferOf(host, control);
+    if (buffered === null) {
+      if (control.style.getPropertyValue(BUFFER) !== '') control.style.removeProperty(BUFFER);
+    } else if (control.style.getPropertyValue(BUFFER) !== buffered) control.style.setProperty(BUFFER, buffered);
     write(host, served, control);
     follow(host, served, control);
   };

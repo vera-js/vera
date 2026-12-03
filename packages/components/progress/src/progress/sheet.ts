@@ -11,6 +11,8 @@
  *   They mirror under rtl by themselves. No transition: a bar updated many times a second would lag behind its value.
  * - **The ring** is a conic gradient on the bar's own box, its angle from the private property the element writes, cut
  *   to a ring by a mask; the engines' pseudo-elements are made transparent.
+ * - **The buffer** is a second layer of the track, the tone mixed into it, as long as the share the element writes (none
+ *   by default, so a bar with no `buffer` draws nothing more). Right to left it starts at the right. The ring has none.
  * - **Indeterminate** (`:indeterminate`, the platform's) is a segment that slides, or a ring that turns. **Reduced
  *   motion** keeps "busy" visible and unlike any value: a segment in the middle of the bar, or a ring in three equal
  *   parts, that pulses slowly.
@@ -32,6 +34,8 @@ const GAP = 'var(--_vera-progress-gap)';
 const TRACK = 'var(--_vera-progress-track)';
 const FILL = 'var(--_vera-progress-fill)';
 const SIZE = 'var(--vera-progress-size,var(--_vera-progress-scale))';
+/** The buffered part of the track: the tone mixed into it, from the start to the share the element writes. */
+const BUFFERED = `linear-gradient(color-mix(in oklab,${TONE} 30%,${TRACK}),color-mix(in oklab,${TONE} 30%,${TRACK})) 0 0/calc(var(--_vera-progress-buffer,0)*100%) 100% no-repeat`;
 
 /** What each engine paints over the bar's own background: the track, which is ours, and the value. */
 const parts = (more: string, value: string): string =>
@@ -52,7 +56,8 @@ export const LOOK =
   `${on()}{--_vera-progress-tone:${ACCENT};--_vera-progress-gap:${SURFACE};--_vera-progress-track:${BORDER};` +
   `--_vera-progress-fill:linear-gradient(${TONE},${TONE});--_vera-progress-notch:linear-gradient(transparent,transparent);--_vera-progress-scale:.5em;` +
   `appearance:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box;inline-size:100%;block-size:${SIZE};margin:0;border:0;vertical-align:middle;` +
-  `overflow:hidden;border-radius:999px;background:${TRACK};box-shadow:inset 0 0 0 1px ${BORDER_CONTROL}}` +
+  `overflow:hidden;border-radius:999px;background:${BUFFERED},${TRACK};box-shadow:inset 0 0 0 1px ${BORDER_CONTROL}}` +
+  `${on(`:dir(rtl):not(:indeterminate,${RING})`)}{background-position:100% 0}` +
   `${on('[data-vera-progress="sm"]')}{--_vera-progress-scale:.25em}` +
   `${on('[data-vera-progress="lg"]')}{--_vera-progress-scale:.875em}` +
   `${on('[data-vera-variant="neutral"]')}{--_vera-progress-tone:${FG}}` +

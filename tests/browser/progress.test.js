@@ -73,6 +73,17 @@ describe('following the bar', () => {
 });
 
 describe('the look', () => {
+  it('a buffer is a lighter layer of the track as long as its share, from the start of the line; none without it (CONTROL)', async () => {
+    const wrap = await mount(`<vera-progress buffer="70">${bar(' value="30" max="100"')}</vera-progress><vera-progress dir="rtl" buffer="70">${bar(' value="30" max="100"')}</vera-progress><vera-progress>${bar(' value="30" max="100"')}</vera-progress>`);
+    const [ltr, rtl, none] = [...wrap.querySelectorAll('progress')];
+    const first = (value) => value.split(',')[0].trim();
+    expect(first(style(ltr).backgroundSize), ON).to.equal('70% 100%');
+    expect(first(style(ltr).backgroundPosition), ON).to.equal('0% 0%');
+    expect(first(style(rtl).backgroundPosition), `${ON}: right to left`).to.equal('100% 0%');
+    expect(first(style(none).backgroundSize), `${ON}: CONTROL`).to.equal('0% 100%');
+    wrap.remove();
+  });
+
   it('on paper the bar is painted (CONTROL: an unserved progress asks for nothing)', async () => {
     const wrap = await mount(`<vera-progress>${bar()}</vera-progress>${bar()}`);
     const printed = (s) => s.printColorAdjust || s.webkitPrintColorAdjust;

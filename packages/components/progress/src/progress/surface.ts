@@ -10,6 +10,7 @@ export const progressSurface = {
   description:
     "Serves the author's own <progress>, which stays the accessible control and works before the script runs; there is no default render. Draws it as a bar or a ring, by variant and scale, with an indeterminate look when it has no value. Keeps a value text the author writes in step with it, in the language around it, and says one completion message, only when asked. Follows value and max written as attributes or as properties.",
   attributes: [
+    { name: 'buffer', description: 'How much is ready ahead of the value (loaded media, a buffered stream), in the bar\'s own units: a lighter fill behind the value. Not announced; a bar only. Followed.' },
     { name: 'shape', description: '"circle": a ring. Absent: a bar. Followed.' },
     {
       name: 'variant',

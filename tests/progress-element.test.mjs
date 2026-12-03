@@ -200,6 +200,28 @@ test('the ring\'s angle is written only where it differs (CONTROL: another value
   assert.equal(control.style.getPropertyValue('--_vera-progress-at'), '0.75', 'CONTROL');
 });
 
+test('buffer: its share of max is written for the track, followed, dropped while busy and at release (CONTROL: none without it)', async () => {
+  await fresh(`<vera-progress>${bar(' value="20" max="200"')}</vera-progress>`);
+  const control = $('progress');
+  const share = () => control.style.getPropertyValue('--_vera-progress-buffer');
+  assert.equal(share(), '', 'CONTROL: no buffer');
+  $('vera-progress').setAttribute('buffer', '100');
+  await settle();
+  assert.equal(share(), '0.5');
+  $('vera-progress').setAttribute('buffer', '900');
+  await settle();
+  assert.equal(share(), '1', 'at most the whole bar');
+  control.removeAttribute('value');
+  await settle();
+  assert.equal(share(), '', 'busy: none');
+  control.setAttribute('value', '50');
+  await settle();
+  assert.equal(share(), '1', 'back');
+  $('vera-progress').remove();
+  await settle();
+  assert.equal([share(), control.hasAttribute('style')].join(), ',false', 'given back');
+});
+
 test('a percentage is rounded down, so it is never "100%" early, and a value of exactly n% reads n', async () => {
   await fresh(`<vera-progress>${VALUE}${bar(' value="0.997"')}</vera-progress>`);
   assert.equal(text(), '99%');

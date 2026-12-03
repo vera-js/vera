@@ -13,6 +13,11 @@ export const progressDemo = {
       markup:
         '<vera-progress><label for="pg-upload">Upload</label> <span data-vera-part="value"></span> <progress id="pg-upload" value="38" max="100"></progress></vera-progress>',
     },
+    {
+      title: 'A buffer',
+      note: 'Played to 30%, loaded to 70%',
+      markup: '<vera-progress buffer="70"><progress aria-label="Video" value="30" max="100"></progress></vera-progress>',
+    },
     { title: 'Busy, no value yet', markup: '<vera-progress><progress aria-label="Preparing"></progress></vera-progress>' },
     {
       title: 'Rings',

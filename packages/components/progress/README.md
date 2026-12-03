@@ -67,6 +67,7 @@ a tick, never a bar that was served full, and never twice for one `<progress>`: 
 | `shape` | `circle` is a ring; absent, a bar |
 | `variant` | `brand` (default), `neutral`, `danger` (striped as well as colored; say what failed in text) |
 | `scale` | `sm`, `md` (default), `lg` |
+| `buffer` | how much is ready ahead of the value, in the bar's units (`buffer="70"` with `max="100"`): a lighter fill behind it. A bar only; not announced, so say it in text if it matters |
 
 The bar fills its container; set a `width` on the `<progress>` for less. `--vera-progress-size` is the bar's thickness
 or the ring's diameter. The colors are the shared tokens: `--vera-accent`, `--vera-fg`, `--vera-danger`,
