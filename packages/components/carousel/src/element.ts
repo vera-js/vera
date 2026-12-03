@@ -114,11 +114,13 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   const draw = (): void => {
     const rewind = host.hasAttribute('rewind');
     const few = pages.length < 2;
+    /** While a press is waited for, the page shown may be one that went. */
+    const at = Math.min(index, pages.length - 1);
     for (const [button, end] of [[previous, 0], [next, pages.length - 1]] as const) {
       if (button === null) continue;
       /** Only when it changes: a button the page hides meanwhile stays hidden. */
       if (few !== fewer) marks.write(button, 'hidden', few ? '' : null);
-      marks.write(button, 'aria-disabled', !rewind && index === end ? 'true' : null);
+      marks.write(button, 'aria-disabled', !rewind && at === end ? 'true' : null);
     }
     fewer = few;
     if (picker !== null) {
@@ -130,7 +132,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
       }
       [...picker.children].forEach((button, n) => {
         set(button, 'aria-label', label(n));
-        set(button, 'aria-current', n === index ? 'true' : null);
+        set(button, 'aria-current', n === at ? 'true' : null);
       });
     }
     /** One slide at a time: the others are out of sight, so out of the Tab order too. Never the one with focus. */
@@ -138,7 +140,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     const single = !few && pages.length === all.length;
     const active = (host.getRootNode() as Document | ShadowRoot).activeElement;
     all.forEach((slide, n) => {
-      const off = single && n !== index && !slide.contains(active);
+      const off = single && n !== at && !slide.contains(active);
       if (slide.hasAttribute('inert') === off) return;
       if (off) slide.setAttribute(`${MARK}-inert`, '');
       if (off || slide.hasAttribute(`${MARK}-inert`)) slide.toggleAttribute('inert', off);
