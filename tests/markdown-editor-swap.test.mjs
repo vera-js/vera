@@ -49,7 +49,7 @@ let host;
 let field;
 let swap;
 let failures;
-const open = (attributes = {}) => {
+const open = (attributes = {}, extensions = async () => []) => {
   swap?.release();
   document.body.innerHTML = '<form><label for="f">Text</label><vera-x><textarea id="f" required style="color: red;"></textarea></vera-x><button>Send</button></form>';
   [host, field] = [document.querySelector('vera-x'), document.querySelector('textarea')];
@@ -57,7 +57,7 @@ const open = (attributes = {}) => {
   for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value);
   failures = [];
   const no = () => false;
-  swap = swapping(host, field, { onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, failed: (error) => failures.push(String(error)) });
+  swap = swapping(host, field, { onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, extensions, failed: (error) => failures.push(String(error)) });
 };
 const editor = () => host.querySelector('[data-vera-part="editor"]');
 const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -93,6 +93,24 @@ test('an editor that throws as it starts leaves the textarea as it was, and is t
   assert.match(failures[0], /as it starts/);
   open();
   assert.equal(await swap.load(), true, 'CONTROL');
+});
+
+test("the plugins' extensions are asked once, as it loads, and are in the editor; one that throws leaves the textarea", async () => {
+  const { EditorState } = await import('@codemirror/state');
+  let asked = 0;
+  open({}, async () => {
+    asked++;
+    return [[], EditorState.tabSize.of(7)];
+  });
+  assert.equal(asked, 0, 'CONTROL: not before');
+  assert.deepEqual([await swap.load(), await swap.load()], [true, true]);
+  assert.deepEqual([asked, swap.live.view.state.tabSize], [1, 7]);
+  open({}, async () => {
+    throw new Error('of a plugin');
+  });
+  const before = host.innerHTML;
+  assert.deepEqual([await swap.load(), swap.live, host.innerHTML, failures.length], [false, null, before, 1]);
+  assert.match(failures[0], /of a plugin/);
 });
 
 test('nothing is loaded until it is near: in view, pointed at, focused, or load="eager" (CONTROL: out of view it is not)', async () => {

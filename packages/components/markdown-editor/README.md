@@ -55,6 +55,8 @@ document.body.innerHTML = `
 - **`format(name, value)` and `insert(text, at)`** do the same from a script, once the live editor is there: `await editor.ready()` first, which loads it and is
   false where the textarea stays.
 - **Plugins:** `editor.plugins = [{ name: 'mark', commands: { mark: (state) => change }, keys: { 'Mod-Shift-h': 'mark' }, paste: (data, state) => change }]`.
-  `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing.
+  `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
+  extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
+  editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
 - **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), tables drawn as tables, rich text pasted
   as Markdown. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.

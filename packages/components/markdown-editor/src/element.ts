@@ -6,6 +6,7 @@
  * it cannot load, it is a plain textarea. In the editor the element adds what a press on a `data-format` button, a key, Enter in a list and an
  * address pasted over words do to the text, each taken back by one undo.
  */
+import type { Extension } from '@codemirror/state';
 import { effect, isServer } from '@verajs/core';
 import { borrow, composing, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
@@ -19,7 +20,7 @@ import { swapping } from './markdown-editor/swap.js';
 
 export type { MarkdownChange, MarkdownCommand, MarkdownState } from './markdown-editor/commands.js';
 
-/** What a plugin is: an object with any of these. Each function is pure, and answers null to leave it to the next one or the browser. */
+/** What a plugin is: an object with any of these. `commands` and `paste` are pure, and answer null to leave it to the next one or the browser. */
 export type MarkdownPlugin = {
   name: string;
   /** By the name a button's `data-format` has. */
@@ -27,6 +28,8 @@ export type MarkdownPlugin = {
   /** A command's name by its keys: `Mod-Shift-e`. `Mod` is Meta on Apple platforms and Control elsewhere. */
   keys?: Record<string, string>;
   paste?: (data: DataTransfer, state: MarkdownState) => MarkdownChange | null;
+  /** CodeMirror extensions, asked once, as the live editor loads: it may import them then. One that throws leaves the textarea. */
+  extensions?: () => Extension | Promise<Extension>;
 };
 
 /** `beforeformat`'s detail. */
@@ -246,6 +249,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
       return event.defaultPrevented;
     },
     onMove: later,
+    extensions: () => Promise.all(plugins().map((plugin) => plugin.extensions?.() ?? [])),
     failed: (error) => {
       /** They would do nothing from now on. */
       for (const button of host.querySelectorAll('[data-format]')) if (button.closest(host.localName) === host) hidden.write(button, 'hidden', '');

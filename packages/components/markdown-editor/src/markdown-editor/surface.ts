@@ -14,7 +14,7 @@ export const markdownEditorSurface = {
     { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
     { name: 'accepts-files', description: 'A file dropped on the textarea fires beforefiles, and never opens in place of the page.' },
   ],
-  properties: [{ name: 'plugins', type: 'MarkdownPlugin[]', description: 'Objects with commands, keys and paste of your own, read when they are used.' }],
+  properties: [{ name: 'plugins', type: 'MarkdownPlugin[]', description: 'Objects with commands, keys and paste of your own, read when they are used, and CodeMirror extensions, read once, as the live editor loads.' }],
   events: [
     { name: 'beforeformat', detail: '{ name: string; value: string | undefined; change: MarkdownChange }', description: 'Bubbling, cancelable, before a command changes the text.' },
     { name: 'beforefiles', detail: '{ files: File[]; at: number }', description: 'Bubbling, cancelable: files were pasted, or dropped with accepts-files. Cancel it to take them, then call insert().' },
