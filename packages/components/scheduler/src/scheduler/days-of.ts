@@ -6,7 +6,7 @@ import { isoOf, parseDay } from '@verajs/components-utils';
 
 /** `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, or an instant with `Z` or an offset. A day as the end is its last day. */
 export type SchedulerEvent = { start: string; end?: string };
-/** What `data-start` and `data-end` hold: null where there is none, and a day before the time where the end is on a later day. */
+/** What `data-start` and `data-end` hold: null where there is none, and a day before the time where the end is on a later day. An end at midnight is `24:00` of the day before. */
 export type SchedulerEntry<T> = { event: T; start: string | null; end: string | null };
 export type SchedulerDayOf<T> = { day: string; events: SchedulerEntry<T>[] };
 /** The first and the last day wanted. The zone is the runtime's where none is given. */
@@ -16,22 +16,33 @@ type Wall = { day: string; time: string | null };
 
 const INSTANT = /T.*(?:Z|[+-]\d\d:?\d\d)$/i;
 
-/** @throws RangeError for a text that names no date, so a wrong field is seen at once and not as an empty calendar */
-const reader = (timeZone: string | undefined): ((text: string) => Wall) => {
+/** @throws RangeError for a text that names no date, so a wrong field is seen at once and not as a calendar that lacks an event */
+const reader = (timeZone: string | undefined): ((text: string, index: number) => Wall) => {
   let format: Intl.DateTimeFormat | undefined;
-  return (text) => {
+  const refuse = (text: string, index: number): RangeError => new RangeError(`[vera] scheduler: event ${index} (from 0) has "${text}", which is no date`);
+  return (text, index) => {
     if (INSTANT.test(text)) {
       const at = new Date(text);
-      if (Number.isNaN(at.getTime())) throw new RangeError(`[vera] scheduler: "${text}" is no date`);
+      if (Number.isNaN(at.getTime())) throw refuse(text, index);
       format ??= new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
       const part = Object.fromEntries(format.formatToParts(at).map(({ type, value }) => [type, value]));
       return { day: `${(part.year as string).padStart(4, '0')}-${part.month}-${part.day}`, time: `${part.hour}:${part.minute}` };
     }
     const found = /^(\d{4}-\d\d-\d\d)(?:T((?:[01]\d|2[0-3]):[0-5]\d)(?::\d\d(?:\.\d+)?)?)?$/.exec(text);
-    if (found === null || parseDay(found[1]) === null) throw new RangeError(`[vera] scheduler: "${text}" is no date`);
+    if (found === null || parseDay(found[1]) === null) throw refuse(text, index);
     return { day: found[1] as string, time: found[2] ?? null };
   };
 };
+
+/**
+ * Midnight on a later day ends the day before: no minute of the later one is the event's. A whole day's event has no time at its end, so a time there says
+ * only which day. An end before the start is left as it is, for the element to tell in development.
+ */
+const endOf = (start: Wall, end: Wall): Wall => {
+  const { day, time } = atMidnight(end) && end.day > start.day ? { day: isoOf((parseDay(end.day) as number) - 1), time: '24:00' } : end;
+  return { day, time: start.time === null ? null : time };
+};
+const atMidnight = ({ time }: Wall): boolean => time === '00:00';
 
 /**
  * The days that hold something, in order, each with its events: whole days first, then by time. An event that began before `from` and reaches into the range
@@ -40,9 +51,10 @@ const reader = (timeZone: string | undefined): ((text: string) => Wall) => {
 export const daysOf = <T extends SchedulerEvent>(events: Iterable<T>, { from, to, timeZone }: DaysOfOptions): SchedulerDayOf<T>[] => {
   const read = reader(timeZone);
   const days = new Map<string, SchedulerEntry<T>[]>();
+  let index = -1;
   for (const event of events) {
-    const start = read(event.start);
-    const end = event.end === undefined ? null : read(event.end);
+    const start = read(event.start, ++index);
+    const end = event.end === undefined ? null : endOf(start, read(event.end, index));
     if (start.day > to || (end !== null && end.day > start.day ? end.day : start.day) < from) continue;
     const held = days.get(start.day) ?? [];
     days.set(start.day, held);

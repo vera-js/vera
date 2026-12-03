@@ -14,7 +14,7 @@ registerHooks({
 const { AGENDA, MONTH, weekStart } = await import('../packages/components/scheduler/src/scheduler/views.ts');
 const { daysBetween, daysOf } = await import('../packages/components/scheduler/src/scheduler/days-of.ts');
 
-const rules = (first) => ({ first, language: 'en' });
+const rules = (first) => ({ first, language: 'en', hours: ['08:00', '18:00'] });
 const day = (text) => parseDay(text);
 const shown = (view, date, first) => view.range(day(date), rules(first)).map(isoOf);
 
@@ -40,6 +40,7 @@ test('every month of forty years, by every first day: it begins with it, is whol
 
 test('a step is a month, and a date the next one has not is its last', () => {
   assert.deepEqual([1, 2, -11, 12].map((by) => isoOf(MONTH.step(day('2027-01-31'), by, rules(0)))), ['2027-02-28', '2027-03-31', '2026-02-28', '2028-01-31']);
+  assert.deepEqual([MONTH, AGENDA].map((view) => view.label(day('2026-12-03'), rules(0))), ['December 2026', 'December 2026']);
   assert.equal(isoOf(weekStart(day('2026-12-03'), rules(1))), '2026-11-30');
 });
 
@@ -68,7 +69,32 @@ test('daysOf: an instant is read in the zone given, and a wall time in none (CON
 
 test('daysOf: midnight is 00:00, and a text that names no date is told at once', () => {
   assert.equal(daysOf([{ start: '2026-12-03T00:00:00Z' }], { from: '2026-12-01', to: '2026-12-31', timeZone: 'UTC' })[0].events[0].start, '00:00');
+  assert.throws(() => daysOf([{ start: '2026-01-01' }, { start: '2026-01-01', end: 'soon' }], { from: '2026-01-01', to: '2026-12-31' }), /event 1 \(from 0\) has "soon"/);
   for (const start of ['', '2026-02-30', '2026-12-03T24:00', '3 December', '2026-13-01T00:00Z']) assert.throws(() => daysOf([{ start }], { from: '2026-01-01', to: '2026-12-31' }), /^RangeError: \[vera\] scheduler/, start);
+});
+
+test('daysOf: an end at midnight is 24:00 of the day before, and reaches no later day', () => {
+  const read = (start, end, from = '2026-12-01') => daysOf([{ start, end }], { from, to: '2026-12-31' }).flatMap(({ events }) => events.map((each) => each.end));
+  assert.deepEqual(read('2026-12-03T22:00', '2026-12-04T00:00'), ['24:00']);
+  assert.deepEqual(read('2026-12-03T22:00', '2026-12-06T00:00'), ['2026-12-05T24:00']);
+  assert.deepEqual(read('2026-12-03T22:00', '2026-12-04T00:00', '2026-12-04'), [], 'not in a range that begins with the next day');
+  assert.deepEqual(read('2026-12-03T22:00', '2026-12-04T00:01', '2026-12-04'), ['2026-12-04T00:01'], 'CONTROL: a minute later it is');
+  assert.deepEqual(read('2026-12-03T00:00', '2026-12-03T00:00'), ['00:00'], 'no length at all, as it was given');
+});
+
+test('daysOf: a whole day with a time at its end has none; an end before the start is left for the element to tell', () => {
+  const read = (start, end) => daysOf([{ start, end }], { from: '2026-12-01', to: '2026-12-31' }).map(({ day, events: [each] }) => [day, each.start, each.end]);
+  assert.deepEqual(read('2026-12-03', '2026-12-03T10:00'), [['2026-12-03', null, null]]);
+  assert.deepEqual(read('2026-12-03', '2026-12-05T10:00'), [['2026-12-03', null, '2026-12-05']]);
+  assert.deepEqual(read('2026-12-03', '2026-12-04T00:00'), [['2026-12-03', null, null]]);
+  assert.deepEqual(read('2026-12-03T10:00', '2026-12-02T09:00'), [['2026-12-03', '10:00', '2026-12-02T09:00']]);
+});
+
+test('daysOf: the day the clocks change, and one instant from the far east to the far west', () => {
+  const read = (start, timeZone) => daysOf([{ start }], { from: '2026-01-01', to: '2026-12-31', timeZone }).map(({ day, events: [each] }) => `${day} ${each.start}`)[0];
+  assert.deepEqual(['2026-03-08T09:30Z', '2026-03-08T10:30Z'].map((at) => read(at, 'America/Los_Angeles')), ['2026-03-08 01:30', '2026-03-08 03:30'], 'an hour later is two on the wall');
+  assert.deepEqual(['2026-11-01T08:30Z', '2026-11-01T09:30Z'].map((at) => read(at, 'America/Los_Angeles')), ['2026-11-01 01:30', '2026-11-01 01:30'], 'and here none');
+  assert.deepEqual(['Pacific/Kiritimati', 'UTC', 'Pacific/Pago_Pago'].map((zone) => read('2026-06-15T10:30:00+00:00', zone)), ['2026-06-16 00:30', '2026-06-15 10:30', '2026-06-14 23:30']);
 });
 
 test('daysBetween has both ends', () => {

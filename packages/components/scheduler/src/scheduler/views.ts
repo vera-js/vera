@@ -4,17 +4,20 @@
  */
 import { dateOf, dayIn, monthOf, monthStart, weekdayOf } from '@verajs/components-utils';
 
-/** Where an event can be. `time` is null in a day without hours, and `lane` until a view has lanes. */
+/** Where an event can be. `time` is null in a day without hours, and `lane` until a view has lanes. `24:00` is a day's end and only ever an end: the next day's `00:00` may be out of the range. */
 export type SchedulerPlace = { day: string; time: string | null; lane: string | null };
 
-/** The first day of the week, Sunday 0, and the language around the element. */
-export type SchedulerRules = { first: number; language: string | undefined };
+/** The first day of the week, Sunday 0, the language around the element, and the hours shown first, `HH:MM` each: a day has the others too. */
+export type SchedulerRules = { first: number; language: string | undefined; hours: readonly [from: string, to: string] };
 
 /** One day on show: the page's own `<li data-day>`, or one of ours where the page wrote none, and its list. */
 export type SchedulerDay = { day: string; item: HTMLElement; list: HTMLElement };
 
-/** What a view is given. It writes classes and properties of its own and moves no node. */
-export type SchedulerFrame = { host: HTMLElement; days: readonly SchedulerDay[]; rules: SchedulerRules };
+/**
+ * What a view is given. It writes classes and properties of its own and moves no node. `days` is each day of `range`, in order; `before` is the page's earlier
+ * days that hold an event which reaches into it, and they are not on show.
+ */
+export type SchedulerFrame = { host: HTMLElement; range: readonly [first: number, last: number]; days: readonly SchedulerDay[]; before: readonly SchedulerDay[]; rules: SchedulerRules };
 
 /** What a view answers. Choosing, the keys between days, the drags and what is said are the element's. */
 export type SchedulerServed = {
@@ -24,7 +27,7 @@ export type SchedulerServed = {
   rectOf(place: SchedulerPlace): DOMRect | null;
   /** The place an arrow leads to; null lets the element decide, by days. */
   next(place: SchedulerPlace, key: string): SchedulerPlace | null;
-  /** These days changed: their events, or the days themselves. */
+  /** These days' events changed, and the range did not: for another range, or a day that came or went, the view is released and served again. */
   refresh(days: readonly SchedulerDay[]): void;
   release(): void;
 };
@@ -32,17 +35,21 @@ export type SchedulerServed = {
 export type SchedulerView = {
   /** The first and the last day on show, for a date in it. */
   range(day: number, rules: SchedulerRules): readonly [first: number, last: number];
-  /** The date `by` steps on: the next month, the next week. */
+  /** The date `by` steps on: the next month, the next week. A date the next month has not is its last, and stays that: 31 January, 28 February, 28 March. */
   step(day: number, by: number, rules: SchedulerRules): number;
+  /** What the heading says. Without it the range's two ends, in the language. */
+  label?(day: number, rules: SchedulerRules): string;
   serve(frame: SchedulerFrame): SchedulerServed;
 };
 /** A view's arithmetic without its drawing. */
-export type SchedulerSpan = Pick<SchedulerView, 'range' | 'step'>;
+export type SchedulerSpan = Pick<SchedulerView, 'range' | 'step' | 'label'>;
 
 /** The first day of the week that `day` is in. */
 export const weekStart = (day: number, { first }: SchedulerRules): number => day - ((weekdayOf(day) - first + 7) % 7);
 
 const byMonth = (day: number, by: number): number => dayIn(monthOf(day) + by, dateOf(day));
+
+const monthLabel = (day: number, { language }: SchedulerRules): string => new Intl.DateTimeFormat(language, { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(day * 864e5);
 
 /** Whole weeks: four to six of them. */
 export const MONTH: SchedulerSpan = {
@@ -51,10 +58,12 @@ export const MONTH: SchedulerSpan = {
     return [weekStart(monthStart(month), rules), weekStart(monthStart(month + 1) - 1, rules) + 6];
   },
   step: byMonth,
+  label: monthLabel,
 };
 
 /** The days of the month alone: a list has no week to fill. */
 export const AGENDA: SchedulerSpan = {
   range: (day) => [monthStart(monthOf(day)), monthStart(monthOf(day) + 1) - 1],
   step: byMonth,
+  label: monthLabel,
 };
