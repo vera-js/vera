@@ -148,6 +148,36 @@ it('Enter leaves nothing of it, whatever the page says of its width and display,
   near(aside.getBoundingClientRect().width, had, 'as it was');
 });
 
+it('text found inside two collapsed ones, one in the other, opens both (where the engine opens by a fragment at all)', async function () {
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.innerHTML = '<div hidden="until-found"><p id="rz-probe">x</p></div>';
+  const go = async (id, done) => {
+    location.hash = id;
+    try {
+      await until(done, id, 1000);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  };
+  const opens = await go('rz-probe', () => !probe.firstChild.hasAttribute('hidden'));
+  probe.remove();
+  if (!opens) this.skip();
+  const { aside, bar, heard } = mount(ROW);
+  aside.innerHTML = `<div style="display:flex"><section style="width:80px"><p id="rz-deep">deep</p></section>${line()}</div>`;
+  const inner = aside.querySelector('[data-vera-resizer]');
+  for (const each of [inner, bar]) {
+    each.focus();
+    await sendKeys({ press: 'Enter' });
+  }
+  /** The inner bar is out of reach in the collapsed outer one, so it was first. */
+  expect([aside, aside.querySelector('section')].map((node) => node.getAttribute('hidden')), `${ON}: CONTROL`).to.deep.equal(['until-found', 'until-found']);
+  expect(await go('rz-deep', () => !aside.hasAttribute('hidden') && !aside.querySelector('section').hasAttribute('hidden')), `${ON}: both open`).to.equal(true);
+  await until(() => heard.filter(({ reason }) => reason === 'find').length === 2, `${ON}: both told`, 1000);
+});
+
 it('the size served inline is the first paint\'s, and a drag goes on from it', async () => {
   const { aside, bar } = mount(ROW, { aside: 'width:200px;flex:0 0 333px' });
   near(aside.getBoundingClientRect().width, 333, 'served');
