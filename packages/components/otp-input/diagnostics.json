@@ -1,0 +1,35 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "otp-input-no-autocomplete",
+      "params": [],
+      "message": "holds an input without autocomplete=\"one-time-code\", so a phone does not offer the code from the message.",
+      "fix": "Add autocomplete=\"one-time-code\" to the input."
+    },
+    {
+      "code": "otp-input-no-input",
+      "params": [],
+      "message": "holds no text input, so there is nowhere to type the code and nothing is served: there is no default render, because a control the script made would be no control before the script runs.",
+      "fix": "Write it inside: <vera-otp-input><input name=\"code\" autocomplete=\"one-time-code\" inputmode=\"numeric\" maxlength=\"6\"></vera-otp-input>."
+    },
+    {
+      "code": "otp-input-no-maxlength",
+      "params": [],
+      "message": "holds an input with no maxlength above 0, so no boxes are drawn and otpcomplete never fires.",
+      "fix": "Give the input the code's length: maxlength=\"6\"."
+    },
+    {
+      "code": "otp-input-number",
+      "params": [],
+      "message": "holds a type=\"number\" input, which drops leading zeros, steps on the wheel and ignores maxlength, so it is not served.",
+      "fix": "Use a text input with inputmode=\"numeric\"."
+    },
+    {
+      "code": "otp-input-unnamed",
+      "params": [],
+      "message": "holds an input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only a text field.",
+      "fix": "Put the input, or the element around it, in a <label> with text."
+    }
+  ]
+}

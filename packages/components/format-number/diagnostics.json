@@ -1,0 +1,34 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "format-number-bad-option",
+      "params": [
+        "name",
+        "value"
+      ],
+      "message": "has an attribute Intl.NumberFormat refuses, so it is left out: {name}=\"{value}\".",
+      "fix": "Use an ISO 4217 currency (currency=\"EUR\"), a unit Intl knows (unit=\"kilometer-per-hour\"), and digits whose minimum is not above their maximum."
+    },
+    {
+      "code": "format-number-bad-value",
+      "params": [
+        "value"
+      ],
+      "message": "has a value that is no number ({value}), so its text is left as written.",
+      "fix": "Write it plainly, with a dot and no separators: value=\"1234.5\"."
+    },
+    {
+      "code": "format-number-markup",
+      "params": [],
+      "message": "has a <data> that holds elements, which are yours, so its text is left as written.",
+      "fix": "Keep only text inside the <data>; put an icon beside it."
+    },
+    {
+      "code": "format-number-no-data",
+      "params": [],
+      "message": "holds no <data value>, so there is no number to read and nothing is written.",
+      "fix": "Write the number inside it, as the text to show with no script: <vera-format-number><data value=\"1234.5\">1234.5</data></vera-format-number>."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "progress-bad-unit",
+      "params": [
+        "unit"
+      ],
+      "message": "has a unit Intl.NumberFormat does not know ({unit}), so its value text is a plain number.",
+      "fix": "Use a unit name such as unit=\"megabyte\", unit=\"second\" or unit=\"kilometer-per-hour\", or remove it for a percentage."
+    },
+    {
+      "code": "progress-live-value",
+      "params": [],
+      "message": "has its value text inside a live region (aria-live, role=\"status\", role=\"alert\", role=\"log\" or <output>), so a screen reader speaks every change.",
+      "fix": "Move the data-vera-part=\"value\" out of it. For the end alone, write done-label=\"Upload complete\" on the element."
+    },
+    {
+      "code": "progress-no-control",
+      "params": [],
+      "message": "holds no <progress>, so it has nothing to serve: there is no default render, because a bar the script made would be no bar before the script runs.",
+      "fix": "Write the bar inside it: <vera-progress><progress aria-label=\"Upload\" value=\"0\" max=\"100\"></progress></vera-progress>."
+    },
+    {
+      "code": "progress-no-name",
+      "params": [],
+      "message": "holds a <progress> with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader says a percentage of nothing.",
+      "fix": "Give it a <label for>, wrap it in a <label>, or write aria-label=\"Upload\" on it."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "tag-input-no-input",
+      "params": [],
+      "message": "holds no text input, so there is nowhere to type a tag and nothing is served: there is no default render, because a control the script made would be no control before the script runs.",
+      "fix": "Write it inside: <vera-tag-input><label>Add a topic <input name=\"topic\"></label></vera-tag-input>."
+    },
+    {
+      "code": "tag-input-no-name",
+      "params": [],
+      "message": "has no name to give a new tag (neither its text input nor any of its checkboxes has one), so a tag that is added is not submitted.",
+      "fix": "Give the text input and every checkbox the same name."
+    },
+    {
+      "code": "tag-input-unnamed",
+      "params": [],
+      "message": "holds a text input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only a text field.",
+      "fix": "Put the input in a <label> with text."
+    }
+  ]
+}

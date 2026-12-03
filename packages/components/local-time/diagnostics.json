@@ -1,0 +1,42 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "local-time-bad-datetime",
+      "params": [
+        "value"
+      ],
+      "message": "has a datetime that is no date or date-time ({value}), so its text is left as written.",
+      "fix": "Write 2026-12-02 or 2026-12-02T10:00:00Z; date.toISOString() gives the second."
+    },
+    {
+      "code": "local-time-bad-option",
+      "params": [
+        "name",
+        "value"
+      ],
+      "message": "has an attribute Intl.DateTimeFormat refuses, so it is left out: {name}=\"{value}\".",
+      "fix": "Check its spelling. date-style and time-style cannot join weekday, year, month, day, hour, minute, second or time-zone-name."
+    },
+    {
+      "code": "local-time-markup",
+      "params": [],
+      "message": "has a <time> that holds elements, which are yours, so its text is left as written.",
+      "fix": "Keep only text inside the <time>; put an icon beside it."
+    },
+    {
+      "code": "local-time-no-offset",
+      "params": [
+        "value"
+      ],
+      "message": "has a datetime with a time and no offset ({value}), which names no zone to convert from, so every reader sees that same time, with no zone's name and whatever time-zone says.",
+      "fix": "End it with Z or an offset such as +02:00."
+    },
+    {
+      "code": "local-time-no-time",
+      "params": [],
+      "message": "holds no <time datetime>, so there is no moment to read and nothing is written.",
+      "fix": "Write the date inside it, as the text to show with no script: <vera-local-time><time datetime=\"2026-12-02T10:00:00Z\">December 2, 2026, 10:00 UTC</time></vera-local-time>."
+    }
+  ]
+}

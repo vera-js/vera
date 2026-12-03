@@ -1,0 +1,47 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "relative-time-bad-datetime",
+      "params": [
+        "value"
+      ],
+      "message": "has a datetime that is no date or date-time ({value}), so its text is left as written.",
+      "fix": "Write 2026-12-02 or 2026-12-02T10:00:00Z; date.toISOString() gives the second."
+    },
+    {
+      "code": "relative-time-bad-threshold",
+      "params": [
+        "value"
+      ],
+      "message": "has a threshold that is no number of days ({value}), so it is 30.",
+      "fix": "Write threshold=\"7\", \"0\" for always the date, or \"Infinity\" for never."
+    },
+    {
+      "code": "relative-time-live",
+      "params": [],
+      "message": "is inside a live region (aria-live, role=\"status\", role=\"alert\", role=\"log\" or <output>), so a screen reader may speak each change of its words.",
+      "fix": "Move it out of the region."
+    },
+    {
+      "code": "relative-time-markup",
+      "params": [],
+      "message": "has a <time> that holds elements, which are yours, so its text is left as written.",
+      "fix": "Keep only text inside the <time>; put an icon beside it."
+    },
+    {
+      "code": "relative-time-no-offset",
+      "params": [
+        "value"
+      ],
+      "message": "has a datetime with a time and no offset ({value}), so how long ago it was depends on a zone nobody wrote, and its text is left as written.",
+      "fix": "End it with Z or an offset such as +02:00."
+    },
+    {
+      "code": "relative-time-no-time",
+      "params": [],
+      "message": "holds no <time datetime>, so there is no moment to read and nothing is written.",
+      "fix": "Write the date inside it, as the text to show with no script: <vera-relative-time><time datetime=\"2026-12-02T10:00:00Z\">December 2, 2026</time></vera-relative-time>."
+    }
+  ]
+}

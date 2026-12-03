@@ -1,0 +1,47 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "calendar-bad-date",
+      "params": [
+        "name",
+        "value"
+      ],
+      "message": "has a {name} that is no date ({value}), so it is read as absent.",
+      "fix": "Write YYYY-MM-DD, a date that exists, years 0001 to 9999. From a Date, write its own year, month and day: toISOString() gives the day in UTC, which can be the day before or after."
+    },
+    {
+      "code": "calendar-bad-first-day",
+      "params": [
+        "value"
+      ],
+      "message": "has a first-day that is no day ({value}), so the language's own first day is used.",
+      "fix": "Write sun, mon, tue, wed, thu, fri or sat."
+    },
+    {
+      "code": "calendar-bad-month",
+      "params": [
+        "value"
+      ],
+      "message": "has a month that is none ({value}), so it is ignored.",
+      "fix": "Write YYYY-MM, such as 2026-12."
+    },
+    {
+      "code": "calendar-empty-range",
+      "params": [
+        "min",
+        "max"
+      ],
+      "message": "has a min ({min}) after its max ({max}), so no day can be chosen.",
+      "fix": "Swap them."
+    },
+    {
+      "code": "calendar-english-labels",
+      "params": [
+        "language"
+      ],
+      "message": "is in a page written in {language}, and its two month buttons are named in English.",
+      "fix": "Give it previous-label and next-label in that language. Every other word comes from the engine."
+    }
+  ]
+}

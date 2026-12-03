@@ -1,0 +1,46 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "combobox-english-words",
+      "params": [
+        "language",
+        "names"
+      ],
+      "message": "is in a page written in {language}, and some of what it says is in English.",
+      "fix": "Give it {names} in that language."
+    },
+    {
+      "code": "combobox-in-label",
+      "params": [],
+      "message": "is inside a <label>, so the text of its open list joins the input's name.",
+      "fix": "Put the <label> inside the element, around the input alone, or use <label for>."
+    },
+    {
+      "code": "combobox-no-input",
+      "params": [],
+      "message": "has no text input inside, so it does nothing.",
+      "fix": "Write the input to be served: <vera-combobox><label>City <input name=\"city\" list=\"cities\"></label><datalist id=\"cities\">…</datalist></vera-combobox>. Its type is text, search, url, tel or email."
+    },
+    {
+      "code": "combobox-no-name",
+      "params": [],
+      "message": "serves an input with no accessible name, and its list takes the same name.",
+      "fix": "Put the input in a <label>, or give it a <label for>, an aria-label or an aria-labelledby."
+    },
+    {
+      "code": "combobox-no-suggestions",
+      "params": [
+        "list"
+      ],
+      "message": "has nothing to suggest: {list}.",
+      "fix": "Give the input a list attribute with the id of a <datalist> in the same document or shadow root, or write a <ul data-vera-part=\"list\"> inside the element."
+    },
+    {
+      "code": "combobox-trigger-no-name",
+      "params": [],
+      "message": "has an open button with no name, so a screen reader says only \"button\".",
+      "fix": "Give the button text, or an aria-label such as \"Show cities\"."
+    }
+  ]
+}

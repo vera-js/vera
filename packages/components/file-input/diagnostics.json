@@ -1,0 +1,25 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "file-input-bad-size",
+      "params": [
+        "value"
+      ],
+      "message": "has max-size {value}, which is not a size, so no size is checked.",
+      "fix": "Write a number of bytes, or a number with kB, MB or GB: max-size=\"5MB\"."
+    },
+    {
+      "code": "file-input-no-input",
+      "params": [],
+      "message": "holds no <input type=\"file\">, so it has nothing to serve: there is no default render, because a control the script made would be no control before the script runs.",
+      "fix": "Write it inside: <vera-file-input><label>Photos <input type=\"file\" name=\"photos\" multiple></label></vera-file-input>."
+    },
+    {
+      "code": "file-input-unnamed",
+      "params": [],
+      "message": "holds a file input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only a file button.",
+      "fix": "Put the input in a <label> with text."
+    }
+  ]
+}

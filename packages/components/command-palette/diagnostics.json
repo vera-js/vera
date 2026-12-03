@@ -1,0 +1,38 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "command-palette-english-words",
+      "params": [
+        "language",
+        "names"
+      ],
+      "message": "is in a page written in {language}, and some of what it says is in English.",
+      "fix": "Give it {names} in that language."
+    },
+    {
+      "code": "command-palette-missing",
+      "params": [
+        "what"
+      ],
+      "message": "has {what}, so it finds and runs nothing.",
+      "fix": "Write a <dialog> inside it (or put it in one), and in it a text input and a list of links and buttons: <vera-command-palette><dialog aria-label=\"Commands\"><input type=\"search\"><ul><li><a href=\"/settings\">Settings</a></li></ul></dialog></vera-command-palette>. A list with a role other than listbox is left alone."
+    },
+    {
+      "code": "command-palette-no-name",
+      "params": [
+        "what"
+      ],
+      "message": "has {what} with no name.",
+      "fix": "Give the dialog an aria-label, the input a placeholder, a <label> or an aria-label, and each list inside a row an element before it with the group's name, or an aria-label."
+    },
+    {
+      "code": "command-palette-shortcut",
+      "params": [
+        "written"
+      ],
+      "message": "cannot hear the shortcut {written}.",
+      "fix": "Write modifiers and one key, joined by \"+\": \"mod+k\", \"ctrl+shift+p\", \"alt+j\". One of mod, ctrl, meta or alt is needed."
+    }
+  ]
+}

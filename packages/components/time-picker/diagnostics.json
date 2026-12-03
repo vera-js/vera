@@ -1,0 +1,23 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "time-picker-no-input",
+      "params": [],
+      "message": "has no <input type=\"time\"> inside, so it does nothing.",
+      "fix": "Write the input to be served: <vera-time-picker><input type=\"time\" name=\"start\"></vera-time-picker>. It is the form control, and works alone with no script."
+    },
+    {
+      "code": "time-picker-no-name",
+      "params": [],
+      "message": "serves an input with no accessible name, so a screen reader says only that it is a time.",
+      "fix": "Put the input in a <label>, or give it a <label for>, an aria-label or an aria-labelledby."
+    },
+    {
+      "code": "time-picker-no-times",
+      "params": [],
+      "message": "has no time to offer, so it does not open.",
+      "fix": "Give the input a min, a max and a step that some time keeps: step is in seconds, counted from min, and the list has whole minutes only. With a list attribute, the <datalist> needs an <option value=\"09:15\"> within them."
+    }
+  ]
+}

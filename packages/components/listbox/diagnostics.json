@@ -1,0 +1,43 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "listbox-group-no-label",
+      "params": [],
+      "message": "has a group with no label, so a screen reader announces an unnamed group.",
+      "fix": "Start the <li> with the label, an element such as a <span>, before its nested list."
+    },
+    {
+      "code": "listbox-interactive",
+      "params": [
+        "tag"
+      ],
+      "message": "has a <{tag}> inside an option. An option's content is read as plain text, so a screen reader cannot reach it.",
+      "fix": "Move it out of the list, or use a grid."
+    },
+    {
+      "code": "listbox-mixed",
+      "params": [],
+      "message": "has rows that do not agree: all take a checkbox, or all take a radio of one name, or none takes a control.",
+      "fix": "Give every row the same kind of control."
+    },
+    {
+      "code": "listbox-no-choice",
+      "params": [],
+      "message": "has rows with no checkbox or radio and no selection attribute, so nothing can be chosen.",
+      "fix": "Put an <input type=\"checkbox\"> or <input type=\"radio\"> in each row, or write selection=\"single\" or selection=\"multiple\"."
+    },
+    {
+      "code": "listbox-no-label",
+      "params": [],
+      "message": "has no accessible name, so a screen reader announces an unnamed list. A <fieldset> and <legend> around it do not name it.",
+      "fix": "Give it an aria-label or aria-labelledby, or a <label for> with its id."
+    },
+    {
+      "code": "listbox-no-list",
+      "params": [],
+      "message": "has no direct child <ul> or <ol>, so there is no listbox to wire: the element wires the list you wrote.",
+      "fix": "Put one <li> per option in a <ul> as its direct child."
+    }
+  ]
+}
