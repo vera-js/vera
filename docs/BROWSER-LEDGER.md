@@ -511,7 +511,9 @@ from another machine, or after that is undone, has a variable changed.
   drag driven by the mouse from a `draggable` `<li>`, the data read in `dragover` was empty on Chromium and WebKit, and
   WebKit lost a data type of the page's own after `dragstart`, at the drop too. On Chromium and Firefox the `dragend` of one
   drag came before the next `dragstart`, for each `effectAllowed` and `dropEffect` tried. WebKit gave a plain page no `drop`
-  when the driven mouse went to its target in few moves, whatever the two effects were; with more moves it did. Held at a list's edge for 1.2 s, Chromium scrolled the list
+  when the driven mouse went to its target in few moves, whatever the two effects were; with eight more moves at the target
+  the tree got its drop. Chromium sent the `dragover` of a driven move with the next move or the release, so a row that waits
+  for a mark without moving waits for nothing. Held at a list's edge for 1.2 s, Chromium scrolled the list
   730 px, Firefox and WebKit not at all: the engine's doing or the driven mouse's is not known. Consequence:
   `<vera-tree>` reads no data of its own drag, and with nothing kept a drag is not its own. (Web Test Runner with Playwright's
   Chromium 159, Firefox 159 and WebKit 27.2, headless, Windows 11, one run each, 2026-12-02.)
