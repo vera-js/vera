@@ -130,7 +130,7 @@ test('refused by the input, by prepare, and by the page after prepare: nothing s
   ready = true;
   picker.popup.addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true });
   input.focus();
-  key(input, ' ');
+  key(input, 'F4');
   await settle();
   assert.equal(picker.shown(), false, 'canceled after our listener');
   assert.deepEqual(log, ['prepare', 'prepare'], 'never focused, never closed');
@@ -176,7 +176,7 @@ test('the rest of the press that chose is canceled where focus went; the next pr
   const { input, picker, inside } = make();
   inside.addEventListener('keydown', (event) => picker.close('chosen', event));
   input.focus();
-  key(input, ' ');
+  key(input, 'F4');
   await settle();
   key(inside, 'Enter');
   assert.equal(document.activeElement === input, true);
