@@ -75,7 +75,8 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
     const all =
       from === null
         ? timesBetween(min, max, interval, base === null ? undefined : base % interval).map((at) => ({ time: timeOf(at), at, label: spoken(at), taken: false }))
-        : Array.from(from.options).flatMap((option) => {
+        : /** Not `options`: Firefox leaves the disabled ones out of it. */
+          [...from.querySelectorAll('option')].flatMap((option) => {
             const at = minutesOf(option.value);
             /** Whole minutes, in the form the input's value is compared in. */
             if (at === null || timeOf(at) !== option.value) return [];
