@@ -63,3 +63,16 @@ it('with no look there is no chevron, and a press at the label\'s start chooses'
   await until(() => state('b')[1] === 'true', `${ON}: chosen`, 2000);
   expect(state('b')[0], ON).to.equal('false');
 });
+
+it('right to left, a label with nothing drawn in it is chosen by a press and does not toggle; with its text back the chevron toggles (CONTROL)', async () => {
+  await mount('selection="single"', 'rtl');
+  const text = item('b').firstElementChild;
+  text.innerHTML = '<i style="display:none">branch</i>';
+  text.style.minBlockSize = '20px';
+  await press('b', 12);
+  await until(() => state('b')[1] === 'true', `${ON}: chosen`, 2000);
+  expect(state('b')[0], ON).to.equal('false');
+  text.textContent = 'branch';
+  await press('b', 12);
+  await until(() => state('b')[0] === 'true', `${ON}: CONTROL, opened`, 2000);
+});
