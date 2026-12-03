@@ -251,7 +251,7 @@ describe('vera-time-picker', () => {
   });
 
   it('a real field\'s own list is off while served: the slots are the author\'s, and the taken one stays', async () => {
-    const p = await mount(`${PICKER('list="slots"')}<datalist id="slots"><option value="09:15"></option><option value="10:40" disabled></option></datalist>`);
+    const p = await mount(`${PICKER('value="09:30" list="slots"')}<datalist id="slots"><option value="09:15"></option><option value="10:40" disabled></option></datalist>`);
     expect(p.input.list === null, ON).to.equal(true);
     await press(p.trigger);
     await opened(p, '09:15');

@@ -158,20 +158,22 @@ for (const tall of [false, true])
   it(`a ${tall ? 'scrolling' : 'short'} page ${tall ? 'keeps' : 'gets no'} scrollbar gutter while a dialog is open`, async () => {
     const page = document.createElement('div');
     page.style.blockSize = tall ? '3000px' : '0';
-    /** A bar with a size takes room, where the runner's own lies over the page (Firefox has no such rule). */
-    const classic = document.createElement('style');
-    classic.textContent = '::-webkit-scrollbar{inline-size:15px}';
-    document.body.append(classic, page);
-    made.push(page, classic);
+    document.body.append(page);
+    made.push(page);
     const el = await mount();
     const root = document.documentElement;
     expect(getComputedStyle(root).scrollbarGutter, 'CONTROL: no gutter before it opens').to.equal('auto');
-    const bar = innerWidth > root.clientWidth;
-    if (/Chrome/.test(navigator.userAgent)) expect(bar, `${ON}: CONTROL: a bar takes room where the page scrolls`).to.equal(tall);
-    el.setAttribute('open', '');
-    await until(() => modal(el), 'open', 2000);
-    expect(root.hasAttribute('data-vera-scrolled'), `${ON}: the root's mark`).to.equal(bar);
-    expect(getComputedStyle(root).scrollbarGutter, `${ON}: the root's gutter while open`).to.equal(bar ? 'stable' : 'auto');
+    /** The runner's bars take no room, so the window says they do where the page scrolls, as a classic one makes it. */
+    const real = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    if (tall) Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => root.clientWidth + 15 });
+    try {
+      el.setAttribute('open', '');
+      await until(() => modal(el), 'open', 2000);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', real);
+    }
+    expect(root.hasAttribute('data-vera-scrolled'), `${ON}: the root's mark`).to.equal(tall);
+    expect(getComputedStyle(root).scrollbarGutter, `${ON}: the root's gutter while open`).to.equal(tall ? 'stable' : 'auto');
     el.removeAttribute('open');
     await until(() => !dialogOf(el).open, 'closed', 2000);
     expect(getComputedStyle(root).scrollbarGutter, `${ON}: no gutter after it closes`).to.equal('auto');
