@@ -19,15 +19,16 @@ export type Zone = {
   rows: Row[];
   /** It takes no item of another list's. */
   closed: boolean;
-  /** Its corner when the rows were read. */
+  /** Its corner when the rows were read, its own scrolling taken off. */
   left: number;
   top: number;
-  /** Its box now, and how far it has scrolled from its corner. */
+  /** Its box now, and how far its rows have scrolled since. */
   box: DOMRect;
   dx: number;
   dy: number;
-  /** What scrolls around it, up and down. */
+  /** What scrolls it up and down, and sideways: itself, and what is around it. */
   scrollers: Element[];
+  across: Element[];
 };
 
 const middle = (row: Row): number => (row.top + row.bottom) / 2;

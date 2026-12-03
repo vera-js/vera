@@ -44,8 +44,6 @@ type Move = {
   y: number;
   /** The list under the pointer that takes nothing. */
   refused: Element | null;
-  /** What scrolls the lists sideways, with more than one. */
-  across: Element[];
   /** The last frame's time, for a speed that does not follow the frame rate. */
   time: number;
 };
@@ -135,9 +133,11 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
   /** Where each list is now: one may have scrolled, or the page. */
   const measure = (held: Move): void => {
     for (const zone of held.zones) {
-      zone.box = zone.list.getBoundingClientRect();
-      zone.dx = zone.box.left - zone.left;
-      zone.dy = zone.box.top - zone.top;
+      const { list } = zone;
+      zone.box = list.getBoundingClientRect();
+      /** A list that scrolls itself stays where it is, and its rows go. */
+      zone.dx = zone.box.left - list.scrollLeft - zone.left;
+      zone.dy = zone.box.top - list.scrollTop - zone.top;
     }
   };
   /** How many items the list has with the held one in it. */
@@ -179,17 +179,27 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     const zones = all.map((list): Zone => {
       const box = list.getBoundingClientRect();
       const closed = list !== item.parentElement && options.takes?.(list) === false;
-      return { list, rows: readRows(list), closed, left: box.left, top: box.top, box, dx: 0, dy: 0, scrollers: pointer ? scrollersOf(list, 'y') : [] };
+      return {
+        list,
+        rows: readRows(list),
+        closed,
+        left: box.left - list.scrollLeft,
+        top: box.top - list.scrollTop,
+        box,
+        dx: 0,
+        dy: 0,
+        scrollers: pointer ? scrollersOf(list, 'y') : [],
+        across: pointer && all.length > 1 ? scrollersOf(list, 'x') : [],
+      };
     });
     const { rows } = zones[home];
     const from = rows.findIndex((row) => row.item === item);
     if (from === -1) return null;
-    const across = pointer && zones.length > 1 ? scrollersOf(zones[home].list, 'x') : [];
     if (__DEV__ && rows.length > 1 && rows[0].bottom > rows[0].top && rows[1].top < (rows[0].top + rows[0].bottom) / 2) options.flat?.();
     host.setAttribute('data-vera-sorting', by);
     item.setAttribute('data-vera-lifted', '');
     for (const { list } of zones) observer.observe(list, { childList: true });
-    move = { by, handle, item, zones, home, from, at: home, to: from, x: 0, y: 0, refused: null, across, time: 0 };
+    move = { by, handle, item, zones, home, from, at: home, to: from, x: 0, y: 0, refused: null, time: 0 };
     return move;
   };
 
@@ -260,24 +270,30 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
       options.after(detail);
       return true;
     }
-    const tell = (): void => {
+    const tell = (last: boolean): void => {
+      /** A framework may make an item anew in another list: the one with its id is it. */
+      const again = item.isConnected || item.id === '' ? null : (host.getRootNode() as Document | ShadowRoot).getElementById(item.id);
+      const moved = item.isConnected ? item : again;
+      const now = moved?.parentElement ?? null;
+      /** Taken out and not there again yet. */
+      if ((moved === null || now === null) && !last) return;
       unwait();
-      const now = item.parentElement;
-      if (!item.isConnected || now === null) return;
-      if (doc.activeElement === null || doc.activeElement === doc.body) control.focus({ preventScroll: true });
+      if (moved === null || now === null) return;
+      const button = moved === item ? control : (moved.querySelector<HTMLElement>(HANDLE) ?? control);
+      if (doc.activeElement === null || doc.activeElement === doc.body) button.focus({ preventScroll: true });
       const shownNow = readRows(now);
-      const at = shownNow.findIndex((row) => row.item === item);
-      if (at !== -1) say(now === home.list && at === from ? 'canceled' : 'dropped', item, control, at, shownNow.length, now);
+      const at = shownNow.findIndex((row) => row.item === moved);
+      if (at !== -1) say(now === home.list && at === from ? 'canceled' : 'dropped', moved, button, at, shownNow.length, now);
     };
-    const changes = new win.MutationObserver(tell);
-    const timer = win.setTimeout(tell, PATIENCE);
+    const changes = new win.MutationObserver(() => tell(false));
+    const timer = win.setTimeout(() => tell(true), PATIENCE);
     unwait = () => {
       changes.disconnect();
       win.clearTimeout(timer);
     };
     for (const each of new Set([home.list, list])) changes.observe(each, { childList: true });
     /** A page that moved it inside its listener is done already. */
-    if (item.parentElement !== home.list || readRows(home.list).findIndex((row) => row.item === item) !== from) tell();
+    if (item.parentElement !== home.list || readRows(home.list).findIndex((row) => row.item === item) !== from) tell(false);
     return false;
   };
 
@@ -298,15 +314,19 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     const { rows } = home;
     const over = zoneAt(zones, x, y);
     const zone = zones[over];
-    const down = elapsed === 0 ? null : scrollStep(zone.scrollers, 'y', y, zone.box.top, zone.box.bottom, elapsed);
+    /** The ends of the rows: past the box of a list that scrolls itself. */
+    const own = zone.scrollers.includes(zone.list);
+    const first = zone.box.top - (own ? zone.list.scrollTop : 0);
+    const last = own ? first + zone.list.scrollHeight : zone.box.bottom;
+    const down = elapsed === 0 ? null : scrollStep(zone.scrollers, 'y', y, first, last, elapsed);
     const across =
       elapsed === 0 || zones.length === 1
         ? null
-        : scrollStep(held.across, 'x', x, Math.min(...zones.map(({ box }) => box.left)), Math.max(...zones.map(({ box }) => box.right)), elapsed);
-    /** What is about to scroll goes under the pointer, with every list in it. */
+        : scrollStep(zone.across, 'x', x, Math.min(...zones.map(({ box }) => box.left)), Math.max(...zones.map(({ box }) => box.right)), elapsed);
+    /** What is about to scroll goes under the pointer, with every list it scrolls. Not `contains`: a scroller may be outside a shadow root. */
     for (const each of zones) {
-      if (down?.scroller.contains(each.list)) each.dy -= down.by;
-      if (across?.scroller.contains(each.list)) each.dx -= across.by;
+      if (down !== null && each.scrollers.includes(down.scroller)) each.dy -= down.by;
+      if (across !== null && each.across.includes(across.scroller)) each.dx -= across.by;
     }
     /** The pointer's travel, less the own list's. */
     let moved = { x: x - startX - home.dx, y: y - startY - home.dy };
@@ -501,8 +521,11 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     event.preventDefault();
     if (to < 0 || to > last || (sideways && at === move.at)) return;
     goTo(move, at, to);
-    move.item.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    say('moved', move.item, move.handle, to, last + 1, move.zones[at].list);
+    /** In another list its own list would scroll for it: the place there is what should be seen. */
+    const { rows, list } = move.zones[at];
+    const seen = at === move.home ? move.item : (rows[Math.min(to, rows.length - 1)]?.item ?? list);
+    seen.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    say('moved', move.item, move.handle, to, last + 1, list);
   };
 
   /** A press on a row while an item is held moves no focus: leaving the list is what cancels. */

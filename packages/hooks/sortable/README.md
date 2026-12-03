@@ -22,4 +22,7 @@ While an item is held the host has `data-vera-sorting` (`pointer` or `keyboard`)
 sheet brings what a drag needs: `touch-action: none` on the handle, and the lifted item above the others. The document
 changes once, at the end, by `moveBefore` where the engine has it.
 
+Where the page cancels and its framework makes the item anew, the item with the same `id` is taken for it: it is named in
+what is said, and gets focus back.
+
 It imports nothing from `@verajs/core`.
