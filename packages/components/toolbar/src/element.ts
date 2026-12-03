@@ -127,6 +127,8 @@ export const setup = (host: ToolbarHost) => {
   /** One effect, timed as layout so the sheet is in before the first paint: it adopts the sheet (again in a new root after a move) and follows `orientation`. */
   effect(() => {
     adoptOwnSheet(host, SHEET, LOOK);
+    /** The host's own window, for its events: one adopted into another document fires there. */
+    const win = host.ownerDocument.defaultView ?? globalThis;
     const vertical = host.orientation === 'vertical';
     if (vertical) host.setAttribute('aria-orientation', 'vertical');
     else host.removeAttribute('aria-orientation');
@@ -181,13 +183,13 @@ export const setup = (host: ToolbarHost) => {
       const on = radio || item.getAttribute(state) !== 'true';
       if (radio && item.getAttribute(state) === 'true') return;
       const detail: ToolbarToggleDetail = { item, on, reason };
-      if (!item.dispatchEvent(new (host.ownerDocument.defaultView ?? globalThis).CustomEvent('beforetoolbartoggle', { detail, bubbles: true, cancelable: true }))) return;
+      if (!item.dispatchEvent(new win.CustomEvent('beforetoolbartoggle', { detail, bubbles: true, cancelable: true }))) return;
       if (radio) {
         const group = item.closest('[role="radiogroup"]') ?? host;
         for (const other of group.querySelectorAll('[role="radio"][aria-checked="true"]')) if (other !== item) other.setAttribute('aria-checked', 'false');
       }
       item.setAttribute(state, String(on));
-      item.dispatchEvent(new (host.ownerDocument.defaultView ?? globalThis).CustomEvent('toolbartoggle', { detail, bubbles: true }));
+      item.dispatchEvent(new win.CustomEvent('toolbartoggle', { detail, bubbles: true }));
     };
 
     const onClick = (event: MouseEvent) => {
