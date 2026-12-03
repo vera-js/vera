@@ -34,6 +34,8 @@ type Adopting = (Document | ShadowRoot) & { adoptedStyleSheets: CSSStyleSheet[] 
  * @param css The rule text
  */
 export const adoptOwnSheet = (element: Node, key: string, css: string): void => {
+  /** A server's document has no roots, and a style-only package adopts at its import. */
+  if (typeof element.getRootNode !== 'function') return;
   const root = element.getRootNode() as Node;
   /** Node types, never `instanceof`: a root made in another window answers by its structure (9 a document, 11 a shadow root with a host). */
   const shadow = root.nodeType === 11 && (root as ShadowRoot).host != null;

@@ -307,7 +307,7 @@
             },
             {
               "name": "rows",
-              "description": "The <ul> of what is in the folder."
+              "description": "The <vera-listbox> of what is in the folder; its list is a <ul>."
             },
             {
               "name": "thumbnail",

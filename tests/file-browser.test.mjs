@@ -72,7 +72,8 @@ const mount = async (source, attributes = '') => {
   await settle();
 };
 const part = (name) => host.querySelector(`[data-vera-part="${name}"]`);
-const rows = () => [...part('rows').children];
+const list = () => part('rows').querySelector('ul');
+const rows = () => [...list().children];
 const names = () => rows().map((row) => row.children[1].textContent);
 const row = (path) => rows().find((each) => each.dataset.path === path);
 const branch = (path) => [...part('folders').querySelectorAll('li')].find((each) => each.dataset.path === path);
@@ -302,7 +303,7 @@ test('a layout written while a slow folder loads leaves that one be', async () =
   const { source } = disk('A/', 'A/x.txt', 'B/');
   let free;
   await mount({ ...source, list: async (path, options) => (path === 'A/' && (await new Promise((resolve) => (free = resolve))), source.list(path, options)) });
-  [...host.querySelectorAll('[data-vera-part="rows"] > li')][0].dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
+  [...host.querySelectorAll('[data-vera-part="rows"] li')][0].dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
   await settle();
   assert.deepEqual(names(), ['A', 'B'], 'CONTROL: it is held');
   host.setAttribute('layout', 'grid');
@@ -366,7 +367,7 @@ test('in an <li> of the page: a press beside the rows is no row of it', async ()
   heard.length = 0;
   let clicks = 0;
   item.addEventListener('click', () => clicks++);
-  for (const type of ['dblclick', 'contextmenu']) part('rows').dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, cancelable: true }));
+  for (const type of ['dblclick', 'contextmenu']) list().dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, cancelable: true }));
   assert.deepEqual([heard, clicks], [[], 0]);
   row('a.txt').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true }));
   assert.equal(heard[0]?.[0], 'filebrowseropen', 'CONTROL');
@@ -496,7 +497,7 @@ const going = () => [...part('uploads').querySelectorAll('li')].map((each) => ea
 test('no upload, no button, and a drop of files is refused (CONTROL: with it the button is there)', async () => {
   const one = disk('a.txt');
   await mount(one.source);
-  assert.deepEqual([part('upload').hidden, (await drop(part('rows'), [file('b.txt')])).defaultPrevented, going()], [true, true, []]);
+  assert.deepEqual([part('upload').hidden, (await drop(list(), [file('b.txt')])).defaultPrevented, going()], [true, true, []]);
   await mount(held(one).source);
   assert.equal(part('upload').hidden, false);
 });
@@ -505,7 +506,7 @@ test('two at a time, the bar follows, and the folder is read when the last has c
   const one = disk('a.txt');
   const { source, sent } = held(one);
   await mount(source);
-  await drop(part('rows'), ['1', '2', '3'].map(file));
+  await drop(list(), ['1', '2', '3'].map(file));
   assert.deepEqual([sent.map(({ name }) => name), going()], [['1', '2'], ['1', '2', '3']]);
   assert.equal(part('uploads').querySelector('[role="status"]').textContent, '3 files are uploading.');
   sent[0].options.onprogress(0.5);
@@ -524,7 +525,7 @@ test('the folder is read once for all its files, also where one is alone under w
   const one = disk();
   const { source, sent } = held(one);
   await mount(source);
-  await drop(part('rows'), ['1', '2', '3', '4'].map(file));
+  await drop(list(), ['1', '2', '3', '4'].map(file));
   one.calls.length = 0;
   for (let at = 0; at < 4; at++) {
     assert.deepEqual(one.calls, [], `before ${at}`);
@@ -538,8 +539,8 @@ test('the folder is read once for all its files, also where one is alone under w
 test('two drops at once that both have a name that is there: each asks, and no file goes without a word', async () => {
   const { source, sent } = held(disk('a', 'b'));
   await mount(source);
-  drop(part('rows'), [file('a')]);
-  await drop(part('rows'), [file('b')]);
+  drop(list(), [file('a')]);
+  await drop(list(), [file('b')]);
   assert.deepEqual([part('conflict').hasAttribute('open'), sent.length], [true, 0]);
   part('conflict').close('replace');
   await settle();
@@ -552,8 +553,8 @@ test('two drops at once that both have a name that is there: each asks, and no f
 test('a name that is still on its way is a clash, and so is the second of two in one drop; they go one after the other', async () => {
   const { source, sent } = held(disk());
   await mount(source);
-  await drop(part('rows'), [file('a')]);
-  await drop(part('rows'), [file('a')]);
+  await drop(list(), [file('a')]);
+  await drop(list(), [file('a')]);
   assert.equal(part('conflict').hasAttribute('open'), true, 'on its way');
   part('conflict').close('keep');
   await settle();
@@ -563,7 +564,7 @@ test('a name that is still on its way is a clash, and so is the second of two in
   assert.deepEqual(sent.map(({ options }) => options.conflict), [null, 'keep']);
   sent[1].end();
   await settle();
-  await drop(part('rows'), [file('z'), file('z')]);
+  await drop(list(), [file('z'), file('z')]);
   part('conflict').close('');
   await settle();
   assert.deepEqual(going(), ['z'], 'the first of the two goes');
@@ -580,7 +581,7 @@ test('the focus after Cancel: the next row, and the Upload button after the last
       await settle();
     }
     const focus = () => host.getRootNode().activeElement;
-    await drop(part('rows'), ['1', '2'].map(file));
+    await drop(list(), ['1', '2'].map(file));
     const cancels = [...part('uploads').querySelectorAll('li > button:last-child')];
     cancels[0].focus();
     cancels[0].click();
@@ -596,7 +597,7 @@ test('a source replaced in the middle: what waits goes to the new one, and where
   const one = held(disk());
   const two = held(disk());
   await mount(one.source);
-  await drop(part('rows'), ['1', '2', '3'].map(file));
+  await drop(list(), ['1', '2', '3'].map(file));
   host.source = two.source;
   one.sent[0].end();
   await settle();
@@ -606,7 +607,7 @@ test('a source replaced in the middle: what waits goes to the new one, and where
   await settle();
   host.source = one.source;
   await settle();
-  await drop(part('rows'), ['4', '5', '6'].map(file));
+  await drop(list(), ['4', '5', '6'].map(file));
   host.source = disk().source;
   one.sent[2].end();
   one.sent[3].end();
@@ -617,7 +618,7 @@ test('a source replaced in the middle: what waits goes to the new one, and where
 test('a source whose upload throws at once, for 5,000 files: each is told, and no stack runs out', async () => {
   await mount({ ...disk().source, upload: () => { throw new Error('Closed'); } });
   heard.length = 0;
-  await drop(part('rows'), Array.from({ length: 5000 }, (_, at) => file(String(at))));
+  await drop(list(), Array.from({ length: 5000 }, (_, at) => file(String(at))));
   const errors = () => heard.filter(([type]) => type === 'filebrowsererror');
   for (let i = 0; i < 200 && errors().length < 5000; i++) await settle();
   assert.deepEqual([errors().length, new Set(errors().map(([, detail]) => detail.error.message)).size, part('uploads').querySelector('[role="status"]').textContent], [5000, 1, '5,000 files failed.']);
@@ -629,7 +630,7 @@ test('a dropped folder of folders: the open folder is read once, at the end', as
   const one = disk();
   const { source, sent } = held(one);
   await mount(source);
-  await drop(part('rows'), [], [folderOf('T', ...['a', 'b', 'c'].map((name) => folderOf(name, entry('x'))))]);
+  await drop(list(), [], [folderOf('T', ...['a', 'b', 'c'].map((name) => folderOf(name, entry('x'))))]);
   one.calls.length = 0;
   for (let at = 0; at < 3; at++) {
     sent[at].end();
@@ -653,7 +654,7 @@ test('files over a folder that takes them mark it; over one that does not, the d
 test('one that failed says why and can be tried again; one canceled is aborted and makes room', async () => {
   const { source, sent } = held(disk());
   await mount(source);
-  await drop(part('rows'), ['1', '2', '3'].map(file));
+  await drop(list(), ['1', '2', '3'].map(file));
   sent[0].fail('Too large');
   await settle();
   const [first, second] = part('uploads').querySelectorAll('li');
@@ -674,7 +675,7 @@ test('a name that is there is asked about once for all: skip, replace, keep', as
   for (const [choice, expected] of [['', [['new', null]]], ['replace', [['a', 'replace'], ['b', 'replace'], ['new', null]]], ['keep', [['a', 'keep'], ['b', 'keep'], ['new', null]]]]) {
     const { source, sent } = held(disk('a', 'b'));
     await mount(source);
-    await drop(part('rows'), ['a', 'b', 'new'].map(file));
+    await drop(list(), ['a', 'b', 'new'].map(file));
     assert.deepEqual([part('conflict').hasAttribute('open'), part('conflict').getAttribute('aria-label'), sent], [true, '2 names are there already.', []]);
     part('conflict').close(choice);
     await settle();
@@ -703,7 +704,7 @@ test('a canceled beforefilebrowseraction and a can that says no: nothing is sent
     const { source, sent } = held(disk());
     await mount(source);
     setup(source);
-    await drop(part('rows'), [file('x')]);
+    await drop(list(), [file('x')]);
     assert.equal(sent.length, count);
   }
 });

@@ -180,6 +180,8 @@ const PINS = {
   'packages/components/timeline/dist/vera-timeline.min.js': 1,
   'packages/components/transfer-list/dist/vera-transfer-list-element.min.js': 6,
   'packages/components/transfer-list/dist/vera-transfer-list.min.js': 6,
+  'packages/components/file-browser/dist/vera-file-browser-element.min.js': 16,
+  'packages/components/file-browser/dist/vera-file-browser.min.js': 16,
   'packages/components/kanban/dist/vera-kanban-element.min.js': 4,
   'packages/components/kanban/dist/vera-kanban.min.js': 4,
   'packages/components/mention-input/dist/vera-mention-input-element.min.js': 15,
