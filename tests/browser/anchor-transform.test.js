@@ -200,6 +200,7 @@ it('vera-select under transform: translate(), its trigger given way to a slotted
   const box = boxOf(CASES['transform: translate()']);
   const part = (name) => deep(box).find((node) => node.getAttribute('part') === name);
   const first = await OPEN['vera-select'](box);
+  await frame();
   await Promise.allSettled(part('menu').getAnimations().map(({ finished }) => finished));
   const before = first.again();
   expect(Math.abs(before.x), `${ON}: CONTROL, the first open is on it (${before.x})`).to.be.lessThan(3);
@@ -216,6 +217,7 @@ it('vera-select under transform: translate(), its trigger given way to a slotted
   await frame();
   part('trigger').click();
   await until(() => part('menu')?.matches(':popover-open'), `${ON}: the list opened again`, 2000);
+  await frame();
   await Promise.allSettled(part('menu').getAnimations().map(({ finished }) => finished));
   const now = offset(select, part('menu'));
   expect(Math.abs(now.x - before.x), `${ON}: across, ${now.x} against ${before.x}`).to.be.lessThan(3);
