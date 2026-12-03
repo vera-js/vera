@@ -87,7 +87,8 @@ test('the roles are written, the controls hidden, and everything is given back w
   assert.equal($$('[role="option"]').length, 3);
   assert.equal($('hr').getAttribute('role'), 'presentation');
   assert.equal($$('li')[2].getAttribute('role'), 'presentation');
-  assert.equal($('ul ul').getAttribute('role'), 'none');
+  assert.equal($('ul ul').getAttribute('role'), 'group');
+  assert.equal($('ul ul').parentElement.getAttribute('role'), 'none', 'HTML allows an <li> no role group');
   assert.equal(document.getElementById($('[role="group"]').getAttribute('aria-labelledby')).textContent, 'G');
   assert.ok($$('input').every((input) => input.hidden && !input.required));
   assert.deepEqual($$('[role="option"]').map((row) => row.getAttribute('aria-disabled')), [null, null, 'true']);
@@ -289,10 +290,27 @@ test('required: off the controls and on the element, in step when the page hears
   assert.equal(validity.get(host).missing, false, 'any');
   press($$('label')[1]);
   host.focus();
-  assert.equal(focused(), 'a', 'focus on the element goes to its option');
+  assert.equal(focused(), 'b', 'focus on the element goes to the option focus was in');
+  $('#out').focus();
+  host.focus();
+  assert.equal(focused(), 'a', 'from outside, to the first one while none is chosen');
 
   host = await fresh(form(box('a') + box('b')));
   assert.equal(validity.get(host).missing, false, 'CONTROL');
+});
+
+test('a group named on its <li>: the name is on the nested list while served, and back on the <li> after', async () => {
+  const host = await fresh(form(`<li aria-label="Mine"><ul>${box('a')}</ul></li>`));
+  const inner = $('ul ul');
+  const outer = inner.parentElement;
+  assert.deepEqual([inner.getAttribute('aria-label'), outer.hasAttribute('aria-label')], ['Mine', false]);
+  outer.setAttribute('aria-label', 'Other');
+  await settle();
+  assert.deepEqual([inner.getAttribute('aria-label'), outer.hasAttribute('aria-label')], ['Other', false], 'the page writes it again');
+  quiet();
+  host.remove();
+  await settle();
+  assert.deepEqual([inner.hasAttribute('aria-label'), outer.getAttribute('aria-label')], [false, 'Other']);
 });
 
 test('checkValidity() and reportValidity() read a value a script wrote to checked (CONTROL: the write alone is not heard)', async () => {

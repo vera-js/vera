@@ -82,6 +82,19 @@ describe('vera-calendar', () => {
     expect(focused(), `${ON}: a script's write`).to.equal('2030-06-15');
   });
 
+  it('a month turned by its button leaves focus on the button, after a move that kept focus in the grid too', async () => {
+    await mount('<vera-calendar value="2026-01-31"></vera-calendar>');
+    cell('2026-01-31').focus();
+    await press('PageDown');
+    expect(focused(), `${ON}: CONTROL, focus went on with the day`).to.equal('2026-02-28');
+    const next = $('[data-vera-part="next"]');
+    next.focus();
+    next.click();
+    await settle();
+    expect(document.activeElement === next, ON).to.equal(true);
+    expect(cell('2026-03-28') !== null, `${ON}: CONTROL, the month was turned`).to.equal(true);
+  });
+
   it('a script\'s write takes no focus from outside the grid', async () => {
     const host = await mount('<button>Elsewhere</button><vera-calendar value="2026-01-31"></vera-calendar>');
     $('button').focus();

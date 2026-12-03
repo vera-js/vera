@@ -372,7 +372,7 @@ describe('vera-combobox', () => {
     expect(getComputedStyle(plain.list()).overflowY, ON).to.equal('auto');
   });
 
-  it('axe: an open list with more than it draws has no violation; CONTROL: without its name it has one', async () => {
+  it('axe: an open list with more than it draws has no violation, and the label names it; CONTROL: an option with a wrong state has one', async () => {
     const c = await mount(COMBOBOX('', '', Array.from({ length: 140 }, (_, at) => `<option>Room ${at}</option>`).join('')));
     c.input.focus();
     await sendKeys({ press: 'ArrowDown' });
@@ -385,7 +385,9 @@ describe('vera-combobox', () => {
       return violations.map(({ id }) => id);
     };
     expect(await run(), ON).to.deep.equal([]);
-    c.list().removeAttribute('aria-label');
-    expect(await run(), `${ON}: CONTROL`).to.include('aria-input-field-name');
+    /** Asked by hand: axe passes over the name of a combobox's list. */
+    expect(c.list().getAttribute('aria-label'), ON).to.equal('City');
+    c.$('[role="option"]').setAttribute('aria-selected', 'maybe');
+    expect(await run(), `${ON}: CONTROL`).to.include('aria-valid-attr-value');
   });
 });

@@ -41,7 +41,19 @@ const mount = async (rows = ROWS, { attributes = '', more = '', chosen = '<ol da
 };
 const box = (value) => [...host.querySelectorAll('input[type="checkbox"]')].find((each) => each.value === value);
 const entries = () => [...host.querySelectorAll('[data-vera-part="chosen"] > li')];
-const data = () => new win.FormData(form).getAll('cols');
+/** An engine fires `formdata` as it makes a form's data; jsdom does not, so it is sent here where it was not heard. */
+const dataOf = () => {
+  let heard = false;
+  const hear = () => {
+    heard = true;
+  };
+  form.addEventListener('formdata', hear, { once: true });
+  const made = new win.FormData(form);
+  form.removeEventListener('formdata', hear);
+  if (!heard) form.dispatchEvent(Object.assign(new win.Event('formdata', { bubbles: true }), { formData: made }));
+  return made;
+};
+const data = () => dataOf().getAll('cols');
 const labels = () => entries().map((entry) => entry.querySelector('[data-vera-part="label"]')?.textContent);
 
 test('a ticked row has an entry at the end, an unticked one has none, and the form has each value once, in their order', async () => {
@@ -98,7 +110,7 @@ test('the order changes our values alone: other fields, one of the same name too
   await mount(row('a', 'A', ' checked data-place="2"') + row('b', 'B', ' checked data-place="1"'));
   form.insertAdjacentHTML('afterbegin', '<input name="cols" value="first"><input name="x" value="1">');
   form.insertAdjacentHTML('beforeend', '<input name="cols" value="last"><input type="file" name="f"><input name="x" value="2">');
-  const all = [...new win.FormData(form)];
+  const all = [...dataOf()];
   assert.deepEqual(all.map(([name, value]) => (typeof value === 'string' ? `${name}=${value}` : name)), ['cols=first', 'x=1', 'cols=b', 'cols=a', 'cols=last', 'f', 'x=2']);
 });
 
@@ -225,7 +237,7 @@ test('rows that come, go and change are followed; a checked a script writes is r
   box('new').setAttribute('value', 'newer');
   box('newer').setAttribute('name', 'other');
   await settle();
-  assert.deepEqual([data(), new win.FormData(form).getAll('other')], [[], ['newer']]);
+  assert.deepEqual([data(), dataOf().getAll('other')], [[], ['newer']]);
   box('size').checked = true;
   box('size').dispatchEvent(new win.Event('focusin', { bubbles: true }));
   assert.deepEqual(labels(), ['Size', 'New'], 'by the rows, since the user has chosen nothing yet');

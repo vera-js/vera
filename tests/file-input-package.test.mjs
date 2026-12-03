@@ -47,6 +47,11 @@ if (SCENARIO === 'ssr') {
     await Promise.resolve();
     out.rendered = element.querySelector('input').hasAttribute('data-vera-file-input');
   } else if (SCENARIO === 'surface') {
+    /** Before the element is in the page: it reads once whether the engine can build one. */
+    dom.window.DataTransfer = class {
+      files = [];
+      items = { add: (file) => this.files.push(file) };
+    };
     const { element: Class } = await load('vera-components/file-input');
     const element = document.createElement(TAG);
     element.innerHTML = AUTHORED;
@@ -64,10 +69,6 @@ if (SCENARIO === 'ssr') {
       },
     });
     Object.assign(dom.window.URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
-    dom.window.DataTransfer = class {
-      files = [];
-      items = { add: (file) => this.files.push(file) };
-    };
     element.setAttribute('previews', '');
     flush();
     await Promise.resolve();
