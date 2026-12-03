@@ -35,7 +35,7 @@ const step = (input: HTMLInputElement, direction: 1 | -1, size: number): boolean
   } else if (direction === 1) input.stepUp(size);
   else input.stepDown(size);
   if (input.value === was) return false;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new (input.ownerDocument.defaultView ?? globalThis).Event('input', { bubbles: true }));
   return true;
 };
 
@@ -90,7 +90,7 @@ const parts = (input: HTMLInputElement): (() => void) => {
     held = null;
     if (!stepped) return;
     stepped = false;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.dispatchEvent(new (input.ownerDocument.defaultView ?? globalThis).Event('change', { bubbles: true }));
   };
   const onEnd = (event: Event): void => {
     if ((event as PointerEvent).pointerId === held) stop();
@@ -124,7 +124,7 @@ const parts = (input: HTMLInputElement): (() => void) => {
     const size = sizeOf(event, input);
     if (size === 1) return;
     event.preventDefault();
-    if (step(input, direction, size)) input.dispatchEvent(new Event('change', { bubbles: true }));
+    if (step(input, direction, size)) input.dispatchEvent(new (input.ownerDocument.defaultView ?? globalThis).Event('change', { bubbles: true }));
   };
   mark();
   place(input, holder);

@@ -171,12 +171,13 @@ export const setup = (host: HTMLElement) => {
     clear(radio);
   };
 
-  let resetting: ReturnType<typeof setTimeout> | undefined;
+  /** In the host's own window, as its other timers. */
+  let resetting = 0;
   /** A failed check marks the group, not one radio; the next choice, or a reset, takes the mark off. */
   const onInvalid = (event: Event) => {
     const fieldset = host.querySelector('fieldset');
     /** A check after a reset, in the same task: the mark is this check's. */
-    if (isRadio(event.target)) clearTimeout(resetting);
+    if (isRadio(event.target)) host.ownerDocument.defaultView?.clearTimeout(resetting);
     if (isRadio(event.target) && fieldset !== null) mark(fieldset, invalid, 'aria-invalid');
   };
   const onChange = () => {
@@ -197,9 +198,9 @@ export const setup = (host: HTMLElement) => {
         /** A page that asks first cancels this one after it has reset from inside its own listener: that one's timer stands. */
         if (event.defaultPrevented) return;
         if (!(event.target as Element).contains(host) && !radiosOf(host).some((radio) => radio.form === event.target)) return;
-        clearTimeout(resetting);
+        win.clearTimeout(resetting);
         /** And again a task later: a listener after this one may cancel it, and then nothing was reset. */
-        resetting = setTimeout(() => {
+        resetting = win.setTimeout(() => {
           if (!event.defaultPrevented) unmark(host.querySelector('fieldset'), invalid, 'aria-invalid');
         }, 0);
       };
@@ -217,7 +218,7 @@ export const setup = (host: HTMLElement) => {
       root.addEventListener('reset', onReset);
       return () => {
         observer.disconnect();
-        clearTimeout(resetting);
+        win.clearTimeout(resetting);
         if (__DEV__) win.clearTimeout(timer);
         host.removeEventListener('keydown', onKeyDown);
         host.removeEventListener('keyup', onKeyUp);

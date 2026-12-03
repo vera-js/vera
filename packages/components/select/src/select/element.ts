@@ -803,7 +803,7 @@ export class VeraSelect extends HTMLElement {
           reflectForm(this, selectedOptions);
           syncStates(this);
           /** input then change, the platform's order; input carries no detail and is composed, change is not, exactly like native. */
-          this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+          this.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }));
           this.dispatchEvent(
             new view.CustomEvent('change', {
               detail: { value: this.value, selectedOptions: [...selectedOptions] },
@@ -859,8 +859,8 @@ export class VeraSelect extends HTMLElement {
        * callback, so a later property assignment retires an existing observer's effect; it is
        * released for real through the _$c$ contract on disconnect.
        */
-      if (entry.htmlSourced && typeof MutationObserver !== 'undefined' && !entry.light) {
-        const observer = new MutationObserver(() => {
+      if (entry.htmlSourced && typeof view.MutationObserver !== 'undefined' && !entry.light) {
+        const observer = new view.MutationObserver(() => {
           if (!entry.htmlSourced) return;
           const parsed = parseLightOptions(this);
           if (parsed) {
