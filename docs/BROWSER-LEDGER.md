@@ -1591,6 +1591,14 @@ from another machine, or after that is undone, has a variable changed.
   Without the headers neither is isolated and the step is 0.1, 1 and 1 ms, again equal. Consequence: the benchmark
   pages' servers listen on 127.0.0.1 and the pages open it by number, so the address does not change the clock a
   reading is taken with. (Playwright 1.65.1, headless, macOS, 2026-12-02; Firefox with its default timer precision.)
+- **A short attribute name is judged faster by a Set on its lower-cased name than by one long case-blind regular
+  expression, in all three engines; Node reads the reverse.** The same refusals (21 names, an `on` prefix, a directive's
+  `data-…vd-` name) judged at a bind directive's setup: the Set, `startsWith('on')` and a `data-`-gated regular
+  expression read 13 to 19 ns a call faster than one `/…/i` alternation in Chromium 159, Firefox 159 and WebKit 27.2
+  (page timings, ten samples an arm, an A/A copy each side, spreads 0.0 to 0.5 ns), while in Node 24, DOM-free, the
+  alternation read faster (for `title`: 14 ns against 17 with the `data-` gate and 28 without; over ordinary names 16,
+  21 and 30). Consequence: the bind directive judges by the Set, and a Node screen of an engine-facing choice is a
+  hypothesis only, measured in the browsers before it decides. (Playwright 1.65.1, headless, macOS, 2026-12-03.)
 
 ## Competitors, as their own benchmark entries write them
 
