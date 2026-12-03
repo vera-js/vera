@@ -109,6 +109,18 @@ const spoken = () => $('[data-vera-announce]')?.textContent ?? '';
 const CITIES = '<option>Oslo</option><option value="Paris">France</option><option>São Paulo</option><option>Porto</option>';
 const COMBOBOX = (attributes = '', options = CITIES, own = '') => `<vera-combobox${attributes}><label>City <input name="city" list="c"${own}></label><datalist id="c">${options}</datalist></vera-combobox>`;
 
+test('an edit that is announced and refused leaves the row active', async () => {
+  await fresh(COMBOBOX());
+  await type('o');
+  await press('ArrowDown');
+  const active = pointed();
+  assert.notEqual(active, null, 'CONTROL');
+  input().dispatchEvent(new win.InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText' }));
+  assert.equal(pointed(), null, 'nothing is active as the text is about to change');
+  await settle();
+  assert.equal(pointed(), active);
+});
+
 test('at rest: the list attribute is off, the list is after the label and closed, nothing is drawn or said; all of it comes off again', async () => {
   const markup = COMBOBOX('', CITIES, ' aria-controls="mine" autocomplete="street-address"');
   const host = await fresh(markup);

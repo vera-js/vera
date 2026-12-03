@@ -146,6 +146,9 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   let byLabel = 0;
   let count = 0;
   let placed: Anchored | null = null;
+  /** The row that was active when an edit was announced, for one that then does not come. */
+  let parked: Row | null = null;
+  let parking = 0;
   const refusal = createRefusal(input);
 
   const off = (): boolean => input.matches(':disabled') || input.readOnly;
@@ -457,10 +460,19 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   };
   const onBeforeInput = (event: Event): void => {
     beforeInput = event;
+    if (writing || active === null) return;
     /** Before the text changes: NVDA says no deletion while a row is active. */
+    parked = active;
     setActive(null);
+    win.clearTimeout(parking);
+    /** A page that refused the edit, or a full `maxlength`, leaves the text as it was: the row is active again. */
+    parking = win.setTimeout(() => {
+      if (parked !== null && isOpen(list) && shown.includes(parked)) setActive(parked);
+      parked = null;
+    }, 0);
   };
   const onInput = (event: Event): void => {
+    parked = null;
     committed = false;
     if (writing) return;
     chosen = null;
@@ -589,6 +601,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
       stop();
       win.clearTimeout(resetting);
       win.clearTimeout(byLabel);
+      win.clearTimeout(parking);
       watch.disconnect();
       input.removeEventListener('keydown', onKeyDown);
       input.removeEventListener('beforeinput', onBeforeInput);
