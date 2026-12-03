@@ -51,7 +51,7 @@ is missing takes its act, its key and its menu item away.
 | A right press, Shift+F10 | The menu: Open, New file, New folder, Rename, Cut, Copy, Paste, Move to the folder above, Delete. |
 | F2, Delete, Ctrl+X, Ctrl+C, Ctrl+V | The same acts. Escape forgets what was cut or copied. |
 | Ctrl+Z, or Undo in the message | Takes the last deletion back, until another act. |
-| A drag | From the contents into a folder of the tree, and inside the tree. With no drag: Cut and Paste. |
+| A drag | From the contents into a folder of the tree or onto a folder among them, and inside the tree. With no drag: Cut and Paste. |
 
 **Uploading**, where the source has `upload`: the Upload button, and files or folders dropped on the contents, on a folder in them, or on a folder of the
 tree. Two go at a time, each with a bar and Cancel; one that failed stays with Retry. Where a name is there already the user is asked once for all

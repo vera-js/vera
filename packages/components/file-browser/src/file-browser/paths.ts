@@ -27,3 +27,6 @@ export const mapped = (path: string, pairs: FilePairs): string => {
   for (const [from, to] of pairs) if (within(from, path)) return to + path.slice(from.length);
   return path;
 };
+
+/** A name that can be one in a folder: no "/", and not "." or "..", which a source that maps paths onto a disk would take for a way up. */
+export const isName = (name: string): boolean => name !== '' && !name.includes('/') && name !== '.' && name !== '..';

@@ -338,6 +338,86 @@ test('the open folder gets another path by a rename around it: that is told', as
   assert.deepEqual(heard.filter(([type]) => type === 'filebrowserpath'), [['filebrowserpath', { path: 'Z/B/' }]]);
 });
 
+test('by date: instants in other zones in their order, a day as its midnight, and one that is no date the least', async () => {
+  const item = (name, date) => ({ path: name, name, folder: false, date });
+  await mount({ list: async () => [item('a', '2026-06-01T23:00-05:00'), item('b', '2026-06-02T01:00Z'), item('c', '2026-06-02'), item('d', 'soon'), item('e')] }, 'sort="date"');
+  const order = names();
+  assert.deepEqual([order.slice(0, 2).sort(), order.slice(2)], [['d', 'e'], ['c', 'b', 'a']], 'by text a would be before b');
+});
+
+test('a row is drawn from the same text while its item stays, and Find makes no format (CONTROL: another language does)', async () => {
+  const items = Array.from({ length: 50 }, (_, i) => ({ path: `f${i}.txt`, name: `f${i}.txt`, folder: false, size: i * 1000, date: '2026-06-02T01:00Z' }));
+  await mount({ list: async () => items }, 'lang="en"');
+  const { DateTimeFormat, NumberFormat } = Intl;
+  let made = 0;
+  Intl.DateTimeFormat = function (...args) {
+    made++;
+    return new DateTimeFormat(...args);
+  };
+  Intl.NumberFormat = function (...args) {
+    made++;
+    return new NumberFormat(...args);
+  };
+  try {
+    for (const text of ['f1', 'f', '']) {
+      part('search').value = text;
+      part('search').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    }
+    assert.equal(made, 0);
+    host.setAttribute('lang', 'de');
+    part('search').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.ok(made > 0 && made <= 3, `CONTROL: ${made}`);
+  } finally {
+    Intl.DateTimeFormat = DateTimeFormat;
+    Intl.NumberFormat = NumberFormat;
+  }
+});
+
+test('a cut whose move fails is still cut, and can be pasted again (CONTROL: one that is done is not)', async () => {
+  const { source, calls } = disk('A/', 'a.txt');
+  let fails = true;
+  const move = source.move;
+  source.move = async (...args) => {
+    if (fails) throw new Error('No room.');
+    return move(...args);
+  };
+  await mount(source);
+  choose('a.txt');
+  key(row('a.txt'), 'x', { ctrlKey: true });
+  await settle();
+  host.path = 'A/';
+  await settle();
+  await act('paste');
+  assert.equal(message(), 'No room.');
+  fails = false;
+  await act('paste');
+  assert.deepEqual([names(), calls.filter((call) => call.startsWith('move'))], [['a.txt'], ['move a.txt to A/']]);
+  await act('paste');
+  assert.equal(calls.filter((call) => call.startsWith('move')).length, 1, 'CONTROL: done, it is not cut any more');
+});
+
+test('our rows dropped on a folder row move into it; not into itself or the folder they are in (CONTROL: the drag of files is still the upload)', async () => {
+  const { source, calls } = disk('A/', 'B/', 'a.txt');
+  await mount(source);
+  const drag = (type, node, types = ['text/plain']) => {
+    const event = new dom.window.Event(type, { bubbles: true, cancelable: true });
+    event.dataTransfer = { types, files: [], items: [], setData: () => {}, dropEffect: 'none', effectAllowed: 'all' };
+    node.dispatchEvent(event);
+    return [event.defaultPrevented, [...host.querySelectorAll('[data-vera-drop]')].map((each) => each.dataset.path)];
+  };
+  drag('dragstart', row('a.txt'));
+  assert.deepEqual([drag('dragover', row('A/')), drag('dragover', row('a.txt'))], [[true, ['A/']], [false, []]]);
+  drag('drop', row('A/'));
+  drag('dragend', row('a.txt'));
+  await settle();
+  assert.deepEqual(calls.filter((call) => call.startsWith('move')), ['move a.txt to A/']);
+  choose('B/');
+  drag('dragstart', row('B/'));
+  assert.deepEqual(drag('dragover', row('B/')), [false, []], 'not into itself');
+  drag('dragend', row('B/'));
+  assert.deepEqual(drag('dragover', row('B/'), ['Files']), [true, []], 'CONTROL: files are taken, and with no upload go nowhere');
+});
+
 test('a name with a "/" in the tree is refused in words (CONTROL: another is taken)', async () => {
   await mount(disk('A/').source);
   const rename = async (name) => {
@@ -345,7 +425,11 @@ test('a name with a "/" in the tree is refused in words (CONTROL: another is tak
     await settle();
   };
   await rename('x/y');
-  assert.deepEqual([names(), message()], [['A'], 'A name has no "/".']);
+  assert.deepEqual([names(), message()], [['A'], 'A name has no "/", and is not "." or "..".']);
+  for (const name of ['.', '..']) {
+    await rename(name);
+    assert.deepEqual(names(), ['A'], name);
+  }
   await rename('B');
   assert.deepEqual(names(), ['B']);
 });

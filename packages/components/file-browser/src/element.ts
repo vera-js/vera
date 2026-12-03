@@ -12,7 +12,7 @@ import { adoptOwnSheet, filesIn, languageOf, words } from '@verajs/components-ut
 import type { DroppedFile } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { mapped, nameOf, parentOf, stepsTo, within } from './file-browser/paths.js';
+import { isName, mapped, nameOf, parentOf, stepsTo, within } from './file-browser/paths.js';
 import type { FilePairs } from './file-browser/paths.js';
 import { LOOK, SHEET } from './file-browser/sheet.js';
 import { serveUploads } from './file-browser/uploads.js';
@@ -137,7 +137,7 @@ const serve = (host: FileBrowserHost): Served => {
   const close = make('button', { ...part('dismiss'), type: 'button', 'aria-label': words(host, 'dismiss-label', 'Dismiss'), hidden: '' }, '×');
   const message = make('div', part('message'), said, back, close);
   const question = make('span');
-  const field = make('input', { autocomplete: 'off', required: '', autofocus: '', pattern: '[^\\/]+', title: words(host, 'pattern-text', 'A name has no "/".') }) as HTMLInputElement;
+  const field = make('input', { autocomplete: 'off', required: '', autofocus: '', pattern: '(?!\\.\\.?$)[^\\/]+', title: words(host, 'pattern-text', 'A name has no "/", and is not "." or "..".') }) as HTMLInputElement;
   const buttons = [make('button', { value: 'yes' }, words(host, 'ok-text', 'OK')), make('button', { value: '', formnovalidate: '' }, words(host, 'cancel-text', 'Cancel'))];
   const dialog = make('dialog', part('dialog'), make('form', { method: 'dialog' }, make('label', {}, question, ' ', field), ' ', ...buttons)) as HTMLDialogElement;
   /** The button is the control: the field has no look of ours to give. */
@@ -177,7 +177,25 @@ const serve = (host: FileBrowserHost): Served => {
     host.dispatchEvent(new win.CustomEvent('filebrowsererror', { detail: { action, error }, bubbles: true }));
   };
   const has = (name: keyof FileSource): boolean => typeof host.source?.[name] === 'function';
-  const collator = (): Intl.Collator => new Intl.Collator(languageOf(host), { numeric: true });
+  /** Made once for a language, and not at each key of Find for each row. */
+  type Formats = { collator: Intl.Collator; bytes: Intl.NumberFormat; day: Intl.DateTimeFormat; instant: Intl.DateTimeFormat };
+  const formats = new Map<string, Formats>();
+  const formatsOf = (language: string | undefined): Formats => {
+    let found = formats.get(language ?? '');
+    if (found === undefined)
+      formats.set(
+        language ?? '',
+        (found = {
+          collator: new Intl.Collator(language, { numeric: true }),
+          bytes: new Intl.NumberFormat(language, { notation: 'compact', style: 'unit', unit: 'byte', unitDisplay: 'narrow' }),
+          /** A date alone is a day and no instant: in any zone it stays that day. */
+          day: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }),
+          instant: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }),
+        }),
+      );
+    return found;
+  };
+  const collator = (): Intl.Collator => formatsOf(languageOf(host)).collator;
   /** Makes `group` hold `nodes` in order. What stands right is not moved, and focus stays where it was. */
   const arrange = (group: Element, nodes: readonly Element[]): void => {
     const had = focused();
@@ -214,10 +232,15 @@ const serve = (host: FileBrowserHost): Served => {
   };
   /** Two answers for one folder can come in the other order: only the one that was asked for last is put into the tree. */
   const turns = new Map<string, number>();
+  let count = 0;
+  /** One count for all, so that a folder's entry can go when its last answer came and a later ask is never taken for an earlier one. */
   const take = (folder: string): (() => boolean) => {
-    const turn = (turns.get(folder) ?? 0) + 1;
+    const turn = ++count;
     turns.set(folder, turn);
     return () => live && turns.get(folder) === turn;
+  };
+  const done = (folder: string, last: () => boolean): void => {
+    if (last()) turns.delete(folder);
   };
   const ask = async (folder: string, signal: AbortSignal = new win.AbortController().signal): Promise<readonly FileItem[]> => {
     const found = has('list') ? await (host.source as FileSource).list(folder, { signal }) : [];
@@ -234,10 +257,12 @@ const serve = (host: FileBrowserHost): Served => {
     try {
       const found = await ask(folder);
       if (last()) grow(folder, found, opening);
+      done(folder, last);
       return true;
     } catch (error) {
       /** Another was asked for since, and may have filled it. */
       if (!last()) return false;
+      done(folder, last);
       /** Closed, so that opening it asks again. */
       const item = branchOf(folder);
       if (opening && item !== undefined) {
@@ -262,23 +287,29 @@ const serve = (host: FileBrowserHost): Served => {
   };
 
   /** The contents. */
-  const about = ({ folder, size, date }: FileItem): string => {
-    const language = languageOf(host);
+  /** A row's text, kept while its item is the same object and the language and the word for a folder are the same. */
+  const told = new WeakMap<FileItem, readonly [string, string]>();
+  const about = (item: FileItem, language: string | undefined): string => {
+    const { folder, size, date } = item;
+    const kindText = folder ? words(host, 'kind-text', 'Folder') : '';
+    const key = `${language ?? ''} ${kindText}`;
+    const known = told.get(item);
+    if (known !== undefined && known[0] === key) return known[1];
+    const { bytes, day: dayFormat, instant } = formatsOf(language);
     const when = date === undefined ? null : new Date(date);
-    /** A date alone is a day and no instant: in any zone it stays that day. */
-    const style: Intl.DateTimeFormatOptions = /^\d{4}-\d\d-\d\d$/.test(date ?? '') ? { dateStyle: 'medium', timeZone: 'UTC' } : { dateStyle: 'medium', timeStyle: 'short' };
-    const bytes = (value: number): string => new Intl.NumberFormat(language, { notation: 'compact', style: 'unit', unit: 'byte', unitDisplay: 'narrow' }).format(value);
-    const kind = folder ? words(host, 'kind-text', 'Folder') : size === undefined ? '' : bytes(size);
-    const day = when === null ? '' : Number.isNaN(when.getTime()) ? (date as string) : new Intl.DateTimeFormat(language, style).format(when);
-    return [kind, day].filter((text) => text !== '').join(', ');
+    const kind = folder ? kindText : size === undefined ? '' : bytes.format(size);
+    const day = when === null ? '' : Number.isNaN(when.getTime()) ? (date as string) : (/^\d{4}-\d\d-\d\d$/.test(date ?? '') ? dayFormat : instant).format(when);
+    const text = [kind, day].filter((each) => each !== '').join(', ');
+    told.set(item, [key, text]);
+    return text;
   };
-  const row = (item: FileItem, old: ReadonlyMap<string, HTMLElement>, cut: ReadonlySet<string>): HTMLElement => {
+  const row = (item: FileItem, old: ReadonlyMap<string, HTMLElement>, cut: ReadonlySet<string>, language: string | undefined): HTMLElement => {
     const node = old.get(item.path) ?? make('li', { 'data-path': item.path }, make('span', { 'aria-hidden': 'true' }), ' ', make('span'), ' ', make('small', part('description')));
     const [picture, name, text] = [...node.children] as [Element, Element, Element];
     node.draggable = has('move');
     if (name.textContent !== item.name) name.textContent = item.name;
-    const told = about(item);
-    if (text.textContent !== told) text.textContent = told;
+    const said = about(item, language);
+    if (text.textContent !== said) text.textContent = said;
     if (item.thumbnail === undefined) picture.textContent = item.folder ? '📁' : '📄';
     else if (picture.querySelector('img')?.getAttribute('src') !== item.thumbnail) picture.replaceChildren(make('img', { ...part('thumbnail'), loading: 'lazy', alt: '', draggable: 'false', src: item.thumbnail }));
     node.toggleAttribute('data-vera-cut', cut.has(item.path));
@@ -294,13 +325,17 @@ const serve = (host: FileBrowserHost): Served => {
     const text = search.value.trim().toLocaleLowerCase(language);
     const { by, down } = order();
     const { compare } = collator();
-    /** A missing size or date is the least. */
-    const least = (a: string | number | undefined, b: string | number | undefined): number => (a === b ? 0 : a === undefined ? -1 : b === undefined ? 1 : a < b ? -1 : 1);
+    /** A missing size or date is the least, and one that is no date. A date is an instant, and a day alone its UTC midnight: by text two zones sort wrongly. */
+    const valueOf = (item: FileItem): number | undefined => {
+      const value = by === 'size' ? item.size : item.date === undefined ? undefined : Date.parse(item.date);
+      return value === undefined || Number.isNaN(value) ? undefined : value;
+    };
+    const least = (a: number | undefined, b: number | undefined): number => (a === b ? 0 : a === undefined ? -1 : b === undefined ? 1 : a < b ? -1 : 1);
     const shown = items.filter((item) => item.name.toLocaleLowerCase(language).includes(text));
-    shown.sort((a, b) => Number(b.folder) - Number(a.folder) || (down ? -1 : 1) * ((by === 'name' ? 0 : least(a[by], b[by])) || compare(a.name, b.name)));
+    shown.sort((a, b) => Number(b.folder) - Number(a.folder) || (down ? -1 : 1) * ((by === 'name' ? 0 : least(valueOf(a), valueOf(b))) || compare(a.name, b.name)));
     const old = new Map(([...rows.children] as HTMLElement[]).map((node) => [pathOf(node), node]));
     const cut = new Set(kept?.cut === true ? kept.paths : []);
-    arrange(rows, shown.map((item) => row(item, old, cut)));
+    arrange(rows, shown.map((item) => row(item, old, cut, language)));
     empty.hidden = shown.length > 0 || wanted !== null;
     empty.textContent = empty.hidden ? '' : text === '' ? words(host, 'empty-text', 'Nothing here.') : words(host, 'unfound-text', 'Nothing found.');
     const grid = asks.layout === 'grid';
@@ -446,9 +481,10 @@ const serve = (host: FileBrowserHost): Served => {
       if (value === null) (buttons[1] as HTMLElement).focus();
       else field.setSelectionRange(0, value.lastIndexOf('.') > 0 ? value.lastIndexOf('.') : value.length);
     });
-  const move = async (paths: readonly string[], to: string): Promise<void> => {
+  /** Answers whether there was nothing to do or it was done. */
+  const move = async (paths: readonly string[], to: string): Promise<boolean> => {
     const going = paths.filter((each) => parentOf(each) !== to && !within(each, to));
-    if (going.length > 0) await act('move', going, to, (source) => source.move(going, to));
+    return going.length === 0 || (await act('move', going, to, (source) => source.move(going, to)));
   };
   const create = async (folder: boolean): Promise<void> => {
     const to = open;
@@ -486,10 +522,14 @@ const serve = (host: FileBrowserHost): Served => {
     if (kept === null) return;
     const { paths, cut } = kept;
     const to = open;
+    /** Kept until it is done: where the source fails the user need not cut again. Another cut made meanwhile stays. */
     if (cut) {
-      kept = null;
-      draw();
-      return move(paths, to);
+      const was = kept;
+      if ((await move(paths, to)) && kept === was) {
+        kept = null;
+        draw();
+      }
+      return;
     }
     const going = paths.filter((each) => !within(each, to));
     if (going.length > 0) await act('copy', going, to, (source) => source.copy(going, to));
@@ -581,6 +621,8 @@ const serve = (host: FileBrowserHost): Served => {
   });
   /** The folder a drop would go into: a row, or the contents for the open one. */
   let marked: Element | null = null;
+  /** Our rows being dragged, from their `dragstart` to their `dragend`. */
+  let dragging: readonly string[] | null = null;
   const point = (node: Element | null): void => {
     if (node === marked) return;
     marked?.removeAttribute('data-vera-drop');
@@ -594,6 +636,19 @@ const serve = (host: FileBrowserHost): Served => {
   for (const type of ['dragover', 'drop'] as const)
     contents.addEventListener(type, (event) => {
       const data = event.dataTransfer;
+      /** Our own rows, onto a folder among them: what every file manager does in one list. */
+      if (dragging !== null) {
+        const node = rowAt(event.target);
+        const into = pathOf(node);
+        const moving = dragging;
+        const takes = node !== null && into.endsWith('/') && can('move', moving) && moving.some((each) => parentOf(each) !== into) && !moving.some((each) => each === into || within(each, into));
+        point(takes && type === 'dragover' ? node : null);
+        if (!takes) return;
+        event.preventDefault();
+        if (data !== null) data.dropEffect = 'move';
+        if (type === 'drop') void move(moving, into);
+        return;
+      }
       if (data === null || !data.types.includes('Files')) return;
       event.preventDefault();
       const node = rowAt(event.target);
@@ -684,6 +739,11 @@ const serve = (host: FileBrowserHost): Served => {
     event.dataTransfer.setData('text/plain', paths.join('\n'));
     event.dataTransfer.effectAllowed = 'move';
     tree.takeDrag?.(event, paths, (to) => pathOf(to) !== open && !paths.some((each) => within(each, pathOf(to))));
+    dragging = paths;
+  });
+  rows.addEventListener('dragend', () => {
+    dragging = null;
+    point(null);
   });
   tree.addEventListener('treedrop', (event) => {
     const { data, to } = (event as CustomEvent<{ data: string[]; to: Element | null }>).detail;
@@ -700,7 +760,7 @@ const serve = (host: FileBrowserHost): Served => {
     event.preventDefault();
     const { item, name } = (event as CustomEvent<{ item: Element; name: string }>).detail;
     const at = pathOf(item);
-    if (name.includes('/')) say(field.title);
+    if (!isName(name)) say(field.title);
     else if (can('rename', [at])) void act('rename', [at], null, (source) => source.rename(at, name));
   });
   tree.addEventListener('treeselect', (event) => {
@@ -759,19 +819,20 @@ export const setup = (host: FileBrowserHost) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      if (host.ownerDocument.defaultView === null) return undefined;
+      const view = host.ownerDocument.defaultView;
+      if (view === null) return undefined;
       adoptOwnSheet(host, SHEET, LOOK);
       adopt(host.getRootNode() as Document | ShadowRoot);
       host.setAttribute(MARK, '');
       const served = serve(host);
       (host as Marked)[SERVED] = served;
       const timer = __DEV__
-        ? setTimeout(() => {
+        ? view.setTimeout(() => {
             if (typeof host.source?.list !== 'function') console.warn(diagnostic('file-browser', `<${host.localName}>`, 'file-browser-source', __DEV__ && PROSE['file-browser-source']()));
           }, 1000)
         : 0;
       return () => {
-        if (__DEV__) clearTimeout(timer);
+        if (__DEV__) view.clearTimeout(timer);
         served.release();
         delete (host as Marked)[SERVED];
         host.removeAttribute(MARK);
