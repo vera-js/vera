@@ -166,6 +166,40 @@ test('the value text follows value and max, as properties and as attributes, in 
   assert.equal(text(), '100%');
 });
 
+test('the value text is written into the text nodes there, which a framework may hold: none is removed (CONTROL: the text follows)', async () => {
+  await fresh(`<vera-progress><span data-vera-part="value">a<!---->b</span>${bar(' value="10" max="100"')}</vera-progress>`);
+  const part = $('[data-vera-part="value"]');
+  const [first, , last] = part.childNodes;
+  $('progress').value = 40;
+  await Promise.resolve();
+  assert.equal(text(), '40%', 'CONTROL');
+  assert.deepEqual([part.childNodes[0] === first, part.childNodes[2] === last, last.data], [true, true, '']);
+});
+
+test('a value part that holds elements is left as written, and development says so', async () => {
+  await fresh(`<vera-progress><span data-vera-part="value"><b>mine</b></span>${bar(' value="10" max="100"')}</vera-progress>`);
+  $('progress').value = 40;
+  await Promise.resolve();
+  assert.equal($('[data-vera-part="value"]').innerHTML, '<b>mine</b>');
+  advance(0);
+  assert.deepEqual(codes(), isProduction ? [] : ['progress-value-markup']);
+});
+
+test('the ring\'s angle is written only where it differs (CONTROL: another value writes it)', async () => {
+  await fresh(`<vera-progress shape="circle">${bar(' value="0.5"')}</vera-progress>`);
+  const control = $('progress');
+  const records = [];
+  const watch = new MutationObserver((list) => records.push(...list));
+  watch.observe(control, { attributes: true, attributeFilter: ['style'] });
+  control.setAttribute('value', '0.5');
+  await settle();
+  assert.equal(watch.takeRecords().length + records.splice(0).length, 0, 'the same value');
+  control.setAttribute('value', '0.75');
+  await settle();
+  watch.disconnect();
+  assert.equal(control.style.getPropertyValue('--_vera-progress-at'), '0.75', 'CONTROL');
+});
+
 test('a percentage is rounded down, so it is never "100%" early, and a value of exactly n% reads n', async () => {
   await fresh(`<vera-progress>${VALUE}${bar(' value="0.997"')}</vera-progress>`);
   assert.equal(text(), '99%');

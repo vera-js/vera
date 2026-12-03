@@ -19,6 +19,10 @@ export const PROSE: Record<string, Prose> = {
     'has its value text inside a live region (aria-live, role="status", role="alert", role="log" or <output>), so a screen reader speaks every change.',
     'Move the data-vera-part="value" out of it. For the end alone, write done-label="Upload complete" on the element.',
   ],
+  'progress-value-markup': () => [
+    'has a value part that holds elements, which are yours, so its text is left as written.',
+    'Keep only text inside data-vera-part="value"; put an icon beside it.',
+  ],
   'progress-bad-unit': (unit) => [
     `has a unit Intl.NumberFormat does not know (${String(unit)}), so its value text is a plain number.`,
     'Use a unit name such as unit="megabyte", unit="second" or unit="kilometer-per-hour", or remove it for a percentage.',

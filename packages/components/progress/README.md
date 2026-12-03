@@ -48,7 +48,8 @@ roots, else the reader's browser's; a `lang` changed above the element is follow
 indeterminate.
 
 Keep it out of a live region (`aria-live`, `role="status"`, `<output>`), which would speak every change; development
-warns `progress-live-value`. Keep it out of the `<label>` too, where it would be part of the bar's name. The bar itself
+warns `progress-live-value`. The text is written into the text node that is there, so one a framework holds stays live; a value
+part that holds elements is yours and left as written, which development warns as `progress-value-markup`. Keep it out of the `<label>` too, where it would be part of the bar's name. The bar itself
 reports its own value and max to a screen reader, whatever the `unit`; write `aria-valuetext` on it if yours needs other
 words.
 
