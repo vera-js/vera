@@ -37,6 +37,8 @@ export const options = {
 
 /** A scroll that has been still this long has ended. `scrollend` is newer than the engines served. */
 const STILL_MS = 150;
+/** How many times as long a press's scroll may be still before its page: an engine may start a smooth scroll late (Chromium 159 on a cold page, later than one). */
+const PATIENCE = 6;
 const MARK = 'data-vera-carousel';
 /** A hand on the list: what moves it without a button of the element's. */
 const HAND = ['wheel', 'pointerdown', 'touchmove'] as const;
@@ -60,10 +62,14 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   let index = -1;
   /** Where a press is taking it, so a second press goes on from there and not from where the scroll is. */
   let target: number | null = null;
+  /** How often it was still and not there yet, since it last moved. */
+  let waits = 0;
   let reason: CarouselReason = 'scroll';
   /** The boxes changed size: the engine snaps again by itself, and that is no move of anybody's. */
   let resized = true;
   let timer = 0;
+  /** A hand came on it since it was last still. */
+  let hand = false;
 
   const rtl = (): boolean => win.getComputedStyle(list).direction === 'rtl';
   const slides = (): HTMLElement[] => [...list.children] as HTMLElement[];
@@ -108,11 +114,13 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   const draw = (): void => {
     const rewind = host.hasAttribute('rewind');
     const few = pages.length < 2;
+    /** While a press is waited for, the page shown may be one that went. */
+    const at = Math.min(index, pages.length - 1);
     for (const [button, end] of [[previous, 0], [next, pages.length - 1]] as const) {
       if (button === null) continue;
       /** Only when it changes: a button the page hides meanwhile stays hidden. */
       if (few !== fewer) marks.write(button, 'hidden', few ? '' : null);
-      marks.write(button, 'aria-disabled', !rewind && index === end ? 'true' : null);
+      marks.write(button, 'aria-disabled', !rewind && at === end ? 'true' : null);
     }
     fewer = few;
     if (picker !== null) {
@@ -124,7 +132,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
       }
       [...picker.children].forEach((button, n) => {
         set(button, 'aria-label', label(n));
-        set(button, 'aria-current', n === index ? 'true' : null);
+        set(button, 'aria-current', n === at ? 'true' : null);
       });
     }
     /** One slide at a time: the others are out of sight, so out of the Tab order too. Never the one with focus. */
@@ -132,7 +140,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     const single = !few && pages.length === all.length;
     const active = (host.getRootNode() as Document | ShadowRoot).activeElement;
     all.forEach((slide, n) => {
-      const off = single && n !== index && !slide.contains(active);
+      const off = single && n !== at && !slide.contains(active);
       if (slide.hasAttribute('inert') === off) return;
       if (off) slide.setAttribute(`${MARK}-inert`, '');
       if (off || slide.hasAttribute(`${MARK}-inert`)) slide.toggleAttribute('inert', off);
@@ -143,8 +151,15 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   /** The scroll is still: what is shown now is the page, and a change of it is said once. */
   const settle = (): void => {
     timer = 0;
-    target = null;
     measure();
+    /** The slides may be fewer since the press. */
+    if (target !== null) target = Math.min(target, pages.length - 1);
+    if (target !== null && target >= 0 && nearest(pages, scrolled()) !== target && waits++ < PATIENCE) {
+      /** The slides may have changed meanwhile: the page buttons and the rest are not left behind. */
+      draw();
+      return soon();
+    }
+    target = null;
     const was = index;
     index = pages.length === 0 ? -1 : nearest(pages, scrolled());
     draw();
@@ -154,11 +169,16 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
       host.dispatchEvent(new win.CustomEvent('carouselchange', { detail, bubbles: true }));
     }
     reason = 'scroll';
-    resized = false;
+    resized = hand = false;
   };
   const soon = (): void => {
     win.clearTimeout(timer);
     timer = win.setTimeout(settle, STILL_MS);
+  };
+
+  const onScroll = (): void => {
+    waits = 0;
+    soon();
   };
 
   const go = (to: number, why: CarouselReason): void => {
@@ -167,6 +187,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     target = Math.max(0, Math.min(pages.length - 1, Math.trunc(to) || 0));
     reason = why;
     resized = false;
+    waits = 0;
     const still = win.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
     list.scrollTo({ left: pages[target] * (rtl() ? -1 : 1), behavior: still ? 'instant' : 'smooth' });
     soon();
@@ -188,10 +209,20 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     target = null;
     reason = 'scroll';
     resized = false;
+    hand = true;
   };
-  const onResize = (): void => {
-    resized = true;
+  /** A press or a hand's own scroll under way keeps its news: what it moves is the reader's doing, whatever changed meanwhile (a feed that puts more at the end). */
+  const onChange = (): void => {
+    if (target === null && !(hand && timer !== 0)) resized = true;
     soon();
+  };
+  /** The engine snaps again for a width alone. An image that loads is a height, and so is the observer's first reading, which may come late. */
+  let wide = list.clientWidth;
+  const onResize = (): void => {
+    const was = wide;
+    wide = list.clientWidth;
+    if (wide === was) soon();
+    else onChange();
   };
 
   /** A list with no bullets is no list to Safari's accessibility tree unless it says so. */
@@ -207,10 +238,10 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   host[GO] = (to) => go(to, 'script');
   const sizes = win.ResizeObserver === undefined ? null : new win.ResizeObserver(onResize);
   sizes?.observe(list);
-  const changes = new win.MutationObserver(onResize);
+  const changes = new win.MutationObserver(onChange);
   changes.observe(list, { childList: true });
   changes.observe(host, { attributeFilter: ['rewind', 'page-label', 'dir'] });
-  list.addEventListener('scroll', soon, { passive: true });
+  list.addEventListener('scroll', onScroll, { passive: true });
   for (const type of HAND) list.addEventListener(type, onHand, { passive: true });
   previous?.addEventListener('click', onPrevious);
   next?.addEventListener('click', onNext);
@@ -220,7 +251,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     win.clearTimeout(timer);
     sizes?.disconnect();
     changes.disconnect();
-    list.removeEventListener('scroll', soon);
+    list.removeEventListener('scroll', onScroll);
     for (const type of HAND) list.removeEventListener(type, onHand);
     previous?.removeEventListener('click', onPrevious);
     next?.removeEventListener('click', onNext);
