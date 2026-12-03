@@ -12,18 +12,129 @@
           "tagName": "vera-mention-input",
           "name": "VeraMentionInput",
           "description": "Names and tags while typing: after @ your own suggestions open at the caret, and the value stays plain text.",
-          "attributes": [],
+          "attributes": [
+            {
+              "name": "trigger",
+              "description": "What opens the list, several with spaces between: \"@ #\". Default \"@\"."
+            },
+            {
+              "name": "data-trigger",
+              "description": "On a <datalist>, yours: the one trigger it is for. Without it, every trigger that has none of its own."
+            },
+            {
+              "name": "filter",
+              "description": "\"none\": every suggestion is shown, and the page filters, by writing the options again at mentionquery."
+            },
+            {
+              "name": "count-label",
+              "description": "Said when the count changes. {total} is the count. Default \"Suggestions: {total}\"."
+            },
+            {
+              "name": "more-label",
+              "description": "Shown under the rows and said when there are more than are drawn. Default \"{shown} of {total}\"."
+            },
+            {
+              "name": "empty-label",
+              "description": "Said when nothing holds the text. Default \"No suggestions\"."
+            },
+            {
+              "name": "loading-label",
+              "description": "Shown and said while the datalist has aria-busy=\"true\". Default \"Loading\"."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host: no look. The list is placed and scrolls as before."
+            }
+          ],
           "members": [],
-          "events": [],
+          "events": [
+            {
+              "name": "mentionquery",
+              "type": {
+                "text": "CustomEvent<{ trigger: string, query: string }>"
+              },
+              "description": "What is typed after a trigger changed, bubbling: the moment to write the options for it."
+            },
+            {
+              "name": "beforementionselect",
+              "type": {
+                "text": "CustomEvent<{ trigger: string, value: string, label: string, option: HTMLOptionElement }>"
+              },
+              "description": "Before a choice is written, bubbling and cancelable. A value the listener puts in the detail is written in its place."
+            },
+            {
+              "name": "mentionselect",
+              "type": {
+                "text": "CustomEvent<{ trigger: string, value: string, label: string, option: HTMLOptionElement }>"
+              },
+              "description": "After a choice is written, bubbling. The field's own input event came before it."
+            }
+          ],
           "slots": [],
           "cssParts": [
             {
-              "name": "root",
-              "description": "The element's one rendered part."
+              "name": "list",
+              "description": "The suggestions, role=\"listbox\", a manual popover at the caret."
+            },
+            {
+              "name": "option",
+              "description": "A suggestion, role=\"option\"."
+            },
+            {
+              "name": "option-value",
+              "description": "A suggestion's value."
+            },
+            {
+              "name": "option-label",
+              "description": "A suggestion's label, where it is not the value."
+            },
+            {
+              "name": "more",
+              "description": "The last line: that there are more than are drawn, or that more is loading. Hidden from a screen reader, which is told."
             }
           ],
-          "cssProperties": [],
-          "vera-states": [],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
+          "vera-states": [
+            {
+              "on": "option",
+              "attribute": "aria-selected",
+              "values": [
+                "true"
+              ]
+            },
+            {
+              "on": "option",
+              "attribute": "aria-disabled",
+              "values": [
+                "true"
+              ]
+            }
+          ],
           "vera-custom-states": []
         }
       ]

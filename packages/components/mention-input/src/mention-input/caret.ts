@@ -17,7 +17,7 @@ export const spotOf = (field: HTMLTextAreaElement | HTMLInputElement, index: num
   const style = win.getComputedStyle(field);
   const lines = field.localName === 'textarea';
   /** In a box of no size that hides what leaves it, so the page grows no scroll bar. */
-  const clip = holder.appendChild(doc.createElement('div'));
+  const clip = doc.createElement('div');
   clip.setAttribute('aria-hidden', 'true');
   clip.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;overflow:hidden;visibility:hidden';
   const mirror = clip.appendChild(doc.createElement('div'));
@@ -35,6 +35,8 @@ export const spotOf = (field: HTMLTextAreaElement | HTMLInputElement, index: num
   const ending = field.value.indexOf('\n', index);
   const head = ending < 0 ? field.value : field.value.slice(0, ending);
   const text = mirror.appendChild(doc.createTextNode(head));
+  /** Whole before it goes in: the element hears what changes in its host, and knows this by its mark alone. */
+  holder.append(clip);
   const range = doc.createRange();
   range.setStart(text, index);
   range.setEnd(text, Math.min(index + 1, text.length));
