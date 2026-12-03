@@ -826,7 +826,7 @@ export class VeraSelect extends HTMLElement {
           const fallback = this.hasAttribute('remote') ? 250 : 0;
           const whole = asked !== null && /^\s*\d+\s*$/.test(asked);
           if (__DEV__ && asked !== null && !whole && !entry.saidDebounce && (entry.saidDebounce = true))
-            console.warn(diagnostic('select', `<${this.localName}>`, 'select-bad-debounce', __DEV__ && PROSE['select-bad-debounce'](asked, fallback)));
+            console.warn(diagnostic('select', `<${this.localName}>`, 'select-bad-debounce', __DEV__ && PROSE['select-bad-debounce'](asked, String(fallback))));
           const wait = whole ? Number(asked) : fallback;
           entry.timer = view.setTimeout(() => {
             this.dispatchEvent(new view.CustomEvent('filter', { detail: { query }, bubbles: true, composed: true }));
