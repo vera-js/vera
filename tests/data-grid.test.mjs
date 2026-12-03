@@ -271,6 +271,31 @@ test('a row that a filter hides gives its tab stop to the next one, and its focu
   assert.deepEqual([stops(), active()], [[active()], cell(0, 0)]);
 });
 
+test('an open edit never moves into another column: its column hidden, or its row rendered with fewer cells, it is given back and says so', async () => {
+  const head = '<tr><th data-key="n">N</th><th data-key="price" data-editable>Price</th><th data-key="cost" data-editable>Cost</th></tr>';
+  const line = (cells) => `<tr data-key="1"><th>a</th>${cells}</tr>`;
+  for (const change of [
+    () => [...table().rows].forEach((row) => (row.cells[1].hidden = true)),
+    () => (table().tBodies[0].innerHTML = line('')),
+  ]) {
+    await mount(head, line('<td>5</td><td>7</td>'));
+    to(1, 1);
+    key('F2');
+    type('6');
+    change();
+    await settle();
+    assert.deepEqual([log, field()], [[['celleditcancel', '1', 'price', '5', '6', 'removed']], null]);
+    assert.equal(cell(1, 2)?.textContent ?? '7', '7');
+  }
+  await mount(head, line('<td>5</td><td>7</td>'));
+  to(1, 2);
+  key('F2');
+  type('8');
+  table().tBodies[0].innerHTML = line('<td>5</td>');
+  await settle();
+  assert.deepEqual([log, field()], [[['celleditcancel', '1', 'cost', '7', '8', 'removed']], null], 'the last cell of a shorter row is another column, and editable');
+});
+
 test('a hidden column is passed over by the arrows, Home and End and Tab in an open cell, and gives its stop away', async () => {
   await mount();
   const hide = (column) => [...table().rows].forEach((row) => (row.cells[column].hidden = true));

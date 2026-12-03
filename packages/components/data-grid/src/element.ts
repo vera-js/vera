@@ -287,7 +287,8 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     const before = place;
     if (open !== null && !inSight(table, open)) {
       const to = again(was.key, was.column);
-      if (to === null || !isEditable(table, to)) editor.drop('removed');
+      /** `again` answers the nearest cell where that column is hidden or gone: the focus may go there, what was typed may not. */
+      if (to === null || to.cellIndex !== was.column || !isEditable(table, to)) editor.drop('removed');
       else {
         editor.move(to);
         rest(to, to);
