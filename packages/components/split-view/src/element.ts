@@ -7,7 +7,7 @@
  * them, and a page that makes the view a block in a media query has it as it asks, over a dragged layout too.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, borrowStyle, dragOn, opensByFind, rimsOf, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, dragOn, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { even, flexes, moved, parse, resized, snapped } from './split-view/sizes.js';
@@ -32,16 +32,18 @@ const SERVED = '_$veraSplitServed$';
 type Served = SplitViewHost & { [SERVED]?: string | null };
 /** Ours alone: the sheet keys on it. */
 const SHUT = 'data-vera-shut';
-const STEP = 10;
-const FAR = 50;
 const REACH = 12;
 /** Not laid out, so no pane. */
 const SILENT = ['script', 'style', 'template'];
 
-/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same. */
-const idOf = (node: Element): string => {
+/** What in a bar is the author's control and not its grip. */
+const CONTROL = 'a[href],button,input,select,textarea,[contenteditable]:not([contenteditable="false"])';
+
+/** Ids from the counter the library's hooks share (`vera.uid`), so two copies never mint the same; written by the marks, which give them back. */
+const idOf = (node: Element, marks: ReturnType<typeof borrow>): string => {
   const uid = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
-  return node.id || (node.id = `vsp${++uid.n}`);
+  if (node.id === '') marks.write(node, 'id', `vsp${++uid.n}`);
+  return node.id;
 };
 const isBar = (node: Element): boolean => node.getAttribute('data-vera-part') === 'divider';
 
@@ -208,9 +210,11 @@ const serve = (host: SplitViewHost): (() => void) => {
       else lay(sizes, shut);
     };
     const where = (event: PointerEvent): number => (stacked() ? event.clientY : event.clientX);
+    /** The bar, or what the author put in it, a grip; not a control of theirs, whose press is its own. */
+    const onBar = (target: EventTarget | null): boolean => target === bar || ((target as Node | null)?.nodeType === 1 && bar.contains(target as Node) && !bar.contains((target as Element).closest(CONTROL)));
     const drop = dragOn(bar, {
       start: (event) => {
-        if (event.target !== bar || off(bar)) return false;
+        if (!onBar(event.target) || off(bar)) return false;
         held = hold();
         at = bars.indexOf(bar);
         from = where(event);
@@ -252,7 +256,7 @@ const serve = (host: SplitViewHost): (() => void) => {
       },
     });
     const onDouble = (event: MouseEvent): void => {
-      if (event.target !== bar || event.defaultPrevented || off(bar)) return;
+      if (!onBar(event.target) || event.defaultPrevented || off(bar)) return;
       const before = stateNow();
       const served = (host as Served)[SERVED] ?? null;
       if (served === null) host.removeAttribute('sizes');
@@ -306,7 +310,7 @@ const serve = (host: SplitViewHost): (() => void) => {
     if (step === 0 && key !== 'Home' && key !== 'End') return;
     event.preventDefault();
     const held = hold();
-    const by = key === 'Home' ? -1e6 : key === 'End' ? 1e6 : step * side() * (event.shiftKey ? FAR : STEP);
+    const by = key === 'Home' ? -1e6 : key === 'End' ? 1e6 : step * side() * (event.shiftKey ? RESIZE_FAR : RESIZE_STEP);
     /** Into a collapsed pane is no way. */
     if (by === 0 || isShut(panes[by < 0 ? at : at + 1] as HTMLElement)) return;
     /** They stop at the bounds: collapsing is Enter's. Away from a collapsed pane opens it, to its minimum at least. */
@@ -357,7 +361,7 @@ const serve = (host: SplitViewHost): (() => void) => {
     bars.forEach((bar, i) => {
       const before = panes[i] as HTMLElement;
       marks.write(bar, 'role', 'separator');
-      marks.write(bar, 'aria-controls', idOf(before));
+      marks.write(bar, 'aria-controls', idOf(before, marks));
       /** The line's own: panes side by side have a vertical one between them. */
       marks.write(bar, 'aria-orientation', stacked() ? 'horizontal' : 'vertical');
       /** The pane's own `aria-labelledby` itself: a name does not follow one from a node it was sent to. */
@@ -366,7 +370,7 @@ const serve = (host: SplitViewHost): (() => void) => {
       const label = bar.hasAttribute('aria-label') && !marks.isOurs(bar, 'aria-label');
       const theirs = bar.hasAttribute('aria-labelledby') && !marks.isOurs(bar, 'aria-labelledby');
       if (!label && !theirs) {
-        const ids = by ?? (named === null ? null : idOf(named));
+        const ids = by ?? (named === null ? null : idOf(named, marks));
         marks.write(bar, 'aria-labelledby', ids);
         marks.write(bar, 'aria-label', ids === null ? words(host, 'divider-label', 'Resize') : null);
       }
@@ -419,12 +423,13 @@ export const setup = (host: SplitViewHost) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      if (host.ownerDocument.defaultView === null) return undefined;
+      const view = host.ownerDocument.defaultView;
+      if (view === null) return undefined;
       adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
       const release = serve(host);
       const timer = __DEV__
-        ? setTimeout(() => {
+        ? view.setTimeout(() => {
             const count = [...host.children].filter((node) => !isBar(node) && !SILENT.includes(node.localName)).length;
             const which = `<${host.localName}>`;
             if (count < 2) console.warn(diagnostic('split-view', which, 'split-view-panes', __DEV__ && PROSE['split-view-panes']()));
@@ -433,7 +438,7 @@ export const setup = (host: SplitViewHost) => {
           }, 0)
         : 0;
       return () => {
-        if (__DEV__) clearTimeout(timer);
+        if (__DEV__) view.clearTimeout(timer);
         release();
         host.removeAttribute(MARK);
       };

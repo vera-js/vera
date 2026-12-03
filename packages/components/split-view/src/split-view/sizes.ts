@@ -6,10 +6,10 @@
 /** A pane as it was when a hand came to a bar, in pixels. `small` is its size once collapsed, null where it may not be; `rims` its paddings and borders. */
 export type Pane = { size: number; min: number; max: number; small: number | null; rims: number };
 
+import { shutsAt } from '@verajs/components-utils';
+
 const SIZE = /^(?:\d+\.?\d*|\.\d+)(?:px|r?em|ch|[sld]?v[whib]|fr)$/;
 const SHARE = '1fr';
-/** A pane with no minimum collapses this near to nothing, in pixels. */
-const NEAR = 12;
 
 /** One size for each of `count` panes; null where one is no length or share, or there is another number of them. */
 export const parse = (text: string, count: number): string[] | null => {
@@ -48,7 +48,7 @@ export const flexes = (sizes: readonly string[], shut: readonly (string | null)[
 export const moved = (before: Pane, after: Pane, by: number): number | null => {
   const both = before.size + after.size;
   const want = before.size + by;
-  const shuts = ({ small, min }: Pane, size: number): boolean => small !== null && size < Math.max(min / 2, NEAR);
+  const shuts = ({ small, min }: Pane, size: number): boolean => small !== null && shutsAt(size, min);
   if (shuts(before, want)) return before.small as number;
   if (shuts(after, both - want)) return both - (after.small as number);
   const low = Math.max(before.min, both - after.max);

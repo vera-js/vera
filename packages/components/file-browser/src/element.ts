@@ -463,12 +463,12 @@ const serve = (host: FileBrowserHost): Served => {
     queue = turn;
     return turn.then(() => done);
   };
-  /** A name where `value` is one, else yes (an empty text) or no. */
   /** The pattern reads the field before it is trimmed: " .." passes it and is ".." after. */
   const named = (name: string): string | null => {
     if (name !== '' && !isName(name)) say(field.title);
     return isName(name) ? name : null;
   };
+  /** A name where `value` is one, else yes (an empty text) or no. */
   const inquire = (text: string, value: string | null): Promise<string | null> =>
     new Promise((resolve) => {
       if (dialog.open) {

@@ -41,6 +41,7 @@ With no maximum a drag can push the bar out of a row that hides what overflows: 
 
 **Keys.** The arrows move it 10 pixels, with Shift 50. Home and End go to the bounds; with no `max-width`, End does nothing. Enter collapses the element to nothing and
 brings it back at the size it had; a bar inside the element it resizes does not collapse it. In a drag, Escape puts it back. A double click gives the size back to your CSS.
+`data-collapsible` on the bar lets a drag collapse it too: let go past half its minimum width (or within 12 pixels of nothing where it has none) and it is collapsed, at the size it had before; dragged out again, it opens. Without it a drag never collapses. The rule and the steps are split-view's, so both feel the same under one hand.
 
 **Collapsed**, the element has `data-vera-collapsed` and `hidden`, which is `until-found` where the browser has it: find-in-page reaches its text and opens it.
 Take `hidden` off and it is open again. Serve both and it starts collapsed.

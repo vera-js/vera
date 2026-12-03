@@ -61,6 +61,23 @@ for (const [name, style, way, dx, dy, side, written] of [
     near(Number(bar.getAttribute('aria-valuenow')), 260, 'aria-valuenow');
   });
 
+it('data-collapsible: a drag past half the minimum collapses it on the shared rule, and one back opens it (CONTROL: without it the minimum stops it)', async () => {
+  const plain = mount(ROW, { aside: 'width:200px;min-width:100px;height:200px' });
+  await drag(plain.bar, -160, 0);
+  expect([plain.aside.hidden, Math.round(plain.aside.getBoundingClientRect().width)], `${ON}: CONTROL`).to.deep.equal([false, 100]);
+  holder.remove();
+  const { aside, bar, heard } = mount(ROW, { aside: 'width:200px;min-width:100px;height:200px', bar: line('vertical', 'data-collapsible') });
+  await drag(bar, -120, 0);
+  expect([aside.hasAttribute('data-vera-collapsed'), Math.round(aside.getBoundingClientRect().width)], `${ON}: 80 is past 50: not yet`).to.deep.equal([false, 100]);
+  await drag(bar, -60, 0);
+  expect([aside.hasAttribute('data-vera-collapsed'), aside.hidden !== false || aside.getAttribute('hidden') !== null, heard.at(-1)], `${ON}: collapsed`).to.deep.equal([true, true, { size: 0, collapsed: true, reason: 'pointer' }]);
+  expect(aside.style.flexBasis, `${ON}: the size it had, for Enter`).to.equal('100px');
+  await drag(bar, 150, 0);
+  expect(aside.hasAttribute('data-vera-collapsed'), `${ON}: open`).to.equal(false);
+  near(aside.getBoundingClientRect().width, 150, 'opened where it was let go');
+  expect(heard.at(-1).collapsed, ON).to.equal(false);
+});
+
 it('a track of 1fr does not follow, and nothing is told (as the README says)', async () => {
   const { aside, bar, heard } = mount('display:grid;grid-template-columns:1fr auto 1fr;width:800px;height:200px', { aside: 'min-width:0' });
   const before = [aside.getBoundingClientRect().width, bar.getBoundingClientRect().left];

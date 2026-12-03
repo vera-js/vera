@@ -28,6 +28,7 @@ export * from './serve-found.js';
 export * from './served-text.js';
 export * from './stand-in.js';
 export * from './star.js';
+export * from './resize-rule.js';
 export * from './suggestion.js';
 export * from './tokens.js';
 export * from './until-found.js';

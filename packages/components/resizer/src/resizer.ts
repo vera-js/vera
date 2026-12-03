@@ -6,7 +6,7 @@
  * The arithmetic is the screen's: the target grows as the bar goes away from it, whichever side it is on and whichever way the page
  * reads. The bounds are the target's own CSS, and what the engine made of a size is read after it was written.
  */
-import { dragOn, opensByFind, rimsOf, words } from '@verajs/components-utils';
+import { dragOn, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, shutsAt, words } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 
@@ -16,9 +16,6 @@ export type ResizerReason = 'pointer' | 'keyboard' | 'find';
 export type ResizerResizeDetail = { size: number; collapsed: boolean; reason: ResizerReason };
 
 const BAR = '[data-vera-resizer]';
-/** Pixels an arrow moves it, and with Shift. */
-const STEP = 10;
-const FAR = 50;
 /** On a bar: its drag is listened for. On a root: it is. */
 const WIRED = '_$veraResizer$';
 type Wired = { [WIRED]?: true };
@@ -161,11 +158,18 @@ const onPress = (event: Event): void => {
   let held: Held | null = null;
   let at = 0;
   let moved = false;
+  /** Collapsed when the hand came: `data-collapsible` lets a drag open it. */
+  let wasShut = false;
+  /** Whether this drag may collapse the target and open it: not one the bar is in, which would go with it. */
+  let folds = false;
   dragOn(bar, {
     start: (down) => {
       const target = targetOf(bar);
       if (__DEV__) check(bar, target);
-      if (target === null || isCollapsed(target) || bar.getAttribute('aria-disabled') === 'true') return false;
+      if (target === null || bar.getAttribute('aria-disabled') === 'true') return false;
+      folds = bar.hasAttribute('data-collapsible') && !target.contains(bar);
+      wasShut = isCollapsed(target);
+      if (wasShut && !folds) return false;
       held = hold(bar, target);
       at = held.tall ? down.clientY : down.clientX;
       moved = false;
@@ -177,15 +181,29 @@ const onPress = (event: Event): void => {
       /** The button came up where nobody heard it. */
       if (held === null || event.buttons === 0) return false;
       moved = true;
-      write(held, held.from + ((held.tall ? event.clientY : event.clientX) - at) * held.side);
+      const want = held.from + ((held.tall ? event.clientY : event.clientX) - at) * held.side;
+      /** The rule split-view's panes follow: shut past half the way to the minimum, and open again dragged back. */
+      if (folds) {
+        const shut = shutsAt(want, held.min);
+        if (shut !== isCollapsed(held.target)) collapse(held.target, shut);
+        if (shut) return true;
+      }
+      write(held, want);
       return true;
     },
     end: (back) => {
       const was = held;
       held = null;
       if (was === null || !moved) return;
-      if (back) putBack(was);
-      else settle(bar, was, 'pointer', true);
+      const shut = isCollapsed(was.target);
+      if (back) {
+        putBack(was);
+        if (shut !== wasShut) collapse(was.target, wasShut);
+      } else if (shut && !wasShut) {
+        /** Opened again by Enter, it has the size it had before the drag. */
+        putBack(was);
+        tell(bar, was.target, was, 'pointer');
+      } else settle(bar, was, 'pointer', true);
     },
   });
 };
@@ -221,7 +239,7 @@ const onKey = (event: KeyboardEvent): void => {
   event.preventDefault();
   if (isCollapsed(target)) return;
   const held = hold(bar, target);
-  const size = key === 'Home' ? held.min : key === 'End' ? held.max : held.from + step * held.side * (event.shiftKey ? FAR : STEP);
+  const size = key === 'Home' ? held.min : key === 'End' ? held.max : held.from + step * held.side * (event.shiftKey ? RESIZE_FAR : RESIZE_STEP);
   if (size === Infinity) return;
   write(held, size);
   settle(bar, held, 'keyboard', true);
