@@ -2,6 +2,14 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "kanban-bad-limit",
+      "params": [
+        "limit"
+      ],
+      "message": "has a column whose data-limit=\"{limit}\" is not a whole number of cards, so it has no limit.",
+      "fix": "Write the most cards the column takes: data-limit=\"3\"."
+    },
+    {
       "code": "kanban-no-column",
       "params": [],
       "message": "has no <ul data-column> or <ol data-column> in it, so there is no column.",

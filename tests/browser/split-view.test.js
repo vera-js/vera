@@ -63,11 +63,13 @@ it('a drag moves the two panes beside the bar and no other, writes sizes once, a
 it('a press on a grip the author put in a bar drags it; one on their button in it does not', async () => {
   const host = await mount('<nav>a</nav><div data-vera-part="divider" style="inline-size:15px"><span style="display:block;block-size:50%"></span><button type="button" style="display:block;inline-size:15px;block-size:50%;padding:0;border:0"></button></div><main>b</main>', 'sizes="200px 1fr"');
   const [grip, button] = bars(host)[0].children;
-  near(wide(host), [200, 599], 'CONTROL: as served');
+  /** The second pane is what the bar leaves, whatever the button makes the bar's width. */
+  const [first, second] = wide(host);
+  near([first], [200], 'CONTROL: as served');
   await drag(button, 60);
-  near(wide(host), [200, 599], 'the button is the author\'s');
+  near(wide(host), [first, second], 'the button is the author\'s');
   await drag(grip, 60);
-  near(wide(host), [260, 539], 'the grip is the bar');
+  near(wide(host), [first + 60, second - 60], 'the grip is the bar');
 });
 
 it('a pane\'s own minimum and maximum stop it', async () => {
