@@ -18,6 +18,7 @@ export const dialogSurface = {
     { name: 'nonmodal', description: 'Read at connect. Present: opened beside the page, which stays in use and scrolls; Escape closes it only with the focus inside, a press outside does not, and the trigger toggles it. Not for role="alertdialog".' },
     { name: 'dismiss', description: 'Read at connect. Not with nonmodal. "outside": a press and release both outside the dialog close it (closedby where the engine has it). Never for role="alertdialog".' },
     { name: 'placement', description: 'Read by the sheet. "end", "start", "top" or "bottom": docked to that edge, sliding in from it (a drawer); end and start follow the writing direction. Default centered.' },
+    { name: 'placement-narrow', description: 'Read by the sheet. The placement in a window under 640 pixels wide, with the same values; any other, such as "center", is centered. Absent: placement at every width.' },
   ],
   properties: [{ name: 'open', type: 'string | null', description: 'The open attribute.' }],
   events: [],

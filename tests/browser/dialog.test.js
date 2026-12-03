@@ -5,7 +5,7 @@
  * and the page not scrolling while open. jsdom has no `showModal`, so these are the engines' rows.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { sendKeys, sendMouse, setViewport } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
@@ -278,6 +278,38 @@ for (const [placement, dir, docked] of [
 it('a top drawer comes from above and a bottom one from below (CONTROL: a centered dialog does not move)', async () => {
   const off = async (placement) => getComputedStyle(dialogOf(await mount(FORM, `placement="${placement}"`))).translate;
   expect([await off('top'), await off('bottom'), await off('')], ON).to.deep.equal(['0px -100%', '0px 100%', 'none']);
+});
+
+it('placement-narrow is the placement under 640 pixels, and placement at 640 and over, for an open one too; without it placement holds at both', async () => {
+  const [width, height] = [innerWidth, innerHeight];
+  /** Which edge a closed one is off, by its translate. */
+  const off = (el) => getComputedStyle(dialogOf(el)).translate;
+  const both = await mount(FORM, 'placement="end" placement-narrow="bottom"');
+  const middle = await mount(FORM, 'placement="end" placement-narrow="center"');
+  const one = await mount(FORM, 'placement="end"');
+  const go = async (to, high = 600) => {
+    await setViewport({ width: to, height: high });
+    await until(() => innerWidth === to && innerHeight === high, `${ON}: ${to} wide`, 2000);
+  };
+  const read = async (to) => {
+    await go(to);
+    /** The slide to the other edge is a transition too. */
+    const still = () => [both, middle, one].every((el) => dialogOf(el).getAnimations().length === 0);
+    await until(still, `${ON}: at rest`, 2000);
+    return [off(both), off(middle), off(one)];
+  };
+  try {
+    expect(await read(640), `${ON}: 640`).to.deep.equal(['100%', '100%', '100%']);
+    expect(await read(639), `${ON}: 639`).to.deep.equal(['0px 100%', 'none', '100%']);
+    await go(640);
+    both.querySelector('[slot="trigger"]').click();
+    await until(() => modal(both) && high(dialogOf(both).getBoundingClientRect()), `${ON}: CONTROL, open at 640 it has the full height`, 2000);
+    await go(639);
+    await until(() => modal(both) && wide(dialogOf(both).getBoundingClientRect()) && near(dialogOf(both).getBoundingClientRect().bottom, innerHeight), `${ON}: narrowed while open, at the bottom`, 2000);
+    expect(dialogOf(both).getBoundingClientRect().top, `${ON}: not full height, as an end drawer is`).to.be.above(2);
+  } finally {
+    await go(width, height);
+  }
 });
 
 const HANDLED = '<button slot="trigger">Open</button><dialog aria-label="D" style="inline-size:300px;block-size:300px"><div data-vera-part="handle"></div><p>text</p><button>Close</button></dialog>';

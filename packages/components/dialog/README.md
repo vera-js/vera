@@ -70,6 +70,9 @@ Default: centered. Entry fades or slides in on every engine; the exit animates w
 engine can, and is instant in Firefox. `data-vera-look="none"` on the host drops the look and keeps the scroll lock and
 the placement.
 
+**On a phone.** `placement-narrow="bottom"` is the placement in a window under 640 pixels wide, in CSS alone; `placement-narrow="center"` centers
+it there. For another width, write `placement` from a `matchMedia` of your own.
+
 **Beside the page.** `nonmodal` on the host (read when the element connects) opens it beside the page, which stays in use and scrolls: an inspector,
 details, help. The trigger opens and closes it and has `aria-expanded`; it needs the script, since the platform has no command for this. Tab goes on into the page. Escape
 closes it through `cancel`, only with the focus inside and after any menu or list open on the page, which the key closes first. A press outside does nothing: for a surface that

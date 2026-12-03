@@ -16,7 +16,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrowStyle, composing, dragOn } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOCK, LOCK_SHEET, LOOK, SHEET } from './dialog/styles.js';
+import { LOCK, LOCK_SHEET, LOOK, NARROW, SHEET } from './dialog/styles.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-dialog', attributes: ['open'], ownsChildren: true } as const;
@@ -287,7 +287,8 @@ export const setup = (host: DialogHost) => {
       const now = () => (dialog.ownerDocument.defaultView as Window).performance.now();
       const drop = dragOn(handle, {
         start: (event) => {
-          const placement = host.getAttribute('placement') ?? '';
+          const narrow = (dialog.ownerDocument.defaultView as Window).matchMedia(NARROW).matches ? host.getAttribute('placement-narrow') : null;
+          const placement = narrow ?? host.getAttribute('placement') ?? '';
           if (!dialog.open || !['end', 'start', 'top', 'bottom'].includes(placement)) return false;
           tall = placement === 'top' || placement === 'bottom';
           out = placement === 'bottom' || (!tall && (placement === 'end') !== dialog.matches(':dir(rtl)')) ? 1 : -1;
