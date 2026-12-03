@@ -45,7 +45,9 @@ export type FileBrowserHost = HTMLElement & { source: FileSource | null; path: s
 export type FileBrowserActionDetail = { action: Exclude<FileAction, 'open'>; paths: string[]; to: string | null; before: null; files: File[] };
 
 type Tree = HTMLElement & { expand?(item: Element, open: boolean): boolean; takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean };
-type Served = { refresh: () => Promise<void>; follow: () => void; release: () => void };
+/** What the page or the user wants on show, as the properties say it: an attribute becomes its property, and never the other way. */
+type Asked = { path: string; layout: string | null; sort: string | null };
+type Served = { refresh: () => Promise<void>; follow: (asked: Asked) => void; release: () => void };
 const SERVED = Symbol('file-browser.served');
 type Marked = HTMLElement & { [SERVED]?: Served };
 
@@ -92,7 +94,13 @@ const serve = (host: FileBrowserHost): Served => {
   let loading: AbortController | null = null;
   let live = true;
   let given = false;
-  /** The last `path` attribute that was followed or written here. It says where the user is only once the folder has answered. */
+  let asks: Asked = { path: '', layout: null, sort: null };
+  /** Both, so that a page reads the same in either. */
+  const write = (name: keyof Asked, value: string): void => {
+    if ((host.getAttribute(name) ?? '') !== value) host.setAttribute(name, value);
+    if ((host[name] ?? '') !== value) host[name] = value;
+  };
+  /** The last `path` that was followed or written here. It says where the user is only once the folder has answered. */
   let handled = '';
   /** The folder that was told last: the open one can also get another path. */
   let told = '';
@@ -277,7 +285,7 @@ const serve = (host: FileBrowserHost): Served => {
     return node;
   };
   const order = (): { by: Sort; down: boolean } => {
-    const text = host.getAttribute('sort') ?? '';
+    const text = asks.sort ?? '';
     const by = text.replace(/^-/, '');
     return { by: Object.hasOwn(SORTS, by) ? (by as Sort) : 'name', down: text.startsWith('-') };
   };
@@ -295,7 +303,7 @@ const serve = (host: FileBrowserHost): Served => {
     arrange(rows, shown.map((item) => row(item, old, cut)));
     empty.hidden = shown.length > 0 || wanted !== null;
     empty.textContent = empty.hidden ? '' : text === '' ? words(host, 'empty-text', 'Nothing here.') : words(host, 'unfound-text', 'Nothing found.');
-    const grid = host.getAttribute('layout') === 'grid';
+    const grid = asks.layout === 'grid';
     list.setAttribute('layout', grid ? 'grid' : 'list');
     layout.setAttribute('aria-pressed', String(grid));
     for (const item of sorts.children) item.setAttribute('aria-checked', String((item as HTMLButtonElement).value === by));
@@ -315,7 +323,7 @@ const serve = (host: FileBrowserHost): Served => {
   };
   const mark = (folder: string): void => {
     handled = folder;
-    if ((host.getAttribute('path') ?? '') !== folder) host.setAttribute('path', folder);
+    write('path', folder);
   };
   /** A folder that answers late, after another was asked for, is thrown away. */
   const show = async (folder: string): Promise<void> => {
@@ -628,9 +636,9 @@ const serve = (host: FileBrowserHost): Served => {
   sorter.addEventListener('menuaction', (event) => {
     const { value } = (event as CustomEvent<{ value: string }>).detail;
     const { by, down } = order();
-    host.setAttribute('sort', value === by && !down ? `-${value}` : value);
+    write('sort', value === by && !down ? `-${value}` : value);
   });
-  layout.addEventListener('click', () => host.setAttribute('layout', host.getAttribute('layout') === 'grid' ? 'list' : 'grid'));
+  layout.addEventListener('click', () => write('layout', asks.layout === 'grid' ? 'list' : 'grid'));
   search.addEventListener('input', draw);
   rows.addEventListener('dblclick', ({ target }) => {
     const node = rowAt(target);
@@ -720,14 +728,15 @@ const serve = (host: FileBrowserHost): Served => {
       for (const folder of ['', ...branches().filter((item) => item.getAttribute('aria-expanded') === 'true').map(pathOf)]) if (live && folder !== shown) await fill(folder);
       if (live) await show(wanted ?? open);
     },
-    follow: () => {
+    follow: (asked) => {
+      asks = asked;
       tree.toggleAttribute('movable', has('move'));
       tree.toggleAttribute('renamable', has('rename'));
       tree.toggleAttribute('accepts-files', has('upload'));
       picker.hidden = !has('upload');
       /** Only now, so that the tree is served once, with what it may do. */
       if (body.parentNode === null) host.append(body, dialog, clash);
-      const folder = host.getAttribute('path') ?? '';
+      const folder = asked.path;
       /** The first source loads; a later object is only used from then on, since a framework may make one at each render. */
       if (has('list') && (!given || folder !== handled)) {
         given = true;
@@ -772,9 +781,9 @@ export const setup = (host: FileBrowserHost) => {
   );
   effect(
     () => {
-      /** Read here, so that a change of any of them runs this again. */
-      void [host.source, host.path, host.layout, host.sort];
-      (host as Marked)[SERVED]?.follow();
+      /** Handed over, so that a change of any of them runs this again: a read whose value goes nowhere is taken out of the production build. The source is read in there. */
+      const { path, layout, sort } = host;
+      (host as Marked)[SERVED]?.follow({ path: path ?? '', layout, sort });
     },
     { timing: 'layout' },
   );

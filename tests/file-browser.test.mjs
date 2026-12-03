@@ -445,7 +445,25 @@ test('a list that throws is said, and what was shown stays', async () => {
   await mount({ ...source, list: (path, options) => (path === 'A/' ? Promise.reject(new Error('Not yours')) : source.list(path, options)) });
   host.path = 'A/';
   await settle();
-  assert.deepEqual([names(), message(), heard.at(-1)[1].action, host.getAttribute('path')], [['A', 'a.txt'], 'Not yours', 'list', '']);
+  assert.deepEqual([names(), message(), heard.at(-1)[1].action, host.path], [['A', 'a.txt'], 'Not yours', 'list', '']);
+});
+
+test('the property and the attribute are one: each written alone is followed, and the user step is in both', async () => {
+  const { source } = disk('A/', 'B/');
+  await mount(source);
+  const seen = [];
+  for (const write of [() => (host.path = 'A/'), () => host.setAttribute('path', 'B/'), () => (host.path = 'A/'), () => host.querySelector('nav a').click()]) {
+    write();
+    await settle();
+    seen.push([host.path, host.getAttribute('path')]);
+  }
+  assert.deepEqual(seen, [['A/', 'A/'], ['B/', 'B/'], ['A/', 'A/'], ['', '']]);
+  for (const write of [() => (host.layout = 'grid'), () => part('layout').click()]) {
+    write();
+    await settle();
+    seen.push(host.querySelector('vera-listbox').getAttribute('layout'));
+  }
+  assert.deepEqual(seen.slice(4), ['grid', 'list']);
 });
 
 test('the sort: by size, a missing one is the least, and "-" turns it; the folders stay first', async () => {
