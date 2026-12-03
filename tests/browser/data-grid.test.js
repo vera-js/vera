@@ -104,11 +104,11 @@ it('a filter that hides the row of the tab stop leaves the grid in the tab order
   await mount();
   holder.querySelector('#before').focus();
   cell(1, 0).parentElement.hidden = true;
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await until(() => cell(2, 0).getAttribute('tabindex') === '0', `${ON}: the stop moved`, 2000);
   await sendKeys({ press: 'Tab' });
   expect(document.activeElement === cell(2, 0), `${ON}: into the next row`).to.equal(true);
   cell(2, 0).parentElement.hidden = true;
   await until(() => document.activeElement === cell(3, 0), `${ON}: the focus moved`, 2000);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
   expect(document.activeElement === cell(3, 0), `${ON}: and stays`).to.equal(true);
 });

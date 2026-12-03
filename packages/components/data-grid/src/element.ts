@@ -121,13 +121,6 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     return null;
   };
 
-  /** Where `row` was: itself, else the next body row that shows, else the one before. */
-  const near = (row: HTMLTableRowElement | undefined): HTMLTableRowElement | null => {
-    if (row === undefined || shown(row)) return row ?? null;
-    const [after, before] = ([1, -1] as const).map((step) => nextRow(table, row, step));
-    return after?.parentElement!.localName === 'tbody' ? after : before?.parentElement!.localName === 'tbody' ? before : null;
-  };
-
   /** How many rows a page is: those that fit where the table scrolls, less one that stays in view. */
   const pageOf = (row: HTMLTableRowElement): number => {
     const box = table.closest('[data-vera-table-scroll]');
@@ -296,8 +289,9 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     }
     if (place === null || !inSight(table, place)) {
       const row = table.rows[Math.min(was.row, table.rows.length - 1)] as HTMLTableRowElement | undefined;
-      const beside = near(row);
-      rest((place === null ? null : again(was.key, was.column)) ?? (beside === null ? first() : cellIn(beside, was.column)));
+      /** What took its place, else the next body row that shows, else the one before. */
+      const beside = row === undefined || shown(row) ? row : ([1, -1] as const).map((step) => nextRow(table, row, step)).find((each) => each?.parentElement!.localName === 'tbody');
+      rest((place === null ? null : again(was.key, was.column)) ?? (beside == null ? first() : cellIn(beside, was.column)));
     } else if (stop !== null && !table.contains(stop)) rest(place);
     else remember();
     /** Only where the focus was in the table and nobody has it since: a row that was only moved loses it too. */
