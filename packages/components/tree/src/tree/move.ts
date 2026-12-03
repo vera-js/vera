@@ -70,7 +70,9 @@ export const moveItems = (wired: Wired, items: readonly Element[], to: Element |
 /** The drag and the two keys, while the host is `movable`, and files from the desktop, while it says `accepts-files`. Answers the release. */
 export const serveMove = (wired: Wired): (() => void) => {
   const { host, tree } = wired;
-  const view = host.ownerDocument.defaultView ?? window;
+  /** Kept: the host may be in another window by the release. */
+  const doc = host.ownerDocument;
+  const view = doc.defaultView ?? window;
   const itemOf = (node: EventTarget | null): HTMLElement | null => {
     const item = (node as Node).nodeType === 1 ? (node as Element).closest<HTMLElement>('li') : null;
     return item !== null && tree.contains(item) && item !== tree ? item : null;
@@ -150,7 +152,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     leave();
     unpress();
     dragged = null;
-    host.ownerDocument.removeEventListener('pointermove', onEnd, true);
+    doc.removeEventListener('pointermove', onStray, true);
     taken?.source.removeEventListener('dragend', onEnd);
     taken = null;
     for (const branch of opened.reverse()) if (!(to && branch.contains(to)) && tree.contains(branch)) wired.toggle?.(branch, false, 'pointer');
@@ -262,10 +264,13 @@ export const serveMove = (wired: Wired): (() => void) => {
   };
   const onEnd = (): void => finish();
   /**
-   * A source the page rendered anew says no `dragend`, and the old drag would stand: files brought next would be taken for it. The pointer
-   * says no move once a drag is under way (read on three engines, driven, Windows), so its first one after is the end.
+   * A source the page rendered anew says no `dragend`, and the old drag would stand: files brought next would be taken for it. A pointer
+   * that moves with no button held says that it is over. One with the button held may be from just before the drag, and ends nothing.
    */
-  const watch = (): void => host.ownerDocument.addEventListener('pointermove', onEnd, true);
+  const onStray = (event: PointerEvent): void => {
+    if (event.buttons === 0) finish();
+  };
+  const watch = (): void => doc.addEventListener('pointermove', onStray, true);
   wired.takeDrag = (event, data, may) => {
     const path = event.composedPath();
     /** The tree's own drag is the tree's. */

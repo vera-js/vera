@@ -26,6 +26,7 @@ export const LOOK =
   /** A group or a line between options is a line of the grid by itself. */
   `:where([data-vera-listbox][layout="grid"]:not([data-vera-look="none"])) :where(${LIST}>:not([role="option"])){grid-column:1/-1}` +
   `${on(`${LIST} :is(ul,ol)[role="group"]`)}{margin:0;padding:0;list-style:none}` +
+  `:where([data-vera-listbox][layout="grid"]:not([data-vera-look="none"])) :where(${LIST} :is(ul,ol)[role="group"]){display:grid;grid-template-columns:repeat(auto-fill,minmax(8em,1fr));gap:4px}` +
   `${row()}{display:block;position:relative;box-sizing:border-box;min-block-size:24px;padding-block:4px;padding-inline:2em .5em;border-radius:calc(${RADIUS} - 4px);cursor:default;user-select:none;-webkit-user-select:none;touch-action:manipulation}` +
   `${row('', ' label')}{display:block}` +
   `${row(`:hover:not(${OFF})`)}{background:${HOVER}}` +

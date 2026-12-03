@@ -476,7 +476,11 @@ test('a drag whose item went says no end: files brought after it are told as fil
   fire('readme', 'dragstart');
   fire('index', 'dragover');
   byId('readme').remove();
-  doc.body.dispatchEvent(new dom.window.Event('pointermove', { bubbles: true }));
+  const moves = (buttons) => doc.body.dispatchEvent(Object.assign(new dom.window.Event('pointermove', { bubbles: true }), { buttons }));
+  moves(1);
+  assert.equal(byId('src').hasAttribute('data-vera-drop'), true, 'CONTROL: with the button held it ends nothing');
+  moves(0);
+  assert.equal(doc.querySelectorAll('[data-vera-drop]').length, 0, 'ended');
   assert.equal(fire('index', 'dragover', { dataTransfer }), true);
   fire('index', 'drop', { dataTransfer });
   assert.deepEqual([told, log], [['src'], []]);

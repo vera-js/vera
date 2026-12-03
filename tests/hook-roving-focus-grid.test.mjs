@@ -111,6 +111,9 @@ test('fuzz: wrapped lines of any widths, with items that cannot take focus', () 
         }
         /** One as tall as the line, so the next begins past it. */
         boxes[mine[random(mine.length)]][3] = tall;
+        /** All at the line's start, in its middle, or at its end. */
+        const align = random(3) / 2;
+        for (const each of mine) boxes[each][1] += (tall - boxes[each][3]) * align;
         lines.push(mine);
         top += tall + 10;
       }
