@@ -509,16 +509,22 @@ const ensureListening = (shared: SharedStream, names: readonly string[]): void =
   for (const name of names) {
     if (shared.listening.has(name)) continue;
     const dispatch = (event: Event): void => {
-      for (const sub of shared.subs) {
-        if (!sub.events.includes(name)) continue;
-        /**
-         * EventSource follows redirects, and a message names the origin it came from. Compared as it is, never resolved:
-         * an opaque origin reads "null", which resolves to an address of this page.
-         */
-        const { origin, data } = event as MessageEvent;
-        if (origin === location.origin || allowedOrigins.includes(origin)) deliver(sub, String(data), origin === location.origin);
-        else sub.context.reject('stream-url-refused', [origin]);
+      /**
+       * EventSource follows redirects, and a message names the origin it came from. Compared as it is, never resolved:
+       * an opaque origin reads "null", which resolves to an address of this page. A refused origin ends the source, since
+       * every later message of it is refused too; `status` says so, and the next subscriber opens a new one.
+       */
+      const { origin, data } = event as MessageEvent;
+      const own = origin === location.origin;
+      if (!own && !allowedOrigins.includes(origin)) {
+        for (const sub of shared.subs) sub.context.reject('stream-url-refused', [origin]);
+        statusAll(shared, 'error');
+        source.close();
+        shared.source = null;
+        shared.listening.clear();
+        return;
       }
+      for (const sub of shared.subs) if (sub.events.includes(name)) deliver(sub, String(data), own);
     };
     shared.listening.set(name, dispatch);
     source.addEventListener(name, dispatch);

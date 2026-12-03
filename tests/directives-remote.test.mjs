@@ -599,9 +599,11 @@ test('a same-origin address that redirects to another site: its markup and its J
       <button id="home" data-vd-fetch="{ url: '${ORIGIN}/hop-home', on: 'click', into: '#into' }">home</button>
       <div id="into"></div>
     </div>`);
-  for (const id of ['m', 'j', 'm', 'j']) {
+  for (const [id, path] of [['m', '/m'], ['j', '/j'], ['m', '/m'], ['j', '/j']]) {
+    const before = seen.filter((u) => u === path).length;
     host.querySelector('#' + id).click();
-    await new Promise((ok) => setTimeout(ok, 120));
+    await until(() => seen.filter((u) => u === path).length > before, `${id}: the other site was asked`);
+    await until(() => rejections(host.querySelector('#' + id)).filter((r) => r.code === 'fetch-url-refused').length > before, `${id}: refused`);
   }
   assert.ok(rejections(host.querySelector('#m')).some((r) => r.code === 'fetch-url-refused'), 'markup: the code');
   assert.ok(rejections(host.querySelector('#j')).some((r) => r.code === 'fetch-url-refused'), 'JSON: the code');
@@ -631,14 +633,28 @@ test('a redirect to an ALLOWLISTED origin: its JSON passes, its markup does not'
   await settled();
 });
 
-test('stream: a message that names no origin, an empty one or an opaque one is refused', async () => {
-  for (const origin of ['none', 'empty', 'opaque']) {
-    const host = await mount(`
-      <div data-vd-state="{ total: 0 }"><b data-vd-text="total"></b>
-        <div id="s" data-vd-stream="{ url: '${ORIGIN}/sse?mode=patch&origin=${origin}' }"></div></div>`);
-    await until(() => rejections(host.querySelector('#s')).some((r) => r.code === 'stream-url-refused'), `${origin}: the code`);
-    assert.equal(host.querySelector('b').textContent, '0', `${origin}: nothing was patched`);
-    host.remove();
-    await settled();
+test('stream: a message that names no origin, an empty one or an opaque one is refused, and ends the source', async () => {
+  const opened = [];
+  globalThis.EventSource = class extends TestEventSource {
+    constructor(href) { super(href); opened.push(this); }
+  };
+  try {
+    for (const origin of ['none', 'empty', 'opaque']) {
+      opened.length = 0;
+      const tag = (id) => `<div id="${id}" data-vd-stream="{ url: '${ORIGIN}/sse?mode=patch&origin=${origin}', status: 'link' }"></div>`;
+      const host = await mount(`
+        <div data-vd-state="{ total: 0, link: '' }"><b data-vd-text="total"></b><i data-vd-text="link"></i>${tag('s')}</div>`);
+      await until(() => rejections(host.querySelector('#s')).some((r) => r.code === 'stream-url-refused'), `${origin}: the code`);
+      await until(() => host.querySelector('i').textContent === 'error', `${origin}: the status says error`);
+      assert.equal(host.querySelector('b').textContent, '0', `${origin}: nothing was patched`);
+      assert.deepEqual(opened.map((s) => s.readyState), [2], `${origin}: one source, closed`);
+      host.firstElementChild.insertAdjacentHTML('beforeend', tag('late'));
+      await until(() => opened.length === 2, `${origin}: the next subscriber opens a new source`);
+      await until(() => rejections(host.querySelector('#late')).some((r) => r.code === 'stream-url-refused'), `${origin}: which is judged too`);
+      host.remove();
+      await settled();
+    }
+  } finally {
+    globalThis.EventSource = TestEventSource;
   }
 });

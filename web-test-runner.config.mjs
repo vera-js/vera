@@ -114,6 +114,28 @@ export default {
       setTimeout(() => res.write('event: story\ndata: <em id="sse-pushed">pushed</em>\n\n'), 60);
       ctx.req.on('close', () => res.end());
     },
+    /**
+     * A redirect out of this origin, for the remote pack's redirect rows. The runner's one server answers as two origins,
+     * `localhost` and `127.0.0.1`, which is what a browser calls cross-origin. `/wtr-hop?to=…` redirects there; every
+     * `/wtr-open/…` address allows each request, as a site that wants the answer does.
+     */
+    async (ctx, next) => {
+      const open = ctx.path.startsWith('/wtr-open/');
+      if (ctx.path !== '/wtr-hop' && !open) return next();
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+      ctx.set(cors);
+      if (ctx.method === 'OPTIONS') { ctx.status = 204; return; }
+      if (!open) { ctx.redirect(ctx.query.to); return; }
+      if (ctx.path === '/wtr-open/sse') {
+        ctx.respond = false;
+        ctx.res.writeHead(200, { ...cors, 'content-type': 'text/event-stream' });
+        ctx.res.write('data: <b id="foreign">x</b>\n\n');
+        ctx.req.on('close', () => ctx.res.end());
+        return;
+      }
+      ctx.type = ctx.path.endsWith('json') ? 'application/json' : 'text/html';
+      ctx.body = ctx.path.endsWith('json') ? '{"total":666}' : '<b id="foreign">x</b>';
+    },
     failOnce(),
     fuzzSeeds,
   ],
