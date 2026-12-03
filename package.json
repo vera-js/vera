@@ -124,6 +124,7 @@
         "./packages/components/notification-center:build",
         "./packages/components/command-palette:build",
         "./packages/components/transfer-list:build",
+        "./packages/components/mention-input:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

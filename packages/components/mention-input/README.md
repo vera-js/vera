@@ -1,0 +1,64 @@
+# @vera-components/mention-input
+
+`<vera-mention-input>`: names and tags while typing. After `@` your own suggestions open at the caret, and the value stays plain
+text. Private until launch. **Not built or run on any engine yet.**
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/mention-input';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-mention-input>
+    <label>Comment <textarea name="body"></textarea></label>
+    <datalist>
+      <option value="ann">Ann Lee</option>
+      <option value="bo">Bo Díaz</option>
+    </datalist>
+  </vera-mention-input>`;
+```
+
+**The field is yours**, a `<textarea>` or a text input, and what it submits is its text: `@ann`. Your server knows who that is, as it must
+anyway for a name typed by hand. There are no colored names in the text: an overlay drifts from the field, and an editable `<div>` is
+another thing than a field. With no script, or in an engine with no popovers, it is the field alone.
+
+**It opens** after the trigger at the start of the text, after a space, a line break or an opening bracket or quote, and closes at the next
+space. An address (`a@b.c`) does not open it, and neither does an arrow or a press into an old mention. Suggestions are found by any part
+of the value or the label, case and marks aside, the first 100 of them.
+
+**Keys.** After the bare `@` no row is active, so Enter is a new line and Tab leaves the field. From the first letter the first row is
+active: Enter or Tab takes it, and the arrows go to another. Shift+Tab always leaves. Escape closes the list, and it stays closed for that word.
+
+**Where Enter sends** (a chat), ask `event.defaultPrevented` first: the list takes its keys on their way down, so your own listener on the field
+sees that this one was the list's.
+
+**A choice** is written as the user's own edit, with a space after it: `input` fires, and one undo brings back what was typed. One that the
+field's `maxlength` has no room for is not written.
+
+**Several triggers:** `trigger="@ #"`, with a `<datalist data-trigger="#">` for one of them. A datalist without it is for those with none of their own.
+
+**From a server:** listen to `mentionquery` (`{ trigger, query }`), put `aria-busy="true"` on the datalist while you wait, and write its options. With
+`filter="none"` they are all shown as they come, and while it is busy no row is active, so Enter takes none of the last query's. A late answer is yours to drop: compare its query with the last one.
+
+```js
+let latest = '';
+host.addEventListener('mentionquery', async ({ detail: { query } }) => {
+  latest = query;
+  people.setAttribute('aria-busy', 'true');
+  const found = await (await fetch(`/people?q=${encodeURIComponent(query)}`)).json();
+  if (query !== latest) return;
+  people.replaceChildren(...found.map(({ handle, name }) => new Option(name, handle)));
+  people.removeAttribute('aria-busy');
+});
+```
+
+**`beforementionselect`** comes before a choice is written: cancel it, or put another `value` in its detail. **`mentionselect`** comes after.
+
+**For a screen reader** the field keeps its own role (`combobox` is not for a field of many lines). The active row is pointed at by
+`aria-activedescendant`, and the count is said when typing rests: `count-label`, `more-label`, `empty-label` and `loading-label` are its words,
+for another language. Not heard with a screen reader yet.
+
+The host is a positioned block, also under `data-vera-look="none"`: the caret's place is measured against it. `./element` has
+`defineAs(tag)` and registers nothing at import.

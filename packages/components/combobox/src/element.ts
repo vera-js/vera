@@ -13,11 +13,11 @@ import { anchor } from '@vera-hooks/anchor';
 import type { Anchored } from '@vera-hooks/anchor';
 import { announce } from '@vera-hooks/announce';
 import { lightDismiss } from '@vera-hooks/light-dismiss';
-import { adoptOwnSheet, flatText, fold, labelName, languageOf, matching } from '@verajs/components-utils';
+import { adoptOwnSheet, flatText, fold, giveAttribute as give, isPopoverOpen as isOpen, labelName, languageOf, matching, optionNode, placeAfter, putAttribute as put, revealIn } from '@verajs/components-utils';
+import type { Suggestion as Row } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { isSuggestion, placeAfter } from './combobox/rows.js';
-import type { Row } from './combobox/rows.js';
+import { isSuggestion } from './combobox/rows.js';
 import { LOOK, SHEET } from './combobox/sheet.js';
 import { createRefusal } from './combobox/validity.js';
 
@@ -50,31 +50,6 @@ const WORDS = {
   'loading-label': 'Loading',
   'strict-message': 'Choose one of the suggestions.',
 } as const;
-
-/** Open as a popover; false where the selector does not parse. */
-const isOpen = (node: Element): boolean => {
-  try {
-    return node.matches(':popover-open');
-  } catch {
-    return false;
-  }
-};
-
-/**
- * Sets an attribute whatever it held, and answers how to put it back. One that holds something else by then is the page's:
- * `aria-expanded`, the only one changed while served, is at its first value again once the list is closed.
- */
-const put = (node: Element, name: string, value: string): (() => void) => {
-  const before = node.getAttribute(name);
-  node.setAttribute(name, value);
-  return () => {
-    if (node.getAttribute(name) !== value) return;
-    if (before === null) node.removeAttribute(name);
-    else node.setAttribute(name, before);
-  };
-};
-/** Sets an attribute the author did not write, and answers how to take it off again. */
-const give = (node: Element, name: string, value: string): (() => void) => (node.hasAttribute(name) ? () => {} : put(node, name, value));
 
 /** What the author wrote that is served. Any of the three can come, go or be replaced later. */
 type Parts = { input: HTMLInputElement; rich: HTMLElement | null; trigger: HTMLButtonElement | null };
@@ -171,6 +146,9 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   let byLabel = 0;
   let count = 0;
   let placed: Anchored | null = null;
+  /** The row that was active when an edit was announced, for one that then does not come. */
+  let parked: Row | null = null;
+  let parking = 0;
   const refusal = createRefusal(input);
 
   const off = (): boolean => input.matches(':disabled') || input.readOnly;
@@ -198,27 +176,6 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   const letGo = (node: HTMLElement): void => {
     for (const each of taken.get(node) ?? []) each();
     taken.delete(node);
-  };
-
-  /** A `<datalist>` option's row, made when it is first drawn. Text only, never markup. */
-  const make = (row: Row): HTMLElement => {
-    const node = doc.createElement('div');
-    node.id = `${id}-${++count}`;
-    node.setAttribute('role', 'option');
-    if (row.disabled) node.setAttribute('aria-disabled', 'true');
-    for (const [name, text] of [['option-value', row.value], ['option-label', row.label === row.value ? '' : row.label]]) {
-      if (text === '') continue;
-      const line = doc.createElement('span');
-      line.setAttribute('data-vera-part', name);
-      line.setAttribute(MARK, name);
-      line.textContent = text;
-      /** A space between the two: with no look they are one line, and one name. */
-      if (node.hasChildNodes()) node.append(' ');
-      node.append(line);
-    }
-    node.setAttribute('data-vera-part', 'option');
-    node.setAttribute(MARK, 'option');
-    return node;
   };
 
   /**
@@ -302,14 +259,6 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     rows = next;
   };
 
-  /** Scrolls the list alone: `scrollIntoView` would move the page too. */
-  const reveal = (node: HTMLElement): void => {
-    const row = node.getBoundingClientRect();
-    const top = list.getBoundingClientRect().top + list.clientTop;
-    const under = row.bottom - (top + list.clientHeight);
-    if (row.top < top) list.scrollTop -= top - row.top;
-    else if (under > 0) list.scrollTop += under;
-  };
   const setActive = (row: Row | null): void => {
     if (row === active) return;
     active?.node?.removeAttribute('aria-selected');
@@ -318,7 +267,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     if (node === null) return input.removeAttribute('aria-activedescendant');
     node.setAttribute('aria-selected', 'true');
     input.setAttribute('aria-activedescendant', node.id);
-    reveal(node);
+    revealIn(list, node);
   };
 
   /** What the text finds, drawn. The active row follows its value, never its place; its value gone, nothing is active. */
@@ -331,7 +280,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
       for (const row of rows) if (row.source.hidden === visible.has(row)) row.source.hidden = !visible.has(row);
       if (list.lastElementChild !== more) list.append(more);
     } else {
-      const nodes = shown.map((row) => (row.node ??= make(row)));
+      const nodes = shown.map((row) => (row.node ??= optionNode(doc, MARK, `${id}-${++count}`, row)));
       /** Only when they differ: a row put back where it was would lose the press that is on it. */
       if (list.children.length !== nodes.length + 1 || nodes.some((node, at) => list.children[at] !== node)) list.replaceChildren(...nodes, more);
     }
@@ -511,10 +460,19 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   };
   const onBeforeInput = (event: Event): void => {
     beforeInput = event;
+    if (writing || active === null) return;
     /** Before the text changes: NVDA says no deletion while a row is active. */
+    parked = active;
     setActive(null);
+    win.clearTimeout(parking);
+    /** A page that refused the edit, or a full `maxlength`, leaves the text as it was: the row is active again. */
+    parking = win.setTimeout(() => {
+      if (parked !== null && isOpen(list) && shown.includes(parked)) setActive(parked);
+      parked = null;
+    }, 0);
   };
   const onInput = (event: Event): void => {
+    parked = null;
     committed = false;
     if (writing) return;
     chosen = null;
@@ -643,6 +601,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
       stop();
       win.clearTimeout(resetting);
       win.clearTimeout(byLabel);
+      win.clearTimeout(parking);
       watch.disconnect();
       input.removeEventListener('keydown', onKeyDown);
       input.removeEventListener('beforeinput', onBeforeInput);

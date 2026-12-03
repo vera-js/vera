@@ -75,6 +75,8 @@ export const ENTRY = {
   'vera-components/hover-card': ['components/hover-card', 'vera-hover-card'],
   'vera-components/button-group': ['components/button-group', 'vera-button-group'],
   'vera-components/copy-button': ['components/copy-button', 'vera-copy-button'],
+  'vera-components/mention-input': ['components/mention-input', 'vera-mention-input'],
+  'vera-components/mention-input/element': ['components/mention-input', 'vera-mention-input-element'],
   'vera-components/transfer-list': ['components/transfer-list', 'vera-transfer-list'],
   'vera-components/transfer-list/element': ['components/transfer-list', 'vera-transfer-list-element'],
   'vera-components/alert': ['components/alert', 'vera-alert'],
