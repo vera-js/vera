@@ -52,7 +52,8 @@ const source = {
   restore: async (paths) => paths.forEach((path) => files.add(path)),
 };
 const part = (name) => host.querySelector(`[data-vera-part="${name}"]`);
-const rows = () => [...part('rows').children];
+const list = () => part('rows').querySelector('ul');
+const rows = () => [...list().children];
 const names = () => rows().map((each) => each.children[1].textContent);
 const row = (name) => rows().find((each) => each.children[1].textContent === name);
 const chosen = () => rows().filter((each) => each.getAttribute('aria-selected') === 'true').map((each) => each.children[1].textContent);
@@ -225,7 +226,7 @@ describe('vera-file-browser', () => {
       const dataTransfer = new DataTransfer();
       dataTransfer.items.add(new File(['x'], 'new.txt'));
       const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer });
-      part('rows').dispatchEvent(event);
+      list().dispatchEvent(event);
       return event.defaultPrevented;
     };
     expect([bring('dragover'), bring('drop'), part('upload').getBoundingClientRect().height], `${ON}: CONTROL, no upload`).to.deep.equal([true, true, 0]);

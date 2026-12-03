@@ -114,8 +114,9 @@ const serve = (host: FileBrowserHost): Served => {
   const sorts = make('div', { slot: 'menu', popover: 'auto' }, ...(Object.keys(SORTS) as Sort[]).map((by) => make('button', { type: 'button', role: 'menuitemradio', value: by }, words(host, `${by}-text`, SORTS[by]))));
   const sorter = make('vera-menu', part('sort'), make('button', { slot: 'trigger', type: 'button' }, sortText), sorts);
   const layout = make('button', { ...part('layout'), type: 'button' }, words(host, 'grid-text', 'Grid'));
-  const rows = make('ul', part('rows'));
-  const list = make('vera-listbox', { slot: 'target', 'aria-label': words(host, 'files-label', 'Files'), selection: 'extended' }, rows);
+  const rows = make('ul');
+  /** The part is the listbox: it names its own list. */
+  const list = make('vera-listbox', { ...part('rows'), slot: 'target', 'aria-label': words(host, 'files-label', 'Files'), selection: 'extended' }, rows);
   const entries = new Map(
     (Object.keys(ACTS) as Act[]).map((act) => [act, make('button', { type: 'button', value: act }, words(host, `${act}-text`, ACTS[act]), ...(KEYS[act] === undefined ? [] : [' ', make('kbd', {}, KEYS[act])]))]),
   );

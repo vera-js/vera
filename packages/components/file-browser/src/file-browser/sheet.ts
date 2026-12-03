@@ -15,7 +15,7 @@ export const LOOK =
   `@container (width<36rem){${part('body')}{grid-template-columns:minmax(0,1fr)}${part('folders')}{max-block-size:12rem;overflow:auto}}` +
   `${part('contents')}{min-inline-size:0}` +
   `${part('tools')}{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:.5rem}` +
-  `${part('rows')}{min-block-size:12rem;max-block-size:70vh}` +
+  `${part('rows')}>:where(ul){min-block-size:12rem;max-block-size:70vh}` +
   `${part('empty')}:where([hidden]),${part('undo')}:where([hidden]),${part('dismiss')}:where([hidden]){display:none}` +
   `${part('uploads')} :where(ul){list-style:none;margin:0;padding:0}` +
   `${part('uploads')} :where([hidden]),${part('upload')}:where([hidden]){display:none}` +
@@ -24,4 +24,4 @@ export const LOOK =
   `${part('thumbnail')}{inline-size:2.5rem;block-size:2.5rem;object-fit:cover;vertical-align:middle}` +
   `:where([data-vera-file-browser] [layout="grid"] [data-vera-part="thumbnail"]){display:block;inline-size:6rem;block-size:6rem}` +
   ':where([data-vera-file-browser] [data-vera-cut]){opacity:.5}' +
-  `:where([data-vera-file-browser] [data-vera-part="contents"][data-vera-drop],[data-vera-file-browser] [data-vera-part="rows"]>[data-vera-drop]){outline:2px solid ${FOCUS};outline-offset:-2px}`;
+  `:where([data-vera-file-browser] [data-vera-part="contents"][data-vera-drop],[data-vera-file-browser] [data-vera-part="rows"] [data-vera-drop]){outline:2px solid ${FOCUS};outline-offset:-2px}`;
