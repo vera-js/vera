@@ -63,12 +63,13 @@ for (const [name, style, way, dx, dy, side, written] of [
 
 it('a track of 1fr does not follow, and nothing is told (as the README says)', async () => {
   const { aside, bar, heard } = mount('display:grid;grid-template-columns:1fr auto 1fr;width:800px;height:200px', { aside: 'min-width:0' });
-  const before = aside.getBoundingClientRect().width;
-  await drag(bar, -60, 0);
-  const wide = aside.getBoundingClientRect().width;
-  /** The item itself may be narrower than its track: the track is what does not follow. */
-  near(bar.getBoundingClientRect().left, holder.firstChild.getBoundingClientRect().left + before, `the bar stands where it was (${wide})`);
-  expect(heard.length, ON).to.be.at.most(1);
+  const before = [aside.getBoundingClientRect().width, bar.getBoundingClientRect().left];
+  await grab(bar, -60, 0);
+  near(aside.getBoundingClientRect().width, before[0] - 60, 'CONTROL: the item shrank in its track');
+  await sendMouse({ type: 'up' });
+  await frame();
+  expect([aside.getBoundingClientRect().width, bar.getBoundingClientRect().left], ON).to.deep.equal(before);
+  expect([heard.length, aside.style.width], ON).to.deep.equal([0, '']);
 });
 
 it('a content box with padding does not jump, and its bounds are the box\'s', async () => {
@@ -81,12 +82,25 @@ it('a content box with padding does not jump, and its bounds are the box\'s', as
   expect(bar.getAttribute('aria-valuemax'), ON).to.equal('310');
 });
 
+it('a content box that scrolls does not shrink by its scrollbar at the first move', async () => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = '#rz::-webkit-scrollbar{width:16px}';
+  const { aside, bar } = mount(ROW, { aside: 'width:200px;height:100px;overflow-y:scroll' });
+  const takes = aside.clientWidth < aside.offsetWidth;
+  const before = aside.getBoundingClientRect().width;
+  await drag(bar, 20, 0);
+  style.remove();
+  near(aside.getBoundingClientRect().width, before + 20, `by the travel alone (the scrollbar takes room: ${takes})`);
+});
+
 it('a percentage holds it too, and the bar says the size it got', async () => {
   const { aside, bar } = mount(ROW, { aside: 'width:200px;max-width:40%' });
   await drag(bar, 300, 0);
   near(aside.getBoundingClientRect().width, 320, '40% of 800');
   expect(bar.getAttribute('aria-valuenow'), ON).to.equal('320');
   expect(bar.hasAttribute('aria-valuemax'), ON).to.equal(false);
+  holder.firstChild.style.width = '1200px';
+  near(aside.getBoundingClientRect().width, 320, 'what it got is kept, with more room too');
 });
 
 it('a target after the bar grows toward it, and right to left one before it does', async () => {
@@ -112,6 +126,8 @@ it('Escape in a drag puts it back and tells nothing; a click changes nothing and
   await sendMouse({ type: 'click', position: center(bar) });
   await until(() => clicks === 1, `${ON}: the click`, 1000);
   expect([heard.length, aside.style.flex], ON).to.deep.equal([0, '']);
+  await drag(bar, 30, 0);
+  await until(() => clicks === 2, `${ON}: a drag that ends on the bar clicks it too`, 1000);
 });
 
 it('Enter leaves nothing of it, whatever the page says of its width and display, with focus on the bar; Enter brings back the size it had', async () => {
@@ -122,6 +138,9 @@ it('Enter leaves nothing of it, whatever the page says of its width and display,
   const had = aside.getBoundingClientRect().width;
   await sendKeys({ press: 'Enter' });
   near(aside.getBoundingClientRect().width, 0, 'collapsed');
+  aside.innerHTML = '<button>In</button>';
+  aside.firstChild.focus();
+  expect(document.activeElement === bar, `${ON}: what is in it takes no focus`).to.equal(true);
   expect(aside.getAttribute('hidden'), ON).to.equal('onbeforematch' in aside ? 'until-found' : '');
   expect(document.activeElement === bar, ON).to.equal(true);
   near(holder.querySelector('main').getBoundingClientRect().left, bar.getBoundingClientRect().right, 'the rest took its place');

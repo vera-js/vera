@@ -28,9 +28,11 @@ type Held = {
   target: HTMLElement;
   /** A horizontal line: the height is what changes. */
   tall: boolean;
-  /** The one property written, and what the page had in it. */
+  /** The one property written, and what the page had in it, each with its priority: a shorthand reads as '' where one of its own was given. */
   name: 'flex' | 'width' | 'height';
-  had: string;
+  had: [name: string, value: string, priority: string][];
+  /** In a grid: where the bar stood. A track may not follow its item, and then nothing was resized. */
+  stood: number | null;
   from: number;
   min: number;
   max: number;
@@ -42,24 +44,29 @@ type Held = {
 
 const targetOf = (bar: Element): HTMLElement | null => {
   const id = bar.getAttribute('aria-controls');
-  return ((id === null ? null : (bar.getRootNode() as Document | ShadowRoot).getElementById?.(id)) ?? bar.previousElementSibling) as HTMLElement | null;
+  return (id === null ? bar.previousElementSibling : ((bar.getRootNode() as Document | ShadowRoot).getElementById?.(id) ?? null)) as HTMLElement | null;
 };
 
 const isTall = (bar: Element): boolean => bar.getAttribute('aria-orientation') !== 'vertical';
 const sizeOf = (target: Element, tall: boolean): number => target.getBoundingClientRect()[tall ? 'height' : 'width'];
 const isCollapsed = (target: Element): boolean => target.hasAttribute('data-vera-collapsed') && target.hasAttribute('hidden');
 
+/** The element whose layout the target is in: a slot's, or a shadow root's own host. */
+const aroundOf = (target: HTMLElement): Element | null => target.assignedSlot?.parentElement ?? target.parentElement ?? (target.getRootNode() as ShadowRoot).host ?? null;
+
 const hold = (bar: HTMLElement, target: HTMLElement): Held => {
   const win = bar.ownerDocument.defaultView!;
   const tall = isTall(bar);
   const style = win.getComputedStyle(target);
-  const around = target.parentElement === null ? null : win.getComputedStyle(target.parentElement);
+  const parent = aroundOf(target);
+  const around = parent === null ? null : win.getComputedStyle(parent);
   const along = around?.display.endsWith('flex') === true && around.flexDirection.startsWith('column') === tall;
   const box = target.getBoundingClientRect();
   const line = bar.getBoundingClientRect();
   const from = tall ? box.height : box.width;
-  const own = parseFloat(tall ? style.height : style.width);
-  const frame = own < from ? from - own : 0;
+  const rims = tall ? [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth] : [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth];
+  /** Summed, not the box less its computed width: that leaves a scrollbar out too. */
+  const frame = style.boxSizing === 'border-box' ? 0 : rims.reduce((sum, rim) => sum + (parseFloat(rim) || 0), 0);
   /** A percentage is no number here: the engine holds it, and the size is read after. */
   const bound = (value: string, none: number): number => (value.endsWith('px') ? parseFloat(value) + frame : none);
   const name = along ? 'flex' : tall ? 'height' : 'width';
@@ -67,7 +74,8 @@ const hold = (bar: HTMLElement, target: HTMLElement): Held => {
     target,
     tall,
     name,
-    had: target.style.getPropertyValue(name),
+    had: (name === 'flex' ? ['flex-grow', 'flex-shrink', 'flex-basis'] : [name]).map((each) => [each, target.style.getPropertyValue(each), target.style.getPropertyPriority(each)]),
+    stood: around?.display.endsWith('grid') === true ? (tall ? line.top : line.left) : null,
     from,
     min: bound(tall ? style.minHeight : style.minWidth, frame),
     max: bound(tall ? style.maxHeight : style.maxWidth, Infinity),
@@ -81,9 +89,11 @@ const write = ({ target, name, min, max, frame }: Held, size: number): void => {
   target.style.setProperty(name, name === 'flex' ? `0 0 ${px}` : px);
 };
 
-const putBack = ({ target, name, had }: Held): void => {
-  if (had === '') target.style.removeProperty(name);
-  else target.style.setProperty(name, had);
+const putBack = ({ target, had }: Held): void => {
+  for (const [name, value, priority] of had) {
+    if (value === '') target.style.removeProperty(name);
+    else target.style.setProperty(name, value, priority);
+  }
 };
 
 /** The bar says what is so: at focus, and after each change. */
@@ -104,22 +114,31 @@ const tell = (bar: HTMLElement, target: HTMLElement, held: Held, reason: Resizer
   bar.dispatchEvent(new bar.ownerDocument.defaultView!.CustomEvent('resizerresize', { detail, bubbles: true }));
 };
 
-/** After a write: one that moved nothing is taken off again and told to nobody. */
-const settle = (bar: HTMLElement, held: Held, reason: ResizerReason): void => {
-  if (Math.abs(sizeOf(held.target, held.tall) - held.from) < 0.5) putBack(held);
-  else tell(bar, held.target, held, reason);
+/**
+ * After a write: one that moved nothing is taken off again and told to nobody. What the engine made of it is what is kept (a percentage may hold
+ * it, or its content), so it does not jump when there is room.
+ */
+const settle = (bar: HTMLElement, held: Held, reason: ResizerReason, keep: boolean): void => {
+  const { target, tall, stood } = held;
+  const size = sizeOf(target, tall);
+  const line = bar.getBoundingClientRect();
+  if (Math.abs(size - held.from) < 0.5 || (stood !== null && Math.abs((tall ? line.top : line.left) - stood) < 0.5)) return putBack(held);
+  if (keep) write(held, size);
+  tell(bar, target, held, reason);
 };
 
 /** Back to what the page's own CSS says. */
 const reset = (bar: HTMLElement, held: Held): void => {
   held.target.style.removeProperty(held.name);
-  settle(bar, held, 'pointer');
+  settle(bar, held, 'pointer', false);
 };
 
 /** Until found where the engine knows it, so find-in-page reaches the text. The sheet takes the box to nothing: the engine keeps its place. */
+const untilFound = (target: HTMLElement): boolean => 'onbeforematch' in target && CSS.supports('content-visibility', 'hidden');
+
 const collapse = (target: HTMLElement, on: boolean): void => {
   target.toggleAttribute('data-vera-collapsed', on);
-  if (on) target.setAttribute('hidden', 'onbeforematch' in target ? 'until-found' : '');
+  if (on) target.setAttribute('hidden', untilFound(target) ? 'until-found' : '');
   else target.removeAttribute('hidden');
 };
 
@@ -152,7 +171,8 @@ const onPress = (event: Event): void => {
       held = hold(bar, target);
       at = held.tall ? down.clientY : down.clientX;
       moved = false;
-      bar.focus({ preventScroll: true });
+      /** The press is canceled, so no focus comes of it. A mouse gets no ring where the engine can be told. */
+      bar.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
       return true;
     },
     move: (event) => {
@@ -163,10 +183,11 @@ const onPress = (event: Event): void => {
       return true;
     },
     end: (back) => {
-      if (held === null || !moved) return;
-      if (back) putBack(held);
-      else settle(bar, held, 'pointer');
+      const was = held;
       held = null;
+      if (was === null || !moved) return;
+      if (back) putBack(was);
+      else settle(bar, was, 'pointer', true);
     },
   });
 };
@@ -203,7 +224,7 @@ const onKey = (event: KeyboardEvent): void => {
   const size = key === 'Home' ? held.min : key === 'End' ? held.max : held.from + step * held.side * (event.shiftKey ? FAR : STEP);
   if (size === Infinity) return;
   write(held, size);
-  settle(bar, held, 'keyboard');
+  settle(bar, held, 'keyboard', true);
 };
 
 const onFocus = (event: Event): void => {
@@ -214,13 +235,16 @@ const onFocus = (event: Event): void => {
   if (target !== null) say(bar, target, hold(bar, target));
 };
 
-/** Find-in-page reached a collapsed target: the engine shows it after this, and it is told with its size. */
+/**
+ * Find-in-page reached a collapsed target. `hidden` is the engine's to take off, after this: one that is gone already ends its way to the
+ * closed elements around the text. The bar says it a task later, with the size it has then.
+ */
 const onMatch = (event: Event): void => {
   const target = event.target as HTMLElement;
   if (!isCollapsed(target)) return;
-  collapse(target, false);
+  target.removeAttribute('data-vera-collapsed');
   for (const bar of (target.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLElement>(BAR)) {
-    if (targetOf(bar) === target) return tell(bar, target, hold(bar, target), 'find');
+    if (targetOf(bar) === target) return void setTimeout(() => tell(bar, target, hold(bar, target), 'find'), 0);
   }
 };
 

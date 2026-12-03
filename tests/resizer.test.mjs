@@ -92,11 +92,13 @@ test('Enter collapses and Enter brings back the size it had; a held Enter is one
   assert.deepEqual(heard, [[210, false, 'keyboard'], [0, true, 'keyboard'], [210, false, 'keyboard']]);
 });
 
-test('find-in-page opens a collapsed one, and its bar says so; another element\'s beforematch is the page\'s', () => {
+test('find-in-page opens a collapsed one and leaves `hidden` to the engine; its bar says so a task later; another element\'s beforematch is the page\'s', async () => {
   const { target, bar, heard } = mount();
   press(bar, 'Enter');
   target.dispatchEvent(new dom.window.Event('beforematch', { bubbles: true }));
-  assert.equal(target.hasAttribute('hidden'), false);
+  assert.deepEqual([target.hasAttribute('hidden'), target.hasAttribute('data-vera-collapsed'), heard.length], [true, false, 1]);
+  target.removeAttribute('hidden');
+  await new Promise((resolve) => setTimeout(resolve, 5));
   assert.deepEqual(heard.at(-1), [200, false, 'find']);
   target.dispatchEvent(new dom.window.Event('beforematch', { bubbles: true }));
   assert.equal(heard.length, 2);
@@ -113,6 +115,15 @@ test('a double click gives the size back to the page\'s CSS, and opens a collaps
   press(bar, 'Enter');
   twice();
   assert.deepEqual([target.hasAttribute('hidden'), heard.at(-1)], [false, [200, false, 'pointer']]);
+});
+
+test('a step that moved nothing puts back the page\'s own longhand, with its priority; an aria-controls that names nothing resizes nothing', () => {
+  const { target, bar, heard } = mount({ style: 'max-width:200px;flex-basis:200px!important' });
+  press(bar, 'ArrowRight');
+  assert.deepEqual([target.style.flexBasis, target.style.getPropertyPriority('flex-basis'), target.style.flexGrow], ['200px', 'important', '']);
+  bar.setAttribute('aria-controls', 'nobody');
+  assert.equal(press(bar, 'ArrowLeft'), false);
+  assert.deepEqual(heard, []);
 });
 
 test('a horizontal line changes the height; focus has the bar say what is so', () => {

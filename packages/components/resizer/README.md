@@ -30,13 +30,14 @@ root.innerHTML = `
   </div>`;
 ```
 
-**What it resizes.** The element its `aria-controls` names, else the one before it. One that stands after the bar, an inspector on the right, grows
+**What it resizes.** The element its `aria-controls` names; with no `aria-controls`, the one before it. One that stands after the bar, an inspector on the right, grows
 as the bar goes toward the other side; right to left needs nothing.
 
 **The axis is `aria-orientation`**, which is the line's own: `vertical` stands between left and right and changes the width, `horizontal`, a separator's
 default, changes the height.
 
 **The bounds are your CSS:** `min-width` and `max-width` (or the heights) of the element. A percentage holds too, and the bar does not say it as its limit.
+With no maximum a drag can push the bar out of a row that hides what overflows: give one.
 
 **Keys.** The arrows move it 10 pixels, with Shift 50. Home and End go to the bounds; with no `max-width`, End does nothing. Enter collapses the element to nothing and
 brings it back at the size it had. In a drag, Escape puts it back. A double click gives the size back to your CSS.
@@ -51,7 +52,8 @@ Take `hidden` off and it is open again. Serve both and it starts collapsed.
 whose width changes, or a flex column whose height does, that is `flex: 0 0 300px`; elsewhere `width: 300px` or `height: 300px`. The bar writes that same one
 property and nothing else, so a rule in a media query that has to win over a dragged size needs `!important`.
 
-**Where it does nothing.** A grid track of `fr` or a fixed length does not follow its item: use `auto`.
+**Where it does nothing.** A grid track of `fr` or a fixed length does not follow its item: use `auto`. The element shrinks within its track while it is dragged, and
+at the end it is put back and nothing is told. Inside a `transform: scale()` the drag and the size are not of one measure.
 
 **Words.** A screen reader hears "240 pixels" and "Collapsed". `data-value-text="{count} px"` and `data-collapsed-text` on the bar are your own;
 `data-value-text-one`, `-few`, `-other` and so on are the plural forms of the language around it.

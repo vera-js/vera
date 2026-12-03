@@ -3,7 +3,7 @@ import type { Prose } from '@verajs/shared-utils';
 
 export const PROSE: Record<string, Prose> = {
   'resizer-no-target': () => [
-    'has nothing to resize: its aria-controls names no element, and there is no element before it.',
+    'has nothing to resize: its aria-controls names no element, or it has none and nothing stands before it.',
     'Put it after the element it resizes, or name that one by its id in aria-controls.',
   ],
   'resizer-not-separator': () => [
