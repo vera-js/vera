@@ -138,6 +138,23 @@ test("a picture's life: nothing over it while it loads, the initials when it fai
   assert.deepEqual(said.filter((line) => !line.includes('avatar-no-name')), []);
 });
 
+test('the picture\'s mark is written once a state: the fallback coming and an alt changing write it no more (CONTROL: a new state does)', async () => {
+  const avatar = await mount('<vera-avatar><img src="/a.png" alt="Ada Lovelace"></vera-avatar>');
+  const img = avatar.querySelector('img');
+  await fire(img, 'error');
+  const written = [];
+  const watch = new MutationObserver((records) => written.push(...records.map(({ attributeName }) => attributeName)));
+  watch.observe(img, { attributes: true, attributeFilter: ['data-vera-avatar'] });
+  img.setAttribute('alt', 'Grace Hopper');
+  await settle();
+  assert.equal(fallbackOf(avatar).textContent, 'GH', 'CONTROL: the fallback was drawn again');
+  assert.deepEqual(written.splice(0), [], 'failed, still');
+  img.setAttribute('src', '/b.png');
+  await settle();
+  watch.disconnect();
+  assert.deepEqual(written, ['data-vera-avatar'], 'CONTROL: loading');
+});
+
 test('who speaks: name wins for the initials, the alt for the voice; alt="" is decoration and stays silent; no alt at all leaves it to the fallback', async () => {
   const failed = async (markup) => {
     const avatar = await mount(markup);

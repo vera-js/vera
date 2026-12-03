@@ -115,7 +115,8 @@ const following = (host: AvatarHost, show: (fallback: Fallback) => void): (() =>
     if (served !== img) served?.removeAttribute('data-vera-avatar');
     served = img;
     state = now;
-    if (img !== null && now !== null) img.setAttribute('data-vera-avatar', now);
+    /** Only where it differs: the fallback coming or going reads the picture again, and its state is the same. */
+    if (img !== null && now !== null && img.getAttribute('data-vera-avatar') !== now) img.setAttribute('data-vera-avatar', now);
     show(fallbackFor(img, now));
   };
   const read = (): void => {
