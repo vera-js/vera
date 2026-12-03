@@ -16,7 +16,7 @@ export const dialogSurface = {
         'Observed. Present: the dialog is open as a modal; written by the app it opens or closes it, and a user close (Escape, a form, an invoker, an outside press) removes it, so bound state stays in step. Not the <dialog>\'s own open, which is HTML\'s non-modal attribute.',
     },
     { name: 'dismiss', description: 'Read at connect. "outside": a press and release both outside the dialog close it (closedby where the engine has it). Never for role="alertdialog".' },
-    { name: 'placement', description: 'Read by the sheet. "end", "start" or "bottom": docked to that edge, sliding in (a sheet). Default centered.' },
+    { name: 'placement', description: 'Read by the sheet. "end", "start", "top" or "bottom": docked to that edge, sliding in from it (a drawer); end and start follow the writing direction. Default centered.' },
   ],
   properties: [{ name: 'open', type: 'string | null', description: 'The open attribute.' }],
   events: [],

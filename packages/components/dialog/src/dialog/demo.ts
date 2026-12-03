@@ -6,7 +6,7 @@ import type { ComponentDemo } from '@verajs/shared-types';
  * in the same change).
  */
 export const dialogDemo = {
-  ask: 'Judge the dialog open: its spacing, the backdrop, the form\'s buttons, the alert dialog\'s wording, and the end sheet sliding in. Try Escape, a press outside on the dismissible one, and the form\'s Save.',
+  ask: 'Judge the dialog open: its spacing, the backdrop, the form\'s buttons, the alert dialog\'s wording, and the drawer sliding in. Try Escape, a press outside on the dismissible one, and the form\'s Save.',
   states: [
     {
       title: 'Form dialog',
@@ -21,7 +21,7 @@ export const dialogDemo = {
         '<vera-dialog><button slot="trigger">Delete…</button><dialog role="alertdialog"><h2>Delete this file?</h2><p data-vera-part="description">It cannot be restored.</p><form method="dialog"><button value="cancel" autofocus>Cancel</button> <button value="delete">Delete</button></form></dialog></vera-dialog>',
     },
     {
-      title: 'Dismissible sheet',
+      title: 'Drawer, dismissible',
       note: 'placement="end" and dismiss="outside": docked to the end edge; a press outside closes it.',
       markup:
         '<vera-dialog placement="end" dismiss="outside"><button slot="trigger">Filters</button><dialog aria-label="Filters"><p data-vera-part="title">Filters</p>' +
