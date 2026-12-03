@@ -1533,25 +1533,35 @@ test('picking the one already chosen closes the list and says nothing (CONTROL: 
   for (const index of [0, 1]) {
     element.open();
     await frame();
+    const trigger = root(element).querySelector('[part="trigger"]');
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'CONTROL: open');
     root(element).querySelectorAll('[part="option"]')[index].click();
     assert.deepEqual(heard, index === 0 ? [] : ['input', 'change'], index === 0 ? 'the same one' : 'CONTROL');
+    /** Closing on a pick was already so before this row; it is held here because the no-change branch must keep it. */
+    await frame();
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false', index === 0 ? 'the same one closes the list' : 'another closes it');
   }
   element.remove();
 });
 
-test('a pill removed by its focused button hands focus to the next one\'s, then to the one before, then to the trigger', async () => {
-  const element = await multi();
-  const focus = () => (element.shadowRoot ?? dom.window.document).activeElement;
-  const [first, second] = removeButtons(element);
-  first.focus();
-  assert.equal(focus() === first, true, 'CONTROL');
-  first.click();
-  await frame();
-  assert.equal(focus() === second, true);
-  second.click();
-  await frame();
-  assert.equal(focus() === root(element).querySelector('[part="trigger"]'), true);
-  element.remove();
+test('a pill removed by its focused button hands focus to the next one\'s, else the one before, else the trigger', async () => {
+  /** From the first pill the next one's button takes it; from the last, the one before; from the only one, the trigger. */
+  for (const start of ['first', 'last']) {
+    const element = await multi();
+    const focus = () => (element.shadowRoot ?? dom.window.document).activeElement;
+    const [first, second] = removeButtons(element);
+    const [pressed, other] = start === 'first' ? [first, second] : [second, first];
+    pressed.focus();
+    assert.equal(focus() === pressed, true, `CONTROL: ${start} focused`);
+    pressed.click();
+    await frame();
+    assert.deepEqual(element.value, start === 'first' ? ['b'] : ['a'], `CONTROL: ${start} removed`);
+    assert.equal(focus() === other, true, start === 'first' ? "the next one's" : 'the one before');
+    other.click();
+    await frame();
+    assert.equal(focus() === root(element).querySelector('[part="trigger"]'), true, `${start}: the only one, then the trigger`);
+    element.remove();
+  }
 });
 
 test('Home and End in the search line are the text\'s, ArrowUp opens a closed list, and one option is "1 option"', async () => {
