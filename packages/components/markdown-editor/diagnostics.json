@@ -1,0 +1,27 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "markdown-editor-no-live",
+      "params": [
+        "why"
+      ],
+      "message": "could not load its live editor, so the textarea stays ({why}).",
+      "fix": "Install the CodeMirror packages the README lists; with no bundler, map @vera-components/markdown-editor/live and them."
+    },
+    {
+      "code": "markdown-editor-no-textarea",
+      "params": [],
+      "message": "holds no <textarea>, so it does nothing.",
+      "fix": "Write one in it, with its label: it is the editor, and the form's."
+    },
+    {
+      "code": "markdown-editor-unknown-command",
+      "params": [
+        "name"
+      ],
+      "message": "has a button with data-format=\"{name}\", which is no command, so it does nothing.",
+      "fix": "Write one of the README's, or add the command with a plugin before the element connects."
+    }
+  ]
+}
