@@ -1,0 +1,115 @@
+/**
+ * **<vera-code-editor>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
+ * entry registers nothing.
+ *
+ * The author's `<textarea>` stays the form's. The live editor (`./live`, loaded when it is near) takes its place to the eye; until then, and where
+ * it cannot load, it is a plain textarea.
+ */
+import type { Extension } from '@codemirror/state';
+import { effect, isServer } from '@verajs/core';
+import { composing, serveFound, swapField } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import type { CodeProblem, Live, Shown } from './live/live.js';
+
+export type { CodeProblem } from './live/live.js';
+
+/** What a plugin is. The language is one: `{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }`. */
+export type CodePlugin = {
+  name: string;
+  /** CodeMirror's own, asked once, as the live editor loads. */
+  extensions?: () => Extension | Promise<Extension>;
+};
+
+/** Not mangled: the methods are built in one place and the setup in another. */
+const CONTROLS = '_$veraCode$';
+const PROBLEMS = '_$veraCodeProblems$';
+export interface CodeHost extends HTMLElement {
+  plugins?: CodePlugin[];
+  [CONTROLS]?: { ready: () => Promise<boolean>; live: () => Live | null };
+  [PROBLEMS]?: readonly CodeProblem[];
+}
+
+/** The tag and the methods, handed to core's `define` by `register.ts`. No declared attribute: the setup watches its own. */
+export const options = {
+  tag: 'vera-code-editor',
+  ownsChildren: true,
+  methods: {
+    /** Loads the live editor. True once it is in the textarea's place, false where the textarea stays. */
+    ready(this: CodeHost): Promise<boolean> {
+      return this[CONTROLS]?.ready() ?? Promise.resolve(false);
+    },
+    /** Marks problems in the text, in place of those before. Kept until the live editor is there. */
+    setProblems(this: CodeHost, list: readonly CodeProblem[]): void {
+      this[PROBLEMS] = list;
+      this[CONTROLS]?.live()?.problems(list);
+    },
+  },
+} as const;
+
+const WATCHED = ['no-line-numbers', 'folding', 'wrap'];
+const shownOf = (host: Element): Shown => ({ numbers: !host.hasAttribute('no-line-numbers'), folding: host.hasAttribute('folding'), wrap: host.hasAttribute('wrap') });
+
+/** The first textarea in the host that is not a nested editor's. */
+const fieldOf = (host: Element): HTMLTextAreaElement | null => {
+  for (const found of host.querySelectorAll('textarea')) if (found.closest(host.localName) === host) return found;
+  return null;
+};
+
+const serve = (host: CodeHost, field: HTMLTextAreaElement): (() => void) => {
+  const win = field.ownerDocument.defaultView as Window & typeof globalThis;
+  /** The next Tab is the page's: Escape said so. */
+  let leaving = false;
+
+  /** True where the key was taken: the editor then leaves it. */
+  const onKeyDown = (event: KeyboardEvent): boolean => {
+    if (event.defaultPrevented) return true;
+    if (composing(event)) return false;
+    const released = leaving;
+    /** Shift comes before the Tab it changes. */
+    if (event.key !== 'Shift') leaving = event.key === 'Escape';
+    if (event.key !== 'Tab' || released || !host.hasAttribute('tab-indents') || event.ctrlKey || event.altKey || event.metaKey) return false;
+    /** Where nothing may be written the key moves on, as it does with no attribute. */
+    if (swap.live?.indent(event.shiftKey) !== true) return false;
+    event.preventDefault();
+    return true;
+  };
+  const no = (): boolean => false;
+  const swap = swapField<Live>(host, field, {
+    create: async () => {
+      const { createLive } = await import('@vera-components/code-editor/live');
+      const extensions = await Promise.all((host.plugins ?? []).map((plugin) => plugin.extensions?.() ?? []));
+      return (label) => createLive({ field, label, shown: shownOf(host), extensions, onKeyDown, onPaste: no, onDrop: no, onMove: () => {} });
+    },
+    made: (live) => {
+      if (host[PROBLEMS] !== undefined) live.problems(host[PROBLEMS]);
+      const watched = new win.MutationObserver(() => live.show(shownOf(host)));
+      watched.observe(host, { attributeFilter: WATCHED });
+      return () => watched.disconnect();
+    },
+    failed: (error) => {
+      if (__DEV__) console.warn(diagnostic('code-editor', `<${host.localName}>`, 'code-editor-no-live', __DEV__ && PROSE['code-editor-no-live'](String(error))));
+    },
+  });
+  host[CONTROLS] = { ready: swap.load, live: () => swap.live };
+  return () => {
+    host[CONTROLS] = undefined;
+    swap.release();
+  };
+};
+
+/** The setup: no render (the children are the author's). The look comes with the live editor. */
+export const setup = (host: CodeHost) => {
+  if (isServer()) return undefined;
+  effect(() =>
+    serveFound(
+      host,
+      () => ({ field: fieldOf(host) }),
+      ({ field }) => (field === null ? null : serve(host, field)),
+      ({ field }) => {
+        if (__DEV__ && field === null) console.warn(diagnostic('code-editor', `<${host.localName}>`, 'code-editor-no-textarea', __DEV__ && PROSE['code-editor-no-textarea']()));
+      },
+    ),
+  );
+  return undefined;
+};

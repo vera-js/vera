@@ -1,0 +1,114 @@
+/**
+ * **<vera-code-editor> in the three engines: what jsdom cannot answer.** Real keys, where Tab goes, the contrast of the colors, a long text, and a
+ * textarea whose form and limits are still its own. The live module alone is `tests/code-editor-live.test.mjs`'s.
+ */
+import { expect } from '@esm-bundle/chai';
+import { EditorView } from '@codemirror/view';
+import { sendKeys } from '@web/test-runner-commands';
+import '../../packages/components/code-editor/dist/development/vera-code-editor.js';
+import { ON } from './engine.js';
+import { until } from './until.js';
+
+let box;
+beforeEach(() => {
+  box = document.createElement('div');
+  document.body.append(box);
+});
+afterEach(() => box.remove());
+
+const place = async (text = '', attributes = '', more = '', before = () => {}) => {
+  box.innerHTML = `<form><vera-code-editor ${attributes}><textarea name="code" aria-label="Code" rows="6" cols="40" ${more}></textarea></vera-code-editor><button type="button" id="after">After</button></form>`;
+  const host = box.querySelector('vera-code-editor');
+  const field = host.querySelector('textarea');
+  field.value = text;
+  before(host);
+  await until(() => typeof host.ready === 'function', 'the element', 3000);
+  let there = false;
+  for (let i = 0; i < 100 && !there; i++) {
+    there = await host.ready();
+    if (!there) await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  expect(there, `${ON}: the live editor is there`).to.equal(true);
+  return { host, field, view: EditorView.findFromDOM(host.querySelector('[data-vera-part="editor"]')) };
+};
+
+it('typing writes the textarea, and the form sends it; a reset brings its first text back', async () => {
+  const { field, view } = await place();
+  view.focus();
+  await sendKeys({ type: 'a = 1' });
+  expect(field.value, ON).to.equal('a = 1');
+  expect(new FormData(field.form).get('code'), ON).to.equal('a = 1');
+  field.form.reset();
+  await until(() => view.state.doc.toString() === '', 'the reset', 1000);
+});
+
+it('Tab leaves; with tab-indents it indents, and leaves after Escape (CONTROL: each way)', async () => {
+  for (const [attributes, keys, [text, left]] of [
+    ['', ['Tab'], ['a', true]],
+    ['tab-indents', ['Tab'], ['  a', false]],
+    ['tab-indents', ['Escape', 'Tab'], ['a', true]],
+  ]) {
+    const { field, view } = await place('a', attributes);
+    view.focus();
+    for (const press of keys) await sendKeys({ press });
+    expect([field.value, !view.hasFocus], `${ON}: ${attributes} ${keys}`).to.deep.equal([text, left]);
+  }
+});
+
+it('a plugin brings the language, asked once, and its words are colored (CONTROL: with none they are not)', async () => {
+  const colors = (view) => new Set([...view.contentDOM.querySelectorAll('.cm-line span')].map((node) => getComputedStyle(node).color)).size;
+  const text = '/* a note */\n.card { color: "x" }';
+  let asked = 0;
+  const { view } = await place(text, '', '', (host) => {
+    host.plugins = [{ name: 'css', extensions: async () => (asked++, (await import('@codemirror/lang-css')).css()) }];
+  });
+  await until(() => colors(view) >= 2, 'two colors of words', 3000);
+  expect(asked, ON).to.equal(1);
+  expect(colors((await place(text)).view), `${ON}: CONTROL`).to.equal(0);
+});
+
+/** The relative luminance of a color as the canvas paints it, so every way a color is written is read. */
+const luminance = (color) => {
+  const pen = new OffscreenCanvas(1, 1).getContext('2d');
+  pen.fillStyle = color;
+  pen.fillRect(0, 0, 1, 1);
+  const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+};
+
+it('the text, the line numbers and every colored word are 4.5:1 on the editor, in light and in dark, and the caret 3:1', async () => {
+  expect(Math.round(contrast('black', 'white')), 'CONTROL: black on white').to.equal(21);
+  for (const scheme of ['light', 'dark']) {
+    box.style.colorScheme = scheme;
+    const { view } = await place('/* a note */\n@media (x) { .card { color: "x"; inline-size: 12px } }', '', '', (host) => {
+      host.plugins = [{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }];
+    });
+    await until(() => view.contentDOM.querySelectorAll('.cm-line span').length >= 4, 'the colored words', 3000);
+    const back = getComputedStyle(view.dom).backgroundColor;
+    expect(luminance(back) < 0.2, `${ON}: CONTROL: ${scheme} is ${scheme}`).to.equal(scheme === 'dark');
+    for (const node of [view.dom, view.dom.querySelector('.cm-gutters'), ...view.contentDOM.querySelectorAll('.cm-line span')])
+      expect(contrast(getComputedStyle(node).color, back), `${ON}: ${scheme} ${node.className} ${node.textContent.slice(0, 20)}`).to.be.at.least(4.5);
+    const { caretColor, color } = getComputedStyle(view.contentDOM);
+    expect(contrast(caretColor === 'auto' ? color : caretColor, back), `${ON}: ${scheme} caret`).to.be.at.least(3);
+  }
+});
+
+it('problems set before the editor is there are marked once it is', async () => {
+  const { view } = await place('abcd', '', '', (host) => host.setProblems([{ from: 1, to: 3, severity: 'error', message: 'No.' }]));
+  await until(() => view.contentDOM.querySelector('.cm-lintRange-error') !== null, 'the mark', 2000);
+  expect(view.contentDOM.querySelector('.cm-lintRange-error').textContent, ON).to.equal('bc');
+});
+
+it('with 10,000 lines it draws only what is near, and a typed letter is in the textarea at its place', async () => {
+  const text = Array.from({ length: 10000 }, (_, i) => `line ${i}`).join('\n');
+  const { field, view } = await place(text);
+  expect(view.contentDOM.querySelectorAll('.cm-line').length, `${ON}: lines drawn`).to.be.within(1, 500);
+  view.focus();
+  view.dispatch({ selection: { anchor: 4 } });
+  await sendKeys({ type: 'x' });
+  expect([field.value.length, field.value.slice(0, 6)], ON).to.deep.equal([text.length + 1, 'linex ']);
+});

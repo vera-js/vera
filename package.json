@@ -94,6 +94,7 @@
         "./packages/components/color-picker:build",
         "./packages/components/gradient-editor:build",
         "./packages/components/markdown-editor:build",
+        "./packages/components/code-editor:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",

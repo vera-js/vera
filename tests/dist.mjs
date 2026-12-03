@@ -41,6 +41,9 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
+  'vera-components/code-editor': ['components/code-editor', 'vera-code-editor'],
+  'vera-components/code-editor/element': ['components/code-editor', 'vera-code-editor-element'],
+  'vera-components/code-editor/live': ['components/code-editor', 'vera-code-editor-live'],
   'vera-components/markdown-editor': ['components/markdown-editor', 'vera-markdown-editor'],
   'vera-components/markdown-editor/element': ['components/markdown-editor', 'vera-markdown-editor-element'],
   'vera-components/markdown-editor/live': ['components/markdown-editor', 'vera-markdown-editor-live'],
