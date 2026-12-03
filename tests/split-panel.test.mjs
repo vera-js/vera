@@ -73,11 +73,11 @@ test('an arrow is 10 pixels, with Shift 50; a length stays one, a share becomes 
   await mount(THREE, 'sizes="240px 1fr 1fr"');
   size(240, 300, 300);
   assert.equal(press(bars()[0], 'ArrowRight'), true);
-  assert.equal(host.getAttribute('sizes'), '250px 290fr 300fr');
-  assert.deepEqual([heard.length, heard[0].sizes, heard[0].reason, heard[0].pane === panes()[0]], [1, '250px 290fr 300fr', 'keyboard', true]);
+  assert.equal(host.getAttribute('sizes'), '250px 0.9831fr 1.0169fr');
+  assert.deepEqual([heard.length, heard[0].sizes, heard[0].reason, heard[0].pane === panes()[0]], [1, '250px 0.9831fr 1.0169fr', 'keyboard', true]);
   size(250, 290, 300);
   press(bars()[1], 'ArrowLeft', { shiftKey: true });
-  assert.equal(host.getAttribute('sizes'), '250px 240fr 350fr');
+  assert.equal(host.getAttribute('sizes'), '250px 0.8136fr 1.1864fr');
   assert.equal(press(bars()[0], 'ArrowDown'), false, 'the other axis is the page\'s');
 });
 
@@ -85,19 +85,67 @@ test('Home stops at the pane\'s own minimum and End at the other\'s; a step past
   await mount('<nav style="min-width:100px;max-width:400px">a</nav><main style="min-width:50px">b</main>');
   size(300, 300);
   press(bars()[0], 'Home');
-  assert.equal(host.getAttribute('sizes'), '100fr 500fr');
+  assert.equal(host.getAttribute('sizes'), '0.3333fr 1.6667fr');
   size(100, 500);
   press(bars()[0], 'ArrowLeft');
   assert.equal(heard.length, 1);
   press(bars()[0], 'End');
-  assert.equal(host.getAttribute('sizes'), '400fr 200fr', 'its maximum');
+  assert.equal(host.getAttribute('sizes'), '1.3333fr 0.6667fr', 'its maximum');
 });
 
 test('right to left the arrows swap', async () => {
   await mount(TWO, 'dir="rtl"');
   size(300, 300);
   press(bars()[0], 'ArrowLeft');
-  assert.equal(host.getAttribute('sizes'), '310fr 290fr');
+  assert.equal(host.getAttribute('sizes'), '1.0333fr 0.9667fr');
+});
+
+test('a collapsed share comes back as it was, though the others moved meanwhile; shares of less than 1 fill the room', async () => {
+  await mount('<nav data-vera-collapsible>a</nav><main>b</main><aside>c</aside>', 'sizes="1fr 1fr 1fr"');
+  size(200, 200, 200);
+  press(bars()[0], 'Enter');
+  size(0, 300, 300);
+  press(bars()[1], 'ArrowRight', { shiftKey: true });
+  press(bars()[0], 'Enter');
+  assert.equal(host.getAttribute('sizes'), '1fr 1.1667fr 0.8333fr');
+  await mount('<nav data-vera-collapsible data-vera-collapsed>a</nav><main>b</main>', 'sizes=".3fr .7fr"');
+  assert.equal(tracks(), '0px auto minmax(auto,1fr)');
+});
+
+test('a hidden pane keeps its size and no other changes with it', async () => {
+  await mount(THREE, 'sizes="240px 1fr 320px"');
+  host.lastElementChild.hidden = true;
+  await settle();
+  assert.equal(tracks(), 'minmax(auto,240px) auto minmax(auto,1fr)');
+  size(240, 300);
+  press(bars()[0], 'ArrowRight');
+  assert.deepEqual([host.getAttribute('sizes'), heard[0].collapsed.length], ['250px 1fr 320px', 3]);
+  host.lastElementChild.hidden = false;
+  await settle();
+  assert.equal(tracks(), 'minmax(auto,250px) auto minmax(auto,1fr) auto minmax(auto,320px)');
+});
+
+test('two that may collapse beside one bar: the collapsed one opens first, Shift asks the one after, and the last open one stays', async () => {
+  await mount('<nav data-vera-collapsible>a</nav><main data-vera-collapsible>b</main>');
+  const shut = () => panes().map((pane) => pane.hasAttribute('data-vera-collapsed'));
+  size(300, 300);
+  press(bars()[0], 'Enter', { shiftKey: true });
+  assert.deepEqual(shut(), [false, true]);
+  press(bars()[0], 'Enter');
+  assert.deepEqual(shut(), [false, false]);
+  press(bars()[0], 'Enter');
+  panes()[0].setAttribute('data-vera-collapsible', '');
+  assert.deepEqual(shut(), [true, false]);
+});
+
+test('an arrow away from a collapsed pane, its neighbor at its minimum: nothing is opened, and its size is kept', async () => {
+  await mount('<nav data-vera-collapsible data-vera-collapsed style="min-width:120px">a</nav><main style="min-width:300px">b</main>', 'sizes="200px 1fr"');
+  size(0, 300);
+  press(bars()[0], 'ArrowRight');
+  assert.deepEqual([host.getAttribute('sizes'), panes()[0].hasAttribute('data-vera-collapsed'), heard.length], ['200px 1fr', true, 0]);
+  size(0, 600);
+  press(bars()[0], 'ArrowRight');
+  assert.deepEqual([host.getAttribute('sizes'), panes()[0].hasAttribute('data-vera-collapsed')], ['120px 1fr', false], 'CONTROL: with room it opens to its minimum');
 });
 
 test('Enter collapses a collapsible pane, keeps what it comes back to, and the page may write the state itself', async () => {
@@ -164,7 +212,7 @@ test('a chord, a canceled key and a key in a pane do nothing; a nested panel\'s 
   press(inner.querySelector('[data-vera-part="divider"]'), 'ArrowRight');
   assert.equal(host.hasAttribute('sizes'), false);
   press(bars()[0], 'ArrowRight');
-  assert.equal(host.getAttribute('sizes'), '310fr 290fr', 'CONTROL: the same key on its own bar');
+  assert.equal(host.getAttribute('sizes'), '1.0333fr 0.9667fr', 'CONTROL: the same key on its own bar');
 });
 
 test('taken out of the page it gives back what it wrote, and its bars go', async () => {

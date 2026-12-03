@@ -39,13 +39,15 @@ if (SCENARIO === 'ssr') {
     out.registered = typeof Class === 'function' && customElements.get('my-split-panel') === Class;
     out.untouched = customElements.get(TAG) === undefined;
     const element = document.createElement('my-split-panel');
+    element.innerHTML = '<p>a</p><p>b</p>';
     document.body.append(element);
     flush();
     await Promise.resolve();
-    out.rendered = element.querySelector('[data-vera-part="root"]') !== null;
+    out.rendered = element.querySelector('[data-vera-part="divider"]') !== null;
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/split-panel');
     const element = document.createElement(TAG);
+    element.innerHTML = '<p>a</p><p>b</p>';
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
@@ -85,7 +87,7 @@ if (SCENARIO === 'ssr') {
     const { registered, untouched, rendered, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
-    assert.equal(rendered, true, 'the root part is in the element');
+    assert.equal(rendered, true, 'the bar is between its panes');
     assert.deepEqual(said, []);
   });
 
@@ -110,9 +112,9 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
-  test('a server imports "." through @verajs/ssr and renders the element', () => {
+  test('a server imports "." through @verajs/ssr and renders the element, with no bar: that is the page\'s script\'s', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('data-vera-part="root"'), html);
+    assert.ok(!html.includes('data-vera-part'), html);
   });
 }
