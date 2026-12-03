@@ -650,6 +650,15 @@ from another machine, or after that is undone, has a variable changed.
   `CSS.supports('forced-color-adjust', 'none')` is false (Playwright 1.65, headless, Windows 11, 2026-11-25); WebKit has
   no forced-colors mode for the rule to apply in. Consequence: the checkbox and switch looks' forced-colors rules are
   checked as parsed, the property where the engine supports it.
+- **Firefox resolves `position-area` wrongly where the popup runs the other way than the page.** A popover of 260 px under an
+  input of 120 px, `position-area: self-block-end span-self-inline-end` with the three flip fallbacks, near a side of the
+  window: in a right-to-left part of a left-to-right page it is out of view on Firefox 159, and in view on Chromium 159 and
+  WebKit 27. With the whole document right to left Firefox places it as the other two do. A popup that fits on neither side
+  of its input is slid over the input by `position-area`, and cut off by `top: anchor(bottom)` with `inset-inline-start:
+  anchor(self-start)`, on all three. `@vera-hooks/anchor` with `squeeze`, in both directions of page and part, with room and
+  without, 80 and 400 px high, at the top, middle and bottom of the window: 48 of 48 in view and none over the input, on
+  each engine. Consequence: the components keep `position-area`, and `createCrossed` hands the popup to the hook where the two
+  directions differ. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
 
 ## Rendering, frames and timing
 
