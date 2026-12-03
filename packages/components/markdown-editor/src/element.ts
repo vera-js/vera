@@ -8,7 +8,7 @@
  */
 import type { Extension } from '@codemirror/state';
 import { effect, isServer } from '@verajs/core';
-import { borrow, composing, serveFound } from '@verajs/components-utils';
+import { borrow, composing, letterOf, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { COMMANDS, entered, formatted, marksAt, pastedLink } from './markdown-editor/commands.js';
@@ -92,9 +92,6 @@ const buttonOf = (host: Element, event: Event): HTMLElement | null => {
   }
   return null;
 };
-
-/** The key's letter; where the layout has another alphabet's, the one a Latin layout has there. */
-const letterOf = ({ key, code }: KeyboardEvent): string => (key.length === 1 && key > '~' && /^Key[A-Z]$/.test(code) ? code.slice(3) : key).toLowerCase();
 
 /** `Mod-Shift-x` as the event has it, or '' with no Mod. AltGr, which is Control and Alt, is never Mod. */
 const keysOf = (event: KeyboardEvent, apple: boolean): string => {
