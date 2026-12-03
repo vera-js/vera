@@ -69,6 +69,22 @@ One tab stop, a day. The arrows walk the days, past the end into the next month;
 
 In a narrow place seven columns serve nobody: set `view="agenda"` there.
 
+## A week and a day with hours
+
+<!-- recipe -->
+```js
+import '@vera-components/scheduler';
+import { day, week } from '@vera-components/scheduler/week';
+
+const scheduler = document.createElement('vera-scheduler');
+scheduler.views = { week, day };
+scheduler.setAttribute('view', 'week');
+scheduler.innerHTML = '<ol><li data-day="2026-12-03"><h3>3 December</h3><ul><li data-start="09:00" data-end="10:30"><a href="/e/1">Stand-up</a></li></ul></li></ol>';
+document.body.append(scheduler);
+```
+
+The same markup. An event with a `data-start` stands at its time; those at one time share the width; one shorter than half an hour, or with no end, is drawn as half an hour. Whole days stand in a strip on top. All 24 hours are there, and `from` is the hour it opens at. Times go by half hours, by a press, a drag and the arrows. The list scrolls by itself; give it another height with a rule of yours on `vera-scheduler > ol`. Making an event longer by a drag is planned.
+
 ## A view of your own
 
 `scheduler.views = { fortnight }`, then `view="fortnight"`. Make the view once, outside a render: a new object is a new view, and is served again. The type and the arithmetic are in `@vera-components/scheduler/views`, and the month is written against the same type.

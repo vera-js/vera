@@ -12,4 +12,6 @@ export default [
   /** `./days-of` is arithmetic alone, and a server uses it: apart. `./views` is what a page's own view is written with. */
   defaultRollupConfig(`${pkg.filename}-days-of`, external, mangle, { input: 'src/days-of.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-views`, external, mangle, { input: 'src/views.ts', alwaysExternal: external }),
+  /** `./week` is the views with hours, for a page that shows them. */
+  defaultRollupConfig(`${pkg.filename}-week`, external, mangle, { input: 'src/week.ts', alwaysExternal: external }),
 ];

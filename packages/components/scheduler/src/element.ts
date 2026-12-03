@@ -487,7 +487,7 @@ export const setup = (host: SchedulerHost) => {
         if (records.some(({ type, addedNodes, removedNodes }) => type === 'attributes' || [...addedNodes, ...removedNodes].some((node) => node.nodeType === 1))) show?.();
       });
       show();
-      observer.observe(list, { childList: true, subtree: true, attributeFilter: ['data-day', 'data-end', 'hidden'] });
+      observer.observe(list, { childList: true, subtree: true, attributeFilter: ['data-day', 'data-start', 'data-end', 'hidden'] });
 
       const heard = [
         ['keydown', onKey],

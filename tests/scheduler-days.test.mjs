@@ -103,6 +103,47 @@ test('daysOf: the day the clocks change, and one instant from the far east to th
   assert.deepEqual(['Pacific/Kiritimati', 'UTC', 'Pacific/Pago_Pago'].map((zone) => read('2026-06-15T10:30:00+00:00', zone)), ['2026-06-16 00:30', '2026-06-15 10:30', '2026-06-14 23:30']);
 });
 
+test('a span: whole days have none; no end, an end before the start and a short one are half an hour; over midnight it is on until 24:00', async () => {
+  const { minutesOf, spanOf, timeOf } = await import('../packages/components/scheduler/src/scheduler/hours.ts');
+  const spans = [[undefined, '2026-12-05'], ['09:00', '10:30'], ['09:00'], ['09:00', '08:00'], ['09:00', '09:05'], ['22:00', '2026-12-04T01:00'], ['22:00', '24:00'], ['23:50'], ['9:00']];
+  assert.deepEqual(spans.map(([start, end]) => spanOf(start, end)), [null, [540, 630], [540, 570], [540, 570], [540, 570], [1320, 1440], [1320, 1440], [1410, 1440], null]);
+  assert.deepEqual(['24:00', '24:01', '25:00', '00:00', ''].map(minutesOf), [1440, null, null, 0, null]);
+  assert.deepEqual([0, 570, 1440].map(timeOf), ['00:00', '09:30', '24:00']);
+});
+
+test('the columns: those that overlap, also by way of another, share the width; one that begins as another ends does not', async () => {
+  const { columnsOf } = await import('../packages/components/scheduler/src/scheduler/hours.ts');
+  const of = (...spans) => columnsOf(spans).map(({ column, columns }) => `${column}/${columns}`).join(' ');
+  assert.equal(of([0, 60], [60, 120]), '0/1 0/1');
+  assert.equal(of([0, 60], [30, 90], [60, 120]), '0/2 1/2 0/2');
+  assert.equal(of([30, 60], [0, 90], [0, 30]), '1/2 0/2 1/2', 'given in any order, answered in that order');
+  assert.equal(of([0, 100], [0, 100], [0, 100], [200, 300]), '0/3 1/3 2/3 0/1');
+  assert.equal(of(), '');
+});
+
+test('five hundred days of random events: no two in one column of a group overlap, and each has a column there is', async () => {
+  const { columnsOf } = await import('../packages/components/scheduler/src/scheduler/hours.ts');
+  let seed = 7;
+  const random = (top) => (seed = (seed * 48271) % 2147483647) % top;
+  let pairs = 0;
+  for (let round = 0; round < 500; round++) {
+    const spans = Array.from({ length: 2 + random(9) }, () => {
+      const from = random(46) * 30;
+      return [from, Math.min(1440, from + 30 + random(6) * 30)];
+    });
+    const placed = columnsOf(spans);
+    spans.forEach(([from, to], i) => {
+      assert.ok(placed[i].column < placed[i].columns);
+      for (let j = 0; j < i; j++)
+        if (spans[j][0] < to && from < spans[j][1]) {
+          pairs++;
+          assert.ok(placed[i].column !== placed[j].column && placed[i].columns === placed[j].columns, JSON.stringify(spans));
+        }
+    });
+  }
+  assert.ok(pairs > 1000, `CONTROL: ${pairs} pairs overlapped`);
+});
+
 test('daysBetween has both ends', () => {
   assert.deepEqual(daysBetween(day('2026-12-30'), day('2027-01-01')), ['2026-12-30', '2026-12-31', '2027-01-01']);
 });

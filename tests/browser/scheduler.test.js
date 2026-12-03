@@ -6,6 +6,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '@vera-components/scheduler';
+import { day as oneDay, week } from '@vera-components/scheduler/week';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
@@ -148,9 +149,75 @@ describe('vera-scheduler', () => {
     expect(getComputedStyle(host.querySelector('ol')).gridTemplateColumns.split(' ').length, ON).to.equal(7);
   });
 
+  const timed = (name, start, end) => `<li data-start="${start}" data-end="${end}"><a href="#${name}">${name}</a></li>`;
+  const hours = async (days, own = 'movable selectable') => {
+    await mount(days, own);
+    host.views = { week, oneDay };
+    host.view = 'week';
+    await frame();
+  };
+
+  it('a week with hours: two at one time share the width, an event is as high as it is long, and whole days stay on top', async () => {
+    await hours(day('2026-12-03', timed('a', '09:00', '10:00') + timed('b', '09:30', '11:30') + event('whole')));
+    const box = (name) => link(name).parentElement.getBoundingClientRect();
+    expect([Math.round(box('b').height / box('a').height), Math.abs(box('a').right - box('b').left) < 1.5, Math.abs(box('a').width - box('b').width) < 1.5], ON).to.deep.equal([2, true, true]);
+    const list = host.querySelector('ol');
+    expect(list.scrollTop > 100, `${ON}: it opens at eight`).to.equal(true);
+    const top = box('whole').top;
+    list.scrollTop += 200;
+    await frame();
+    expect(Math.abs(box('whole').top - top) < 1, ON).to.equal(true);
+    host.view = 'month';
+    await frame();
+    expect([host.querySelector('[data-vera-own="hours"], [data-vera-timed]'), link('a').parentElement.getAttribute('style'), list.getAttribute('style')], ON).to.deep.equal([null, null, null]);
+  });
+
+  it('a press and a drag give a time, with its box under the pointer (CONTROL: the strip gives none)', async () => {
+    await hours(day('2026-12-03', timed('a', '09:00', '10:00')));
+    const list = host.querySelector('ol');
+    const ten = () => list.querySelector('[data-vera-own="hours"]').children[11].getBoundingClientRect();
+    const { left, width } = item('2026-12-04').getBoundingClientRect();
+    const picked = [];
+    host.addEventListener('schedulerselect', ({ detail }) => picked.push([detail.start.day, detail.start.time]));
+    await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(ten().top + ten().height * 0.75)] });
+    await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(list.getBoundingClientRect().top + 8)] });
+    expect(picked, ON).to.deep.equal([['2026-12-04', '10:30'], ['2026-12-04', null]]);
+    let to;
+    host.addEventListener('schedulermove', ({ detail }) => (to = detail.to));
+    const target = { getBoundingClientRect: () => ({ left: left + 20, top: ten().top, width: 10, height: 10 }) };
+    await drag(link('a'), target);
+    await until(() => host.querySelector('[data-vera-part="place"]') !== null, `${ON}: the place`, 2000);
+    expect(Math.abs(host.querySelector('[data-vera-part="place"]').getBoundingClientRect().top - ten().top) < 1.5, ON).to.equal(true);
+    await sendMouse({ type: 'up' });
+    await until(() => to !== undefined, `${ON}: asked`, 2000);
+    expect(to, ON).to.deep.equal({ day: '2026-12-04', time: '10:00', lane: null });
+  });
+
+  it('an event that takes the focus by a key comes clear of the strip (CONTROL: it was behind it); a press moves nothing', async () => {
+    await hours(day('2026-12-03', event('whole') + timed('a', '09:00', '10:00') + timed('b', '12:00', '13:00')));
+    const list = host.querySelector('ol');
+    const strip = () => list.querySelector('[data-vera-own="hours"]').firstElementChild.getBoundingClientRect().bottom;
+    const top = () => link('a').parentElement.getBoundingClientRect().top;
+    list.scrollTop += top() - strip() + 10;
+    expect(top() < strip() - 5, ON).to.equal(true);
+    const was = list.scrollTop;
+    const box = link('a').getBoundingClientRect();
+    await sendMouse({ type: 'click', position: [Math.round(box.left + 8), Math.round(strip() + 4)] });
+    expect(list.scrollTop, `${ON}: a press`).to.equal(was);
+    document.activeElement.blur();
+    link('b').focus();
+    list.scrollTop = was;
+    await sendKeys({ press: 'ArrowLeft' });
+    link('a').focus();
+    await frame();
+    expect(top() >= strip() - 1, `${ON}: ${top()} ${strip()}`).to.equal(true);
+  });
+
   it('axe finds nothing in a month and in an agenda (CONTROL: a link with no name is found)', async () => {
-    for (const own of ['movable selectable', 'view="agenda"']) {
+    for (const own of ['movable selectable', 'view="agenda"', 'view="week"']) {
       await mount(DAYS, own);
+      host.views = { week };
+      await frame();
       const found = async () => (await window.axe.run(host, { rules: { region: { enabled: false } } })).violations.map(({ id, nodes }) => `${id}: ${nodes[0].html.slice(0, 160)}`);
       expect(await found(), `${ON} ${own}`).to.deep.equal([]);
       link('a').textContent = '';

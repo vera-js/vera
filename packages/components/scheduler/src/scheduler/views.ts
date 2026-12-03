@@ -12,7 +12,7 @@ export type SchedulerRules = { first: number; language: string | undefined; hour
 export type SchedulerDay = { day: string; item: HTMLElement; list: HTMLElement };
 
 /**
- * What a view is given. It writes classes and properties of its own and moves no node. `days` is each day of `range`, in order; `before` is the page's earlier
+ * What a view is given. It writes classes and properties of its own and moves no node; one it puts into the list is an `<li>` with a name in `data-vera-own`, and is taken out at release. `days` is each day of `range`, in order; `before` is the page's earlier
  * days that hold an event which reaches into it, and they are not on show.
  */
 export type SchedulerFrame = { host: HTMLElement; range: readonly [first: number, last: number]; days: readonly SchedulerDay[]; before: readonly SchedulerDay[]; rules: SchedulerRules };

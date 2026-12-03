@@ -1,0 +1,35 @@
+/**
+ * **The sheet of the views with hours**, adopted by them alone. The layout is by what the view marks (`data-vera-own="hours"` in the list), not by its name, so a
+ * page may give the view any. In rem, so the hours grow with the reader's type. The list itself scrolls, both ways where it is narrow; the strip of whole days and
+ * the hours' names stay.
+ */
+import { ACCENT, BG, BORDER, FG_MUTED, RADIUS, SURFACE } from '@verajs/components-utils';
+
+export const WEEK_SHEET = '_$veraSchedulerWeek$';
+
+const LIST = '[data-vera-scheduler]>[data-vera-days]:has(>[data-vera-own="hours"])';
+const DAY = `${LIST}>li[data-day]`;
+const EVENT = `${DAY}>:is(ol,ul)>li`;
+const GUTTER = `${LIST}>[data-vera-own="hours"]`;
+const look = (selector: string): string => `:where(${selector.replace('[data-vera-scheduler]', '[data-vera-scheduler]:not([data-vera-look="none"])')})`;
+const HEAD = 'var(--vera-head)';
+const STRIP = `calc(${HEAD} + var(--vera-lines,0)*var(--vera-row))`;
+
+export const WEEK_LOOK =
+  `:where(${LIST}){--vera-head:2.25rem;--vera-row:1.6rem;--vera-hour:3rem;display:grid;grid-template-columns:3.5rem repeat(var(--vera-days,7),minmax(6rem,1fr));max-block-size:min(40rem,80vh);margin:0;padding:0;overflow:auto;list-style:none;scroll-padding-block-start:${STRIP};scroll-padding-inline-start:3.5rem}` +
+  `:where(${DAY}){box-sizing:border-box;min-inline-size:0}` +
+  `:where(${DAY}>:is(h2,h3,h4,h5,h6)){position:sticky;inset-block-start:0;z-index:2;box-sizing:border-box;block-size:${HEAD};margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:${BG}}` +
+  `:where(${DAY}>:is(ol,ul)){position:relative;box-sizing:border-box;block-size:calc(var(--vera-lines,0)*var(--vera-row) + 24*var(--vera-hour));margin:0;padding:0;list-style:none}` +
+  /** Behind the whole days: an event with a time goes under it. */
+  `:where(${DAY}>:is(ol,ul))::before{content:"";display:block;position:sticky;inset-block-start:${HEAD};z-index:1;block-size:calc(var(--vera-lines,0)*var(--vera-row));margin-block-end:calc(var(--vera-lines,0)*var(--vera-row)*-1);background:${BG}}` +
+  `:where(${EVENT}:not([data-vera-timed])){position:sticky;inset-block-start:calc(${HEAD} + var(--vera-line,0)*var(--vera-row));z-index:1;box-sizing:border-box;block-size:var(--vera-row);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
+  `:where(${EVENT}[data-vera-timed]){position:absolute;box-sizing:border-box;inset-block-start:calc(var(--vera-lines,0)*var(--vera-row) + var(--vera-from)*var(--vera-hour));block-size:calc(var(--vera-for)*var(--vera-hour));inset-inline-start:calc(var(--vera-column)/var(--vera-columns)*100%);inline-size:calc(100%/var(--vera-columns));overflow:hidden}` +
+  `:where(${GUTTER}){position:sticky;inset-inline-start:0;z-index:3;background:${BG}}` +
+  `:where(${GUTTER}>:first-child){position:sticky;inset-block-start:0;z-index:1;block-size:${STRIP};background:${BG}}` +
+  `:where(${GUTTER}>:not(:first-child)){box-sizing:border-box;block-size:var(--vera-hour)}` +
+  `${look(LIST)}{border:1px solid ${BORDER};border-radius:${RADIUS}}` +
+  `${look(DAY)}{border-inline-start:1px solid ${BORDER}}` +
+  `${look(`${DAY}>:is(h2,h3,h4,h5,h6)`)}{padding:.4rem .25rem;font-size:.875rem;text-align:center}` +
+  `${look(`${DAY}>:is(ol,ul)`)}{background:repeating-linear-gradient(${BORDER} 0 1px,transparent 1px var(--vera-hour)) 0 calc(var(--vera-lines,0)*var(--vera-row))}` +
+  `${look(`${GUTTER}>:not(:first-child)`)}{padding-inline-end:.35rem;font-size:.75rem;line-height:1;text-align:end;color:${FG_MUTED}}` +
+  `${look(EVENT)}{padding:.1rem .35rem;border:1px solid ${BORDER};border-inline-start:3px solid ${ACCENT};border-radius:${RADIUS};background:${SURFACE};font-size:.875rem}`;

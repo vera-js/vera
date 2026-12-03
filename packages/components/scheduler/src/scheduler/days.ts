@@ -5,6 +5,7 @@
 import { isoOf, parseDay } from '@verajs/components-utils';
 import type { SchedulerDay } from './views.js';
 
+/** Empty on a day of ours; a view may put a node of its own into the list with a name in it, and takes that out itself. */
 const OWN = 'data-vera-own';
 /** What in an event can hold the focus. */
 const CONTROLS = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]';
@@ -31,7 +32,7 @@ const pagesDays = (list: Element): Map<number, HTMLElement> => {
 
 /** Takes out our days: all of them, or those `which` answers true for. */
 export const clearOwn = (list: Element, which: (day: number) => boolean = () => true): void => {
-  for (const item of list.querySelectorAll(`:scope > [${OWN}]`)) if (which(parseDay(item.getAttribute('data-day')) as number)) item.remove();
+  for (const item of list.querySelectorAll(`:scope > [${OWN}=""]`)) if (which(parseDay(item.getAttribute('data-day')) as number)) item.remove();
 };
 
 /** The last day of an event whose `data-end` has one, else null. An end at midnight is the day before's. */
@@ -60,7 +61,7 @@ export const readDays = (list: HTMLElement, [first, last]: readonly [number, num
   const pages = pagesDays(list);
   clearOwn(list, (day) => day < first || day > last || pages.has(day));
   const own = new Map<number, HTMLElement>();
-  for (const item of list.querySelectorAll<HTMLElement>(`:scope > [${OWN}]`)) own.set(parseDay(item.dataset.day) as number, item);
+  for (const item of list.querySelectorAll<HTMLElement>(`:scope > [${OWN}=""]`)) own.set(parseDay(item.dataset.day) as number, item);
 
   /** Ours are headed as the page's are, so a reader who walks by headings meets every day. */
   const heading = list.querySelector(`:scope > :not([${OWN}]) > :is(h2,h3,h4,h5,h6)`)?.localName ?? 'h3';

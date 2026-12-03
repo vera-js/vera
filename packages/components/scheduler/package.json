@@ -37,6 +37,11 @@
       "types": "./dist/development/vera-scheduler-views.d.ts",
       "development": "./dist/development/vera-scheduler-views.js",
       "default": "./dist/vera-scheduler-views.min.js"
+    },
+    "./week": {
+      "types": "./dist/development/vera-scheduler-week.d.ts",
+      "development": "./dist/development/vera-scheduler-week.js",
+      "default": "./dist/vera-scheduler-week.min.js"
     }
   },
   "sideEffects": [
