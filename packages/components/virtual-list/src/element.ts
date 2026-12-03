@@ -263,11 +263,12 @@ const serve = (host: VirtualListHost): Served => {
     renumber = null;
     find();
   };
-  /** What the page did since an observer last told, inside its own listener among it. */
-  const hear = (): void => {
-    if (changes.takeRecords().length + numbers.takeRecords().length === 0) return;
+  /** What the page did since an observer last told, inside its own listener among it. True where it did something. */
+  const hear = (): boolean => {
+    if (changes.takeRecords().length + numbers.takeRecords().length === 0) return false;
     renumbered();
     soon();
+    return true;
   };
   /** A page that renders later than the event: the spacers follow its rows before they are painted. */
   const track = (): void => {
@@ -339,7 +340,8 @@ const serve = (host: VirtualListHost): Served => {
       update();
     },
     splice: (at, removed, added) => {
-      hear();
+      /** Records not told yet are of this very task: the page rendered before it called, and its rows have the new numbers. */
+      const rendered = hear();
       const from = viewTop();
       const seen = rows.indexAt(from);
       const into = from - rows.offsetOf(seen);
@@ -348,14 +350,16 @@ const serve = (host: VirtualListHost): Served => {
       rows.splice(place, removed, added);
       const gone = Math.min(before - place, Math.max(0, removed));
       const by = rows.count - before;
-      const earlier = renumber;
-      renumber = (old) => {
-        const index = earlier === null ? old : earlier(old);
-        if (index < place) return index;
-        return index < place + gone ? -1 : index + by;
-      };
-      win.clearTimeout(late);
-      late = win.setTimeout(track, LATE);
+      if (!rendered) {
+        const earlier = renumber;
+        renumber = (old) => {
+          const index = earlier === null ? old : earlier(old);
+          if (index < place) return index;
+          return index < place + gone ? -1 : index + by;
+        };
+        win.clearTimeout(late);
+        late = win.setTimeout(track, LATE);
+      }
       anew = true;
       host.setAttribute('count', String(rows.count));
       /** At the very top new rows are seen; further down the row seen first stays where it was, and where it went the one after it. */

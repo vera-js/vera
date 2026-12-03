@@ -210,31 +210,56 @@ it('a focused row out of view keeps focus when rows come above it, and the last 
   expect([list.children.length, host.range.end], `${ON}: to nothing`).to.deep.equal([0, 0]);
 });
 
-it('a row that is kept as one above turns out higher: what is seen does not jump', async () => {
+it('a row above that turns out 200 px higher in the turn a focused row becomes kept: what is seen moves by the step alone', async () => {
   await mount();
   row('r2').firstElementChild.focus();
   host.scrollTop = 300;
   await frames(6);
-  const name = middle();
   expect(host.range.keep, `${ON}: CONTROL, not yet kept`).to.equal(-1);
-  /** By steps, so the turn in which it is kept is among them. */
-  let was = 0;
-  let turned = false;
-  const jumps = [];
-  for (let i = 0; i < 40; i++) {
+  const moves = [];
+  for (let i = 0; i < 20 && host.range.keep === -1; i++) {
     const seen = middle();
     const before = topOf(seen);
-    if (i % 5 === 0) list.children[list.children.length > 6 ? 1 : 0].style.blockSize = `${130 + i}px`;
-    was = host.scrollTop;
+    /** With rows of 120 px and two kept behind a scroll, the third one leaves at 600. */
+    const turn = host.scrollTop + 40 >= 600;
+    if (turn) row('r3').style.blockSize = '320px';
     host.scrollTop += 40;
-    await frames(2);
-    if (host.range.keep === 2) turned = true;
-    const moved = row(seen) === null ? NaN : before - topOf(seen);
-    /** The step, and at most the one row whose size was just changed. */
-    if (!(moved > -45 - i && moved < 41)) jumps.push([i, moved, host.scrollTop - was]);
+    await frames(4);
+    moves.push([turn, host.range.keep, Math.round(before - topOf(seen))]);
   }
-  expect(turned, `${ON}: CONTROL, it was kept on the way`).to.equal(true);
-  expect(jumps, `${ON}: from ${name}`).to.deep.equal([]);
+  expect(moves.at(-1).slice(0, 2), `${ON}: CONTROL, it was kept in the turn the row grew`).to.deep.equal([true, 2]);
+  expect(moves.filter(([, , moved]) => Math.abs(moved - 40) > 1), `${ON}: ${JSON.stringify(moves)}`).to.deep.equal([]);
+});
+
+it('a page that renders in a frame of its own: the seen row is back in its place after it, and no size was taken under a wrong number', async () => {
+  await mount({ height: (name) => (name.startsWith('new') ? 200 : 60) });
+  host.scrollTop = 6000;
+  await until(covered, `${ON}: CONTROL`, 2000);
+  await frames(6);
+  host.addEventListener('virtualrange', (event) => {
+    event.stopImmediatePropagation();
+    requestAnimationFrame(() => setTimeout(() => draw(event.detail), 0));
+  }, { capture: true });
+  const name = middle();
+  const before = topOf(name);
+  const first = list.firstElementChild.dataset.name;
+  const top = () => parseFloat(list.style.getPropertyValue('--_vera-virtual-before'));
+  const was = top();
+  names.unshift(...Array.from({ length: 50 }, (_, i) => `new${i}`));
+  host.splice(0, 0, 50);
+  await frames(30);
+  expect(Math.abs(topOf(name) - before) <= 1, `${ON}: ${before} then ${topOf(name)}`).to.equal(true);
+  /** 50 rows nobody has seen are 40 px each, and the others are what they were. */
+  if (list.firstElementChild.dataset.name === first) expect(Math.abs(top() - was - 2000) <= 1, `${ON}: ${was} then ${top()}`).to.equal(true);
+  else expect(Math.abs(top() - was - 2000) <= 400, `${ON}: some rows more or fewer, ${was} then ${top()}`).to.equal(true);
+});
+
+it('a page that renders before it calls splice has its numbers taken as they are', async () => {
+  await mount({ count: 8, height: () => 50 });
+  names.unshift('new0');
+  draw({ start: 0, end: 9, keep: -1 });
+  host.splice(0, 0, 1);
+  expect([...list.children].map((each_) => each_.getAttribute('aria-posinset')).join(), ON).to.equal('1,2,3,4,5,6,7,8,9');
 });
 
 it('a keyed page that renders later and only renumbers its rows is heard', async () => {
