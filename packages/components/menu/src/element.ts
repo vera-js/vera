@@ -262,16 +262,27 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       standIn.at(...pointAt);
       reveal();
     };
-    const onPress = (event: PointerEvent) => {
-      held = event.button === 2;
+    /**
+     * Any press down on the target, not the right button alone: Ctrl with a press on macOS, and a touch held on Android, fire
+     * `contextmenu` with the press still down and button 0. Its end is heard on the document from the press to its end, and an
+     * engine that turns a long press into a cancel ends it too.
+     */
+    const onPress = () => {
+      held = true;
+      doc.addEventListener('pointerup', onRelease, true);
+      doc.addEventListener('pointercancel', onRelease, true);
     };
     const onRelease = () => {
       held = false;
+      doc.removeEventListener('pointerup', onRelease, true);
+      doc.removeEventListener('pointercancel', onRelease, true);
     };
     /** Placed at the pointer, or for a key at the focused element's block end, and focused by how it opened. */
     const place = (keyed: Element | null, x: number, y: number) => {
       const at = keyed?.getBoundingClientRect();
-      pointAt = at ? [at.left, at.bottom] : [x, y];
+      /** The line's start: its right edge, right to left. */
+      const start = at === undefined ? 0 : keyed !== null && win.getComputedStyle(keyed).direction === 'rtl' ? at.right : at.left;
+      pointAt = at ? [start, at.bottom] : [x, y];
       focusOnOpen = at ? 'first' : 'menu';
     };
     /**
@@ -299,6 +310,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       }, 0);
     };
     const onHeldEnd = () => {
+      doc.removeEventListener('pointerup', onHeldEnd, true);
+      doc.removeEventListener('pointercancel', onHeldEnd, true);
       later = win.setTimeout(show, 0);
     };
     const onContext = (event: MouseEvent) => {
@@ -307,7 +320,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       event.preventDefault();
       place(event.button === -1 ? (event.target as Element) : null, event.clientX, event.clientY);
       if (!held) return show();
-      doc.addEventListener('pointerup', onHeldEnd, { once: true, capture: true });
+      doc.addEventListener('pointerup', onHeldEnd, true);
+      doc.addEventListener('pointercancel', onHeldEnd, true);
     };
 
     const onBeforeToggle = (event: Event) => {
@@ -401,7 +415,6 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     target?.addEventListener('pointerdown', onPress);
     target?.addEventListener('keydown', onKey);
     target?.addEventListener('keyup', onKeyUp);
-    if (target) doc.addEventListener('pointerup', onRelease, true);
     menu.addEventListener('beforetoggle', onBeforeToggle);
     menu.addEventListener('toggle', onToggle);
     menu.addEventListener('keydown', onMenuKey);
@@ -414,8 +427,9 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       target?.removeEventListener('pointerdown', onPress);
       target?.removeEventListener('keydown', onKey);
       target?.removeEventListener('keyup', onKeyUp);
-      doc.removeEventListener('pointerup', onRelease, true);
+      onRelease();
       doc.removeEventListener('pointerup', onHeldEnd, true);
+      doc.removeEventListener('pointercancel', onHeldEnd, true);
       win.clearTimeout(later);
       menu.removeEventListener('beforetoggle', onBeforeToggle);
       menu.removeEventListener('toggle', onToggle);

@@ -72,8 +72,10 @@ the platform puts a popover. `data-vera-look="none"` on the host drops the look 
 
 **Context menu.** `opener="context"` opens the menu from the `contextmenu` of the direct child marked `slot="target"`
 (required: the menu never takes the native menu of an element it was not given), at the pointer, with the menu focused.
-From the keyboard, Shift+F10 and the ContextMenu key on the focused target open it at the target with the first item
-focused, on every engine. A text field inside the target keeps its native menu (paste, spelling), and a `contextmenu` your
+A `contextmenu` that comes while a press is still down (a right press on some systems, Ctrl with a press on macOS, a held
+touch) opens it when the press ends, released or canceled, so the release does not choose an item. From the keyboard,
+Shift+F10 and the ContextMenu key on the focused target open it at the target's block end, at the line's start (its right
+edge right to left), with the first item focused, on every engine. A text field inside the target keeps its native menu (paste, spelling), and a `contextmenu` your
 page prevented opens nothing. Give the container an `aria-label`, since no trigger names it.
 
 Submenus are not in this version. Every name is in `custom-elements.json`.

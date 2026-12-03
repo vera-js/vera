@@ -260,6 +260,70 @@ test('a context menu held by the press does not open after the element is gone (
   }
 });
 
+test('a press with any button holds the menu to its end, a release or a cancel (CONTROL: with no press, it opens at once)', async () => {
+  for (const [button, end, expected] of [[null, null, 1], [0, 'pointerup', 1], [0, 'pointercancel', 1], [2, 'pointercancel', 1]]) {
+    const el = await mount(CONTEXT, 'opener="context"');
+    let opened = 0;
+    menuOf(el).showPopover = () => opened++;
+    const target = el.querySelector('[slot="target"]');
+    if (button !== null) target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button }));
+    ask(target);
+    assert.equal(opened, button === null ? 1 : 0, button === null ? 'CONTROL: no press' : `held by button ${button}`);
+    if (end !== null) {
+      doc.dispatchEvent(new MouseEvent(end, { bubbles: true, button }));
+      await settle();
+    }
+    assert.equal(opened, expected, `${button} ended by ${end}`);
+    drop(el);
+  }
+});
+
+test('the document hears a press\'s end only from the press to its end, and nothing at rest (CONTROL: during a press it does)', async () => {
+  const heldOn = new Set();
+  const { addEventListener: add, removeEventListener: remove } = doc;
+  doc.addEventListener = function (type, listener, options) {
+    if (type === 'pointerup' || type === 'pointercancel') heldOn.add(`${type} ${String(listener)}`);
+    return add.call(this, type, listener, options);
+  };
+  doc.removeEventListener = function (type, listener, options) {
+    if (type === 'pointerup' || type === 'pointercancel') heldOn.delete(`${type} ${String(listener)}`);
+    return remove.call(this, type, listener, options);
+  };
+  try {
+    const el = await mount(CONTEXT, 'opener="context"');
+    menuOf(el).showPopover = () => {};
+    assert.equal(heldOn.size, 0, 'at rest');
+    const target = el.querySelector('[slot="target"]');
+    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    assert.equal(heldOn.size, 2, 'CONTROL: pressed');
+    doc.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+    assert.equal(heldOn.size, 0, 'released');
+    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+    drop(el);
+    await settle();
+    assert.equal(heldOn.size, 0, 'gone mid-press');
+  } finally {
+    doc.addEventListener = add;
+    doc.removeEventListener = remove;
+  }
+});
+
+test('opened by a key, it is placed at the focused element\'s block end, at the line\'s start: its right edge right to left (CONTROL: left to right, its left)', async () => {
+  for (const [direction, left] of [['ltr', '10px'], ['rtl', '90px']]) {
+    const el = await mount('<div slot="target"><button>Here</button></div><div slot="menu" aria-label="Area"><button>One</button></div>', 'opener="context"');
+    menuOf(el).showPopover = () => {};
+    const keyed = el.querySelector('[slot="target"] button');
+    keyed.style.direction = direction;
+    keyed.getBoundingClientRect = () => ({ left: 10, right: 90, top: 20, bottom: 30, width: 80, height: 10, x: 10, y: 20 });
+    keyed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
+    keyed.dispatchEvent(new KeyboardEvent('keyup', { key: 'ContextMenu', bubbles: true, cancelable: true }));
+    await settle();
+    const point = el.querySelector('[data-vera-part="point"]');
+    assert.deepEqual([point?.style.left, point?.style.top], [left, '30px'], direction === 'ltr' ? 'CONTROL' : 'rtl');
+    drop(el);
+  }
+});
+
 test('a Space whose click never came says nothing about the next press: a pointer on a checkbox item closes (CONTROL: Space keeps it open)', async () => {
   const el = await mount();
   const trigger = el.querySelector('[slot="trigger"]');
