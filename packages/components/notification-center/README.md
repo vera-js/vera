@@ -81,7 +81,7 @@ Keep the rows on the page while the popover is closed. Without them the count is
 the list jump. That is not worked around.
 
 **Words:** `count-message`, `unread-label`, `arrival-message` and `arrivals-message`. `count-message` and `arrivals-message` take plural forms
-(`count-message-few`), chosen by the closest `lang`. A change of `lang`, or of a plural form alone, is seen at the next change of the rows.
+(`count-message-few`), chosen by the closest `lang`, and say `{count}` in its numerals. A change of `lang`, or of a plural form alone, is seen at the next change of the rows.
 
 **The popup** is placed under the trigger, its end at the button's end, where the engine has anchor positioning; elsewhere it is
 centered as the platform does. It gets `role="dialog"` where it has no role and is a popover, and focus when it opens, not its first row; an

@@ -11,7 +11,6 @@ import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 import { popovers } from './popovers.mjs';
-import { lend } from '../packages/components/notification-center/src/notification-center/lent.ts';
 
 /** The net's named limit: jsdom cannot parse some CSS an engine accepts (anchor positioning, @starting-style). */
 const said = [];
@@ -96,31 +95,6 @@ const announced = async () => {
 const prepend = (markup) => $('ul').insertAdjacentHTML('afterbegin', markup);
 const codes = () => said.map((line) => /\(([a-z-]+)\)'?\s*$/.exec(line)?.[1] ?? line);
 
-test('lend: an attribute goes back where it is still as written, and what the page wrote since stays', () => {
-  const node = document.createElement('p');
-  node.setAttribute('a', 'mine');
-  node.setAttribute('c', 'mine');
-  const lent = lend();
-  lent.write(node, 'a', 'ours');
-  lent.write(node, 'a', 'ours again');
-  lent.write(node, 'b', 'ours');
-  lent.write(node, 'c', null);
-  lent.write(node, 'd', 'ours');
-  assert.deepEqual(['a', 'b', 'c', 'd'].map((name) => node.getAttribute(name)), ['ours again', 'ours', null, 'ours'], 'CONTROL: written');
-  node.setAttribute('d', 'the page');
-  lent.giveBack(() => false);
-  assert.equal(node.getAttribute('a'), 'ours again', 'CONTROL: not asked for');
-  lent.undo(node, 'b');
-  assert.deepEqual([node.getAttribute('b'), node.getAttribute('a')], [null, 'ours again'], 'one alone');
-  lent.giveBack(() => true);
-  assert.deepEqual(['a', 'b', 'c', 'd'].map((name) => node.getAttribute(name)), ['mine', null, 'mine', 'the page']);
-  lent.write(node, 'a', 'ours');
-  node.setAttribute('a', 'the page');
-  lent.write(node, 'a', 'ours');
-  lent.giveBack(() => true);
-  assert.equal(node.getAttribute('a'), 'the page', 'written over the page\'s own since: that one goes back');
-});
-
 test('at rest: the count is the unread rows, to see and to hear, the popup is a named dialog, and nothing is moved or warned', async () => {
   await fresh(INBOX(ROW('a') + ROW('b') + ROW('c', '')));
   assert.deepEqual(count(), ['2', '2 unread']);
@@ -166,6 +140,31 @@ test('the words take the language\'s plural form, else the one form, else Englis
   assert.equal(count()[1], '2 few');
   await fresh(`<div lang="no language">${INBOX(ROW('a') + ROW('b'), ' count-message="{count} other, of {count}"')}</div>`);
   assert.equal(count()[1], '2 other, of 2');
+});
+
+test('the words say the count in the page\'s numerals; the badge stays as the page draws digits (CONTROL: English)', async () => {
+  await fresh(`<div lang="ar-EG">${INBOX(ROW('a') + ROW('b') + ROW('c'))}</div>`);
+  const three = new Intl.NumberFormat('ar-EG').format(3);
+  assert.notEqual(three, '3', 'CONTROL: this Node has the numerals');
+  assert.deepEqual(count(), ['3', `${three} unread`]);
+  await fresh(INBOX(ROW('a') + ROW('b') + ROW('c')));
+  assert.deepEqual(count(), ['3', '3 unread'], 'CONTROL');
+});
+
+test('a change is read in one pass: the count the element writes does not make it read the rows again', async () => {
+  await fresh(INBOX(ROW('a') + ROW('b')));
+  const el = host();
+  const own = el.querySelectorAll.bind(el);
+  let reads = 0;
+  el.querySelectorAll = (selector) => {
+    if (selector === 'li') reads++;
+    return own(selector);
+  };
+  row('a').removeAttribute('data-unread');
+  await settle();
+  delete el.querySelectorAll;
+  assert.deepEqual(count(), ['1', '1 unread'], 'CONTROL: the change was read');
+  assert.equal(reads, 1);
 });
 
 test('rows are the list items of the element: not those of a list in a row or in a nav, and the element may be in a list itself', async () => {

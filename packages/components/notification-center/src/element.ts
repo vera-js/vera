@@ -8,12 +8,11 @@
  * and giving focus back are the platform's popover.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, messageOf, nextId } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, messageOf, nextId, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { announce, underBusy } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { serveLayer } from './notification-center/layer.js';
-import { lend } from './notification-center/lent.js';
 import { LOOK, SHEET } from './notification-center/sheet.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
@@ -45,24 +44,13 @@ const rowOf = (host: Element, node: Element): Element | null => {
 /** React writes `data-unread={false}` as "false". */
 const isUnread = (row: Element): boolean => (row.getAttribute('data-unread') ?? 'false') !== 'false';
 
-/**
- * `name`'s text for `count`: `name-<category>` in the closest `lang`'s plural (a `lang` that is no language is the
- * browser's), then `name`, then English.
- */
-const worded = (host: Element, name: string, count: number, english: string): string => {
-  let rules: Intl.PluralRules;
-  try {
-    rules = new Intl.PluralRules(host.closest('[lang]')?.getAttribute('lang') || undefined);
-  } catch {
-    rules = new Intl.PluralRules();
-  }
-  return (host.getAttribute(`${name}-${rules.select(count)}`) ?? host.getAttribute(name) ?? english).replaceAll('{count}', String(count));
-};
+/** `name`'s text for `count`: `name-<category>` in the page's language, then `name`, then English; the count in the page's numerals. */
+const worded = (host: Element, name: string, count: number, english: string): string => wordsOf(host, name, english, { count });
 
 const serve = (host: HTMLElement) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  const lent = lend();
+  const lent = borrow();
   let rows = new Set<Element>();
   /** Our own word, by its row. */
   const words = new Map<Element, HTMLElement>();
@@ -276,6 +264,7 @@ const serve = (host: HTMLElement) => {
     if (!host.dispatchEvent(new win.CustomEvent('beforenotificationread', { detail, bubbles: true, cancelable: true }))) return;
     for (const row of items) row.removeAttribute('data-unread');
     refresh(false);
+    observer.takeRecords();
     host.dispatchEvent(new win.CustomEvent('notificationread', { detail, bubbles: true }));
   };
 
@@ -308,7 +297,11 @@ const serve = (host: HTMLElement) => {
   /** What is there when served has not arrived. */
   refresh(true);
   /** The busy time may end in the change that brings the rows. */
-  const observer = new win.MutationObserver((records) => refresh(records.some(({ attributeName, oldValue }) => attributeName === 'aria-busy' && oldValue === 'true')));
+  const observer = new win.MutationObserver((records) => {
+    refresh(records.some(({ attributeName, oldValue }) => attributeName === 'aria-busy' && oldValue === 'true'));
+    /** Its own writes (the count's spans are parts) need no second pass: refresh read everything. */
+    observer.takeRecords();
+  });
   observer.observe(host, {
     childList: true,
     subtree: true,
