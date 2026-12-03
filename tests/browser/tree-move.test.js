@@ -40,6 +40,11 @@ const drag = async (from, to) => {
     await sendMouse({ type: 'move', position: [x + Math.round(3 * part), Math.round(start + (y - start) * part)] });
     await frame();
   }
+  /** A driven mouse's `dragover` comes with its next move in Chromium, and WebKit drops only after some at the place. */
+  for (let i = 0; i < 8; i++) {
+    await sendMouse({ type: 'move', position: [x + (i % 2) * 4, y] });
+    await frame();
+  }
 };
 
 it('a drag moves an item into the branch under it, from text and from a link, and says so once', async () => {

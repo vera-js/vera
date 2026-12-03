@@ -46,6 +46,10 @@
               "description": "Observed. Present: items are dragged into a branch, and cut and put down with Ctrl+X and Ctrl+V (Cmd on a Mac). moveInto(items, to) needs no attribute."
             },
             {
+              "name": "accepts-files",
+              "description": "Observed. Present: files dropped on the tree are told by treefiles, with the branch they were dropped on."
+            },
+            {
               "name": "moved-message",
               "description": "Read at a move. What is announced, {count} and {place} replaced. Default \"{count} moved to {place}\"."
             },
@@ -78,6 +82,14 @@
                 "text": "string | null"
               },
               "description": "The movable attribute."
+            },
+            {
+              "kind": "field",
+              "name": "acceptsFiles",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The accepts-files attribute."
             },
             {
               "kind": "method",
@@ -130,6 +142,20 @@
                 "text": "CustomEvent<{ item: Element, name: string, previous: string }>"
               },
               "description": "Before a name is written, bubbling and cancelable: canceled, the old label stays and nothing more happens."
+            },
+            {
+              "name": "treerenameend",
+              "type": {
+                "text": "CustomEvent<{ item: Element, name: string | null, reason: 'written' | 'kept' | 'undone' | 'refused' | 'canceled' | 'cut' }>"
+              },
+              "description": "A rename that opened is over, bubbling, once for each. name is what the item was left with, the old name too; null where the element kept nothing. undone is Escape, refused a name that cannot be, canceled your own cancel, cut an item or the element that went."
+            },
+            {
+              "name": "treefiles",
+              "type": {
+                "text": "CustomEvent<{ files: File[], entries: FileSystemEntry[], to: Element | null }>"
+              },
+              "description": "Files were dropped on the branch `to` (null: the top level), bubbling. Nothing is uploaded or added."
             },
             {
               "name": "beforetreemove",
