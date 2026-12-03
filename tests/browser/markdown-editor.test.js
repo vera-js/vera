@@ -401,7 +401,12 @@ it('a press on a button with the caret in a table leaves its text in sight, and 
   let drawn = 0;
   const watch = new MutationObserver(() => (drawn += host.querySelector('[data-vera-part="table"]') === null ? 0 : 1));
   watch.observe(host, { childList: true, subtree: true });
-  await press(bold);
+  /** Held as a person holds it: CodeMirror hears of a lost focus 10 ms later, and a driven click is over by then. */
+  const { left, top, width, height } = bold.getBoundingClientRect();
+  await sendMouse({ type: 'move', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+  await sendMouse({ type: 'down' });
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  await sendMouse({ type: 'up' });
   expect([field.value, drawn], ON).to.deep.equal([text.replace('one', '**one**'), 0]);
   view.contentDOM.blur();
   await until(() => drawn > 0, 'CONTROL: drawn without focus', 1000);
