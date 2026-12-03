@@ -1,17 +1,17 @@
 /**
  * **The live Markdown editor over the author's textarea**: the language, its look, and bold, italic and strikethrough by the editor's own tree.
  * The element loads it by its own bare name, so a page that never shows an editor never pays for it, and one where it cannot load keeps the
- * textarea. What is the same for any language is `field.ts`'s.
+ * textarea. What is the same for any language is `@verajs/field-editor`'s.
  */
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { syntaxTree } from '@codemirror/language';
 import { Compartment } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { createFieldEditor } from '@verajs/field-editor';
+import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
 import type { MarkdownChange } from '../markdown-editor/commands.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
 import type { EmphasisKind } from '../markdown-editor/emphasis.js';
-import { createFieldEditor } from './field.js';
-import type { FieldEditor, FieldOptions } from './field.js';
 import { styling, symbolsShown } from './styling.js';
 
 /** What the element hands over. */

@@ -97,6 +97,7 @@
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",
+        "./packages/field-editor:build",
         "./packages/styles:build",
         "./packages/ssr:build"
       ]

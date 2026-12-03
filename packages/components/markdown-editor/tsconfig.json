@@ -7,6 +7,7 @@
     "../../styles/src/**/*",
     "../../inserts/src/**/*",
     "../../components-utils/src/**/*",
+    "../../field-editor/src/**/*",
     "../../shared-utils/src/**/*",
     "../../shared-types/src/**/*",
     "../../hooks/*/src/**/*"

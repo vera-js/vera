@@ -15,6 +15,7 @@ let loads = 0;
 registerHooks({
   resolve: (specifier, context, next) => {
     if (specifier === '@verajs/components-utils') return next(at('../packages/components-utils/src/index.ts'), context);
+    if (specifier === '@verajs/field-editor') return next(at('../packages/field-editor/src/index.ts'), context);
     if (specifier === '@verajs/shared-utils') return next(at('../packages/shared-utils/src/index.ts'), context);
     if (specifier === LIVE) {
       loads++;

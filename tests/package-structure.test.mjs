@@ -220,13 +220,14 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   }
   /**
    * **Peers and dependencies are exactly what `src/` imports, both ways** (d7, 2026-11-20): a peer nothing imports makes
-   * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils) are
-   * inlined, so they are neither.
+   * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils, field-editor) are
+   * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it.
    */
   const imported = new Set();
   for (const [, text] of sources)
     for (const match of code(text).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@(?:verajs|vera-components|vera-hooks|codemirror)\/[a-z0-9-]+)/g))
-      if (!/^@verajs\/(?:shared-|components-utils$)/.test(match[1])) imported.add(match[1]);
+      if (match[1] === '@verajs/field-editor') for (const peer of regs.fieldEditor ?? []) imported.add(peer);
+      else if (!/^@verajs\/(?:shared-|components-utils$)/.test(match[1])) imported.add(match[1]);
   const peers = Object.keys(manifest.peerDependencies ?? {});
   const dependencies = Object.keys(manifest.dependencies ?? {});
   for (const peer of peers)
@@ -265,6 +266,7 @@ const regs = {
   build: rootManifest.wireit?.build?.dependencies ?? [],
   paths: tsconfig.compilerOptions?.paths ?? {},
   tests: readdirSync(ROOT + 'tests'),
+  fieldEditor: Object.keys(JSON.parse(read('packages/field-editor/package.json')).peerDependencies),
   ...Object.fromEntries(Object.entries(REGISTRIES).map(([key, file]) => [key, code(read(file))])),
 };
 const nested = packageDirs().filter((dir) => /^packages\/(?:components|hooks)\/[^/]+$/.test(dir));
@@ -410,6 +412,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['a component with no recipe', withFiles({ 'README.md': '# no recipe here' }), { ...registered }],
     /** What the import rule must NOT count: shared-* is inlined, and a comment is not an import. */
     ['a shared-utils import', withFiles({ 'src/diagnostics.ts': "import { diagnostic } from '@verajs/shared-utils';" }), registered, 0],
+    ['a field-editor import without its peers', withFiles({ 'src/live.ts': "import { createFieldEditor } from '@verajs/field-editor';" }), { ...registered, fieldEditor: ['@codemirror/state'] }, 1],
     ['a components-utils import', withFiles({ 'src/diagnostics.ts': "import { messageOf } from '@verajs/components-utils';" }), registered, 0],
     ['an import inside a comment', withFiles({ 'src/diagnostics.ts': "// import { css } from '@verajs/styles';" }), registered, 0],
     /** An attribute: the mark is the only way to be one, and it has no element. */
