@@ -752,6 +752,11 @@ from another machine, or after that is undone, has a variable changed.
   the text color clipped to a triangle, `clip-path`, not a `data:` mask a strict `img-src` policy would refuse), and
   the other components' generated glyphs are priced the same way before they stay. (Playwright's engines, headed,
   cross-origin isolated, 2026-12-01.)
+- **A list scrolled under a held item did not end its scroll in Firefox until `overflow-anchor` was `none`.** A kanban column that
+  scrolls itself, with one of its own cards held at its edge, scrolled on without end; Chromium and WebKit ended. The rule
+  was the only product change between the red run and the green one, so scroll anchoring is taken as the cause; it was not
+  shown by a probe. Consequence: `<vera-kanban>` and `<vera-sortable-list>` set it on the host and all in it while an item is
+  held. (Playwright's Firefox 159, headless, Windows 11, 2026-12-02.)
 
 ## Process and garbage
 
