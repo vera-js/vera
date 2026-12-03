@@ -323,7 +323,9 @@ export const setup = (host: TreeHost) => {
       if (label.getBoundingClientRect().width === 0) return false;
       const content = host.ownerDocument.createRange();
       content.selectNodeContents(label);
-      const { left, right } = content.getBoundingClientRect();
+      const { left, right, width } = content.getBoundingClientRect();
+      /** Nothing of it is drawn: there is no before. */
+      if (width === 0) return false;
       return label.matches(':dir(rtl)') ? clientX > right : clientX < left;
     };
     /**
@@ -370,10 +372,13 @@ export const setup = (host: TreeHost) => {
      */
     const observer = new MutationObserver((records) => {
       const doc = host.ownerDocument;
-      const loaded = (branch: Element, group: Element): void => {
+      /** Answers the item that takes the focus: the first new one, where the branch had it. */
+      const loaded = (branch: Element, group: Element): HTMLElement | null => {
         branch.removeAttribute('aria-busy');
         announce(host, (host.getAttribute('loaded-message') ?? '{count} items').replace('{count}', String(group.querySelectorAll(':scope > li').length)));
+        return doc.activeElement === branch ? group.querySelector<HTMLElement>(':scope > li') : null;
       };
+      let handoff: HTMLElement | null = null;
       let lists = false;
       for (const { type, target } of records) {
         if (type === 'childList') {
@@ -383,13 +388,12 @@ export const setup = (host: TreeHost) => {
         /** Our own removal, when items came, is heard here too: the wait is over by then. */
         const group = target as Element;
         const branch = group.closest('li');
-        if (!group.hasAttribute('data-vera-lazy') && branch?.getAttribute('aria-busy') === 'true' && groupOf(branch) === group) loaded(branch, group);
+        if (!group.hasAttribute('data-vera-lazy') && branch?.getAttribute('aria-busy') === 'true' && groupOf(branch) === group) handoff = loaded(branch, group) ?? handoff;
       }
-      if (!lists) return;
+      if (!lists && handoff === null) return;
       /** Where focus goes: the neighbor, else the parent (kept apart, since a later record in the batch can remove the neighbor too). */
       let lost: Element | null = null;
       let parent: Element | null = null;
-      let handoff: HTMLElement | null = null;
       let dropped = false;
       for (const record of records) {
         if (record.type !== 'childList') continue;
@@ -408,8 +412,7 @@ export const setup = (host: TreeHost) => {
           lazy.removeAttribute('data-vera-lazy');
           const branch = lazy.closest('li');
           if (branch) {
-            loaded(branch, lazy);
-            if (doc.activeElement === branch) handoff = lazy.querySelector<HTMLElement>(':scope > li');
+            handoff = loaded(branch, lazy) ?? handoff;
           }
         }
       }

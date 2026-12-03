@@ -302,3 +302,28 @@ test('a lazy branch that turns out empty: data-vera-lazy taken off its group end
   assert.equal(doc.body.textContent.includes('came: 0'), true);
   drop(el);
 });
+
+test('items put into a lazy branch and its mark taken off together: the wait ends, the first takes the focus, and the count is said once', async () => {
+  const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li></ul>');
+  el.setAttribute('loaded-message', 'both: {count}');
+  const heard = [];
+  const ear = new MutationObserver((records) => {
+    for (const { addedNodes } of records) for (const node of addedNodes) if (node.textContent.includes('both: ')) heard.push(node.textContent);
+  });
+  ear.observe(doc.documentElement, { childList: true, subtree: true });
+  const lazy = byId(el, 'lazy');
+  lazy.focus();
+  key(lazy, 'ArrowRight');
+  await settle();
+  const group = lazy.querySelector(':scope > ul');
+  group.innerHTML = '<li id="a"><span>a</span></li><li id="b"><span>b</span></li>';
+  group.removeAttribute('data-vera-lazy');
+  await settle();
+  assert.equal(lazy.hasAttribute('aria-busy'), false);
+  assert.equal(doc.activeElement?.id, 'a');
+  for (let i = 0; i < 100 && heard.length === 0; i++) await settle();
+  for (let i = 0; i < 20; i++) await settle();
+  ear.disconnect();
+  assert.deepEqual(heard, ['both: 2']);
+  drop(el);
+});
