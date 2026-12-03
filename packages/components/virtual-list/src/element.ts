@@ -202,21 +202,22 @@ const serve = (host: VirtualListHost): Served => {
   };
 
   /** Sizes and spacers at once, before the paint. The page is told a frame later: a standing row it changes in here would be a loop for the window. */
-  const resized = new win.ResizeObserver(() => {
+  const onSizes = () => {
     if (started && list !== null && host.clientHeight > 0) {
       hear();
       measure();
       space();
     }
     soon(true);
-  });
+  };
+  const resized = win.ResizeObserver === undefined ? null : new win.ResizeObserver(onSizes);
   const followed = new Set<Element>();
   /** A row that went is let go at once: its size is nothing now, which inside the observer's callback the window would report as a loop. */
   const leave = (): void => {
     for (const row of [...followed])
       if (row.parentElement !== list) {
         followed.delete(row);
-        resized.unobserve(row);
+        resized?.unobserve(row);
       }
   };
   /** The rows the page rendered: each one's size is followed. A new one never from inside the callback, for the same reason. */
@@ -225,7 +226,7 @@ const serve = (host: VirtualListHost): Served => {
     for (const { row } of standing())
       if (!followed.has(row)) {
         followed.add(row);
-        resized.observe(row);
+        resized?.observe(row);
       }
   };
   let frame = 0;
@@ -345,7 +346,7 @@ const serve = (host: VirtualListHost): Served => {
 
   changes.observe(host, { childList: true });
   track();
-  resized.observe(host);
+  resized?.observe(host);
   host.addEventListener('scroll', onScroll);
   host.addEventListener('keydown', onKeyDown);
   for (const type of ['focusin', 'focusout']) host.addEventListener(type, onFocus);
@@ -410,7 +411,7 @@ const serve = (host: VirtualListHost): Served => {
       for (const timer of [first, still, look, late]) win.clearTimeout(timer);
       win.cancelAnimationFrame(turning);
       win.cancelAnimationFrame(frame);
-      resized.disconnect();
+      resized?.disconnect();
       changes.disconnect();
       numbers.disconnect();
       host.removeEventListener('scroll', onScroll);

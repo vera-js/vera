@@ -79,7 +79,7 @@ if (COMPONENT) {
   const files = readdirSync(entry.dir);
   const surface = Object.values(await import(new URL('surface.ts', entry.dir).href))[0];
   const demo = files.includes('demo.ts') ? Object.values(await import(new URL('demo.ts', entry.dir).href))[0] : null;
-  const out = { has: demo !== null, said, seen: { attributes: [], parts: [] }, declaredParts: surface.parts.length, states: 0, hosts: 0, parked: [], instrument: false };
+  const out = { has: demo !== null, said, seen: { attributes: [], parts: [] }, declaredParts: surface.parts.length, reachedParts: (demo?.interactive ?? []).filter((item) => item.part !== undefined).length, states: 0, hosts: 0, parked: [], instrument: false };
   /** The hosts of `tag` under `root` whose own children include a parked carrier holding the author's markup. */
   const parkedIn = (root, tag) =>
     [...root.querySelectorAll(tag)].filter((host) => [...host.children].some((child) => child.hasAttribute('data-vm-unassigned') && child.childNodes.length > 0));
@@ -184,8 +184,8 @@ if (COMPONENT) {
       const out = run(key);
       assert.equal(out.has, true, `packages/components/${name} has no demo.ts beside its surface.ts`);
       assert.ok(out.states > 0, 'CONTROL: the demo has states');
-      /** A surface with no parts (checkbox's: the input and its label are the author's) has none to render. */
-      if (out.declaredParts > 0) assert.ok(out.seen.parts.length > 0, 'CONTROL: the states rendered parts');
+      /** A surface with no parts (checkbox's: the input and its label are the author's) has none to render, nor one whose parts all come by a key (mention-input's). */
+      if (out.declaredParts > out.reachedParts) assert.ok(out.seen.parts.length > 0, 'CONTROL: the states rendered parts');
       assert.ok(out.hosts > 0, 'CONTROL: the states rendered hosts of the tag');
       assert.equal(out.instrument, true, 'CONTROL: an element without ownsChildren reads as parked (else the parked check sees nothing)');
       assert.deepEqual(out.parked, [], `${name}: the author's markup is parked out of sight under light-DOM slots: declare ownsChildren`);

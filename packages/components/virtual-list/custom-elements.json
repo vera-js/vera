@@ -24,10 +24,6 @@
             {
               "name": "overscan",
               "description": "How many rows more are rendered at each side of what is seen; half as many behind a scroll. Default 4."
-            },
-            {
-              "name": "data-index",
-              "description": "On each <li>, yours: the row's number, from 0."
             }
           ],
           "members": [

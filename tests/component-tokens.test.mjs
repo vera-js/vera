@@ -101,11 +101,11 @@ export const breaches = (component, files, tokens, { data = new Map(), readsOf =
 const constants = new Map(
   [...readFileSync(TOKENS_SOURCE, 'utf8').matchAll(/export const ([A-Z_]+) = ['`]var\(--vera-([a-z-]+),/g)].map(([, constant, name]) => [constant, `--vera-${name}`]),
 );
-/** The custom properties a component's look reads: the token constants it imports from components-utils, and every name it writes. */
+/** The custom properties a component's look reads: the token constants it imports from components-utils (a look shared there imports them from tokens.ts), and every name it writes. */
 export const readNames = (files) => {
   const names = new Set();
   for (const [, text] of files) {
-    for (const [, list] of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'@verajs\/components-utils'/g))
+    for (const [, list] of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'(?:@verajs\/components-utils|\.\/tokens\.js)'/g))
       for (const item of list.split(',').map((s) => s.trim())) if (constants.has(item)) names.add(constants.get(item));
     for (const [name] of text.matchAll(/--vera-[a-z][a-z0-9-]*/g)) names.add(name);
   }
@@ -145,6 +145,9 @@ const lookFiles = (name) => {
     }
   };
   walk(join(ROOT, 'packages/components', name, 'src'));
+  /** A look that components share, in components-utils, is read with each that imports it. */
+  const shared = 'packages/components-utils/src/suggestion.ts';
+  if (files.some(([, text]) => /suggestionLook/.test(text))) files.push([shared, withoutComments(readFileSync(join(ROOT, shared), 'utf8'), 'suggestion.ts')]);
   return files;
 };
 

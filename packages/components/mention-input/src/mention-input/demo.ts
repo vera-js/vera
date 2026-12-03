@@ -21,4 +21,11 @@ export const mentionInputDemo = {
     { title: 'One line, and the page filters', markup: `<vera-mention-input filter="none"><label>To <input name="to" size="40"></label><datalist>${PEOPLE}</datalist></vera-mention-input>` },
     { title: 'Unstyled', markup: `<vera-mention-input data-vera-look="none"><label>Comment<br><textarea rows="3" cols="40"></textarea></label><datalist>${PEOPLE}</datalist></vera-mention-input>` },
   ],
+  interactive: [
+    { part: 'list', how: 'Type @ in the first field.' },
+    { part: 'option', how: 'Type @: each person is one.' },
+    { part: 'option-value', how: 'Type @: the name that is written.' },
+    { part: 'option-label', how: 'Type @: the second line of a person.' },
+    { part: 'more', how: 'Where there are more people than are drawn, or the datalist has aria-busy="true": the last line.' },
+  ],
 } as const satisfies ComponentDemo;
