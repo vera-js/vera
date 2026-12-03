@@ -84,3 +84,24 @@ it('Ctrl+X and Ctrl+V move by real keys, with no cut or paste event for the page
   for (const type of ['cut', 'paste']) document.removeEventListener(type, count);
   expect([inside('readme'), document.activeElement.id, events], ON).to.deep.equal([true, 'readme', 0]);
 });
+
+it('a drag across the rename field selects its text and moves nothing, also after a press on the label that ended outside the tree', async () => {
+  await mount('movable renamable');
+  await sendMouse({ type: 'move', position: center('readme') });
+  await sendMouse({ type: 'down' });
+  await sendMouse({ type: 'move', position: [600, 300] });
+  await sendMouse({ type: 'up' });
+  await frame();
+  el.rename(holder.querySelector('#readme'));
+  const input = holder.querySelector('#readme input');
+  input.setSelectionRange(0, 0);
+  const box = input.getBoundingClientRect();
+  const y = Math.round(box.top + box.height / 2);
+  let drags = 0;
+  el.addEventListener('dragstart', () => drags++);
+  await sendMouse({ type: 'move', position: [Math.round(box.left + 6), y] });
+  await sendMouse({ type: 'down' });
+  for (const x of [20, 40, 60]) await sendMouse({ type: 'move', position: [Math.round(box.left + x), y] });
+  await sendMouse({ type: 'up' });
+  expect([drags, input.selectionEnd > input.selectionStart, inside('readme')], ON).to.deep.equal([0, true, false]);
+});
