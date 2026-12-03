@@ -454,6 +454,22 @@ test('takeDrag: a closed branch opens under it and closes again where nothing wa
   assert.equal(fire('index', 'dragover'), false, 'the release ended it');
 });
 
+test('takeDrag: a second one closes what the first opened; a pointer that moves with no button ends it; a tree out of the page takes none', async () => {
+  await mount();
+  give(row(), 1);
+  fire('lib', 'dragover');
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(byId('lib').getAttribute('aria-expanded'), 'true', 'CONTROL, opened');
+  assert.equal(give(row(), 2), true);
+  assert.equal(byId('lib').getAttribute('aria-expanded'), 'false');
+  assert.equal(fire('index', 'dragover'), true, 'CONTROL, the second stands');
+  doc.body.dispatchEvent(Object.assign(new dom.window.Event('pointermove', { bubbles: true }), { buttons: 0 }));
+  assert.deepEqual([doc.querySelectorAll('[data-vera-drop]').length, fire('index', 'dragover')], [0, false]);
+  el.remove();
+  await settle();
+  assert.equal(give(row(), 3), false);
+});
+
 test('takeDrag: out of the tree and back in, it goes on', async () => {
   await mount();
   let told = 0;
