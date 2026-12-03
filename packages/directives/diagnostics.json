@@ -39,7 +39,7 @@
       "params": [
         "target"
       ],
-      "message": "\"{target}\" is not bindable — it is a navigation/script sink, an animation's value, a directive's attribute, or has its own directive.",
+      "message": "\"{target}\" is not bindable — it is a navigation/script sink, an instruction to the browser, an animation's value, a directive's attribute, or has its own directive.",
       "fix": "Use the class/style directives, write it in markup, or bind it in a component's template."
     },
     {

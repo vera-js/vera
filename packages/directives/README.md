@@ -131,8 +131,8 @@ designed page.
   `text`, `every`, `watch`, `focus-*`, `scroll-*`, `persist`, `copy`, `doc-class`, `init`.
   A `bind-*` to a navigation, script or fetch sink (`href`, `xlink:href`, `src`, `srcdoc`, `on*` and the rest), to `to`, `from`, `by` or `values`
   (an SVG animation's; by name, so on any element), or to another directive's attribute (`data-vd-*`, in any namespace: `data-foo-vd-bar` is
-  refused whether or not a kernel of that namespace is on the page), is refused in upper or lower case, whatever the value, and so is a
-  `type` on every `<script>`. `text` is refused on a `<script>` (a JSON data block too), a `<style>` (an SVG one too), `<iframe>`,
+  refused whether or not a kernel of that namespace is on the page), is refused in upper or lower case, whatever the value, and so are
+  `http-equiv`, `sandbox`, a `type` on every `<script>`, and a `content` on an element with an `http-equiv`. `text` is refused on a `<script>` (a JSON data block too), a `<style>` (an SVG one too), `<iframe>`,
   `<noscript>`, `<xmp>`, `<noembed>`, `<noframes>` and `<plaintext>`. Write those in markup, or in a component's template, which
   follows the renderer's rules. In an XML document another prefix for the xlink namespace (`xl:href`) is not known to these rules, nor to the renderer's.
 - **`query`** — `route` publishes `@route`; `query` binds state keys to the URL's query string;

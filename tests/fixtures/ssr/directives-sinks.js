@@ -10,8 +10,12 @@ wireDirectives([expressions, interactions]);
 export default class DirectivesSinks extends HTMLElement {
   connectedCallback() {
     init({ host: this, shadow: 'open' }, () => () => html`
-      <div data-vd-state="{ plain: 'ok', out: '</script></style></iframe><b id=out>x</b>', code: 'window.ran = 1', url: 'javascript:void(0)', to: '#b', js: 'text/javascript', seen: 'a & b <i>', key: 'code' }">
+      <div data-vd-state="{ plain: 'ok', out: '</script></style></iframe><b id=out>x</b>', code: 'window.ran = 1', url: 'javascript:void(0)', nav: '0;url=https://example.com/', to: '#b', js: 'text/javascript', seen: 'a & b <i>', key: 'code' }">
         <p id="control" data-vd-text="plain"></p>
+        <meta id="refresh" http-equiv="refresh" data-vd-bind-content="nav">
+        <meta id="refresh-after" data-vd-bind-content="nav" HTTP-EQUIV="refresh">
+        <meta id="policy" http-equiv="content-security-policy" data-vd-bind-content="nav">
+        <meta id="description" name="description" data-vd-bind-content="plain">
         <p id="config" data-vd-bind-data-vd-text="key" data-vd-bind-data-id="key"></p>
         <script id="json" type="application/json" data-vd-text="out"></script>
         <style id="style" data-vd-text="out"></style>

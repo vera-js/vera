@@ -126,8 +126,9 @@ const FORM_PROPS = new Set(['value', 'checked', 'selected', 'open']);
  * **the submit and fetch sinks** — `formaction`/`action` redirect a POST,
  * `srcset`/`imagesrcset`/`poster`/`data`/`background` fetch, `ping` beacons — which an attribute an author or a CMS writes
  * must not be able to aim; an SVG animation's values (`to`, `from`, `by`, `values`), which put a `javascript:` URL on the
- * link they animate (a click runs it in Chromium 159, Firefox 159 and WebKit 27.2); and the two that simply have their own
- * door (`style`, `class`). `hidden` joins them for the same one-door reason: it is `show` with inverted polarity. Every name
+ * link they animate (a click runs it in Chromium 159, Firefox 159 and WebKit 27.2); `http-equiv`, which makes a `<meta>` an
+ * instruction to the browser; `sandbox`, where a value can only loosen what the author set; and the two that simply have
+ * their own door (`style`, `class`). `hidden` joins them for the same one-door reason: it is `show` with inverted polarity. Every name
  * of the renderer's `URL_SINK` is here (`tests/directives-sinks.test.mjs`).
  *
  * Then every directive's own attribute: written by a bind, data would be a directive's configuration (a request, a swap,
@@ -137,9 +138,15 @@ const FORM_PROPS = new Set(['value', 'checked', 'selected', 'open']);
  * **By name, whatever the element and the value, and without case.** Parsed HTML is lower case already, but an SVG
  * attribute set by `setAttributeNS` or an XML import keeps its capitals, and the markup it is saved as is lower-cased when
  * it is parsed again. Only the judging ignores case: the attribute is written as the author spelled it (`viewBox`).
+ *
+ * An iframe's `allow` is not here: by name it would be refused on a custom element too, it is bound for real uses, and the
+ * browser asks the user for what it names. The rules read the element at setup: an `http-equiv` a script adds later is that
+ * script's own.
  */
-const REFUSED_BIND = /^(?:on|data-(?:.+-)?vd-|(?:href|src|xlink:href|action|formaction|data|to|from|by|values|srcdoc|style|class|srcset|imagesrcset|ping|poster|background|hidden)$)/i;
+const REFUSED_BIND = /^(?:on|data-(?:.+-)?vd-|(?:href|src|xlink:href|action|formaction|data|to|from|by|values|srcdoc|style|class|srcset|imagesrcset|ping|poster|background|hidden|http-equiv|sandbox)$)/i;
 const TYPE = /^type$/i;
+const CONTENT = /^content$/i;
+const HTTP_EQUIV = /^http-equiv$/i;
 const bind: Directive = {
   name: {
     match: (suffix: string) => (suffix.startsWith('bind-') ? { target: suffix.slice(5) } : null),
@@ -150,8 +157,16 @@ const bind: Directive = {
   ssr: true,
   setup(el, ctx) {
     const target = (ctx.selection as { target: string }).target;
-    /** A script's `type` decides whether its text is code, so a bound one is always refused, whatever the script holds. */
-    if (REFUSED_BIND.test(target) || (TYPE.test(target) && el.localName.toLowerCase() === 'script')) {
+    /**
+     * A script's `type` decides whether its text is code, so a bound one is always refused, whatever the script holds. A
+     * `<meta http-equiv>`'s `content` is an instruction: a refresh navigates with no click (written by script, in Chromium 159
+     * and WebKit 27.2; in served markup, in Firefox 159 too). A `<meta name="description">`'s `content` binds.
+     */
+    if (
+      REFUSED_BIND.test(target) ||
+      (TYPE.test(target) && el.localName.toLowerCase() === 'script') ||
+      (CONTENT.test(target) && el.getAttributeNames().some((name) => HTTP_EQUIV.test(name)))
+    ) {
       ctx.reject('bind-refused-target', [target]);
       return;
     }

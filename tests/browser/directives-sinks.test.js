@@ -130,3 +130,31 @@ it("data is never a directive: bound in the page, and bound in served markup the
     host.remove();
   }
 });
+
+/**
+ * A frame, since the thing to see is a navigation. The bound one is ready before the control frame starts, so when the
+ * control has left its page the bound one has had longer to leave its own.
+ */
+it('a bound content on a refresh meta does not navigate, and a hand-written one does', async () => {
+  const pack = new URL('../../packages/directives/dist/development/vera-directives.js', import.meta.url).href;
+  const away = new URL('../../package.json', import.meta.url).href;
+  const frame = (markup) => {
+    const el = document.createElement('iframe');
+    el.loads = 0;
+    el.addEventListener('load', () => el.loads++);
+    el.srcdoc = markup;
+    document.body.append(el);
+    return el;
+  };
+  const bound = ['<meta http-equiv="refresh" data-vd-bind-content="v">', '<meta data-vd-bind-content="v" HTTP-EQUIV="refresh">', '<meta http-equiv="refresh" content="99" data-vd-bind-content="v">'].map((meta) =>
+    frame(`<div data-vd-state="{ v: '0;url=${away}' }"><i data-vd-bind-title="v"></i>${meta}</div>
+      <script type="module">import * as d from '${pack}'; d.wireDirectives([d.expressions, d.interactions]); d.activate(document); await d.settled(); window.ready = 1;</script>`));
+  for (const el of bound) {
+    await until(() => el.contentWindow?.ready === 1, 'the bound frame is ready', 8000);
+    expect(el.contentDocument.querySelector('i').title, 'CONTROL: the directives ran').to.equal(`0;url=${away}`);
+  }
+  const control = frame(`<meta http-equiv="refresh" content="0;url=${away}">`);
+  await until(() => control.loads === 2, 'CONTROL: the hand-written one navigates', 8000);
+  for (const el of bound) expect(el.loads, 'the bound frame stayed').to.equal(1);
+  for (const el of [...bound, control]) el.remove();
+});

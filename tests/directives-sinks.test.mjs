@@ -59,15 +59,42 @@ test("every name the renderer judges a URL is a refused target", () => {
 });
 
 /** The spec, stated here: each name the renderer or the directive refuses, as it is written. */
-const WHOLE = ['href', 'src', 'action', 'formaction', 'data', 'xlink:href', 'srcdoc', 'style', 'class', 'srcset', 'imagesrcset', 'ping', 'poster', 'background', 'hidden', 'onclick', 'onload', 'to', 'from', 'by', 'values'];
+const WHOLE = ['href', 'src', 'action', 'formaction', 'data', 'xlink:href', 'srcdoc', 'style', 'class', 'srcset', 'imagesrcset', 'ping', 'poster', 'background', 'hidden', 'onclick', 'onload', 'to', 'from', 'by', 'values', 'http-equiv', 'sandbox'];
 test('every refused target is refused for an ordinary value too, and a plain one is set', async () => {
-  assert.equal(WHOLE.length, 21);
+  assert.equal(WHOLE.length, 23);
   for (const target of WHOLE) {
     const host = await mount(`<svg><a data-vd-bind-${target}="v" data-vd-bind-title="v"></a></svg>`, { v: 'x' });
     const a = host.querySelector('a');
     assert.equal(a.getAttribute('title'), 'x', `CONTROL: ${target}'s neighbor is bound`);
     assert.equal(a.hasAttribute(target), false, target);
     assert.ok(codes(a).includes('bind-refused-target'), `${target}: the code`);
+    host.remove();
+  }
+});
+
+test("a <meta http-equiv>'s content is refused, whatever its case, and an ordinary meta's and an iframe's allow bind", async () => {
+  const state = { v: '0;url=https://example.com/' };
+  for (const markup of ['<meta http-equiv="refresh" data-vd-bind-content="v" data-vd-bind-lang="v">', '<meta data-vd-bind-content="v" data-vd-bind-lang="v" http-equiv="refresh">', '<meta http-equiv="content-security-policy" data-vd-bind-content="v" data-vd-bind-lang="v">', '<meta HTTP-EQUIV="refresh" content="99" data-vd-bind-content="v" data-vd-bind-lang="v">']) {
+    const host = await mount(markup, state);
+    const meta = host.querySelector('meta');
+    const authored = /content="(\d+)"/.exec(markup)?.[1] ?? null;
+    assert.equal(meta.getAttribute('lang'), state.v, 'CONTROL: its neighbor is bound');
+    assert.equal(meta.getAttribute('content'), authored, "the content is the author's");
+    assert.ok(codes(meta).includes('bind-refused-target'), 'the code');
+    host.remove();
+  }
+  const el = doc.createElementNS('http://www.w3.org/1999/xhtml', 'meta');
+  el.setAttributeNS(null, 'HTTP-EQUIV', 'refresh');
+  el.setAttributeNS(null, 'data-vd-bind-content', 'v');
+  const kept = await mount('<p></p>', state);
+  kept.append(el);
+  await settled();
+  assert.ok(el.hasAttributeNS(null, 'HTTP-EQUIV'), 'CONTROL: it kept its capitals');
+  assert.equal(el.hasAttribute('content'), false, 'an http-equiv in capitals is one again when its markup is parsed');
+  kept.remove();
+  for (const [markup, target] of [['<meta name="description" data-vd-bind-content="v">', 'content'], ['<iframe data-vd-bind-allow="v"></iframe>', 'allow']]) {
+    const host = await mount(markup, state);
+    assert.equal(host.firstElementChild.getAttribute(target), state.v, `${target} binds`);
     host.remove();
   }
 });
@@ -233,6 +260,8 @@ const check = (markup) => {
   for (const id of ['good', 'bad']) assert.equal(root.querySelector(`#${id}`).getAttribute('to'), null, `${id}: no animation value is served from data`);
   assert.equal(root.querySelector('#link').getAttribute('xlink:href'), '#', 'the authored address is left as it was');
   assert.equal(root.querySelector('#typed').getAttribute('type'), 'application/json', 'a bound type on a script is refused');
+  for (const id of ['refresh', 'refresh-after', 'policy']) assert.equal(root.querySelector(`#${id}`).hasAttribute('content'), false, `${id}: an instruction to the browser is not served from data`);
+  assert.equal(root.querySelector('#description').getAttribute('content'), 'ok', 'CONTROL: a description is served');
   assert.equal(root.querySelector('#config').hasAttribute('data-vd-text'), false, "a directive's attribute is not served from data");
   assert.equal(root.querySelector('#config').getAttribute('data-id'), 'code', 'CONTROL: an ordinary data-* name is');
   assert.doesNotMatch(markup.replace(/data-vd-state="[^"]*"/, ''), /javascript:/i);

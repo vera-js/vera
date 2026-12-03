@@ -117,7 +117,7 @@ export const PROSE: Record<string, Prose> = {
   'name-forbidden': parseFailure,
   'strict-spelling': parseFailure,
   'ternary-missing-colon': parseFailure,
-  'bind-refused-target': (target: string) => [`"${target}" is not bindable — it is a navigation/script sink, an animation's value, a directive's attribute, or has its own directive.`, `Use the class/style directives, write it in markup, or bind it in a component's template.`],
+  'bind-refused-target': (target: string) => [`"${target}" is not bindable — it is a navigation/script sink, an instruction to the browser, an animation's value, a directive's attribute, or has its own directive.`, `Use the class/style directives, write it in markup, or bind it in a component's template.`],
   'class-not-object': () => [`data-vd-class takes a braced object of name: expression.`],
   'copy-refused': () => [`the clipboard write was refused.`],
   'copy-unavailable': () => [`the Clipboard API is unavailable here.`],
