@@ -614,6 +614,15 @@ test('a source replaced in the middle: what waits goes to the new one, and where
   assert.deepEqual(going(), []);
 });
 
+test('a source whose upload throws at once, for 5,000 files: each is told, and no stack runs out', async () => {
+  await mount({ ...disk().source, upload: () => { throw new Error('Closed'); } });
+  heard.length = 0;
+  await drop(part('rows'), Array.from({ length: 5000 }, (_, at) => file(String(at))));
+  const errors = () => heard.filter(([type]) => type === 'filebrowsererror');
+  for (let i = 0; i < 200 && errors().length < 5000; i++) await settle();
+  assert.deepEqual([errors().length, new Set(errors().map(([, detail]) => detail.error.message)).size, part('uploads').querySelector('[role="status"]').textContent], [5000, 1, '5,000 files failed.']);
+});
+
 test('a dropped folder of folders: the open folder is read once, at the end', async () => {
   const entry = (name) => ({ isFile: true, name, file: (done) => done(file(name)) });
   const folderOf = (name, ...inside) => ({ isFile: false, name, createReader: () => ({ readEntries: (done) => done(inside.splice(0)) }) });

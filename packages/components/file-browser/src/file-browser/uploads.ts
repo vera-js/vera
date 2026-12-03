@@ -62,6 +62,9 @@ export const serveUploads = (
     going.reason.textContent = '';
     going.bar.removeAttribute('value');
     going.bar.hidden = false;
+    /** A source that throws at once would go from one file to the next on one stack. */
+    await null;
+    if (signal.aborted) return;
     try {
       const work = send();
       /** The source is another now, and takes none. */
