@@ -162,7 +162,7 @@ describe('vera-input', () => {
     wrap.remove();
   });
 
-  it('a date input, which shows no placeholder, keeps its clear button by its events; text that is no number can be cleared', async () => {
+  it('a date input, which shows no placeholder in Chromium and Firefox, keeps its clear button by its events; text that is no number can be cleared', async () => {
     const wrap = await mount('<label>d <vera-input clearable><input type="date"></vera-input></label><label>n <vera-input clearable><input type="number"></vera-input></label>');
     const [date, number] = wrap.querySelectorAll('input');
     const shown = (input) => getComputedStyle(input.parentNode.querySelector('[data-vera-part="clear"]')).display !== 'none';

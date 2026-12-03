@@ -64,8 +64,8 @@ Focus ends in the input.
 
 The button follows a value your code writes too (`input.value = 'x'`), with no event: the stylesheet shows it by
 `:placeholder-shown`. For that, an input with no placeholder has `placeholder=" "` (one space) while `clearable` is on. An
-input type that shows no placeholder, such as `date`, is read at `input`, at its form's reset, and when the page comes
-back from the back/forward cache; after writing its value in code, dispatch an `input` event.
+input type that shows no placeholder, such as `date` in Chromium and Firefox, is read at `input`, at its form's reset, and
+when the page comes back from the back/forward cache; after writing its value in code, dispatch an `input` event.
 
 ## Loading
 
