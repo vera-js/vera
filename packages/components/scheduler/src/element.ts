@@ -103,8 +103,8 @@ export const setup = (host: SchedulerHost) => {
 
   /** Set while the element serves a list. */
   let show: (() => void) | undefined;
-  /** The date the element wrote itself, for a user's step: it is on show already. */
-  let wrote: string | null = null;
+  /** The `date` that is on show, the element's own writes too. Not the one an effect saw last: a page may write the old one back in the event of a step. */
+  let onShow: string | null = null;
 
   effect(() =>
     untrack(() => {
@@ -290,7 +290,7 @@ export const setup = (host: SchedulerHost) => {
         const to = Math.max(FIRST_DAY + 366, Math.min(LAST_DAY - 366, day));
         const turns = !same(to);
         at = tab = to;
-        host.date = wrote = isoOf(to);
+        host.date = onShow = isoOf(to);
         if (turns) {
           show?.();
           say('range-message', '{range}', { range: label() });
@@ -415,7 +415,7 @@ export const setup = (host: SchedulerHost) => {
         tab = number;
         if (same(number)) {
           at = number;
-          host.date = wrote = day.day;
+          host.date = onShow = day.day;
         }
         stop();
       };
@@ -481,8 +481,9 @@ export const setup = (host: SchedulerHost) => {
     const now = [host.date, host.view, host.today, host.firstDay, host.from, host.to, host.selectable, host.views, host.unavailable];
     const last = before;
     before = now;
-    if (last !== undefined && now.some((value, index) => value !== last[index] && (index > 0 || value !== wrote))) {
-      wrote = null;
+    if (last === undefined) onShow = host.date;
+    if (last !== undefined && (now.some((value, index) => value !== last[index] && index > 0) || now[0] !== onShow)) {
+      onShow = host.date;
       untrack(() => show?.());
     }
   });

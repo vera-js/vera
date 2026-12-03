@@ -154,6 +154,17 @@ test('a step within the month reads no day again: unavailable is not asked (CONT
   assert.equal(asked >= 35 && asked <= 80, true, String(asked));
 });
 
+test('a page that writes the old date back in schedulerrange has the old month (CONTROL: without it the new one is on show)', async () => {
+  for (const refuses of [false, true]) {
+    await mount(DAYS);
+    if (refuses) host.addEventListener('schedulerrange', () => (host.date = '2026-12-03'));
+    item('2026-12-03').focus();
+    press('PageDown');
+    await settle();
+    assert.deepEqual([host.date, shown()[0]], refuses ? ['2026-12-03', '2026-11-29'] : ['2027-01-03', '2026-12-27']);
+  }
+});
+
 test('selectable written later puts the buttons in, and taken away takes them out', async () => {
   await mount(DAYS, 'date="2026-12-03"');
   const count = () => host.querySelectorAll('[data-vera-part="add"]').length;
