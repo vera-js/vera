@@ -280,6 +280,269 @@ it('a top drawer comes from above and a bottom one from below (CONTROL: a center
   expect([await off('top'), await off('bottom'), await off('')], ON).to.deep.equal(['0px -100%', '0px 100%', 'none']);
 });
 
+const HANDLED = '<button slot="trigger">Open</button><dialog aria-label="D" style="inline-size:300px;block-size:300px"><div data-vera-part="handle"></div><p>text</p><button>Close</button></dialog>';
+/** Opened and at rest, its handle held and taken `dx`, `dy` in two moves, the button still down. */
+const pull = async (el, dx, dy, on = '[data-vera-part="handle"]') => {
+  el.querySelector('[slot="trigger"]').click();
+  await until(() => modal(el) && dialogOf(el).getAnimations().length === 0, `${ON}: open and at rest`, 2000);
+  const was = dialogOf(el).getBoundingClientRect();
+  const [x, y] = center(el.querySelector(on));
+  await sendMouse({ type: 'move', position: [x, y] });
+  await sendMouse({ type: 'down' });
+  await sendMouse({ type: 'move', position: [x + Math.round(dx / 2), y + Math.round(dy / 2)] });
+  await sendMouse({ type: 'move', position: [x + dx, y + dy] });
+  const is = dialogOf(el).getBoundingClientRect();
+  /** A rounded -0 is not 0 to chai. */
+  return [Math.round(is.left - was.left) + 0, Math.round(is.top - was.top) + 0];
+};
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+for (const [placement, dir, dx, dy] of [
+  ['end', 'ltr', 120, 0],
+  ['end', 'rtl', -120, 0],
+  ['start', 'ltr', -120, 0],
+  ['start', 'rtl', 120, 0],
+  ['top', 'ltr', 0, -120],
+  ['bottom', 'ltr', 0, 120],
+])
+  it(`a ${placement} drawer, ${dir}: its handle takes it outward, and let go far out it closes with no inline style left`, async () => {
+    const el = await mount(HANDLED, `dir="${dir}" placement="${placement}"`);
+    /** A top drawer's handle is near the top edge, so the pointer has nowhere to go: the handle is put at its other end. */
+    if (placement === 'top') el.querySelector('[data-vera-part="handle"]').style.marginBlockStart = '200px';
+    expect(await pull(el, dx, dy), `${ON}: it follows`).to.deep.equal([dx, dy]);
+    /** A hand that stopped is slow, so the way alone closes it: time is what this waits for. */
+    await wait(400);
+    await sendMouse({ type: 'up' });
+    await until(() => !dialogOf(el).open && !el.hasAttribute('open'), `${ON}: closed`, 2000);
+    const { translate, transition, inlineSize } = dialogOf(el).style;
+    expect([translate, transition, inlineSize], `${ON}: ours are gone, the author's is not`).to.deep.equal(['', '', '300px']);
+  });
+
+it('a short slow drag, one inward, one Escape ended and one that cancel refuses leave it open and at its edge (CONTROL: the same drag, not refused, closes it)', async () => {
+  const el = await mount(HANDLED, 'placement="end"');
+  const home = () => Math.abs(dialogOf(el).getBoundingClientRect().right - innerWidth) < 2;
+  const rest = async (what) => {
+    await until(home, `${ON}: back, ${what}`, 2000);
+    expect(dialogOf(el).open, `${ON}: open, ${what}`).to.equal(true);
+    dialogOf(el).close();
+    await until(() => !el.hasAttribute('open'), `${ON}: closed by hand`, 2000);
+  };
+  expect(await pull(el, 30, 0), ON).to.deep.equal([30, 0]);
+  await wait(400);
+  await sendMouse({ type: 'up' });
+  await until(home, `${ON}: short`, 2000);
+  await rest('short');
+  expect(await pull(el, -60, 0), `${ON}: not inward`).to.deep.equal([0, 0]);
+  await sendMouse({ type: 'up' });
+  await rest('inward');
+  expect(await pull(el, 120, 0), ON).to.deep.equal([120, 0]);
+  await sendKeys({ press: 'Escape' });
+  await sendMouse({ type: 'up' });
+  await rest('Escape');
+  dialogOf(el).addEventListener('cancel', (event) => event.preventDefault(), { once: true });
+  await pull(el, 120, 0);
+  await wait(400);
+  await sendMouse({ type: 'up' });
+  await until(home, `${ON}: refused`, 2000);
+  await rest('refused');
+  await pull(el, 120, 0);
+  await wait(400);
+  await sendMouse({ type: 'up' });
+  await until(() => !dialogOf(el).open, `${ON}: CONTROL, it closes`, 2000);
+});
+
+it('a flick closes it short of a quarter of its size (CONTROL: the same way gone slowly does not)', async () => {
+  const el = await mount(HANDLED, 'placement="end"');
+  /** Events of our own in one task, so the time between them is this row's and not the machine's. */
+  const go = (ms) => {
+    const handle = el.querySelector('[data-vera-part="handle"]');
+    const fire = (type, clientX, buttons) => handle.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 7, button: type === 'pointermove' ? -1 : 0, buttons, clientX }));
+    const from = performance.now();
+    fire('pointerdown', 500, 1);
+    fire('pointermove', 550, 1);
+    /** The frame a real hand has between two events: a style nobody computed is no place to slide from. */
+    dialogOf(el).getBoundingClientRect();
+    while (performance.now() - from < ms);
+    fire('pointerup', 550, 0);
+  };
+  el.querySelector('[slot="trigger"]').click();
+  await until(() => modal(el) && dialogOf(el).getAnimations().length === 0, `${ON}: open and at rest`, 2000);
+  go(400);
+  expect(dialogOf(el).open, `${ON}: CONTROL, slow`).to.equal(true);
+  go(30);
+  /** The translate the exit slides from; none where the engine closes at once. */
+  const slides = () => dialogOf(el).getAnimations().filter((each) => each.transitionProperty === 'translate').map((each) => parseFloat(each.effect.getKeyframes()[0].translate) || 0);
+  const flicked = slides();
+  expect(dialogOf(el).open, `${ON}: a flick`).to.equal(false);
+  await until(() => !el.hasAttribute('open') && dialogOf(el).getAnimations().length === 0, `${ON}: at rest`, 2000);
+  el.querySelector('[slot="trigger"]').click();
+  await until(() => modal(el) && dialogOf(el).getAnimations().length === 0, `${ON}: open again`, 2000);
+  dialogOf(el).close();
+  const plain = slides();
+  expect(flicked, `${ON}: the exit goes on from where the hand left it, where a plain close slides at all (${plain})`).to.deep.equal(plain.map(() => 50));
+  expect(plain, `${ON}: CONTROL, a plain close slides from its edge`).to.deep.equal(plain.map(() => 0));
+});
+
+const PANEL = '<button slot="trigger">Details</button><dialog aria-label="Details"><input class="in"><form method="dialog"><button value="saved">Close</button></form></dialog><input class="page">';
+const trigger = (el) => el.querySelector('[slot="trigger"]');
+const shown = (el) => until(() => dialogOf(el).open && el.hasAttribute('open') && trigger(el).getAttribute('aria-expanded') === 'true', `${ON}: shown`, 2000);
+const gone = (el, what = 'closed') => until(() => !dialogOf(el).open && !el.hasAttribute('open') && trigger(el).getAttribute('aria-expanded') === 'false', `${ON}: ${what}`, 2000);
+const focused = (el, selector) => document.activeElement === el.querySelector(selector);
+
+it('nonmodal: beside a page that is in use, not locked for a moment (CONTROL: the modal locks it)', async () => {
+  const marked = [];
+  const observer = new MutationObserver(() => marked.push(locked()));
+  observer.observe(document.documentElement, { attributeFilter: ['data-vera-locked'] });
+  const el = await mount(PANEL, 'nonmodal placement="end"');
+  trigger(el).click();
+  await shown(el);
+  expect([modal(el), getComputedStyle(dialogOf(el)).position], ON).to.deep.equal([false, 'fixed']);
+  await until(() => near(dialogOf(el).getBoundingClientRect().right, innerWidth) && high(dialogOf(el).getBoundingClientRect()), `${ON}: at its edge`, 2000);
+  expect(focused(el, '.in'), `${ON}: the focus is in it`).to.equal(true);
+  await sendMouse({ type: 'click', position: center(el.querySelector('.page')) });
+  expect([focused(el, '.page'), dialogOf(el).open], `${ON}: a press on the page does what it does, and closes nothing`).to.deep.equal([true, true]);
+  await frame();
+  expect(marked, `${ON}: no lock`).to.deep.equal([]);
+  trigger(el).click();
+  await gone(el);
+  const other = await mount();
+  trigger(other).click();
+  await until(() => marked.includes(true), `${ON}: CONTROL`, 2000);
+  observer.disconnect();
+});
+
+it('nonmodal: the focus goes back when it was inside, and stays on the page when it was there; a form gives its value', async () => {
+  const el = await mount(PANEL, 'nonmodal');
+  el.setAttribute('open', '');
+  await shown(el);
+  el.querySelector('.in').focus();
+  dialogOf(el).querySelector('form button').click();
+  await gone(el);
+  await until(() => focused(el, '[slot="trigger"]'), `${ON}: inside, with no opener: the trigger`, 2000);
+  expect(dialogOf(el).returnValue, ON).to.equal('saved');
+  trigger(el).focus();
+  trigger(el).click();
+  await shown(el);
+  el.querySelector('.page').focus();
+  el.removeAttribute('open');
+  await gone(el);
+  await frame();
+  expect(focused(el, '.page'), `${ON}: on the page it stays`).to.equal(true);
+});
+
+it('nonmodal: Escape closes it from inside alone, through a cancel that can refuse, and after a popover open in it', async () => {
+  const el = await mount(PANEL.replace('<form', '<button type="button" popovertarget="dm-pop">Menu</button><div id="dm-pop" popover>menu</div><form'), 'nonmodal');
+  const pop = el.querySelector('#dm-pop');
+  trigger(el).click();
+  await shown(el);
+  el.querySelector('.page').focus();
+  let heard = 0;
+  el.querySelector('.page').addEventListener('keydown', () => heard++);
+  await sendKeys({ press: 'Escape' });
+  expect([heard, dialogOf(el).open], `${ON}: from the page`).to.deep.equal([1, true]);
+  el.querySelector('.in').focus();
+  pop.showPopover();
+  await sendKeys({ press: 'Escape' });
+  await until(() => !pop.matches(':popover-open'), `${ON}: the popover's`, 2000);
+  expect(dialogOf(el).open, `${ON}: not also the drawer's`).to.equal(true);
+  let asked = 0;
+  dialogOf(el).addEventListener('cancel', (event) => {
+    asked++;
+    event.preventDefault();
+  }, { once: true });
+  await sendKeys({ press: 'Escape' });
+  expect([asked, dialogOf(el).open], `${ON}: refused`).to.deep.equal([1, true]);
+  await sendKeys({ press: 'Escape' });
+  await gone(el, 'CONTROL, by Escape from inside');
+});
+
+it('nonmodal: a popover elsewhere on the page, opened from inside, takes Escape first (CONTROL: the next one closes the drawer)', async () => {
+  const el = await mount(PANEL, 'nonmodal');
+  const pop = el.parentElement.appendChild(document.createElement('div'));
+  pop.popover = 'auto';
+  pop.textContent = 'elsewhere';
+  trigger(el).click();
+  await shown(el);
+  el.querySelector('.in').focus();
+  pop.showPopover();
+  await sendKeys({ press: 'Escape' });
+  await until(() => !pop.matches(':popover-open'), `${ON}: the popover's`, 2000);
+  expect(dialogOf(el).open, `${ON}: not also the drawer's`).to.equal(true);
+  await sendKeys({ press: 'Escape' });
+  await gone(el, 'CONTROL');
+});
+
+it('nonmodal: in a form the trigger submits nothing (CONTROL: a plain button there does)', async () => {
+  const holder = document.createElement('form');
+  holder.innerHTML = `<vera-dialog nonmodal>${PANEL.replace('<form method="dialog"><button value="saved">Close</button></form>', '')}</vera-dialog><button class="plain">Send</button>`;
+  let submits = 0;
+  holder.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submits++;
+  });
+  document.body.append(holder);
+  made.push(holder);
+  await frame();
+  const el = holder.querySelector('vera-dialog');
+  trigger(el).click();
+  await shown(el);
+  trigger(el).click();
+  await gone(el);
+  expect(submits, ON).to.equal(0);
+  holder.querySelector('.plain').click();
+  expect(submits, `${ON}: CONTROL`).to.equal(1);
+});
+
+it('nonmodal: Escape in a drawer inside a drawer closes the inner one; a modal opened over both gives them back', async () => {
+  const el = await mount(PANEL.replace('<form', '<vera-dialog class="inner" nonmodal><dialog aria-label="Inner"><input class="deep"></dialog></vera-dialog><form'), 'nonmodal');
+  const inner = el.querySelector('.inner');
+  trigger(el).click();
+  await shown(el);
+  inner.setAttribute('open', '');
+  await until(() => dialogOf(inner).open, `${ON}: the inner`, 2000);
+  const over = await mount();
+  trigger(over).click();
+  await until(() => modal(over), `${ON}: a modal`, 2000);
+  await sendKeys({ press: 'Escape' });
+  await until(() => !dialogOf(over).open, `${ON}: it alone`, 2000);
+  expect([dialogOf(el).open, dialogOf(inner).open], ON).to.deep.equal([true, true]);
+  inner.querySelector('.deep').focus();
+  await sendKeys({ press: 'Escape' });
+  await until(() => !dialogOf(inner).open, `${ON}: the inner one`, 2000);
+  expect(dialogOf(el).open, `${ON}: the outer stays`).to.equal(true);
+});
+
+it('nonmodal: served or written open by the dialog\'s own attribute it takes no focus and the host follows; a move leaves it open', async () => {
+  const el = await mount(PANEL.replace('<dialog', '<dialog open'), 'nonmodal');
+  await shown(el);
+  el.querySelector('.page').focus();
+  dialogOf(el).removeAttribute('open');
+  await gone(el);
+  dialogOf(el).setAttribute('open', '');
+  await shown(el);
+  expect(focused(el, '.page'), `${ON}: the focus is where it was`).to.equal(true);
+  let closes = 0;
+  dialogOf(el).addEventListener('close', () => closes++);
+  el.parentElement.prepend(el);
+  await frame();
+  await frame();
+  expect([dialogOf(el).open, el.hasAttribute('open'), modal(el), closes], `${ON}: moved`).to.deep.equal([true, true, false, 0]);
+});
+
+it('the content does not drag it, nor does a centered dialog\'s handle (CONTROL: the drawer\'s handle does)', async () => {
+  const el = await mount(HANDLED, 'placement="end"');
+  expect(await pull(el, 60, 0, 'p'), `${ON}: the text`).to.deep.equal([0, 0]);
+  await sendMouse({ type: 'up' });
+  dialogOf(el).close();
+  await until(() => !el.hasAttribute('open'), ON, 2000);
+  expect(await pull(el, 60, 0), `${ON}: CONTROL`).to.deep.equal([60, 0]);
+  await sendKeys({ press: 'Escape' });
+  await sendMouse({ type: 'up' });
+  dialogOf(el).close();
+  const middle = await mount(HANDLED);
+  expect(await pull(middle, 60, 0), `${ON}: centered`).to.deep.equal([0, 0]);
+  await sendMouse({ type: 'up' });
+});
+
 it('a dialog inside another element\'s shadow root locks the page too (CONTROL: released after)', async () => {
   const outer = document.createElement('div');
   document.body.append(outer);

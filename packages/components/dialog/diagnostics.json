@@ -14,6 +14,12 @@
       "fix": "Mark the message data-vera-part=\"description\", or give the <dialog> an aria-describedby."
     },
     {
+      "code": "dialog-handle-no-button",
+      "params": [],
+      "message": "has a handle and no button, so without a drag (a keyboard has Escape, a switch or a head pointer may have neither) nobody can close it.",
+      "fix": "Put a close button in the dialog, such as <form method=\"dialog\"><button>Close</button></form>."
+    },
+    {
       "code": "dialog-no-dialog",
       "params": [],
       "message": "has no direct child <dialog>, so there is nothing to open: the element wires the author's own <dialog> and renders none.",
@@ -24,6 +30,12 @@
       "params": [],
       "message": "has a dialog with no aria-label, no aria-labelledby and no heading, so a screen reader announces an unnamed dialog.",
       "fix": "Start the dialog with a heading (it becomes the name), or give the <dialog> an aria-label."
+    },
+    {
+      "code": "dialog-nonmodal-outside",
+      "params": [],
+      "message": "has dismiss=\"outside\" on a nonmodal dialog, which a press outside does not close: the page beside it is there to be used.",
+      "fix": "Take dismiss off, or use a popover for a surface that goes away on a press outside."
     }
   ]
 }
