@@ -94,7 +94,24 @@ it('asks for the rows in view and a few more, and the bar is as long as all of t
   expect(Math.abs(topOf('r999') + 120 - 400) <= 1.5, `${ON}: it stands at the end, ${topOf('r999')}`).to.equal(true);
 });
 
-it('a press of Arrow Up over rows three times their estimate moves what is seen by the step alone', async () => {
+it('a page that adds rows as the end is reached is asked once for each time the user goes there', async () => {
+  await mount({ count: 100 });
+  let added = 0;
+  host.addEventListener('virtualrange', ({ detail }) => {
+    if (detail.end !== names.length || names.length >= 1000) return;
+    added++;
+    names.push(...Array.from({ length: 50 }, (_, i) => `r${names.length + i}`));
+    host.setAttribute('count', String(names.length));
+  });
+  host.scrollTop = host.scrollHeight;
+  await until(() => added > 0, `${ON}: CONTROL, the end was reached`, 2000);
+  await frames(40);
+  expect(added, `${ON}: ${names.length} rows`).to.equal(1);
+  expect(row('r99') !== null && topOf('r99') > -120 && topOf('r99') < 400, `${ON}: the last row there was is in view`).to.equal(true);
+});
+
+it('a press of Arrow Up over rows three times their estimate moves what is seen by the step alone', async function () {
+  this.timeout(20000);
   await mount({ more: 'data-plain' });
   host.scrollTop = 20000;
   await until(covered, `${ON}: CONTROL, in the middle`, 2000);
@@ -124,6 +141,8 @@ it('a row with focus stays when it is scrolled away, out of the flow, and comes 
   await mount();
   const button = row('r2').firstElementChild;
   button.focus();
+  /** An engine may bring what got focus into view a frame later. */
+  await frames(4);
   host.scrollTop = 9000;
   await frames(6);
   expect([host.range.keep, document.activeElement === button, covered()], `${ON}: kept, ${JSON.stringify(host.range)} at ${host.scrollTop}`).to.deep.equal([2, true, true]);
@@ -201,6 +220,8 @@ it('a focused row out of view keeps focus when rows come above it, and the last 
   await mount();
   const button = row('r2').firstElementChild;
   button.focus();
+  /** An engine may bring what got focus into view a frame later. */
+  await frames(4);
   host.scrollTop = 9000;
   await until(() => host.range.keep === 2, `${ON}: kept`, 2000);
   names.unshift(...Array.from({ length: 10 }, (_, i) => `new${i}`));

@@ -201,7 +201,15 @@ const serve = (host: VirtualListHost): Served => {
     return undefined;
   };
 
-  const resized = new win.ResizeObserver(() => update());
+  /** Sizes and spacers at once, before the paint. The page is told a frame later: a standing row it changes in here would be a loop for the window. */
+  const resized = new win.ResizeObserver(() => {
+    if (started && list !== null && host.clientHeight > 0) {
+      hear();
+      measure();
+      space();
+    }
+    soon(true);
+  });
   const followed = new Set<Element>();
   /** A row that went is let go at once: its size is nothing now, which inside the observer's callback the window would report as a loop. */
   const leave = (): void => {
@@ -293,8 +301,10 @@ const serve = (host: VirtualListHost): Served => {
     scrolled = at;
     /** The end is the end, however much higher the rows there turn out: read before they are rendered. */
     const last = travel === 1 && at + host.clientHeight >= host.scrollHeight - 1;
+    /** The end of the rows there are now: a page that adds more as the end is reached would else be run through. */
+    const { count } = rows;
     update();
-    if (last) aim(() => rows.total() - host.clientHeight);
+    if (last) aim(() => rows.offsetOf(Math.min(count, rows.count)) - host.clientHeight);
   };
   /** Not at once: while focus goes, the row it leaves must stand. */
   const onFocus = (): void => soon(true);
