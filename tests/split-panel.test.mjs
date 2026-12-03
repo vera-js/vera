@@ -227,3 +227,21 @@ test('taken out of the page it gives back what it wrote, and its bars go', async
   await settle();
   assert.equal(bars().length, 2, 'CONTROL: and back');
 });
+
+test('a page that moves a pane\'s style at each frame does not have the panes and the bars looked for again', async () => {
+  await mount('<nav>a</nav><main>b</main>', 'sizes="240px 1fr"');
+  const [pane] = panes();
+  let asked = 0;
+  const { querySelector } = pane;
+  /** A bar asks an unlabeled pane for its heading. */
+  pane.querySelector = function (...args) {
+    asked++;
+    return querySelector.apply(this, args);
+  };
+  pane.style.opacity = '0.5';
+  await settle();
+  assert.equal(asked, 0);
+  pane.setAttribute('data-vera-collapsible', '');
+  await settle();
+  assert.ok(asked > 0, 'CONTROL: what the panel does read is a search');
+});

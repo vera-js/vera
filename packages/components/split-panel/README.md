@@ -21,7 +21,7 @@ document.body.innerHTML = `
 A child with `hidden` is no pane for as long, and its bar goes too. Panels nest.
 
 **`sizes`** has one size for each pane, hidden ones too, and the unit says what happens when the window changes: a pane in `px`, `em`, `rem` or `ch` keeps its size,
-and those in `fr` share what is left, after paddings and borders, as `flex: 1` does. With none in `fr` the last pane takes the rest. In a panel too narrow for them the lengths shrink alike, and a drag there keeps what they show. A percentage is a share: 30% and 70% are `3fr 7fr`.
+and those in `fr` share what is left, after paddings and borders, as `flex: 1` does. With none in `fr` the last pane takes the rest. In a panel too narrow for them the lengths shrink alike, and a drag there keeps what those in `px` show. A percentage is a share: 30% and 70% are `3fr 7fr`.
 After a drag a length is in `px`, and the shares have the same sum as before. Write `sizes` and the panes move; a drag writes it once, at its end.
 
 **Bounds are your CSS:** each pane's `min-width` and `max-width` (or the heights, stacked), in lengths: a bar does not stop at one in percent. Both hold in a window of any size. A pane is a
