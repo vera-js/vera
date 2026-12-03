@@ -303,4 +303,13 @@ test('taken out of the page it leaves the markup as it was, and development says
   assert.equal(said.filter((line) => line.includes('mention-input-no-field')).length, isProduction ? 0 : 1, said.join());
   await fresh(MARKUP('', '', '<textarea></textarea>').replace('Comment ', ''));
   assert.equal(said.filter((line) => line.includes('mention-input-no-name')).length, isProduction ? 0 : 1, said.join());
+  const english = () => said.filter((line) => line.includes('mention-input-english-words'));
+  assert.deepEqual(english(), [], 'CONTROL: an English page');
+  await fresh(`<div lang="fr">${MARKUP()}</div>`);
+  assert.equal(english().length, isProduction ? 0 : 1, said.join());
+  if (isProduction) return;
+  /** The attributes it asks for are the ones that quiet it. */
+  const names = english()[0].match(/Give it (.+?) in that language/)[1].split(', ');
+  await fresh(`<div lang="fr">${MARKUP(names.map((name) => ` ${name}="{count} mots"`).join(''))}</div>`);
+  assert.deepEqual(english(), [], said.join());
 });
