@@ -24,4 +24,8 @@ export const PROSE: Record<string, Prose> = {
     'is an alertdialog with no description, so a screen reader announces its title but not the message it asks about.',
     'Mark the message data-vera-part="description", or give the <dialog> an aria-describedby.',
   ],
+  'dialog-handle-no-button': () => [
+    'has a handle and no button, so without a drag (a keyboard has Escape, a switch or a head pointer may have neither) nobody can close it.',
+    'Put a close button in the dialog, such as <form method="dialog"><button>Close</button></form>.',
+  ],
 };

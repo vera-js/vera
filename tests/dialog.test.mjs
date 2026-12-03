@@ -106,6 +106,7 @@ test('it warns once, with a code: no dialog, an unnamed dialog, an alertdialog w
     ['<dialog><p>No name.</p></dialog>', /dialog-no-label/],
     ['<dialog role="alertdialog"><h2>Delete?</h2><p data-vera-part="description">Gone for good.</p><button>OK</button></dialog>', /dialog-alert-no-autofocus/],
     ['<dialog role="alertdialog"><h2>Delete?</h2><button autofocus>Cancel</button></dialog>', /dialog-alert-no-description/],
+    ['<dialog aria-label="D"><div data-vera-part="handle"></div></dialog>', /dialog-handle-no-button/],
   ]) {
     const el = await mount(inner);
     saidOnce(code);

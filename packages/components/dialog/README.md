@@ -70,6 +70,10 @@ Default: centered. Entry fades or slides in on every engine; the exit animates w
 engine can, and is instant in Firefox. `data-vera-look="none"` on the host drops the look and keeps the scroll lock and
 the placement.
 
+**Drag to dismiss.** `<div data-vera-part="handle"></div>` as the dialog's own child drags a drawer out over its edge. Past a quarter of its
+size, or let go in a flick, it closes through `cancel`, so a listener can refuse it; else it goes back, and in a drag Escape puts it back too.
+Nothing but the handle drags, and a centered dialog or an alert dialog does not. Give it a close button as well: not everybody can drag.
+
 **Popups above an open dialog.** A modal dialog makes everything outside it inert, including a toast or a select's list
 shown on top of it. Render those inside the open `<dialog>`.
 

@@ -10,7 +10,7 @@
  * framework's bound state stays in step. Every user close goes through the platform's cancelable `cancel`.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, dragOn } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOCK, LOCK_SHEET, LOOK, SHEET } from './dialog/styles.js';
@@ -44,6 +44,12 @@ const ask = (dialog: HTMLDialogElement): void => {
   if (REQUEST) dialog.requestClose();
   else if (dialog.dispatchEvent(new (dialog.ownerDocument.defaultView as Window & typeof globalThis).Event('cancel', { cancelable: true }))) dialog.close();
 };
+
+/** Let go past this share of its size, or outward faster than this many pixels a millisecond, a dragged drawer asks to close. */
+const FAR = 0.25;
+const FAST = 0.5;
+/** The time a speed is read over, in milliseconds: an event's own step is too short for the engines' coarse clocks. */
+const WINDOW = 40;
 
 /** A point inside the dialog's own box (its border box: the backdrop is outside it, its scrollbar inside). */
 const inside = (dialog: Element, event: PointerEvent): boolean => {
@@ -190,6 +196,68 @@ export const setup = (host: DialogHost) => {
       return () => {
         dialog.removeEventListener('pointerdown', onDown);
         dialog.removeEventListener('pointerup', onUp);
+      };
+    });
+
+  /**
+   * **A drawer's handle**, the author's and the dialog's own child: dragged outward it takes the drawer with it. Only the handle drags, so a
+   * scroll or a selection in the content never does. Its own effect, made only where there is one.
+   */
+  const handle = !alert ? dialog.querySelector<HTMLElement>(':scope > [data-vera-part="handle"]') : null;
+  if (__DEV__ && handle !== null && dialog.querySelector('button') === null)
+    console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-handle-no-button', __DEV__ && PROSE['dialog-handle-no-button']()));
+  if (modal && handle !== null)
+    effect(() => {
+      const styles = borrowStyle(dialog);
+      /** Up and down, the way out (1 toward the right or the bottom), and the dialog's size along it. */
+      let tall = false;
+      let out = 1;
+      let size = 0;
+      let from = 0;
+      let by = 0;
+      let speed = 0;
+      /** Where it was a window ago, and when. */
+      let past = 0;
+      let then = 0;
+      const now = () => (dialog.ownerDocument.defaultView as Window).performance.now();
+      const drop = dragOn(handle, {
+        start: (event) => {
+          const placement = host.getAttribute('placement') ?? '';
+          if (!dialog.open || !['end', 'start', 'top', 'bottom'].includes(placement)) return false;
+          tall = placement === 'top' || placement === 'bottom';
+          out = placement === 'bottom' || (!tall && (placement === 'end') !== dialog.matches(':dir(rtl)')) ? 1 : -1;
+          const box = dialog.getBoundingClientRect();
+          size = tall ? box.height : box.width;
+          from = tall ? event.clientY : event.clientX;
+          by = speed = past = 0;
+          then = now();
+          return true;
+        },
+        move: (event) => {
+          if (event.buttons === 0) return false;
+          by = Math.max(0, ((tall ? event.clientY : event.clientX) - from) * out);
+          const at = now();
+          if (at - then >= WINDOW) {
+            speed = (by - past) / (at - then);
+            past = by;
+            then = at;
+          }
+          styles.write('transition', 'none');
+          styles.write('translate', tall ? `0 ${by * out}px` : `${by * out}px`);
+          return true;
+        },
+        end: (back) => {
+          const since = now() - then;
+          /** Held still before the release, it is slow: the time since the last move counts. */
+          if (since >= WINDOW / 2) speed = (by - past) / since;
+          if (!back && dialog.open && by > 0 && (by > size * FAR || speed > FAST)) ask(dialog);
+          /** Closed, it slides on from here; refused or short, it slides back. */
+          styles.giveBack();
+        },
+      });
+      return () => {
+        drop();
+        styles.giveBack();
       };
     });
 };

@@ -26,6 +26,7 @@ export const dialogSurface = {
   ],
   parts: [
     { name: 'dialog', description: 'The author\'s direct child <dialog>.' },
+    { name: 'handle', description: 'Optional, in a placed dialog: a direct child of the <dialog> that drags it out over its own edge, which closes it.' },
     { name: 'title', description: 'Optional, the dialog\'s name when it has no heading: an element marked data-vera-part="title".' },
     { name: 'description', description: 'Optional, the dialog\'s description (aria-describedby): an element marked data-vera-part="description".' },
   ],
