@@ -201,6 +201,8 @@ tree.addEventListener('treerenameend', ({ detail: { item, reason } }) => {
 for (const type of ['treemove', 'treerename', 'treefiles']) tree.addEventListener(type, ({ detail }) => { /* save */ });
 ```
 
+**A whole one**, with the open folder as a list or a grid beside the tree, is [examples/file-browser](https://github.com/vera-js/vera/tree/main/examples/file-browser).
+
 **Not tested** for moving: any screen reader, touch, and whether each engine scrolls the tree under a drag at its edge.
 
 **Not tested** for filter and rename: any screen reader, touch, an IME's own composition (its events are imitated), a framework's render in answer to
@@ -209,7 +211,7 @@ for (const type of ['treemove', 'treerename', 'treefiles']) tree.addEventListene
 **Lazy branches.** Serve a branch closed with an empty `<ul data-vera-lazy>`. Opening it fires `treeload`, bubbling and
 cancelable, with `detail: { item }`; the item is `aria-busy` until your items arrive in its group. Then the count is
 announced (`loaded-message` on the host, default `"{count} items"`), and if the branch had focus it moves to the first
-new item that is shown. The count is of all that arrived.
+new item that is shown. The count is of all that arrived. A folder that turns out empty says nothing by itself: take `data-vera-lazy` off its group and `aria-busy` off the item.
 
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
 each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.

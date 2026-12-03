@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A file browser</title>
+    <!-- The CDN shape: production bundles through an import map, no build. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "@verajs/core": "/packages/core/dist/vera.min.js",
+          "@verajs/renderer": "/packages/renderer/dist/vera-renderer.min.js",
+          "@verajs/styles": "/packages/styles/dist/vera-styles.min.js",
+          "@vera-hooks/announce": "/packages/hooks/announce/dist/vera-announce.min.js",
+          "@vera-hooks/roving-focus": "/packages/hooks/roving-focus/dist/vera-roving-focus.min.js",
+          "@vera-hooks/typeahead": "/packages/hooks/typeahead/dist/vera-typeahead.min.js",
+          "@vera-components/breadcrumb": "/packages/components/breadcrumb/dist/vera-breadcrumb.min.js",
+          "@vera-components/listbox": "/packages/components/listbox/dist/vera-listbox.min.js",
+          "@vera-components/menu": "/packages/components/menu/dist/vera-menu.min.js",
+          "@vera-components/tree": "/packages/components/tree/dist/vera-tree.min.js"
+        }
+      }
+    </script>
+    <style>
+      body { margin: 1rem; color-scheme: light dark; font: 14px/1.5 system-ui, sans-serif; }
+      main { display: grid; grid-template-columns: minmax(10rem, 1fr) 3fr; gap: 1rem; }
+      @media (max-width: 40rem) { main { grid-template-columns: 1fr; } }
+      #tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-block: 0.5rem; }
+      #rows { max-block-size: 70vh; min-block-size: 12rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Files</h1>
+    <main>
+      <vera-tree aria-label="Folders" selection="single" movable accepts-files><ul></ul></vera-tree>
+      <section aria-label="Contents">
+        <nav data-vera-breadcrumb aria-label="Folder"><ol id="path"></ol></nav>
+        <div id="tools">
+          <input id="search" type="search" aria-label="Find in this folder" placeholder="Find in this folder" />
+          <span id="sort" role="group" aria-label="Sort by">
+            <button type="button" value="name">Name</button>
+            <button type="button" value="size">Size</button>
+            <button type="button" value="date">Date</button>
+          </span>
+          <button id="view" type="button" aria-pressed="false">Grid</button>
+        </div>
+        <vera-menu opener="context">
+          <vera-listbox slot="target" aria-label="Files" selection="extended" layout="list"><ul id="rows"></ul></vera-listbox>
+          <div slot="menu" id="actions" popover="auto" aria-label="File actions">
+            <button value="open">Open</button>
+            <button value="file">New file</button>
+            <button value="folder">New folder</button>
+            <button value="rename">Rename <kbd>F2</kbd></button>
+            <button value="up">Move to the folder above</button>
+            <button value="delete">Delete</button>
+          </div>
+        </vera-menu>
+        <p id="none" hidden>Nothing here.</p>
+        <p id="said" role="status"></p>
+      </section>
+    </main>
+    <dialog id="ask" aria-label="A name">
+      <form method="dialog">
+        <label><span></span> <input autocomplete="off" required autofocus /></label>
+        <button value="save">Save</button>
+        <button value="cancel" formnovalidate>Cancel</button>
+      </form>
+    </dialog>
+    <script type="module" src="./browser.js"></script>
+  </body>
+</html>

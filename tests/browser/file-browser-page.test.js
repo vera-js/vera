@@ -1,0 +1,134 @@
+/**
+ * **examples/file-browser, the page itself, driven**: a folder opened from the tree and by the path, a slow answer after a later one, the sort, choosing
+ * with Ctrl and Shift, a rename by F2, a real drag from the contents into the tree, and the grid. The production bundles, as the page serves them.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { ON } from './engine.js';
+import { until } from './until.js';
+
+let frame;
+let doc;
+let files;
+const frameTick = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const $ = (selector) => doc.querySelector(selector);
+const $$ = (selector) => [...doc.querySelectorAll(selector)];
+const names = () => $$('#rows > li').map((row) => row.children[1].textContent);
+const row = (name) => $$('#rows > li').find((each) => each.children[1].textContent === name);
+const folder = (path) => $$('vera-tree li').find((item) => item.dataset.path === path);
+const chosen = () => $$('#rows > [aria-selected="true"]').map((each) => each.children[1].textContent);
+const where = () => $$('#path a').map((step) => step.textContent).join('/');
+const until2 = (what, test) => until(test, `${ON}: ${what}`, 4000);
+
+beforeEach(async () => {
+  frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;inset:0;width:900px;height:580px;border:0;background:white';
+  frame.src = '/examples/file-browser/index.html';
+  document.body.append(frame);
+  await new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+  doc = frame.contentDocument;
+  await until2('the first folder', () => names().length === 3 && folder('Notes/'));
+  /** The page's own copy of the module, so its delay can be set. */
+  files = await frame.contentWindow.eval("import('/examples/file-browser/files.js')");
+});
+afterEach(async () => {
+  await sendMouse({ type: 'up' });
+  frame.remove();
+});
+
+const click = (node, more = {}) => node.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...more }));
+const center = (node) => {
+  const box = node.getBoundingClientRect();
+  return [Math.round(box.left + Math.min(40, box.width / 2)), Math.round(box.top + box.height / 2)];
+};
+
+it('folders first and numbers in order; a folder opens from the tree and the path goes back', async () => {
+  expect(names(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
+  click(folder('Notes/').firstElementChild);
+  await until2('Notes', () => where() === 'Files/Notes');
+  expect(names(), ON).to.deep.equal(['ideas 2.md', 'ideas 10.md']);
+  click($('#sort [value="name"]'));
+  expect(names(), `${ON}: down`).to.deep.equal(['ideas 10.md', 'ideas 2.md']);
+  click($('#path a'));
+  await until2('the top', () => where() === 'Files');
+});
+
+it('a folder that answers after a later one was opened is thrown away (CONTROL: alone it is shown)', async () => {
+  files.pause.ms = (path) => (path === 'Notes/' ? 400 : 20);
+  click(folder('Notes/').firstElementChild);
+  click(folder('Pictures/').firstElementChild);
+  await until2('Pictures', () => where() === 'Files/Pictures');
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  expect(where(), ON).to.equal('Files/Pictures');
+  click(folder('Notes/').firstElementChild);
+  await until2('CONTROL, Notes', () => where() === 'Files/Notes');
+});
+
+it('a press chooses one, Ctrl adds, Shift is the range, and Enter opens a folder', async () => {
+  click(row('Notes'));
+  click(row('README.md'), { ctrlKey: true });
+  expect(chosen(), ON).to.deep.equal(['Notes', 'README.md']);
+  click(row('Notes'));
+  click(row('README.md'), { shiftKey: true });
+  expect(chosen(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
+  click(row('Pictures'));
+  expect(chosen(), ON).to.deep.equal(['Pictures']);
+  row('Pictures').focus();
+  await sendKeys({ press: 'Enter' });
+  await until2('it opened', () => where() === 'Files/Pictures');
+});
+
+it('F2 asks for a name, and a name that is there is refused in words', async () => {
+  row('README.md').focus();
+  await sendKeys({ press: 'F2' });
+  await until2('the dialog', () => $('#ask').open);
+  expect(doc.activeElement.value.slice(doc.activeElement.selectionStart, doc.activeElement.selectionEnd), `${ON}: without its extension`).to.equal('README');
+  await sendKeys({ type: 'ABOUT' });
+  await sendKeys({ press: 'Enter' });
+  await until2('renamed', () => row('ABOUT.md') !== undefined);
+  row('Notes').focus();
+  await sendKeys({ press: 'F2' });
+  await until2('the dialog again', () => $('#ask').open);
+  await sendKeys({ type: 'Pictures' });
+  await sendKeys({ press: 'Enter' });
+  await until2('refused', () => $('#said').textContent.includes('already there'));
+  expect(names(), ON).to.deep.equal(['Notes', 'Pictures', 'ABOUT.md']);
+});
+
+it('a real drag takes a file from the contents into a folder of the tree', async () => {
+  const from = center(row('README.md'));
+  const to = center(folder('Notes/').firstElementChild);
+  await sendMouse({ type: 'move', position: from });
+  await sendMouse({ type: 'down' });
+  for (const part of [0.1, 0.4, 0.8, 1]) {
+    await sendMouse({ type: 'move', position: [0, 1].map((i) => Math.round(from[i] + (to[i] - from[i]) * part)) });
+    await frameTick();
+  }
+  for (let i = 0; i < 8; i++) {
+    await sendMouse({ type: 'move', position: [to[0] + (i % 2) * 4, to[1]] });
+    await frameTick();
+  }
+  await until2('the folder is marked', () => folder('Notes/').hasAttribute('data-vera-drop'));
+  await sendMouse({ type: 'up' });
+  await until2('it is gone from here', () => row('README.md') === undefined);
+  click(folder('Notes/').firstElementChild);
+  await until2('it is there', () => where() === 'Files/Notes' && names().includes('README.md'));
+});
+
+it('as a grid, Right and Down move among the files', async () => {
+  click($('#view'));
+  await frameTick();
+  row('Notes').focus();
+  await sendKeys({ press: 'ArrowRight' });
+  expect(doc.activeElement === row('Pictures'), ON).to.equal(true);
+  expect($('vera-listbox').getAttribute('layout'), ON).to.equal('grid');
+});
+
+it('a folder with no folders in it stops waiting (CONTROL: it waits first)', async () => {
+  files.pause.ms = () => 200;
+  const notes = folder('Notes/');
+  notes.focus();
+  await sendKeys({ press: 'ArrowRight' });
+  expect(notes.getAttribute('aria-busy'), `${ON}: CONTROL`).to.equal('true');
+  await until2('it ended', () => !notes.hasAttribute('aria-busy'));
+});
