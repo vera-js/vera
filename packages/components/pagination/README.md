@@ -33,6 +33,7 @@ pages(5, 9); // [1, null, 4, 5, 6, null, 9]
 ```
 
 The first and last are always there, with `siblings` pages on each side of the current one. The row keeps one length once the
-pages no longer fit, so "next" stays under the pointer. Draw a `null` as `<li aria-hidden="true">…</li>`.
+pages no longer fit, so "next" stays under the pointer. Draw a `null` as `<li aria-hidden="true">…</li>`. A total that is not a
+finite number (`NaN`, or `Infinity` for a count not known yet) gives no pages.
 
 **Look.** Every rule has zero specificity, so yours win. `data-vera-look="none"` on the `<nav>` drops it.

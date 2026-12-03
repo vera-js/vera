@@ -19,6 +19,8 @@ test('the row: all when they fit, else the ends, the current and its siblings, w
     [[-3, 20], [1, 2, 3, 4, 5, null, 20]],
     [[99, 20], [1, null, 16, 17, 18, 19, 20]],
     [[NaN, NaN], []],
+    [[1, Infinity], []],
+    [[1, -Infinity], []],
   ])
     assert.deepEqual(pages(...args), expected, JSON.stringify(args));
 });
