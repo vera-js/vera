@@ -8,7 +8,7 @@
  */
 import { announce } from '@vera-hooks/announce';
 import { flatText, letterOf } from '@verajs/components-utils';
-import type { TreeMoveDetail, Wired } from '../types.js';
+import type { TreeFilesDetail, TreeMoveDetail, Wired } from '../types.js';
 import { expanded, focusNear, groupOf, labelOf } from './items.js';
 
 /** How long a drag stays over a closed branch before it opens, in milliseconds. */
@@ -67,7 +67,7 @@ export const moveItems = (wired: Wired, items: readonly Element[], to: Element |
   return true;
 };
 
-/** The drag and the two keys, while the host is `movable`. Answers the release. */
+/** The drag and the two keys, while the host is `movable`, and files from the desktop, while it says `accepts-files`. Answers the release. */
 export const serveMove = (wired: Wired): (() => void) => {
   const { host, tree } = wired;
   const view = host.ownerDocument.defaultView ?? window;
@@ -96,7 +96,7 @@ export const serveMove = (wired: Wired): (() => void) => {
 
   const onKey = (event: KeyboardEvent): void => {
     const item = event.target as Element;
-    if (event.defaultPrevented || event.altKey || event.shiftKey || event.repeat || item.getAttribute('role') !== 'treeitem') return;
+    if (!host.hasAttribute('movable') || event.defaultPrevented || event.altKey || event.shiftKey || event.repeat || item.getAttribute('role') !== 'treeitem') return;
     const key = event.ctrlKey || event.metaKey ? letterOf(event) : event.key;
     if (key === 'Escape' && cut.length > 0) {
       /** Spent: a dialog around the tree stays. */
@@ -159,7 +159,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     unpress();
     const item = itemOf(event.target);
     const label = item && labelOf(item);
-    if (item === null || !label?.contains(event.target as Node) || item.hasAttribute('draggable')) return;
+    if (!host.hasAttribute('movable') || item === null || !label?.contains(event.target as Node) || item.hasAttribute('draggable')) return;
     item.setAttribute('draggable', 'true');
     pressed = item;
   };
@@ -171,7 +171,7 @@ export const serveMove = (wired: Wired): (() => void) => {
       finish();
       pressed = now;
     }
-    const item = itemOf(event.target);
+    const item = host.hasAttribute('movable') ? itemOf(event.target) : null;
     /** Not a selection of text, whose target is the text, nor a field's. */
     if (item === null || (event.target !== item && !labelOf(item)?.contains(event.target as Node))) return;
     dragged = outermost(wired, withSelected(item));
@@ -181,19 +181,23 @@ export const serveMove = (wired: Wired): (() => void) => {
     /** A link's drag has its address; an item's needs something, or an engine may not start it. */
     if (event.target === item) event.dataTransfer.setData('text/plain', nameOf(item));
   };
+  /** A drag of files that nobody inside has taken. */
+  const brings = (event: DragEvent): boolean =>
+    dragged === null && host.hasAttribute('accepts-files') && !event.defaultPrevented && event.dataTransfer !== null && [...event.dataTransfer.types].includes('Files');
   const onOver = (event: DragEvent): void => {
-    if (dragged === null) return;
+    const files = brings(event);
+    if (dragged === null && !files) return;
     view.clearTimeout(gone);
     const item = itemOf(event.target);
     const to = branchAt(item);
     const waits = item !== null && item === to && !expanded(item) ? item : null;
     if (asked?.to !== to || asked === null) {
       leave();
-      asked = { to, may: movable(wired, dragged, to).length > 0 };
+      asked = { to, may: files || movable(wired, dragged ?? [], to).length > 0 };
     }
     if (!asked.may) return;
     event.preventDefault();
-    if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'move';
+    if (event.dataTransfer !== null) event.dataTransfer.dropEffect = files ? 'copy' : 'move';
     if (over === null) {
       over = to ?? tree;
       over.setAttribute('data-vera-drop', '');
@@ -211,12 +215,24 @@ export const serveMove = (wired: Wired): (() => void) => {
   const onLeave = (event: DragEvent): void => {
     if (tree.contains(event.relatedTarget as Node | null)) return;
     view.clearTimeout(gone);
-    gone = view.setTimeout(leave, 100);
+    /** No `dragend` comes for files. */
+    gone = view.setTimeout(() => (dragged === null ? finish() : leave()), 100);
   };
   const onDrop = (event: DragEvent): void => {
+    const to = branchAt(itemOf(event.target));
+    if (brings(event)) {
+      /** Else the browser opens the file and the page is gone. */
+      event.preventDefault();
+      const data = event.dataTransfer as DataTransfer;
+      const entries = [...data.items].flatMap((each) => (each.kind === 'file' ? (each.webkitGetAsEntry?.() ?? []) : []));
+      const detail = { files: [...data.files], entries, to } satisfies TreeFilesDetail;
+      finish(to);
+      const { CustomEvent } = host.ownerDocument.defaultView ?? window;
+      host.dispatchEvent(new CustomEvent('treefiles', { detail, bubbles: true }));
+      return;
+    }
     if (dragged === null) return;
     const items = dragged;
-    const to = branchAt(itemOf(event.target));
     event.preventDefault();
     const moved = moveItems(wired, items, to, 'pointer');
     finish(moved ? to : null);

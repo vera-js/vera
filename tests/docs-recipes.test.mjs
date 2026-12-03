@@ -342,7 +342,7 @@ const EXPECTED_RECIPES = {
   'packages/components/tooltip/README.md': 1,
   'packages/components/textarea/README.md': 1,
   'packages/components/checkbox/README.md': 1,
-  'packages/components/tree/README.md': 1,
+  'packages/components/tree/README.md': 2, // 1 -> 2 (2026-12-02): a file browser
   'packages/components/toolbar/README.md': 1,
   'packages/components/dialog/README.md': 1,
   'packages/components/menu/README.md': 1,

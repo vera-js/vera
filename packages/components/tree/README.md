@@ -102,6 +102,9 @@ The host fires `beforetreerename`, bubbling and cancelable, with `detail: { item
 text to write in, only the first is fired. Cancel the first to render the name yourself, or to refuse it: the old label is back by then. Saving is yours, and so is a link's
 `href`: a renamed link is the link it was. In a filtered tree the renamed item stays until the next `filter`.
 
+`treerenameend` comes last, once for each rename that opened, with `detail: { item, name }`. `name` is what the item was left with, the old name too where
+somebody kept it; `null` where the rename was put back, refused, canceled by you or cut short.
+
 - **What is renamed is the label's one text.** The whole label is out of sight meanwhile, an icon in it too, and comes back as it was. An
   `<svg>` and whatever is `aria-hidden="true"` are not its text. A label with text in two places (`a<b>.md</b>`), or none, is not renamed:
   `rename` answers `false`, and development says why.
@@ -123,6 +126,66 @@ The host fires `beforetreemove`, bubbling and cancelable, then `treemove`, with 
 between two items. Cancel the first to render the move yourself, or to refuse it, such as for a name that is there already. Items are never moved into themselves or to where they
 are, and nothing is fired for that. **A lazy branch that is not loaded** takes the items off the page: they come back with its own when it loads, so save on `treemove`.
 Your words: `moved-message` ("{count} moved to {place}"), `cut-message` ("{count} to move") and `unmoved-message` ("Not moved").
+
+**Files from the desktop.** With `accepts-files` on the host a drop of files fires `treefiles`, bubbling, with `detail: { files, entries, to }`: `to` is the branch, or `null` for the
+top level. Nothing is uploaded or added to the tree. A folder is in `entries` as the platform's own `FileSystemEntry`, to be read by you. Away from the tree the page must refuse a drop itself, or the browser opens the file.
+
+**A file browser** is this element with a context menu and a few lines of yours. The menu's focus goes back as it closes, so each action waits a task:
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/menu';
+import '@vera-components/tree';
+
+wire([renderer, styles]);
+document.body.innerHTML = `
+  <vera-menu opener="context">
+    <vera-tree slot="target" aria-label="Files" renamable movable accepts-files>
+      <ul>
+        <li data-path="src"><span>src</span><ul><li data-path="src/index.ts"><span>index.ts</span></li></ul></li>
+        <li data-path="README.md"><span>README.md</span></li>
+      </ul>
+    </vera-tree>
+    <div slot="menu" id="files-menu" popover="auto" aria-label="File actions">
+      <button value="file">New file</button>
+      <button value="folder">New folder</button>
+      <button value="rename">Rename <kbd>F2</kbd></button>
+      <button value="top">Move to the top level</button>
+      <button value="delete">Delete</button>
+    </div>
+  </vera-menu>`;
+
+const tree = document.querySelector('vera-tree');
+let current = null;
+let fresh = null;
+tree.addEventListener('contextmenu', (event) => (current = event.target.closest('li')), true);
+const add = (folder) => {
+  const branch = current?.querySelector(':scope > ul') ? current : current?.parentElement.closest('li');
+  if (branch) branch.setAttribute('aria-expanded', 'true');
+  fresh = document.createElement('li');
+  fresh.innerHTML = folder ? '<span>New folder</span><ul></ul>' : '<span>untitled.txt</span>';
+  (branch ?? tree).querySelector(':scope > ul').append(fresh);
+  tree.rename(fresh);
+};
+const actions = {
+  file: () => add(false),
+  folder: () => add(true),
+  rename: () => current && tree.rename(current),
+  top: () => current && tree.moveInto([current], null),
+  delete: () => current?.remove(),
+};
+document.querySelector('vera-menu').addEventListener('menuaction', ({ detail }) => setTimeout(actions[detail.value]));
+/** Escape at a new item's first name takes it away again. Else save it here. */
+tree.addEventListener('treerenameend', ({ detail: { item, name } }) => {
+  if (item === fresh && name === null) item.remove();
+  fresh = null;
+});
+/** `data-path` is yours: after a move or a rename the paths below it are old until you write them. */
+for (const type of ['treemove', 'treerename', 'treefiles']) tree.addEventListener(type, ({ detail }) => { /* save */ });
+```
 
 **Not tested** for moving: any screen reader, touch, and whether each engine scrolls the tree under a drag at its edge.
 

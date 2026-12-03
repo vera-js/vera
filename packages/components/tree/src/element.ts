@@ -34,6 +34,7 @@ export interface TreeHost extends HTMLElement {
   /** Opens a field for the item's name; answers whether it is open. */
   rename(item: Element): boolean;
   movable: string | null;
+  acceptsFiles: string | null;
   /** Moves items to the end of a branch, or of the top level for null; answers whether they moved. */
   moveInto(items: Iterable<Element>, to: Element | null): boolean;
 }
@@ -45,7 +46,7 @@ type Marked = HTMLElement & { [WIRED]?: Wired };
 /** The tag, the element's declared attributes and its methods, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-tree',
-  attributes: ['selection', 'movable'],
+  attributes: ['selection', 'movable', 'accepts-files'],
   ownsChildren: true,
   methods: {
     filter(this: TreeHost, text = ''): number {
@@ -382,5 +383,5 @@ export const setup = (host: TreeHost) => {
       roving.release();
     };
   });
-  effect(() => (host.movable === null ? undefined : serveMove(wired)));
+  effect(() => (host.movable === null && host.acceptsFiles === null ? undefined : serveMove(wired)));
 };

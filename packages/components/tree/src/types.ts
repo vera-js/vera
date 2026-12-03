@@ -4,6 +4,12 @@ import type { RovingFocus } from '@vera-hooks/roving-focus';
 /** The detail of `beforetreerename` and `treerename`: the item, the name it was given and the one it had. */
 export type TreeRenameDetail = { item: Element; name: string; previous: string };
 
+/** The detail of `treerenameend`: the name the item was left with, the old one too; null where the rename was put back, refused, canceled or cut short. */
+export type TreeRenameEndDetail = { item: Element; name: string | null };
+
+/** The detail of `treefiles`. `entries` are the platform's own, for a folder to be read: taken in the drop, they can be read after it. */
+export type TreeFilesDetail = { files: File[]; entries: FileSystemEntry[]; to: Element | null };
+
 /** The detail of `beforetreemove` and `treemove`. `to` is a branch, or null for the top level; `before` is null: the items go to the end. */
 export type TreeMoveDetail = { items: Element[]; to: Element | null; before: null; reason: 'pointer' | 'keyboard' | 'script' };
 

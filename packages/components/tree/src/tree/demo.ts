@@ -54,7 +54,7 @@ export const treeDemo = {
     {
       title: 'Moving into a branch',
       note: 'Drag a label onto a branch, or Ctrl+X on an item and Ctrl+V on a branch; Escape unmarks. A drag that stays on a closed branch opens it',
-      markup: `<vera-tree aria-label="Files" movable selection="multiple" moved-message="{count} put into {place}" cut-message="{count} taken" unmoved-message="Nothing moved">${FILES}</vera-tree>`,
+      markup: `<vera-tree aria-label="Files" movable accepts-files selection="multiple" moved-message="{count} put into {place}" cut-message="{count} taken" unmoved-message="Nothing moved">${FILES}</vera-tree>`,
     },
     {
       title: 'A lazy branch',

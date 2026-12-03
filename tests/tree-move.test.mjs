@@ -240,6 +240,58 @@ test('a layout with no Latin letters; a filter that is on; a page that renders t
   assert.deepEqual([shape(), byId('new').tabIndex, said], ['new', 0, []]);
 });
 
+test('treerenameend comes once for each rename that opened: kept, kept as it was, put back, refused, canceled, and the item or the element gone', async () => {
+  await mount('');
+  const ends = [];
+  el.addEventListener('treerenameend', ({ detail: { item, name } }) => ends.push(`${item.id} ${name}`));
+  const rename = (id, value) => {
+    assert.equal(el.rename(byId(id)), true);
+    const input = byId(id).querySelector('input');
+    if (value !== undefined) input.value = value;
+    return (name) => input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  };
+  rename('readme', 'a.md')('Enter');
+  rename('readme')('Enter');
+  rename('readme', 'b.md')('Escape');
+  assert.deepEqual(ends.splice(0), ['readme a.md', 'readme a.md', 'readme null']);
+  el.addEventListener('beforetreerename', (event) => event.preventDefault(), { once: true });
+  rename('readme', 'c.md')('Enter');
+  rename('readme', 'LICENSE');
+  el.rename(byId('license'));
+  assert.deepEqual(ends.splice(0), ['readme null', 'readme null'], 'canceled, and left with a name that is taken');
+  byId('license').remove();
+  await settle();
+  assert.deepEqual(ends.splice(0), ['license null']);
+  rename('index');
+  el.remove();
+  await settle();
+  assert.deepEqual(ends.splice(0), ['index null']);
+});
+
+test('files dropped on the tree are told with their branch; without accepts-files, and where a listener inside took them, they are not', async () => {
+  const file = { name: 'a.txt' };
+  const entry = { isDirectory: true };
+  const dataTransfer = { types: ['Files'], files: [file], items: [{ kind: 'file', webkitGetAsEntry: () => entry }, { kind: 'string' }] };
+  const told = [];
+  await mount('movable');
+  el.addEventListener('treefiles', ({ detail }) => told.push(detail));
+  assert.deepEqual([fire('index', 'dragover', { dataTransfer }), fire('index', 'drop', { dataTransfer }), told], [false, false, []]);
+  await mount('accepts-files');
+  el.addEventListener('treefiles', ({ detail }) => told.push(detail));
+  assert.equal(fire('index', 'dragover', { dataTransfer }), true);
+  assert.equal(byId('src').hasAttribute('data-vera-drop'), true);
+  assert.equal(fire('index', 'drop', { dataTransfer }), true);
+  assert.equal(told.length, 1);
+  assert.deepEqual([told[0].files[0] === file, told[0].entries.length, told[0].entries[0] === entry, told[0].to === byId('src')], [true, 1, true, true]);
+  fire('readme', 'drop', { dataTransfer });
+  assert.equal(told[1].to, null);
+  assert.equal(doc.querySelectorAll('[data-vera-drop]').length, 0);
+  byId('readme').firstElementChild.addEventListener('drop', (event) => event.preventDefault());
+  fire('readme', 'drop', { dataTransfer });
+  assert.equal(told.length, 2, 'taken inside');
+  assert.deepEqual([cut('readme'), fire('src', 'pointerdown'), doc.querySelectorAll('[draggable],[data-vera-cut]').length], [false, false, 0], 'and nothing moves without movable');
+});
+
 test('a thousand selected items: a dragover asks nothing again while it is over one branch', async () => {
   await mount('movable selection="multiple"');
   el.firstElementChild.insertAdjacentHTML('beforeend', Array.from({ length: 1000 }, (_, i) => `<li id="n${i}" aria-selected="true"><span>n${i}</span></li>`).join(''));

@@ -11,7 +11,7 @@ import { announce } from '@vera-hooks/announce';
 import { flatText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import type { RenameField, TreeRenameDetail, Wired } from '../types.js';
+import type { RenameField, TreeRenameDetail, TreeRenameEndDetail, Wired } from '../types.js';
 import { focusNear, groupOf, labelOf, nameNodeOf } from './items.js';
 
 /** The host's `rename(item)`: whether the item's field is open. */
@@ -60,34 +60,44 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
 
   /** A label the author hid stays theirs to show. */
   const hides = !label.hasAttribute('hidden');
-  const close = (): void => {
-    if (wired.field !== field) return;
+  /** Once for each rename that opened, however it ended. */
+  const ended = (name: string | null): void => {
+    const { CustomEvent } = doc.defaultView ?? window;
+    host.dispatchEvent(new CustomEvent('treerenameend', { detail: { item, name } satisfies TreeRenameEndDetail, bubbles: true }));
+  };
+  const shut = (): void => {
     wired.field = null;
     /** Before the field goes, so focus is never on the body between. */
     if (focused()) focusNear(wired, item);
     input.remove();
     if (hides && label.getAttribute('hidden') === '') label.removeAttribute('hidden');
   };
+  const close = (): void => {
+    if (wired.field !== field) return;
+    shut();
+    ended(null);
+  };
   const leave = (): void => {
     if (wired.field !== field) return;
     const name = input.value.trim();
     const message = problem(name);
-    close();
+    shut();
     if (message !== '') announce(host, words('rename-undone-message', 'Not renamed. {message}', '{message}', message));
-    if (message !== '' || name === previous) return;
+    if (message !== '' || name === previous) return ended(message === '' ? name : null);
     const { CustomEvent } = doc.defaultView ?? window;
     const detail = { item, name, previous } satisfies TreeRenameDetail;
-    if (!host.dispatchEvent(new CustomEvent('beforetreerename', { detail, bubbles: true, cancelable: true }))) return;
+    if (!host.dispatchEvent(new CustomEvent('beforetreerename', { detail, bubbles: true, cancelable: true }))) return ended(null);
     /**
      * The text the label has NOW: the page may have rendered it again while the field was open, or just now in the event.
      * Gone, or in two pieces, there is nothing to write in, and `treerename` would say what the label does not.
      */
     const now = tree.contains(item) ? labelOf(item) : null;
     const node = now && nameNodeOf(now);
-    if (node === null) return;
+    if (node === null) return ended(null);
     /** The spaces the author wrote around the name stay. */
     node.data = node.data.replace(node.data.trim(), () => name);
     host.dispatchEvent(new CustomEvent('treerename', { detail, bubbles: true }));
+    ended(name);
   };
   const field: RenameField = { item, input, focused, close, leave };
 
@@ -134,7 +144,7 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
   if (hides) label.setAttribute('hidden', '');
   /** A disabled fieldset or an inert ancestor: a field that cannot take the focus is not left open. */
   if (!focused()) {
-    close();
+    shut();
     return false;
   }
   /** Up to the last extension; a branch's name has none, and neither has one that starts with its only dot. */
