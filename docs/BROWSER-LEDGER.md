@@ -667,8 +667,8 @@ from another machine, or after that is undone, has a variable changed.
   of its input is slid over the input by `position-area`, and cut off by `top: anchor(bottom)` with `inset-inline-start:
   anchor(self-start)`, on all three. `@vera-hooks/anchor` with `squeeze`, in both directions of page and part, with room and
   without, 80 and 400 px high, at the top, middle and bottom of the window: 48 of 48 in view and none over the input, on
-  each engine. Consequence: the components keep `position-area`, and `createCrossed` hands the popup to the hook where the two
-  directions differ. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
+  each engine. Consequence: the components keep `position-area` where the two directions agree; where they differ the next entry's
+  rules place the popup, and the hook is no dependency of theirs (it was, for a day). (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
 - **The same Firefox fault is in every form of `position-area`, not only `self-`, and in `justify-self: anchor-center`; `anchor()` insets
   do not have it.** A 260 px popup of 80 or 400 px at a 120 px button, near both sides of a 1000 px window and in its middle, high, middle
   and low, in both directions of page and part. `block-end span-inline-end` with the three flips, page and part differing: 32 of 36 out of
@@ -679,8 +679,8 @@ from another machine, or after that is undone, has a variable changed.
   without the last two, 12 of 72 are cut off, the ones that fit on neither side. `align-self: anchor-center` beside the button holds too.
   `position-anchor` is `normal` at first: with `position-area: none` it is no anchor, so a popover's `anchor()` does not find its source (off
   by 300 px on all three); `position-anchor: auto` does (0 px).
-  A fallback entry takes one name: `--a --b` in one entry makes the engine drop the whole list. Consequence: popover, menu, tooltip and
-  hover-card keep `position-area` where the directions agree, and `crossedRules` places the popup `markCrossed` marks where they differ;
+  A fallback entry takes one name: `--a --b` in one entry makes the engine drop the whole list. Consequence: popover, menu, tooltip,
+  hover-card, date-picker, time-picker and notification-center keep `position-area` where the directions agree, and `crossedRules` places the popup `markCrossed` marks where they differ;
   a tooltip or a card above or below then starts where its target starts. (Playwright's builds, headless, Windows 11, 2026-12-02.)
 
 ## Rendering, frames and timing
