@@ -15,11 +15,7 @@
           "attributes": [
             {
               "name": "trigger",
-              "description": "What opens the list, several with spaces between: \"@ #\". Default \"@\"."
-            },
-            {
-              "name": "data-trigger",
-              "description": "On a <datalist>, yours: the one trigger it is for. Without it, every trigger that has none of its own."
+              "description": "What opens the list, several with spaces between: \"@ #\". Default \"@\". A <datalist data-trigger=\"#\"> is for that one; one without is for every trigger that has none of its own."
             },
             {
               "name": "filter",

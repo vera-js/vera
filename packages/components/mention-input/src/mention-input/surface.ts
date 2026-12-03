@@ -9,8 +9,7 @@ export const mentionInputSurface = {
   tag: 'vera-mention-input',
   description: 'Names and tags while typing: after @ your own suggestions open at the caret, and the value stays plain text.',
   attributes: [
-    { name: 'trigger', description: 'What opens the list, several with spaces between: "@ #". Default "@".' },
-    { name: 'data-trigger', description: 'On a <datalist>, yours: the one trigger it is for. Without it, every trigger that has none of its own.' },
+    { name: 'trigger', description: 'What opens the list, several with spaces between: "@ #". Default "@". A <datalist data-trigger="#"> is for that one; one without is for every trigger that has none of its own.' },
     { name: 'filter', description: '"none": every suggestion is shown, and the page filters, by writing the options again at mentionquery.' },
     { name: 'count-label', description: 'Said when the count changes. {total} is the count. Default "Suggestions: {total}".' },
     { name: 'more-label', description: 'Shown under the rows and said when there are more than are drawn. Default "{shown} of {total}".' },

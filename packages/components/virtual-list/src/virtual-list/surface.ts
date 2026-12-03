@@ -12,7 +12,6 @@ export const virtualListSurface = {
     { name: 'count', description: 'How many rows there are in all.' },
     { name: 'estimate', description: "A row's height in pixels until it is measured. Default 40." },
     { name: 'overscan', description: 'How many rows more are rendered at each side of what is seen; half as many behind a scroll. Default 4.' },
-    { name: 'data-index', description: "On each <li>, yours: the row's number, from 0." },
   ],
   properties: [{ name: 'range', description: 'Read only: { start, end, keep }, as the last virtualrange said.', type: '{ start: number; end: number; keep: number }' }],
   events: [
