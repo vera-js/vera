@@ -56,7 +56,7 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
 
   let standIn: ReturnType<typeof createStandIn> | null = null;
   const onBeforeToggle = (event: Event) => {
-    if ((event as ToggleEvent).newState === 'open' && popup.hasAttribute('popover')) markCrossed(popup);
+    if ((event as ToggleEvent).newState === 'open' && standIn !== null) markCrossed(popup);
   };
   popup.addEventListener('beforetoggle', onBeforeToggle);
   let unplace = () => {};

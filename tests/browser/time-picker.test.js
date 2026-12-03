@@ -341,6 +341,9 @@ describe('vera-time-picker', () => {
           expect(a.left >= -0.5 && a.right <= document.documentElement.clientWidth + 0.5, `${said}: in the window, ${a.left} to ${a.right}`).to.equal(true);
           expect(a.top >= b.bottom || a.bottom <= b.top, `${said}: not over it`).to.equal(true);
           p.popup.hidePopover();
+          p.host.remove();
+          await frame();
+          expect(p.popup.hasAttribute('data-vera-crossed'), `${said}: taken off at release`).to.equal(false);
           made.pop().remove();
         }
   });
