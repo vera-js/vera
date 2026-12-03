@@ -203,7 +203,7 @@ export const serveMove = (wired: Wired): (() => void) => {
       asked = asking;
       asking.may = files || (taken !== null ? taken.may(to) : movable(wired, dragged ?? [], to).length > 0);
     }
-    /** None where the page's `may` ended this drag, or gave another. */
+    /** `asked` is null where the page's `may` ended this drag, or gave another. */
     if (asked === null || !asked.may) return;
     event.preventDefault();
     if (event.dataTransfer !== null) event.dataTransfer.dropEffect = files ? 'copy' : 'move';
