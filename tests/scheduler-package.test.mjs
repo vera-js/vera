@@ -64,6 +64,10 @@ if (SCENARIO === 'ssr') {
     element.querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'x', ctrlKey: true, bubbles: true }));
     element.querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     out.states['led to a time'] = parts();
+    element.views = { week: (await load('vera-components/scheduler/week')).week };
+    element.setAttribute('view', 'week');
+    flush();
+    out.states['the week'] = parts();
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));

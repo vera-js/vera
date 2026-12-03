@@ -85,5 +85,5 @@ export const schedulerSurface = {
     { on: 'event', attribute: 'data-vera-cut', values: ['(present after Ctrl+X)'] },
   ],
   customStates: [],
-  tokens: ['--vera-accent', '--vera-border', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius'],
+  tokens: ['--vera-accent', '--vera-bg', '--vera-border', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-scheduler-hour', '--vera-scheduler-row', '--vera-surface'],
 } as const satisfies ComponentSurface;

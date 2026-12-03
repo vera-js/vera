@@ -12,18 +12,311 @@
           "tagName": "vera-scheduler",
           "name": "VeraScheduler",
           "description": "A calendar of events over days the page writes, each with its list: a month, an agenda and the page's own views, with events moved by a drag, by keys and by a date field.",
-          "attributes": [],
-          "members": [],
-          "events": [],
+          "attributes": [
+            {
+              "name": "view",
+              "description": "Observed. month, agenda, or a name in views. Absent: month."
+            },
+            {
+              "name": "date",
+              "description": "Observed. A date, YYYY-MM-DD, in the range to show. Absent: today."
+            },
+            {
+              "name": "today",
+              "description": "Observed. The date marked as today. Absent: the reader's own."
+            },
+            {
+              "name": "first-day",
+              "description": "Observed. The first day of the week: sun, mon, tue, wed, thu, fri or sat. Absent: the language's."
+            },
+            {
+              "name": "from",
+              "description": "Observed. HH:MM, handed to a view: the first hour it shows. Default 08:00. The month and the agenda have no hours."
+            },
+            {
+              "name": "to",
+              "description": "Observed. HH:MM, handed to a view: the last hour it shows. Default 18:00."
+            },
+            {
+              "name": "movable",
+              "description": "Events can be dragged and cut, and takeDrag takes a drag from outside."
+            },
+            {
+              "name": "selectable",
+              "description": "Observed. A day can be chosen for something new: a press on its empty part, Enter on a day with nothing in it, or the button each day then has."
+            },
+            {
+              "name": "add-label",
+              "description": "That button's name. {date} is filled in. Default \"New event, {date}\"."
+            },
+            {
+              "name": "continues-label",
+              "description": "Added to the name of a day that an earlier event reaches into. {count} is filled in. Default \"{count} continues\", or \"{count} continue\"."
+            },
+            {
+              "name": "cut-label",
+              "description": "What a cut event says of itself, not drawn. Default \"to move\"."
+            },
+            {
+              "name": "day-label",
+              "description": "A day's name in the month. {date} and {count} are filled in; day-label-one and its like are asked first. Default \"{date}, {count} events\"."
+            },
+            {
+              "name": "range-message",
+              "description": "Said when the user went to other days. {range} is filled in; empty says nothing. Default \"{range}\"."
+            },
+            {
+              "name": "cut-message",
+              "description": "Said after Ctrl+X. {count} is filled in. Default \"{count} to move\"."
+            },
+            {
+              "name": "place-message",
+              "description": "Said where the arrows lead a cut event in a view with hours. {place} is filled in. Default \"{place}\"."
+            },
+            {
+              "name": "moved-message",
+              "description": "Said after a move the page did not cancel. {count} and {date} are filled in. Default \"{count} moved to {date}\"."
+            },
+            {
+              "name": "unmoved-message",
+              "description": "Said after Escape, or where a day takes nothing. Default \"Not moved\"."
+            },
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host: no look at all, and the behavior stays."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "view",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The view attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "date",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The date, kept current as the user moves. A write is shown and fires nothing."
+            },
+            {
+              "kind": "field",
+              "name": "today",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The today attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "firstDay",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The first-day attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "from",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The from attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "to",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The to attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "selectable",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The selectable attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "views",
+              "type": {
+                "text": "Readonly<Record<string, SchedulerView>> | null"
+              },
+              "description": "Views of the page's own, by name, beside month and agenda. Assign a new object to have it read again."
+            },
+            {
+              "kind": "field",
+              "name": "unavailable",
+              "type": {
+                "text": "((date: string) => boolean) | null"
+              },
+              "description": "Given each shown date, answers true for one that takes nothing: no move, no drop, no choice. Assign a new function to have it asked again."
+            },
+            {
+              "kind": "method",
+              "name": "moveTo",
+              "description": "moveTo(items, { day, time? }): boolean. Asks for a move as a drag does, for a \"Move to…\" button with a date field. False where the day takes nothing, where they are there already, or where the page canceled."
+            },
+            {
+              "kind": "method",
+              "name": "takeDrag",
+              "description": "takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the calendar: the drag marks days as its own does, and its drop fires schedulerdrop. may(to) answers whether a place may take it. False without movable."
+            }
+          ],
+          "events": [
+            {
+              "name": "schedulermove",
+              "type": {
+                "text": "CustomEvent<{ items: HTMLElement[], from: SchedulerPlace[], to: { day: string, time: string | null, lane: string | null }, reason: 'pointer' | 'keyboard' | 'script' }>"
+              },
+              "description": "Events are asked to go to another place, bubbling and cancelable. Nothing is moved: write your data and render. to.time null keeps the time an event has."
+            },
+            {
+              "name": "schedulerselect",
+              "type": {
+                "text": "CustomEvent<{ start: SchedulerPlace, end: SchedulerPlace, reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "The empty part of a day was pressed, or Enter on a day with nothing in it, or the button in a day, with selectable, bubbling: open your form."
+            },
+            {
+              "name": "schedulerdrop",
+              "type": {
+                "text": "CustomEvent<{ data: unknown, to: SchedulerPlace }>"
+              },
+              "description": "A drag given to takeDrag was put down there, bubbling."
+            },
+            {
+              "name": "schedulerrange",
+              "type": {
+                "text": "CustomEvent<{ date: string, from: string, to: string, reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "The user went to other days, from and to both on show, bubbling: load what the app shows there."
+            }
+          ],
           "slots": [],
           "cssParts": [
             {
-              "name": "root",
-              "description": "The element's one rendered part."
+              "name": "previous",
+              "description": "The page's button: the step before."
+            },
+            {
+              "name": "next",
+              "description": "The page's button: the step after."
+            },
+            {
+              "name": "today",
+              "description": "The page's button: today."
+            },
+            {
+              "name": "heading",
+              "description": "The page's empty node: what is on show is written in it, such as December 2026."
+            },
+            {
+              "name": "weekdays",
+              "description": "The month's row of weekday names, put before the list and taken away again. Not read out: each day's name says it."
+            },
+            {
+              "name": "add",
+              "description": "With selectable: the button in each day, at its end. Yours to style; it is taken away again."
+            },
+            {
+              "name": "place",
+              "description": "In a view with hours: the box of the time a drag or the arrows point at, absolute in the host. Not read out."
+            },
+            {
+              "name": "later",
+              "description": "A later part of an event over several days, with its name: a box of ours in a later week, or in a later day of hours. A press on it presses the event."
+            },
+            {
+              "name": "hours",
+              "description": "In the week and the day: the names of the hours. Not read out."
+            },
+            {
+              "name": "cut",
+              "description": "The words in a cut event, for a screen reader."
             }
           ],
-          "cssProperties": [],
-          "vera-states": [],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ],
+          "vera-states": [
+            {
+              "on": "host",
+              "attribute": "data-vera-view",
+              "values": [
+                "(the view on show)"
+              ]
+            },
+            {
+              "on": "day",
+              "attribute": "aria-current",
+              "values": [
+                "date"
+              ]
+            },
+            {
+              "on": "day",
+              "attribute": "data-vera-own",
+              "values": [
+                "(present on a day the page did not write)"
+              ]
+            },
+            {
+              "on": "day",
+              "attribute": "data-vera-beside",
+              "values": [
+                "(present on a day of another month, in the month)"
+              ]
+            },
+            {
+              "on": "day",
+              "attribute": "data-vera-unavailable",
+              "values": [
+                "(present on a day that takes nothing)"
+              ]
+            },
+            {
+              "on": "day",
+              "attribute": "data-vera-drop",
+              "values": [
+                "(present while a drag is over it and it takes it)"
+              ]
+            },
+            {
+              "on": "event",
+              "attribute": "data-vera-cut",
+              "values": [
+                "(present after Ctrl+X)"
+              ]
+            }
+          ],
           "vera-custom-states": []
         }
       ]

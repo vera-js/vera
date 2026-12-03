@@ -315,10 +315,10 @@ test('a page that renders the day anew: ours goes, the focus is on the page day 
 test('the page text alone costs nothing: no day is read again (CONTROL: an event that comes is)', async () => {
   await mount(DAYS);
   let read = 0;
-  const { querySelector } = win.HTMLLIElement.prototype;
-  win.HTMLLIElement.prototype.querySelector = function (...args) {
+  const { querySelectorAll } = win.HTMLLIElement.prototype;
+  win.HTMLLIElement.prototype.querySelectorAll = function (...args) {
     read++;
-    return querySelector.apply(this, args);
+    return querySelectorAll.apply(this, args);
   };
   try {
     link('a').firstChild.data = 'typed';
@@ -330,7 +330,7 @@ test('the page text alone costs nothing: no day is read again (CONTROL: an event
     await settle();
     assert.ok(read > 0);
   } finally {
-    delete win.HTMLLIElement.prototype.querySelector;
+    delete win.HTMLLIElement.prototype.querySelectorAll;
   }
 });
 
@@ -405,11 +405,11 @@ test('a working week of the page own, with hours: a cut event is led by its next
 test('an event over days in the month: the page node over its week, one box of ours in each later week, and a line for each; a press on ours is the event', async () => {
   const left = (name) => link(name).parentElement.style;
   await mount(day('2026-11-28', event('early', 'data-end="2026-11-30"')) + day('2026-12-03', event('a', 'data-end="2026-12-15"') + event('b')) + day('2026-12-04', event('c', 'data-end="2026-12-05"')) + day('2026-12-06', event('one', 'data-end="2026-12-06"')));
-  assert.deepEqual([left('a').getPropertyValue('--vera-span'), left('a').getPropertyValue('--vera-line'), left('c').getPropertyValue('--vera-line')], ['3', '0', '1']);
+  assert.deepEqual([left('a').getPropertyValue('--_vera-scheduler-span'), left('a').getPropertyValue('--_vera-scheduler-line'), left('c').getPropertyValue('--_vera-scheduler-line')], ['3', '0', '1']);
   assert.deepEqual([link('b'), link('one')].map((each) => each.parentElement.hasAttribute('data-vera-bar')), [false, false], 'one day is no bar');
-  const boxes = () => [...host.querySelectorAll('[data-vera-own="later"]')].map((each) => [each.closest('[data-day]').dataset.day, each.textContent, each.style.getPropertyValue('--vera-span'), each.getAttribute('aria-hidden')]);
+  const boxes = () => [...host.querySelectorAll('[data-vera-own="later"]')].map((each) => [each.closest('[data-day]').dataset.day, each.textContent, each.style.getPropertyValue('--_vera-scheduler-span'), each.getAttribute('aria-hidden')]);
   assert.deepEqual(boxes().sort(), [['2026-11-29', 'early', '2', 'true'], ['2026-12-06', 'a', '7', 'true'], ['2026-12-13', 'a', '3', 'true']]);
-  assert.deepEqual(['2026-12-04', '2026-12-06', '2026-12-02'].map((date) => item(date).style.getPropertyValue('--vera-bars')), ['2', '1', '']);
+  assert.deepEqual(['2026-12-04', '2026-12-06', '2026-12-02'].map((date) => item(date).style.getPropertyValue('--_vera-scheduler-bars')), ['2', '1', '']);
   assert.equal(item('2026-12-06').getAttribute('aria-label'), 'Sunday, December 6, 2026, 1 event, 1 continues', 'ours is not counted');
   let pressed = 0;
   link('a').addEventListener('click', (click) => (click.preventDefault(), pressed++));
@@ -420,7 +420,7 @@ test('an event over days in the month: the page node over its week, one box of o
   assert.equal(boxes().filter(([, name]) => name === 'renamed').length, 2);
   link('a').parentElement.dataset.end = '2026-12-04';
   await settle();
-  assert.deepEqual([boxes().length, left('a').getPropertyValue('--vera-span')], [1, '2']);
+  assert.deepEqual([boxes().length, left('a').getPropertyValue('--_vera-scheduler-span')], [1, '2']);
   link('a').parentElement.removeAttribute('data-end');
   host.view = 'agenda';
   await settle();
@@ -457,8 +457,8 @@ test('the week: a night event goes on in the next day until its end, whole days 
   const value = (node, name) => node.style.getPropertyValue(name);
   const night = link('night').parentElement;
   const [later] = host.querySelectorAll('[data-vera-own="later"]');
-  assert.deepEqual([value(night, '--vera-from'), value(night, '--vera-for'), value(later, '--vera-from'), value(later, '--vera-for'), later.closest('[data-day]').dataset.day], ['22', '2', '0', '6.5', '2026-12-04']);
-  assert.deepEqual([host.querySelectorAll('[data-vera-own="later"]').length, value(link('trip').parentElement, '--vera-span'), value(link('trip').parentElement, '--vera-line'), value(link('x').parentElement, '--vera-line'), value(list(), '--vera-lines')], [1, '3', '0', '1', '2']);
+  assert.deepEqual([value(night, '--_vera-scheduler-from'), value(night, '--_vera-scheduler-for'), value(later, '--_vera-scheduler-from'), value(later, '--_vera-scheduler-for'), later.closest('[data-day]').dataset.day], ['22', '2', '0', '6.5', '2026-12-04']);
+  assert.deepEqual([host.querySelectorAll('[data-vera-own="later"]').length, value(link('trip').parentElement, '--_vera-scheduler-span'), value(link('trip').parentElement, '--_vera-scheduler-line'), value(link('x').parentElement, '--_vera-scheduler-line'), value(list(), '--_vera-scheduler-lines')], [1, '3', '0', '1', '2']);
 });
 
 test('the page buttons step and go to today, and the heading follows', async () => {

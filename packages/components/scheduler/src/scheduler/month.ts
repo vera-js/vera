@@ -42,8 +42,8 @@ export const month: SchedulerView = {
       paint.begin();
       const parts = partsOf([...before, ...days], range, 7, (_, until, day) => until > day);
       for (const { event, at, span, line, first } of parts)
-        paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--vera-span': span, '--vera-line': line }, 'data-vera-bar');
-      for (const [day, lines] of linesOf(parts)) paint.write(days[day - range[0]].item, { '--vera-bars': lines });
+        paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--_vera-scheduler-span': span, '--_vera-scheduler-line': line }, 'data-vera-bar');
+      for (const [day, lines] of linesOf(parts)) paint.write(days[day - range[0]].item, { '--_vera-scheduler-bars': lines });
       paint.end();
     };
     draw(frame.before);

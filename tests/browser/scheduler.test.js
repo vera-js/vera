@@ -283,21 +283,22 @@ describe('vera-scheduler', () => {
   });
 
   it('an event that takes the focus by a key comes clear of the strip (CONTROL: it was behind it); a press moves nothing', async () => {
-    await hours(day('2026-12-03', event('whole') + timed('a', '09:00', '10:00') + timed('b', '12:00', '13:00')));
+    /** Buttons: Safari's Tab leaves links out. */
+    await hours(day('2026-12-03', '<li><button id="whole">whole</button></li><li data-start="09:00" data-end="10:00"><button id="timed">timed</button></li>'));
     const list = host.querySelector('ol');
+    const at = holder.querySelector('#timed');
     const strip = () => list.querySelector('[data-vera-own="hours"]').firstElementChild.getBoundingClientRect().bottom;
-    const top = () => link('a').parentElement.getBoundingClientRect().top;
+    const top = () => at.parentElement.getBoundingClientRect().top;
     list.scrollTop += top() - strip() + 10;
     expect(top() < strip() - 5, ON).to.equal(true);
     const was = list.scrollTop;
-    const box = link('a').getBoundingClientRect();
+    const box = at.getBoundingClientRect();
     await sendMouse({ type: 'click', position: [Math.round(box.left + 8), Math.round(strip() + 4)] });
     expect(list.scrollTop, `${ON}: a press`).to.equal(was);
-    document.activeElement.blur();
-    link('b').focus();
+    holder.querySelector('#whole').focus();
     list.scrollTop = was;
-    await sendKeys({ press: 'ArrowLeft' });
-    link('a').focus();
+    await sendKeys({ press: 'Tab' });
+    expect(document.activeElement === at, ON).to.equal(true);
     await frame();
     expect(top() >= strip() - 1, `${ON}: ${top()} ${strip()}`).to.equal(true);
   });

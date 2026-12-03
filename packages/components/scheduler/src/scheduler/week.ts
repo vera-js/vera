@@ -44,7 +44,7 @@ const serve = ({ host, days: shown, range, before: earlier, rules, again }: Sche
   const draw = (): void => {
     paint.begin();
     const whole = partsOf([...before, ...days], range, days.length, ({ dataset: { start, end } }) => spanOf(start, end) === null);
-    for (const { event, at, span, line, first } of whole) paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--vera-line': line, '--vera-span': span });
+    for (const { event, at, span, line, first } of whole) paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--_vera-scheduler-line': line, '--_vera-scheduler-span': span });
     const lines = Math.max(0, ...whole.map(({ line }) => line + 1));
 
     const timed: [HTMLElement, readonly [number, number]][][] = days.map(() => []);
@@ -63,21 +63,23 @@ const serve = ({ host, days: shown, range, before: earlier, rules, again }: Sche
       const columns = columnsOf(each.map(([, span]) => span));
       each.forEach(([node, [begins, ends]], index) => {
         const { column, columns: all } = columns[index];
-        paint.write(node, { '--vera-from': begins / 60, '--vera-for': (ends - begins) / 60, '--vera-column': column, '--vera-columns': all }, 'data-vera-timed');
+        paint.write(node, { '--_vera-scheduler-from': begins / 60, '--_vera-scheduler-for': (ends - begins) / 60, '--_vera-scheduler-column': column, '--_vera-scheduler-columns': all }, 'data-vera-timed');
       });
     }
     paint.end();
-    own.write('--vera-lines', String(lines));
+    own.write('--_vera-scheduler-lines', String(lines));
     if (list.firstElementChild !== gutter) list.prepend(gutter);
   };
   const [from, to] = [minutesOf(rules.hours[0]) ?? 0, minutesOf(rules.hours[1]) ?? 1440];
-  own.write('--vera-shown', String(to > from ? (to - from) / 60 : 24));
+  own.write('--_vera-scheduler-shown', String(to > from ? (to - from) / 60 : 24));
   draw();
   if (!again) list.scrollTop += hours[Math.floor(from / 60)].getBoundingClientRect().top - corner.getBoundingClientRect().bottom;
 
   /** By keys alone: a press would move what is under the pointer. The sheet's scroll padding keeps it clear of the strip (WCAG 2.4.11). */
   const onFocus = (event: FocusEvent): void => {
-    if ((event.target as Element).matches(':focus-visible')) (event.target as Element).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const target = event.target as Element;
+    /** The whole event, with its edge: its link alone may be clear of the strip and its top not. */
+    if (target.matches(':focus-visible')) (target.closest('li[data-day]>:is(ol,ul)>li') ?? target).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   list.addEventListener('focusin', onFocus);
 
