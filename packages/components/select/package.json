@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/select",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "VeraJS components: styled, accessible, form-associated custom elements over @vera-hooks/listbox — shadow DOM by default, light by attribute, restylable without a fight.",
   "license": "MIT",
   "engines": {

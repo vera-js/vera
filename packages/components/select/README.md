@@ -3,9 +3,13 @@
 VeraJS components: styled, accessible, form-associated custom elements over `@vera-hooks/listbox`.
 Shadow DOM by default, light DOM by attribute, restylable without a fight.
 
-> **Private while the API settles.** The surface contract ships as `custom-elements.json`,
+> **0.x: the API is still settling.** The surface contract ships as `custom-elements.json`,
 > generated from each component's declared surface and enforced by the gate — an API change
 > without its manifest diff refuses to land.
+
+```sh
+npm install @vera-components/select @verajs/core @verajs/renderer
+```
 
 ```js
 import '@vera-components/select';          // registers <vera-select>

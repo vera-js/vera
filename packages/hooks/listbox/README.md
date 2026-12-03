@@ -1,7 +1,7 @@
 # @vera-hooks/listbox
 
 The select behavior, headless: no markup and no styles. `@vera-components/select` is built on it; anyone building
-their own component gets the same contracts without re-deriving them. Private until launch.
+their own component gets the same contracts without re-deriving them.
 
 ```js
 import { listbox } from '@vera-hooks/listbox';

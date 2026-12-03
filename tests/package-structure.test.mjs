@@ -5,7 +5,7 @@
  * specifier nothing resolves. CLAUDE.md lists six reference forms a RENAME must reach; a NEW package must reach the same
  * places, the other way round. `scripts/new-package.mjs` writes all of them, and this suite holds every package under
  * `packages/components/*` and `packages/hooks/*` to them, plus the design's rules (`DESIGN.md` §2–§3):
- * - scope and name from the directory; private and 0.x until launch; a LICENSE;
+ * - scope and name from the directory; private until launch unless PUBLISHED names it, and 0.x; a LICENSE;
  * - closed `^` peers on core, renderer and styles (D7), and for a component on another component (D8); a hook peers on
  *   the framework only; runtime dependencies only on hooks, at closed `^` ranges; and the peers and dependencies are
  *   exactly what `src/` imports, both ways (the inlined `shared-*` aside);
@@ -101,13 +101,21 @@ const UNTIL_REWRITE = {
 };
 
 /**
+ * **The packages that are public before launch**, by directory. Every other component and hook stays private, so a package
+ * that is public and not here is an accident. One listed here that is private again is one too, or its row has outlived its
+ * reason. The three go together: select depends on listbox, which depends on light-dismiss, so select installs only if all
+ * three are public.
+ */
+const PUBLISHED = ['packages/components/select', 'packages/hooks/listbox', 'packages/hooks/light-dismiss'];
+
+/**
  * Every problem with one package, as text.
  *
  * @param {{ dir: string, manifest: Record<string, any>, files: Record<string, string | true> }} pkg
  *   Its directory (`packages/hooks/listbox`), its parsed `package.json`, and a map from a path inside it to its text
  *   (`true` for presence only): `LICENSE`, `README.md` and every `src/**` file.
- * @param {{ build: string[], paths: Record<string, string[]>, dist: string, docsImports: string, docsRecipes: string, sizes: string }} regs
- *   The root manifest's build dependencies, tsconfig's `paths`, and the `.mjs` registries' code.
+ * @param {{ build: string[], paths: Record<string, string[]>, dist: string, docsImports: string, docsRecipes: string, sizes: string, published: string[] }} regs
+ *   The root manifest's build dependencies, tsconfig's `paths`, the `.mjs` registries' code, and the public packages' directories.
  * @returns {string[]}
  */
 export const problemsOf = ({ dir, manifest, files }, regs) => {
@@ -130,7 +138,10 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const own = `${component ? '@vera-components' : '@vera-hooks'}/${name}`;
   const short = dir.slice('packages/'.length);
   if (manifest.name !== own) say('name', `name is ${manifest.name}, not ${own} (the scope and name follow the directory)`);
-  if (manifest.private !== true) say('private', 'not private: every package stays private until launch');
+  const published = regs.published.includes(dir);
+  if (manifest.private !== true && !published) say('private', 'not private: every package stays private until launch');
+  if (manifest.private === true && published) say('published', 'private, and listed as public: publish it, or delete its PUBLISHED row');
+  if (published && manifest.publishConfig?.access !== 'public') say('access', "public, but publishConfig.access is not 'public' (npm makes a scoped package private by default)");
   if (!/^0\./.test(String(manifest.version))) say('version', `version ${manifest.version} is not 0.x (1.0.0 is the launch)`);
   /**
    * **0.0.x is an exact pin** (d7, 2026-11-21): a caret on 0.0.x allows only that patch (`^0.0.0` is `>=0.0.0 <0.0.1`), so
@@ -261,6 +272,7 @@ const read = (file) => readFileSync(ROOT + file, 'utf8');
 const tsconfig = ts.parseConfigFileTextToJson('tsconfig.json', read('tsconfig.json')).config;
 const rootManifest = JSON.parse(read('package.json'));
 const regs = {
+  published: PUBLISHED,
   build: rootManifest.wireit?.build?.dependencies ?? [],
   paths: tsconfig.compilerOptions?.paths ?? {},
   tests: readdirSync(ROOT + 'tests'),
@@ -326,7 +338,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
   };
   const registered = {
     build: [`./${dir}:build`], paths: { [own]: [`./${dir}/src/register.ts`] }, dist: "['components/zz-plant', 'vera-zz-plant']",
-    docsImports: `'${own}'`, docsRecipes: `'${own}'`, sizes: `dist: '${dir}/dist/vera-zz-plant.min.js'`,
+    published: [], docsImports: `'${own}'`, docsRecipes: `'${own}'`, sizes: `dist: '${dir}/dist/vera-zz-plant.min.js'`,
     tests: ['zz-plant-package.test.mjs', 'hook-zz-plant-package.test.mjs'],
   };
   assert.deepEqual(problemsOf(good, registered), [], 'CONTROL: the complete plant passes');
@@ -375,6 +387,12 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['no docs-imports entry', good, { ...registered, docsImports: '' }],
     ['no recipes entry', good, { ...registered, docsRecipes: '' }],
     ['no size entry, once published', withManifest({ private: false }), { ...registered, sizes: '' }, 2],
+    /** A listed package is public, with access and a size entry; one that is private again has outlived its row. */
+    ['a listed package, public', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, published: [dir] }, 0],
+    ['a package that is public and not listed, with others listed', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, published: ['packages/components/other'] }],
+    ['a listed package that is private', withManifest({ private: true, publishConfig: { access: 'public' } }), { ...registered, published: [dir] }],
+    ['a listed package without public access', withManifest({ private: undefined }), { ...registered, published: [dir] }],
+    ['a listed package with no size entry', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, sizes: '', published: [dir] }],
     /** The type-only forms (select's own shape, 2026-11-21). */
     ['a type re-export', withFiles({ 'src/index.ts': "export type { SelectOption } from '@vera-hooks/listbox';" }), registered],
     ['a type-star re-export', withFiles({ 'src/index.ts': "export type * from '@vera-hooks/listbox';" }), registered],

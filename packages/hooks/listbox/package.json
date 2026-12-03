@@ -1,7 +1,9 @@
 {
   "name": "@vera-hooks/listbox",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "listbox: a headless Vera hook.",
   "license": "MIT",
   "engines": {

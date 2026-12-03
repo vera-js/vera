@@ -1,7 +1,6 @@
 # @vera-hooks/light-dismiss
 
-Outside-press and Escape dismissal for a widget's open region, headless: no markup and no styles. Private until
-launch.
+Outside-press and Escape dismissal for a widget's open region, headless: no markup and no styles.
 
 ```js
 import { lightDismiss } from '@vera-hooks/light-dismiss';
