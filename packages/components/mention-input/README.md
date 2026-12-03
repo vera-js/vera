@@ -57,7 +57,7 @@ host.addEventListener('mentionquery', async ({ detail: { query } }) => {
 **`beforementionselect`** comes before a choice is written: cancel it, or put another `value` in its detail. **`mentionselect`** comes after.
 
 **For a screen reader** the field keeps its own role (`combobox` is not for a field of many lines). The active row is pointed at by
-`aria-activedescendant`, and the count is said when typing rests: `count-label`, `more-label`, `empty-label` and `loading-label` are its words,
+`aria-activedescendant`, and the count is said when typing rests: `count-label`, `more-label`, `empty-label` and `loading-label` are its words (`{shown}` and `{total}` in the page's numerals, and `count-label-one` and the rest for a language's plural forms),
 for another language. Not heard with a screen reader yet.
 
 The host is a positioned block, also under `data-vera-look="none"`: the caret's place is measured against it. `./element` has

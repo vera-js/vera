@@ -181,6 +181,63 @@ test('the caret moved out of the word closes it', async () => {
   assert.equal(rows(), null, 'and back into it does not open it');
 });
 
+test('selectionchange is heard only while a query is open: none at rest, one from the trigger to the close', async () => {
+  const counts = { add: 0, remove: 0 };
+  const { addEventListener: add, removeEventListener: remove } = document;
+  document.addEventListener = function (type, ...rest) {
+    if (type === 'selectionchange') counts.add++;
+    return add.call(this, type, ...rest);
+  };
+  document.removeEventListener = function (type, ...rest) {
+    if (type === 'selectionchange') counts.remove++;
+    return remove.call(this, type, ...rest);
+  };
+  try {
+    await fresh();
+    assert.deepEqual(counts, { add: 0, remove: 0 }, 'at rest');
+    await type('@a');
+    assert.notEqual(rows(), null, 'CONTROL: open');
+    await type('@an');
+    assert.deepEqual(counts, { add: 1, remove: 0 }, 'one for the query, however it grows');
+    await press('Escape');
+    assert.deepEqual(counts, { add: 1, remove: 1 }, 'and off at the close');
+  } finally {
+    delete document.addEventListener;
+    delete document.removeEventListener;
+  }
+});
+
+test('scrolls in one frame place the box once, in the frame (CONTROL: it is placed)', async () => {
+  await fresh();
+  await type('@a');
+  const own = field();
+  const read = own.getBoundingClientRect.bind(own);
+  let placed = 0;
+  own.getBoundingClientRect = () => {
+    placed++;
+    return read();
+  };
+  try {
+    for (let i = 0; i < 3; i++) own.dispatchEvent(new win.Event('scroll'));
+    assert.equal(placed, 0, 'not at each scroll event');
+    await new Promise((resolve) => win.requestAnimationFrame(() => win.setTimeout(resolve, 0)));
+    assert.equal(placed, 1, 'CONTROL: once, in the frame');
+  } finally {
+    delete own.getBoundingClientRect;
+  }
+});
+
+test('the count takes the plural form its language asks (CONTROL: the other form)', async () => {
+  const spoken = () => document.querySelector('[data-vera-announce]')?.textContent ?? '';
+  await fresh(MARKUP(' count-label="{total} found" count-label-one="One found"'));
+  await type('@ann');
+  await new Promise((resolve) => win.setTimeout(resolve, 1300));
+  assert.ok(spoken().includes('One found'), spoken());
+  await type('@ann @');
+  await new Promise((resolve) => win.setTimeout(resolve, 1300));
+  assert.ok(/\b[23] found/.test(spoken()), `CONTROL: ${spoken()}`);
+});
+
 test('the events: the query, a choice refused, a value of the page\'s own, and the order', async () => {
   const host = await fresh();
   const log = [];

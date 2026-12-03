@@ -11,7 +11,7 @@ import { anchor } from '@vera-hooks/anchor';
 import type { Anchored } from '@vera-hooks/anchor';
 import { announce } from '@vera-hooks/announce';
 import { lightDismiss } from '@vera-hooks/light-dismiss';
-import { adoptOwnSheet, flatText, fold, giveAttribute, isPopoverOpen, labelName, languageOf, matching, nextId, optionNode, placeAfter, putAttribute, revealIn } from '@verajs/components-utils';
+import { adoptOwnSheet, flatText, fold, giveAttribute, isPopoverOpen, labelName, languageOf, matching, nextId, optionNode, placeAfter, putAttribute, revealIn, words } from '@verajs/components-utils';
 import type { Suggestion } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
@@ -37,7 +37,7 @@ const SAY_MS = 1000;
 /** The inputs with a selection to read. */
 const TYPES = ['text', 'search', 'url', 'tel'];
 
-/** What the element says, by attribute. No plural is needed, so one template serves each language. */
+/** What the element says, by attribute: `{shown}` and `{total}` in the page's numerals, and `count-label-one` and the rest where a language counts in forms. */
 const WORDS = {
   'count-label': 'Suggestions: {total}',
   'more-label': '{shown} of {total}',
@@ -96,8 +96,7 @@ const serve = (host: HTMLElement, field: Field): Served => {
   const isOpen = (): boolean => isPopoverOpen(list);
   const isBusy = (): boolean => source?.getAttribute('aria-busy') === 'true';
   const triggers = (): string[] => (host.getAttribute('trigger') ?? '@').split(/\s+/).filter((each) => each !== '');
-  const word = (name: keyof typeof WORDS): string =>
-    (host.getAttribute(name) ?? WORDS[name]).replace('{shown}', shown.length.toLocaleString(language)).replace('{total}', matched.length.toLocaleString(language));
+  const word = (name: keyof typeof WORDS): string => words(host, name, WORDS[name], { count: matched.length, shown: shown.length, total: matched.length });
 
   /** The `<datalist>` for a trigger: its own, else one for all. */
   const sourceOf = (trigger: string): HTMLDataListElement | null => {
@@ -193,9 +192,22 @@ const serve = (host: HTMLElement, field: Field): Served => {
     placed.open();
     dismiss.activate();
   };
+  /** Heard only while a query is open: a page of fifty comment boxes would run fifty at every selection change. */
+  const hearSelection = (on: boolean): void => {
+    /** An engine says it at the field, or at the document alone. */
+    for (const target of [field, doc] as EventTarget[]) {
+      if (on) target.addEventListener('selectionchange', onSelection);
+      else target.removeEventListener('selectionchange', onSelection);
+    }
+  };
+  /** The box is placed again once a frame while the field scrolls, not at each scroll event, each a layout read. */
+  let framed = 0;
   /** The user is done with the list. */
   const stop = (): void => {
     win.clearTimeout(saying);
+    win.cancelAnimationFrame(framed);
+    framed = 0;
+    if (query !== null) hearSelection(false);
     query = null;
     said = '';
     hide();
@@ -252,6 +264,7 @@ const serve = (host: HTMLElement, field: Field): Served => {
     }
     const before = query;
     if (before !== null && before.trigger === at.trigger && before.text === at.text && before.start === at.start) return;
+    if (before === null) hearSelection(true);
     query = at;
     moved = false;
     list.scrollTop = 0;
@@ -365,7 +378,11 @@ const serve = (host: HTMLElement, field: Field): Served => {
     if (!isOpen() && placed !== null) stop();
   };
   const onScroll = (): void => {
-    if (query !== null && isOpen()) place(query, false);
+    if (framed !== 0 || query === null || !isOpen()) return;
+    framed = win.requestAnimationFrame(() => {
+      framed = 0;
+      if (query !== null && isOpen()) place(query, false);
+    });
   };
 
   const heard: [EventTarget, string, (event: never) => void][] = [
@@ -376,9 +393,6 @@ const serve = (host: HTMLElement, field: Field): Served => {
     [list, 'pointerdown', keepFocus],
     [list, 'click', onListClick],
     [list, 'toggle', onToggle],
-    /** An engine says it at the field, or at the document alone. */
-    [field, 'selectionchange', onSelection],
-    [doc, 'selectionchange', onSelection],
   ];
   for (const [target, type, listener] of heard) target.addEventListener(type, listener as EventListener);
   /** On the way down: a page's own listener on the field, where Enter sends, comes after it and can see that the key was the list's. */
