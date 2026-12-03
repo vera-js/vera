@@ -29,7 +29,8 @@ export type LiveOptions = {
   onDrop: (event: DragEvent) => boolean;
   /** After the text or the selection moved. */
   onMove: () => void;
-  extensions?: Extension[];
+  /** The plugins', after the editor's own: one that must come first says so by CodeMirror's `Prec`. */
+  extensions?: Extension;
 };
 
 export type Live = {
@@ -67,7 +68,7 @@ const difference = (before: string, now: string): { from: number; to: number; in
 
 export const createLive = (options: LiveOptions): Live => {
   const { field, label } = options;
-  const [rights, symbols, own] = [new Compartment(), new Compartment(), new Compartment()];
+  const [rights, symbols] = [new Compartment(), new Compartment()];
   /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
   let written = field.value;
   /** The text when focus last came or went: `change` is told where it differs. */
@@ -139,7 +140,7 @@ export const createLive = (options: LiveOptions): Live => {
         styling(),
         symbols.of(symbolsShown.of(options.symbols)),
         rights.of(rightsOf()),
-        own.of(options.extensions ?? []),
+        options.extensions ?? [],
         EditorView.updateListener.of(({ docChanged, selectionSet, focusChanged, state, transactions }) => {
           if (docChanged && !transactions.every((each) => each.annotation(fromField) === true)) {
             write(state.doc.toString());

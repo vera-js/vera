@@ -49,7 +49,7 @@ let host;
 let field;
 let swap;
 let failures;
-const open = (attributes = {}) => {
+const open = (attributes = {}, extensions = async () => []) => {
   swap?.release();
   document.body.innerHTML = '<form><label for="f">Text</label><vera-x><textarea id="f" required style="color: red;"></textarea></vera-x><button>Send</button></form>';
   [host, field] = [document.querySelector('vera-x'), document.querySelector('textarea')];
@@ -57,7 +57,7 @@ const open = (attributes = {}) => {
   for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value);
   failures = [];
   const no = () => false;
-  swap = swapping(host, field, { onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, failed: (error) => failures.push(String(error)) });
+  swap = swapping(host, field, { onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, extensions, failed: (error) => failures.push(String(error)) });
 };
 const editor = () => host.querySelector('[data-vera-part="editor"]');
 const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -70,6 +70,47 @@ test('a load that fails leaves the textarea as it was, is told once and not aske
   broken = false;
   assert.deepEqual([failures.length, swap.live, host.innerHTML], [1, null, before]);
   assert.match(failures[0], /not there/);
+});
+
+test('a load that fails after the release is told to nobody', async () => {
+  broken = true;
+  open();
+  const late = swap.load();
+  swap.release();
+  swap = undefined;
+  assert.equal(await late, false);
+  broken = false;
+  assert.deepEqual(failures, []);
+});
+
+test('an editor that throws as it starts leaves the textarea as it was, and is told once (CONTROL: the next one starts)', async () => {
+  open();
+  const before = host.innerHTML;
+  /** The first thing the live module reads of its textarea. */
+  Object.defineProperty(field, 'matches', { configurable: true, value: () => { throw new Error('as it starts'); } });
+  assert.deepEqual([await swap.load(), await swap.load()], [false, false]);
+  assert.deepEqual([failures.length, swap.live, host.innerHTML], [1, null, before]);
+  assert.match(failures[0], /as it starts/);
+  open();
+  assert.equal(await swap.load(), true, 'CONTROL');
+});
+
+test("the plugins' extensions are asked once, as it loads, and are in the editor; one that throws leaves the textarea", async () => {
+  const { EditorState } = await import('@codemirror/state');
+  let asked = 0;
+  open({}, async () => {
+    asked++;
+    return [[], EditorState.tabSize.of(7)];
+  });
+  assert.equal(asked, 0, 'CONTROL: not before');
+  assert.deepEqual([await swap.load(), await swap.load()], [true, true]);
+  assert.deepEqual([asked, swap.live.view.state.tabSize], [1, 7]);
+  open({}, async () => {
+    throw new Error('of a plugin');
+  });
+  const before = host.innerHTML;
+  assert.deepEqual([await swap.load(), swap.live, host.innerHTML, failures.length], [false, null, before, 1]);
+  assert.match(failures[0], /of a plugin/);
 });
 
 test('nothing is loaded until it is near: in view, pointed at, focused, or load="eager" (CONTROL: out of view it is not)', async () => {
@@ -102,6 +143,26 @@ test('the textarea is laid out but unseen, out of the Tab order, and all of it i
   swap.release();
   assert.deepEqual([editor(), field.getAttribute('style'), field.getAttribute('tabindex'), field.getAttribute('aria-hidden')], [null, before, null, null]);
   swap = undefined;
+});
+
+test('a fieldset around it, at any depth, turns the editor off and on (CONTROL: it was on)', async () => {
+  open();
+  const [outer, inner] = [document.createElement('fieldset'), document.createElement('fieldset')];
+  host.before(outer);
+  outer.append(inner);
+  inner.append(host);
+  await swap.load();
+  const content = editor().querySelector('[role="textbox"]');
+  const on = () => [content.getAttribute('contenteditable'), content.getAttribute('aria-disabled'), swap.live.view.state.readOnly];
+  assert.deepEqual(on(), ['true', null, false], 'CONTROL');
+  for (const set of [outer, inner]) {
+    set.disabled = true;
+    await turn();
+    assert.deepEqual(on(), ['false', 'true', true], set === outer ? 'outer' : 'inner');
+    set.disabled = false;
+    await turn();
+    assert.deepEqual(on(), ['true', null, false], 'on again');
+  }
 });
 
 test('a value the page writes just before it submits is in the editor, for whatever form the textarea is in by then', async () => {

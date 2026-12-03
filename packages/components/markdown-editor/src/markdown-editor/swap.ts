@@ -8,6 +8,7 @@
  * of the accessibility tree, and focus that comes to it (a label, the page's `focus()`) goes on to the editor.
  */
 import { borrow, borrowStyle, labelName, onReset } from '@verajs/components-utils';
+import type { Extension } from '@codemirror/state';
 import type { Live, LiveOptions } from '../live/live.js';
 
 export type Swap = {
@@ -19,6 +20,8 @@ export type Swap = {
 };
 
 type Given = Pick<LiveOptions, 'onKeyDown' | 'onPaste' | 'onDrop' | 'onMove'> & {
+  /** The plugins' own CodeMirror extensions, asked once, as the editor loads. */
+  extensions: () => Promise<Extension>;
   /** Development says why it did not load. */
   failed: (error: unknown) => void;
 };
@@ -29,7 +32,7 @@ const FOLLOWED = ['disabled', 'readonly', 'required', 'maxlength', 'placeholder'
 /** Over the editor's corner, where the textarea was: with no inset it stays at its place in the flow. */
 const UNSEEN = { position: 'absolute', opacity: '0', 'pointer-events': 'none', resize: 'none' };
 
-export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed, ...given }: Given): Swap => {
+export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { extensions, failed, ...given }: Given): Swap => {
   const win = field.ownerDocument.defaultView as Window & typeof globalThis;
   const marks = borrow();
   let look: ReturnType<typeof borrowStyle> | null = null;
@@ -48,12 +51,12 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
   /** The engine is about to focus the textarea to show its message, or a page only asked whether it is valid. */
   let pointed = false;
 
-  const start = (createLive: (options: LiveOptions) => Live): void => {
+  const start = (createLive: (options: LiveOptions) => Live, added: Extension): void => {
     const focused = (field.getRootNode() as Document | ShadowRoot).activeElement === field;
     const { scrollTop } = field;
     /** Read while it has a box: the page does not jump where the two change places. */
     const { height } = field.getBoundingClientRect();
-    const made = createLive({ ...given, field, label: labelName(field), symbols: host.hasAttribute('symbols') });
+    const made = createLive({ ...given, extensions: added, field, label: labelName(field), symbols: host.hasAttribute('symbols') });
     made.view.dom.setAttribute('data-vera-part', 'editor');
     if (height > 0) made.view.dom.style.minBlockSize = `${height}px`;
     live = made;
@@ -96,6 +99,8 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
     );
     watched = new win.MutationObserver(() => made.follow());
     watched.observe(field, { attributeFilter: FOLLOWED });
+    /** One around it turns the textarea off and on with no word to it, and the editor not at all. */
+    for (let set = field.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) watched.observe(set, { attributeFilter: ['disabled'] });
     shown = new win.MutationObserver(() => made.showSymbols(host.hasAttribute('symbols')));
     shown.observe(host, { attributeFilter: ['symbols'] });
   };
@@ -103,12 +108,14 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
     (asked ??= (async () => {
       try {
         const { createLive } = await import('@vera-components/markdown-editor/live');
+        const added = await extensions();
         if (typing) await new Promise<void>((resolve) => (typed = resolve));
         if (gone) return false;
-        start(createLive);
+        start(createLive, added);
         return true;
       } catch (error) {
-        failed(error);
+        /** What it was told for is given back already. */
+        if (!gone) failed(error);
         return false;
       }
     })());
@@ -128,12 +135,15 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
   else {
     host.addEventListener('pointerover', ask, { signal, once: true });
     field.addEventListener('focus', ask, { signal, once: true });
-    seen = new win.IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      seen?.disconnect();
-      ask();
-    });
-    seen.observe(field);
+    /** Not in jsdom: there it is pointed at or focused. */
+    if (win.IntersectionObserver !== undefined) {
+      seen = new win.IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        seen?.disconnect();
+        ask();
+      });
+      seen.observe(field);
+    }
   }
 
   return {

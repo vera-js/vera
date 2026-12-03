@@ -25,23 +25,6 @@ const after = (state, change) =>
 
 /** Command, value, before, after; then the text after a second press: the first one's when left out, not asked when null. */
 const CASES = [
-  ['bold', undefined, 'a [[word]] b', 'a **[[word]]** b'],
-  ['bold', undefined, 'a [[ word ]]b', 'a  **[[word]]** b', 'a  [[word]] b'],
-  ['bold', undefined, 'a wo|rd b', 'a **wo|rd** b'],
-  ['bold', undefined, 'a |word b', 'a **|word** b'],
-  ['bold', undefined, 'a word| b', 'a **word|** b'],
-  ['bold', undefined, 'a | b', 'a **|** b'],
-  ['bold', undefined, '|', '**|**'],
-  ['bold', undefined, 'a **two wo|rds** b', 'a two wo|rds b', 'a two **wo|rds** b'],
-  ['bold', undefined, 'a [[**word**]] b', 'a [[word]] b', 'a **[[word]]** b'],
-  ['bold', undefined, '[[x **in** y]]', '**[[x in y]]**', '[[x in y]]'],
-  ['bold', undefined, '[[x **in]] y** z', '**[[x in]] y** z', '[[x in]] y z'],
-  ['italic', undefined, 'a **[[word]]** b', 'a ***[[word]]*** b'],
-  ['bold', undefined, '*[[word]]*', '***[[word]]***'],
-  ['bold', undefined, '- [[one\n- two]]', '- **[[one**\n- **two]]**'],
-  ['strike', undefined, '[[gone]]', '~~[[gone]]~~'],
-  ['italic', undefined, '_[[word]]_', '[[word]]', '*[[word]]*'],
-  ['italic', undefined, '|', '*|*'],
   ['code', undefined, '[[x]]', '`[[x]]`'],
   ['code', undefined, '[[a `b` c]]', '``[[a `b` c]]``'],
   ['code', undefined, '[[a\nb]]', '```\n[[a\nb]]\n```'],
@@ -64,12 +47,11 @@ const CASES = [
   ['divider', undefined, 'a|b', 'ab\n\n---\n|', null],
   ['divider', undefined, 'a\n|', 'a\n\n---\n|', null],
   ['divider', undefined, '- a|', '- a\n\n---\n|', null],
-  ['bold', undefined, '```\n[[x]]\n```', '```\n[[x]]\n```'],
   ['indent', undefined, 'plain|', 'plain|', 'plain|'],
 ];
 
 test('each command leaves the text and the selection it should, and a second press takes it back', () => {
-  assert.ok(new Set(CASES.map(([name]) => name)).size === 13, 'CONTROL: every command');
+  assert.ok(new Set(CASES.map(([name]) => name)).size === 10, 'CONTROL: every command');
   for (const [name, value, before, want, back = before] of CASES) {
     const press = (marked) => show(after(read(marked), formatted(read(marked), name, value)));
     assert.equal(press(before), want, `${name}: ${before}`);
@@ -158,7 +140,7 @@ test('a long line of quote marks, and one of marks that pair with nothing, are r
 const BITS = ['a', 'bc', ' ', '\n', '*', '**', '_', '~~', '`', '```', '- ', '1. ', '> ', '# ', '[', '](u)', '\\','  ', '- [ ] ', '---'];
 const NAMES = [...new Set(CASES.map(([name]) => name))];
 
-test('random texts: a change lies in the text, its selection in the new one, and bold, italic and strike change marks alone', () => {
+test('random texts: a change lies in the text, and its selection in the new one', () => {
   const seeds = extendSeeds([7, 1848, 90210]);
   let changed = 0;
   for (const seed of seeds) {
@@ -177,8 +159,6 @@ test('random texts: a change lies in the text, its selection in the new one, and
         const next = after(before, change);
         assert.ok(change.from <= change.to && change.to <= text.length, which);
         assert.ok(next.from >= 0 && next.from <= next.to && next.to <= next.text.length, which);
-        const words = (each) => each.replace(/[\s*_~]/g, '');
-        if (name === 'bold' || name === 'italic' || name === 'strike') assert.equal(words(next.text), words(text), which);
       }
     }
   }

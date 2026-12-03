@@ -28,10 +28,10 @@ document.body.innerHTML = `
 - **The live editor** takes the textarea's place to the eye, and styles the text as you write: bold is bold, and the signs are out of sight but where
   the caret is (`symbols` keeps them in sight). It is CodeMirror 6, in an entry of its own, `@vera-components/markdown-editor/live`, which the
   element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. A press on a button before it
-  is there waits for it.
+  is there waits for it: each button once, in the order they were pressed.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
   `live` entry in the page's import map.
-- **Where it cannot load** the textarea stays, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
+- **Where it cannot load** the textarea stays as a plain one, the `data-format` buttons are hidden, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
 - **The textarea is written before the page hears of a change**, so read it, and listen to its `input` and `change`, as before. A value your script
   writes on it is taken in when the editor is focused, a command runs or the form is submitted. What the textarea's own undo knew is gone once the
   editor is in its place.
@@ -43,17 +43,20 @@ document.body.innerHTML = `
 - **Keys:** Ctrl+B, Ctrl+I, Ctrl+K for a link and Ctrl+Shift+X for strikethrough; the Command key on Apple platforms.
 - **Enter** in a list, a task or a quote starts the next one. On an empty one it goes out one level, or ends the list. Shift+Enter is a line break. The numbers of the items
   after it are not changed: Markdown counts from the first.
-- **Tab leaves the textarea.** With `tab-indents` it indents in a list or a code block, and Escape lets the next Tab leave.
+- **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block, and Escape lets the next Tab leave.
 - **Paste:** a web or mail address pasted over words is their link. Ctrl+Shift+V pastes as text.
-- **Focus:** a pointer press on a button leaves focus in the textarea, or moves it there. A press by key moves it there too.
+- **Focus:** a pointer press on a button leaves focus in the editor, or moves it there. A press by key moves it there too.
 - **Undo** takes each command back in one step. A command that would go over `maxlength` does nothing.
 - **A press has a limit.** Bold, italic or strikethrough over a very long selection that cannot be worked out in a set number of tries and
   characters does nothing, and never half of it.
 - **Files:** pasted files fire `beforefiles`, and with `accepts-files` dropped ones too. Cancel it to take them, then `insert()` what you want in the
   text, at `detail.at`. With `accepts-files` a dropped file nobody takes does nothing.
 - **Events:** `beforeformat`, cancelable, with `{ name, value, change }`. For the text itself listen to the textarea's `input`.
-- **`format(name, value)` and `insert(text, at)`** do the same from a script.
+- **`format(name, value)` and `insert(text, at)`** do the same from a script, once the live editor is there: `await editor.ready()` first, which loads it and is
+  false where the textarea stays.
 - **Plugins:** `editor.plugins = [{ name: 'mark', commands: { mark: (state) => change }, keys: { 'Mod-Shift-h': 'mark' }, paste: (data, state) => change }]`.
-  `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing.
+  `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
+  extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
+  editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
 - **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), tables drawn as tables, rich text pasted
   as Markdown. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.

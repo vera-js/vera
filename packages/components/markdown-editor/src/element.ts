@@ -3,21 +3,24 @@
  * entry registers nothing.
  *
  * The author's `<textarea>` stays the form's. The live editor (`./live`, loaded when it is near) takes its place to the eye; until then, and where
- * it cannot load, the textarea is the editor. The element adds what a press on a `data-format` button, a key, Enter in a list and an address
- * pasted over words do to the text, each taken back by one undo.
+ * it cannot load, it is a plain textarea. In the editor the element adds what a press on a `data-format` button, a key, Enter in a list and an
+ * address pasted over words do to the text, each taken back by one undo.
  */
+import type { Extension } from '@codemirror/state';
 import { effect, isServer } from '@verajs/core';
-import { borrow, composing, serveFound, tellField } from '@verajs/components-utils';
+import { borrow, composing, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { COMMANDS, entered, formatted, marksAt, pastedLink } from './markdown-editor/commands.js';
 import type { MarkdownChange, MarkdownCommand, MarkdownState } from './markdown-editor/commands.js';
+import type { Live } from './live/live.js';
 import { fencesOf } from './markdown-editor/lines.js';
+import type { EmphasisKind } from './markdown-editor/emphasis.js';
 import { swapping } from './markdown-editor/swap.js';
 
 export type { MarkdownChange, MarkdownCommand, MarkdownState } from './markdown-editor/commands.js';
 
-/** What a plugin is: an object with any of these. Each function is pure, and answers null to leave it to the next one or the browser. */
+/** What a plugin is: an object with any of these. `commands` and `paste` are pure, and answer null to leave it to the next one or the browser. */
 export type MarkdownPlugin = {
   name: string;
   /** By the name a button's `data-format` has. */
@@ -25,6 +28,8 @@ export type MarkdownPlugin = {
   /** A command's name by its keys: `Mod-Shift-e`. `Mod` is Meta on Apple platforms and Control elsewhere. */
   keys?: Record<string, string>;
   paste?: (data: DataTransfer, state: MarkdownState) => MarkdownChange | null;
+  /** CodeMirror extensions, asked once, as the live editor loads: it may import them then. One that throws leaves the textarea. */
+  extensions?: () => Extension | Promise<Extension>;
 };
 
 /** `beforeformat`'s detail. */
@@ -37,6 +42,7 @@ const CONTROLS = '_$veraMarkdown$';
 export type Controls = {
   format: (name: string, value?: string) => boolean;
   insert: (text: string, at?: number) => boolean;
+  ready: () => Promise<boolean>;
 };
 export interface MarkdownHost extends HTMLElement {
   plugins?: MarkdownPlugin[];
@@ -48,19 +54,25 @@ export const options = {
   tag: 'vera-markdown-editor',
   ownsChildren: true,
   methods: {
-    /** Runs a command as a press on its button does. False where it has nothing to do, or the page refused it. */
+    /** Loads the live editor. True once it is in the textarea's place, false where the textarea stays. */
+    ready(this: MarkdownHost): Promise<boolean> {
+      return this[CONTROLS]?.ready() ?? Promise.resolve(false);
+    },
+    /** Runs a command as a press on its button does. False where it has nothing to do, the page refused it, or the live editor is not there yet. */
     format(this: MarkdownHost, name: string, value?: string): boolean {
       return this[CONTROLS]?.format(name, value) ?? false;
     },
-    /** Puts `text` in at `at`, or over the selection. False where the textarea takes none. */
+    /** Puts `text` in at `at`, or over the selection. False where the editor takes none, or is not there yet. */
     insert(this: MarkdownHost, text: string, at?: number): boolean {
       return this[CONTROLS]?.insert(text, at) ?? false;
     },
   },
 } as const;
 
-const KEYS: Record<string, MarkdownCommand> = { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-k': 'link', 'Mod-Shift-x': 'strike' };
+const KEYS: Record<string, string> = { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-k': 'link', 'Mod-Shift-x': 'strike' };
 
+/** Worked out by the editor's own tree; the others by the text's lines. */
+const isEmphasis = (name: string): name is EmphasisKind => name === 'bold' || name === 'italic' || name === 'strike';
 const isCommand = (name: string): name is MarkdownCommand => Object.hasOwn(COMMANDS, name);
 
 /** The first textarea in the host that is not a nested editor's. */
@@ -87,52 +99,13 @@ const keysOf = (event: KeyboardEvent, apple: boolean): string => {
   return `Mod-${event.shiftKey ? 'Shift-' : ''}${letterOf(event)}`;
 };
 
-const isEmphasis = (name: string): name is 'bold' | 'italic' | 'strike' => name === 'bold' || name === 'italic' || name === 'strike';
-
-const stateOf = (field: HTMLTextAreaElement): MarkdownState => ({ text: field.value, from: field.selectionStart, to: field.selectionEnd });
-
-/**
- * Writes the change through the browser's own editing, which undo knows. The setter is for an engine that has none: where the page heard of the
- * edit and the text is as it was, the page refused it or put the text back. False where nothing was written.
- */
-const write = (field: HTMLTextAreaElement, { from, to, insert, select }: MarkdownChange): boolean => {
-  if (field.readOnly || field.matches(':disabled')) return false;
-  const { value, maxLength } = field;
-  const next = value.slice(0, from) + insert + value.slice(to);
-  /** The engine would cut the text in the middle of a mark. */
-  if (maxLength >= 0 && next.length > maxLength && next.length > value.length) return false;
-  if ((field.getRootNode() as Document | ShadowRoot).activeElement !== field) field.focus();
-  field.setSelectionRange(from, to);
-  const doc = field.ownerDocument;
-  const win = doc.defaultView as Window;
-  let heard = false;
-  const hear = (): void => {
-    heard = true;
-  };
-  /** First of all, so a page that stops the event is known too. */
-  for (const type of ['beforeinput', 'input']) win.addEventListener(type, hear, true);
-  try {
-    if (insert === '') doc.execCommand?.('delete');
-    else doc.execCommand?.('insertText', false, insert);
-  } finally {
-    for (const type of ['beforeinput', 'input']) win.removeEventListener(type, hear, true);
-  }
-  if (!heard && next !== value && field.value === value) {
-    field.setRangeText(insert, from, to);
-    tellField(field, 'input');
-  }
-  /** The page's own `input` listener may have written the text meanwhile: its caret is its own then. */
-  if (field.value === next) field.setSelectionRange(...select);
-  return field.value !== value;
-};
-
 /** Development: what the markup lacks. Each code is named literally at its call. */
 const check = (host: MarkdownHost, field: HTMLTextAreaElement | null): void => {
   const subject = `<${host.localName}>`;
   if (field === null) console.warn(diagnostic('markdown-editor', subject, 'markdown-editor-no-textarea', __DEV__ && PROSE['markdown-editor-no-textarea']()));
   for (const button of host.querySelectorAll('[data-format]')) {
     const name = button.getAttribute('data-format') ?? '';
-    if (isCommand(name) || host.plugins?.some((plugin) => plugin.commands?.[name] !== undefined) === true) continue;
+    if (isCommand(name) || isEmphasis(name) || host.plugins?.some((plugin) => plugin.commands?.[name] !== undefined) === true) continue;
     console.warn(diagnostic('markdown-editor', subject, 'markdown-editor-unknown-command', __DEV__ && PROSE['markdown-editor-unknown-command'](name)));
     break;
   }
@@ -144,72 +117,72 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
   const apple = /Mac|iPhone|iPad/.test(win.navigator.platform);
   const plugins = (): MarkdownPlugin[] => host.plugins ?? [];
   const pressed = borrow();
+  const hidden = borrow();
   /** The next Tab is the page's: Escape said so. */
   let leaving = false;
   /** The browser's plain paste was asked for. */
   let plain = false;
   let frame = 0;
-  /** The button whose press waits for the editor. */
-  let waiting: HTMLElement | null = null;
+  /** The buttons whose press waits for the editor. */
+  const waiting = new Set<HTMLElement>();
   let known: { text: string; fences: [number, number][] } = { text: '', fences: [] };
 
   const isOff = (): boolean => field.readOnly || field.matches(':disabled');
-  /** The text and the selection, of whichever of the two is the editor now. */
-  const stateNow = (): MarkdownState => swap.live?.state ?? stateOf(field);
-  const put = (change: MarkdownChange): boolean => (swap.live === null ? write(field, change) : swap.live.apply(change));
 
-  const changeOf = (name: string, value?: string): MarkdownChange | null => {
+  const changeOf = (live: Live, name: string, value?: string): MarkdownChange | null => {
     /** The page may have written its textarea since. */
-    swap.live?.adopt();
-    const state = stateNow();
+    live.adopt();
+    const { state } = live;
     for (const { commands } of plugins()) if (commands !== undefined && Object.hasOwn(commands, name)) return commands[name](state, value);
-    /** By the editor's own tree, which is right across lines and nested marks. */
-    if (swap.live !== null && isEmphasis(name)) return swap.live.emphasis(name);
+    if (isEmphasis(name)) return live.emphasis(name);
     return isCommand(name) ? formatted(state, name, value) : null;
   };
   const format = (name: string, value?: string): boolean => {
-    if (isOff()) return false;
-    const change = changeOf(name, value);
+    const { live } = swap;
+    if (live === null) void swap.load();
+    if (live === null || isOff()) return false;
+    const change = changeOf(live, name, value);
     if (change === null) return false;
     const detail: MarkdownFormatDetail = { name, value, change };
-    return host.dispatchEvent(new win.CustomEvent('beforeformat', { detail, bubbles: true, cancelable: true })) && put(change);
+    return host.dispatchEvent(new win.CustomEvent('beforeformat', { detail, bubbles: true, cancelable: true })) && live.apply(change);
   };
 
   /** Whether each button's command is on at the caret, for those with `aria-pressed`. */
   const mark = (): void => {
     frame = 0;
     const buttons = host.querySelectorAll<HTMLElement>('[data-format][aria-pressed]');
-    if (buttons.length === 0) return;
-    const state = stateNow();
+    if (swap.live === null || buttons.length === 0) return;
+    const { state } = swap.live;
     if (known.text !== state.text) known = { text: state.text, fences: fencesOf(state.text) };
     const { heading, on } = marksAt(state, known.fences);
     for (const button of buttons) {
       const name = button.getAttribute('data-format') ?? '';
-      if (button.closest(host.localName) !== host || !isCommand(name)) continue;
+      if (button.closest(host.localName) !== host || !(isCommand(name) || isEmphasis(name))) continue;
       pressed.write(button, 'aria-pressed', String(name === 'heading' ? heading === Number(button.getAttribute('value') || 2) : on.has(name)));
     }
   };
   const later = (): void => {
-    if (frame === 0 && (swap.live?.view.hasFocus ?? (field.getRootNode() as Document | ShadowRoot).activeElement === field)) frame = win.requestAnimationFrame(mark);
+    if (frame === 0 && swap.live?.view.hasFocus === true) frame = win.requestAnimationFrame(mark);
   };
 
   const files = (data: DataTransfer | null): boolean => {
     if (data === null || data.files.length === 0) return false;
-    const detail: MarkdownFilesDetail = { files: [...data.files], at: stateNow().from };
+    const detail: MarkdownFilesDetail = { files: [...data.files], at: swap.live?.state.from ?? field.selectionStart };
     return !host.dispatchEvent(new win.CustomEvent('beforefiles', { detail, bubbles: true, cancelable: true }));
   };
   const onPaste = (event: ClipboardEvent): void => {
     const data = event.clipboardData;
     const asked = plain;
     plain = false;
-    if (event.defaultPrevented || data === null || isOff()) return;
+    const { live } = swap;
+    if (event.defaultPrevented || live === null || data === null || isOff()) return;
     if (files(data)) return event.preventDefault();
     if (asked) return;
-    const state = stateNow();
+    const { state } = live;
     let change: MarkdownChange | null = null;
     for (const { paste } of plugins()) change ??= paste?.(data, state) ?? null;
     change ??= pastedLink(state, data.getData('text/plain'));
-    if (change !== null && put(change)) event.preventDefault();
+    if (change !== null && live.apply(change)) event.preventDefault();
   };
   /** With `accepts-files` a file never opens in place of the page, whoever takes it: at the `dragover` nobody can be asked yet. */
   const onDrag = (event: DragEvent): void => {
@@ -219,7 +192,8 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || composing(event)) return;
+    const { live } = swap;
+    if (live === null || event.defaultPrevented || composing(event)) return;
     const released = leaving;
     /** Shift comes before the Tab it changes. */
     if (event.key !== 'Shift') leaving = event.key === 'Escape';
@@ -233,15 +207,15 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
       event.preventDefault();
       format(name);
     } else if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const change = entered(stateNow());
-      if (change !== null && put(change)) event.preventDefault();
+      const change = entered(live.state);
+      if (change !== null && live.apply(change)) event.preventDefault();
     } else if (event.key === 'Tab' && !released && host.hasAttribute('tab-indents') && !event.ctrlKey && !event.altKey && !event.metaKey) {
       /** Where there is nothing to indent the key moves on, as it does with no attribute. */
       if (format(event.shiftKey ? 'outdent' : 'indent')) event.preventDefault();
     }
   };
 
-  /** A press leaves focus, and the selection the command is for, in the textarea. */
+  /** A press leaves focus, and the selection the command is for, in the editor. */
   const onMouseDown = (event: MouseEvent): void => {
     if (buttonOf(host, event) !== null && (swap.live?.view.hasFocus ?? (field.getRootNode() as Document | ShadowRoot).activeElement === field)) event.preventDefault();
   };
@@ -250,12 +224,11 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     if (button === null) return;
     /** In a form a button with no type submits. */
     event.preventDefault();
-    if (button.getAttribute('aria-disabled') === 'true' || waiting === button) return;
-    /** A press before the editor is there waits for it, and one on the same button meanwhile is the same press. */
-    waiting = button;
+    if (button.getAttribute('aria-disabled') === 'true' || waiting.has(button)) return;
+    /** A press before the editor is there waits for it, in its order, and one on the same button meanwhile is the same press. */
+    waiting.add(button);
     void swap.load().then(() => {
-      if (waiting !== button) return;
-      waiting = null;
+      waiting.delete(button);
       if (host[CONTROLS] === controls) format(button.getAttribute('data-format') ?? '', button.getAttribute('value') ?? undefined);
     });
   };
@@ -276,41 +249,39 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
       return event.defaultPrevented;
     },
     onMove: later,
+    extensions: () => Promise.all(plugins().map((plugin) => plugin.extensions?.() ?? [])),
     failed: (error) => {
+      /** They would do nothing from now on. */
+      for (const button of host.querySelectorAll('[data-format]')) if (button.closest(host.localName) === host) hidden.write(button, 'hidden', '');
       if (__DEV__) console.warn(diagnostic('markdown-editor', `<${host.localName}>`, 'markdown-editor-no-live', __DEV__ && PROSE['markdown-editor-no-live'](String(error))));
     },
   });
   const controls: Controls = (host[CONTROLS] = {
     format,
+    ready: swap.load,
     insert: (text, at) => {
-      const state = stateNow();
+      const { live } = swap;
+      if (live === null || isOff()) return false;
+      live.adopt();
+      const { state } = live;
       const [from, to] = at === undefined ? [state.from, state.to] : [Math.min(at, state.text.length), Math.min(at, state.text.length)];
-      return text !== '' && put({ from, to, insert: text, select: [from + text.length, from + text.length] });
+      return text !== '' && live.apply({ from, to, insert: text, select: [from + text.length, from + text.length] });
     },
   });
   host.addEventListener('mousedown', onMouseDown);
   host.addEventListener('click', onClick);
-  field.addEventListener('keydown', onKeyDown);
-  field.addEventListener('paste', onPaste);
-  field.addEventListener('dragover', onDrag);
+  /** The editor's own `drop` is told by `onDrop`: it would put a file's text in. */
+  host.addEventListener('dragover', onDrag);
   field.addEventListener('drop', onDrag);
-  field.addEventListener('input', later);
-  field.addEventListener('focus', later);
-  /** Some engines tell the textarea, some the document: one that bubbles is heard once here. */
-  doc.addEventListener('selectionchange', later);
   return () => {
     host[CONTROLS] = undefined;
     swap.release();
     win.cancelAnimationFrame(frame);
     host.removeEventListener('mousedown', onMouseDown);
     host.removeEventListener('click', onClick);
-    field.removeEventListener('keydown', onKeyDown);
-    field.removeEventListener('paste', onPaste);
-    field.removeEventListener('dragover', onDrag);
+    host.removeEventListener('dragover', onDrag);
     field.removeEventListener('drop', onDrag);
-    field.removeEventListener('input', later);
-    field.removeEventListener('focus', later);
-    doc.removeEventListener('selectionchange', later);
+    hidden.giveBack();
     pressed.giveBack();
   };
 };

@@ -1,9 +1,11 @@
 /**
- * **<vera-markdown-editor> in the three engines: what jsdom cannot answer.** The engine's own editing and its undo, where focus is after a
- * press, the keys, the selection followed by `aria-pressed`, paste and files. What each command makes of a text is
- * `tests/markdown-editor-commands.test.mjs`'s.
+ * **<vera-markdown-editor> in the three engines: what jsdom cannot answer.** Where focus is after a press, the keys, undo, the selection
+ * followed by `aria-pressed`, paste, files, a required field and what stays of the textarea. What each command makes of a text is
+ * `tests/markdown-editor-commands.test.mjs`'s and `tests/markdown-editor-emphasis.test.mjs`'s.
  */
 import { expect } from '@esm-bundle/chai';
+import { undo } from '@codemirror/commands';
+import { EditorView } from '@codemirror/view';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/markdown-editor/dist/development/vera-markdown-editor.js';
 import { ON } from './engine.js';
@@ -24,16 +26,34 @@ const place = async (text = '', attributes = '', more = '') => {
   const host = box.querySelector('vera-markdown-editor');
   const field = host.querySelector('textarea');
   field.value = text;
-  await until(() => host.format('bold') || field.readOnly || field.disabled, 'the element to serve', 3000);
+  expect(await ready(host), `${ON}: the live editor is there`).to.equal(true);
+  return { host, field, view: viewOf(host), bold: host.querySelector('[data-format="bold"]'), heading: host.querySelector('[data-format="heading"]') };
+};
+/** By the element's own method, which answers false until the element serves its textarea. */
+const ready = async (host) => {
+  await until(() => customElements.get('vera-markdown-editor') && typeof host.ready === 'function', 'the element', 3000);
+  const until3 = performance.now() + 3000;
+  let there = await host.ready();
+  while (!there && performance.now() < until3) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    there = await host.ready();
+  }
+  return there;
+};
+/** The live view, by CodeMirror's own finder: the element does not hand it out. */
+const viewOf = (host) => EditorView.findFromDOM(host.querySelector('[data-vera-part="editor"]'));
+const select = (view, from, to = from) => {
+  view.focus();
+  view.dispatch({ selection: { anchor: from, head: to } });
+};
+/** A text from the page's script: the editor takes it in as it is focused. */
+const write = (view, field, text) => {
+  view.contentDOM.blur();
   field.value = text;
-  field.blur();
-  return { host, field, bold: host.querySelector('[data-format="bold"]'), heading: host.querySelector('[data-format="heading"]') };
+  view.focus();
 };
-const select = (field, from, to = from) => {
-  field.focus();
-  field.setSelectionRange(from, to);
-};
-const at = (field) => [field.value, field.selectionStart, field.selectionEnd];
+/** The textarea's text, which is the form's, and the editor's selection. */
+const at = ({ field, view }) => [field.value, view.state.selection.main.from, view.state.selection.main.to];
 
 beforeEach(() => {
   submits = 0;
@@ -46,103 +66,118 @@ beforeEach(() => {
 afterEach(() => box.remove());
 
 it('a press on a button formats the selected words, keeps focus and the selection, tells the page once, and submits nothing; a second takes it off', async () => {
-  const { field, bold } = await place('one two');
+  const one = await place('one two');
   let inputs = 0;
-  field.addEventListener('input', () => inputs++);
-  select(field, 4, 7);
-  await press(bold);
-  expect(at(field), ON).to.deep.equal(['one **two**', 6, 9]);
-  expect([document.activeElement === field, inputs, submits], ON).to.deep.equal([true, 1, 0]);
-  await press(bold);
-  expect(at(field), `${ON}: again`).to.deep.equal(['one two', 4, 7]);
+  one.field.addEventListener('input', () => inputs++);
+  select(one.view, 4, 7);
+  await press(one.bold);
+  expect(at(one), ON).to.deep.equal(['one **two**', 6, 9]);
+  expect([one.view.hasFocus, inputs, submits], ON).to.deep.equal([true, 1, 0]);
+  await press(one.bold);
+  expect(at(one), `${ON}: again`).to.deep.equal(['one two', 4, 7]);
 });
 
-it('a press while focus is elsewhere moves it to the textarea, at its own last selection', async () => {
-  const { field, bold } = await place('one two');
-  select(field, 0, 3);
-  box.querySelector('#after').focus();
-  await press(bold);
-  expect([...at(field), document.activeElement === field], ON).to.deep.equal(['**one** two', 2, 5, true]);
+it('a press while focus is elsewhere, by mouse or by key, formats the last selection and brings focus to the editor', async () => {
+  for (const how of ['mouse', 'key']) {
+    const one = await place('one two');
+    select(one.view, 0, 3);
+    if (how === 'mouse') {
+      box.querySelector('#after').focus();
+      await press(one.bold);
+    } else {
+      one.bold.focus();
+      await sendKeys({ press: 'Enter' });
+    }
+    expect([...at(one), one.view.hasFocus, submits], `${ON}: ${how}`).to.deep.equal(['**one** two', 2, 5, true, 0]);
+  }
 });
 
-it('a press by key on a button formats, and focus is in the textarea after it', async () => {
-  const { field, bold } = await place('one two');
-  select(field, 0, 3);
-  bold.focus();
-  await sendKeys({ press: 'Enter' });
-  expect([...at(field), document.activeElement === field, submits], ON).to.deep.equal(['**one** two', 2, 5, true, 0]);
+it('a press before the editor is there waits for it, is one press however often, and two buttons go in order (CONTROL: it was not there)', async () => {
+  box.innerHTML = `<vera-markdown-editor>${BUTTONS}<textarea aria-label="Text">one</textarea></vera-markdown-editor>`;
+  const host = box.querySelector('vera-markdown-editor');
+  const field = host.querySelector('textarea');
+  await until(() => typeof host.ready === 'function', 'the element', 3000);
+  const bold = host.querySelector('[data-format="bold"]');
+  field.setSelectionRange(0, 3);
+  expect(host.querySelector('[data-vera-part="editor"]'), `${ON}: CONTROL`).to.equal(null);
+  /** Once the element listens, which a click is not told of: the last one counts. */
+  const order = [];
+  host.addEventListener('beforeformat', (event) => order.push(event.detail.name));
+  bold.click();
+  bold.click();
+  host.querySelector('[data-format="heading"]').click();
+  expect(await ready(host), ON).to.equal(true);
+  await until(() => order.length > 1, `${ON}: the presses`, 3000);
+  expect([order, field.value], ON).to.deep.equal([['bold', 'heading'], '### **one**']);
 });
 
-it('undo takes a command back in one step, the typing before it stays (CONTROL: the value setter loses undo or the text)', async () => {
-  const { host, field } = await place('');
-  field.focus();
+it('undo takes a command back in one step, the typing before it stays (CONTROL: the command was there)', async () => {
+  const one = await place('');
+  one.view.focus();
   await sendKeys({ type: 'one two' });
-  field.setSelectionRange(0, 7);
-  host.format('bullets');
-  expect(field.value, `${ON}: CONTROL`).to.equal('- one two');
-  document.execCommand('undo');
-  expect(field.value, ON).to.equal('one two');
-});
-
-it('undo takes back a command that only removes, too', async () => {
-  const { host, field } = await place('');
-  field.focus();
-  await sendKeys({ type: '**one**' });
-  field.setSelectionRange(2, 5);
-  host.format('bold');
-  expect(field.value, `${ON}: CONTROL`).to.equal('one');
-  document.execCommand('undo');
-  expect(field.value, ON).to.equal('**one**');
+  select(one.view, 0, 7);
+  one.host.format('bullets');
+  expect(one.field.value, `${ON}: CONTROL`).to.equal('- one two');
+  undo(one.view);
+  expect(one.field.value, ON).to.equal('one two');
+  select(one.view, 0, 3);
+  one.host.format('bold');
+  await sendKeys({ press: `${MOD}+z` });
+  expect(one.field.value, `${ON}: by key`).to.equal('one two');
 });
 
 it('Mod+B formats; Enter starts the next item and ends an empty one; Shift+Enter is a line break', async () => {
-  const { field } = await place('- one');
-  select(field, 2, 5);
+  const one = await place('- one');
+  const { field, view } = one;
+  select(view, 2, 5);
   await sendKeys({ press: `${MOD}+b` });
   expect(field.value, ON).to.equal('- **one**');
-  field.value = '- one';
-  select(field, 5);
+  write(view, field, '- one');
+  select(view, 5);
   await sendKeys({ press: 'Enter' });
   await sendKeys({ type: 'two' });
   expect(field.value, ON).to.equal('- one\n- two');
   await sendKeys({ press: 'Shift+Enter' });
   expect(field.value, `${ON}: Shift`).to.equal('- one\n- two\n');
-  field.value = '- one\n- ';
-  select(field, 8);
+  write(view, field, '- one\n- ');
+  select(view, 8);
   await sendKeys({ press: 'Enter' });
   expect(field.value, `${ON}: an empty one`).to.equal('- one\n');
 });
 
 it('Tab leaves; with tab-indents it indents in a list, and leaves after Escape or outside one (CONTROL: each way)', async () => {
   for (const [attributes, text, keys, want] of [
-    ['', '- one', ['Tab'], ['- one', 'after']],
-    ['tab-indents', '- one', ['Tab'], ['  - one', '']],
-    ['tab-indents', '- one', ['Escape', 'Tab'], ['- one', 'after']],
-    ['tab-indents', 'one', ['Tab'], ['one', 'after']],
+    ['', '- one', ['Tab'], ['- one', true]],
+    ['tab-indents', '- one', ['Tab'], ['  - one', false]],
+    ['tab-indents', '- one', ['Escape', 'Tab'], ['- one', true]],
+    ['tab-indents', 'one', ['Tab'], ['one', true]],
   ]) {
-    const { field } = await place(text, attributes);
-    select(field, text.length);
+    const { field, view } = await place(text, attributes);
+    select(view, text.length);
     for (const key of keys) await sendKeys({ press: key });
-    /** Playwright's WebKit passes over a button at Tab, as Safari does by default. */
-    const left = document.activeElement !== field;
-    expect([field.value, left], `${ON}: ${attributes} ${text} ${keys}`).to.deep.equal([want[0], want[1] !== '']);
+    expect([field.value, !view.hasFocus], `${ON}: ${attributes} ${text} ${keys}`).to.deep.equal(want);
+    expect(document.activeElement === field, `${ON}: the unseen textarea is no stop`).to.equal(false);
   }
 });
 
 it('a key of an input method starts no item (CONTROL: the same event outside one does)', async () => {
-  const { field } = await place('- one');
-  select(field, 5);
-  const enter = (more) => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...more }));
-  expect([enter({ isComposing: true }), enter({ keyCode: 229 }), field.value], ON).to.deep.equal([true, true, '- one']);
-  expect([enter({}), field.value], `${ON}: CONTROL`).to.deep.equal([false, '- one\n- ']);
+  const { field, view } = await place('- one');
+  select(view, 5);
+  const enter = (more) => view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true, ...more }));
+  enter({ isComposing: true });
+  expect(field.value.includes('- one\n- '), `${ON}: composing`).to.equal(false);
+  write(view, field, '- one');
+  select(view, 5);
+  enter({});
+  expect(field.value, `${ON}: CONTROL`).to.equal('- one\n- ');
 });
 
 it('aria-pressed follows the caret, and the page has its own back when the element goes', async () => {
-  const { host, field, bold, heading } = await place('### **one** two');
+  const { host, view, bold, heading } = await place('### **one** two');
   const now = () => [bold, heading].map((button) => button.getAttribute('aria-pressed')).join();
-  select(field, 7);
+  select(view, 7);
   await until(() => now() === 'true,true', `${ON}: in both`, 2000);
-  field.setSelectionRange(14, 14);
+  select(view, 14);
   await until(() => now() === 'false,true', `${ON}: out of bold`, 2000);
   expect(host.querySelector('#unknown').hasAttribute('aria-pressed'), `${ON}: none where the author wrote none`).to.equal(false);
   host.remove();
@@ -150,120 +185,141 @@ it('aria-pressed follows the caret, and the page has its own back when the eleme
 });
 
 it('a canceled beforeformat, a read-only or disabled textarea and a full one change nothing (CONTROL: a plain one does)', async () => {
-  for (const [more, cancel, want] of [['', false, '**one**'], ['', true, 'one'], ['readonly', false, 'one'], ['disabled', false, 'one'], ['maxlength="5"', false, 'one']]) {
+  for (const [more, cancel, want] of [['', false, '**one**'], ['', true, 'one'], ['readonly', false, 'one'], ['disabled', false, 'one'], ['maxlength', false, 'one']]) {
     box.replaceChildren();
-    /** Set once it is served: a textarea that is off from the start cannot say when it is. */
-    const { host, field } = await place('one');
-    if (more.startsWith('max')) field.maxLength = 5;
+    const { host, field, view } = await place('one');
+    if (more === 'maxlength') field.maxLength = 5;
     else if (more !== '') field.toggleAttribute(more, true);
+    /** Its attributes are read again a microtask after they change. */
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const seen = [];
     host.addEventListener('beforeformat', (event) => {
       seen.push([event.detail.name, event.detail.value]);
       if (cancel) event.preventDefault();
     });
-    field.setSelectionRange(0, 3);
+    view.dispatch({ selection: { anchor: 0, head: 3 } });
     expect(host.format('bold'), `${ON}: ${more} ${cancel}`).to.equal(want !== 'one');
     expect(field.value, `${ON}: ${more} ${cancel}`).to.equal(want);
     expect(seen.length, `${ON}: ${more} ${cancel}`).to.equal(more === 'readonly' || more === 'disabled' ? 0 : 1);
   }
 });
 
-it('a page that refuses the edit, or puts the old text back, is not written over, and is told once at most (CONTROL: untouched, it is written)', async () => {
-  for (const how of ['plain', 'refused', 'put back']) {
-    const { host, field } = await place('one');
-    let inputs = 0;
-    let asked = 0;
-    field.addEventListener('beforeinput', (event) => {
-      asked++;
-      if (how === 'refused') event.preventDefault();
-    });
-    field.addEventListener('input', () => {
-      inputs++;
-      if (how === 'put back') field.value = 'one';
-    });
-    field.setSelectionRange(0, 3);
-    const done = host.format('bold');
-    /** An engine that asks nobody before a script's edit has nothing to refuse. */
-    const written = how === 'plain' || (how === 'refused' && asked === 0);
-    expect([done, field.value, inputs], `${ON}: ${how}`).to.deep.equal([written, written ? '**one**' : 'one', written || how === 'put back' ? 1 : 0]);
-  }
+it('insert() and format() write nothing in a fieldset that was just disabled (CONTROL: before it they do)', async () => {
+  const { host, field } = await place('one');
+  const set = document.createElement('fieldset');
+  box.querySelector('form').append(set);
+  set.append(host);
+  expect(await ready(host), ON).to.equal(true);
+  expect([host.insert('a', 0), field.value], `${ON}: CONTROL`).to.deep.equal([true, 'aone']);
+  /** In the same task: nothing has told the editor yet. */
+  set.disabled = true;
+  expect([host.insert('b', 0), host.format('heading'), field.value], ON).to.deep.equal([false, false, 'aone']);
 });
 
 it('a shortcut is found by its place where the layout has another letter, and never with AltGr (CONTROL: a letter no key has)', async () => {
-  const { field } = await place('one');
+  const { field, view } = await place('one');
   const send = (more) => {
-    field.value = 'one';
-    select(field, 0, 3);
+    write(view, field, 'one');
+    select(view, 0, 3);
     const mod = MOD === 'Meta' ? { metaKey: true } : { ctrlKey: true };
-    field.dispatchEvent(new KeyboardEvent('keydown', { ...mod, bubbles: true, cancelable: true, ...more }));
+    view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { ...mod, bubbles: true, cancelable: true, ...more }));
     return field.value;
   };
-  expect([send({ key: '\u0438', code: 'KeyB' }), send({ key: '\u0438', code: 'KeyQ' }), send({ key: 'b', code: 'KeyB', altKey: true })], ON).to.deep.equal(['**one**', 'one', 'one']);
+  expect([send({ key: 'и', code: 'KeyB' }), send({ key: 'и', code: 'KeyQ' }), send({ key: 'b', code: 'KeyB', altKey: true })], ON).to.deep.equal(['**one**', 'one', 'one']);
 });
 
 it('an address pasted over words is their link, pasted files are offered, and a plugin goes first', async () => {
-  const { host, field } = await place('one two');
+  const { host, field, view } = await place('one two');
   const paste = (fill) => {
     const clipboardData = new DataTransfer();
     fill(clipboardData);
     const event = new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true });
     /** An engine may make the event with no data of ours. */
     if (event.clipboardData?.types.length !== clipboardData.types.length) Object.defineProperty(event, 'clipboardData', { value: clipboardData });
-    return !field.dispatchEvent(event);
+    return !view.contentDOM.dispatchEvent(event);
   };
-  select(field, 4, 7);
-  expect(paste((data) => data.setData('text/plain', 'plain')), `${ON}: CONTROL, the browser's`).to.equal(false);
+  select(view, 4, 7);
   expect([paste((data) => data.setData('text/plain', 'https://a.b/c')), field.value], ON).to.deep.equal([true, 'one [two](https://a.b/c)']);
   for (const more of [{}, { altKey: true }]) {
-    field.value = 'one';
-    select(field, 0, 3);
-    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'V', code: 'KeyV', shiftKey: true, metaKey: MOD === 'Meta', ctrlKey: MOD !== 'Meta', bubbles: true, cancelable: true, ...more }));
-    expect(paste((data) => data.setData('text/plain', 'https://a.b/c')), `${ON}: asked for as text ${JSON.stringify(more)}`).to.equal(false);
+    write(view, field, 'one');
+    select(view, 0, 3);
+    view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'V', code: 'KeyV', shiftKey: true, metaKey: MOD === 'Meta', ctrlKey: MOD !== 'Meta', bubbles: true, cancelable: true, ...more }));
+    paste((data) => data.setData('text/plain', 'https://a.b/c'));
+    expect(field.value, `${ON}: asked for as text ${JSON.stringify(more)}`).to.equal('https://a.b/c');
   }
-  field.value = 'one two';
+  write(view, field, 'one two');
   const offered = [];
   host.addEventListener('beforefiles', (event) => {
     offered.push(event.detail.files.length, event.detail.at);
     event.preventDefault();
     host.insert('![](x)', 0);
   });
-  select(field, 3);
+  select(view, 3);
   expect(paste((data) => data.items.add(new File(['x'], 'x.png', { type: 'image/png' }))), `${ON}: files taken`).to.equal(true);
   expect([offered, field.value.slice(0, 9)], ON).to.deep.equal([[1, 3], '![](x)one']);
   host.plugins = [{ name: 'p', commands: { up: ({ text, from, to }) => ({ from, to, insert: text.slice(from, to).toUpperCase(), select: [from, to] }) }, keys: { 'Mod-Shift-u': 'up' }, paste: (data, state) => ({ ...state, insert: 'P', select: [1, 1] }) }];
-  field.value = 'one';
-  select(field, 0, 3);
+  write(view, field, 'one');
+  select(view, 0, 3);
   expect([host.format('up'), field.value], `${ON}: a plugin's command`).to.deep.equal([true, 'ONE']);
   expect([paste((data) => data.setData('text/plain', 'https://a.b')), field.value], `${ON}: a plugin's paste`).to.deep.equal([true, 'P']);
 });
 
-it('a dropped file is kept from opening only with accepts-files, taken or not (CONTROL: dropped text is the browser\'s)', async () => {
+it('a dropped file is kept from opening only with accepts-files, taken or not (CONTROL: without it the drag is not refused)', async () => {
   for (const accepts of [false, true]) {
-    const { host, field } = await place('one', accepts ? 'accepts-files' : '');
+    const { host, view } = await place('one', accepts ? 'accepts-files' : '');
     let offered = 0;
-    host.addEventListener('beforefiles', () => offered++);
-    const send = (type, fill) => {
+    host.addEventListener('beforefiles', (event) => {
+      offered++;
+      event.preventDefault();
+    });
+    const send = (type) => {
       const dataTransfer = new DataTransfer();
-      fill(dataTransfer);
+      dataTransfer.items.add(new File(['x'], 'x.png', { type: 'image/png' }));
       const event = new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true });
       if (event.dataTransfer === null) Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
-      return !field.dispatchEvent(event);
+      return !view.contentDOM.dispatchEvent(event);
     };
-    const file = (data) => data.items.add(new File(['x'], 'x.png', { type: 'image/png' }));
-    expect([send('dragover', file), send('drop', file), offered], `${ON}: ${accepts}`).to.deep.equal([accepts, accepts, accepts ? 1 : 0]);
-    expect(send('drop', (data) => data.setData('text/plain', 'x')), `${ON}: CONTROL`).to.equal(false);
+    const over = send('dragover');
+    if (accepts) expect([over, send('drop'), offered], ON).to.deep.equal([true, true, 1]);
+    else expect(offered, `${ON}: CONTROL`).to.equal(0);
   }
 });
 
-it('a textarea that comes late, or is swapped, is served; with the old one nothing happens (CONTROL: it was served)', async () => {
+it('a required textarea is the form\'s: an empty one stops the submit with focus on it, and typing goes to the editor', async () => {
+  const { host, field, view } = await place('', '', 'required');
+  const form = host.closest('form');
+  form.querySelector('#after').type = 'submit';
+  await press(form.querySelector('#after'));
+  expect([submits, document.activeElement === field], ON).to.deep.equal([0, true]);
+  await sendKeys({ type: 'a' });
+  expect([field.value, view.hasFocus, field.validity.valid], `${ON}: typed`).to.deep.equal(['a', true, true]);
+  await press(form.querySelector('#after'));
+  expect([submits, new FormData(form).get(field.name || 'x')], `${ON}: CONTROL`).to.deep.equal([1, null]);
+});
+
+it('the textarea takes the place and the label of nothing: the editor is there, named by its label, and the page does not jump', async () => {
+  box.innerHTML = '<label for="t">Notes</label><vera-markdown-editor><textarea id="t" rows="6">one</textarea></vera-markdown-editor><p id="below">below</p>';
+  const host = box.querySelector('vera-markdown-editor');
+  const top = box.querySelector('#below').getBoundingClientRect().top;
+  await until(() => typeof host.ready === 'function', 'the element', 3000);
+  expect(await ready(host), ON).to.equal(true);
+  const content = host.querySelector('[role="textbox"]');
+  expect(content.getAttribute('aria-label'), ON).to.equal('Notes');
+  expect(box.querySelector('#below').getBoundingClientRect().top, `${ON}: at most a line lower or higher`).to.be.closeTo(top, 24);
+  await press(box.querySelector('label'));
+  expect(document.activeElement === content, `${ON}: its label focuses the editor`).to.equal(true);
+});
+
+it('a textarea that comes late, or is swapped, is served; the old one is as it was (CONTROL: it was served)', async () => {
   const { host, field } = await place('one');
+  expect(field.hasAttribute('aria-hidden'), `${ON}: CONTROL`).to.equal(true);
   const other = document.createElement('textarea');
   other.value = 'two';
   field.replaceWith(other);
-  await until(() => {
-    other.setSelectionRange(0, 3);
-    return host.format('bold');
-  }, `${ON}: served`, 2000);
+  await until(() => !field.hasAttribute('aria-hidden'), `${ON}: given back`, 3000);
+  expect(await ready(host), ON).to.equal(true);
+  select(viewOf(host), 0, 3);
+  host.format('bold');
   expect([other.value, field.value], ON).to.deep.equal(['**two**', 'one']);
 });
 
@@ -272,10 +328,10 @@ it('works in a shadow root, and two editors on a page keep to their own', async 
   const root = box.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
   root.innerHTML = `<vera-markdown-editor>${BUTTONS}<textarea aria-label="Text">two</textarea></vera-markdown-editor>`;
   const [host, field] = [root.querySelector('vera-markdown-editor'), root.querySelector('textarea')];
-  await until(() => {
-    field.setSelectionRange(0, 3);
-    return host.format('italic');
-  }, `${ON}: served`, 2000);
+  expect(await ready(host), ON).to.equal(true);
+  const view = viewOf(host);
+  select(view, 0, 3);
+  host.format('italic');
   await press(host.querySelector('[data-format="bold"]'));
   expect([field.value, one.field.value], ON).to.deep.equal(['***two***', 'one']);
 });
