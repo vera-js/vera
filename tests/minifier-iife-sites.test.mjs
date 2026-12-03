@@ -80,7 +80,7 @@ const PINS = {
    * field, and the pressed state of a toggle. Tooltip's other one builds a rule of its sheet, at load. None runs per frame.
    */
   'packages/components-utils/dist/vera-components-utils.min.js': 0, // private, inlined into the components and never shipped
-  'packages/field-editor/dist/vera-field-editor.min.js': 0, // private, inlined into the two editors; not counted yet
+  'packages/field-editor/dist/vera-field-editor.min.js': 2, // private, inlined into the two editors and never shipped
   'packages/components/alert/dist/vera-alert-element.min.js': 4,
   'packages/components/alert/dist/vera-alert.min.js': 4,
   'packages/components/button/dist/vera-button-element.min.js': 5,

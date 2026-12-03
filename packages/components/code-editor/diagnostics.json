@@ -1,0 +1,19 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "code-editor-no-live",
+      "params": [
+        "why"
+      ],
+      "message": "could not load its live editor, so the textarea stays ({why}).",
+      "fix": "Install the CodeMirror packages the README lists, and see that the extensions of every plugin load; with no bundler, map @vera-components/code-editor/live and them."
+    },
+    {
+      "code": "code-editor-no-textarea",
+      "params": [],
+      "message": "holds no <textarea>, so it does nothing.",
+      "fix": "Write one in it, with its label: it is the editor, and the form's."
+    }
+  ]
+}

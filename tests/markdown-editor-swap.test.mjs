@@ -82,6 +82,11 @@ test('a start that fails half way leaves the textarea as it was, and no editor (
     throw new Error('half way');
   };
   assert.deepEqual([await swap.load(), swap.live, editor(), host.innerHTML, failures], [false, null, null, before, ['Error: half way']]);
+  /** What the page writes from then on is the page's. */
+  field.style.cssText = 'opacity: 0.5;';
+  field.setAttribute('tabindex', '3');
+  swap.release();
+  assert.deepEqual([field.style.cssText, field.getAttribute('tabindex')], ['opacity: 0.5;', '3']);
   open();
   assert.deepEqual([await swap.load(), editor() !== null], [true, true]);
 });

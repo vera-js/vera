@@ -116,7 +116,9 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
     for (let set = field.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) watched.observe(set, { attributeFilter: ['disabled'] });
     dropMade = placed?.(made);
   };
+  /** Once: after a failed start the textarea is the page's, and the host goes later. */
   const release = (): void => {
+    if (gone) return;
     gone = true;
     off.abort();
     seen?.disconnect();

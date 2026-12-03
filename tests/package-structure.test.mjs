@@ -43,7 +43,7 @@ const REGISTRIES = { dist: 'tests/dist.mjs', docsImports: 'tests/docs-imports.te
 const code = (text) => withoutComments(text);
 
 const FRAMEWORK_PEER = /^@verajs\/(?:core|renderer|styles)$/;
-const COMPONENT_PEER = /^@vera-components\/[a-z0-9-]+$|^@codemirror\/[a-z0-9-]+$/;
+const COMPONENT_PEER = /^@vera-components\/[a-z0-9-]+$|^@(?:codemirror|lezer)\/[a-z0-9-]+$/;
 const PACKAGE = /['"](@(?:verajs|vera-components|vera-hooks)\/[^'"]+)['"]/;
 
 const CONTROL_FLOW = new Set(['if', 'for', 'while', 'switch', 'catch', 'with']);
@@ -225,8 +225,10 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    */
   const imported = new Set();
   for (const [, text] of sources)
-    for (const match of code(text).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@(?:verajs|vera-components|vera-hooks|codemirror)\/[a-z0-9-]+)/g))
-      if (match[1] === '@verajs/field-editor') for (const peer of regs.fieldEditor ?? []) imported.add(peer);
+    for (const match of code(text).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@(?:verajs|vera-components|vera-hooks|codemirror|lezer)\/[a-z0-9-]+)/g))
+      /** Its own lazy entry, by the name an app's bundler reads. */
+      if (match[1] === own) continue;
+      else if (match[1] === '@verajs/field-editor') for (const peer of regs.fieldEditor ?? []) imported.add(peer);
       else if (!/^@verajs\/(?:shared-|components-utils$)/.test(match[1])) imported.add(match[1]);
   const peers = Object.keys(manifest.peerDependencies ?? {});
   const dependencies = Object.keys(manifest.dependencies ?? {});

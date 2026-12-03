@@ -7,7 +7,7 @@
         "why"
       ],
       "message": "could not load its live editor, so the textarea stays ({why}).",
-      "fix": "Install the CodeMirror packages the README lists; with no bundler, map @vera-components/markdown-editor/live and them."
+      "fix": "Install the CodeMirror packages the README lists, and see that the extensions of every plugin load; with no bundler, map @vera-components/markdown-editor/live and them."
     },
     {
       "code": "markdown-editor-no-textarea",

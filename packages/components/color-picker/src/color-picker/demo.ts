@@ -16,4 +16,5 @@ export const colorPickerDemo = {
     },
     { title: 'Disabled', markup: '<vera-color-picker><label>Color <input value="teal" disabled></label></vera-color-picker>' },
   ],
+  interactive: [{ part: 'pick', how: 'Open the page in Chromium: the button is there only where the engine has EyeDropper.' }],
 } as const satisfies ComponentDemo;

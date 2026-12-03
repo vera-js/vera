@@ -56,7 +56,8 @@ it('Tab leaves; with tab-indents it indents, and leaves after Escape (CONTROL: e
 });
 
 it('a plugin brings the language, asked once, and its words are colored (CONTROL: with none they are not)', async () => {
-  const colors = (view) => new Set([...view.contentDOM.querySelectorAll('.cm-line span')].map((node) => getComputedStyle(node).color)).size;
+  /** The colors that are not the text's own: the mark of a matched bracket has that one. */
+  const colors = (view) => new Set([...view.contentDOM.querySelectorAll('.cm-line span')].map((node) => getComputedStyle(node).color).filter((color) => color !== getComputedStyle(view.contentDOM).color)).size;
   const text = '/* a note */\n.card { color: "x" }';
   let asked = 0;
   const { view } = await place(text, '', '', (host) => {
@@ -69,7 +70,7 @@ it('a plugin brings the language, asked once, and its words are colored (CONTROL
 
 /** The relative luminance of a color as the canvas paints it, so every way a color is written is read. */
 const luminance = (color) => {
-  const pen = new OffscreenCanvas(1, 1).getContext('2d');
+  const pen = document.createElement('canvas').getContext('2d');
   pen.fillStyle = color;
   pen.fillRect(0, 0, 1, 1);
   const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));

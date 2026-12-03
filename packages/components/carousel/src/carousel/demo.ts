@@ -18,4 +18,5 @@ export const carouselDemo = {
     },
     { title: 'Look none, the slides in a box of another kind', markup: `<vera-carousel aria-label="Plain" data-vera-look="none"><div data-vera-part="slides"><p>One</p><p>Two</p></div>${BUTTONS}<div data-vera-part="pages"></div></vera-carousel>` },
   ],
+  interactive: [{ part: 'page', how: 'Open the page in a browser: there is one for each screen of slides, so none before there is a layout.' }],
 } as const satisfies ComponentDemo;

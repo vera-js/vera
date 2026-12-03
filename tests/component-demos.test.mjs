@@ -42,30 +42,36 @@ export const gaps = (surface, demo, seen) => {
   };
 };
 
+/** A warning every use of an attribute has, so a demo that shows the attribute has it: by component, its one code. */
+const BY_DESIGN = { 'signature-pad': 'signature-pad-required-drawing' };
+
 const COMPONENT = process.env.VERA_DEMO_COMPONENT;
 if (COMPONENT) {
   const { JSDOM, VirtualConsole } = await import('jsdom');
   const said = [];
   /**
-   * What the page's console receives, our code's and the platform's alike, except jsdom's one known limitation: it
-   * cannot parse CSS a real engine accepts (anchor positioning, @scope), and says so as a jsdomError. jsdom is the
+   * What the page's console receives, our code's and the platform's alike, except jsdom's two known limitations: it
+   * cannot parse CSS a real engine accepts (anchor positioning, @scope) and has no canvas, and says so as a jsdomError. jsdom is the
    * regression net, never the oracle; every other jsdomError (a script error, a failed load) is still counted.
    */
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('error', (...args) => said.push(String(args[0])));
   virtualConsole.on('warn', (...args) => said.push(String(args[0])));
   virtualConsole.on('jsdomError', (error) => {
-    if (!/^Could not parse CSS stylesheet/.test(error.message)) said.push(String(error.stack ?? error));
+    if (!/^Could not parse CSS stylesheet|^Not implemented: HTMLCanvasElement/.test(error.message)) said.push(String(error.stack ?? error));
   });
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://app.example/', pretendToBeVisual: true, virtualConsole });
-  for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver', 'HTMLFormElement'])
+  for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver', 'HTMLFormElement', 'Window', 'Text', 'Range', 'getComputedStyle'])
     globalThis[key] = dom.window[key];
+  /** No layout here, and CodeMirror measures. */
+  dom.window.Range.prototype.getClientRects = () => [];
+  dom.window.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
   /**
    * jsdom has no `@scope`, so styles says so (`no-scope`) where every engine the page targets has it: an engine
    * limitation of the net, never the demo's. Every other development message is counted.
    */
   const heard = (line) => {
-    if (!/\(no-scope\)'?$/.test(line.trim())) said.push(line);
+    if (!/\(no-scope\)'?$/.test(line.trim()) && !line.trim().endsWith(`(${BY_DESIGN[COMPONENT]})`)) said.push(line);
   };
   console.warn = (...args) => heard(String(args[0]));
   console.error = (...args) => heard(String(args[0]));
