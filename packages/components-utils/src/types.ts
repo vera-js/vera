@@ -18,3 +18,16 @@ export type ServedText = {
  * reads as it would the option (a digit count included).
  */
 export type IntlOptions = Record<string, string>;
+
+/** A range chosen with Shift, as `createRanging` keeps it. */
+export type Ranging<T> = {
+  /** An item was chosen or toggled alone: the next range begins there. Null: nowhere. */
+  start: (item: T | null) => void;
+  /** The range under way is over: the next one leaves it as it is. */
+  end: () => void;
+  /**
+   * The range now reaches `item`, one of `items` (those that can be seen, in order). `left` is the item a key with Shift held
+   * moved from: a range that did not end there begins there. Answers what each item of this range and of the last should be.
+   */
+  to: (items: readonly T[], item: T, left?: T) => Map<T, boolean>;
+};

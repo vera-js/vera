@@ -21,6 +21,7 @@ export * from './own-nodes.js';
 export * from './own-sheet.js';
 export * from './own-validity.js';
 export * from './picker.js';
+export * from './ranging.js';
 export * from './serve-found.js';
 export * from './served-text.js';
 export * from './stand-in.js';

@@ -10,7 +10,7 @@
  * element, which is form-associated for that alone: it never submits a value of its own.
  */
 import { effect, isServer, untrack } from '@verajs/core';
-import { adoptOwnSheet, flatText } from '@verajs/components-utils';
+import { adoptOwnSheet, createRanging, flatText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -92,10 +92,7 @@ const serve = (host: ListboxHost): Served => {
   let disabled = host._$listboxOff$;
   /** The row focus is in, so a row taken away hands focus on only when it had it. */
   let held: HTMLElement | null = null;
-  /** A range: where it starts, where it reaches (null: none under way), and what was chosen before it. */
-  let anchor: HTMLElement | null = null;
-  let reach: HTMLElement | null = null;
-  let before = new Set<HTMLElement>();
+  const range = createRanging<HTMLElement>(() => rows.filter(chosen));
   /** The row a key with Shift held is leaving. */
   let leaving: HTMLElement | null = null;
   /** True while a range's clicks are under way: they are read once, at the last. */
@@ -188,36 +185,18 @@ const serve = (host: ListboxHost): Served => {
   /** A press or Space: it toggles in a multiple list and chooses in a single one, whose last choice cannot be taken away. */
   const choose = (row: HTMLElement, reason: ListboxReason): void => {
     if (!usable(row)) return;
-    anchor = row;
-    reach = null;
+    range.start(row);
     make(new Map([[row, multiple ? !chosen(row) : true]]), reason);
   };
-  /** The range from `from` to `to`. What it leaves goes back to what it was before the range. */
-  const extend = (from: HTMLElement, to: HTMLElement, reason: ListboxReason): void => {
-    if (reach === null) before = new Set(rows.filter(chosen));
-    const between = (end: HTMLElement): HTMLElement[] => {
-      const a = rows.indexOf(from);
-      const b = rows.indexOf(end);
-      return rows.slice(Math.min(a, b), Math.max(a, b) + 1).filter(usable);
-    };
-    const want = new Map<HTMLElement, boolean>();
-    if (reach !== null) for (const row of between(reach)) want.set(row, before.has(row));
-    for (const row of between(to)) want.set(row, true);
-    anchor = from;
-    reach = to;
-    make(want, reason);
-  };
-  /** A key moved focus with Shift held: the range under way goes on, or one starts where focus was. */
-  const drag = (from: HTMLElement, to: HTMLElement): void => {
-    if (reach !== from) reach = null;
-    extend(reach === null || anchor === null ? from : anchor, to, 'keyboard');
-  };
+  /** The range to `to`. `left` is the row a key with Shift held moved from. A row that cannot be chosen, or is gone, is left as it is. */
+  const extend = (to: HTMLElement, reason: ListboxReason, left?: HTMLElement): void =>
+    make(new Map([...range.to(rows, to, left)].filter(([row]) => controls.has(row) && usable(row))), reason);
 
   const onMove = (element: Element): void => {
     const row = element as HTMLElement;
     if (!multiple) choose(row, 'keyboard');
-    else if (leaving !== null) drag(leaving, row);
-    else reach = null;
+    else if (leaving !== null) extend(row, 'keyboard', leaving);
+    else range.end();
   };
   /** Before the roving hook's own listener on the same list, which moves focus and calls `onMove`. */
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -233,13 +212,13 @@ const serve = (host: ListboxHost): Served => {
         if (to === undefined) return;
         event.preventDefault();
         roving?.focus(to);
-        drag(row, to);
+        extend(to, 'keyboard', row);
       } else if (!shiftKey && key.toLowerCase() === 'a') {
         event.preventDefault();
         if (event.repeat) return;
         const open = rows.filter(usable);
         const on = !open.every(chosen);
-        reach = null;
+        range.end();
         make(new Map(open.map((each) => [each, on])), 'keyboard');
       }
       return;
@@ -249,13 +228,13 @@ const serve = (host: ListboxHost): Served => {
     if (key === ' ' && !typeahead.warm(event.timeStamp)) {
       event.preventDefault();
       if (event.repeat) return;
-      if (shiftKey && multiple) extend(anchor ?? row, row, 'keyboard');
+      if (shiftKey && multiple) extend(row, 'keyboard');
       else choose(row, 'keyboard');
     } else if (key.length === 1) {
       if (key === ' ') event.preventDefault();
       const index = typeahead.type(key, event.timeStamp, rows.map((each) => ({ label: flatText(wordsOf(each)), disabled: skipped(each) })), rows.indexOf(row));
       if (index < 0) return;
-      reach = null;
+      range.end();
       roving?.focus(rows[index]);
       if (!multiple) choose(rows[index], 'keyboard');
     }
@@ -289,8 +268,7 @@ const serve = (host: ListboxHost): Served => {
     }
     if (label) {
       if (!event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        anchor = row;
-        reach = null;
+        range.start(row);
         return;
       }
       /** With a key held, Firefox's label does nothing and the others' toggles: ours, so all three agree. */
@@ -298,7 +276,7 @@ const serve = (host: ListboxHost): Served => {
     }
     /** detail 0: a click no pointer made, a screen reader's. */
     const reason: ListboxReason = event.detail === 0 ? 'keyboard' : 'pointer';
-    if (multiple && event.shiftKey) extend(anchor ?? row, row, reason);
+    if (multiple && event.shiftKey) extend(row, reason);
     else choose(row, reason);
   };
   const onChange = (event: Event): void => {
@@ -318,7 +296,8 @@ const serve = (host: ListboxHost): Served => {
     if (event.relatedTarget === null || !host.contains(event.relatedTarget as Node)) sync();
   };
   const leave = (): void => {
-    held = reach = null;
+    held = null;
+    range.end();
     rest();
     hold();
   };
@@ -337,7 +316,7 @@ const serve = (host: ListboxHost): Served => {
   /** A reset reaches the form before its values are back, and is not composed: it is heard on the host's own root. */
   const onReset = (event: Event): void => {
     if (form?.form !== event.target && ![...controls.values()].some((control) => control?.form === event.target)) return;
-    anchor = reach = null;
+    range.start(null);
     soon();
   };
 
@@ -445,8 +424,6 @@ const serve = (host: ListboxHost): Served => {
     });
     /** No rows handed over while every one is skipped: a disabled list has no tab stop, and that is no mistake to warn about. */
     if (list !== null) roving ??= rovingFocus(list, { items: () => (rows.every(skipped) ? [] : rows), orientation: 'vertical', wrap: false, skip: skipped, onMove });
-    if (anchor !== null && !controls.has(anchor)) anchor = reach = null;
-    if (reach !== null && !controls.has(reach)) reach = null;
     const lost = held;
     if (lost !== null && !controls.has(lost)) {
       held = null;
