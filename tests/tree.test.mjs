@@ -238,6 +238,51 @@ test('a lazy branch asks for its items, is busy until they arrive, then is done'
   drop(el);
 });
 
+test('expand opens and closes a branch, says so once, and answers whether it is as asked', async () => {
+  const el = await mount('<ul><li id="a" aria-expanded="false"><span>a</span><ul><li id="b"><span>b</span></li></ul></li><li id="c"><span>c</span></li></ul>');
+  const log = [];
+  el.addEventListener('treetoggle', ({ detail }) => log.push([detail.item.id, detail.expanded, detail.reason]));
+  el.addEventListener('treeload', () => log.push('load'));
+  const a = byId(el, 'a');
+  const group = a.querySelector('ul');
+  assert.equal(group.hasAttribute('hidden'), true, 'CONTROL: closed');
+  assert.deepEqual([el.expand(a), a.getAttribute('aria-expanded'), group.hasAttribute('hidden')], [true, 'true', false]);
+  assert.equal(el.expand(a), true, 'as it is already');
+  byId(el, 'b').focus();
+  assert.deepEqual([el.expand(a, false), a.getAttribute('aria-expanded'), group.hasAttribute('hidden')], [true, 'false', true]);
+  assert.equal(doc.activeElement, a, 'the focus that was in it is on it');
+  assert.deepEqual(log, [['a', true, 'script'], ['a', false, 'script']]);
+  assert.deepEqual([el.expand(byId(el, 'c')), el.expand(el.querySelector(':scope > ul')), el.expand(doc.createElement('li'))], [false, false, false], 'no branch of this tree');
+  /** Put in and closed in one task, before the tree has seen it: a branch starts open otherwise. */
+  const late = doc.createElement('li');
+  late.innerHTML = '<span>late</span><ul><li><span>in</span></li></ul>';
+  el.querySelector(':scope > ul').append(late);
+  el.expand(late, false);
+  await settle();
+  assert.deepEqual([late.getAttribute('aria-expanded'), late.querySelector('ul').hasAttribute('hidden')], ['false', true]);
+  drop(el);
+});
+
+test('a lazy branch that was not loaded is closed, is not busy, and asks again; one that was filled is opened and asks nothing', async () => {
+  const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li></ul>');
+  let asked = 0;
+  el.addEventListener('treeload', () => asked++);
+  const lazy = byId(el, 'lazy');
+  el.expand(lazy);
+  assert.deepEqual([asked, lazy.getAttribute('aria-busy')], [1, 'true'], 'CONTROL');
+  el.expand(lazy, false);
+  assert.equal(lazy.hasAttribute('aria-busy'), false);
+  el.expand(lazy);
+  assert.equal(asked, 2);
+  el.expand(lazy, false);
+  lazy.querySelector('ul').innerHTML = '<li id="x"><span>x</span></li>';
+  await settle();
+  assert.equal(lazy.querySelector('ul').hasAttribute('hidden'), true, 'CONTROL: filled while closed, it is closed');
+  el.expand(lazy);
+  assert.deepEqual([asked, lazy.querySelector('ul').hasAttribute('hidden')], [2, false]);
+  drop(el);
+});
+
 /**
  * A selecting tree says "not selected" on every item, including the ones that arrive after setup (a lazy branch's, or
  * one the page appends), or a reader treats them as unselectable among selectable siblings.
