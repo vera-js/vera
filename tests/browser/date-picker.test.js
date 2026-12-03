@@ -146,7 +146,8 @@ describe('vera-date-picker', () => {
     const form = p.$('form');
     expect(form.checkValidity(), `${ON}: CONTROL, required and empty`).to.equal(false);
     p.input.value = '2026-12-01';
-    expect(p.input.validity.rangeUnderflow, `${ON}: CONTROL, before min`).to.equal(true);
+    /** Where an engine has no date field it is a text one, and `min` is not judged. */
+    expect(p.input.validity.rangeUnderflow, `${ON}: CONTROL, before min`).to.equal(p.input.type === 'date');
     await press(p.trigger);
     await until(() => p.isOpen() && p.cell('2026-12-07'), `${ON}: open`, 2000);
     expect(p.cell('2026-12-06').getAttribute('aria-disabled'), ON).to.equal('true');

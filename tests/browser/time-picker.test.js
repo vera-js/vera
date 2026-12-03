@@ -129,7 +129,8 @@ describe('vera-time-picker', () => {
 
   it('Space, Alt+ArrowDown and F4 in the input open it, and focus goes back to the input', async () => {
     const p = await mount(PICKER());
-    for (const key of ['Space', 'Alt+ArrowDown', 'F4']) {
+    /** Where an engine has no time field it is a text one, and Space is typed in it. */
+    for (const key of [...(p.input.type === 'time' ? ['Space'] : []), 'Alt+ArrowDown', 'F4']) {
       p.input.focus();
       await sendKeys({ press: key });
       await opened(p);
@@ -147,7 +148,7 @@ describe('vera-time-picker', () => {
       sent++;
     });
     p.input.focus();
-    await sendKeys({ press: 'Space' });
+    await sendKeys({ press: 'Alt+ArrowDown' });
     await opened(p);
     await sendKeys({ press: 'ArrowDown' });
     await sendKeys({ down: 'Enter' });
@@ -194,7 +195,7 @@ describe('vera-time-picker', () => {
     const p = await mount(PICKER());
     p.popup.addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true });
     p.input.focus();
-    await sendKeys({ press: 'Space' });
+    await sendKeys({ press: 'Alt+ArrowDown' });
     await frame();
     expect(p.isOpen(), ON).to.equal(false);
     expect(p.items().length > 0, `${ON}: CONTROL, it had been made ready`).to.equal(true);
@@ -277,7 +278,10 @@ describe('vera-time-picker', () => {
     await frame();
     expect(p.input.value, ON).to.equal('10:00');
     expect(p.active() === p.trigger, ON).to.equal(true);
-    p.$('#around').click();
+    /** A real press, on the label's own text: Firefox did not take a script's `click()` here, after a press elsewhere in the label. */
+    const text = document.createRange();
+    text.selectNodeContents(p.$('#around').firstChild);
+    await sendMouse({ type: 'click', position: center(text) });
     await until(() => p.active() === p.input, `${ON}: CONTROL, the label does go to the input`, 2000);
   });
 
