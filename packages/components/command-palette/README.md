@@ -93,4 +93,4 @@ itself. A dialog around the element keeps its own look. `--vera-command-palette-
 **`./element`** registers nothing: `defineAs('my-palette')` registers it under your tag.
 
 **Not here:** fuzzy match, recent commands, a preview. **Not tested:** any screen reader, an IME, a phone, Safari itself. The rows
-for the three engines are written and have not run.
+for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.
