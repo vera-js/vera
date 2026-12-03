@@ -50,7 +50,7 @@ After such a write, call `checkValidity()` on the element: it reads the controls
 **Rows with no control** choose through events, with `selection="single"` or `"multiple"` on the element. `beforelistboxselect` can
 be canceled, then `listboxselect` follows; both bubble, with `{ items, reason }`. They have no form value.
 
-**Groups.** An `<li>` holding a nested list is a group, named by its first element. An `<hr>` or `<li role="separator">` becomes
+**Groups.** An `<li>` holding a nested list is a group, named by its first element or by its own `aria-label`. An `<hr>` or `<li role="separator">` becomes
 presentational. An element marked `data-vera-part="description"` in a row describes the option and is left out of its name.
 Nothing else that can be pressed belongs in a row.
 

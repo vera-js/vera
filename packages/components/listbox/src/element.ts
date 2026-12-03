@@ -357,12 +357,20 @@ const serve = (host: ListboxHost): Served => {
       const nested = listIn(child);
       if (nested !== null) {
         const label = child.firstElementChild as HTMLElement;
-        put(child, 'role', 'group');
-        put(nested, 'role', 'none');
+        /** The nested list is the group: HTML allows an `<li>` no such role. */
+        put(child, 'role', 'none');
+        put(nested, 'role', 'group');
         if (label !== nested) {
           put(label, 'role', 'presentation');
           put(label, 'data-vera-part', 'group-label');
-          if (authored(child, 'aria-label') === null && authored(child, 'aria-labelledby') === null) put(child, 'aria-labelledby', idOf(label));
+        }
+        const named = [child, nested].some((each) => authored(each, 'aria-label') !== null || authored(each, 'aria-labelledby') !== null);
+        for (const each of ['aria-label', 'aria-labelledby']) {
+          const theirs = authored(child, each);
+          const value = theirs ?? (each === 'aria-labelledby' && !named && label !== nested ? idOf(label) : undefined);
+          put(nested, each, authored(nested, each) === null ? value : undefined);
+          /** The `<li>`'s own name is the group's, and a named element keeps no role `none`. */
+          put(child, each, theirs === null ? undefined : null);
         }
         wire(nested);
         continue;

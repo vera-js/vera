@@ -22,7 +22,7 @@ const OFF = ':is([aria-disabled="true"],:has(:disabled))';
 export const LOOK =
   `${HOST}{display:block}` +
   `${on(LIST)}{box-sizing:border-box;max-block-size:20em;overflow:auto;margin:0;padding:4px;list-style:none;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
-  `${on(`${LIST} :is(ul,ol)[role="none"]`)}{margin:0;padding:0;list-style:none}` +
+  `${on(`${LIST} :is(ul,ol)[role="group"]`)}{margin:0;padding:0;list-style:none}` +
   `${row()}{display:block;position:relative;box-sizing:border-box;min-block-size:24px;padding-block:4px;padding-inline:2em .5em;border-radius:calc(${RADIUS} - 4px);cursor:default;user-select:none;-webkit-user-select:none;touch-action:manipulation}` +
   `${row('', ' label')}{display:block}` +
   `${row(`:hover:not(${OFF})`)}{background:${HOVER}}` +

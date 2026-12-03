@@ -290,7 +290,9 @@ export const setup = (host: CalendarHost) => {
       () => {
         const cell = host.querySelector<HTMLElement>(`td[data-date="${isoOf(at.value)}"]`);
         const focused = (host.getRootNode() as Document | ShadowRoot).activeElement ?? null;
-        if (cell !== null && focused !== cell && (taken || (focused?.localName === 'td' && host.contains(focused)))) cell.focus();
+        /** Only where focus is nowhere: an engine may say it late, and the user may be elsewhere by then. */
+        const nowhere = host.ownerDocument.activeElement === host.ownerDocument.body;
+        if (cell !== null && focused !== cell && ((taken && nowhere) || (focused?.localName === 'td' && host.contains(focused)))) cell.focus();
         taken = false;
       },
       { timing: 'layout' },
