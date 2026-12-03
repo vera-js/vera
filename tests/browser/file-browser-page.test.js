@@ -165,6 +165,16 @@ it('a sort keeps the choice and the focus, the sort button and the open folder i
   expect($$('vera-tree [aria-selected="true"]').map((item) => item.dataset.path), ON).to.deep.equal(['Notes/']);
 });
 
+it('a row that a sort moves keeps the focus (CONTROL: it moved)', async () => {
+  click(folder('Notes/').firstElementChild);
+  await until2('Notes', () => where() === 'Files/Notes');
+  const last = row('ideas 10.md');
+  last.focus();
+  click($('#sort [value="name"]'));
+  expect(names(), `${ON}: CONTROL`).to.deep.equal(['ideas 10.md', 'ideas 2.md']);
+  expect(doc.activeElement === last, ON).to.equal(true);
+});
+
 it('an act that ends while another folder is on its way leaves that one be', async () => {
   files.pause.ms = (path) => (path === 'Pictures/' ? 400 : 30);
   click(folder('Pictures/').firstElementChild);

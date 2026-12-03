@@ -382,7 +382,7 @@ test('takeDrag: may is asked again at the drop, and one that throws throws once 
     calls++;
     throw new Error('planted');
   });
-  for (let i = 0; i < 3; i++) fire('index', 'dragover');
+  for (let i = 0; i < 3; i++) assert.equal(fire('index', 'dragover'), false, 'refused until it is answered');
   assert.equal(calls, 1);
   fire('index', 'drop');
   assert.equal(calls, 2, 'asked at the drop');

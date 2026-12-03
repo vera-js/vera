@@ -56,6 +56,7 @@ test('an item that cannot take focus is passed for the next nearest, a line of t
   assert.equal(go(items, 1, 'ArrowDown', (i) => i < 4), 1);
   const gone = group(NINE.map((box, i) => (i === 5 ? [0, 0, 0, 0] : box))).items;
   assert.equal(go(gone, 1, 'ArrowDown'), 4);
+  assert.equal(go(gone, 8, 'ArrowUp'), 4, 'nor does it end the line it stands in, at 0 and so above all');
 });
 
 test('a line of unequal heights is one line, and a pixel over the line before is let go', () => {

@@ -202,9 +202,8 @@ export const serveMove = (wired: Wired): (() => void) => {
       const asking: NonNullable<typeof asked> = { to, may: false };
       asked = asking;
       asking.may = files || (taken !== null ? taken.may(to) : movable(wired, dragged ?? [], to).length > 0);
-      /** The page's `may` ended this drag, or gave another. */
-      if (asked !== asking) return;
     }
+    /** None where the page's `may` ended this drag, or gave another. */
     if (asked === null || !asked.may) return;
     event.preventDefault();
     if (event.dataTransfer !== null) event.dataTransfer.dropEffect = files ? 'copy' : 'move';
