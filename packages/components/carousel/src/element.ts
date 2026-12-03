@@ -37,7 +37,7 @@ export const options = {
 
 /** A scroll that has been still this long has ended. `scrollend` is newer than the engines served. */
 const STILL_MS = 150;
-/** How many times as long a press's scroll may be still before its page: an engine may start a smooth scroll late (Chromium 159 on a cold page, later than one). */
+/** How many times as long a press's scroll may be still before its page: a smooth scroll that starts later than one is not the user's. Headless Chromium 159 told a press as a scroll in 2 of 5 runs, as a scroll held back by a test is told; the start itself was not timed. */
 const PATIENCE = 6;
 const MARK = 'data-vera-carousel';
 /** A hand on the list: what moves it without a button of the element's. */
