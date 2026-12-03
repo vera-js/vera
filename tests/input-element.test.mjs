@@ -187,6 +187,13 @@ test('loading: aria-busy on the input, an aria-hidden mark, both gone when it en
   theirs.removeAttribute('loading');
   await settle();
   assert.equal(theirs.querySelector('input').getAttribute('aria-busy'), 'false', 'left as the user wrote it');
+  const later = await mount('<label>q <vera-input loading><input></vera-input></label>');
+  const field = later.querySelector('input');
+  assert.equal(field.getAttribute('aria-busy'), 'true', 'CONTROL: ours while loading');
+  field.setAttribute('aria-busy', 'false');
+  later.removeAttribute('loading');
+  await settle();
+  assert.deepEqual([field.getAttribute('aria-busy'), part(later, 'loading')], ['false', null], 'one the page wrote while loading is the page\'s');
 });
 
 test('no options: no part, no listener', async () => {
@@ -204,6 +211,14 @@ test('development warns once per cause: no name, reveal on a non-password, size 
   await mount('<vera-input reveal><input aria-label="p" type="password"></vera-input>');
   await task();
   assert.deepEqual(codes(), [], 'reveal on a password input is its use');
+  for (const input of ['<input aria-label="">', '<input aria-labelledby="nowhere">', '<input title=" ">']) {
+    await mount(`<vera-input>${input}</vera-input>`);
+    await task();
+    assert.deepEqual(codes(), isProduction ? [] : ['input-no-name'], `${input}: an attribute with no name in it names nothing`);
+  }
+  await mount('<label>q <vera-input><input aria-labelledby="nowhere"></vera-input></label>');
+  await task();
+  assert.deepEqual(codes(), [], 'CONTROL: a label with words names it');
 });
 
 test('an input the page swaps takes every part with it: one clear, on the new input, and the old one released', async () => {

@@ -8,7 +8,7 @@ import type { Prose } from '@verajs/shared-utils';
  */
 export const PROSE: Record<string, Prose> = {
   'input-no-name': () => [
-    'holds an input with no accessible name (no label, aria-label, aria-labelledby or title), so a screen reader announces only its type.',
+    'holds an input with no accessible name (no label, aria-label, aria-labelledby or title with text in it), so a screen reader announces only its type.',
     'Put it in a <label>, give it a <label for>, or wrap it in <vera-field> with a <label>.',
   ],
   'input-reveal-not-password': (type) => [

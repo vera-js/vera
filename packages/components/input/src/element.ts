@@ -9,7 +9,7 @@
  * the user's children.
  */
 import { effect, html, inserts, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet, beginsAlone, borrow } from '@verajs/components-utils';
+import { adoptOwnSheet, beginsAlone, borrow, labelName } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clearShown, COPIED, copiedFrom, escapeClears, warnings } from './input/decide.js';
@@ -122,13 +122,6 @@ const makeClear = (doc: Document): HTMLButtonElement => {
   return button;
 };
 
-/** The input has an accessible name of its own or from a label (a placeholder is not one). */
-const named = (input: HTMLInputElement): boolean =>
-  (input.labels !== null && input.labels.length > 0) ||
-  input.hasAttribute('aria-label') ||
-  input.hasAttribute('aria-labelledby') ||
-  input.hasAttribute('title');
-
 /**
  * Development: the warnings this host and its input call for, once per connect. Read a task after connect, so a
  * `<vera-field>` around it (whose wiring labels the input in its own effect) has run first.
@@ -136,7 +129,8 @@ const named = (input: HTMLInputElement): boolean =>
 const warn = (host: InputHost, input: HTMLInputElement): void => {
   const subject = `<${host.localName}>`;
   for (const code of warnings({
-    named: named(input),
+    /** The name a reader would say, not whether an attribute is there: an empty label or one naming no element is none (a placeholder is not one). */
+    named: labelName(input) !== '',
     reveal: host.hasAttribute('reveal'),
     type: input.type,
     sizeOnHost: host.hasAttribute('size'),
@@ -250,12 +244,13 @@ const busy = (input: HTMLInputElement): (() => void) => {
   mark.setAttribute('data-vera-part', 'loading');
   mark.setAttribute('data-vera-input', '');
   mark.setAttribute('aria-hidden', 'true');
-  const theirs = input.hasAttribute('aria-busy');
-  if (!theirs) input.setAttribute('aria-busy', 'true');
+  /** Lent: an `aria-busy` the page writes while loading is the page's when it ends. */
+  const lent = borrow();
+  if (!input.hasAttribute('aria-busy')) lent.write(input, 'aria-busy', 'true');
   place(input, mark);
   return () => {
     mark.remove();
-    if (!theirs) input.removeAttribute('aria-busy');
+    lent.giveBack();
   };
 };
 
