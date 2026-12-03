@@ -62,6 +62,12 @@ export const selectSurface = {
       description:
         'The screen-reader announcement after filtering; {count} interpolates. Default "{count} options", or "1 option".',
     },
+    { name: 'results-message-zero', description: 'results-message for the plural category "zero" of {count} in the select\'s language (Intl.PluralRules, the closest lang).' },
+    { name: 'results-message-one', description: 'results-message for the plural category "one".' },
+    { name: 'results-message-two', description: 'results-message for the plural category "two".' },
+    { name: 'results-message-few', description: 'results-message for the plural category "few".' },
+    { name: 'results-message-many', description: 'results-message for the plural category "many".' },
+    { name: 'results-message-other', description: 'results-message for the plural category "other".' },
     {
       name: 'aria-label',
       description:

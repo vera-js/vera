@@ -171,7 +171,7 @@
             },
             {
               "name": "pattern-text",
-              "description": "Words, English by default: \"A name has no \"/\".\" Said where a name with a \"/\" is given."
+              "description": "Words, English by default: \"A name has no \"/\", and is not \".\" or \"..\".\" Said where such a name is given."
             },
             {
               "name": "upload-text",
@@ -216,6 +216,14 @@
             {
               "name": "uploaded-message",
               "description": "Words, English by default: \"{count} files uploaded.\". uploaded-message-one and the other plural forms of the language are asked first."
+            },
+            {
+              "name": "total-text",
+              "description": "Words, English by default: \"{done} of {count}\". Shown beside the uploads, not said: a screen reader hears the start and the end."
+            },
+            {
+              "name": "unread-message",
+              "description": "Words, English by default: \"{count} could not be read.\". Said where files or folders in a drop could not be read; the rest go up. unread-message-one and the other plural forms of the language are asked first."
             },
             {
               "name": "unuploaded-message",
@@ -332,6 +340,10 @@
             {
               "name": "dismiss",
               "description": "The message's close button."
+            },
+            {
+              "name": "upload-total",
+              "description": "\"3 of 120\" beside the uploads while any is under way, shown and not said; hidden otherwise."
             },
             {
               "name": "uploads",

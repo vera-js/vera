@@ -38,10 +38,6 @@ const fromContent = (node: Node, leave: readonly Element[]): string => {
 };
 
 /**
- * The control's accessible name from its labels, flattened; `''` when it has none. `without` is what else in a label is
- * not to be read: a button we put there is named after this name, and would otherwise be in it.
- */
-/**
  * The name an element gives itself, flattened: `aria-labelledby` (each id's text), else `aria-label`; `''` when it has
  * neither. The first two steps of every element's name; what follows them depends on its role.
  */
@@ -62,6 +58,10 @@ export const ownLabel = (element: Element, leave: readonly Element[] = [element]
 /** The name a node's content gives, flattened, leaving out `leave` (a control inside a label is not the label's text). */
 export const contentName = (node: Node, leave: readonly Element[] = []): string => flatText(fromContent(node, leave));
 
+/**
+ * The control's accessible name from its labels, flattened; `''` when it has none. `without` is what else in a label is
+ * not to be read: a button we put there is named after this name, and would otherwise be in it.
+ */
 export const labelName = (control: HTMLInputElement | HTMLTextAreaElement | HTMLProgressElement, without: readonly Element[] = []): string => {
   const leave = [control, ...without];
   const label = ownLabel(control, leave);

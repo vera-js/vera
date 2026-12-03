@@ -307,12 +307,11 @@ test('light: authored options do not eat a slotted trigger', async () => {
 });
 
 /**
- * **A long-lived server's id counter does NOT have to match the client's.**
+ * **The server's ids do NOT have to match the client's.**
  *
- * Ids are scoped per instance with a counter — `vs1`, `vs2` — rather than a random value,
- * specifically so a server render and the client that hydrates it can agree. But a server process
- * does not reset between requests: its third page emits `vs3` while every fresh client starts at
- * `vs1`, so the two never agree in practice.
+ * Ids are scoped per instance with a counter — `vs1`, `vs2` — rather than a random value. The
+ * counter is the library's one, which the server restarts at each render, so every page serves the
+ * same ids; a client has usually minted others before it hydrates, so its next ids are not those.
  *
  * That turns out to be fine, and this pins WHY, because the reasoning is not obvious and a future
  * change to random ids would break it silently. These ids are only ever referenced from inside the
@@ -321,7 +320,7 @@ test('light: authored options do not eat a slotted trigger', async () => {
  * compared structurally during adoption either, so the client simply commits its own values over
  * the server's without a mismatch.
  */
-test('a server whose id counter has advanced still hydrates cleanly', async () => {
+test('a served page whose ids are not the client\'s next ones still hydrates cleanly', async () => {
   const { execFileSync } = await import('node:child_process');
   const script = `
     import { renderToString } from '@verajs/ssr';
@@ -342,11 +341,10 @@ test('a server whose id counter has advanced still hydrates cleanly', async () =
   const prefixes = (markup) => [
     ...new Set([...markup.matchAll(/(?:id|aria-controls)="(vs\d+)-/g)].map(([, prefix]) => prefix)),
   ];
-  /** The counter is the library's one, so the server's number is past three by whatever else it minted; the first page's is the floor. */
+  /** The third page serves the first page's ids: the server restarts the counter at each render. */
   const served = prefixes(serverHtml);
-  assert.equal(served.length, 1, 'CONTROL: one prefix on the page');
-  assert.ok(Number(served[0].slice(2)) >= 3,
-    `CONTROL: the third render really did advance the counter past what a client will produce (${served[0]})`);
+  assert.deepEqual(served, ['vs1'], 'CONTROL: one prefix on the page, the same on every page');
+  assert.ok(globalThis[Symbol.for('vera.uid')].n >= 1, 'CONTROL: the client has minted ids already, so its next one is not vs1');
 
   const holder = dom.window.document.createElement('div');
   holder.innerHTML = serverHtml;

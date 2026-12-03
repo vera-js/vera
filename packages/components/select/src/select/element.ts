@@ -303,9 +303,8 @@ const reflectForm = (element: VeraSelect, value: SelectOption[]) => {
  */
 const labelOf = (element: VeraSelect): string | null => {
   const { attrs } = internal(element).host;
-  void attrs['aria-label'];
-  void attrs['aria-labelledby'];
-  const own = ownLabel(element);
+  /** Both read in what decides, so a change to either names it again: a bare read is dropped from the production build. */
+  const own = (attrs['aria-label'] ?? attrs['aria-labelledby'] ?? null) === null ? '' : ownLabel(element);
   if (own) return own;
   const label = internal(element).internals?.labels?.[0];
   /** Its own text, leaving out the element itself where the label wraps it: its shown value is no part of its name. */
