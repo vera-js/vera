@@ -61,12 +61,12 @@ const serve = (host: HTMLElement): (() => void) => {
   const focused = (): boolean => entry !== null && root.activeElement === entry;
 
   /** The `style` attribute as our last write left it: the observer passes over a change that is only that. */
-  let styled: string | null = null;
+  let ourStyle: string | null = null;
   /** Compared first: the observer below hears the host's own `style`, and a page that rewrites it gets ours back. */
   const place = (name: string, value: string) => {
     if (host.style.getPropertyValue(name) === value) return;
     host.style.setProperty(name, value);
-    styled = host.getAttribute('style');
+    ourStyle = host.getAttribute('style');
   };
   /** Lights the box the caret is in: the last one when the code is full and the caret is after it. */
   const light = () => {
@@ -193,7 +193,7 @@ const serve = (host: HTMLElement): (() => void) => {
   track();
   const observer = new win.MutationObserver((records) => {
     /** Its own light moving is no change of the page's: the style stands as it was written. */
-    if (records.every(({ target, attributeName }) => target === host && attributeName === 'style') && host.getAttribute('style') === styled) return;
+    if (records.every(({ target, attributeName }) => target === host && attributeName === 'style') && host.getAttribute('style') === ourStyle) return;
     track();
   });
   observer.observe(host, { childList: true, subtree: true, attributeFilter: ['maxlength', 'style', 'type'] });
