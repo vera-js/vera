@@ -364,11 +364,13 @@ const serve = (host: ListboxHost): Served => {
           put(label, 'role', 'presentation');
           put(label, 'data-vera-part', 'group-label');
         }
-        const named = [child, nested].some((each) => authored(each, 'aria-label') !== null || authored(each, 'aria-labelledby') !== null);
+        const named = (element: Element): boolean => authored(element, 'aria-label') !== null || authored(element, 'aria-labelledby') !== null;
+        /** The list's own name stays its only one. */
+        const own = named(nested);
+        const byLabel = !own && !named(child) && label !== nested;
         for (const each of ['aria-label', 'aria-labelledby']) {
           const theirs = authored(child, each);
-          const value = theirs ?? (each === 'aria-labelledby' && !named && label !== nested ? idOf(label) : undefined);
-          put(nested, each, authored(nested, each) === null ? value : undefined);
+          put(nested, each, own ? undefined : (theirs ?? (byLabel && each === 'aria-labelledby' ? idOf(label) : undefined)));
           /** The `<li>`'s own name is the group's, and a named element keeps no role `none`. */
           put(child, each, theirs === null ? undefined : null);
         }
