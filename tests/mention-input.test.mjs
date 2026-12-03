@@ -34,7 +34,12 @@ win.HTMLElement.prototype.hidePopover = function () {
   open.delete(this);
 };
 win.Element.prototype.getClientRects = () => [1];
-win.Range.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
+/** How often the caret was measured. Past a limit it throws, so an element that measures without end, all in microtasks, is red and does not hang the suite. */
+let measured = 0;
+win.Range.prototype.getBoundingClientRect = () => {
+  if (++measured > 200) throw new Error('the caret is measured without end');
+  return { left: 0, top: 0, width: 0, height: 0 };
+};
 
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
@@ -58,6 +63,7 @@ const fresh = async (markup = MARKUP()) => {
   await settle();
   open.clear();
   said.length = 0;
+  measured = 0;
   document.body.innerHTML = markup;
   await settle();
   field()?.focus();
@@ -92,6 +98,17 @@ test('it opens after the trigger at the start, a space, a bracket or a line brea
     if (text === '@|') assert.deepEqual(rows(), ['ann Ann Lee', 'bo Bo Díaz', 'cy Cy Ek'], 'the bare trigger: every row, and none is active');
     else assert.equal(rows(), null, JSON.stringify(text));
   }
+  assert.deepEqual(said, []);
+});
+
+test('the mirror that measures the caret is no change of the page: one letter is a few readings, and then none', async () => {
+  await fresh();
+  await type('@a');
+  const once = measured;
+  assert.ok(once > 0, 'CONTROL: it was measured');
+  assert.ok(once <= 3, `${once} readings for one letter`);
+  await settle();
+  assert.equal(measured, once);
   assert.deepEqual(said, []);
 });
 
