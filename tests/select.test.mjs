@@ -458,8 +458,10 @@ test('a debounce that is no whole number waits the default and says so in develo
       part(element, 'trigger').click();
       await frame();
       const search = part(element, 'search');
-      search.value = 'z';
-      search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      for (const text of ['y', 'z']) {
+        search.value = text;
+        search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      }
       await new Promise((resolve) => setTimeout(resolve, wait - 20));
       const early = queries.length;
       await new Promise((resolve) => setTimeout(resolve, 60));
@@ -470,6 +472,7 @@ test('a debounce that is no whole number waits the default and says so in develo
     console.warn = warn;
   }
   const lines = said.filter((line) => line.includes('select-bad-debounce'));
+  /** One for each bad element, not one for each key. */
   assert.equal(lines.length, process.env.VERA_DIST === 'production' ? 0 : 2, said.join(' | '));
 });
 

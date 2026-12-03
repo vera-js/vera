@@ -79,6 +79,8 @@ type Internal = {
   host: { attrs: Record<string, string | null>; formDisabled: boolean };
   /** The window the element is in at its last connect: its timers, frames and listeners are that window's, and are cleared there. */
   view: Window & typeof globalThis;
+  /** Whether a debounce that is no whole number was said: once an element, not at each key. */
+  saidDebounce: boolean;
   /** The debounce timer for the `filter` event. */
   timer: number | undefined;
   /** True while the option list came from light-DOM markup — the mutation observer's gate. */
@@ -177,6 +179,7 @@ const internal = (element: VeraSelect): Internal => {
       htmlSourced: false,
       slottedTrigger: false,
       hideTimer: undefined,
+      saidDebounce: false,
       view: globalThis as Window & typeof globalThis,
       follow: undefined,
       standIn: undefined,
@@ -300,7 +303,9 @@ const reflectForm = (element: VeraSelect, value: SelectOption[]) => {
  * associated `<label>` (reachable only through internals), without the element's own text where it wraps it.
  */
 const labelOf = (element: VeraSelect): string | null => {
-  void internal(element).host.attrs['aria-label'];
+  const { attrs } = internal(element).host;
+  void attrs['aria-label'];
+  void attrs['aria-labelledby'];
   const own = ownLabel(element);
   if (own) return own;
   const label = internal(element).internals?.labels?.[0];
@@ -381,12 +386,20 @@ export class VeraSelect extends HTMLElement {
     'empty-message',
     'overflow-message',
     'results-message',
+    /** The plural forms words() asks first: watched, so a change shows at once. */
+    'results-message-zero',
+    'results-message-one',
+    'results-message-two',
+    'results-message-few',
+    'results-message-many',
+    'results-message-other',
     'loading-message',
     'create-message',
     'remove-message',
     'clearable',
     'clear-message',
     'aria-label',
+    'aria-labelledby',
   ];
 
   get options(): SelectOption[] {
@@ -813,7 +826,7 @@ export class VeraSelect extends HTMLElement {
           const asked = this.getAttribute('debounce');
           const fallback = this.hasAttribute('remote') ? 250 : 0;
           const whole = asked !== null && /^\s*\d+\s*$/.test(asked);
-          if (__DEV__ && asked !== null && !whole)
+          if (__DEV__ && asked !== null && !whole && !entry.saidDebounce && (entry.saidDebounce = true))
             console.warn(diagnostic('select', `<${this.localName}>`, 'select-bad-debounce', __DEV__ && PROSE['select-bad-debounce'](asked, fallback)));
           const wait = whole ? Number(asked) : fallback;
           entry.timer = view.setTimeout(() => {
