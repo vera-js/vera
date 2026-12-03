@@ -99,7 +99,7 @@
             },
             {
               "name": "results-message",
-              "description": "The screen-reader announcement after filtering; {count} interpolates. Default \"{count} options\"."
+              "description": "The screen-reader announcement after filtering; {count} interpolates. Default \"{count} options\", or \"1 option\"."
             },
             {
               "name": "aria-label",
@@ -320,7 +320,7 @@
               "type": {
                 "text": "CustomEvent<{ value: string | string[], selectedOptions: SelectOption[] }>"
               },
-              "description": "After every committed change. Bubbles and crosses the shadow boundary."
+              "description": "After every committed change. Bubbles, and stays inside the shadow root that holds the select, as a native control's does (input crosses it)."
             },
             {
               "name": "create",

@@ -180,7 +180,7 @@ export const selectSurface = {
     {
       name: 'change',
       detail: '{ value: string | string[], selectedOptions: SelectOption[] }',
-      description: 'After every committed change. Bubbles and crosses the shadow boundary.',
+      description: 'After every committed change. Bubbles, and stays inside the shadow root that holds the select, as a native control\'s does (input crosses it).',
     },
     {
       name: 'create',
