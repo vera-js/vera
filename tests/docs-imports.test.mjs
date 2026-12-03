@@ -106,6 +106,7 @@ const PACKAGES = {
   '@vera-components/notification-center': 'vera-components/notification-center',
   '@vera-components/command-palette': 'vera-components/command-palette',
   '@vera-components/transfer-list': 'vera-components/transfer-list',
+  '@vera-hooks/sortable': 'vera-hooks/sortable',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
