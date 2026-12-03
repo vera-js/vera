@@ -51,6 +51,11 @@ export type Painter = {
   end: () => void;
 };
 
+/** Only where it differs: the same value written again has an engine style the node, and for a list all in it, anew. */
+export const putStyle = (node: HTMLElement, borrowed: ReturnType<typeof borrowStyle>, name: string, value: string): void => {
+  if (node.style.getPropertyValue(name) !== value) borrowed.write(name, value);
+};
+
 export const painter = (): Painter => {
   type Held = { style: ReturnType<typeof borrowStyle>; mark: string | undefined; names: string };
   let before = new Map<HTMLElement, Held>();
@@ -82,8 +87,8 @@ export const painter = (): Painter => {
       before.delete(node);
       held ??= { style: borrowStyle(node), mark, names };
       now.set(node, held);
-      for (const [name, value] of Object.entries(values)) held.style.write(name, String(value));
-      if (mark !== undefined) node.setAttribute(mark, '');
+      for (const [name, value] of Object.entries(values)) putStyle(node, held.style, name, String(value));
+      if (mark !== undefined && !node.hasAttribute(mark)) node.setAttribute(mark, '');
     },
     later: (event, at, list) => {
       if (!ids.has(event)) ids.set(event, count++);

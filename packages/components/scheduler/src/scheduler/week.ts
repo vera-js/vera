@@ -9,7 +9,7 @@
 import { adoptOwnSheet, borrowStyle, parseDay } from '@verajs/components-utils';
 import { eventsOf, lastDay } from './days.js';
 import { columnsOf, LEAST, minutesOf, spanOf, timeOf } from './hours.js';
-import { painter, partsOf } from './later.js';
+import { painter, partsOf, putStyle } from './later.js';
 import type { SchedulerFrame, SchedulerServed, SchedulerSpan, SchedulerView } from './views.js';
 import { weekStart } from './views.js';
 import { WEEK_LOOK, WEEK_SHEET } from './week-sheet.js';
@@ -67,7 +67,7 @@ const serve = ({ host, days: shown, range, before: earlier, rules, again }: Sche
       });
     }
     paint.end();
-    own.write('--_vera-scheduler-lines', String(lines));
+    putStyle(list, own, '--_vera-scheduler-lines', String(lines));
     if (list.firstElementChild !== gutter) list.prepend(gutter);
   };
   const [from, to] = [minutesOf(rules.hours[0]) ?? 0, minutesOf(rules.hours[1]) ?? 1440];
