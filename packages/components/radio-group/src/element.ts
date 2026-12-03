@@ -18,7 +18,7 @@ import { LOOK, SHEET } from './radio-group/sheet.js';
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-radio-group', ownsChildren: true } as const;
 
-const idOf = (node: Element, prefix: string): string => node.id || (node.id = nextId(`${prefix}`));
+const idOf = (node: Element, prefix: string): string => node.id || (node.id = nextId(prefix));
 
 const isRadio = (node: EventTarget | null): node is HTMLInputElement => (node as Element | null)?.localName === 'input' && (node as HTMLInputElement).type === 'radio';
 
