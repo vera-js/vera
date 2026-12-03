@@ -101,17 +101,30 @@ test('the host\'s open in a DOM with no showModal mounts and says nothing (an ap
 });
 
 test('it warns once, with a code: no dialog, an unnamed dialog, an alertdialog without autofocus or description', async () => {
-  for (const [inner, code] of [
+  for (const [inner, code, attributes] of [
     ['<button slot="trigger">Go</button>', /dialog-no-dialog/],
     ['<dialog><p>No name.</p></dialog>', /dialog-no-label/],
     ['<dialog role="alertdialog"><h2>Delete?</h2><p data-vera-part="description">Gone for good.</p><button>OK</button></dialog>', /dialog-alert-no-autofocus/],
     ['<dialog role="alertdialog"><h2>Delete?</h2><button autofocus>Cancel</button></dialog>', /dialog-alert-no-description/],
     ['<dialog aria-label="D"><div data-vera-part="handle"></div></dialog>', /dialog-handle-no-button/],
+    ['<dialog aria-label="D"></dialog>', /dialog-nonmodal-outside/, 'nonmodal dismiss="outside"'],
   ]) {
-    const el = await mount(inner);
+    const el = await mount(inner, attributes);
     saidOnce(code);
     drop(el);
   }
+});
+
+test('nonmodal: the trigger gets no command, a served open is the host\'s too, and an alert dialog is modal all the same', async () => {
+  const el = await mount('<button slot="trigger">Go</button><dialog open aria-label="D"></dialog>', 'nonmodal');
+  const trigger = el.querySelector('button');
+  assert.deepEqual([trigger.hasAttribute('commandfor'), trigger.hasAttribute('command'), trigger.getAttribute('aria-haspopup')], [false, false, 'dialog']);
+  assert.equal(el.hasAttribute('open'), true);
+  drop(el);
+  const alert = await mount('<button slot="trigger">Go</button><dialog role="alertdialog" aria-label="D"><p data-vera-part="description">x</p><button autofocus>No</button></dialog>', 'nonmodal');
+  assert.equal(alert.querySelector('[slot="trigger"]').getAttribute('command'), 'show-modal');
+  assert.deepEqual(said.splice(0), []);
+  drop(alert);
 });
 
 test('two instances mint distinct ids', async () => {

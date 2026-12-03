@@ -41,7 +41,7 @@ close remove it, whether by Escape, a form, an invoker or a press outside, and t
 `close`, so the bound state can follow. An open that a `beforetoggle` listener cancels removes it too, and is not tried
 again. Moving an open `<vera-dialog>` (a portal, a re-keyed list) keeps it open: it is shown as
 a modal again where it lands, and the `<dialog>` fires one `close` and `toggle` pair as it does. The `<dialog>`'s own
-`open` attribute is HTML's non-modal one; leave it alone.
+`open` attribute is HTML's non-modal one; leave it alone, but with `nonmodal`.
 
 **Closing.** Every user close but a form's goes through the platform's cancelable `cancel` on the `<dialog>`: Escape, an
 invoker with `command="request-close"`, and a press outside. Cancel it to keep the dialog open, for a form with unsaved
@@ -69,6 +69,16 @@ left, an `end` drawer is on the left and slides in from there. The slide is writ
 Default: centered. Entry fades or slides in on every engine; the exit animates where the
 engine can, and is instant in Firefox. `data-vera-look="none"` on the host drops the look and keeps the scroll lock and
 the placement.
+
+**Beside the page.** `nonmodal` on the host (read when the element connects) opens it beside the page, which stays in use and scrolls: an inspector,
+details, help. The trigger opens and closes it and has `aria-expanded`; it needs the script, since the platform has no command for this. Tab goes on into the page. Escape
+closes it through `cancel`, only with the focus inside and after any menu or list open in it. A press outside does nothing: for a surface that
+goes away then, use a popover. When it closes, the focus goes back only if it was inside.
+
+- Opening moves the focus in, by `open` on the host too, also from where somebody types. To show it and leave the focus alone, serve or write the `<dialog>`'s own `open`; the host's follows.
+- It is not in the top layer: put it near the end of `<body>`, out of anything with a `transform`. Its `z-index` is 50, and your own rule wins.
+- On a small screen it hides a page that Tab still reaches: use the modal there.
+- An alert dialog is modal all the same.
 
 **Drag to dismiss.** `<div data-vera-part="handle"></div>` as the dialog's own child drags a drawer out over its edge. Past a quarter of its
 size, or let go in a flick, it closes through `cancel`, so a listener can refuse it; else it goes back, and in a drag Escape puts it back too.

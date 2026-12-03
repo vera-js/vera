@@ -24,6 +24,10 @@ export const PROSE: Record<string, Prose> = {
     'is an alertdialog with no description, so a screen reader announces its title but not the message it asks about.',
     'Mark the message data-vera-part="description", or give the <dialog> an aria-describedby.',
   ],
+  'dialog-nonmodal-outside': () => [
+    'has dismiss="outside" on a nonmodal dialog, which a press outside does not close: the page beside it is there to be used.',
+    'Take dismiss off, or use a popover for a surface that goes away on a press outside.',
+  ],
   'dialog-handle-no-button': () => [
     'has a handle and no button, so without a drag (a keyboard has Escape, a switch or a head pointer may have neither) nobody can close it.',
     'Put a close button in the dialog, such as <form method="dialog"><button>Close</button></form>.',

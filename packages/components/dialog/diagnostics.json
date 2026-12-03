@@ -30,6 +30,12 @@
       "params": [],
       "message": "has a dialog with no aria-label, no aria-labelledby and no heading, so a screen reader announces an unnamed dialog.",
       "fix": "Start the dialog with a heading (it becomes the name), or give the <dialog> an aria-label."
+    },
+    {
+      "code": "dialog-nonmodal-outside",
+      "params": [],
+      "message": "has dismiss=\"outside\" on a nonmodal dialog, which a press outside does not close: the page beside it is there to be used.",
+      "fix": "Take dismiss off, or use a popover for a surface that goes away on a press outside."
     }
   ]
 }

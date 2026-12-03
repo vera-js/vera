@@ -41,6 +41,8 @@ export const LOCK =
 
 export const LOOK =
   `${DIALOG}{overscroll-behavior:contain}` +
+  /** The place `:modal` has from the engine. With no top layer it needs a z-index, which a page's own rule can change. */
+  `:where([data-vera-dialog][nonmodal]) > ${D}{position:fixed;inset:0;z-index:50}` +
   `${DIALOG}${HANDLE}{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}` +
   `${look(`${D}${HANDLE}`)}{display:grid;place-items:center;block-size:24px;margin-block:-16px 8px}` +
   `${look(`${D}${HANDLE}::before`)}{content:"";inline-size:36px;block-size:4px;border-radius:2px;background:${BORDER}}` +

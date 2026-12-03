@@ -8,9 +8,12 @@
  * commandfor command="show-modal">`, anywhere on the page, no script), by a direct child `slot="trigger"` button the
  * element wires the same way, or by the host's `open` attribute, which binds both ways: a user close removes it, so a
  * framework's bound state stays in step. Every user close goes through the platform's cancelable `cancel`.
+ *
+ * **`nonmodal`** on the host opens it by `show()`: no top layer, nothing inert, no lock, and the page beside it in use. A `popover` would
+ * have the top layer, but a `<form method="dialog">` does not close one (Chromium, Firefox and WebKit, 2026-12-03).
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, dragOn } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, composing, dragOn } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOCK, LOCK_SHEET, LOOK, SHEET } from './dialog/styles.js';
@@ -70,6 +73,22 @@ const sheets = (host: Element): void => {
 const OPEN = '_$veraDialogsOpen$';
 type Locked = HTMLElement & { [OPEN]?: Set<HTMLDialogElement> };
 
+/**
+ * On a nonmodal dialog: whether the focus was inside as it began to close; undefined before its first setup. At `close` that cannot be read:
+ * with no opener Chromium has put the focus on the body and Firefox and WebKit left it in the closed dialog.
+ */
+const INSIDE = '_$veraDialogInside$';
+type Beside = HTMLDialogElement & { [INSIDE]?: boolean };
+/** The host opens it beside the page. An alert dialog asks for an answer, so it is modal all the same. */
+const isBeside = (host: Element, dialog: Element): boolean => host.hasAttribute('nonmodal') && dialog.getAttribute('role') !== 'alertdialog';
+/** The focused element as the dialog's own root knows it; null on the body. */
+const focusOf = (dialog: Element): Element | null => {
+  const { activeElement } = dialog.getRootNode() as Document | ShadowRoot;
+  return activeElement === dialog.ownerDocument.body ? null : activeElement;
+};
+/** A layer in the dialog whose own Escape this is. One with `popover="manual"` has none. */
+const LAYERS = ['[popover]:not([popover="manual"]):popover-open', 'select:open'];
+
 /** The page's lock goes once no modal of ours is open. */
 const unlock = (doc: Document): void => {
   const root = doc.documentElement as Locked;
@@ -89,6 +108,12 @@ export const setup = (host: DialogHost) => {
   if (!dialog.id) dialog.id = id;
   dialog.setAttribute('data-vera-part', 'dialog');
   const alert = dialog.getAttribute('role') === 'alertdialog';
+  const beside = isBeside(host, dialog);
+  /** Served open, it shows with no script and takes no focus. Its first setup only: what the app wrote on the host while it was out of the page stands. */
+  if (beside) {
+    if ((dialog as Beside)[INSIDE] === undefined && dialog.open) host.setAttribute('open', '');
+    (dialog as Beside)[INSIDE] ??= false;
+  }
 
   /** Named by its own label, else by its first heading; described by a part marked `description`. */
   if (!dialog.hasAttribute('aria-label') && !dialog.hasAttribute('aria-labelledby')) {
@@ -114,11 +139,14 @@ export const setup = (host: DialogHost) => {
   const trigger = host.querySelector<HTMLButtonElement>(':scope > [slot="trigger"]');
   if (trigger !== null) {
     trigger.setAttribute('aria-haspopup', 'dialog');
-    if (!trigger.hasAttribute('commandfor')) trigger.setAttribute('commandfor', dialog.id);
-    if (!trigger.hasAttribute('command')) trigger.setAttribute('command', 'show-modal');
+    /** The platform has no command for `show()`. */
+    if (!beside && !trigger.hasAttribute('commandfor')) trigger.setAttribute('commandfor', dialog.id);
+    if (!beside && !trigger.hasAttribute('command')) trigger.setAttribute('command', 'show-modal');
   }
   /** Light dismiss on request, never for an alert dialog: `closedby` where the engine has it. */
-  const outside = host.getAttribute('dismiss') === 'outside' && !alert;
+  const dismiss = host.getAttribute('dismiss') === 'outside';
+  if (__DEV__ && beside && dismiss) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-nonmodal-outside', __DEV__ && PROSE['dialog-nonmodal-outside']()));
+  const outside = dismiss && !alert && !beside;
   if (outside && CLOSEDBY) dialog.setAttribute('closedby', 'any');
 
   const modal = MODAL && !isServer();
@@ -152,9 +180,10 @@ export const setup = (host: DialogHost) => {
     sheets(host);
     if (!modal) return;
     const wanted = host.open !== null;
-    if (wanted && dialog.open && !dialog.matches(':modal')) dialog.close();
+    if (!beside && wanted && dialog.open && !dialog.matches(':modal')) dialog.close();
     if (wanted && !dialog.open) {
-      dialog.showModal();
+      if (beside) dialog.show();
+      else dialog.showModal();
       /** A `beforetoggle` listener canceled the open: the host's `open` goes, once, so it never sits on a closed dialog. */
       if (!dialog.open) host.removeAttribute('open');
     } else if (!wanted && dialog.open) dialog.close();
@@ -168,13 +197,44 @@ export const setup = (host: DialogHost) => {
   }, { timing: 'layout' });
 
   /** Opened by a click on the trigger where the engine has no invokers: its own effect, made only there. */
-  if (modal && trigger !== null && !INVOKERS)
+  if (modal && trigger !== null && !INVOKERS && !beside)
     effect(() => {
       const onTrigger = () => {
         if (!dialog.open) dialog.showModal();
       };
       trigger.addEventListener('click', onTrigger);
       return () => trigger.removeEventListener('click', onTrigger);
+    });
+
+  /** Beside the page: the trigger opens and closes it, Escape closes it from inside, and the host's `open` follows the dialog's own, however that is written. */
+  if (modal && beside)
+    effect(() => {
+      const follow = () => {
+        trigger?.setAttribute('aria-expanded', String(dialog.open));
+        if (dialog.open !== host.hasAttribute('open')) host.toggleAttribute('open', dialog.open);
+      };
+      const observer = new MutationObserver(follow);
+      const onTrigger = (event: MouseEvent) => {
+        if (event.defaultPrevented) return;
+        if (dialog.open) ask(dialog);
+        else dialog.show();
+      };
+      /** Heard here, so only with the focus inside; `closedby` would hear it wherever the focus is. One key closes one layer, the innermost. */
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || composing(event) || !dialog.open || (event.target as Element).closest('dialog') !== dialog) return;
+        if (LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && dialog.querySelector(layer) !== null)) return;
+        event.preventDefault();
+        ask(dialog);
+      };
+      trigger?.setAttribute('aria-expanded', String(dialog.open));
+      observer.observe(dialog, { attributeFilter: ['open'] });
+      trigger?.addEventListener('click', onTrigger);
+      dialog.addEventListener('keydown', onKey);
+      return () => {
+        observer.disconnect();
+        trigger?.removeEventListener('click', onTrigger);
+        dialog.removeEventListener('keydown', onKey);
+      };
     });
 
   /**
@@ -275,7 +335,13 @@ const ours = (event: Event): HTMLDialogElement | null => {
  */
 const onBefore = (event: Event) => {
   const dialog = ours(event);
-  if (dialog === null || (event as ToggleEvent).newState !== 'open') return;
+  if (dialog === null) return;
+  if (isBeside(dialog.parentElement!, dialog)) {
+    /** It locks nothing. */
+    if ((event as ToggleEvent).newState !== 'open') (dialog as Beside)[INSIDE] = dialog.contains(focusOf(dialog));
+    return;
+  }
+  if ((event as ToggleEvent).newState !== 'open') return;
   const root = dialog.ownerDocument.documentElement as Locked;
   /** The bar itself, not the overflow: a short page may always show one. Not under a lock, which has taken it away. */
   if (!root.hasAttribute('data-vera-locked')) root.toggleAttribute('data-vera-scrolled', (dialog.ownerDocument.defaultView?.innerWidth ?? 0) > root.clientWidth);
@@ -311,6 +377,12 @@ const onClose = (event: Event) => {
   unlock(doc);
   if (host.hasAttribute('open')) host.removeAttribute('open');
   const trigger = host.querySelector<HTMLElement>(':scope > [slot="trigger"]');
+  /** Beside the page the focus may be on it, and stays there: only one that was inside and has no place now goes to the trigger. */
+  if (isBeside(host, dialog)) {
+    const focused = focusOf(dialog);
+    if ((dialog as Beside)[INSIDE] && (focused === null || dialog.contains(focused))) trigger?.focus({ preventScroll: true });
+    return;
+  }
   const active = doc.activeElement;
   if (trigger !== null && trigger.isConnected && (active === null || active === doc.body || dialog.contains(active)))
     trigger.focus({ preventScroll: true });
