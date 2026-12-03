@@ -32,7 +32,7 @@ import { keyed } from '@verajs/renderer/keyed';
 import { listbox, type SelectOption } from '@vera-hooks/listbox';
 import { slotted } from '@verajs/renderer/slots';
 import { SELECT_STYLES } from './styles.js';
-import { createStandIn, type StandIn } from '@verajs/components-utils';
+import { contentName, createStandIn, ownLabel, words, type StandIn } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
@@ -77,15 +77,17 @@ type Internal = {
    * production. A value the output genuinely uses cannot be eliminated.
    */
   host: { attrs: Record<string, string | null>; formDisabled: boolean };
+  /** The window the element is in at its last connect: its timers, frames and listeners are that window's, and are cleared there. */
+  view: Window & typeof globalThis;
   /** The debounce timer for the `filter` event. */
-  timer: ReturnType<typeof setTimeout> | undefined;
+  timer: number | undefined;
   /** True while the option list came from light-DOM markup — the mutation observer's gate. */
   htmlSourced: boolean;
   /** A slotted trigger opts out of the anchor tier: anchor names are tree-scoped, and whether a
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
   slottedTrigger: boolean;
   /** The close-animation timer before hidePopover(). */
-  hideTimer: ReturnType<typeof setTimeout> | undefined;
+  hideTimer: number | undefined;
   /** While open: re-chooses the list's side after a scroll or resize, once a frame (`follow`). */
   follow: (() => void) | undefined;
   /** The pending frame of `follow`, 0 when none. */
@@ -122,7 +124,7 @@ const openSide = (menu: HTMLElement, trigger: Element | null): 'top' | 'bottom' 
   const list = menu.querySelector('[part="list"]');
   /** What the list needs: the menu as laid out below, plus whatever of its list is scrolled out of sight there. */
   const need = menu.offsetHeight + (list ? list.scrollHeight - list.clientHeight : 0) + 8;
-  const below = innerHeight - bottom;
+  const below = (menu.ownerDocument.defaultView ?? globalThis).innerHeight - bottom;
   return below < need && top > below ? 'top' : 'bottom';
 };
 
@@ -147,9 +149,9 @@ const VIEWPORT = { capture: true, passive: true } as const;
 /** Stops following the viewport: on close and on disconnect. */
 const unfollow = (entry: Internal): void => {
   if (!entry.follow) return;
-  removeEventListener('scroll', entry.follow, VIEWPORT);
-  removeEventListener('resize', entry.follow, VIEWPORT);
-  cancelAnimationFrame(entry.frame);
+  entry.view.removeEventListener('scroll', entry.follow, VIEWPORT);
+  entry.view.removeEventListener('resize', entry.follow, VIEWPORT);
+  entry.view.cancelAnimationFrame(entry.frame);
   entry.frame = 0;
 };
 
@@ -175,6 +177,7 @@ const internal = (element: VeraSelect): Internal => {
       htmlSourced: false,
       slottedTrigger: false,
       hideTimer: undefined,
+      view: globalThis as Window & typeof globalThis,
       follow: undefined,
       standIn: undefined,
       frame: 0,
@@ -293,14 +296,16 @@ const reflectForm = (element: VeraSelect, value: SelectOption[]) => {
 };
 
 /**
- * The accessible name: the host's own `aria-label` wins; else the text of an associated
- * `<label for>` (reachable only through internals — the boundary blocks aria-labelledby).
+ * The accessible name: the host's own `aria-labelledby` or `aria-label` wins (the steps every component shares); else the text of an
+ * associated `<label>` (reachable only through internals), without the element's own text where it wraps it.
  */
 const labelOf = (element: VeraSelect): string | null => {
-  const own = internal(element).host.attrs['aria-label'];
+  void internal(element).host.attrs['aria-label'];
+  const own = ownLabel(element);
   if (own) return own;
   const label = internal(element).internals?.labels?.[0];
-  return label?.textContent?.trim() || null;
+  /** Its own text, leaving out the element itself where the label wraps it: its shown value is no part of its name. */
+  return label === undefined ? null : contentName(label, [element]) || null;
 };
 
 /**
@@ -688,6 +693,7 @@ export class VeraSelect extends HTMLElement {
     init({ host: this, shadow: light ? false : 'open' }, () => {
       const root = (this as { _$r$?: ShadowRoot })._$r$ ?? this.shadowRoot ?? this;
       const entry = internal(this);
+      const view = (entry.view = (this.ownerDocument.defaultView ?? globalThis) as Window & typeof globalThis);
       /**
        * Everything seed-shaped below runs only on the controller's FIRST creation. A reconnect
        * re-enters this callback with live state, and re-seeding from pending (long since consumed)
@@ -702,9 +708,9 @@ export class VeraSelect extends HTMLElement {
 
       /** ToggleEvent where the platform has it (the popover/details vocabulary); a shaped CustomEvent elsewhere. */
       const toggleEvent = (type: string, oldState: string, newState: string, cancelable: boolean) =>
-        typeof ToggleEvent !== 'undefined'
-          ? new ToggleEvent(type, { oldState, newState, cancelable, bubbles: false })
-          : new CustomEvent(type, { detail: { oldState, newState }, cancelable });
+        typeof view.ToggleEvent !== 'undefined'
+          ? new view.ToggleEvent(type, { oldState, newState, cancelable, bubbles: false })
+          : new view.CustomEvent(type, { detail: { oldState, newState }, cancelable });
 
       const select = (entry.select ??= listbox(this, {
         ids: () => `${entry.uid}-`,
@@ -727,7 +733,7 @@ export class VeraSelect extends HTMLElement {
             | (HTMLElement & { showPopover?: () => void; hidePopover?: () => void })
             | null;
           if (ANCHOR_TIER && !entry.slottedTrigger && menu?.hasAttribute('popover')) {
-            clearTimeout(entry.hideTimer);
+            view.clearTimeout(entry.hideTimer);
             try {
               if (next === 'open') {
                 menu.removeAttribute('data-side');
@@ -754,18 +760,18 @@ export class VeraSelect extends HTMLElement {
                  */
                 entry.follow ??= () => {
                   if (entry.frame) return;
-                  entry.frame = requestAnimationFrame(() => {
+                  entry.frame = view.requestAnimationFrame(() => {
                     entry.frame = 0;
                     const open = root.querySelector?.('[part="menu"]') as HTMLElement | null;
                     if (open?.matches(':popover-open'))
                       open.setAttribute('data-side', openSide(open, root.querySelector?.('[part="trigger"]') ?? null));
                   });
                 };
-                addEventListener('scroll', entry.follow, VIEWPORT);
-                addEventListener('resize', entry.follow, VIEWPORT);
+                view.addEventListener('scroll', entry.follow, VIEWPORT);
+                view.addEventListener('resize', entry.follow, VIEWPORT);
               } else {
                 unfollow(entry);
-                entry.hideTimer = setTimeout(() => {
+                entry.hideTimer = view.setTimeout(() => {
                   try {
                     menu.hidePopover?.();
                     entry.standIn?.closed();
@@ -786,7 +792,7 @@ export class VeraSelect extends HTMLElement {
           /** input then change, the platform's order; input carries no detail and is composed, change is not, exactly like native. */
           this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
           this.dispatchEvent(
-            new CustomEvent('change', {
+            new view.CustomEvent('change', {
               detail: { value: this.value, selectedOptions: [...selectedOptions] },
               bubbles: true,
             })
@@ -795,7 +801,7 @@ export class VeraSelect extends HTMLElement {
         onCreate: (label) => {
           const detail = { label, option: { label, value: label } as SelectOption };
           /** Cancelable: a host may claim creation (async ids, dedup). Uncanceled, the option joins. */
-          if (!this.dispatchEvent(new CustomEvent('create', { detail, bubbles: true, composed: true, cancelable: true })))
+          if (!this.dispatchEvent(new view.CustomEvent('create', { detail, bubbles: true, composed: true, cancelable: true })))
             return;
           select.setOptions([...select.state.options, detail.option]);
           select.state.search = '';
@@ -803,10 +809,15 @@ export class VeraSelect extends HTMLElement {
         },
         onSearch: (query) => {
           /** The remote seam: a debounced `filter` event — the host fetches and sets `.options`. */
-          clearTimeout(entry.timer);
-          const wait = Number(this.getAttribute('debounce') ?? (this.hasAttribute('remote') ? 250 : 0));
-          entry.timer = setTimeout(() => {
-            this.dispatchEvent(new CustomEvent('filter', { detail: { query }, bubbles: true, composed: true }));
+          view.clearTimeout(entry.timer);
+          const asked = this.getAttribute('debounce');
+          const fallback = this.hasAttribute('remote') ? 250 : 0;
+          const whole = asked !== null && /^\s*\d+\s*$/.test(asked);
+          if (__DEV__ && asked !== null && !whole)
+            console.warn(diagnostic('select', `<${this.localName}>`, 'select-bad-debounce', __DEV__ && PROSE['select-bad-debounce'](asked, fallback)));
+          const wait = whole ? Number(asked) : fallback;
+          entry.timer = view.setTimeout(() => {
+            this.dispatchEvent(new view.CustomEvent('filter', { detail: { query }, bubbles: true, composed: true }));
           }, wait);
         },
       }));
@@ -869,8 +880,8 @@ export class VeraSelect extends HTMLElement {
       }
       /** Core's cleanup set exists once anything registers a cleanup — added to through `??=`. */
       ((this as { _$c$?: Set<() => void> })._$c$ ??= new Set()).add(() => {
-        clearTimeout(entry.hideTimer);
-        clearTimeout(entry.timer); // the filter debounce must not fire on a detached element
+        entry.view.clearTimeout(entry.hideTimer);
+        entry.view.clearTimeout(entry.timer); // the filter debounce must not fire on a detached element
         unfollow(entry); // a detached open list stops listening to the page
         entry.standIn?.release();
         entry.standIn = undefined;
@@ -922,7 +933,7 @@ export class VeraSelect extends HTMLElement {
        */
       effect(() => {
         if (!state.open) return;
-        requestAnimationFrame(() => {
+        view.requestAnimationFrame(() => {
           if (!state.open || !this.isConnected) return;
           const search =
             (slotted(this, 'search').find((node) => node.nodeType === 1) as HTMLElement | undefined) ??
@@ -1003,7 +1014,7 @@ export class VeraSelect extends HTMLElement {
                     : html`<button
                         part="pill-remove"
                         type="button"
-                        aria-label=${(attrs()['remove-message'] ?? 'Remove {label}').replace('{label}', option.label)}
+                        aria-label=${(words(this, 'remove-message', 'Remove {label}', { label: option.label }))}
                         @click=${(event: Event) => removePill(event, option)}
                       >
                         ✕
@@ -1024,7 +1035,7 @@ export class VeraSelect extends HTMLElement {
             ? html`<button
               part="clear"
               type="button"
-              aria-label=${(attrs()['clear-message'] ?? (label === null ? 'Clear selection' : 'Clear {label}')).replace('{label}', label ?? '')}
+              aria-label=${(words(this, 'clear-message', label === null ? 'Clear selection' : 'Clear {label}', { label: label ?? '' }))}
               @click=${(event: Event) => {
                 event.stopPropagation();
                 select.clear();
@@ -1054,7 +1065,7 @@ export class VeraSelect extends HTMLElement {
           : loading
             ? loadingMessage
             : searchable()
-              ? (attrs()['results-message'] ?? (count === 1 ? '{count} option' : '{count} options')).replace('{count}', String(count))
+              ? (words(this, 'results-message', ['{count} option', '{count} options'], { count }))
               : '';
         return html`
         <slot name="trigger" @slotchange=${refresh}>
@@ -1131,7 +1142,7 @@ export class VeraSelect extends HTMLElement {
                     ?data-active=${active === rows.length}
                     aria-selected="false"
                   >
-                    ${(attrs()['create-message'] ?? 'Create “{label}”').replace('{label}', creating)}
+                    ${(words(this, 'create-message', 'Create “{label}”', { label: creating }))}
                   </div>
                 `
               : null}

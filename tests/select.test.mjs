@@ -426,6 +426,53 @@ test('typeahead: typing on the trigger opens and jumps, cycles on repeat, skips 
   element.remove();
 });
 
+test('the result count takes the plural form the language asks (CONTROL: the other form)', async () => {
+  const element = await mount((el) => {
+    el.setAttribute('searchable', '');
+    el.setAttribute('results-message', '{count} flavors on offer');
+    el.setAttribute('results-message-one', 'just {count} flavor');
+  });
+  part(element, 'trigger').click();
+  await frame();
+  assert.equal(part(element, 'status').textContent.trim(), '3 flavors on offer', 'CONTROL');
+  const search = part(element, 'search');
+  search.value = 'alp';
+  search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  await frame();
+  assert.equal(part(element, 'status').textContent.trim(), 'just 1 flavor');
+  element.remove();
+});
+
+test('a debounce that is no whole number waits the default and says so in development (CONTROL: a whole one is taken)', async () => {
+  const said = [];
+  const { warn } = console;
+  console.warn = (...args) => said.push(String(args[0]));
+  try {
+    for (const [debounce, wait] of [['abc', 250], ['-5', 250], ['30', 30]]) {
+      const element = await mount((el) => {
+        el.setAttribute('remote', '');
+        el.setAttribute('debounce', debounce);
+      });
+      const queries = [];
+      element.addEventListener('filter', (event) => queries.push(event.detail.query));
+      part(element, 'trigger').click();
+      await frame();
+      const search = part(element, 'search');
+      search.value = 'z';
+      search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, wait - 20));
+      const early = queries.length;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      assert.deepEqual([early, queries.length], [0, 1], debounce);
+      element.remove();
+    }
+  } finally {
+    console.warn = warn;
+  }
+  const lines = said.filter((line) => line.includes('select-bad-debounce'));
+  assert.equal(lines.length, process.env.VERA_DIST === 'production' ? 0 : 2, said.join(' | '));
+});
+
 test('the status line announces result counts in the consumer’s words, and loading', async () => {
   const element = await mount((el) => {
     el.setAttribute('searchable', '');

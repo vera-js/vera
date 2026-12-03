@@ -44,7 +44,7 @@ export const selectSurface = {
         'The host owns filtering: options render unfiltered, the search line shows, and edits emit the filter event (debounced 250ms by default).',
     },
     { name: 'loading', description: 'Announce an in-flight remote fetch in the empty area.' },
-    { name: 'debounce', description: 'Milliseconds between the last keystroke and the filter event.' },
+    { name: 'debounce', description: 'Milliseconds between the last keystroke and the filter event, a whole number; any other value waits the default (250 with remote, else 0), and a development warning says so.' },
     { name: 'search-placeholder', description: 'Placeholder and accessible name of the search line. Default "Search…".' },
     { name: 'empty-message', description: 'Shown when no option matches. Default "No options".' },
     { name: 'overflow-message', description: 'A footer line under the list — "1,250 more results", consumer-worded.' },

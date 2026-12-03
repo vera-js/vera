@@ -59,6 +59,9 @@ export const ownLabel = (element: Element, leave: readonly Element[] = [element]
   return flatText(element.getAttribute('aria-label') ?? '');
 };
 
+/** The name a node's content gives, flattened, leaving out `leave` (a control inside a label is not the label's text). */
+export const contentName = (node: Node, leave: readonly Element[] = []): string => flatText(fromContent(node, leave));
+
 export const labelName = (control: HTMLInputElement | HTMLTextAreaElement | HTMLProgressElement, without: readonly Element[] = []): string => {
   const leave = [control, ...without];
   const label = ownLabel(control, leave);
