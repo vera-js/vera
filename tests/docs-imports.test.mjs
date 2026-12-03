@@ -126,6 +126,8 @@ const PACKAGES = {
   '@vera-components/command-palette': 'vera-components/command-palette',
   '@vera-components/transfer-list': 'vera-components/transfer-list',
   '@vera-components/mention-input': 'vera-components/mention-input',
+  '@vera-hooks/virtual-range': 'vera-hooks/virtual-range',
+  '@vera-components/virtual-list': 'vera-components/virtual-list',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

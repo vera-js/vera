@@ -1,0 +1,31 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "virtual-list-no-height",
+      "params": [],
+      "message": "has no limit to its height, so every row is seen and nothing is left out.",
+      "fix": "Give the element a height: block-size, max-block-size, or a place in a layout that has one."
+    },
+    {
+      "code": "virtual-list-no-list",
+      "params": [],
+      "message": "has no <ul> or <ol> as a direct child, so there is nowhere for the rows.",
+      "fix": "Put your own empty list directly inside it."
+    },
+    {
+      "code": "virtual-list-no-rows",
+      "params": [],
+      "message": "asked for rows, and no <li data-index> is in its list.",
+      "fix": "On virtualrange, render the rows from start to end, each with its data-index, and the one at keep."
+    },
+    {
+      "code": "virtual-list-too-high",
+      "params": [
+        "height"
+      ],
+      "message": "is {height} px high with all its rows, and Firefox holds no box of 20,000,000.",
+      "fix": "Show the rows by pages, or let a search narrow them."
+    }
+  ]
+}
