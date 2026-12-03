@@ -283,6 +283,51 @@ test('a datalist replaces the made times: its labels, a taken slot that is reach
   assert.equal(focused(), spoken('10:40'), 'and focus is on the same time, not on the one in the input');
 });
 
+test('typing while open reads no datalist whole, and an edit to one outside the element is followed (CONTROL: the edit shows)', async () => {
+  await fresh(`${PICKER(' list="slots"')}<datalist id="slots"><option value="09:00"></option><option value="10:00"></option></datalist>`);
+  await click(trigger());
+  const list = $('datalist');
+  const { get } = Object.getOwnPropertyDescriptor(win.Element.prototype, 'innerHTML');
+  let reads = 0;
+  Object.defineProperty(list, 'innerHTML', { configurable: true, get() {
+    reads++;
+    return get.call(this);
+  } });
+  try {
+    for (const value of ['09:00', '10:00', '09:00']) {
+      input().value = value;
+      input().dispatchEvent(new win.Event('input', { bubbles: true }));
+    }
+    assert.equal(reads, 0, 'three keys, no reading of the whole list');
+    list.insertAdjacentHTML('beforeend', '<option value="11:00" label="Late"></option>');
+    input().dispatchEvent(new win.Event('input', { bubbles: true }));
+    assert.equal(texts().at(-1), 'Late', 'CONTROL: an edit in the same task is followed');
+  } finally {
+    delete list.innerHTML;
+  }
+});
+
+test('its own writes in the popup do not make it look for its input again (CONTROL: a node of the page\'s does)', async () => {
+  const host = await fresh(PICKER());
+  const own = host.querySelector.bind(host);
+  let looks = 0;
+  host.querySelector = (selector) => {
+    if (selector === 'input[type="time"]') looks++;
+    return own(selector);
+  };
+  try {
+    await click(trigger());
+    await press('ArrowDown');
+    await press('Enter');
+    assert.equal(looks, 0, 'opening, moving and choosing');
+    host.append(document.createElement('span'));
+    await settle();
+    assert.equal(looks, 1, 'CONTROL');
+  } finally {
+    delete host.querySelector;
+  }
+});
+
 test('the list attribute is given back when the element goes, and not over one the page wrote since', async () => {
   const host = await fresh(PICKER(' list="slots"'));
   const field = input();

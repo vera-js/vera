@@ -33,6 +33,15 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
   let items: HTMLElement[] = [];
   /** What the list was last made from. */
   let madeFrom = '';
+  /**
+   * The author's `<datalist>`, which may stand anywhere in the root, watched for an edit: its words were compared whole
+   * (its `innerHTML`) at each draw. Its records are taken at the draw too, so an edit in the same task is seen.
+   */
+  let watched: Element | null = null;
+  let edited = false;
+  const watcher = new win.MutationObserver(() => {
+    edited = true;
+  });
 
   /**
    * The input's `list`, off while served: two lists under one field otherwise. Taken again if the page writes another. Kept
@@ -97,9 +106,16 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
   const draw = (): boolean => {
     takeList();
     const from = datalist();
-    const source = JSON.stringify([input.min, input.max, input.step, input.getAttribute('value'), host.getAttribute('interval'), host.getAttribute('hour-cycle'), from?.innerHTML]);
-    if (source !== madeFrom) {
+    if (from !== watched) {
+      watcher.disconnect();
+      watched = from;
+      edited = true;
+      if (from !== null) watcher.observe(from, { subtree: true, childList: true, characterData: true, attributes: true });
+    } else if (watcher.takeRecords().length > 0) edited = true;
+    const source = JSON.stringify([input.min, input.max, input.step, input.getAttribute('value'), host.getAttribute('interval'), host.getAttribute('hour-cycle')]);
+    if (edited || source !== madeFrom) {
       madeFrom = source;
+      edited = false;
       slots = read(from);
       items = slots.map(({ label, taken }) => {
         const item = doc.createElement('div');
@@ -211,12 +227,15 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
 
   return {
     stale: picker.stale,
+    /** Its own nodes, whose changes are its own writes. */
+    mine: (node: Node): boolean => picker.popup.contains(node) || picker.trigger.contains(node),
     refresh: () => {
       takeList();
       picker.refresh();
     },
     release: () => {
       win.clearTimeout(naming);
+      watcher.disconnect();
       popup.removeEventListener('click', onClick);
       popup.removeEventListener('keydown', onKeyDown);
       picker.release();
@@ -245,7 +264,11 @@ export const setup = (host: HTMLElement) => {
         served = found === null ? null : serve(host, found);
       };
       track();
-      const observer = new win.MutationObserver(track);
+      /** Its own popup and trigger are its own writes: nothing to find again. */
+      const observer = new win.MutationObserver((records) => {
+        if (served !== null && records.every(({ target }) => served!.mine(target))) return;
+        track();
+      });
       observer.observe(host, { childList: true, subtree: true, attributeFilter: ['type', 'value', 'min', 'max', 'step', 'list', 'label', 'disabled', 'readonly', 'interval', 'hour-cycle'] });
       let timer = 0;
       /** Development: a task later, so a framework that appends the input after the host has run. */
