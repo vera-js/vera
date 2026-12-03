@@ -395,9 +395,9 @@ const serve = (host: ListboxHost): Served => {
   /** The list's own name and state, from the element and its labels. */
   const name = (box: HTMLElement): void => {
     const named = [host, box].some((each) => authored(each, 'aria-label') !== null || authored(each, 'aria-labelledby') !== null);
-    const labels = named ? '' : ([...(form?.labels ?? [])] as Element[]).map(idOf).join(' ');
+    const labelIds = named ? '' : ([...(form?.labels ?? [])] as Element[]).map(idOf).join(' ');
     for (const each of SAID) {
-      const value = host.getAttribute(each) ?? (each === 'aria-labelledby' && labels !== '' ? labels : undefined);
+      const value = host.getAttribute(each) ?? (each === 'aria-labelledby' && labelIds !== '' ? labelIds : undefined);
       put(box, each, authored(box, each) === null ? value : undefined);
     }
   };
