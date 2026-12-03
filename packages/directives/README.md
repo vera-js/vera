@@ -63,7 +63,7 @@ an app using motion pays more than everything else combined.
 | `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 741 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
 | `@verajs/directives/kernel` | <!--size:directives-kernel.gzip.bytes-->1 976 B<!--/size:directives-kernel.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 452 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
-| `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->3 988 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
+| `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 544 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 257 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
 | `@verajs/directives/sensors` | <!--size:directives-sensors.gzip.bytes-->3 203 B<!--/size:directives-sensors.gzip.bytes--> | environment → state |
 | `@verajs/directives/remote` | <!--size:directives-remote.gzip.bytes-->3 916 B<!--/size:directives-remote.gzip.bytes--> | server-driven interactions |
@@ -129,6 +129,12 @@ designed page.
   arithmetic, comparisons, ternaries and a small allowlist of calls.
 - **`interaction`** — `state`, the `on-*` event family, `show`, `class`, `style`, `bind-*`, `sync`,
   `text`, `every`, `watch`, `focus-*`, `scroll-*`, `persist`, `copy`, `doc-class`, `init`.
+  A `bind-*` to a navigation, script or fetch sink (`href`, `xlink:href`, `src`, `srcdoc`, `on*` and the rest), to `to`, `from`, `by` or `values`
+  (an SVG animation's; by name, so on any element), or to another directive's attribute (`data-vd-*`, in any namespace: `data-foo-vd-bar` is
+  refused whether or not a kernel of that namespace is on the page), is refused in upper or lower case, whatever the value, and so is a
+  `type` on every `<script>`. `text` is refused on a `<script>` (a JSON data block too), a `<style>` (an SVG one too), `<iframe>`,
+  `<noscript>`, `<xmp>`, `<noembed>`, `<noframes>` and `<plaintext>`. Write those in markup, or in a component's template, which
+  follows the renderer's rules. In an XML document another prefix for the xlink namespace (`xl:href`) is not known to these rules, nor to the renderer's.
 - **`query`** — `route` publishes `@route`; `query` binds state keys to the URL's query string;
   `list` filters, sorts, facets, ranges and pages the elements already inside it and publishes its counts back into state.
 - **`sensors`** — `in-view`, `size`, `pointer`, `scroll-progress`, `swipe`. Every one
@@ -145,7 +151,8 @@ designed page.
   cadence: a live connection opened at activation (`http(s)` URL → server-sent events, with the
   platform's own reconnect; `ws(s)` → WebSocket, with this pack's capped-backoff reconnect —
   the one reconnect loop in the framework), each pushed JSON message a state patch, anything
-  else markup swapped into `into`. Connections are SHARED per URL — five live regions on one
+  else markup swapped into `into`, where it runs with your page's authority. Connections are
+  SHARED per URL — five live regions on one
   feed hold one wire. `status` reports `connecting/open/error`; `event: 'score'` names SSE
   events; on a socket, `send: 'outbox'` makes writes to that key transmit (queued until open,
   wire-form-deduped, and a pre-seeded outbox never sends — establishment answers no one).

@@ -77,13 +77,32 @@ const style: Directive = {
   },
 };
 
-/** `text` writes textContent — never markup, and it REPLACES all children (design §20, minor). */
+/**
+ * The elements a bound text may not be written into, by local name: a script's text is code and a style's is the page's
+ * CSS, and the never-shown ones the renderer lists as `NEVER_SHOWN` (`packages/renderer/src/renderer.ts`) are read raw by a
+ * browser and written raw by a serializer, so a value there can end its element and put markup in the page. Held equal to
+ * the renderer's by `tests/directives-sinks.test.mjs`. By `localName`, since a prefixed `svg:script` is a script too;
+ * without case, since an element made as `SCRIPT` is one again when its saved markup is parsed.
+ */
+const RAW_TEXT = /^(?:script|style|iframe|noscript|xmp|noembed|noframes|plaintext)$/i;
+
+/**
+ * `text` writes textContent — never markup, and it REPLACES all children (design §20, minor).
+ *
+ * **Refused on `RAW_TEXT`'s elements, whatever the value**: a component's template writes those, by the renderer's rules.
+ * Decided once, at setup: an ordinary element's write pays nothing for it.
+ */
 const text: Directive = {
   name: 'text',
   value: 'expression',
   docs: { summary: 'Sets the element text from the expression. textContent, never markup.', example: 'data-vd-text="total"' },
   /** Declarative: the server writes this reflection, so it is right before any JS runs. */
   ssr: true,
+  setup(el, ctx) {
+    if (!RAW_TEXT.test(el.localName)) return;
+    ctx.reject('text-refused-target', [el.localName]);
+    return { apply() {} };
+  },
   apply(el, value) {
     const next = value === null || value === undefined ? '' : String(value);
     /** Compare before writing (the list/counts rule, applied to the DOM): an identical write
@@ -103,18 +122,24 @@ const text: Directive = {
  */
 const FORM_PROPS = new Set(['value', 'checked', 'selected', 'open']);
 /**
- * Sinks a bound expression may never reach. Three groups, and the middle one was MISSING:
- * navigation and script (`href`, `src`, `srcdoc`, `on*`); **the submit and fetch sinks a form
- * can carry** — `formaction`/`action` redirect a POST, `srcset`/`poster`/`data`/`background`
- * fetch, `ping` beacons — which an attribute an author or a CMS writes must not be able to aim;
- * and the two that simply have their own door (`style`, `class`). `hidden` joins them for the
- * same one-door reason: it is `show` with inverted polarity.
+ * Sinks a bound expression may never reach. Navigation and script: `href`, `src`, `srcdoc`, `xlink:href`, every `on*`;
+ * **the submit and fetch sinks** — `formaction`/`action` redirect a POST,
+ * `srcset`/`imagesrcset`/`poster`/`data`/`background` fetch, `ping` beacons — which an attribute an author or a CMS writes
+ * must not be able to aim; an SVG animation's values (`to`, `from`, `by`, `values`), which put a `javascript:` URL on the
+ * link they animate (a click runs it in Chromium 159, Firefox 159 and WebKit 27.2); and the two that simply have their own
+ * door (`style`, `class`). `hidden` joins them for the same one-door reason: it is `show` with inverted polarity. Every name
+ * of the renderer's `URL_SINK` is here (`tests/directives-sinks.test.mjs`).
+ *
+ * Then every directive's own attribute: written by a bind, data would be a directive's configuration (a request, a swap,
+ * another key's value), since a directive restarts when its attribute changes. `data-vd-untrusted` is one of them. Any
+ * namespace (`data-acme-vd-x`): a page can hold several kernels, and this pack knows no prefix but its own.
+ *
+ * **By name, whatever the element and the value, and without case.** Parsed HTML is lower case already, but an SVG
+ * attribute set by `setAttributeNS` or an XML import keeps its capitals, and the markup it is saved as is lower-cased when
+ * it is parsed again. Only the judging ignores case: the attribute is written as the author spelled it (`viewBox`).
  */
-const REFUSED_BIND = new Set([
-  'href', 'src', 'srcdoc', 'style', 'class',
-  'action', 'formaction', 'srcset', 'ping', 'poster', 'data', 'background',
-  'hidden',
-]);
+const REFUSED_BIND = /^(?:on|data-(?:.+-)?vd-|(?:href|src|xlink:href|action|formaction|data|to|from|by|values|srcdoc|style|class|srcset|imagesrcset|ping|poster|background|hidden)$)/i;
+const TYPE = /^type$/i;
 const bind: Directive = {
   name: {
     match: (suffix: string) => (suffix.startsWith('bind-') ? { target: suffix.slice(5) } : null),
@@ -123,9 +148,10 @@ const bind: Directive = {
   docs: { summary: 'Binds one attribute (or form property) to an expression.', example: 'data-vd-bind-aria-expanded="open"' },
   /** Declarative: the server writes this reflection, so it is right before any JS runs. */
   ssr: true,
-  setup(_el, ctx) {
+  setup(el, ctx) {
     const target = (ctx.selection as { target: string }).target;
-    if (REFUSED_BIND.has(target) || target.startsWith('on')) {
+    /** A script's `type` decides whether its text is code, so a bound one is always refused, whatever the script holds. */
+    if (REFUSED_BIND.test(target) || (TYPE.test(target) && el.localName.toLowerCase() === 'script')) {
       ctx.reject('bind-refused-target', [target]);
       return;
     }

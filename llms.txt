@@ -1451,8 +1451,10 @@ name one.
 
 **interaction pack.** `state` (engine-owned; seeds a subtree store, initials are expressions in
 declaration order) · `show` · `class` · `style` · `text` · `bind-*` (false/null/undefined removes,
-true is present-empty; `value`/`checked`/`selected`/`open` write the live property; `href`/`src`/
-`srcdoc`/`style`/`class`/`on*` are refused) · `on-*` (delegated: one root listener per event type,
+true is present-empty; `value`/`checked`/`selected`/`open` write the live property; `href`/`src`/`xlink:href`/`data`/
+`action`/`formaction`/`srcdoc`/`srcset`/`imagesrcset`/`poster`/`ping`/`background`/`hidden`/`style`/`class`/`on*` are refused, in upper or lower case, as is another
+directive's attribute, `data-vd-*` in any namespace (so `data-foo-vd-bar` too, whether or not such a kernel is on the page), `to`/`from`/`by`/`values` by name on any element, and `type` on a `<script>`; `text` is refused on a `<script>`, a `<style>`, `iframe`, `noscript`, `xmp`, `noembed`,
+`noframes` and `plaintext`; write those in markup or a component's template) · `on-*` (delegated: one root listener per event type,
 so swapped-in markup works from its first event; members `on-keydown-enter`, `on-outside-click`,
 `on-escape`, `on-window-*`, `on-document-*`, `init`, `on-submit`, `on-submit-native`) · `sync` ·
 `persist` · `every` · `focus-on` / `focus-trap` / `focus-return` · `doc-class` · `scroll-lock` ·
@@ -1638,7 +1640,8 @@ local state write stays instant). **The response
 decides**: JSON is a state patch (existing reflections update themselves), anything else is markup
 swapped into `into` — and swapped markup is live immediately, because directives are never
 hydrated. Same-origin by default (`remote({ allowedOrigins, headers })` is the only way to widen,
-and it is JavaScript, never an attribute); **markup is swapped same-origin ONLY, always**. A later
+and it is JavaScript, never an attribute); **markup is swapped same-origin ONLY, always, and it runs with your page's
+authority: serve only markup you would put in the page yourself**. A later
 request aborts an earlier one. `place: 'append' | 'prepend'` accumulates into the target instead
 of replacing it (existing DOM is parsed around, never rewritten — state and handlers survive);
 omit it for replace. `animate: true` morphs the swap old-to-new through

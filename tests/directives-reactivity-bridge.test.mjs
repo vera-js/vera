@@ -223,3 +223,16 @@ test('a family member wired late is swept by strict mode like an exact name', as
   await settle();
   assert.equal(p.$('#t').getAttribute('title'), '1', 'outside any trusted region, strict mode stopped the member');
 });
+
+test("on the kernel too, data is never a directive's attribute, the untrusted mark included", async () => {
+  const p = await page(`<div data-vd-state="{ v: 'secret', secret: 'another key', on: true }">
+    <b id="t" data-vd-bind-data-vd-text="v" data-vd-bind-title="v"></b>
+    <b id="m" data-vd-bind-data-vd-untrusted="on" data-vd-bind-title="v"></b>
+  </div>`);
+  p.kernel.wireDirectives([p.engine.reactivity, p.interactions]);
+  await settle();
+  assert.deepEqual([p.$('#t').title, p.$('#m').title], ['secret', 'secret'], 'CONTROL: their neighbors are bound');
+  assert.equal(p.$('#t').hasAttribute('data-vd-text'), false, 'the attribute is not written');
+  assert.equal(p.$('#t').textContent, '', 'and what it names did not run');
+  assert.equal(p.$('#m').hasAttribute('data-vd-untrusted'), false, 'the mark is not data');
+});
