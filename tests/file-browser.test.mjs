@@ -418,6 +418,25 @@ test('our rows dropped on a folder row move into it; not into itself or the fold
   assert.deepEqual(drag('dragover', row('B/'), ['Files']), [true, []], 'CONTROL: files are taken, and with no upload go nowhere');
 });
 
+test('a row moved by a drop is gone with its dragend: a file after it is still kept from opening, and a pointer that moves ends the drag', async () => {
+  const { source } = disk('A/', 'B/', 'a.txt');
+  await mount(source);
+  const drag = (type, node, types) => {
+    const event = new dom.window.Event(type, { bubbles: true, cancelable: true });
+    event.dataTransfer = { types, files: [], items: [], setData: () => {}, dropEffect: 'none', effectAllowed: 'all' };
+    node.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  drag('dragstart', row('a.txt'), ['text/plain']);
+  drag('drop', row('A/'), ['text/plain']);
+  await settle();
+  assert.deepEqual(names(), ['A', 'B'], 'CONTROL: moved, and its row gone without a dragend');
+  assert.equal(drag('dragover', list(), ['Files']), true, 'a file is not opened by the browser');
+  assert.equal(drag('dragover', row('B/'), ['text/plain']), true, 'still dragging: no pointer has moved');
+  dom.window.dispatchEvent(new dom.window.MouseEvent('pointermove', { bubbles: true }));
+  assert.equal(drag('dragover', row('B/'), ['text/plain']), false, 'a pointer moved: the drag is over');
+});
+
 test('a name with a "/" in the tree is refused in words (CONTROL: another is taken)', async () => {
   await mount(disk('A/').source);
   const rename = async (name) => {

@@ -464,6 +464,11 @@ const serve = (host: FileBrowserHost): Served => {
     return turn.then(() => done);
   };
   /** A name where `value` is one, else yes (an empty text) or no. */
+  /** The pattern reads the field before it is trimmed: " .." passes it and is ".." after. */
+  const named = (name: string): string | null => {
+    if (name !== '' && !isName(name)) say(field.title);
+    return isName(name) ? name : null;
+  };
   const inquire = (text: string, value: string | null): Promise<string | null> =>
     new Promise((resolve) => {
       if (dialog.open) {
@@ -475,7 +480,7 @@ const serve = (host: FileBrowserHost): Served => {
       field.value = value ?? '';
       dialog.setAttribute('aria-label', text);
       dialog.returnValue = '';
-      dialog.addEventListener('close', () => resolve(dialog.returnValue !== 'yes' ? null : value === null ? '' : field.value.trim() || null), { once: true });
+      dialog.addEventListener('close', () => resolve(dialog.returnValue !== 'yes' ? null : value === null ? '' : named(field.value.trim())), { once: true });
       dialog.showModal();
       /** Enter deletes nothing by itself. */
       if (value === null) (buttons[1] as HTMLElement).focus();
@@ -636,8 +641,8 @@ const serve = (host: FileBrowserHost): Served => {
   for (const type of ['dragover', 'drop'] as const)
     contents.addEventListener(type, (event) => {
       const data = event.dataTransfer;
-      /** Our own rows, onto a folder among them: what every file manager does in one list. */
-      if (dragging !== null) {
+      /** Our own rows, onto a folder among them: what every file manager does in one list. Files first: a drag of ours that ended unheard must not keep a file from being taken. */
+      if (dragging !== null && data !== null && !data.types.includes('Files')) {
         const node = rowAt(event.target);
         const into = pathOf(node);
         const moving = dragging;
@@ -740,11 +745,14 @@ const serve = (host: FileBrowserHost): Served => {
     event.dataTransfer.effectAllowed = 'move';
     tree.takeDrag?.(event, paths, (to) => pathOf(to) !== open && !paths.some((each) => within(each, pathOf(to))));
     dragging = paths;
+    /** No pointer moves during a drag: the first that does is after it, where the row dragged was taken out and its `dragend` went to nobody. */
+    win.addEventListener('pointermove', dropped, { capture: true, once: true });
   });
-  rows.addEventListener('dragend', () => {
+  const dropped = (): void => {
     dragging = null;
     point(null);
-  });
+  };
+  rows.addEventListener('dragend', dropped);
   tree.addEventListener('treedrop', (event) => {
     const { data, to } = (event as CustomEvent<{ data: string[]; to: Element | null }>).detail;
     void move(data, pathOf(to));
