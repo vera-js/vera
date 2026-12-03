@@ -132,3 +132,47 @@ it('a folder with no folders in it stops waiting (CONTROL: it waits first)', asy
   expect(notes.getAttribute('aria-busy'), `${ON}: CONTROL`).to.equal('true');
   await until2('it ended', () => !notes.hasAttribute('aria-busy'));
 });
+
+it('a drag inside the tree moves the folder itself, and the open folder keeps its place though its path changed', async () => {
+  click(folder('Notes/').firstElementChild);
+  await until2('Notes', () => where() === 'Files/Notes');
+  const event = new frame.contentWindow.CustomEvent('beforetreemove', { bubbles: true, cancelable: true, detail: { items: [folder('Notes/')], to: folder('Pictures/') } });
+  $('vera-tree').dispatchEvent(event);
+  expect(event.defaultPrevented, `${ON}: the tree moves no item by itself`).to.equal(true);
+  await until2('the path followed', () => where() === 'Files/Pictures/Notes');
+  expect(names(), ON).to.deep.equal(['ideas 2.md', 'ideas 10.md']);
+  expect(folder('Notes/'), `${ON}: gone from the top`).to.equal(undefined);
+});
+
+it('a sort keeps the choice and the focus, the sort button and the open folder in the tree say so', async () => {
+  click(row('README.md'));
+  row('README.md').focus();
+  click($('#sort [value="date"]'));
+  expect([chosen(), doc.activeElement === row('README.md')], ON).to.deep.equal([['README.md'], true]);
+  expect($$('#sort [aria-pressed="true"]').map((button) => button.value), ON).to.deep.equal(['date']);
+  click(row('Notes'));
+  row('Notes').dispatchEvent(new frame.contentWindow.MouseEvent('dblclick', { bubbles: true }));
+  await until2('Notes', () => where() === 'Files/Notes');
+  expect($$('vera-tree [aria-selected="true"]').map((item) => item.dataset.path), ON).to.deep.equal(['Notes/']);
+});
+
+it('an act that ends while another folder is on its way leaves that one be', async () => {
+  files.pause.ms = (path) => (path === 'Pictures/' ? 400 : 30);
+  click(folder('Pictures/').firstElementChild);
+  $('#actions [value="folder"]').click();
+  await until2('the dialog', () => $('#ask').open);
+  $('#ask input').value = 'New';
+  $('#ask [value="save"]').click();
+  await until2('Pictures', () => where() === 'Files/Pictures');
+});
+
+it('files dropped beside the tree are refused, so the page stays', async () => {
+  const { DragEvent, DataTransfer, File } = frame.contentWindow;
+  const dataTransfer = new DataTransfer();
+  dataTransfer.items.add(new File(['x'], 'x.txt'));
+  for (const type of ['dragover', 'drop']) {
+    const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer });
+    $('h1').dispatchEvent(event);
+    expect(event.defaultPrevented, `${ON}: ${type}`).to.equal(true);
+  }
+});

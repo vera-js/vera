@@ -13,12 +13,22 @@ const $ = (selector) => document.querySelector(selector);
 const [tree, contents, rows, path, search, dialog] = ['vera-tree', 'vera-listbox', '#rows', '#path', '#search', '#ask'].map($);
 const byName = new Intl.Collator(undefined, { numeric: true });
 const size = new Intl.NumberFormat(undefined, { notation: 'compact', style: 'unit', unit: 'byte', unitDisplay: 'narrow' });
-/** The open folder is one thing, and the tree, the path and the contents show it. Opening it is not choosing it. */
+/** The folder that is shown, and the one asked for, which is shown when it answers. Both are told apart from what is chosen. */
 let open = '';
+let wanted = '';
 let items = [];
 let order = { by: 'name', down: false };
 let loading;
 
+const say = (text) => ($('#said').textContent = text);
+const under = (folder, at) => folder.endsWith('/') && at.startsWith(folder);
+/** Makes `group` hold `nodes` in order. What stands right is not moved, and focus stays where it was. */
+const arrange = (group, nodes) => {
+  const had = document.activeElement;
+  nodes.forEach((node, i) => group.children[i] !== node && group.insertBefore(node, group.children[i] ?? null));
+  while (group.children.length > nodes.length) group.lastElementChild.remove();
+  if (group.contains(had) && document.activeElement !== had) had.focus();
+};
 const folderItem = ({ path: at, name }) => {
   const item = document.createElement('li');
   item.dataset.path = at;
@@ -27,56 +37,48 @@ const folderItem = ({ path: at, name }) => {
   item.firstChild.textContent = name;
   return item;
 };
-const branchOf = (folder) => (folder === '' ? null : [...tree.querySelectorAll('li')].find((item) => item.dataset.path === folder));
+const branchOf = (folder) => [...tree.querySelectorAll('li')].find((item) => item.dataset.path === folder);
 /** The folders in `folder`, read again; a branch that is not loaded is left for its opening. */
 const fill = async (folder, opening = false) => {
-  const item = branchOf(folder);
-  const group = folder === '' ? tree.querySelector('ul') : item?.querySelector('ul');
+  const group = folder === '' ? tree.querySelector('ul') : branchOf(folder)?.querySelector('ul');
   if (!group || (!opening && group.hasAttribute('data-vera-lazy'))) return;
   const folders = (await files.list(folder)).filter((each) => each.folder).sort((a, b) => byName.compare(a.name, b.name));
-  /** What stands right is not moved: focus is in one of them. */
-  for (const [i, each] of folders.entries()) {
-    const node = branchOf(each.path) ?? folderItem(each);
-    if (group.children[i] !== node) group.insertBefore(node, group.children[i] ?? null);
-  }
-  while (group.children.length > folders.length) group.lastElementChild.remove();
-  /** The tree ends the wait when items come. None came. */
-  if (item && folders.length === 0) [group, item].forEach((node, i) => node.removeAttribute(['data-vera-lazy', 'aria-busy'][i]));
+  arrange(group, folders.map((each) => branchOf(each.path) ?? folderItem(each)));
+  /** Nothing came: this is how the tree is told that the wait is over. */
+  if (folders.length === 0) group.removeAttribute('data-vera-lazy');
 };
 
+const rowOf = (item, old) => {
+  const markup = '<span aria-hidden="true"></span> <span></span> <small data-vera-part="description"></small>';
+  const row = old.get(item.path) ?? Object.assign(document.createElement('li'), { draggable: true, innerHTML: markup });
+  row.dataset.path = item.path;
+  const texts = [item.folder ? '📁' : /\.(jpe?g|png|webp)$/i.test(item.name) ? '🖼️' : '📄', item.name, item.folder ? 'Folder' : `${size.format(item.size)}, ${item.date}`];
+  texts.forEach((text, i) => row.children[i].textContent !== text && (row.children[i].textContent = text));
+  return row;
+};
 const draw = () => {
   const text = search.value.trim().toLocaleLowerCase();
   const compare = order.by === 'name' ? (a, b) => byName.compare(a.name, b.name) : (a, b) => (a[order.by] < b[order.by] ? -1 : Number(a[order.by] > b[order.by]));
   const shown = items.filter((item) => item.name.toLocaleLowerCase().includes(text));
   shown.sort((a, b) => Number(b.folder) - Number(a.folder) || (order.down ? -1 : 1) * compare(a, b));
-  rows.replaceChildren(
-    ...shown.map((item) => {
-      const row = document.createElement('li');
-      row.dataset.path = item.path;
-      row.draggable = true;
-      row.innerHTML = '<span aria-hidden="true"></span> <span></span> <small data-vera-part="description"></small>';
-      const [icon, name, about] = row.children;
-      icon.textContent = item.folder ? '📁' : /\.(jpe?g|png|webp)$/i.test(item.name) ? '🖼️' : '📄';
-      name.textContent = item.name;
-      about.textContent = item.folder ? 'Folder' : `${size.format(item.size)}, ${item.date}`;
-      return row;
-    })
-  );
+  const old = new Map([...rows.children].map((row) => [row.dataset.path, row]));
+  arrange(rows, shown.map((item) => rowOf(item, old)));
   $('#none').hidden = shown.length > 0;
+  for (const button of $('#sort').children) button.setAttribute('aria-pressed', String(button.value === order.by));
+  for (const item of tree.querySelectorAll('li')) item.setAttribute('aria-selected', String(item.dataset.path === open));
   const steps = open.split('/').slice(0, -1);
-  path.replaceChildren(
-    ...['Files', ...steps].map((name, i) => {
-      const step = document.createElement('li');
-      step.append(Object.assign(document.createElement('a'), { href: `#${steps.slice(0, i).map((each) => `${each}/`).join('')}`, textContent: name }));
-      if (i === steps.length) step.firstChild.setAttribute('aria-current', 'page');
-      return step;
-    })
-  );
+  path.innerHTML = '<li><a href="#"></a></li>'.repeat(steps.length + 1);
+  [...path.querySelectorAll('a')].forEach((link, i) => {
+    link.textContent = i === 0 ? 'Files' : steps[i - 1];
+    link.dataset.path = steps.slice(0, i).map((each) => `${each}/`).join('');
+    if (i === steps.length) link.setAttribute('aria-current', 'page');
+  });
 };
-/** A folder that answers late, after another was opened, is thrown away. */
-const show = async (folder = open) => {
+/** A folder that answers late, after another was asked for, is thrown away. */
+const show = async (folder = wanted) => {
   loading?.abort();
   const { signal } = (loading = new AbortController());
+  wanted = folder;
   try {
     const found = await files.list(folder, signal);
     if (signal.aborted) return;
@@ -87,17 +89,24 @@ const show = async (folder = open) => {
     if (!signal.aborted) say(error.message);
   }
 };
-const say = (text) => ($('#said').textContent = text);
-/** Does it, says what went wrong, and reads again the folders it touched. */
+/** Does it, says what went wrong, and reads the folders it touched again. `work` answers the `[from, to]` of what has another path now. */
 const act = async (work, ...touched) => {
   say('');
-  await work.catch((error) => say(error.message));
-  for (const folder of new Set([open, ...touched])) await fill(folder);
+  try {
+    for (const [from, to] of (await work) ?? []) {
+      for (const row of rows.children) if (row.dataset.path === from) row.dataset.path = to;
+      [open, wanted] = [open, wanted].map((each) => (under(from, each) ? to + each.slice(from.length) : each));
+    }
+  } catch (error) {
+    say(error.message);
+  }
+  for (const folder of new Set([open, ...touched])) await fill(folder).catch((error) => say(error.message));
   await show();
 };
+const moveTo = (paths, to) => act(files.move(paths, to), to, ...paths.map(files.parentOf));
 const chosen = () => [...rows.querySelectorAll('[aria-selected="true"]')].map((row) => row.dataset.path);
 const ask = (label, value, then) => {
-  const [input] = dialog.querySelectorAll('input');
+  const input = dialog.querySelector('input');
   dialog.querySelector('span').textContent = label;
   input.value = value;
   dialog.returnValue = '';
@@ -105,25 +114,25 @@ const ask = (label, value, then) => {
   input.setSelectionRange(0, value.lastIndexOf('.') > 0 ? value.lastIndexOf('.') : value.length);
   dialog.onclose = () => dialog.returnValue === 'save' && input.value.trim() !== '' && then(input.value.trim());
 };
+const make = (label, value, end) => ask(label, value, (name) => ((search.value = ''), act(files.create(open, name + end))));
 const actions = {
   open: ([at]) => (at?.endsWith('/') ? show(at) : at && say(`Open ${at}: your page shows it here`)),
-  file: () => ask('New file', 'untitled.txt', (name) => ((search.value = ''), act(files.create(open, name)))),
-  folder: () => ask('New folder', 'New folder', (name) => ((search.value = ''), act(files.create(open, `${name}/`)))),
-  rename: ([at]) => at && ask('Rename', at.replace(/\/$/, '').split('/').pop(), (name) => act(files.rename(at, name))),
-  up: (paths) => open !== '' && paths.length > 0 && act(files.move(paths, files.parentOf(open)), files.parentOf(open)),
+  file: () => make('New file', 'untitled.txt', ''),
+  folder: () => make('New folder', 'New folder', '/'),
+  rename: ([at]) => at && ask('Rename', files.nameOf(at), (name) => act(files.rename(at, name), files.parentOf(at))),
+  up: (paths) => open !== '' && paths.length > 0 && moveTo(paths, files.parentOf(open)),
   delete: (paths) => paths.length > 0 && confirm(`Delete ${paths.length}?`) && act(files.remove(paths)),
 };
 
-/** Right-click on a row that is not chosen chooses it alone, as a file manager does. */
+/** A right-click on a row that is not chosen chooses it alone, as a file manager does. */
 rows.addEventListener('contextmenu', ({ target }) => target.closest('li')?.getAttribute('aria-selected') === 'false' && target.closest('li').click());
 $('vera-menu').addEventListener('menuaction', ({ detail }) => setTimeout(() => actions[detail.value]?.(chosen())));
 contents.addEventListener('dblclick', ({ target }) => target.closest('li') && actions.open([target.closest('li').dataset.path]));
 contents.addEventListener('keydown', (event) => {
-  const at = event.target.dataset?.path;
   const name = { Enter: 'open', F2: 'rename', Delete: 'delete' }[event.key];
-  if (!at || !name || event.defaultPrevented) return;
+  if (!event.target.dataset.path || !name || event.defaultPrevented) return;
   event.preventDefault();
-  actions[name](name === 'delete' ? chosen() : [at]);
+  actions[name](name === 'delete' ? chosen() : [event.target.dataset.path]);
 });
 rows.addEventListener('dragstart', (event) => {
   const at = event.target.dataset?.path;
@@ -131,18 +140,24 @@ rows.addEventListener('dragstart', (event) => {
   const paths = chosen().includes(at) ? chosen() : [at];
   event.dataTransfer.setData('text/plain', paths.join('\n'));
   event.dataTransfer.effectAllowed = 'move';
-  tree.takeDrag(event, paths, (to) => (to?.dataset.path ?? '') !== open && !paths.some((each) => each.endsWith('/') && to?.dataset.path.startsWith(each)));
+  tree.takeDrag(event, paths, (to) => (to?.dataset.path ?? '') !== open && !paths.some((each) => under(each, to?.dataset.path ?? '')));
 });
-tree.addEventListener('treedrop', ({ detail: { data, to } }) => act(files.move(data, to?.dataset.path ?? ''), to?.dataset.path ?? ''));
+tree.addEventListener('treedrop', ({ detail: { data, to } }) => moveTo(data, to?.dataset.path ?? ''));
+/** Canceled: the tree would move its own items and no file. */
+tree.addEventListener('beforetreemove', (event) => {
+  event.preventDefault();
+  moveTo(event.detail.items.map((item) => item.dataset.path), event.detail.to?.dataset.path ?? '');
+});
 tree.addEventListener('treeselect', ({ detail }) => detail.items[0] && show(detail.items[0].dataset.path));
 tree.addEventListener('treeload', ({ detail }) => fill(detail.item.dataset.path, true).catch((error) => say(error.message)));
-tree.addEventListener('treefiles', ({ detail: { files: dropped, to } }) => act(Promise.all(dropped.map((file) => files.create(to?.dataset.path ?? '', file.name))), to?.dataset.path ?? ''));
-path.addEventListener('click', (event) => event.target.closest('a') && (event.preventDefault(), show(decodeURI(event.target.closest('a').hash.slice(1)))));
+tree.addEventListener('treefiles', ({ detail: { files: dropped, to } }) => act(Promise.all(dropped.map((file) => files.create(to?.dataset.path ?? '', file.name))).then(() => []), to?.dataset.path ?? ''));
+/** Files dropped beside the tree: the browser would open them, and the page would be gone. */
+for (const type of ['dragover', 'drop']) addEventListener(type, (event) => event.dataTransfer?.types.includes('Files') && event.preventDefault());
+path.addEventListener('click', (event) => event.target.closest('a') && (event.preventDefault(), show(event.target.closest('a').dataset.path)));
 search.addEventListener('input', draw);
 $('#view').addEventListener('click', ({ currentTarget }) => {
-  const grid = contents.getAttribute('layout') !== 'grid';
-  contents.setAttribute('layout', grid ? 'grid' : 'list');
-  currentTarget.setAttribute('aria-pressed', String(grid));
+  contents.setAttribute('layout', contents.getAttribute('layout') === 'grid' ? 'list' : 'grid');
+  currentTarget.setAttribute('aria-pressed', String(contents.getAttribute('layout') === 'grid'));
 });
 $('#sort').addEventListener('click', ({ target: { value } }) => value && ((order = { by: value, down: order.by === value && !order.down }), draw()));
 fill('');
