@@ -5,7 +5,7 @@
  *   Below by default, `data-placement` picks another side (logical), and it flips when there is no room.
  * - **The look**, zero specificity and dropped by `data-vera-look="none"` on the card or around it.
  */
-import { BORDER, FG, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { BORDER, crossedRules, FG, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraHoverCardLook$';
@@ -18,6 +18,8 @@ export const LOOK =
   `${CARD}[popover]{inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}` +
   `:where(${CARD}){position-area:block-end}` +
   ['block-start', 'inline-start', 'inline-end'].map((side) => `:where(${CARD}[data-placement="${side}"]){position-area:${side}}`).join('') +
+  /** It runs the other way than the page. */
+  crossedRules(`${CARD}[popover]`, 'block-end', true) +
   `${LOOKED}{box-sizing:border-box;max-inline-size:min(22rem,100vi - 8px);max-block-size:calc(100vb - 8px);overflow:auto;padding:1em;` +
   `border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};transition:opacity .12s}` +
   `@starting-style{${LOOKED}:popover-open{opacity:0}}` +

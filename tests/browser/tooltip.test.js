@@ -7,6 +7,7 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { adopt } from '../../packages/components/tooltip/dist/development/vera-tooltip.js';
 import { until } from './until.js';
+import { readCrossedPlaces } from './crossed-places.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isOpen = (tip) => tip.matches(':popover-open');
@@ -248,4 +249,19 @@ describe('tooltip: keyboard', () => {
     await sendKeys({ press: 'Escape' });
     await until(() => !$('d').open, 'the dialog to close', 2000);
   });
+});
+
+it('in a part that runs the other way than the page, on each side it can take: in the window, beside its trigger', async function () {
+  this.timeout(40000);
+  for (const placement of ['block-start', 'block-end', 'inline-start', 'inline-end'])
+    await readCrossedPlaces(
+      (part) => {
+        part.innerHTML = `<button style="width:90px" aria-describedby="crossed">Save</button><span id="crossed" data-vera-tooltip data-delay="0" data-placement="${placement}" popover="manual">Saves a draft of it</span>`;
+        return { target: part.firstElementChild, popup: part.lastElementChild };
+      },
+      async ({ target, popup }) => {
+        await move(target);
+        await shown(popup);
+      },
+    );
 });

@@ -11,6 +11,7 @@ import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/menu';
 import { until } from './until.js';
+import { readCrossedPlaces } from './crossed-places.js';
 import { ON } from './engine.js';
 
 wire([renderer, styles]);
@@ -368,4 +369,20 @@ it('show() opens a context menu at its target, and a menu shown with "menu" next
     const menu = menuOf(el).getBoundingClientRect();
     expect(Math.abs(menu.left - target.left) < 12 && Math.abs(menu.top - target.bottom) < 12, `${ON}: ${menu.left},${menu.top} at ${target.left},${target.bottom}`).to.equal(true);
   }
+});
+
+it('in a part that runs the other way than the page: in the window, beside its trigger', async function () {
+  this.timeout(20000);
+  await readCrossedPlaces(
+    (part) => {
+      part.innerHTML = `<vera-menu>${MARKUP}</vera-menu>`;
+      const host = part.firstElementChild;
+      return { target: triggerOf(host), popup: menuOf(host) };
+    },
+    async ({ target, popup }) => {
+      await until(() => target.hasAttribute('popovertarget'), 'the menu is set up', 2000);
+      target.click();
+      await until(() => popup.matches(':popover-open'), 'opened', 3000);
+    },
+  );
 });

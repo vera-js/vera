@@ -14,6 +14,7 @@ export * from './language.js';
 export * from './letter-of.js';
 export * from './live-swap.js';
 export * from './mark-anchor.js';
+export * from './mark-crossed.js';
 export * from './message-of.js';
 export * from './moment.js';
 export * from './on-reset.js';

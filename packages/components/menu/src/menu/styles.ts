@@ -11,7 +11,7 @@
  * instant where `display` cannot transition). The item under the pointer and the focused item fill with the hover token, the
  * fill fading in over 120ms under the same media query. Forced colors: the focused item is `Highlight`.
  */
-import { BORDER, FG, FG_MUTED, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { crossedRules, BORDER, FG, FG_MUTED, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraMenu$';
 
@@ -24,7 +24,9 @@ export const PLACE =
   '@supports (position-anchor:--a){' +
   `${MENU}{position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-menu-anchor);` +
   'position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;' +
-  'max-block-size:calc(100dvh - 16px);overflow-y:auto}}';
+  'max-block-size:calc(100dvh - 16px);overflow-y:auto}' +
+  /** It runs the other way than the page. */
+  `${crossedRules(MENU, 'block-end')}}`;
 
 export const LOOK =
   PLACE +

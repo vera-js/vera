@@ -7,6 +7,7 @@ import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/popover/dist/development/vera-popover.js';
 import { ON } from './engine.js';
 import { until } from './until.js';
+import { readCrossedPlaces } from './crossed-places.js';
 
 const rect = (node) => node.getBoundingClientRect();
 let box;
@@ -145,4 +146,31 @@ it('with two buttons it opens at the one that was used, whatever its id, and the
     }
     box.remove();
   }
+});
+
+it('in a part that runs the other way than the page, on each side it can take: in the window, beside its button', async function () {
+  this.timeout(30000);
+  box = document.body.appendChild(document.createElement('div'));
+  for (const placement of ['block-end', 'block-start', 'inline-start', 'inline-end'])
+    await readCrossedPlaces(
+      (part) => {
+        part.innerHTML = `<button style="width:90px" popovertarget="p">Open</button><div id="p" popover data-vera-popover data-vera-look="none" data-placement="${placement}" aria-label="P"><div style="width:150px;height:60px"></div></div>`;
+        return { target: part.firstElementChild, popup: part.lastElementChild };
+      },
+      ({ target, popup }) => {
+        target.click();
+        return until(() => popup.matches(':popover-open'), 'opened', 3000);
+      },
+    );
+});
+
+it('one that runs the other way and fits on neither side of its button slides into the window (CONTROL: no room above or below)', async () => {
+  box = document.body.appendChild(document.createElement('div'));
+  const high = Math.round(innerHeight * 0.7);
+  box.innerHTML = `<div dir="rtl" style="position:fixed;left:45%;top:50%"><button popovertarget="p">Open</button><div id="p" popover data-vera-popover data-vera-look="none" aria-label="P"><div style="width:100px;height:${high}px"></div></div></div>`;
+  const [button, popup] = [box.querySelector('button'), box.querySelector('[popover]')];
+  await open(button, popup);
+  expect(popup.hasAttribute('data-vera-crossed'), `${ON}: CONTROL, marked`).to.equal(true);
+  expect(Math.max(rect(button).top, innerHeight - rect(button).bottom), `${ON}: CONTROL, no room`).to.be.below(rect(popup).height);
+  expect([rect(popup).top >= -0.5, rect(popup).bottom <= innerHeight + 0.5], `${ON}: ${rect(popup).top} to ${rect(popup).bottom} of ${innerHeight}`).to.deep.equal([true, true]);
 });
