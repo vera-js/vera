@@ -16,10 +16,10 @@ const WIDE = '[aria-orientation="vertical"]';
 const TALL = '[aria-orientation="horizontal"]';
 
 export const LOOK =
-  `${HOST}{display:grid;grid-template-columns:var(--vera-split-panel);grid-template-rows:minmax(0,1fr);min-inline-size:0;min-block-size:0}` +
-  `${STACKED}{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--vera-split-panel)}` +
+  `${HOST}{display:grid;grid-template-columns:var(--vera-split-panel-tracks);grid-template-rows:minmax(0,1fr);min-inline-size:0;min-block-size:0}` +
+  `${STACKED}{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--vera-split-panel-tracks)}` +
   /** Not inherited further: a move would restyle all that is in the panes. */
-  ':where([data-vera-pane]){--vera-split-panel:initial;min-inline-size:0;min-block-size:0;overflow:auto}' +
+  ':where([data-vera-pane]){--vera-split-panel-tracks:initial;min-inline-size:0;min-block-size:0;overflow:auto}' +
   /** A collapsed pane keeps its place in the grid, so nothing else changes track. */
   '[data-vera-pane][data-vera-shut]{min-width:0!important;min-height:0!important}' +
   '[data-vera-pane][data-vera-shut="all"]{display:block!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}' +

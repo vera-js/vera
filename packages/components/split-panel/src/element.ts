@@ -7,7 +7,7 @@
  * panes again, so a move does not restyle what is in them, and a rule in a page's media query wins over a dragged layout.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, borrowStyle, dragOn, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, dragOn, opensByFind, rimsOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { even, moved, parse, resized, snapped, template } from './split-panel/sizes.js';
@@ -25,7 +25,7 @@ export type SplitPanelReason = 'pointer' | 'keyboard' | 'find';
 export type SplitPanelResizeDetail = { sizes: string; collapsed: boolean[]; pane: HTMLElement; reason: SplitPanelReason };
 
 const MARK = 'data-vera-split-panel';
-const TRACKS = '--vera-split-panel';
+const TRACKS = '--vera-split-panel-tracks';
 /** The page's to write and ours: the pane is collapsed. What it is to be collapsed to is `data-vera-collapsible`'s value. */
 const COLLAPSED = 'data-vera-collapsed';
 /** Ours alone: the sheet keys on it. */
@@ -75,7 +75,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
   const shutOne = (pane: HTMLElement, shut = isShut(pane)): void => {
     const gone = shut && parseFloat(smallOf(pane)) === 0;
     marks.write(pane, SHUT, gone ? 'all' : shut ? 'some' : null);
-    if ('onbeforematch' in pane && CSS.supports('content-visibility', 'hidden')) marks.write(pane, 'hidden', gone ? 'until-found' : null);
+    if (opensByFind(pane)) marks.write(pane, 'hidden', gone ? 'until-found' : null);
   };
   const draw = (): void => {
     for (const pane of panes) shutOne(pane);
@@ -105,10 +105,11 @@ const serve = (host: SplitPanelHost): (() => void) => {
       const style = win.getComputedStyle(pane);
       const [min, max] = along ? [style.minHeight, style.maxHeight] : [style.minWidth, style.maxWidth];
       const collapsible = pane.hasAttribute('data-vera-collapsible');
+      const frame = rimsOf(style, along);
       return {
         size: sizes[i] as number,
-        min: min.endsWith('px') ? parseFloat(min) : 0,
-        max: max.endsWith('px') ? parseFloat(max) : Infinity,
+        min: (min.endsWith('px') ? parseFloat(min) : 0) + frame,
+        max: max.endsWith('px') ? parseFloat(max) + frame : Infinity,
         small: collapsible ? (pane.hasAttribute(COLLAPSED) ? (sizes[i] as number) : smallPx(pane)) : null,
       };
     });

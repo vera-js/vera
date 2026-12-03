@@ -23,7 +23,7 @@
             },
             {
               "name": "placement",
-              "description": "Read by the sheet. \"end\", \"start\" or \"bottom\": docked to that edge, sliding in (a sheet). Default centered."
+              "description": "Read by the sheet. \"end\", \"start\", \"top\" or \"bottom\": docked to that edge, sliding in from it (a drawer); end and start follow the writing direction. Default centered."
             }
           ],
           "members": [

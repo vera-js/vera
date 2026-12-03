@@ -10,8 +10,8 @@ import { load } from './dist.mjs';
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'ShadowRoot', 'DocumentFragment', 'Event', 'CustomEvent', 'KeyboardEvent', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame']) globalThis[key] = dom.window[key];
 const doc = dom.window.document;
-const { wire, flush } = await load('verajs/core');
-const { renderer } = await load('verajs/renderer');
+const { wire, flush } = await load('core');
+const { renderer } = await load('renderer');
 wire([renderer]);
 await load('vera-components/split-panel');
 
@@ -35,7 +35,7 @@ const mount = async (markup, attributes = '') => {
 const panes = () => [...host.querySelectorAll(':scope > [data-vera-pane]')];
 const bars = () => [...host.querySelectorAll(':scope > [data-vera-part="divider"]')];
 const size = (...all) => panes().forEach((pane, i) => widths.set(pane, all[i]));
-const tracks = () => host.style.getPropertyValue('--vera-split-panel');
+const tracks = () => host.style.getPropertyValue('--vera-split-panel-tracks');
 const press = (bar, key, init = {}) => !bar.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
 const TWO = '<nav aria-label="Files" style="min-width:100px">a</nav><main>b</main>';
 const THREE = `${TWO}<aside>c</aside>`;

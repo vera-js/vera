@@ -95,13 +95,13 @@ it('stacked: the heights', async () => {
 it('dragged past half its minimum a collapsible pane goes to nothing, and back; what is in it is out of reach while it is', async () => {
   const host = await mount('<nav aria-label="N" style="min-width:120px;padding:10px" data-vera-collapsible><button>In</button></nav><main>b</main>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
   await grab(bars(host)[0], -130);
-  near(wide(host).slice(0, 1), [120], 'CONTROL: over half, it stops at its minimum');
+  near(wide(host).slice(0, 1), [140], 'CONTROL: over half, it stops at its minimum and its padding');
   await sendMouse({ type: 'up' });
   await grab(bars(host)[0], -100);
   near(wide(host), [0, 800], 'past it, with the button still down');
   expect(host.firstChild.hasAttribute('data-vera-collapsed'), `${ON}: the page reads it at the end`).to.equal(false);
   await sendKeys({ press: 'Escape' });
-  near(wide(host).slice(0, 1), [120], 'Escape');
+  near(wide(host).slice(0, 1), [140], 'Escape');
   await sendMouse({ type: 'up' });
   await drag(bars(host)[0], -100);
   near(wide(host), [0, 800], 'collapsed');
@@ -154,8 +154,8 @@ it('a panel in a panel has its own layout, and the outer\'s tracks do not reach 
   const inner = host.querySelector('vera-split-panel');
   await until(() => bars(inner).length === 1, `${ON}: served`, 2000);
   near(wide(inner), [296, 296], 'even');
-  expect([host, ...panes(host)].map((node) => getComputedStyle(node).getPropertyValue('--vera-split-panel') === ''), `${ON}: the tracks are the host's alone (CONTROL: it has them)`).to.deep.equal([false, true, false]);
-  expect(panes(inner).every((pane) => getComputedStyle(pane).getPropertyValue('--vera-split-panel') === ''), `${ON}: nor the inner's`).to.equal(true);
+  expect([host, ...panes(host)].map((node) => getComputedStyle(node).getPropertyValue('--vera-split-panel-tracks') === ''), `${ON}: the tracks are the host's alone (CONTROL: it has them)`).to.deep.equal([false, true, false]);
+  expect(panes(inner).every((pane) => getComputedStyle(pane).getPropertyValue('--vera-split-panel-tracks') === ''), `${ON}: nor the inner's`).to.equal(true);
   await drag(bars(inner)[0], 50);
   near(wide(inner), [346, 246], 'the inner');
   near(wide(host), [200, 600], 'the outer as it was');

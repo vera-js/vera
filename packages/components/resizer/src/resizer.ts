@@ -6,7 +6,7 @@
  * The arithmetic is the screen's: the target grows as the bar goes away from it, whichever side it is on and whichever way the page
  * reads. The bounds are the target's own CSS, and what the engine made of a size is read after it was written.
  */
-import { dragOn, words } from '@verajs/components-utils';
+import { dragOn, opensByFind, rimsOf, words } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 
@@ -64,9 +64,7 @@ const hold = (bar: HTMLElement, target: HTMLElement): Held => {
   const box = target.getBoundingClientRect();
   const line = bar.getBoundingClientRect();
   const from = tall ? box.height : box.width;
-  const rims = tall ? [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth] : [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth];
-  /** Summed, not the box less its computed width: that leaves a scrollbar out too. */
-  const frame = style.boxSizing === 'border-box' ? 0 : rims.reduce((sum, rim) => sum + (parseFloat(rim) || 0), 0);
+  const frame = rimsOf(style, tall);
   /** A percentage is no number here: the engine holds it, and the size is read after. */
   const bound = (value: string, none: number): number => (value.endsWith('px') ? parseFloat(value) + frame : none);
   const name = along ? 'flex' : tall ? 'height' : 'width';
@@ -129,16 +127,14 @@ const settle = (bar: HTMLElement, held: Held, reason: ResizerReason, keep: boole
 
 /** Back to what the page's own CSS says. */
 const reset = (bar: HTMLElement, held: Held): void => {
-  held.target.style.removeProperty(held.name);
+  for (const [name] of held.had) held.target.style.removeProperty(name);
   settle(bar, held, 'pointer', false);
 };
 
 /** Until found where the engine knows it, so find-in-page reaches the text. The sheet takes the box to nothing: the engine keeps its place. */
-const untilFound = (target: HTMLElement): boolean => 'onbeforematch' in target && CSS.supports('content-visibility', 'hidden');
-
 const collapse = (target: HTMLElement, on: boolean): void => {
   target.toggleAttribute('data-vera-collapsed', on);
-  if (on) target.setAttribute('hidden', untilFound(target) ? 'until-found' : '');
+  if (on) target.setAttribute('hidden', opensByFind(target) ? 'until-found' : '');
   else target.removeAttribute('hidden');
 };
 

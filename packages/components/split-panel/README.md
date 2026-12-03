@@ -44,7 +44,7 @@ In a drag, Escape puts it back. A double click gives back the `sizes` the panel 
 **The bars** are the APG's window splitter: `role="separator"`, the share of the pane before it as `aria-valuenow`, and a name: that pane's own label or first heading, else `divider-label`,
 else "Resize". Write your own `<div data-vera-part="divider">` between two panes for a grip in it, or for a name of its own; `aria-disabled="true"` on it fixes that one. **`disabled`** on the panel fixes them all.
 
-**The layout is `grid`**, read by the sheet from `--vera-split-panel`, so your own rule wins over a dragged layout with no `!important`. On a phone:
+**The layout is `grid`**, read by the sheet from `--vera-split-panel-tracks`, so your own rule wins over a dragged layout with no `!important`. On a phone:
 
 ```css
 @media (max-width: 40rem) {
