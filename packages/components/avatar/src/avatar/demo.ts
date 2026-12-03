@@ -25,6 +25,11 @@ export const avatarDemo = {
       markup:
         '<vera-avatar name="Grace Hopper"></vera-avatar> <vera-avatar name="Alan Turing"></vera-avatar> <vera-avatar name="Katherine Johnson"></vera-avatar> <vera-avatar name="Madonna"></vera-avatar> <vera-avatar name="Élodie Œuvrard"></vera-avatar> <vera-avatar name="山田 太郎"></vera-avatar> <vera-avatar name="محمد علي"></vera-avatar>',
     },
+    {
+      title: 'A fallback delay',
+      note: 'Initials over a picture still loading after 600 ms; this one loads at once, so none show',
+      markup: `<vera-avatar fallback-delay="600" name="Ada Lovelace"><img src="${PICTURE}" alt="Ada Lovelace"></vera-avatar>`,
+    },
     { title: 'Nobody in particular', note: 'Decorative: hidden from assistive technology', markup: '<vera-avatar aria-hidden="true"></vera-avatar>' },
     {
       title: 'Sizes',

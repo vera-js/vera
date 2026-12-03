@@ -80,6 +80,12 @@ const stateOf = (img: HTMLImageElement): State => {
 const fallbackFor = (img: HTMLImageElement | null, state: State | null): Fallback =>
   state === 'loading' || state === 'loaded' ? null : { alt: img?.getAttribute('alt') ?? null };
 
+/** `fallback-delay`, in milliseconds: how long a picture may load before the fallback shows over it. `null` (absent or not a number) is never. */
+const delayOf = (host: Element): number | null => {
+  const ms = Number(host.getAttribute('fallback-delay') ?? NaN);
+  return Number.isFinite(ms) && ms >= 0 ? ms : null;
+};
+
 const same = (a: Fallback, b: Fallback): boolean => (a === null || b === null ? a === b : a.alt === b.alt);
 
 /** An element hides itself and everything in it from assistive technology. */
@@ -104,24 +110,39 @@ const warn = (host: AvatarHost): void => {
  * being swapped, and its `src`, `srcset` and `alt` changing. And one pair of capture listeners on the host, which hear
  * the `load` and `error` that do not bubble, so a swapped picture needs none of its own. An event is believed over
  * `naturalWidth`, which an engine may give as 0 for a loaded SVG with no size. The mark is written onto the served
- * picture and taken off the one before. Returns the release.
+ * picture and taken off the one before. With `fallback-delay`, a picture still loading after that long has the fallback over
+ * it until it loads or fails; the wait starts again for each new picture or source. Returns the release.
  */
 const following = (host: AvatarHost, show: (fallback: Fallback) => void): (() => void) | undefined => {
   const win = host.ownerDocument.defaultView;
   if (win === null) return undefined;
   let served: HTMLImageElement | null = null;
   let state: State | null = null;
-  const settle = (img: HTMLImageElement | null, now: State | null): void => {
+  /** The fallback delay's timer, and whether this load has outlasted it. */
+  let waiting = 0;
+  let overdue = false;
+  /** `again`: a new picture or source, so a new wait. */
+  const settle = (img: HTMLImageElement | null, now: State | null, again = false): void => {
     if (served !== img) served?.removeAttribute('data-vera-avatar');
     served = img;
     state = now;
     /** Only where it differs: the fallback coming or going reads the picture again, and its state is the same. */
     if (img !== null && now !== null && img.getAttribute('data-vera-avatar') !== now) img.setAttribute('data-vera-avatar', now);
-    show(fallbackFor(img, now));
+    if (again || now !== 'loading') {
+      win.clearTimeout(waiting);
+      overdue = false;
+      const ms = again && now === 'loading' ? delayOf(host) : null;
+      if (ms !== null) waiting = win.setTimeout(late, ms);
+    }
+    show(overdue && img !== null && now === 'loading' ? { alt: img.getAttribute('alt') } : fallbackFor(img, now));
+  };
+  const late = (): void => {
+    overdue = true;
+    settle(served, state);
   };
   const read = (): void => {
     const img = pictureOf(host);
-    settle(img, img && stateOf(img));
+    settle(img, img && stateOf(img), true);
   };
   const heard = (event: Event): void => {
     if (served !== null && event.target === served) settle(served, event.type === 'load' ? 'loaded' : 'failed');
@@ -136,6 +157,7 @@ const following = (host: AvatarHost, show: (fallback: Fallback) => void): (() =>
   host.addEventListener('error', heard, true);
   read();
   return () => {
+    win.clearTimeout(waiting);
     observer.disconnect();
     host.removeEventListener('load', heard, true);
     host.removeEventListener('error', heard, true);

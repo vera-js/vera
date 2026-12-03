@@ -107,6 +107,31 @@ test('no picture: the initials, one image named once; a name that changes is fol
   assert.deepEqual(said, []);
 });
 
+test('fallback-delay: a picture still loading after the delay has the fallback over it, gone when it loads; a new source waits again (CONTROL: without it, none while loading)', async () => {
+  const plain = await mount('<vera-avatar><img src="/a.png" alt="Ada Lovelace"></vera-avatar>');
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  await settle();
+  assert.equal(fallbackOf(plain), null, 'CONTROL: no delay, nothing while loading');
+  const avatar = await mount('<vera-avatar fallback-delay="80"><img src="/a.png" alt="Ada Lovelace"></vera-avatar>');
+  const img = avatar.querySelector('img');
+  assert.equal(fallbackOf(avatar), null, 'before the delay');
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  await settle();
+  assert.equal(fallbackOf(avatar)?.textContent, 'AL', 'after it');
+  assert.equal(fallbackOf(avatar).getAttribute('aria-hidden'), 'true', 'the alt speaks');
+  assert.equal(img.getAttribute('data-vera-avatar'), 'loading', 'still loading');
+  await fire(img, 'load');
+  assert.equal(fallbackOf(avatar), null, 'loaded');
+  img.setAttribute('src', '/b.png');
+  await settle();
+  assert.equal(fallbackOf(avatar), null, 'a new source waits again');
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  await settle();
+  assert.equal(fallbackOf(avatar)?.textContent, 'AL');
+  avatar.remove();
+  plain.remove();
+});
+
 test("a picture's life: nothing over it while it loads, the initials when it fails, gone when it loads, and the <img> is the author's throughout", async () => {
   const avatar = await mount('<vera-avatar><img src="/a.png" alt="Ada Lovelace" class="mine"></vera-avatar>');
   const img = avatar.querySelector('img');

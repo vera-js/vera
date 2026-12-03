@@ -27,6 +27,9 @@ mark onto it, `data-vera-avatar`, valued `loading`, `loaded` or `failed`, and ta
 While the picture loads, nothing is drawn over it, so no initials flash. When it fails, or had failed before the
 script ran, or has no `src`, the initials show. Give it a new `src` and it is tried again.
 
+On a slow network, `fallback-delay="600"` shows the initials over a picture still loading after 600 milliseconds,
+until it loads or fails; a new picture or `src` waits again. A fast load never shows them, so nothing flashes.
+
 ## Initials
 
 From `name`, else from the picture's `alt`. Write `name` when the `alt` is a sentence ("Portrait of Ada").

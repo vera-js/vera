@@ -15,6 +15,7 @@ export const avatarSurface = {
       description:
         "Whose avatar it is: the initials and the color come from it, else from the <img>'s alt. Announced only when there is no alt to speak. Observed.",
     },
+    { name: 'fallback-delay', description: 'Milliseconds a picture may load before the fallback shows over it, until it loads or fails. Absent, nothing shows while it loads.' },
     { name: 'scale', description: 'sm (0.8 of the size) or lg (1.4 of it); any other value, or none, is the size itself. Read by CSS alone.' },
     { name: 'shape', description: 'circle, rounded (--vera-radius) or square; none is --vera-avatar-radius, a circle by default. Read by CSS alone.' },
     { name: 'data-vera-look', description: '"none" on the host drops the look; on the <img> or the status, that node\'s alone. Read by CSS alone.' },
