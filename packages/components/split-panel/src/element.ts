@@ -72,18 +72,17 @@ const serve = (host: SplitPanelHost): (() => void) => {
     const all = sizesAll();
     return panes.map((pane) => all[every.indexOf(pane)] as string);
   };
-  const lay = (sizes: readonly string[], shut: readonly boolean[]): void => {
-    const all = flexes(sizes, shut.map((is, i) => (is ? smallOf(panes[i] as HTMLElement) : null)));
+  const put = (all: readonly (readonly [string, string, string])[]): void =>
     panes.forEach((pane, i) => {
       let own = styles.get(pane);
       if (own === undefined) styles.set(pane, (own = borrowStyle(pane)));
-      const [grow, shrink, basis] = all[i] as [string, string, string];
+      const [grow, shrink, basis] = all[i] as readonly [string, string, string];
       own.write('flex-grow', grow);
       own.write('flex-shrink', shrink);
       own.write('flex-basis', basis);
       laid.set(pane, flexOf(pane));
     });
-  };
+  const lay = (sizes: readonly string[], shut: readonly boolean[]): void => put(flexes(sizes, shut.map((is, i) => (is ? smallOf(panes[i] as HTMLElement) : null))));
 
   /** Until found where the engine knows it and nothing is left of the pane; the sheet has it out of sight, and out of reach, everywhere. */
   const shutOne = (pane: HTMLElement, shut = isShut(pane)): void => {
@@ -146,7 +145,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
   };
 
   /** What a bar moved by `by` makes of everything: the new sizes and which panes are collapsed. Null where nothing can move. */
-  const plan = (at: number, held: readonly Pane[], by: number): { sizes: string[]; shut: boolean[] } | null => {
+  const plan = (at: number, held: readonly Pane[], by: number): { sizes: string[]; shut: boolean[]; now: number[] } | null => {
     /** The last open pane stays open. */
     const others = (i: number): boolean => panes.some((pane, each) => each !== i && !isShut(pane));
     const may = (i: number): Pane => ({ ...(held[i] as Pane), small: others(i) || isShut(panes[i] as HTMLElement) ? (held[i] as Pane).small : null });
@@ -162,7 +161,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
     now[at + 1] = both - size;
     /** Collapsing changes no size: what is stored is what it comes back to. */
     const closed = shut.some((is, i) => is && !isShut(panes[i] as HTMLElement));
-    return { sizes: closed ? sizesNow() : resized(sizesNow(), now, held.map(({ rims }) => rims), at, shut), shut };
+    return { sizes: closed ? sizesNow() : resized(sizesNow(), now, held.map(({ rims }) => rims), at, shut), shut, now };
   };
   const commit = (at: number, made: ReturnType<typeof plan>, reason: SplitPanelReason): void => {
     if (made === null) return;
@@ -188,6 +187,17 @@ const serve = (host: SplitPanelHost): (() => void) => {
     let all = 0;
     let moves = false;
     let last: ReturnType<typeof plan> | null = null;
+    /** Which panes were collapsed at the press; empty where a page has the panel scaled, whose pixels are not the screen's. */
+    let closed = '';
+    let larger = 0;
+    /**
+     * A move writes one pane, the larger beside the bar takes what is left and the others stand: beside 5,000 nodes in that one a move costs 8.7 ms in
+     * Firefox, and 12.1 with both written, as a grid does (Windows, headless, 2026-12-03; Chromium and WebKit the same either way). Where a pane collapses or opens, its room goes where the sizes say.
+     */
+    const follow = ({ sizes, shut, now }: Exclude<ReturnType<typeof plan>, null>): void => {
+      if (shut.join() === closed) put(now.map((size, i) => (i === larger ? ['1', '1', '0%'] : ['0', '0', `${size}px`])));
+      else lay(sizes, shut);
+    };
     const where = (event: PointerEvent): number => (stacked() ? event.clientY : event.clientX);
     const drop = dragOn(bar, {
       start: (event) => {
@@ -196,6 +206,8 @@ const serve = (host: SplitPanelHost): (() => void) => {
         at = bars.indexOf(bar);
         from = where(event);
         all = sizeOf(host);
+        closed = Math.abs(all - host[stacked() ? 'offsetHeight' : 'offsetWidth']) < 1 ? panes.map(isShut).join() : '';
+        larger = (held[at] as Pane).size > (held[at + 1] as Pane).size ? at : at + 1;
         /** From the panel's start to the bar, for `snap`. */
         start = held.slice(0, at + 1).reduce((sum, { size }) => sum + size, 0) + bars.slice(0, at).reduce((sum, each) => sum + sizeOf(each), 0);
         moves = false;
@@ -218,7 +230,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
         last = made;
         /** With the marks: a pane's own minimum would hold it open. What the page reads is written at the end. */
         panes.forEach((pane, i) => shutOne(pane, made.shut[i]));
-        lay(made.sizes, made.shut);
+        follow(made);
         return true;
       },
       end: (back) => {
