@@ -752,6 +752,11 @@ from another machine, or after that is undone, has a variable changed.
   the text color clipped to a triangle, `clip-path`, not a `data:` mask a strict `img-src` policy would refuse), and
   the other components' generated glyphs are priced the same way before they stay. (Playwright's engines, headed,
   cross-origin isolated, 2026-12-01.)
+- **Two things a `ResizeObserver` callback can lead to make the window report a loop.** A standing, observed row that the page
+  changes from inside the callback was reported on all three engines. On Chromium an earlier build was reported too, and it went quiet
+  once a row taken out of the page was unobserved at once; that this was the cause is inferred from the change. Consequence:
+  `<vera-virtual-list>`'s callback measures and writes its spacers only, tells the page a frame later, and unobserves a row as it
+  leaves. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
 - **A box has a highest height, and Firefox's is lower.** Chromium and WebKit stop at 33,554,428 px; Firefox held
   17,000,000 px and gave a box of 20,000,000 px no height at all. The exact Firefox limit between the two was not looked for.
   Consequence: `<vera-virtual-list>`'s spacer stops at 17,000,000 px on every engine. (Playwright's Chromium 159, Firefox 159
