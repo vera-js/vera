@@ -17,5 +17,17 @@ export const formatNumberDemo = {
     { title: 'A change, as a percentage', markup: '<vera-format-number percent sign-display="exceptZero" minimum-fraction-digits="1"><data value="0.042">+4.2%</data></vera-format-number>' },
     { title: 'Compact', markup: '<vera-format-number notation="compact" compact-display="long" maximum-significant-digits="2"><data value="1234567">1234567</data></vera-format-number>' },
     { title: 'Rounded', markup: '<vera-format-number maximum-fraction-digits="0"><data value="1234.56">1234.56</data></vera-format-number>' },
+    {
+      title: 'Rounding, its way and its step',
+      note: 'Down to a whole number; to the nearest 0.05; the shorter of two limits',
+      markup:
+        '<vera-format-number maximum-fraction-digits="0" rounding-mode="floor"><data value="1.9">1.9</data></vera-format-number> <vera-format-number minimum-fraction-digits="2" maximum-fraction-digits="2" rounding-increment="5"><data value="1.23">1.23</data></vera-format-number> <vera-format-number maximum-fraction-digits="1" maximum-significant-digits="3" rounding-priority="lessPrecision"><data value="1.2345">1.2345</data></vera-format-number>',
+    },
+    {
+      title: 'Digits and grouping',
+      note: 'Zeros in front; zeros after; no separator in four digits; decimals dropped from a whole number',
+      markup:
+        '<vera-format-number minimum-integer-digits="3"><data value="7">7</data></vera-format-number> <vera-format-number minimum-significant-digits="3"><data value="5">5</data></vera-format-number> <vera-format-number use-grouping="min2"><data value="1234">1234</data></vera-format-number> <vera-format-number minimum-fraction-digits="2" trailing-zero-display="stripIfInteger"><data value="5">5</data></vera-format-number>',
+    },
   ],
 } as const satisfies ComponentDemo;

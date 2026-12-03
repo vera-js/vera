@@ -69,6 +69,10 @@ export const selectSurface = {
     { name: 'results-message-many', description: 'results-message for the plural category "many".' },
     { name: 'results-message-other', description: 'results-message for the plural category "other".' },
     {
+      name: 'aria-labelledby',
+      description: 'Ids of the elements that name it, read for the trigger\'s name; it wins over aria-label and a <label>. Followed.',
+    },
+    {
       name: 'aria-label',
       description:
         'The accessible name, reflected onto the trigger (a page label cannot reach through the boundary). A <label for> associated via the form also works, through ElementInternals.',

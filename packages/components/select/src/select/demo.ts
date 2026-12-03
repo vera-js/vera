@@ -27,6 +27,11 @@ export const selectDemo = {
       markup: `<vera-select searchable creatable search-placeholder="Type a flavor" create-message="Add “{label}”" results-message="{count} flavors" empty-message="No flavor by that name" aria-label="Flavor">${FLAVORS}</vera-select>`,
     },
     {
+      title: 'The results message in each plural form',
+      note: 'Arabic has all six; type to filter and the count is said in the form its language asks',
+      markup: `<p lang="ar" dir="rtl"><vera-select searchable results-message-zero="لا نكهات" results-message-one="نكهة واحدة" results-message-two="نكهتان" results-message-few="{count} نكهات" results-message-many="{count} نكهة" results-message-other="{count} نكهة" aria-label="النكهة">${FLAVORS}</vera-select></p>`,
+    },
+    {
       title: 'Remote, loading, with an overflow line',
       note: 'The page owns filtering; edits emit the filter event',
       markup:
