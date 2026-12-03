@@ -69,6 +69,9 @@ const fuzzSeeds = async (ctx, next) => {
   ctx.body = JSON.stringify(extendSeeds(base));
 };
 
+/** The redirect hops that carried an id, for `/wtr-hops`. */
+const hops = [];
+
 /**
  * **The engines' own history limits, for the suites under `tests/browser/limits/`** (2026-11-27). Playwright launches
  * Chromium with `--disable-ipc-flooding-protection` and sets Firefox's `dom.navigation.navigationRateLimit.count` to 0,
@@ -76,8 +79,6 @@ const fuzzSeeds = async (ctx, next) => {
  * suite about what happens past the cap read nothing under the default launch. `VERA_DEFAULT_LIMITS=1` runs those suites
  * alone, with both restored; a normal run leaves them out. `scripts/browser-all.mjs` runs both passes on every engine.
  */
-/** The redirect hops that carried an id, for `/wtr-hops`. */
-const hops = [];
 const defaultLimits = process.env.VERA_DEFAULT_LIMITS === '1';
 const launchOptionsFor = (product) => {
   const chromiumArgs = { args: ['--js-flags=--expose-gc'] };
