@@ -189,9 +189,18 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     reason = 'scroll';
     resized = false;
   };
-  const onResize = (): void => {
-    resized = true;
+  /** A press under way keeps its news: what it moves is the reader's doing, whatever changed size meanwhile. */
+  const onChange = (): void => {
+    if (target === null) resized = true;
     soon();
+  };
+  /** The engine snaps again for a width alone. An image that loads is a height, and so is the observer's first reading, which may come late. */
+  let wide = list.clientWidth;
+  const onResize = (): void => {
+    const was = wide;
+    wide = list.clientWidth;
+    if (wide === was) soon();
+    else onChange();
   };
 
   /** A list with no bullets is no list to Safari's accessibility tree unless it says so. */
@@ -207,7 +216,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   host[GO] = (to) => go(to, 'script');
   const sizes = win.ResizeObserver === undefined ? null : new win.ResizeObserver(onResize);
   sizes?.observe(list);
-  const changes = new win.MutationObserver(onResize);
+  const changes = new win.MutationObserver(onChange);
   changes.observe(list, { childList: true });
   changes.observe(host, { attributeFilter: ['rewind', 'page-label', 'dir'] });
   list.addEventListener('scroll', soon, { passive: true });

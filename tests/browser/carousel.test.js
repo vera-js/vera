@@ -236,3 +236,32 @@ it('a button the page hides stays hidden when the page turns (CONTROL: it was sh
   await until(() => changes.length === 1, 'the change', 4000);
   expect(part('previous').hidden).to.equal(true);
 });
+
+it('a press is told whatever changes size while it scrolls: a height, a width, a slide more', async () => {
+  for (const [what, change] of [
+    ['a height', () => (list.style.blockSize = '90px')],
+    ['a width', () => (host.style.inlineSize = '180px')],
+    ['a slide more', () => list.append(document.createElement('li'))],
+  ]) {
+    changes = [];
+    await place();
+    part('next').click();
+    /** Once it is on its way. */
+    await until(() => list.scrollLeft > 0, `${ON}: ${what}: CONTROL, it scrolls`, 2000);
+    change();
+    await until(() => changes.length > 0, `${ON}: ${what}: the change`, 4000);
+    expect([changes.length, changes[0][0], changes[0][2]], `${ON}: ${what}`).to.deep.equal([1, 1, 'button']);
+  }
+});
+
+it('a press before the observer has read the list for the first time is told too', async () => {
+  box.innerHTML = `<vera-carousel aria-label="C" style="display:block;inline-size:200px"><ul><li style="block-size:40px">0</li><li>1</li><li>2</li></ul><button type="button" data-vera-part="next" hidden>N</button></vera-carousel>`;
+  host = box.firstElementChild;
+  list = host.querySelector('ul');
+  /** Asked at each microtask, so no frame has come between. */
+  for (let i = 0; i < 1000 && !list.hasAttribute('data-vera-carousel-slides'); i++) await Promise.resolve();
+  if (!list.hasAttribute('data-vera-carousel-slides')) await until(() => list.hasAttribute('data-vera-carousel-slides'), 'the list to be served', 4000);
+  part('next').click();
+  await until(() => changes.length > 0, `${ON}: the change`, 4000);
+  expect(changes, ON).to.deep.equal([[1, 3, 'button']]);
+});
