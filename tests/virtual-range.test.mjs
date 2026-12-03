@@ -76,3 +76,21 @@ test('no rows, then some; a row that is not laid out, or not there, changes noth
   assert.equal(list.measure(1, 25), 15);
   assert.equal(list.total(), 45, 'CONTROL');
 });
+
+test('a row is named at its own start whatever fraction its size is, and the one above it just before', () => {
+  for (const [name, part] of [['whole (CONTROL)', 1], ['64ths', 64], ['60ths', 60], ['7ths', 7]]) {
+    const random = randomFrom(9);
+    const list = createVirtualRange({ count: 5000, estimate: 40 });
+    for (let i = 0; i < 20000; i++) list.measure(Math.floor(random() * 5000), (1 + Math.floor(random() * 100 * part)) / part);
+    let off = 0;
+    for (let i = 1; i < 5000; i++) if (list.indexAt(list.offsetOf(i)) !== i || list.indexAt(list.offsetOf(i) - 0.01) !== i - 1) off++;
+    assert.equal(off, 0, name);
+  }
+});
+
+test('a size that is no size and an index that is no index change nothing', () => {
+  const list = createVirtualRange({ count: 4, estimate: 10 });
+  for (const [index, size] of [[1.5, 20], [1, Infinity], [NaN, 20], ['1', 20]]) assert.equal(list.measure(index, size), 0, `${index}, ${size}`);
+  assert.deepEqual([0, 1, 2, 3, 4].map(list.offsetOf), [0, 10, 20, 30, 40]);
+  assert.equal(list.measure(1, 20), 10, 'CONTROL');
+});
