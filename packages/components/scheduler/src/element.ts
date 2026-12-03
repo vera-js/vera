@@ -14,7 +14,7 @@ import { adoptOwnSheet, borrow, dateOf, dayOf, FIRST_DAY, isoOf, languageOf, LAS
 import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
-import { clearOwn, continuing, controlsOf, eventsOf, isOwn, listOf, readDays } from './scheduler/days.js';
+import { clearOwn, continuing, controlsOf, eventsOf, focusable, isOwn, listOf, readDays } from './scheduler/days.js';
 import { agenda, month } from './scheduler/month.js';
 import { serveMove } from './scheduler/move.js';
 import type { Moving } from './scheduler/move.js';
@@ -30,6 +30,7 @@ export interface SchedulerHost extends HTMLElement {
   firstDay: string | null;
   from: string | null;
   to: string | null;
+  selectable: string | null;
   views: Readonly<Record<string, SchedulerView>> | null;
   unavailable: ((date: string) => boolean) | null;
   moveTo(items: Iterable<HTMLElement>, to: { day: string; time?: string | null }): boolean;
@@ -45,7 +46,7 @@ type Marked = HTMLElement & { [LIVE]?: Live };
 /** The tag and the element's options, handed to core's `define` by `register.ts`. The days in it are the author's. */
 export const options = {
   tag: 'vera-scheduler',
-  attributes: ['view', 'date', 'today', 'first-day', 'from', 'to'],
+  attributes: ['view', 'date', 'today', 'first-day', 'from', 'to', 'selectable'],
   props: { views: null, unavailable: null },
   ownsChildren: true,
   methods: {
@@ -102,6 +103,8 @@ export const setup = (host: SchedulerHost) => {
 
   /** Set while the element serves a list. */
   let show: (() => void) | undefined;
+  /** The date the element wrote itself, for a user's step: it is on show already. */
+  let wrote: string | null = null;
 
   effect(() =>
     untrack(() => {
@@ -115,8 +118,10 @@ export const setup = (host: SchedulerHost) => {
       }
 
       const borrowed = borrow();
-      /** The day that holds the tab stop, and whose range is on show. */
+      /** The date whose range is on show. */
       let at = parseDay(host.date) ?? parseDay(host.today) ?? readersToday();
+      /** The day that holds the tab stop: often the same, and never the one that decides the range, or a press on a day beside the month would turn it. */
+      let tab = at;
       let name = '';
       let view: SchedulerView = agenda;
       let rules: SchedulerRules = { first: 0, language: undefined, hours: ['08:00', '18:00'] };
@@ -162,7 +167,7 @@ export const setup = (host: SchedulerHost) => {
             else borrowed.undo(control, 'tabindex');
       };
       const stop = (): void => {
-        if (view.single) for (const { day, item } of days) borrowed.write(item, 'tabindex', day === isoOf(at) ? '0' : '-1');
+        if (view.single) for (const { day, item } of days) borrowed.write(item, 'tabindex', day === isoOf(tab) ? '0' : '-1');
       };
       /** A press on the day itself that is a control for everybody: a list's item is none. In the page's own `<li>`, at its end, and taken away again. */
       const buttons = new Map<HTMLElement, HTMLButtonElement>();
@@ -234,7 +239,11 @@ export const setup = (host: SchedulerHost) => {
         const { day } = held;
         held = null;
         const now = active();
-        if (now === null || now === host.ownerDocument.body) days.find((each) => each.day === day)?.item.focus();
+        if (now !== null && now !== host.ownerDocument.body) return;
+        const from = days.findIndex((each) => each.day === day);
+        /** Where a day is no tab stop: the next event that takes the focus, from that day on, else the one before. */
+        if (view.single) days[from]?.item.focus();
+        else (days.slice(Math.max(0, from)).flatMap(eventsOf).flatMap(focusable)[0] ?? days.flatMap(eventsOf).flatMap(focusable).at(-1))?.focus();
       };
 
       show = () => {
@@ -254,6 +263,7 @@ export const setup = (host: SchedulerHost) => {
         const before = days;
         const read = readDays(list, range, (day) => full.format(day * MS));
         days = read.days;
+        if (!days.some(({ day }) => day === isoOf(tab))) tab = at;
         if (entered !== null && !days.some(({ day }) => day === entered)) entered = null;
         const kept = new Set(days.map(({ item }) => item));
         borrowed.giveBack((node) => !list.contains(node) || (node.parentElement === list && !kept.has(node as HTMLElement) && !read.out.includes(node as HTMLElement)));
@@ -265,18 +275,23 @@ export const setup = (host: SchedulerHost) => {
         if (served === undefined || changed || moved || others) {
           served?.release();
           served = view.serve({ host, range, days, before: read.before, rules });
-        } else served.refresh(days);
+        } else served.refresh(days, read.before);
         refocus();
         observer.takeRecords();
       };
 
+      /** Whether a date's range is the one on show. */
+      const same = (day: number): boolean => {
+        const [first, last] = view.range(day, rules);
+        return first === range[0] && last === range[1];
+      };
       /** The user goes to a day. The page hears it where other days are on show. */
       const go = (day: number, reason: SchedulerReason, focus: boolean): void => {
         const to = Math.max(FIRST_DAY + 366, Math.min(LAST_DAY - 366, day));
-        const [first, last] = range;
-        at = to;
-        host.date = isoOf(to);
-        if (to < first || to > last || (view.range(to, rules)[0] !== first)) {
+        const turns = !same(to);
+        at = tab = to;
+        host.date = wrote = isoOf(to);
+        if (turns) {
           show?.();
           say('range-message', '{range}', { range: label() });
           fire('schedulerrange', { date: isoOf(at), from: isoOf(range[0]), to: isoOf(range[1]), reason } satisfies SchedulerRangeDetail);
@@ -327,9 +342,9 @@ export const setup = (host: SchedulerHost) => {
         const { key } = event;
         if (item !== null) {
           if (key !== 'ArrowUp' && key !== 'ArrowDown') return false;
-          const events = eventsOf(day).filter((each) => controlsOf(each).length > 0);
+          const events = eventsOf(day).filter((each) => focusable(each).length > 0);
           const next = events[events.indexOf(item) + (key === 'ArrowUp' ? -1 : 1)];
-          if (next !== undefined) controlsOf(next)[0].focus();
+          if (next !== undefined) focusable(next)[0].focus();
           return true;
         }
         const number = parseDay(day.day) as number;
@@ -343,7 +358,7 @@ export const setup = (host: SchedulerHost) => {
         else if (key === 'PageUp' || key === 'PageDown') go(view.step(number, key === 'PageUp' ? -1 : 1, rules), 'keyboard', true);
         else if (key === 'Enter') {
           if (event.repeat) return true;
-          const first = eventsOf(day).flatMap(controlsOf)[0];
+          const first = eventsOf(day).flatMap(focusable)[0];
           if (moving.cut().length > 0) put(day.day);
           else if (first === undefined) select(day.day, 'keyboard');
           else first.focus();
@@ -395,11 +410,14 @@ export const setup = (host: SchedulerHost) => {
         if (day === undefined) return;
         held = { day: day.day, node: event.target as Element };
         enter(event.target === day.item ? null : day.day);
-        if (view.single && day.day !== isoOf(at)) {
-          at = parseDay(day.day) as number;
-          host.date = day.day;
-          stop();
+        const number = parseDay(day.day) as number;
+        if (!view.single || number === tab) return;
+        tab = number;
+        if (same(number)) {
+          at = number;
+          host.date = wrote = day.day;
         }
+        stop();
       };
       const onFocusOut = (event: FocusEvent): void => {
         if (event.relatedTarget !== null) {
@@ -434,7 +452,7 @@ export const setup = (host: SchedulerHost) => {
       const follow = show;
       show = () => {
         const asked = parseDay(host.date);
-        if (asked !== null) at = asked;
+        if (asked !== null && asked !== at) at = tab = asked;
         follow();
       };
       /** A task after connect, so a framework that fills the list after the element has run. */
@@ -458,10 +476,14 @@ export const setup = (host: SchedulerHost) => {
   );
 
   /** What the page sets, shown at once. The first run is after the one above, which has read them all. */
-  let first = true;
+  let before: unknown[] | undefined;
   effect(() => {
-    void [host.view, host.date, host.today, host.firstDay, host.from, host.to, host.views, host.unavailable];
-    if (!first) untrack(() => show?.());
-    first = false;
+    const now = [host.date, host.view, host.today, host.firstDay, host.from, host.to, host.selectable, host.views, host.unavailable];
+    const last = before;
+    before = now;
+    if (last !== undefined && now.some((value, index) => value !== last[index] && (index > 0 || value !== wrote))) {
+      wrote = null;
+      untrack(() => show?.());
+    }
   });
 };

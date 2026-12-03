@@ -25,8 +25,8 @@ export type SchedulerServed = {
   rectOf(place: SchedulerPlace): DOMRect | null;
   /** The place an arrow leads to; null lets the element decide, by days. */
   next(place: SchedulerPlace, key: string): SchedulerPlace | null;
-  /** These days' events changed, and the range did not: for another range, or a day that came or went, the view is released and served again. */
-  refresh(days: readonly SchedulerDay[]): void;
+  /** Events changed, and the days did not: all of them are given, and the earlier ones that reach in. For another range, or a day that came or went, the view is released and served again. */
+  refresh(days: readonly SchedulerDay[], before: readonly SchedulerDay[]): void;
   release(): void;
 };
 

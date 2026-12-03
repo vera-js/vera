@@ -1,0 +1,378 @@
+/**
+ * **`<vera-scheduler>` over the page's days**, through its built bundle in jsdom, both builds: the days it fills in and takes away, the month's one tab stop and
+ * its keys, moves by the keys and by `moveTo`, what is asked and what is said, a page that renders anew, and what is given back. A real drag, a press and the
+ * layout are tests/browser/scheduler.test.js's.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+
+const warned = [];
+console.warn = (...args) => warned.push(String(args[0]));
+console.error = (...args) => warned.push(String(args[0]));
+const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
+const win = dom.window;
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
+  globalThis[key] = win[key];
+/** jsdom has no `:dir()`. */
+const { matches } = win.Element.prototype;
+win.Element.prototype.matches = function (selector) {
+  return selector === ':dir(rtl)' ? this.closest('[dir]')?.getAttribute('dir') === 'rtl' : matches.call(this, selector);
+};
+
+const { flush } = await load('core');
+await load('vera-components/scheduler');
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const settle = async () => {
+  flush();
+  await wait(5);
+  flush();
+};
+const event = (name, more = '') => `<li ${more}><a href="#${name}">${name}</a></li>`;
+const day = (date, events = '', more = '') => `<li data-day="${date}" ${more}><h3>${date}</h3><ul>${events}</ul></li>`;
+const THIRD = day('2026-12-03', event('a', 'data-start="09:00"') + event('b'));
+const DAYS = THIRD + day('2026-12-08', event('c'));
+
+let host;
+let heard;
+const mount = async (days, own = 'date="2026-12-03" today="2026-12-03" movable selectable', before = '') => {
+  document.body.innerHTML = '';
+  await settle();
+  warned.length = 0;
+  heard = [];
+  document.body.innerHTML = `<vera-scheduler ${own}>${before}<ol>${days}</ol></vera-scheduler><button id="out">Out</button>`;
+  host = document.querySelector('vera-scheduler');
+  for (const type of ['schedulermove', 'schedulerselect', 'schedulerrange', 'schedulerdrop']) host.addEventListener(type, ({ detail }) => heard.push([type, detail]));
+  await settle();
+};
+const list = () => host.querySelector('ol');
+const item = (date) => host.querySelector(`li[data-day="${date}"]`);
+const link = (name) => host.querySelector(`a[href="#${name}"]`);
+const shown = () => [...list().children].filter((each) => !each.hasAttribute('data-vera-out')).map((each) => each.dataset.day);
+const press = (key, init = {}) => !document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+const stops = () => [...list().children].filter((each) => each.getAttribute('tabindex') === '0').map((each) => each.dataset.day);
+const at = () => document.activeElement.dataset.day ?? document.activeElement.getAttribute('href') ?? document.activeElement.getAttribute('data-vera-part');
+const told = () => [...document.querySelectorAll('[data-vera-announce]')].map((each) => each.textContent).join('|');
+
+test('a month is whole weeks, in order, with the page days where they were and ours between them', async () => {
+  const before = (await mount(DAYS), [item('2026-12-03'), item('2026-12-08')]);
+  const days = shown();
+  assert.deepEqual([days.length, days[0], days.at(-1)], [35, '2026-11-29', '2027-01-02']);
+  assert.deepEqual(days, [...days].sort());
+  assert.equal(new Set(days).size, 35);
+  assert.deepEqual([...list().children].filter((each) => !each.hasAttribute('data-vera-own')), before, 'two nodes, neither new');
+  assert.equal(item('2026-12-04').querySelector('h3').textContent, 'Friday, December 4, 2026');
+  assert.deepEqual(warned, []);
+});
+
+test('first-day, date and view are shown when they are written; a date in the same month leaves the days be', async () => {
+  await mount(DAYS);
+  const own = item('2026-12-04');
+  host.date = '2026-12-20';
+  await settle();
+  assert.deepEqual([item('2026-12-04') === own, stops()], [true, ['2026-12-20']]);
+  host.firstDay = 'mon';
+  await settle();
+  assert.equal(shown()[0], '2026-11-30');
+  host.date = '2027-02-10';
+  await settle();
+  assert.deepEqual([shown()[0], shown().at(-1)], ['2027-02-01', '2027-02-28']);
+  assert.ok(item('2026-12-03').hasAttribute('data-vera-out'), 'the page day stays in the list, out of sight');
+  host.view = 'agenda';
+  await settle();
+  assert.deepEqual([host.dataset.veraView, host.querySelector('[data-vera-part="weekdays"]')], ['agenda', null]);
+  assert.deepEqual(heard, [], 'a script write fires nothing');
+});
+
+test('the marks: today, a day of another month, the number, the name with what begins and what goes on', async () => {
+  await mount(day('2026-11-28', event('early', 'data-end="2026-11-30"')) + day('2026-12-03', event('a', 'data-end="2026-12-05"') + event('b') + event('h', 'hidden data-end="2026-12-04"')) + day('2026-12-07', event('m', 'data-start="22:00" data-end="2026-12-08T00:00"')));
+  assert.equal(item('2026-12-03').getAttribute('aria-current'), 'date');
+  assert.deepEqual([item('2026-11-29').hasAttribute('data-vera-beside'), item('2026-12-03').hasAttribute('data-vera-beside')], [true, false]);
+  assert.equal(item('2026-12-03').dataset.veraDate, '3');
+  const name = (date) => item(date).getAttribute('aria-label');
+  assert.equal(name('2026-12-03'), 'Thursday, December 3, 2026, 2 events', 'a hidden one is not counted');
+  assert.equal(name('2026-12-05'), 'Saturday, December 5, 2026, 0 events, 1 continues', 'its last day is with it');
+  assert.equal(name('2026-12-06'), 'Sunday, December 6, 2026, 0 events');
+  assert.equal(name('2026-11-30'), 'Monday, November 30, 2026, 0 events, 1 continues', 'from before the range');
+  assert.equal(name('2026-12-08'), 'Tuesday, December 8, 2026, 0 events', 'midnight is the day before');
+});
+
+test('one tab stop: every other day and every control of an event is out of the Tab order, also one that comes later', async () => {
+  await mount(THIRD);
+  assert.deepEqual(stops(), ['2026-12-03']);
+  assert.deepEqual([link('a').getAttribute('tabindex'), link('b').getAttribute('tabindex')], ['-1', '-1']);
+  item('2026-12-03').querySelector('ul').insertAdjacentHTML('beforeend', event('later'));
+  await settle();
+  assert.equal(link('later').getAttribute('tabindex'), '-1');
+  assert.match(item('2026-12-03').getAttribute('aria-label'), /3 events$/);
+});
+
+test('the arrows, Home, End and Page Up and Down; past the end the next month, told once', async () => {
+  await mount(DAYS, 'date="2026-12-03" first-day="mon" lang="en"', '<strong data-vera-part="heading"></strong>');
+  item('2026-12-03').focus();
+  const walked = [];
+  for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End', 'PageDown']) walked.push(press(key) && at());
+  assert.deepEqual(walked, ['2026-12-04', '2026-12-11', '2026-12-10', '2026-12-03', '2026-11-30', '2026-12-06', '2027-01-06']);
+  assert.deepEqual(heard, [['schedulerrange', { date: '2027-01-06', from: '2026-12-28', to: '2027-01-31', reason: 'keyboard' }]]);
+  assert.equal(host.querySelector('[data-vera-part="heading"]').textContent, 'January 2027');
+  assert.equal(host.date, '2027-01-06');
+  await settle();
+  assert.equal(at(), '2027-01-06', 'the element own write of the date moves nothing');
+});
+
+test('a day of the month beside is walked to, and its month is then on show', async () => {
+  await mount(DAYS, 'date="2026-12-01" first-day="mon"');
+  item('2026-12-01').focus();
+  press('ArrowLeft');
+  assert.deepEqual([at(), shown()[0], heard.length], ['2026-11-30', '2026-10-26', 1]);
+});
+
+test('the focus on a day of the month beside takes the tab stop and turns nothing: a press there would lose its click (CONTROL: an arrow turns it)', async () => {
+  await mount(day('2026-12-03', event('a')) + day('2027-01-01', event('z')));
+  link('z').focus();
+  await settle();
+  assert.deepEqual([shown()[0], host.date, stops(), heard.length, at()], ['2026-11-29', '2026-12-03', ['2027-01-01'], 0, '#z']);
+  press('Escape');
+  press('ArrowRight');
+  assert.deepEqual([at(), shown()[0], host.date], ['2027-01-02', '2026-12-27', '2027-01-02']);
+});
+
+test('a step within the month reads no day again: unavailable is not asked (CONTROL: a step into the next one asks)', async () => {
+  await mount(DAYS);
+  let asked = 0;
+  host.unavailable = () => (asked++, false);
+  await settle();
+  item('2026-12-03').focus();
+  asked = 0;
+  for (let i = 0; i < 10; i++) press('ArrowRight');
+  await settle();
+  assert.deepEqual([at(), asked], ['2026-12-13', 0]);
+  press('PageDown');
+  await settle();
+  assert.equal(asked >= 35 && asked <= 80, true, String(asked));
+});
+
+test('selectable written later puts the buttons in, and taken away takes them out', async () => {
+  await mount(DAYS, 'date="2026-12-03"');
+  const count = () => host.querySelectorAll('[data-vera-part="add"]').length;
+  const counts = [count()];
+  host.setAttribute('selectable', '');
+  await settle();
+  counts.push(count());
+  host.removeAttribute('selectable');
+  await settle();
+  assert.deepEqual([...counts, count()], [0, 35, 0]);
+});
+
+test('an agenda: an event with the focus goes, and the focus is on the next, at the end on the last', async () => {
+  await mount(DAYS, 'date="2026-12-03" view="agenda"');
+  const seen = [];
+  for (const name of ['b', 'c']) {
+    link(name).focus();
+    link(name).parentElement.remove();
+    await settle();
+    seen.push(at());
+  }
+  assert.deepEqual(seen, ['#c', '#a']);
+});
+
+test('a hidden event and a disabled control take no focus, and the key is not spent on them', async () => {
+  await mount(day('2026-12-03', event('h', 'hidden') + '<li><button disabled>no</button> <a href="#a">a</a></li>' + event('i', 'hidden') + event('b')));
+  item('2026-12-03').focus();
+  press('Enter');
+  const first = at();
+  press('ArrowDown');
+  assert.deepEqual([first, at()], ['#a', '#b']);
+});
+
+test('right to left the arrows are turned (CONTROL: the row above)', async () => {
+  await mount(DAYS, 'date="2026-12-03" dir="rtl"');
+  item('2026-12-03').focus();
+  press('ArrowLeft');
+  assert.equal(at(), '2026-12-04');
+});
+
+test('Enter goes in, Up and Down between the events, Escape out; inside, the controls of that day are in the Tab order', async () => {
+  await mount(DAYS);
+  item('2026-12-03').focus();
+  press('Enter');
+  assert.deepEqual([at(), link('a').getAttribute('tabindex'), link('c').getAttribute('tabindex')], ['#a', null, '-1']);
+  assert.equal(item('2026-12-03').querySelector('[data-vera-part="add"]').tabIndex, 0);
+  press('ArrowDown');
+  assert.equal(at(), '#b');
+  press('ArrowDown');
+  assert.equal(at(), '#b', 'the last one');
+  assert.equal(press('Enter'), false, 'Enter on an event is the event own');
+  press('Escape');
+  assert.deepEqual([at(), link('a').getAttribute('tabindex')], ['2026-12-03', '-1']);
+  press('Enter');
+  item('2026-12-03').querySelector('[data-vera-part="add"]').focus();
+  press('Escape');
+  assert.equal(at(), '2026-12-03', 'out of the button too');
+});
+
+test('Enter on an empty day, its button and a press on the empty part choose; without selectable none does', async () => {
+  const place = (date) => ({ day: date, time: null, lane: null });
+  await mount(DAYS);
+  item('2026-12-04').focus();
+  press('Enter');
+  const add = item('2026-12-05').querySelector('[data-vera-part="add"]');
+  assert.equal(add.getAttribute('aria-label'), 'New event, Saturday, December 5, 2026');
+  add.click();
+  item('2026-12-03').querySelector('ul').dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
+  link('a').addEventListener('click', (click) => click.preventDefault());
+  link('a').click();
+  assert.deepEqual(heard, ['2026-12-04', '2026-12-05', '2026-12-03'].map((date, i) => ['schedulerselect', { start: place(date), end: place(date), reason: i === 2 ? 'pointer' : 'keyboard' }]));
+  await mount(DAYS, 'date="2026-12-03"');
+  assert.equal(host.querySelector('[data-vera-part="add"]'), null);
+  item('2026-12-04').focus();
+  press('Enter');
+  item('2026-12-04').dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
+  assert.deepEqual(heard, []);
+});
+
+test('Ctrl+X, the arrows and Enter ask for a move and move nothing; the cut event says so in words', async () => {
+  await mount(DAYS);
+  const events = [link('a').parentElement];
+  item('2026-12-03').focus();
+  press('Enter');
+  press('x', { ctrlKey: true });
+  assert.deepEqual([at(), events[0].textContent], ['2026-12-03', 'ato move']);
+  press('ArrowRight');
+  press('Enter');
+  assert.deepEqual(heard, [['schedulermove', { items: events, from: [{ day: '2026-12-03', time: '09:00', lane: null }], to: { day: '2026-12-04', time: null, lane: null }, reason: 'keyboard' }]]);
+  assert.deepEqual([events[0].textContent, events[0].hasAttribute('data-vera-cut'), events[0].closest('[data-day]').dataset.day], ['a', false, '2026-12-03']);
+  await wait(400);
+  assert.match(told(), /1 moved to Friday, December 4, 2026/);
+});
+
+test('put down where it is, it stays marked and that is said; Escape gives it up', async () => {
+  await mount(DAYS);
+  item('2026-12-03').focus();
+  press('Enter');
+  press('x', { ctrlKey: true });
+  press('v', { ctrlKey: true });
+  assert.deepEqual([heard.length, host.querySelectorAll('[data-vera-cut]').length], [0, 1]);
+  press('Escape');
+  assert.equal(host.querySelectorAll('[data-vera-cut], [data-vera-part="cut"]').length, 0);
+  await wait(400);
+  assert.match(told(), /Not moved/);
+});
+
+test('without movable the keys are the page own', async () => {
+  await mount(DAYS, 'date="2026-12-03"');
+  link('a').focus();
+  assert.deepEqual([press('x', { ctrlKey: true }), host.querySelector('[data-vera-cut]')], [false, null]);
+});
+
+test('moveTo answers whether it went: canceled, closed, the same day and an event of another calendar do not (CONTROL: another day does)', async () => {
+  await mount(DAYS);
+  const move = (date, node = link('a').parentElement, more = {}) => host.moveTo([node], { day: date, ...more });
+  assert.deepEqual([move('2026-12-09'), move('2026-12-03'), move('2026-12-03', undefined, { time: '10:00' }), move('2026-12-03', undefined, { time: '09:00' }), move('soon'), move('2026-12-09', item('2026-12-08'))], [true, false, true, false, false, false]);
+  host.unavailable = (date) => date === '2026-12-09';
+  await settle();
+  assert.equal(item('2026-12-09').hasAttribute('data-vera-unavailable'), true);
+  assert.equal(move('2026-12-09'), false);
+  host.addEventListener('schedulermove', (each) => each.preventDefault());
+  assert.equal(move('2026-12-10'), false);
+  assert.deepEqual(heard.map(([, { to, reason }]) => [to.day, to.time, reason]), [['2026-12-09', null, 'script'], ['2026-12-03', '10:00', 'script'], ['2026-12-10', null, 'script']]);
+});
+
+test('a page that renders the day anew: ours goes, the focus is on the page day (CONTROL: elsewhere it stays there)', async () => {
+  await mount(DAYS);
+  item('2026-12-04').focus();
+  item('2026-12-08').insertAdjacentHTML('beforebegin', day('2026-12-04', event('new')));
+  await settle();
+  assert.deepEqual([list().querySelectorAll('[data-day="2026-12-04"]').length, item('2026-12-04').hasAttribute('data-vera-own'), at()], [1, false, '2026-12-04']);
+  assert.equal(link('new').getAttribute('tabindex'), '-1');
+  document.querySelector('#out').focus();
+  item('2026-12-04').remove();
+  await settle();
+  assert.deepEqual([item('2026-12-04').hasAttribute('data-vera-own'), document.activeElement.id], [true, 'out']);
+});
+
+test('the page text alone costs nothing: no day is read again (CONTROL: an event that comes is)', async () => {
+  await mount(DAYS);
+  let read = 0;
+  const { querySelector } = win.HTMLLIElement.prototype;
+  win.HTMLLIElement.prototype.querySelector = function (...args) {
+    read++;
+    return querySelector.apply(this, args);
+  };
+  try {
+    link('a').firstChild.data = 'typed';
+    link('b').textContent = 'typed too';
+    await settle();
+    assert.equal(read, 0);
+    item('2026-12-03').querySelector(':scope > ul').insertAdjacentHTML('beforeend', event('d'));
+    read = 0;
+    await settle();
+    assert.ok(read > 0);
+  } finally {
+    delete win.HTMLLIElement.prototype.querySelector;
+  }
+});
+
+test('a view of the page: its range, its refresh and its release; a frame holds the days in order and the earlier ones that reach in', async () => {
+  await mount(day('2026-12-01', event('in', 'data-end="2026-12-03"') + event('not')) + DAYS);
+  const log = [];
+  const three = {
+    range: (from) => [from, from + 2],
+    step: (from, by) => from + by * 3,
+    label: () => 'Three',
+    serve: ({ days, before, range, rules }) => {
+      log.push(['serve', days.map((each) => each.day), before.map((each) => each.day), range[1] - range[0], rules.hours]);
+      return { placeAt: () => null, rectOf: () => null, next: () => null, refresh: (each, earlier) => log.push(['refresh', each.length, earlier.length]), release: () => log.push(['release']) };
+    },
+  };
+  host.views = { three };
+  host.view = 'three';
+  await settle();
+  assert.deepEqual(log, [['serve', ['2026-12-03', '2026-12-04', '2026-12-05'], ['2026-12-01'], 2, ['08:00', '18:00']]]);
+  assert.equal(link('a').getAttribute('tabindex'), null, 'not single: the Tab order is the page own');
+  assert.deepEqual([item('2026-12-03').getAttribute('tabindex'), item('2026-12-03').getAttribute('aria-label')], [null, null]);
+  item('2026-12-03').querySelector('ul').insertAdjacentHTML('beforeend', event('d'));
+  await settle();
+  assert.deepEqual(log.at(-1), ['refresh', 3, 1]);
+  item('2026-12-01').querySelector('li').dataset.end = '2026-12-02';
+  await settle();
+  assert.deepEqual(log.at(-1), ['refresh', 3, 0], 'it reaches in no more');
+  host.remove();
+  await settle();
+  assert.deepEqual(log.at(-1), ['release']);
+});
+
+test('the page buttons step and go to today, and the heading follows', async () => {
+  const parts = ['previous', 'next', 'today'].map((name) => `<button type="button" data-vera-part="${name}">${name}</button>`).join('') + '<b data-vera-part="heading"></b>';
+  await mount(DAYS, 'date="2026-12-31" today="2026-12-03"', parts);
+  const click = (name) => {
+    host.querySelector(`button[data-vera-part="${name}"]`).click();
+    return [host.date, host.querySelector('b').textContent];
+  };
+  assert.deepEqual([click('next'), click('next'), click('previous'), click('today')], [['2027-01-31', 'January 2027'], ['2027-02-28', 'February 2027'], ['2027-01-28', 'January 2027'], ['2026-12-03', 'December 2026']]);
+  assert.deepEqual(heard.map(([, { reason }]) => reason), ['pointer', 'pointer', 'pointer', 'pointer']);
+});
+
+test('taken out, the page has its markup back, an author own tabindex and name too; put in again it is served again', async () => {
+  const days = day('2026-12-03', '<li><a href="#a" tabindex="0">a</a></li>', 'aria-label="Mine"');
+  await mount(days);
+  assert.deepEqual([link('a').getAttribute('tabindex'), item('2026-12-03').getAttribute('aria-label')], ['-1', 'Mine']);
+  const node = host;
+  node.remove();
+  await settle();
+  assert.equal(node.querySelector('ol').outerHTML, `<ol>${days}</ol>`.replace(/ >/g, '>'));
+  document.body.append(node);
+  await settle();
+  assert.equal(shown().length, 35);
+});
+
+test('development says what is wrong with the markup, once each; a good one says nothing (the rows above)', { skip: isProduction }, async () => {
+  await mount(day('2026-12-08', event('x', 'data-start="10:00" data-end="09:00"')) + day('2026-12-03') + day('2026-12-03') + day('2026-02-30'), 'date="soon" first-day="monday" view="year"');
+  const codes = ['scheduler-bad-date', 'scheduler-bad-day', 'scheduler-bad-end', 'scheduler-bad-first-day', 'scheduler-day-twice', 'scheduler-no-view', 'scheduler-order'];
+  assert.deepEqual(codes.filter((code) => warned.filter((line) => line.includes(code)).length !== 1), [], warned.join('\n'));
+  document.body.innerHTML = '<vera-scheduler></vera-scheduler>';
+  await settle();
+  assert.ok(warned.some((line) => line.includes('scheduler-no-list')));
+});

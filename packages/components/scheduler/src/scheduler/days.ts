@@ -12,6 +12,8 @@ const CONTROLS = 'a[href],button,input,select,textarea,summary,[tabindex],[conte
 export const listOf = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(':scope > ol, :scope > ul');
 export const isOwn = (item: Element): boolean => item.hasAttribute(OWN);
 export const controlsOf = (node: Element): HTMLElement[] => [...node.querySelectorAll<HTMLElement>(CONTROLS)];
+/** Those that take the focus now. */
+export const focusable = (event: Element): HTMLElement[] => controlsOf(event).filter((control) => !control.matches(':disabled') && control.closest('[hidden]') === null);
 /** A day's events. A day whose list the page has not written yet has none. */
 export const eventsOf = ({ item, list }: SchedulerDay): HTMLElement[] => (list === item ? [] : ([...list.children].filter((child) => child.localName === 'li') as HTMLElement[]));
 
@@ -32,16 +34,19 @@ export const clearOwn = (list: Element, which: (day: number) => boolean = () => 
   for (const item of list.querySelectorAll(`:scope > [${OWN}]`)) if (which(parseDay(item.getAttribute('data-day')) as number)) item.remove();
 };
 
+/** The last day of an event whose `data-end` has one, else null. An end at midnight is the day before's. */
+const lastDay = ({ dataset: { end = '' } }: HTMLElement): number | null => {
+  const day = end.length < 10 ? null : parseDay(end.slice(0, 10));
+  return day !== null && end.endsWith('T00:00') ? day - 1 : day;
+};
+
 /** How many events that began on an earlier day are still on at each day of the range: they stand in the day they began, and nothing else says that they go on. */
 export const continuing = (days: readonly SchedulerDay[], [first, last]: readonly [number, number]): Map<string, number> => {
   const found = new Map<string, number>();
   for (const day of days)
     for (const event of eventsOf(day)) {
-      const end = event.dataset.end ?? '';
-      const to = end.length < 10 || event.hidden ? null : parseDay(end.slice(0, 10));
-      if (to === null) continue;
-      /** An end at midnight is the day before's. */
-      const until = end.endsWith('T00:00') ? to - 1 : to;
+      const until = event.hidden ? null : lastDay(event);
+      if (until === null) continue;
       for (let at = Math.max(first, (parseDay(day.day) as number) + 1); at <= Math.min(last, until); at++) found.set(isoOf(at), (found.get(isoOf(at)) ?? 0) + 1);
     }
   return found;
@@ -84,8 +89,5 @@ export const readDays = (list: HTMLElement, [first, last]: readonly [number, num
     next = item;
   }
   const early = [...pages].filter(([day]) => day < first).map(([, item]) => item);
-  return { days: items.reverse().map(readDay), before: early.map(readDay).filter((day) => eventsOf(day).some((event) => reaches(event, isoOf(first)))), out: [...early, ...late] };
+  return { days: items.reverse().map(readDay), before: early.map(readDay).filter((day) => eventsOf(day).some((event) => (lastDay(event) ?? -Infinity) >= first)), out: [...early, ...late] };
 };
-
-/** Whether an event's `data-end` has a day, and it is `first` or later. */
-const reaches = (event: HTMLElement, first: string): boolean => (event.dataset.end ?? '').length >= 10 && (event.dataset.end as string).slice(0, 10) >= first;

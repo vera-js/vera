@@ -71,7 +71,7 @@ In a narrow place seven columns serve nobody: set `view="agenda"` there.
 
 ## A view of your own
 
-`scheduler.views = { fortnight }`, then `view="fortnight"`. The type and the arithmetic are in `@vera-components/scheduler/views`, and the month is written against the same type.
+`scheduler.views = { fortnight }`, then `view="fortnight"`. Make the view once, outside a render: a new object is a new view, and is served again. The type and the arithmetic are in `@vera-components/scheduler/views`, and the month is written against the same type.
 
 <!-- recipe -->
 ```js

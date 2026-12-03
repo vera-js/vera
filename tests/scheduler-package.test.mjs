@@ -39,19 +39,24 @@ if (SCENARIO === 'ssr') {
     out.registered = typeof Class === 'function' && customElements.get('my-scheduler') === Class;
     out.untouched = customElements.get(TAG) === undefined;
     const element = document.createElement('my-scheduler');
+    element.innerHTML = '<ol></ol>';
     document.body.append(element);
     flush();
     await Promise.resolve();
-    out.rendered = element.querySelector('[data-vera-part="root"]') !== null;
+    out.rendered = element.querySelectorAll('ol > li[data-day]').length >= 28;
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/scheduler');
     const element = document.createElement(TAG);
+    element.innerHTML = `${['previous', 'next', 'today', 'heading'].map((name) => `<button type="button" data-vera-part="${name}"></button>`).join('')}<ol><li data-day="2026-12-03"><h3>3</h3><ul><li><a href="#">a</a></li></ul></li></ol>`;
+    for (const [name, value] of [['date', '2026-12-03'], ['movable', ''], ['selectable', '']]) element.setAttribute(name, value);
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     flush();
     out.states = { 'at rest': parts() };
-    /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
+    element.querySelector('a').focus();
+    element.querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'x', ctrlKey: true, bubbles: true }));
+    out.states['an event cut'] = parts();
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
@@ -81,11 +86,11 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
-  test('defineAs registers under the caller\'s tag, and the element renders its part', () => {
+  test('defineAs registers under the caller\'s tag, and the element fills in the days of its list', () => {
     const { registered, untouched, rendered, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
-    assert.equal(rendered, true, 'the root part is in the element');
+    assert.equal(rendered, true, 'a month of days is in the list');
     assert.deepEqual(said, []);
   });
 
@@ -113,6 +118,6 @@ if (SCENARIO === 'ssr') {
   test('a server imports "." through @verajs/ssr and renders the element', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('data-vera-part="root"'), html);
+    assert.ok(html.includes('data-vera-scheduler'), html);
   });
 }
