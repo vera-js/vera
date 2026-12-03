@@ -318,7 +318,7 @@ const CLAIMS = new Map([
   ['packages/components/button/README.md#26cf88c09e', 'button-no-name'], // an icon button needs a name, and development warns without one
   ['packages/components/alert/README.md#4723d949c9', 'pinned by tests/browser/alert.test.js: the heading carries the severity word, and with no heading the box does'], // said as "Information:", "Success:", "Warning:" or "Error:"
   ['packages/components/alert/README.md#5e1fe19cc0', 'pinned by tests/browser/alert.test.js: served is silent, added after is said once with its severity once'], // Added later, it is said once, politely
-  ['packages/components/copy-button/README.md#05d4c397a7', 'pinned by tests/browser/copy-button.test.js: "Copied" is said once, and the feedback keeps the box and the name, and ends'], // Feedback: … "Copied" is said once
+  ['packages/components/copy-button/README.md#f523894e07', 'pinned by tests/browser/copy-button.test.js: "Copied" is said once, and the feedback keeps the box and the name, and ends'], // Feedback: … "Copied" is said once
   ['packages/components/menubar/README.md#b4a6944a6a', 'menubar-navigation'], // Development warns when a bar holds links only.
   ['packages/components/popover/README.md#3deb80f61b', 'popover-no-name'], // development warns when it opens without one
   ['packages/components/repeater/README.md#788f454585', 'repeater-flat-box'], // several fields in a row need an index. Development warns.

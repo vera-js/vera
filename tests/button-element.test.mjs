@@ -15,7 +15,7 @@ virtualConsole.on('jsdomError', (error) => {
   if (!/Not implemented: HTMLFormElement/.test(error.message)) throw error;
 });
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://app.example/', pretendToBeVisual: true, virtualConsole });
-for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MouseEvent', 'MutationObserver'])
   globalThis[key] = dom.window[key];
 const said = [];
 console.warn = (...args) => said.push(String(args[0]));
