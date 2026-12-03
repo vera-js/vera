@@ -334,9 +334,22 @@ it('plain rows: the element takes the keyboard, and its keys scroll it', async (
   host.focus();
   await sendKeys({ press: 'End' });
   await until(() => row('r999') !== null, `${ON}: End`, 4000);
+  await frames(20);
+  expect(Math.abs(topOf('r999') + 120 - 400) <= 1.5, `${ON}: it stands at the end, ${topOf('r999')}`).to.equal(true);
   holder.remove();
   await mount();
   expect([host.hasAttribute('tabindex'), host.hasAttribute('role')], `${ON}: CONTROL, rows with a button`).to.deep.equal([false, false]);
+});
+
+it('End in a field of a row, and in a scroller of a row, is theirs (CONTROL: on a button the list takes it)', async () => {
+  await mount();
+  const pressed = (node) => {
+    const event = new KeyboardEvent('keydown', { key: 'End', bubbles: true, composed: true, cancelable: true });
+    node.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  row('r1').innerHTML = '<input><div style="block-size:40px;overflow:auto"><button type="button">b</button><div style="block-size:200px"></div></div>';
+  expect([pressed(row('r1').querySelector('input')), pressed(row('r1').querySelector('button')), pressed(row('r2').firstElementChild)], ON).to.deep.equal([false, false, true]);
 });
 
 it('a short list under a limit is whole, and a list shown later is asked for then', async () => {

@@ -304,7 +304,21 @@ const serve = (host: VirtualListHost): Served => {
     /** The end of the rows there are now: a page that adds more as the end is reached would else be run through. */
     const { count } = rows;
     update();
-    if (last) aim(() => rows.offsetOf(Math.min(count, rows.count)) - host.clientHeight);
+    if (last) toEnd(count);
+  };
+  const toEnd = (count: number): void => aim(() => rows.offsetOf(Math.min(count, rows.count)) - host.clientHeight);
+  /**
+   * The engine scrolls smoothly to the end as it was at the press, and the rows it passes make the list higher: it would stop far from the
+   * end. Not a key of a field's, nor of a scroller in a row.
+   */
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const { key, altKey, metaKey, shiftKey, defaultPrevented } = event;
+    if (defaultPrevented || altKey || shiftKey || list === null || !(metaKey ? key === 'ArrowDown' : key === 'End')) return;
+    for (let at = event.composedPath()[0] as HTMLElement; at !== host; at = at.parentElement ?? ((at.getRootNode() as ShadowRoot).host as HTMLElement))
+      if (at.isContentEditable || at.matches('input,textarea,select') || (at.scrollHeight > at.clientHeight && /auto|scroll/.test(win.getComputedStyle(at).overflowY))) return;
+    event.preventDefault();
+    travel = 1;
+    toEnd(rows.count);
   };
   /** Not at once: while focus goes, the row it leaves must stand. */
   const onFocus = (): void => soon(true);
@@ -333,6 +347,7 @@ const serve = (host: VirtualListHost): Served => {
   track();
   resized.observe(host);
   host.addEventListener('scroll', onScroll);
+  host.addEventListener('keydown', onKeyDown);
   for (const type of ['focusin', 'focusout']) host.addEventListener(type, onFocus);
   for (const type of ['wheel', 'touchmove']) host.addEventListener(type, onUser, { passive: true });
   /** A task after connect, so the page's listener is there for the first event. */
@@ -399,6 +414,7 @@ const serve = (host: VirtualListHost): Served => {
       changes.disconnect();
       numbers.disconnect();
       host.removeEventListener('scroll', onScroll);
+      host.removeEventListener('keydown', onKeyDown);
       for (const type of ['focusin', 'focusout']) host.removeEventListener(type, onFocus);
       for (const type of ['wheel', 'touchmove']) host.removeEventListener(type, onUser);
       unreach();

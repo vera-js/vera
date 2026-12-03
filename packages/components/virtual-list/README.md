@@ -49,6 +49,8 @@ come a frame later, which `overscan` mostly covers.
 
 **For a screen reader** each row is given `aria-setsize` and `aria-posinset`, so it is "12 of 10,000". Where no row holds anything that takes focus, the
 element does (`tabindex="0"`), so the keyboard can scroll it: name it with `aria-label`.
+End goes to the last row at once, with no smooth scrolling: the engine's would stop at the end as it was before the rows it passes were measured.
+The engines' scroll anchoring is off in the list, so its rows are no anchor for the page around it either.
 
 **What a page with only some rows cannot do**, here as in every such list: the browser's own search finds only the rows that are there, and so do
 printing and Ctrl+A. Give the page a search of its own, and print from another view. Tab goes from one row to the next as far as the
