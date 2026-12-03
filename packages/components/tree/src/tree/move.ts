@@ -199,7 +199,8 @@ export const serveMove = (wired: Wired): (() => void) => {
     if (asked?.to !== to || asked === null) {
       leave();
       /** Refused until it is answered: a `may` of the page's that throws does so once, and not at each `dragover`. */
-      const asking = (asked = { to, may: false });
+      const asking: NonNullable<typeof asked> = { to, may: false };
+      asked = asking;
       asking.may = files || (taken !== null ? taken.may(to) : movable(wired, dragged ?? [], to).length > 0);
       /** The page's `may` ended this drag, or gave another. */
       if (asked !== asking) return;

@@ -63,15 +63,16 @@ const draw = () => {
   shown.sort((a, b) => Number(b.folder) - Number(a.folder) || (order.down ? -1 : 1) * compare(a, b));
   const old = new Map([...rows.children].map((row) => [row.dataset.path, row]));
   arrange(rows, shown.map((item) => rowOf(item, old)));
-  $('#none').hidden = shown.length > 0;
   for (const button of $('#sort').children) button.setAttribute('aria-pressed', String(button.value === order.by));
   for (const item of tree.querySelectorAll('li')) item.setAttribute('aria-selected', String(item.dataset.path === open));
   const steps = open.split('/').slice(0, -1);
-  path.innerHTML = '<li><a href="#"></a></li>'.repeat(steps.length + 1);
+  /** The links that stay are kept, and the focus of someone who went up by one. */
+  while (path.children.length > steps.length + 1) path.lastElementChild.remove();
+  path.insertAdjacentHTML('beforeend', '<li><a href="#"></a></li>'.repeat(steps.length + 1 - path.children.length));
   [...path.querySelectorAll('a')].forEach((link, i) => {
     link.textContent = i === 0 ? 'Files' : steps[i - 1];
     link.dataset.path = steps.slice(0, i).map((each) => `${each}/`).join('');
-    if (i === steps.length) link.setAttribute('aria-current', 'page');
+    link.ariaCurrent = i === steps.length ? 'page' : null;
   });
 };
 /** A folder that answers late, after another was asked for, is thrown away. */

@@ -49,8 +49,12 @@ it('folders first and numbers in order; a folder opens from the tree and the pat
   expect(names(), ON).to.deep.equal(['ideas 2.md', 'ideas 10.md']);
   click($('#sort [value="name"]'));
   expect(names(), `${ON}: down`).to.deep.equal(['ideas 10.md', 'ideas 2.md']);
-  click($('#path a'));
+  expect(getComputedStyle($('#none')).display, ON).to.equal('none');
+  const top = $('#path a');
+  top.focus();
+  await sendKeys({ press: 'Enter' });
   await until2('the top', () => where() === 'Files');
+  expect([doc.activeElement === top, top.getAttribute('aria-current')], `${ON}: the link keeps the focus`).to.deep.equal([true, 'page']);
 });
 
 it('a folder that answers after a later one was opened is thrown away (CONTROL: alone it is shown)', async () => {
