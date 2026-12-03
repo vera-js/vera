@@ -4,7 +4,7 @@
  */
 import { isoOf, parseDay } from '@verajs/components-utils';
 
-/** `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, or an instant with `Z` or an offset. A day as the end is its last day. */
+/** `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, or an instant with `Z` or an offset. A day as the end is its last day, and `T24:00`, which the element's events give, is an end's alone. */
 export type SchedulerEvent = { start: string; end?: string };
 /** What `data-start` and `data-end` hold: null where there is none, and a day before the time where the end is on a later day. An end at midnight is `24:00` of the day before. */
 export type SchedulerEntry<T> = { event: T; start: string | null; end: string | null };
@@ -17,10 +17,10 @@ type Wall = { day: string; time: string | null };
 const INSTANT = /T.*(?:Z|[+-]\d\d:?\d\d)$/i;
 
 /** @throws RangeError for a text that names no date, so a wrong field is seen at once and not as a calendar that lacks an event */
-const reader = (timeZone: string | undefined): ((text: string, index: number) => Wall) => {
+const reader = (timeZone: string | undefined): ((text: string, index: number, end?: boolean) => Wall) => {
   let format: Intl.DateTimeFormat | undefined;
   const refuse = (text: string, index: number): RangeError => new RangeError(`[vera] scheduler: event ${index} (from 0) has "${text}", which is no date`);
-  return (text, index) => {
+  return (text, index, end = false) => {
     if (INSTANT.test(text)) {
       const at = new Date(text);
       if (Number.isNaN(at.getTime())) throw refuse(text, index);
@@ -28,8 +28,8 @@ const reader = (timeZone: string | undefined): ((text: string, index: number) =>
       const part = Object.fromEntries(format.formatToParts(at).map(({ type, value }) => [type, value]));
       return { day: `${(part.year as string).padStart(4, '0')}-${part.month}-${part.day}`, time: `${part.hour}:${part.minute}` };
     }
-    const found = /^(\d{4}-\d\d-\d\d)(?:T((?:[01]\d|2[0-3]):[0-5]\d)(?::\d\d(?:\.\d+)?)?)?$/.exec(text);
-    if (found === null || parseDay(found[1]) === null) throw refuse(text, index);
+    const found = /^(\d{4}-\d\d-\d\d)(?:T((?:[01]\d|2[0-3]):[0-5]\d|24:00)(?::\d\d(?:\.\d+)?)?)?$/.exec(text);
+    if (found === null || parseDay(found[1]) === null || (found[2] === '24:00' && (!end || !text.endsWith('24:00')))) throw refuse(text, index);
     return { day: found[1] as string, time: found[2] ?? null };
   };
 };
@@ -54,7 +54,7 @@ export const daysOf = <T extends SchedulerEvent>(events: Iterable<T>, { from, to
   let index = -1;
   for (const event of events) {
     const start = read(event.start, ++index);
-    const end = event.end === undefined ? null : endOf(start, read(event.end, index));
+    const end = event.end === undefined ? null : endOf(start, read(event.end, index, true));
     if (start.day > to || (end !== null && end.day > start.day ? end.day : start.day) < from) continue;
     const held = days.get(start.day) ?? [];
     days.set(start.day, held);

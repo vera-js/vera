@@ -82,6 +82,12 @@ test('daysOf: an end at midnight is 24:00 of the day before, and reaches no late
   assert.deepEqual(read('2026-12-03T00:00', '2026-12-03T00:00'), ['00:00'], 'no length at all, as it was given');
 });
 
+test('daysOf: 24:00 as an end, which is how the element gives it, comes back the same; as a start it is refused', () => {
+  const read = (start, end) => daysOf([{ start, end }], { from: '2026-12-01', to: '2026-12-31' })[0].events[0].end;
+  assert.deepEqual([read('2026-12-04T22:00', '2026-12-04T24:00'), read('2026-12-03T22:00', '2026-12-04T24:00')], ['24:00', '2026-12-04T24:00']);
+  for (const event of [{ start: '2026-12-04T24:00' }, { start: '2026-12-04T22:00', end: '2026-12-04T24:01' }, { start: '2026-12-04T22:00', end: '2026-12-04T24:00:30' }]) assert.throws(() => daysOf([event], { from: '2026-12-01', to: '2026-12-31' }), RangeError, JSON.stringify(event));
+});
+
 test('daysOf: a whole day with a time at its end has none; an end before the start is left for the element to tell', () => {
   const read = (start, end) => daysOf([{ start, end }], { from: '2026-12-01', to: '2026-12-31' }).map(({ day, events: [each] }) => [day, each.start, each.end]);
   assert.deepEqual(read('2026-12-03', '2026-12-03T10:00'), [['2026-12-03', null, null]]);
