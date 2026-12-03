@@ -288,19 +288,19 @@ const serve = (host: FileBrowserHost): Served => {
 
   /** The contents. */
   /** A row's text, kept while its item is the same object and the language and the word for a folder are the same. */
-  const told = new WeakMap<FileItem, readonly [string, string]>();
+  const rowText = new WeakMap<FileItem, readonly [string, string]>();
   const about = (item: FileItem, language: string | undefined): string => {
     const { folder, size, date } = item;
     const kindText = folder ? words(host, 'kind-text', 'Folder') : '';
     const key = `${language ?? ''} ${kindText}`;
-    const known = told.get(item);
+    const known = rowText.get(item);
     if (known !== undefined && known[0] === key) return known[1];
     const { bytes, day: dayFormat, instant } = formatsOf(language);
     const when = date === undefined ? null : new Date(date);
     const kind = folder ? kindText : size === undefined ? '' : bytes.format(size);
     const day = when === null ? '' : Number.isNaN(when.getTime()) ? (date as string) : (/^\d{4}-\d\d-\d\d$/.test(date ?? '') ? dayFormat : instant).format(when);
     const text = [kind, day].filter((each) => each !== '').join(', ');
-    told.set(item, [key, text]);
+    rowText.set(item, [key, text]);
     return text;
   };
   const row = (item: FileItem, old: ReadonlyMap<string, HTMLElement>, cut: ReadonlySet<string>, language: string | undefined): HTMLElement => {
