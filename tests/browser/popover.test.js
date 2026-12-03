@@ -163,3 +163,14 @@ it('in a part that runs the other way than the page, on each side it can take: i
       },
     );
 });
+
+it('one that runs the other way and fits on neither side of its button slides into the window (CONTROL: no room above or below)', async () => {
+  box = document.body.appendChild(document.createElement('div'));
+  const high = Math.round(innerHeight * 0.7);
+  box.innerHTML = `<div dir="rtl" style="position:fixed;left:45%;top:50%"><button popovertarget="p">Open</button><div id="p" popover data-vera-popover data-vera-look="none" aria-label="P"><div style="width:100px;height:${high}px"></div></div></div>`;
+  const [button, popup] = [box.querySelector('button'), box.querySelector('[popover]')];
+  await open(button, popup);
+  expect(popup.hasAttribute('data-vera-crossed'), `${ON}: CONTROL, marked`).to.equal(true);
+  expect(Math.max(rect(button).top, innerHeight - rect(button).bottom), `${ON}: CONTROL, no room`).to.be.below(rect(popup).height);
+  expect([rect(popup).top >= -0.5, rect(popup).bottom <= innerHeight + 0.5], `${ON}: ${rect(popup).top} to ${rect(popup).bottom} of ${innerHeight}`).to.deep.equal([true, true]);
+});
