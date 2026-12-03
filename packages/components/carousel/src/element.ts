@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, serveFound } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, serveFound, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { nearest, pagesOf } from './carousel/pages.js';
 import { LOOK, SHEET } from './carousel/sheet.js';
@@ -72,17 +72,35 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   let hand = false;
 
   const rtl = (): boolean => win.getComputedStyle(list).direction === 'rtl';
+  /** Down, where the page's CSS snaps the list on y (or on the block axis): Swiper's and Embla's vertical carousel. */
+  const down = (): boolean => /^(?:y|block)\b/.test(win.getComputedStyle(list).scrollSnapType);
   const slides = (): HTMLElement[] => [...list.children] as HTMLElement[];
   /** Right to left the engine counts down from 0. */
-  const scrolled = (): number => Math.abs(list.scrollLeft);
+  const scrolled = (): number => (down() ? list.scrollTop : Math.abs(list.scrollLeft));
+  /** The length of the list's box along its axis. */
+  const length = (): number => (down() ? list.clientHeight : list.clientWidth);
 
   const measure = (): void => {
     const box = list.getBoundingClientRect();
     const right = rtl();
     const at = scrolled();
+    const style = win.getComputedStyle(list);
+    if (down()) {
+      const scale = box.height / list.offsetHeight || 1;
+      const pad = parseFloat(style.scrollPaddingBlockStart) || 0;
+      pages = pagesOf(
+        slides().flatMap((slide) => {
+          const { top, height } = slide.getBoundingClientRect();
+          return height === 0 ? [] : [{ start: (top - box.top) / scale + at - pad, size: height / scale }];
+        }),
+        list.clientHeight,
+        list.scrollHeight - list.clientHeight,
+      );
+      return;
+    }
     /** Boxes are measured as drawn and scroll positions as laid out: a transform on an ancestor scales only the first. */
     const scale = box.width / list.offsetWidth || 1;
-    const pad = parseFloat(win.getComputedStyle(list).scrollPaddingInlineStart) || 0;
+    const pad = parseFloat(style.scrollPaddingInlineStart) || 0;
     pages = pagesOf(
       slides().flatMap((slide) => {
         const { left, right: end, width } = slide.getBoundingClientRect();
@@ -93,7 +111,8 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     );
   };
 
-  const label = (n: number): string => (host.getAttribute('page-label') ?? 'Page {n} of {count}').replace('{n}', String(n + 1)).replace('{count}', String(pages.length));
+  /** In the page's numerals, by words(): "{n}" and "{count}". */
+  const label = (n: number): string => words(host, 'page-label', 'Page {n} of {count}', { n: n + 1, count: pages.length });
 
   const onPage = (event: Event): void => {
     const button = (event.target as Element).closest('button');
@@ -189,7 +208,8 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     resized = false;
     waits = 0;
     const still = win.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
-    list.scrollTo({ left: pages[target] * (rtl() ? -1 : 1), behavior: still ? 'instant' : 'smooth' });
+    const behavior = still ? 'instant' : 'smooth';
+    list.scrollTo(down() ? { top: pages[target], behavior } : { left: pages[target] * (rtl() ? -1 : 1), behavior });
     soon();
   };
   const step = (by: 1 | -1): void => {
@@ -216,11 +236,11 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     if (target === null && !(hand && timer !== 0)) resized = true;
     soon();
   };
-  /** The engine snaps again for a width alone. An image that loads is a height, and so is the observer's first reading, which may come late. */
-  let wide = list.clientWidth;
+  /** The engine snaps again for a change along the axis alone. Across it (an image that loads, in a carousel across) it does not, nor at the observer's first reading, which may come late. */
+  let wide = length();
   const onResize = (): void => {
     const was = wide;
-    wide = list.clientWidth;
+    wide = length();
     if (wide === was) soon();
     else onChange();
   };

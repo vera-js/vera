@@ -96,9 +96,12 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     edited = false;
   };
   const dirty = (): boolean => field !== null && edited && field.value !== previous;
+  /** A save that failed is marked for the look until the next save or Escape: said once, seen for as long as it is so. */
+  const unfail = (): void => host.removeAttribute('data-vera-failed');
   const restore = (): void => {
     if (field !== null && dirty()) put(field, previous);
     edited = false;
+    unfail();
   };
   const label = (name: string, words: string): string => host.getAttribute(name) ?? words;
 
@@ -121,6 +124,7 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     const go = host.dispatchEvent(new win.CustomEvent<InlineEditSaveDetail>('inlineeditsave', { detail, bubbles: true, cancelable: true }));
     open = false;
     if (!go) return;
+    unfail();
     if (waits.length === 0) {
       settle(value);
       announce(host, label('saved-label', 'Saved'));
@@ -141,7 +145,10 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
     saving = false;
     busy.giveBack();
     host.removeAttribute('data-vera-saving');
-    if (failed) announce(host, label('failed-label', 'Not saved'));
+    if (failed) {
+      host.setAttribute('data-vera-failed', '');
+      announce(host, label('failed-label', 'Not saved'));
+    }
     else {
       if (field === target) settle(value);
       announce(host, label('saved-label', 'Saved'));
@@ -231,6 +238,7 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
   doc.addEventListener('mouseup', onPointerEnd);
   doc.addEventListener('pointercancel', onPointerEnd);
   return () => {
+    unfail();
     observer.disconnect();
     win.clearTimeout(ending);
     if (__DEV__) win.clearTimeout(timer);

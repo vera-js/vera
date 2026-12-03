@@ -75,6 +75,13 @@
               "values": [
                 "(present while a save waits)"
               ]
+            },
+            {
+              "on": "vera-inline-edit",
+              "attribute": "data-vera-failed",
+              "values": [
+                "(present after a save failed, until the next save or Escape)"
+              ]
             }
           ],
           "vera-custom-states": []

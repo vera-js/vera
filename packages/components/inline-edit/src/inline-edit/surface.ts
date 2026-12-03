@@ -29,7 +29,10 @@ export const inlineEditSurface = {
     { name: 'save', description: 'Yours: a button that saves.' },
     { name: 'cancel', description: 'Yours: a button that puts the last saved value back.' },
   ],
-  states: [{ on: 'vera-inline-edit', attribute: 'data-vera-saving', values: ['(present while a save waits)'] }],
+  states: [
+    { on: 'vera-inline-edit', attribute: 'data-vera-saving', values: ['(present while a save waits)'] },
+    { on: 'vera-inline-edit', attribute: 'data-vera-failed', values: ['(present after a save failed, until the next save or Escape)'] },
+  ],
   customStates: [],
   tokens: ['--vera-border-control', '--vera-fg', '--vera-focus', '--vera-radius', '--vera-surface'],
 } as const satisfies ComponentSurface;

@@ -140,7 +140,9 @@ describe('inline-edit: a save that waits', () => {
     expect(host.hasAttribute('data-vera-saving')).to.equal(false);
     expect(field.value).to.equal('Two');
     await until(() => said().includes('Not saved'), '"Not saved" to be said', 3000);
+    expect(host.hasAttribute('data-vera-failed'), 'marked for the look').to.equal(true);
     await sendKeys({ press: 'Enter' });
+    expect(host.hasAttribute('data-vera-failed'), 'a new save takes the mark off').to.equal(false);
     expect(saves).to.deep.equal([['One', 'Two'], ['One', 'Two']]);
     settle.resolve();
     await until(() => !field.readOnly, 'the field to unlock again', 3000);

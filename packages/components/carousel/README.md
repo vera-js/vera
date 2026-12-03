@@ -29,7 +29,8 @@ With no script it is a plain list and the buttons stay hidden.
 - **The buttons** are yours, with your words or icon and a name. At an end one is `aria-disabled` and keeps focus. `rewind` makes next go
   to the start from the end, and previous to the end from the start. Both are hidden when there is one page.
 - **`data-vera-part="pages"`**, an empty box of yours, gets a button for each page, named "Page 2 of 4", the current one with
-  `aria-current="true"`. `page-label="Screen {n} of {count}"` gives your own words. They are buttons, not tabs.
+  `aria-current="true"`. `page-label="Screen {n} of {count}"` gives your own words, with the numbers in the page's numerals, and
+  `page-label-one`, `page-label-few`… a language's plural forms of `{count}`. They are buttons, not tabs.
 - **`goTo(index)`** scrolls to a page, from 0.
 - **`carouselchange`** bubbles once the scroll has been still for 150 ms on another page: `detail` is `{ index, pages, reason }`, `reason`
   `button`, `scroll` or `script`. A scroll of the user's that stalls for longer is taken as ended, and the rest of it is another change; one by a button or `goTo` is waited for, about a second. A change of size or of the slides fires nothing by itself; a press or a scroll of the user's that is under way is still told.
@@ -41,5 +42,7 @@ With no script it is a plain list and the buttons stay hidden.
   that makes none of its own reaches a list of plain slides by the buttons only.
 - **Reduced motion:** the buttons jump.
 - **Right to left** follows the list's direction.
+- **Down:** where your CSS snaps the list on y (`scroll-snap-type: y mandatory`, or `block`), the pages go down it. The look is across, so
+  write the rest too: the list `flex-direction: column; overflow-y: auto` and a `block-size`, and each slide its own `block-size`.
 - **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the look of the page dots; the scrolling stays.
-- **Not in this version:** autoplay, an endless loop, dragging with a mouse, a vertical one.
+- **Not in this version:** autoplay, an endless loop, dragging with a mouse.

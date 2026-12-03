@@ -9,7 +9,7 @@ import { effect, isServer } from '@verajs/core';
 import { anchor } from '@vera-hooks/anchor';
 import type { Anchored } from '@vera-hooks/anchor';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, composing, flatText } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, composing, flatText, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET, TARGET_LOOK, TARGET_SHEET } from './tour/sheet.js';
@@ -148,8 +148,9 @@ const serve = (host: TourHost): (() => void) => {
     if (__DEV__ && heading === null) console.warn(diagnostic('tour', `<${host.localName}>`, 'tour-no-heading', __DEV__ && PROSE['tour-no-heading']()));
     const title = flatText(heading?.textContent ?? '');
     /** Not said twice: a step "Export" about the button "Export". */
-    const about = name === '' || name === title ? '' : words('about-message').replace('{name}', name);
-    const count = words('count-message').replace('{number}', String(index + 1)).replace('{count}', String(list.children.length));
+    const about = name === '' || name === title ? '' : wordsOf(host, 'about-message', WORDS['about-message'], { name });
+    /** In the page's numerals, and `count-message-one`, `-few`… a language's plural forms of {count}. */
+    const count = wordsOf(host, 'count-message', WORDS['count-message'], { number: index + 1, count: list.children.length });
     const counter = part('count', panel);
     if (counter !== null) counter.textContent = count;
     const last = index === list.children.length - 1;

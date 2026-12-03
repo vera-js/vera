@@ -37,7 +37,8 @@ document.body.innerHTML = `
 - **Escape ends it.** A list, a menu or a dialog that closes on the same press has it first. No arrow keys: they belong to your fields.
 - **Your own panel:** a child marked `data-vera-part="panel"`, written `hidden`, with any of the parts `count`, `step` (where the step's content
   goes), `previous`, `next`, `done` and `close`. Without one, one is made, worded by `previous-text`, `next-text`, `done-text` and `close-text`.
-- **Other words:** `count-message` with `{number}` and `{count}`, and `about-message` with `{name}`, which tells a screen reader what the step is about.
+- **Other words:** `count-message` with `{number}` and `{count}`, in the page's numerals (and `count-message-one`, `-few`… for a
+  language's plural forms of `{count}`), and `about-message` with `{name}`, which tells a screen reader what the step is about.
 - **Events:** `beforetourstep`, cancelable, then `tourstep`, both with `{ index, step }`; `tourend` with `{ reason, index }`, `reason` being `done`,
   `close`, `escape` or `script`. Open the tab or menu a step is about in `beforetourstep`. Where that takes time, cancel it and call `start(index)` after.
 - **A step's nodes are moved,** not copied, and go back: your listeners stay. An `<iframe>` in a step loads again.

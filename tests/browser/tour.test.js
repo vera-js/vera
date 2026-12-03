@@ -59,6 +59,16 @@ it('goes from step to step, focuses each heading, and at the end puts the nodes 
   expect(events).to.deep.equal([['beforetourstep', 0], ['tourstep', 0], ['beforetourstep', 1], ['tourstep', 1], ['beforetourstep', 2], ['tourstep', 2], ['tourend', 'done']]);
 });
 
+it('the count is in the page\'s numerals and its plural form (CONTROL: "1 of 3" in English)', async () => {
+  await place(STEPS + START, 'lang="ar-EG" count-message="{number} من {count}"');
+  $('go').click();
+  expect(part('count').textContent).to.equal('١ من ٣');
+  host.querySelector('[data-vera-part="close"]')?.click();
+  await place(STEPS + START, 'lang="de" count-message="Schritt {number} von {count}" count-message-other="Schritt {number} von {count} Schritten"');
+  $('go').click();
+  expect(part('count').textContent).to.equal('Schritt 1 von 3 Schritten');
+});
+
 it('Escape ends it, after a page that took the key and not from another open dialog (CONTROL: the last press)', async () => {
   await place();
   $('go').click();

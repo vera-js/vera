@@ -28,7 +28,8 @@ document.querySelector('vera-inline-edit').addEventListener('inlineeditsave', (e
   the field is valid: otherwise it stays as typed and its `invalid` event fires, which `<vera-field>` shows.
 - **`inlineeditsave`** bubbles, with `detail.value` and `detail.previous`. Cancel it to refuse: the text stays, and Escape
   still puts the old value back. Call `detail.waitUntil(promise)` in the listener, before any `await`, to save to a server:
-  the field is read-only and `aria-busy` until it settles. If it rejects, the text stays and can be saved again.
+  the field is read-only and `aria-busy` until it settles. If it rejects, the text stays and can be saved again, and the element
+  carries `data-vera-failed` for your look until the next save or Escape.
 - **Escape**, or your `data-vera-part="cancel"` button, puts the last saved value back through the browser's own editing
   where the engine allows it, so undo still works. With nothing changed, Escape is left to the dialog or popover around it.
 - **Give your save and cancel buttons `type="button"`** inside a form, or a press submits it too.

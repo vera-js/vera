@@ -92,6 +92,31 @@ it('a page button, goTo and the user\'s own scroll each say why; goTo is not sai
   expect(said()).to.not.include('Screen 1 of 4');
 });
 
+it('snapped on y by the page, next goes down to the second slide and a page button to the last (CONTROL: across, it goes across)', async () => {
+  await place('', 4, '');
+  list.style.cssText = 'display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;block-size:40px';
+  await wait(300);
+  part('next').click();
+  await until(() => current() === 1, 'the second page', 4000);
+  expect([list.scrollTop, list.scrollLeft]).to.deep.equal([40, 0]);
+  part('pages').children[3].click();
+  await until(() => current() === 3, 'the last page', 4000);
+  expect(list.children[3].getBoundingClientRect().top).to.be.closeTo(list.getBoundingClientRect().top, 1);
+  await place();
+  part('next').click();
+  await until(() => current() === 1, 'CONTROL: the second page across', 4000);
+  expect([list.scrollTop, list.scrollLeft], 'CONTROL').to.deep.equal([0, 200]);
+});
+
+it('page-label speaks the page\'s numerals and its plural forms (CONTROL: English by default)', async () => {
+  await place('page-label="Seite {n} von {count}" page-label-other="Seite {n} von {count} Seiten" lang="de"');
+  expect(part('pages').children[1].getAttribute('aria-label')).to.equal('Seite 2 von 4 Seiten');
+  await place('page-label="صفحة {n} من {count}" lang="ar-EG"');
+  expect(part('pages').children[1].getAttribute('aria-label')).to.equal('صفحة ٢ من ٤');
+  await place();
+  expect(part('pages').children[1].getAttribute('aria-label'), 'CONTROL').to.equal('Page 2 of 4');
+});
+
 it('right to left, next goes to the second slide', async () => {
   await place('dir="rtl"');
   part('next').click();
