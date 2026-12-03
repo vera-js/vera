@@ -179,7 +179,10 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
   const lent = borrow();
   const show = (): void => {
     const state = stateOf(input);
-    button.hidden = SHEET in input.getRootNode() ? state.value === '' && !input.matches(':placeholder-shown') : !clearShown(state);
+    const sheet = SHEET in input.getRootNode();
+    /** Here, not once: a page that renders its own `placeholder=""` again has taken it off. */
+    if (sheet && input.placeholder === '') lent.write(input, 'placeholder', ' ');
+    button.hidden = sheet ? state.value === '' && !input.matches(':placeholder-shown') : !clearShown(state);
   };
   const onClick = (): void => {
     /** Asked again: nothing says that the page has made the input read-only or disabled since, and then the deletion would be another field's. */
@@ -206,7 +209,6 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
     if (event.persisted) show();
   };
   const root = input.getRootNode();
-  if (SHEET in root && input.placeholder === '') lent.write(input, 'placeholder', ' ');
   place(input, button);
   show();
   button.addEventListener('click', onClick);

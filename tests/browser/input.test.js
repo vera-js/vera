@@ -153,6 +153,9 @@ describe('vera-input', () => {
     await option(false);
     expect([a.getAttribute('placeholder'), b.getAttribute('placeholder')]).to.deep.equal([null, 'Find']);
     await option(true);
+    a.placeholder = '';
+    a.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(a.getAttribute('placeholder'), 'taken off by the page, lent again').to.equal(' ');
     a.placeholder = 'Later';
     await option(false);
     expect(a.getAttribute('placeholder')).to.equal('Later');
