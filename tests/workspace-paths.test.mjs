@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { posix } from '../scripts/fs-path.mjs';
 import { pathsFor } from '../scripts/tsconfig-paths.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -83,7 +84,7 @@ test('components and hooks are mapped by patterns, and every one of them resolve
       const file = ts.resolveModuleName(specifier, `${process.cwd()}/packages/x.ts`, { paths, pathsBasePath: process.cwd(), module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext }, ts.sys, undefined, undefined, ts.ModuleKind.ESNext).resolvedModule?.resolvedFileName;
       const first = pathsFor(paths, specifier).find((target) => existsSync(target));
       const plain = existsSync(`${dir}/src/register.ts`) && name !== '@vera-components/select' ? 'register.ts' : 'index.ts';
-      if (first === undefined || (key === '.' && !first.endsWith(`/src/${plain}`)) || !first.startsWith(`./${dir}/src/`) || !file?.replaceAll('\\', '/').endsWith(first.slice(1))) wrong.push(`${specifier}: ${first}, TypeScript: ${file}`);
+      if (first === undefined || (key === '.' && !first.endsWith(`/src/${plain}`)) || !first.startsWith(`./${dir}/src/`) || file === undefined || !posix(file).endsWith(first.slice(1))) wrong.push(`${specifier}: ${first}, TypeScript: ${file}`);
     }
   assert.ok(entries > ours.length, `CONTROL: ${entries} entries of ${ours.length} packages`);
   assert.deepEqual(wrong, []);

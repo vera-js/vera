@@ -141,7 +141,30 @@ const doorTwice = () =>
     stdin: { contents: "import { useDefaults } from './packages/core/src/services/door.ts'; const f = () => undefined; useDefaults(f); useDefaults(f);", resolveDir: join(root), loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', define: { __DEV__: 'true' }, tsconfigRaw: '{}', logLevel: 'silent',
   }).outputFiles[0].text)}`);
-const REJECTING = [['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice], ...[...CMS_REJECTIONS, ...CMS_WRITER_REJECTIONS].map(([code, run]) => [`cms: ${code}`, run])];
+/** image-cropper's toFile(): no parts, a picture with no size of its own, and an engine that makes no file. This DOM has no decode and no canvas. */
+const { toFile } = await load('vera-components/image-cropper/export');
+const cropper = (across) => {
+  const host = document.createElement('div');
+  host.innerHTML = `<div data-vera-part="picture"><img alt=""></div>${['left', 'top', 'width', 'height'].map((side) => `<input type="number" data-vera-part="${side}" value="10">`).join('')}`;
+  const image = host.querySelector('img');
+  Object.defineProperties(image, { decode: { value: async () => {} }, naturalWidth: { value: across }, naturalHeight: { value: across } });
+  host.ownerDocument.createElement = (name) => (name === 'canvas' ? { getContext: () => null } : dom.window.Document.prototype.createElement.call(document, name));
+  return host;
+};
+const cropping = async (host) => {
+  try {
+    return await toFile(host);
+  } finally {
+    delete document.createElement;
+  }
+};
+const CROPS = [
+  ['image-cropper: no parts', () => cropping(document.createElement('div'))],
+  ['image-cropper: no size', () => cropping(cropper(0))],
+  ['image-cropper: no file', () => cropping(cropper(100))],
+];
+
+const REJECTING = [...CROPS, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice], ...[...CMS_REJECTIONS, ...CMS_WRITER_REJECTIONS].map(([code, run]) => [`cms: ${code}`, run])];
 
 for (const [label, call, expected] of CASES) {
   test(`${label} names the mistake`, { skip }, () => {

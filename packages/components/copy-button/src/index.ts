@@ -85,14 +85,17 @@ const copy = async (button: HTMLElement): Promise<void> => {
     button.dispatchEvent(new CustomEvent<CopyFailDetail>('copyfail', { detail: { error: new Error('nothing to copy') }, bubbles: true }));
     return;
   }
-  let error: unknown;
+  const { clipboard } = button.ownerDocument.defaultView?.navigator ?? {};
+  let error: unknown = new Error('no clipboard');
   try {
-    const { clipboard } = button.ownerDocument.defaultView?.navigator ?? {};
-    if (clipboard === undefined) throw new Error('no clipboard');
-    await clipboard.writeText(text);
+    if (clipboard !== undefined) {
+      await clipboard.writeText(text);
+      error = undefined;
+    }
   } catch (refused) {
-    if (!copyByCommand(button.ownerDocument, text)) error = refused;
+    error = refused;
   }
+  if (error !== undefined && copyByCommand(button.ownerDocument, text)) error = undefined;
   show(button, error === undefined);
   if (error === undefined) button.dispatchEvent(new CustomEvent<CopyDoneDetail>('copydone', { detail: { text }, bubbles: true }));
   else {

@@ -136,19 +136,19 @@ const ALLOWED = [
   ],
   [
     'tests/browser/carousel.test.js',
-    186,
+    193,
     'await wait(400);',
     'the claim is that a change of size alone fires nothing: the time after which a scroll is at rest has passed',
   ],
   [
     'tests/browser/copy-button.test.js',
-    132,
+    137,
     'await new Promise((resolve) => setTimeout(resolve, 1200));',
     "the claim is that time passed: the first press's two seconds ran out and it is still marked",
   ],
   [
     'tests/browser/copy-button.test.js',
-    138,
+    143,
     'await new Promise((resolve) => setTimeout(resolve, 1200));',
     "an error of the removed button comes from its own two seconds' timer, where nothing else ends",
   ],

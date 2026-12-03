@@ -48,6 +48,16 @@ if (SCENARIO === 'ssr') {
     flush();
     await Promise.resolve();
     out.served = (await element.ready()) && element.querySelector('textarea').getAttribute('aria-hidden') === 'true';
+  } else if (SCENARIO === 'no-live') {
+    await load('vera-components/markdown-editor');
+    const element = document.createElement(TAG);
+    element.innerHTML = MARKUP;
+    element.plugins = [{ name: 'broken', extensions: () => Promise.reject(new Error('of a plugin')) }];
+    document.body.append(element);
+    flush();
+    await Promise.resolve();
+    out.there = await element.ready();
+    out.textarea = element.querySelector('textarea').getAttribute('aria-hidden');
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/markdown-editor');
     const element = document.createElement(TAG);
@@ -87,6 +97,14 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(exports, ['defineAs']);
     assert.equal(untouched, true, `<${TAG}> stays free`);
     assert.deepEqual(said, []);
+  });
+
+  test('where the live editor cannot load the textarea stays, and development says markdown-editor-no-live once', () => {
+    const { there, textarea, said } = run('no-live');
+    assert.deepEqual([there, textarea], [false, null]);
+    assert.deepEqual(said.filter((line) => !line.includes('markdown-editor-no-live')), []);
+    assert.equal(said.length, isProduction ? 0 : 1);
+    if (!isProduction) assert.match(said[0], /of a plugin/);
   });
 
   test('defineAs registers under the caller\'s tag, and the element serves the textarea in it', () => {

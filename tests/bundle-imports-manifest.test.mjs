@@ -72,9 +72,11 @@ const manifestDeps = (dir) => {
   const m = JSON.parse(readFileSync(path, 'utf8'));
   return [...Object.keys(m.dependencies ?? {}), ...Object.keys(m.peerDependencies ?? {})].filter((n) => n.startsWith('@verajs/')).map((n) => n.slice('@verajs/'.length));
 };
+/** The two that inline field-editor, which is private as the shared ones are. */
+const EDITORS = ['components/code-editor', 'components/markdown-editor'];
 /** A package's own directory, the shared ones, and its dependencies' directories, transitively. */
 const allowedFor = (p) => {
-  const allowed = new Set([p.dir, 'shared-utils', 'shared-types', ...(p.dir.startsWith('components/') ? ['components-utils'] : [])]);
+  const allowed = new Set([p.dir, 'shared-utils', 'shared-types', ...(p.dir.startsWith('components/') || p.dir === 'field-editor' ? ['components-utils'] : []), ...(EDITORS.includes(p.dir) ? ['field-editor'] : [])]);
   const queue = [...manifestDeps(p.dir), ...(KNOWN_UNDECLARED[p.dir] ?? []).map((n) => n.slice('@verajs/'.length))];
   while (queue.length) {
     const dir = queue.shift();

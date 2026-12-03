@@ -334,7 +334,7 @@ const EXPECTED_RECIPES = {
   'packages/components/kbd/README.md': 2,
   'packages/components/field/README.md': 1,
   'packages/components/icon/README.md': 1,
-  'packages/components/select/README.md': 1, // the move into packages/components (2026-11-21) gave select its first recipe
+  'packages/components/select/README.md': 2, // the move into packages/components (2026-11-21) gave select its first recipe; 1 → 2: a select of fonts (2026-12-02)
   /** Newly runnable: the runner had no `MutationObserver` and executed recipes as `data:` URLs, so
    * `import.meta.url` was a base64 blob and the autoloader refused it. Both fixed, so the package's
    * quick start is executed rather than merely printed. */
