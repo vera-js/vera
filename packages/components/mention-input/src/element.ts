@@ -16,6 +16,7 @@ import type { Suggestion } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { spotOf } from './mention-input/caret.js';
+import type { Spot } from './mention-input/caret.js';
 import { queryAt } from './mention-input/query.js';
 import type { Query } from './mention-input/query.js';
 import { LOOK, MARK, SHEET } from './mention-input/sheet.js';
@@ -87,6 +88,11 @@ const serve = (host: HTMLElement, field: Field): Served => {
   let placed: Anchored | null = null;
   /** Where the box at the caret was last put. */
   let stood = '';
+  /** The last reading of the mirror: a scroll of the field changes none of it. */
+  let spotted: Spot = { x: 0, y: 0, width: 0, height: 0 };
+  /** The row that was active when an edit was announced, for one that then does not come. */
+  let parked: Suggestion | null = null;
+  let parking = 0;
 
   const off = (): boolean => field.matches(':disabled') || field.readOnly;
   const isOpen = (): boolean => isPopoverOpen(list);
@@ -144,8 +150,11 @@ const serve = (host: HTMLElement, field: Field): Served => {
   };
 
   /** The box over the trigger's letter. Against where the box itself lands, so a border or a page's own place for the host is no matter. */
-  const place = (at: Query): void => {
-    const { x, y, width, height } = spotOf(field, at.start, host);
+  const place = (at: Query, again = true): void => {
+    if (again) spotted = spotOf(field, at.start, host);
+    const { width, height } = spotted;
+    const x = spotted.x - field.scrollLeft;
+    const y = spotted.y - (field.localName === 'textarea' ? field.scrollTop : 0);
     spot.style.translate = 'none';
     spot.style.width = `${width}px`;
     spot.style.height = `${height}px`;
@@ -225,6 +234,8 @@ const serve = (host: HTMLElement, field: Field): Served => {
     else hide();
     say();
     if (!isOpen()) return;
+    /** The rows of the query before this one may still stand: none is taken until the answer is here. */
+    if (isBusy()) return setActive(null);
     const kept = moved ? shown.find((row) => row.value === held && !row.disabled) : undefined;
     setActive(kept ?? (at.text === '' ? null : (shown.find((row) => !row.disabled) ?? null)));
   };
@@ -250,17 +261,17 @@ const serve = (host: HTMLElement, field: Field): Served => {
 
   /**
    * Writes over the trigger and the query as the user's own edit, so one undo brings them back. The setter serves where the engine refuses
-   * the command, and where `maxlength`, which binds typing and not a script, would cut the text. False when the page refused the edit.
+   * the command. False when the page refused the edit, or when the field's `maxlength` has no room for it: nothing is cut, and nothing is over it.
    */
   const write = ({ start, end }: Query, text: string): boolean => {
     const { value, maxLength } = field;
+    if (maxLength >= 0 && value.length - (end - start) + text.length > maxLength) return false;
     writing = true;
     beforeInput = null;
     try {
       field.focus();
       field.setSelectionRange(start, end);
-      const fits = maxLength < 0 || value.length - (end - start) + text.length <= maxLength;
-      const done = fits && typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text);
+      const done = typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text);
       if ((beforeInput as Event | null)?.defaultPrevented) {
         field.setSelectionRange(end, end);
         return false;
@@ -283,17 +294,22 @@ const serve = (host: HTMLElement, field: Field): Served => {
     if (!host.dispatchEvent(new win.CustomEvent('beforementionselect', { detail, bubbles: true, cancelable: true }))) return;
     /** Closed first, so nothing is active while the text changes. */
     stop();
+    /** In the middle of the same name, its end goes too: "@an|n" is "@ann", and not "@annn". */
+    const rest = /^\S*/.exec(field.value.slice(at.end))![0];
+    const end = fold(detail.value, language).startsWith(fold(at.text + rest, language)) ? at.end + rest.length : at.end;
     /** A space after it, where the text goes on with none. */
-    if (!write(at, `${at.trigger}${detail.value}${/^\s/.test(field.value.slice(at.end)) ? '' : ' '}`)) return;
+    if (!write({ ...at, end }, `${at.trigger}${detail.value}${/^\s/.test(field.value.slice(end)) ? '' : ' '}`)) return;
     host.dispatchEvent(new win.CustomEvent('mentionselect', { detail, bubbles: true }));
   };
 
   const onKeyDown = (event: Event): void => {
     const { key, isComposing, keyCode, ctrlKey, metaKey, altKey, shiftKey } = event as KeyboardEvent;
+    if (event.target !== field) return;
     /** 229: Safari's key that ends a composition says nothing else of it. */
     if (event.defaultPrevented || isComposing || keyCode === 229 || !isOpen() || query === null) return;
     if (ctrlKey || metaKey || altKey || shiftKey) return;
     if (key === 'ArrowDown' || key === 'ArrowUp') {
+      if (isBusy()) return event.preventDefault();
       moved = true;
       setActive(shown[placeAfter(active === null ? -1 : shown.indexOf(active), key === 'ArrowDown' ? 1 : -1, shown.length)] ?? null);
     } else if (active !== null && (key === 'Enter' || (key === 'Tab' && query.text !== ''))) choose(active);
@@ -307,10 +323,19 @@ const serve = (host: HTMLElement, field: Field): Served => {
   };
   const onBeforeInput = (event: Event): void => {
     beforeInput = event;
+    if (writing || active === null) return;
     /** Before the text changes: NVDA says no deletion while a row is active. */
+    parked = active;
     setActive(null);
+    win.clearTimeout(parking);
+    /** A page that refused the edit, or a full `maxlength`, leaves the text as it was: the row is active again. */
+    parking = win.setTimeout(() => {
+      if (parked !== null && query !== null && isOpen() && shown.includes(parked)) setActive(parked);
+      parked = null;
+    }, 0);
   };
   const onInput = (event: Event): void => {
+    parked = null;
     if (writing) return;
     /** Autofill, a spelling correction, undo and a script's event are no request for suggestions. */
     const how = (event as InputEvent).inputType ?? '';
@@ -339,11 +364,10 @@ const serve = (host: HTMLElement, field: Field): Served => {
     if (!isOpen() && placed !== null) stop();
   };
   const onScroll = (): void => {
-    if (query !== null && isOpen()) place(query);
+    if (query !== null && isOpen()) place(query, false);
   };
 
   const heard: [EventTarget, string, (event: never) => void][] = [
-    [field, 'keydown', onKeyDown],
     [field, 'beforeinput', onBeforeInput],
     [field, 'input', onInput],
     [field, 'scroll', onScroll],
@@ -356,6 +380,8 @@ const serve = (host: HTMLElement, field: Field): Served => {
     [doc, 'selectionchange', onSelection],
   ];
   for (const [target, type, listener] of heard) target.addEventListener(type, listener as EventListener);
+  /** On the way down: a page's own listener on the field, where Enter sends, comes after it and can see that the key was the list's. */
+  host.addEventListener('keydown', onKeyDown, true);
 
   return {
     field,
@@ -369,7 +395,9 @@ const serve = (host: HTMLElement, field: Field): Served => {
     },
     release: () => {
       stop();
+      win.clearTimeout(parking);
       watch.disconnect();
+      host.removeEventListener('keydown', onKeyDown, true);
       for (const [target, type, listener] of heard) target.removeEventListener(type, listener as EventListener);
       for (const each of undo) each();
       list.remove();

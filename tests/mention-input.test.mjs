@@ -209,6 +209,55 @@ test('rows the page writes are drawn while the list is wanted, and the row a key
   assert.deepEqual(rows(), ['zero', 'one', '*two']);
 });
 
+test('while it is busy the rows of the query before are not taken', async () => {
+  const host = await fresh(MARKUP(' filter="none"', '<datalist><option>ann</option></datalist>'));
+  await type('@a');
+  assert.deepEqual(rows(), ['*ann'], 'CONTROL');
+  host.addEventListener('mentionquery', () => host.querySelector('datalist').setAttribute('aria-busy', 'true'));
+  await type('@bo');
+  assert.deepEqual(rows(), ['ann']);
+  await press('ArrowDown');
+  assert.equal(await press('Enter'), false);
+  assert.equal(field().value, '@bo');
+});
+
+test("a page's own listener on the field, there before the element served it, sees that Enter was the list's", async () => {
+  const sent = [];
+  document.body.innerHTML = '';
+  await settle();
+  const holder = document.createElement('div');
+  holder.innerHTML = MARKUP();
+  holder.querySelector('textarea').addEventListener('keydown', (event) => event.key === 'Enter' && sent.push(event.defaultPrevented));
+  document.body.append(holder);
+  await settle();
+  field().focus();
+  await type('@a');
+  await press('Enter');
+  await press('Enter');
+  assert.deepEqual(sent, [true, false]);
+});
+
+test('an edit that is refused leaves the row active; one over maxlength is not written; the end of the same name goes with it', async () => {
+  await fresh(MARKUP('', undefined, '<textarea maxlength="5"></textarea>'));
+  await type('@a');
+  field().dispatchEvent(new win.InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText' }));
+  assert.deepEqual(rows(), ['ann Ann Lee'], 'CONTROL, as the edit is announced');
+  await settle();
+  assert.deepEqual(rows(), ['*ann Ann Lee']);
+  await press('Enter');
+  assert.equal(field().value, '@ann ', 'five letters fit');
+  await type('a @a');
+  await press('Enter');
+  assert.equal(field().value, 'a @a');
+  field().removeAttribute('maxlength');
+  await type('@an|n');
+  await press('Enter');
+  assert.equal(field().value, '@ann ');
+  await type('@a|bout');
+  await press('Enter');
+  assert.equal(field().value, '@ann bout', 'CONTROL, another word stays');
+});
+
 test('a one-line field, a disabled and a read-only one, and a composition', async () => {
   await fresh(MARKUP('', undefined, '<input>'));
   await type('@a');

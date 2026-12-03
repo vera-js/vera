@@ -31,12 +31,16 @@ of the value or the label, case and marks aside, the first 100 of them.
 **Keys.** After the bare `@` no row is active, so Enter is a new line and Tab leaves the field. From the first letter the first row is
 active: Enter or Tab takes it, and the arrows go to another. Shift+Tab always leaves. Escape closes the list, and it stays closed for that word.
 
-**A choice** is written as the user's own edit, with a space after it: `input` fires, and one undo brings back what was typed.
+**Where Enter sends** (a chat), ask `event.defaultPrevented` first: the list takes its keys on their way down, so your own listener on the field
+sees that this one was the list's.
+
+**A choice** is written as the user's own edit, with a space after it: `input` fires, and one undo brings back what was typed. One that the
+field's `maxlength` has no room for is not written.
 
 **Several triggers:** `trigger="@ #"`, with a `<datalist data-trigger="#">` for one of them. A datalist without it is for those with none of their own.
 
 **From a server:** listen to `mentionquery` (`{ trigger, query }`), put `aria-busy="true"` on the datalist while you wait, and write its options. With
-`filter="none"` they are all shown as they come. A late answer is yours to drop: compare its query with the last one.
+`filter="none"` they are all shown as they come, and while it is busy no row is active, so Enter takes none of the last query's. A late answer is yours to drop: compare its query with the last one.
 
 ```js
 let latest = '';

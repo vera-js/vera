@@ -7,7 +7,7 @@
 
 const COPIED = ['direction', 'fontFamily', 'fontFeatureSettings', 'fontKerning', 'fontSize', 'fontStretch', 'fontStyle', 'fontVariant', 'fontVariationSettings', 'fontWeight', 'letterSpacing', 'lineHeight', 'overflowWrap', 'paddingBottom', 'paddingLeft', 'paddingRight', 'paddingTop', 'borderBottomWidth', 'borderLeftWidth', 'borderRightWidth', 'borderTopWidth', 'tabSize', 'textAlign', 'textIndent', 'textTransform', 'wordBreak', 'wordSpacing'] as const;
 
-/** From the field's border box, in its own unscaled pixels. */
+/** From the field's border box, in its own unscaled pixels, as if the field were not scrolled. */
 export type Spot = { x: number; y: number; width: number; height: number };
 
 /** The letter at `index`. `holder` is where the box is put: a positioned element of ours. */
@@ -31,7 +31,10 @@ export const spotOf = (field: HTMLTextAreaElement | HTMLInputElement, index: num
   /** The room inside, less the scroll bar, which the mirror does not have. */
   const bars = field.offsetWidth - field.clientWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
   mirror.style.width = `${box.width / scale - bars}px`;
-  const text = mirror.appendChild(doc.createTextNode(field.value));
+  /** What comes after the letter's own line moves nothing above it. */
+  const ending = field.value.indexOf('\n', index);
+  const head = ending < 0 ? field.value : field.value.slice(0, ending);
+  const text = mirror.appendChild(doc.createTextNode(head));
   const range = doc.createRange();
   range.setStart(text, index);
   range.setEnd(text, Math.min(index + 1, text.length));
@@ -39,9 +42,9 @@ export const spotOf = (field: HTMLTextAreaElement | HTMLInputElement, index: num
   const from = mirror.getBoundingClientRect();
   clip.remove();
   return {
-    x: (at.left - from.left) / scale - field.scrollLeft,
+    x: (at.left - from.left) / scale,
     /** An input's one line is in the middle of it, whatever its height. */
-    y: lines ? (at.top - from.top) / scale - field.scrollTop : 0,
+    y: lines ? (at.top - from.top) / scale : 0,
     width: at.width / scale,
     height: lines ? at.height / scale : field.offsetHeight,
   };
