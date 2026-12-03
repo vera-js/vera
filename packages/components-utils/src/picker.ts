@@ -161,9 +161,9 @@ export const createPicker = (options: PickerOptions): Picker => {
   const off = (): boolean => input.matches(':disabled') || input.readOnly;
   const label = (): string => labelName(input, [trigger, popup]);
 
-  /** Named after the input, so two pickers on one page have two names: "Choose time, Start". */
   /** The popover's name as we wrote it. One the author or the page wrote is left alone, whenever it came. */
   let said: string | null = null;
+  /** Named after the input, so two pickers on one page have two names: "Choose time, Start". */
   const rename = () => {
     const named = label();
     const name = `${words()}${named === '' ? '' : `, ${named}`}`;
