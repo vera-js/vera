@@ -37,7 +37,7 @@ A terminal or an editor in it measures itself again by the event or by a `Resize
 the one before it, or after it where only that one may; with Shift it asks the one after it first. The last open pane stays open.
 In a drag, Escape puts it back. A double click gives back the `sizes` the panel was served with, and opens a collapsed pane beside the bar.
 
-**`snap="25% 50% repeat(100px)"`** holds the middle of a dragged bar at those places from the panel's start, inside its padding, within `snap-threshold` pixels (12).
+**`snap="25% 50% repeat(100px)"`** holds a dragged bar at those places, counted as `sizes` counts, from the panel's start and in the panes alone: `240px` is a first pane of 240, and 50% is even panes; within `snap-threshold` pixels (12).
 
 **`splitpanelresize`** fires on the element and bubbles, once for each change made by hand or by find-in-page: `{ sizes, collapsed, pane, reason }`. `pane` is the one before the bar and `reason` is
 `pointer`, `keyboard` or `find`. Store `sizes` and `collapsed`, and serve them in the markup.

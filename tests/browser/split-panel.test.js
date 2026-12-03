@@ -143,7 +143,7 @@ it('Escape in a drag puts everything back and tells nothing; a double click give
 it('snap holds a dragged bar at its places, within the threshold', async () => {
   const host = await mount('<div>a</div><div>b</div>', 'snap="50% repeat(200px)" snap-threshold="20" sizes="300px 1fr"', 'inline-size:807px;block-size:200px');
   await grab(bars(host)[0], -90);
-  near(wide(host).slice(0, 1), [196.5], 'its middle held at 200');
+  near(wide(host).slice(0, 1), [200], 'held at 200');
   await sendMouse({ type: 'up' });
   await drag(bars(host)[0], 60);
   near(wide(host).slice(0, 1), [260], 'CONTROL: far from every place, where the pointer is');
@@ -309,4 +309,27 @@ it('a collapsed size in em is of the pane, so the bar says what is laid out', as
   await sendKeys({ press: 'Enter' });
   near(wide(host), [60, 740], 'laid out');
   expect([least, bar.getAttribute('aria-valuenow')], ON).to.deep.equal(['8', '8']);
+});
+
+it('snap counts the panes alone: 25% is 1fr 3fr, and a length for the second bar of three leaves the first bar out', async () => {
+  const exact = (host) => panes(host).map((pane) => pane.getBoundingClientRect().width);
+  const two = await mount('<div>a</div><div>b</div>', 'snap="25%" sizes="1fr 3fr"', 'inline-size:807px;block-size:200px');
+  const served = exact(two);
+  await drag(bars(two)[0], 100);
+  expect(Math.abs(exact(two)[0] - served[0]) > 90, `${ON}: CONTROL, away from it`).to.equal(true);
+  await drag(bars(two)[0], -95);
+  expect(Math.abs(exact(two)[0] - served[0]) < 0.5, `${ON}: back: ${served} then ${exact(two)}`).to.equal(true);
+  holder.remove();
+  const three = await mount('<div>a</div><div>b</div><div>c</div>', 'snap="500px" sizes="200px 250px 1fr"');
+  await drag(bars(three)[1], 45);
+  near(wide(three), [200, 300, 300], 'the first two are 500');
+});
+
+it('a drag that only collapses writes no sizes (CONTROL: one that moves the bar does)', async () => {
+  const host = await mount('<nav style="min-width:120px" data-vera-collapsible>a</nav><main>b</main>', '', 'inline-size:807px;block-size:200px');
+  await drag(bars(host)[0], -380);
+  near(wide(host), [0, 800], 'collapsed');
+  expect([host.hasAttribute('sizes'), host.heard.length], ON).to.deep.equal([false, 1]);
+  await drag(bars(host)[0], 300);
+  expect(host.hasAttribute('sizes'), `${ON}: CONTROL`).to.equal(true);
 });

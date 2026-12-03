@@ -251,6 +251,8 @@ test('a bar is named as its pane is: by the pane\'s own aria-labelledby, else by
   const [first, second] = bars();
   assert.deepEqual([first.getAttribute('aria-labelledby'), first.hasAttribute('aria-label')], ['h x', false]);
   assert.equal(second.getAttribute('aria-labelledby'), panes()[1].id, 'CONTROL: a label is read where the name is sent to the pane');
+  await mount('<section aria-labelledby="">a</section><main>b</main>');
+  assert.deepEqual([bars()[0].hasAttribute('aria-labelledby'), bars()[0].getAttribute('aria-label')], [false, 'Resize'], 'an empty one is none');
 });
 
 test('a double click after a move in the page gives back the sizes it was served with', async () => {

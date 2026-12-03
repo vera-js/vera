@@ -194,7 +194,6 @@ const serve = (host: SplitPanelHost): (() => void) => {
     let from = 0;
     let start = 0;
     let room = 0;
-    let half = 0;
     let moves = false;
     let last: ReturnType<typeof plan> | null = null;
     /** Which panes were collapsed at the press; empty where a page has the panel scaled, whose pixels are not the screen's. */
@@ -216,13 +215,12 @@ const serve = (host: SplitPanelHost): (() => void) => {
         at = bars.indexOf(bar);
         from = where(event);
         const all = sizeOf(host);
-        /** What a percentage of `snap` is of, as the panes' shares are. */
-        room = all - rimsOf(win.getComputedStyle(host), stacked());
-        half = sizeOf(bar) / 2;
         closed = Math.abs(all - host[stacked() ? 'offsetHeight' : 'offsetWidth']) < 1 ? panes.map(isShut).join() : '';
         larger = (held[at] as Pane).size > (held[at + 1] as Pane).size ? at : at + 1;
-        /** From the panel's start to the bar's middle, for `snap`. */
-        start = half + held.slice(0, at + 1).reduce((sum, { size }) => sum + size, 0) + bars.slice(0, at).reduce((sum, each) => sum + sizeOf(each), 0);
+        /** Where the bar is and what a percentage is of, for `snap`: the panes alone, as `sizes` and `aria-valuenow` count. */
+        const sum = (some: readonly Pane[]): number => some.reduce((all, { size }) => all + size, 0);
+        start = sum(held.slice(0, at + 1));
+        room = sum(held);
         moves = false;
         last = null;
         dragging = true;
@@ -363,7 +361,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
       /** The line's own: panes side by side have a vertical one between them. */
       marks.write(bar, 'aria-orientation', stacked() ? 'horizontal' : 'vertical');
       /** The pane's own `aria-labelledby` itself: a name does not follow one from a node it was sent to. */
-      const by = before.getAttribute('aria-labelledby');
+      const by = before.getAttribute('aria-labelledby') || null;
       const named = before.hasAttribute('aria-label') ? before : before.querySelector('h1,h2,h3,h4,h5,h6');
       const label = bar.hasAttribute('aria-label') && !marks.isOurs(bar, 'aria-label');
       const theirs = bar.hasAttribute('aria-labelledby') && !marks.isOurs(bar, 'aria-labelledby');
@@ -428,9 +426,10 @@ export const setup = (host: SplitPanelHost) => {
       const timer = __DEV__
         ? setTimeout(() => {
             const count = [...host.children].filter((node) => !isBar(node) && !SILENT.includes(node.localName)).length;
-            const say = (code: string): void => console.warn(diagnostic('split-panel', `<${host.localName}>`, code, __DEV__ && PROSE[code]()));
-            if (count < 2) say('split-panel-panes');
-            else if (host.hasAttribute('sizes') && parse(host.getAttribute('sizes') as string, count) === null) say('split-panel-sizes');
+            const which = `<${host.localName}>`;
+            if (count < 2) console.warn(diagnostic('split-panel', which, 'split-panel-panes', __DEV__ && PROSE['split-panel-panes']()));
+            else if (host.hasAttribute('sizes') && parse(host.getAttribute('sizes') as string, count) === null)
+              console.warn(diagnostic('split-panel', which, 'split-panel-sizes', __DEV__ && PROSE['split-panel-sizes']()));
           }, 0)
         : 0;
       return () => {
