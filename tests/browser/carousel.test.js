@@ -305,36 +305,39 @@ it('a press whose scroll starts late is told once, as the button\'s; one the pag
   expect(changes.slice(1), ON).to.deep.equal([[2, 4, 'button']]);
 });
 
-it('slides that change while a press is waited for: the buttons follow at once, and a page that went is not waited for', async () => {
-  const hold = async (from) => {
-    await place();
-    if (from > 0) {
-      host.goTo(from);
-      await until(() => changes.length === 1, `${ON}: CONTROL, at page ${from}`, 4000);
-    }
-    changes = [];
-    let held = false;
-    list.scrollTo = () => (held = true);
-    return () => held;
-  };
-  /** A scroll event now and then, so the patience is not over while this is read. */
-  const keep = () => setInterval(() => list.dispatchEvent(new Event('scroll')), 400);
+/** At page `from`, with every scroll by a button held back; says whether one was. */
+const hold = async (from) => {
+  await place();
+  if (from > 0) {
+    host.goTo(from);
+    await until(() => changes.length === 1, `${ON}: CONTROL, at page ${from}`, 4000);
+  }
+  changes = [];
+  let held = false;
+  list.scrollTo = () => (held = true);
+  return () => held;
+};
+/** A scroll event now and then, so the patience is not over while this is read. */
+const keep = () => setInterval(() => list.dispatchEvent(new Event('scroll')), 400);
 
-  let held = await hold(0);
+it('a slide more while a press is waited for: its page button is there at once', async () => {
+  const held = await hold(0);
   part('next').click();
   expect(held(), `${ON}: CONTROL, held`).to.equal(true);
-  let kept = keep();
+  const kept = keep();
   try {
     list.append(document.createElement('li'));
     await until(() => part('pages').childElementCount === 5, `${ON}: a fifth page button while it waits`, 3000);
   } finally {
     clearInterval(kept);
   }
+});
 
-  held = await hold(3);
+it('the last slide goes while a press is waited for: the page shown is the last one left', async () => {
+  const held = await hold(3);
   part('pages').children[0].click();
   expect(held(), `${ON}: CONTROL, held`).to.equal(true);
-  kept = keep();
+  const kept = keep();
   try {
     list.lastElementChild.remove();
     await until(() => part('pages').childElementCount === 3, `${ON}: a page button fewer while it waits`, 3000);
@@ -342,14 +345,16 @@ it('slides that change while a press is waited for: the buttons follow at once, 
   } finally {
     clearInterval(kept);
   }
+});
 
-  held = await hold(2);
+it('a press whose page went is not waited for: the next one goes from the page shown', async () => {
+  const held = await hold(2);
   part('next').click();
   expect(held(), `${ON}: CONTROL, held`).to.equal(true);
   list.lastElementChild.remove();
   await until(() => part('pages').childElementCount === 3, `${ON}: three pages`, 3000);
   delete list.scrollTo;
   part('previous').click();
-  await until(() => changes.length > 0, `${ON}: the page before`, 4000);
+  await until(() => changes.length > 0, `${ON}: the page before`, 2000);
   expect(changes, `${ON}: from the page shown, not from the one that went`).to.deep.equal([[1, 3, 'button']]);
 });
