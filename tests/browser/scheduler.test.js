@@ -29,7 +29,7 @@ let heard;
 const mount = async (days = DAYS, own = 'movable selectable', width = '760px') => {
   holder = document.body.appendChild(document.createElement('div'));
   holder.style.cssText = `position:fixed;inset:0 auto auto 0;inline-size:${width};background:white;color:black;color-scheme:light`;
-  holder.innerHTML = `<button id="before">Before</button><vera-scheduler date="2026-12-03" today="2026-12-03" first-day="sun" lang="en" ${own}><ol>${days}</ol></vera-scheduler><button id="after">After</button><span id="outside" draggable="true">Outside</span>`;
+  holder.innerHTML = `<span id="outside" draggable="true">Outside</span><button id="before">Before</button><vera-scheduler date="2026-12-03" today="2026-12-03" first-day="sun" lang="en" ${own}><ol>${days}</ol></vera-scheduler><button id="after">After</button>`;
   host = holder.querySelector('vera-scheduler');
   heard = [];
   for (const type of ['schedulermove', 'schedulerdrop', 'schedulerrange', 'schedulerselect']) host.addEventListener(type, ({ detail }) => heard.push([type, detail.to?.day ?? detail.to ?? detail.start?.day, detail.reason ?? detail.data]));

@@ -1,7 +1,7 @@
 import type { ComponentDemo } from '@verajs/shared-types';
 
 const DAYS =
-  '<ol><li data-day="2026-12-03"><h3>3 December</h3><ul><li data-start="09:00" data-end="10:00"><a href="#e1">09:00 Stand-up</a></li><li data-start="14:00"><a href="#e2">14:00 Review</a></li></ul></li><li data-day="2026-12-08"><h3>8 December</h3><ul><li><a href="#e3">Launch</a></li></ul></li></ol>';
+  '<ol><li data-day="2026-12-03"><h3>3 December</h3><ul><li data-start="09:00" data-end="10:00"><a href="#e1">09:00 Stand-up</a></li><li data-start="14:00"><a href="#e2">14:00 Review</a></li></ul></li><li data-day="2026-12-08"><h3>8 December</h3><ul><li data-end="2026-12-15"><a href="#e3">Launch</a></li></ul></li></ol>';
 const BAR =
   '<p><button type="button" data-vera-part="previous">Earlier</button> <button type="button" data-vera-part="today">Today</button> <button type="button" data-vera-part="next">Later</button> <strong data-vera-part="heading"></strong></p>';
 
@@ -17,5 +17,15 @@ export const schedulerDemo = {
     { title: 'Agenda', markup: `<vera-scheduler view="agenda" date="2026-12-03" today="2026-12-03" aria-label="Posts" lang="en">${BAR}${DAYS}</vera-scheduler>` },
     { title: 'A week from Monday', markup: `<vera-scheduler date="2026-12-03" first-day="mon" aria-label="Posts" lang="en">${DAYS}</vera-scheduler>` },
     { title: 'No look', markup: `<vera-scheduler data-vera-look="none" date="2026-12-03" aria-label="Posts" lang="en">${DAYS}</vera-scheduler>` },
+    {
+      title: 'Words of your own',
+      note: 'They are said, or name what is not drawn.',
+      markup: `<vera-scheduler date="2026-12-03" from="07:00" to="20:00" movable selectable add-label="Add on {date}" day-label="{date}: {count}" continues-label="{count} more" cut-label="(moving)" cut-message="Moving {count}" place-message="Now {place}" moved-message="Moved to {date}" unmoved-message="Left there" range-message="{range} is shown" aria-label="Posts" lang="en">${DAYS}</vera-scheduler>`,
+    },
+  ],
+  interactive: [
+    { part: 'cut', how: 'Tab to a day, Enter, then Ctrl+X on an event.' },
+    { part: 'hours', how: "Give it the week of ./week: scheduler.views = { week }, view=\"week\"." },
+    { part: 'place', how: 'In the week, drag an event over the hours, or Ctrl+X and the arrows.' },
   ],
 } as const satisfies ComponentDemo;

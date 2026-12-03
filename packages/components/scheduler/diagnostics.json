@@ -1,0 +1,71 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "scheduler-bad-date",
+      "params": [
+        "name",
+        "value"
+      ],
+      "message": "has a {name} that is no date ({value}), so it is read as absent.",
+      "fix": "Write YYYY-MM-DD, a date that exists."
+    },
+    {
+      "code": "scheduler-bad-day",
+      "params": [
+        "day"
+      ],
+      "message": "has an <li> whose data-day is no date ({day}), so it is not on show.",
+      "fix": "Write YYYY-MM-DD, a date that exists."
+    },
+    {
+      "code": "scheduler-bad-end",
+      "params": [
+        "end",
+        "day"
+      ],
+      "message": "has an event on {day} that ends ({end}) before it begins.",
+      "fix": "data-end is HH:MM on the same day, YYYY-MM-DD for a last day, or both as YYYY-MM-DDTHH:MM."
+    },
+    {
+      "code": "scheduler-bad-first-day",
+      "params": [
+        "value"
+      ],
+      "message": "has a first-day that is no day ({value}), so the language's own first day is used.",
+      "fix": "Write sun, mon, tue, wed, thu, fri or sat."
+    },
+    {
+      "code": "scheduler-day-twice",
+      "params": [
+        "day"
+      ],
+      "message": "has two <li> for {day}, and only the first is on show.",
+      "fix": "Put their events in one list."
+    },
+    {
+      "code": "scheduler-no-list",
+      "params": [],
+      "message": "has no list, so there are no days.",
+      "fix": "Write an <ol> as its child: <li data-day=\"2026-12-03\"><h3>3 December</h3><ul><li>…</li></ul></li>."
+    },
+    {
+      "code": "scheduler-no-view",
+      "params": [
+        "view",
+        "views"
+      ],
+      "message": "has a view that nobody gave ({view}), so the agenda is shown.",
+      "fix": "Write one of these, or give the view in the views property: {views}."
+    },
+    {
+      "code": "scheduler-order",
+      "params": [
+        "day",
+        "last"
+      ],
+      "message": "has {day} after {last}.",
+      "fix": "Write the days in order: they are read, walked and drawn as they stand."
+    }
+  ]
+}

@@ -193,7 +193,8 @@ export const setup = (host: SchedulerHost) => {
         buttons.delete(item);
       };
       const button = ({ day, item }: SchedulerDay): void => {
-        if (!host.hasAttribute('selectable') || isClosed(day)) return unbutton(item);
+        /** Asked once a day, in `mark`. */
+        if (!host.hasAttribute('selectable') || item.hasAttribute('data-vera-unavailable')) return unbutton(item);
         let add = buttons.get(item);
         if (add === undefined) {
           buttons.set(item, (add = host.ownerDocument.createElement('button')));
@@ -315,13 +316,16 @@ export const setup = (host: SchedulerHost) => {
         const [first, last] = view.range(day, rules);
         return first === range[0] && last === range[1];
       };
-      /** The user goes to a day. The page hears it where other days are on show. */
-      const go = (day: number, reason: SchedulerReason, focus: boolean): void => {
+      /** The user goes to a day. The page hears it where other days are on show. `within`: a day that is on show already turns nothing, the days beside a month too. */
+      const go = (day: number, reason: SchedulerReason, focus: boolean, within = false): void => {
         const to = Math.max(FIRST_DAY + 366, Math.min(LAST_DAY - 366, day));
-        const turns = !same(to);
-        at = tab = to;
-        host.date = onShow = isoOf(to);
-        if (turns) {
+        tab = to;
+        const turns = !within || !days.some((each) => each.day === isoOf(to));
+        if (turns || same(to)) {
+          at = to;
+          host.date = onShow = isoOf(to);
+        }
+        if (turns && !same(to)) {
           show?.();
           say('range-message', '{range}', { range: label() });
           fire('schedulerrange', { date: isoOf(at), from: isoOf(range[0]), to: isoOf(range[1]), reason } satisfies SchedulerRangeDetail);
@@ -420,11 +424,11 @@ export const setup = (host: SchedulerHost) => {
         const rtl = host.matches(':dir(rtl)');
         const into = (weekdayOf(number) - rules.first + 7) % 7;
         const told = served?.next({ day: day.day, time: null, lane: null }, key) ?? null;
-        if (told !== null && parseDay(told.day) !== null) go(parseDay(told.day) as number, 'keyboard', true);
-        else if (key === 'ArrowLeft' || key === 'ArrowRight') go(number + ((key === 'ArrowRight') === rtl ? -1 : 1), 'keyboard', true);
-        else if (key === 'ArrowUp' || key === 'ArrowDown') go(number + (key === 'ArrowUp' ? -7 : 7), 'keyboard', true);
-        else if (key === 'Home' || key === 'End') go(number + (key === 'Home' ? -into : 6 - into), 'keyboard', true);
-        else if (key === 'PageUp' || key === 'PageDown') go(view.step(number, key === 'PageUp' ? -1 : 1, rules), 'keyboard', true);
+        if (told !== null && parseDay(told.day) !== null) go(parseDay(told.day) as number, 'keyboard', true, true);
+        else if (key === 'ArrowLeft' || key === 'ArrowRight') go(number + ((key === 'ArrowRight') === rtl ? -1 : 1), 'keyboard', true, true);
+        else if (key === 'ArrowUp' || key === 'ArrowDown') go(number + (key === 'ArrowUp' ? -7 : 7), 'keyboard', true, true);
+        else if (key === 'Home' || key === 'End') go(number + (key === 'Home' ? -into : 6 - into), 'keyboard', true, true);
+        else if (key === 'PageUp' || key === 'PageDown') go(view.step(at, key === 'PageUp' ? -1 : 1, rules), 'keyboard', true);
         else if (key === 'Enter') {
           if (event.repeat) return true;
           const first = eventsOf(day).flatMap(focusable)[0];

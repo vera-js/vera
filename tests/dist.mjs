@@ -43,6 +43,9 @@ const NODE_BUILDS = new Set(['jsx', 'cms/content']);
 export const ENTRY = {
   'vera-components/scheduler': ['components/scheduler', 'vera-scheduler'],
   'vera-components/scheduler/element': ['components/scheduler', 'vera-scheduler-element'],
+  'vera-components/scheduler/days-of': ['components/scheduler', 'vera-scheduler-days-of'],
+  'vera-components/scheduler/views': ['components/scheduler', 'vera-scheduler-views'],
+  'vera-components/scheduler/week': ['components/scheduler', 'vera-scheduler-week'],
   'vera-components/file-browser': ['components/file-browser', 'vera-file-browser'],
   'vera-components/file-browser/element': ['components/file-browser', 'vera-file-browser-element'],
   'vera-components/split-view': ['components/split-view', 'vera-split-view'],

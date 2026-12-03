@@ -122,11 +122,13 @@ test('the arrows, Home, End and Page Up and Down; past the end the next month, t
   assert.equal(at(), '2027-01-06', 'the element own write of the date moves nothing');
 });
 
-test('a day of the month beside is walked to, and its month is then on show', async () => {
+test('a day of the month beside that is on show is walked to and turns nothing; past it the month turns', async () => {
   await mount(DAYS, 'date="2026-12-01" first-day="mon"');
   item('2026-12-01').focus();
   press('ArrowLeft');
-  assert.deepEqual([at(), shown()[0], heard.length], ['2026-11-30', '2026-10-26', 1]);
+  assert.deepEqual([at(), shown()[0], heard.length, host.date], ['2026-11-30', '2026-11-30', 0, '2026-12-01']);
+  press('ArrowLeft');
+  assert.deepEqual([at(), shown()[0], heard.length, host.date], ['2026-11-29', '2026-10-26', 1, '2026-11-29']);
 });
 
 test('the focus on a day of the month beside takes the tab stop and turns nothing: a press there would lose its click (CONTROL: an arrow turns it)', async () => {
@@ -136,7 +138,8 @@ test('the focus on a day of the month beside takes the tab stop and turns nothin
   assert.deepEqual([shown()[0], host.date, stops(), heard.length, at()], ['2026-11-29', '2026-12-03', ['2027-01-01'], 0, '#z']);
   press('Escape');
   press('ArrowRight');
-  assert.deepEqual([at(), shown()[0], host.date], ['2027-01-02', '2026-12-27', '2027-01-02']);
+  press('ArrowRight');
+  assert.deepEqual([at(), shown()[0], host.date], ['2027-01-03', '2026-12-27', '2027-01-03']);
 });
 
 test('a step within the month reads no day again: unavailable is not asked (CONTROL: a step into the next one asks)', async () => {
@@ -151,7 +154,7 @@ test('a step within the month reads no day again: unavailable is not asked (CONT
   assert.deepEqual([at(), asked], ['2026-12-13', 0]);
   press('PageDown');
   await settle();
-  assert.equal(asked >= 35 && asked <= 80, true, String(asked));
+  assert.equal(asked, shown().length, 'each day once');
 });
 
 test('a page that writes the old date back in schedulerrange has the old month (CONTROL: without it the new one is on show)', async () => {
@@ -177,7 +180,7 @@ test('selectable written later puts the buttons in, and taken away takes them ou
   assert.deepEqual([...counts, count()], [0, 35, 0]);
 });
 
-test('an agenda: an event with the focus goes, and the focus is on the next, at the end on the last', async () => {
+test('an agenda: an event with the focus goes, and the focus is on the first of that day or of the next that has one, at the end on the last', async () => {
   await mount(DAYS, 'date="2026-12-03" view="agenda"');
   const seen = [];
   for (const name of ['b', 'c']) {
@@ -186,7 +189,12 @@ test('an agenda: an event with the focus goes, and the focus is on the next, at 
     await settle();
     seen.push(at());
   }
-  assert.deepEqual(seen, ['#c', '#a']);
+  assert.deepEqual(seen, ['#a', '#a']);
+  await mount(day('2026-12-03', event('a')) + day('2026-12-08', event('c')), 'date="2026-12-03" view="agenda"');
+  link('a').focus();
+  link('a').parentElement.remove();
+  await settle();
+  assert.equal(at(), '#c');
 });
 
 test('a hidden event and a disabled control take no focus, and the key is not spent on them', async () => {
