@@ -20,24 +20,24 @@ document.body.innerHTML = `
 **The panes** are the element's own children, as many as there are. They are never moved or wrapped, so an editor or a terminal lives on in one.
 A child with `hidden` is no pane for as long, and its bar goes too. Panels nest.
 
-**`sizes`** has one size for each pane, hidden ones too, and the unit says what happens when the window changes: a pane in `px`, `em`, `rem` or `ch` keeps its size,
-and those in `fr` share what is left, after paddings and borders, as `flex: 1` does. With none in `fr` the last pane takes the rest. In a panel too narrow for them the lengths shrink alike, and a drag there keeps what those in `px` show. A percentage is a share: 30% and 70% are `3fr 7fr`.
-After a drag a length is in `px`, and the shares have the same sum as before. Write `sizes` and the panes move; a drag writes it once, at its end.
+**`sizes`** has one size for each pane, hidden ones too, and the unit says what happens when the window changes: a pane in `px`, `em`, `rem`, `ch` or a viewport unit (`vw`, `svh`, `vi`; not `vmin` or `vmax`) keeps its size,
+and those in `fr` share what is left, after paddings and borders, as `flex: 1` does. With none in `fr` the last open pane takes the rest. In a panel too narrow for them the lengths shrink alike, and a drag there keeps what those in `px` show. There is no `%`: for 30% and 70% write `3fr 7fr`.
+After a drag the lengths beside the bar are in `px`, and the shares have the same sum as before. Write `sizes` and the panes move; a drag writes it once, at its end.
 
 **Bounds are your CSS:** each pane's `min-width` and `max-width` (or the heights, stacked), in lengths: a bar does not stop at one in percent. Both hold in a window of any size. A pane is a
 `border-box`, so its bounds and its size are the whole box's, padding and all.
 A bar moves the two panes beside it and stops where either is at a bound.
 
-**Collapsing.** `data-vera-collapsible` on a pane allows it: by Enter on the bar beside it, or by dragging past half its minimum. Its value is what is left, such as
+**Collapsing.** `data-vera-collapsible` on a pane allows it: by Enter on the bar beside it, or by dragging past half its minimum (with none, to its last 12 pixels). Its value is what is left, such as
 `"48px"`; with none it is nothing. `data-vera-collapsed` on the pane is the state, yours to write too, so a button of your own toggles it. A pane with nothing left is out of reach of
 Tab and of screen readers, and where the browser has `hidden="until-found"` find-in-page opens it. It comes back at the size it had.
 A terminal or an editor in it measures itself again by the event or by a `ResizeObserver`.
 
 **Keys on a bar:** the arrows move it 10 pixels, with Shift 50, following the writing direction. Home and End go as far as the bounds let it. Enter brings back a collapsed pane beside the bar, else collapses
 the one before it, or after it where only that one may; with Shift it asks the one after it first. The last open pane stays open.
-In a drag, Escape puts it back. A double click gives back the `sizes` the panel was served with.
+In a drag, Escape puts it back. A double click gives back the `sizes` the panel was served with, and opens a collapsed pane beside the bar.
 
-**`snap="25% 50% repeat(100px)"`** holds a dragged bar at those places from the panel's start, within `snap-threshold` pixels (12).
+**`snap="25% 50% repeat(100px)"`** holds the middle of a dragged bar at those places from the panel's start, inside its padding, within `snap-threshold` pixels (12).
 
 **`splitpanelresize`** fires on the element and bubbles, once for each change made by hand or by find-in-page: `{ sizes, collapsed, pane, reason }`. `pane` is the one before the bar and `reason` is
 `pointer`, `keyboard` or `find`. Store `sizes` and `collapsed`, and serve them in the markup.

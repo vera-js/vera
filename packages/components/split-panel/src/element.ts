@@ -27,6 +27,9 @@ export type SplitPanelResizeDetail = { sizes: string; collapsed: boolean[]; pane
 const MARK = 'data-vera-split-panel';
 /** The page's to write and ours: the pane is collapsed. What it is to be collapsed to is `data-vera-collapsible`'s value. */
 const COLLAPSED = 'data-vera-collapsed';
+/** On the host: the `sizes` it was first connected with. An expando, so that a panel moved in the page keeps it. */
+const SERVED = '_$veraSplitServed$';
+type Served = SplitPanelHost & { [SERVED]?: string | null };
 /** Ours alone: the sheet keys on it. */
 const SHUT = 'data-vera-shut';
 const STEP = 10;
@@ -52,7 +55,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
   const laid = new WeakMap<HTMLElement, string>();
   const flexOf = ({ style }: HTMLElement): string => [style.flexGrow, style.flexShrink, style.flexBasis].join();
   /** What a double click gives back. */
-  const served = host.getAttribute('sizes');
+  if ((host as Served)[SERVED] === undefined) (host as Served)[SERVED] = host.getAttribute('sizes');
   /** Every pane the author wrote, and those the page shows: `sizes` has one for each of the first, so hiding one changes no other. */
   let every: HTMLElement[] = [];
   let panes: HTMLElement[] = [];
@@ -84,6 +87,12 @@ const serve = (host: SplitPanelHost): (() => void) => {
     });
   const lay = (sizes: readonly string[], shut: readonly boolean[]): void => put(flexes(sizes, shut.map((is, i) => (is ? smallOf(panes[i] as HTMLElement) : null))));
 
+  const layNow = (): void => lay(sizesNow(), panes.map(isShut));
+  /** The last open pane stays open. */
+  const others = (i: number): boolean => panes.some((pane, each) => each !== i && !isShut(pane));
+  /** What a page can read of the layout, to know whether it changed. */
+  const stateNow = (): string => [sizesAll().join(' '), every.map(isShut).join()].join();
+
   /** Until found where the engine knows it and nothing is left of the pane; the sheet has it out of sight, and out of reach, everywhere. */
   const shutOne = (pane: HTMLElement, shut = isShut(pane)): void => {
     const gone = shut && parseFloat(smallOf(pane)) === 0;
@@ -92,7 +101,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
   };
   const draw = (): void => {
     for (const pane of panes) shutOne(pane);
-    lay(sizesNow(), panes.map(isShut));
+    layNow();
   };
 
   const sizeOf = (node: Element): number => node.getBoundingClientRect()[stacked() ? 'height' : 'width'];
@@ -120,7 +129,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
       const collapsible = pane.hasAttribute('data-vera-collapsible');
       /** The sheet has every pane a border box, and none is smaller than its own paddings and borders. */
       const rims = rimsOf(style, along);
-      const small = smallPx(pane);
+      const small = smallPx(pane, style);
       return {
         size: sizes[i] as number,
         min: Math.max(min.endsWith('px') ? parseFloat(min) : 0, rims),
@@ -132,9 +141,10 @@ const serve = (host: SplitPanelHost): (() => void) => {
     for (const [pane, value] of shut) pane.setAttribute(SHUT, value);
     return held;
   };
-  const smallPx = (pane: Element): number => {
+  /** An `em` is the pane's own, as it is in its `flex-basis`. */
+  const smallPx = (pane: Element, style: CSSStyleDeclaration): number => {
     const size = smallOf(pane);
-    return parseFloat(size) * (size.endsWith('rem') ? parseFloat(win.getComputedStyle(doc.documentElement).fontSize) : size.endsWith('em') ? parseFloat(win.getComputedStyle(host).fontSize) : 1);
+    return parseFloat(size) * (size.endsWith('rem') ? parseFloat(win.getComputedStyle(doc.documentElement).fontSize) : size.endsWith('em') ? parseFloat(style.fontSize) : 1);
   };
 
   const tell = (at: number, reason: SplitPanelReason): void => {
@@ -146,8 +156,6 @@ const serve = (host: SplitPanelHost): (() => void) => {
 
   /** What a bar moved by `by` makes of everything: the new sizes and which panes are collapsed. Null where nothing can move. */
   const plan = (at: number, held: readonly Pane[], by: number): { sizes: string[]; shut: boolean[]; now: number[] } | null => {
-    /** The last open pane stays open. */
-    const others = (i: number): boolean => panes.some((pane, each) => each !== i && !isShut(pane));
     const may = (i: number): Pane => ({ ...(held[i] as Pane), small: others(i) || isShut(panes[i] as HTMLElement) ? (held[i] as Pane).small : null });
     const [before, after] = [may(at), may(at + 1)];
     const size = moved(before, after, by);
@@ -168,9 +176,10 @@ const serve = (host: SplitPanelHost): (() => void) => {
     const { sizes, shut } = made;
     const was = sizesAll();
     const text = every.map((pane, i) => sizes[panes.indexOf(pane)] ?? was[i]).join(' ');
-    const changed = panes.some((pane, i) => isShut(pane) !== shut[i]) || text !== was.join(' ');
+    const resizes = text !== was.join(' ');
+    const changed = resizes || panes.some((pane, i) => isShut(pane) !== shut[i]);
     panes.forEach((pane, i) => pane.toggleAttribute(COLLAPSED, shut[i] as boolean));
-    if (changed && text !== host.getAttribute('sizes')) host.setAttribute('sizes', text);
+    if (resizes) host.setAttribute('sizes', text);
     draw();
     if (changed) tell(at, reason);
   };
@@ -184,7 +193,8 @@ const serve = (host: SplitPanelHost): (() => void) => {
     let at = 0;
     let from = 0;
     let start = 0;
-    let all = 0;
+    let room = 0;
+    let half = 0;
     let moves = false;
     let last: ReturnType<typeof plan> | null = null;
     /** Which panes were collapsed at the press; empty where a page has the panel scaled, whose pixels are not the screen's. */
@@ -205,11 +215,14 @@ const serve = (host: SplitPanelHost): (() => void) => {
         held = hold();
         at = bars.indexOf(bar);
         from = where(event);
-        all = sizeOf(host);
+        const all = sizeOf(host);
+        /** What a percentage of `snap` is of, as the panes' shares are. */
+        room = all - rimsOf(win.getComputedStyle(host), stacked());
+        half = sizeOf(bar) / 2;
         closed = Math.abs(all - host[stacked() ? 'offsetHeight' : 'offsetWidth']) < 1 ? panes.map(isShut).join() : '';
         larger = (held[at] as Pane).size > (held[at + 1] as Pane).size ? at : at + 1;
-        /** From the panel's start to the bar, for `snap`. */
-        start = held.slice(0, at + 1).reduce((sum, { size }) => sum + size, 0) + bars.slice(0, at).reduce((sum, each) => sum + sizeOf(each), 0);
+        /** From the panel's start to the bar's middle, for `snap`. */
+        start = half + held.slice(0, at + 1).reduce((sum, { size }) => sum + size, 0) + bars.slice(0, at).reduce((sum, each) => sum + sizeOf(each), 0);
         moves = false;
         last = null;
         dragging = true;
@@ -223,7 +236,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
         let by = (where(event) - from) * side();
         const snap = host.getAttribute('snap');
         const reach = parseFloat(host.getAttribute('snap-threshold') ?? '');
-        const to = snap === null ? null : snapped(snap, start + by, all, reach >= 0 ? reach : REACH);
+        const to = snap === null ? null : snapped(snap, start + by, room, reach >= 0 ? reach : REACH);
         if (to !== null) by = to - start;
         const made = plan(at, held, by);
         if (made === null) return true;
@@ -242,13 +255,14 @@ const serve = (host: SplitPanelHost): (() => void) => {
     });
     const onDouble = (event: MouseEvent): void => {
       if (event.target !== bar || event.defaultPrevented || off(bar)) return;
-      const before = [sizesAll().join(' '), every.map(isShut).join()].join();
+      const before = stateNow();
+      const served = (host as Served)[SERVED] ?? null;
       if (served === null) host.removeAttribute('sizes');
       else host.setAttribute('sizes', served);
       const at = bars.indexOf(bar);
       for (const pane of [panes[at], panes[at + 1]]) pane?.removeAttribute(COLLAPSED);
       draw();
-      if ([sizesAll().join(' '), every.map(isShut).join()].join() !== before) tell(at, 'pointer');
+      if (stateNow() !== before) tell(at, 'pointer');
     };
     const onFocus = (): void => say(bar);
     bar.addEventListener('dblclick', onDouble);
@@ -279,7 +293,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
       /** The collapsed one opens first. With Shift the pane after the bar is asked before the one in front of it. */
       const pair = event.shiftKey ? [at + 1, at] : [at, at + 1];
       const may = pair.filter((i) => panes[i]?.hasAttribute('data-vera-collapsible') === true);
-      const which = may.find((i) => isShut(panes[i] as HTMLElement)) ?? may.find((i) => panes.some((pane, each) => each !== i && !isShut(pane)));
+      const which = may.find((i) => isShut(panes[i] as HTMLElement)) ?? may.find(others);
       if (which === undefined) return;
       event.preventDefault();
       if (event.repeat) return;
@@ -308,7 +322,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
     /** `hidden` is the engine's to take off, after this: one that is gone already ends its way to what is around the text. */
     found.removeAttribute(COLLAPSED);
     marks.write(found, SHUT, null);
-    lay(sizesNow(), panes.map(isShut));
+    layNow();
     tell(Math.min(pane, bars.length - 1), 'find');
   };
 
@@ -348,12 +362,15 @@ const serve = (host: SplitPanelHost): (() => void) => {
       marks.write(bar, 'aria-controls', idOf(before));
       /** The line's own: panes side by side have a vertical one between them. */
       marks.write(bar, 'aria-orientation', stacked() ? 'horizontal' : 'vertical');
-      const named = before.hasAttribute('aria-label') || before.hasAttribute('aria-labelledby') ? before : before.querySelector('h1,h2,h3,h4,h5,h6');
+      /** The pane's own `aria-labelledby` itself: a name does not follow one from a node it was sent to. */
+      const by = before.getAttribute('aria-labelledby');
+      const named = before.hasAttribute('aria-label') ? before : before.querySelector('h1,h2,h3,h4,h5,h6');
       const label = bar.hasAttribute('aria-label') && !marks.isOurs(bar, 'aria-label');
       const theirs = bar.hasAttribute('aria-labelledby') && !marks.isOurs(bar, 'aria-labelledby');
       if (!label && !theirs) {
-        marks.write(bar, 'aria-labelledby', named === null ? null : idOf(named));
-        marks.write(bar, 'aria-label', named === null ? words(host, 'divider-label', 'Resize') : null);
+        const ids = by ?? (named === null ? null : idOf(named));
+        marks.write(bar, 'aria-labelledby', ids);
+        marks.write(bar, 'aria-label', ids === null ? words(host, 'divider-label', 'Resize') : null);
       }
       marks.write(bar, 'tabindex', off(bar) ? null : (bar.getAttribute('tabindex') ?? '0'));
       if (host.hasAttribute('disabled')) marks.write(bar, 'aria-disabled', 'true');
@@ -364,11 +381,12 @@ const serve = (host: SplitPanelHost): (() => void) => {
   /** A page may move a pane's `style` at each frame: that alone lays out again, and only where our part of it is gone. */
   const observer = new win.MutationObserver((records) => {
     if (records.some(({ attributeName }) => attributeName !== 'style')) track();
-    else if (!dragging && panes.some((pane) => flexOf(pane) !== laid.get(pane))) lay(sizesNow(), panes.map(isShut));
+    else if (!dragging && panes.some((pane) => flexOf(pane) !== laid.get(pane))) layNow();
   });
   /** `style` too: a page that binds the whole attribute wipes the layout with it. */
   const watch = (): void => {
     observer.observe(host, { childList: true, attributeFilter: ['sizes', 'orientation', 'disabled', 'divider-label'] });
+    for (const bar of bars) observer.observe(bar, { attributeFilter: ['aria-disabled'] });
     for (const pane of host.children) if (!isBar(pane)) observer.observe(pane, { attributeFilter: ['hidden', 'style', COLLAPSED, 'data-vera-collapsible'] });
   };
   /** Not in a drag: it has its own sizes, and what changes then is taken at its end. */

@@ -12,7 +12,7 @@ import { styles } from '@verajs/styles';
 import '@vera-components/dialog';
 /** The element entry is its own bundle carrying its own copy of the setup, so it stands in for a second copy of the package. */
 import { defineAs } from '@vera-components/dialog/element';
-import '../../packages/components/resizer/dist/development/vera-resizer.js';
+import '@vera-components/resizer';
 import { until } from './until.js';
 import { ON } from './engine.js';
 

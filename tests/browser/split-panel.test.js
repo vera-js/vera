@@ -143,7 +143,7 @@ it('Escape in a drag puts everything back and tells nothing; a double click give
 it('snap holds a dragged bar at its places, within the threshold', async () => {
   const host = await mount('<div>a</div><div>b</div>', 'snap="50% repeat(200px)" snap-threshold="20" sizes="300px 1fr"', 'inline-size:807px;block-size:200px');
   await grab(bars(host)[0], -90);
-  near(wide(host).slice(0, 1), [200], 'held at 200');
+  near(wide(host).slice(0, 1), [196.5], 'its middle held at 200');
   await sendMouse({ type: 'up' });
   await drag(bars(host)[0], 60);
   near(wide(host).slice(0, 1), [260], 'CONTROL: far from every place, where the pointer is');
@@ -290,4 +290,23 @@ it('dragged past the middle and back nothing jumps: which pane takes the rest is
   }
   await sendMouse({ type: 'up' });
   near(wide(host), [240, 360, 200], 'after');
+});
+
+it('snap="50%" is where even panes have the bar, in a padded panel too', async () => {
+  const host = await mount('<div>a</div><div>b</div>', 'snap="50%" snap-threshold="20"', 'box-sizing:border-box;inline-size:807px;block-size:200px;padding-inline:100px 0');
+  const even = wide(host);
+  await drag(bars(host)[0], -60);
+  expect(Math.abs(wide(host)[0] - even[0]) > 50, `${ON}: CONTROL, away from it`).to.equal(true);
+  await drag(bars(host)[0], 50);
+  expect(Math.abs(panes(host)[0].getBoundingClientRect().width - panes(host)[1].getBoundingClientRect().width) < 0.5, `${ON}: even again: ${wide(host)}`).to.equal(true);
+});
+
+it('a collapsed size in em is of the pane, so the bar says what is laid out', async () => {
+  const host = await mount('<nav style="font-size:20px" data-vera-collapsible="3em">a</nav><main>b</main>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px;font-size:10px');
+  const [bar] = bars(host);
+  bar.focus();
+  const least = bar.getAttribute('aria-valuemin');
+  await sendKeys({ press: 'Enter' });
+  near(wide(host), [60, 740], 'laid out');
+  expect([least, bar.getAttribute('aria-valuenow')], ON).to.deep.equal(['8', '8']);
 });

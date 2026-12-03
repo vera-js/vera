@@ -245,3 +245,34 @@ test('a page that moves a pane\'s style at each frame does not have the panes an
   await settle();
   assert.ok(asked > 0, 'CONTROL: what the panel does read is a search');
 });
+
+test('a bar is named as its pane is: by the pane\'s own aria-labelledby, else by its label', async () => {
+  await mount('<section aria-labelledby="h x" aria-label="No"><h2 id="h">Files</h2></section><section aria-label="Text"><h2>Other</h2></section><aside>c</aside>');
+  const [first, second] = bars();
+  assert.deepEqual([first.getAttribute('aria-labelledby'), first.hasAttribute('aria-label')], ['h x', false]);
+  assert.equal(second.getAttribute('aria-labelledby'), panes()[1].id, 'CONTROL: a label is read where the name is sent to the pane');
+});
+
+test('a double click after a move in the page gives back the sizes it was served with', async () => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  press(bars()[0], 'ArrowRight');
+  assert.equal(host.getAttribute('sizes'), '250px 1fr', 'CONTROL: it moved');
+  const box = doc.body.appendChild(doc.createElement('div'));
+  box.append(host);
+  await settle();
+  bars()[0].dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+  assert.equal(host.getAttribute('sizes'), '240px 1fr');
+});
+
+test('a bar of the author\'s that is disabled later leaves the Tab order, and comes back', async () => {
+  await mount('<nav>a</nav><div data-vera-part="divider"></div><main>b</main>');
+  const [bar] = bars();
+  assert.equal(bar.getAttribute('tabindex'), '0', 'CONTROL');
+  bar.setAttribute('aria-disabled', 'true');
+  await settle();
+  assert.equal(bar.hasAttribute('tabindex'), false);
+  bar.removeAttribute('aria-disabled');
+  await settle();
+  assert.equal(bar.getAttribute('tabindex'), '0');
+});
