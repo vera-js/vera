@@ -39,6 +39,8 @@ export const gaps = (surface, demo, seen) => {
   return {
     attributes: surface.attributes.map((a) => a.name).filter((name) => !seen.attributes.includes(name)),
     parts: surface.parts.map((p) => p.name).filter((name) => !seen.parts.includes(name) && !reached.has(name)),
+    /** Listed as reached, and no part of the surface: a renamed one, or a misspelled one. */
+    unknown: [...reached].filter((name) => !surface.parts.some((p) => p.name === name)),
   };
 };
 
@@ -79,7 +81,7 @@ if (COMPONENT) {
   const files = readdirSync(entry.dir);
   const surface = Object.values(await import(new URL('surface.ts', entry.dir).href))[0];
   const demo = files.includes('demo.ts') ? Object.values(await import(new URL('demo.ts', entry.dir).href))[0] : null;
-  const out = { has: demo !== null, said, seen: { attributes: [], parts: [] }, declaredParts: surface.parts.length, reachedParts: (demo?.interactive ?? []).filter((item) => item.part !== undefined).length, states: 0, hosts: 0, parked: [], instrument: false };
+  const out = { has: demo !== null, said, seen: { attributes: [], parts: [] }, restingParts: surface.parts.filter(({ name }) => !(demo?.interactive ?? []).some(({ part }) => part === name)).length, states: 0, hosts: 0, parked: [], instrument: false };
   /** The hosts of `tag` under `root` whose own children include a parked carrier holding the author's markup. */
   const parkedIn = (root, tag) =>
     [...root.querySelectorAll(tag)].filter((host) => [...host.children].some((child) => child.hasAttribute('data-vm-unassigned') && child.childNodes.length > 0));
@@ -176,7 +178,8 @@ if (COMPONENT) {
   test('CONTROL: gaps() names an attribute and a part no state shows, and accepts an interactive part', () => {
     const surface = { attributes: [{ name: 'label' }, { name: 'tone' }], parts: [{ name: 'arc' }, { name: 'hint' }, { name: 'caps' }] };
     const demo = { interactive: [{ part: 'caps', how: 'press a key with Caps Lock on' }] };
-    assert.deepEqual(gaps(surface, demo, { attributes: ['label'], parts: ['arc'] }), { attributes: ['tone'], parts: ['hint'] });
+    assert.deepEqual(gaps(surface, demo, { attributes: ['label'], parts: ['arc'] }), { attributes: ['tone'], parts: ['hint'], unknown: [] });
+    assert.deepEqual(gaps(surface, { interactive: [{ part: 'cap' }] }, { attributes: ['label', 'tone'], parts: ['arc', 'hint', 'caps'] }).unknown, ['cap'], 'a part the surface does not have');
   });
 
   for (const { name, key } of components)
@@ -185,11 +188,11 @@ if (COMPONENT) {
       assert.equal(out.has, true, `packages/components/${name} has no demo.ts beside its surface.ts`);
       assert.ok(out.states > 0, 'CONTROL: the demo has states');
       /** A surface with no parts (checkbox's: the input and its label are the author's) has none to render, nor one whose parts all come by a key (mention-input's). */
-      if (out.declaredParts > out.reachedParts) assert.ok(out.seen.parts.length > 0, 'CONTROL: the states rendered parts');
+      if (out.restingParts > 0) assert.ok(out.seen.parts.length > 0, 'CONTROL: the states rendered parts');
       assert.ok(out.hosts > 0, 'CONTROL: the states rendered hosts of the tag');
       assert.equal(out.instrument, true, 'CONTROL: an element without ownsChildren reads as parked (else the parked check sees nothing)');
       assert.deepEqual(out.parked, [], `${name}: the author's markup is parked out of sight under light-DOM slots: declare ownsChildren`);
       assert.deepEqual(out.said, [], 'a state warned: the demo shows a misused component');
-      assert.deepEqual(out.gaps, { attributes: [], parts: [] }, 'declared and never shown: add a state, or list the part in interactive with how to reach it');
+      assert.deepEqual(out.gaps, { attributes: [], parts: [], unknown: [] }, 'declared and never shown: add a state, or list the part in interactive with how to reach it');
     });
 }
