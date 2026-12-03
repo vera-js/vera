@@ -34,17 +34,19 @@ const TRIES = 'flip-block,flip-inline,flip-block flip-inline,--vera-slide,flip-i
 /**
  * @param popup The selector of the popup, which must outweigh the rules its sheet places it by; those leave its insets `auto`
  * @param first The side it takes with no `data-placement`
- * @param centered Beside its target, in the middle of it. Above and below it starts where the target starts: centered there, Firefox misplaces it too
+ * @param hovered A layer of `hoverLayer`: its trigger is its source, so its anchor is the implicit one, which `anchor()` finds by `position-anchor: auto`
+ *   alone once there is no `position-area`. Beside its trigger it is in the middle of it; above and below it starts where the trigger starts: centered
+ *   there, Firefox misplaces it too
  */
-export const crossedRules = (popup: string, first: Placement, centered = false): string => {
+export const crossedRules = (popup: string, first: Placement, hovered = false): string => {
   const marked = `${popup}[${MARK}]`;
   const rule = (side: Placement): string =>
-    centered && side.startsWith('inline')
+    hovered && side.startsWith('inline')
       ? `inset:auto;inset-inline-${side === 'inline-end' ? 'start:anchor(self-end)' : 'end:anchor(self-start)'};align-self:anchor-center;position-try-fallbacks:flip-inline`
       : `inset:auto;${SIDES[side]};position-try-fallbacks:${TRIES}`;
   return (
     '@position-try --vera-slide{top:auto;bottom:0}' +
-    `:where(${marked}){position-area:none}${marked}{${rule(first)}}` +
+    `:where(${marked}){position-area:none${hovered ? ';position-anchor:auto' : ''}}${marked}{${rule(first)}}` +
     (Object.keys(SIDES) as Placement[])
       .filter((side) => side !== first)
       .map((side) => `${marked}[data-placement="${side}"]{${rule(side)}}`)

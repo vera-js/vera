@@ -667,6 +667,8 @@ from another machine, or after that is undone, has a variable changed.
   `top: anchor(bottom); inset-inline-start: anchor(self-start)`, its three other sides, with the flips and two last fallbacks that slide the
   popup into view (`@position-try { top: auto; bottom: 0 }`, alone and with `flip-inline`): 0 misplaced of 72 on each side on each engine;
   without the last two, 12 of 72 are cut off, the ones that fit on neither side. `align-self: anchor-center` beside the button holds too.
+  `position-anchor` is `normal` at first: with `position-area: none` it is no anchor, so a popover's `anchor()` does not find its source (off
+  by 300 px on all three); `position-anchor: auto` does (0 px).
   A fallback entry takes one name: `--a --b` in one entry makes the engine drop the whole list. Consequence: popover, menu, tooltip and
   hover-card keep `position-area` where the directions agree, and `crossedRules` places the popup `markCrossed` marks where they differ;
   a tooltip or a card above or below then starts where its target starts. (Playwright's builds, headless, Windows 11, 2026-12-02.)
