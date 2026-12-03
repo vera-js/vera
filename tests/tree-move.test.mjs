@@ -268,7 +268,7 @@ test('treerenameend comes once for each rename that opened: kept, kept as it was
   assert.deepEqual(ends.splice(0), ['index null cut']);
 });
 
-test('a page that cancels a rename and renders the name itself is told so, and the item stands by the README's own rule', async () => {
+test('a page that cancels a rename and renders the name itself is told so, and the item stands by the recipe rule', async () => {
   await mount('');
   el.addEventListener('beforetreerename', (event) => {
     event.preventDefault();
