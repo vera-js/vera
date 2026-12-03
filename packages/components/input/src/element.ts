@@ -9,7 +9,7 @@
  * the user's children.
  */
 import { effect, html, inserts, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
+import { adoptOwnSheet, beginsAlone, borrow } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clearShown, COPIED, copiedFrom, escapeClears, warnings } from './input/decide.js';
@@ -70,7 +70,8 @@ const isOurs = (input: Element | null): boolean => input !== null && input.getAt
 
 /** The clear decision's view of the input, read now. `:disabled` covers a disabled `<fieldset>` around it. */
 const stateOf = (input: HTMLInputElement): ClearState => ({
-  value: input.value,
+  /** Text that is no number reads as '' from a number input, and is still there to clear. */
+  value: input.value === '' && input.validity.badInput ? '?' : input.value,
   disabled: input.matches(':disabled'),
   readOnly: input.readOnly,
   expanded: input.getAttribute('aria-expanded'),
@@ -165,13 +166,21 @@ const warn = (host: InputHost, input: HTMLInputElement): void => {
  * is read at the key, since a page may change it) and a `reset` listener on the input's root (its form matched at the event), which reset changes
  * without an `input` event; a `pageshow` restoring the page from bfcache is read the same way. Nothing at all without
  * the option. Returns the release.
+ *
+ * **Where the sheet is adopted it decides** (`CLEAR_GONE`), since a value a script writes fires no event: empty is `:placeholder-shown`,
+ * for which an input with no placeholder is lent one space. The listeners are for what it cannot say: an input type that shows no
+ * placeholder (a date), and a root that took no sheet.
  */
 const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
   const doc = input.ownerDocument;
   const win = doc.defaultView;
   const button = makeClear(doc);
   button.setAttribute('aria-label', host.clearLabel ?? 'Clear');
-  const show = (): void => void (button.hidden = !clearShown(stateOf(input)));
+  const lent = borrow();
+  const show = (): void => {
+    const state = stateOf(input);
+    button.hidden = SHEET in input.getRootNode() ? state.value === '' && !input.matches(':placeholder-shown') : !clearShown(state);
+  };
   const onClick = (): void => {
     /** Asked again: nothing says that the page has made the input read-only or disabled since, and then the deletion would be another field's. */
     if (clearShown(stateOf(input))) clear(input);
@@ -197,6 +206,7 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
     if (event.persisted) show();
   };
   const root = input.getRootNode();
+  if (SHEET in root && input.placeholder === '') lent.write(input, 'placeholder', ' ');
   place(input, button);
   show();
   button.addEventListener('click', onClick);
@@ -212,6 +222,7 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
     input.removeEventListener('keydown', onKeydown);
     root.removeEventListener('reset', onReset);
     win?.removeEventListener('pageshow', onPageshow);
+    lent.giveBack();
     button.remove();
   };
 };

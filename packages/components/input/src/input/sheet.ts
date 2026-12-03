@@ -85,8 +85,18 @@ const BOX =
   `@media (prefers-reduced-motion:reduce){${box()}{transition:none}}` +
   `@media (forced-colors:active){${box(':focus-within')}{outline-color:Highlight}}`;
 
+/**
+ * **When there is nothing to clear**, `clearShown` as a selector, so a value, a `disabled` or a `readonly` a script writes is followed
+ * with no event. Not part of the look: it holds under `data-vera-look="none"` too. Keyed on both our marks, so another component's
+ * clear part, or ours after another's input, is never hidden by it. `[readonly]`, not `:read-only`, which
+ * every type that takes no `readonly` (a range) matches by itself.
+ */
+const CLEAR_GONE =
+  'input[data-vera-input]:is(:placeholder-shown,:disabled,[readonly],[aria-expanded="true"])~[data-vera-part="clear"][data-vera-input]{display:none}';
+
 export const LOOK =
   BOX +
+  CLEAR_GONE +
   `${part('clear', ':not([hidden])')},${part('reveal', ':not([hidden])')}{${BUTTON}}` +
   `${part('clear')}::before{content:"\\00d7" / ""}` +
   `${part('reveal')}::before{content:"\\25cf" / ""}` +

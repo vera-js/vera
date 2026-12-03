@@ -60,6 +60,11 @@ The clear button is out of the tab order: from the keyboard, select all and pres
 browser's own editing, so Ctrl+Z or Cmd+Z undoes it as it undoes your own deletion, and the `input` event it fires
 (`inputType: "deleteContentBackward"`) is a trusted one that frameworks read as typing. Where the browser refuses that
 editing command, the value is set directly and `input` and `change` events are dispatched from the input's own window.
+
+The button follows a value your code writes too (`input.value = 'x'`), with no event: the stylesheet shows it by
+`:placeholder-shown`. For that, an input with no placeholder has `placeholder=" "` (one space) while `clearable` is on. An
+input type that shows no placeholder, such as `date`, is read at `input`, at its form's reset, and when the page comes
+back from the back/forward cache; after writing its value in code, dispatch an `input` event.
 Focus ends in the input.
 
 ## Loading
