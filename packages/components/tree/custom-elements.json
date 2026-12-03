@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-tree",
           "name": "VeraTree",
-          "description": "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, lazy branches loaded on request, a filter over the items, and renaming in place.",
+          "description": "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, lazy branches loaded on request, a filter over the items, renaming in place, and moving items into a branch by a drag, by keys or by a call.",
           "attributes": [
             {
               "name": "selection",
@@ -42,6 +42,22 @@
               "description": "Read when the field is left with a refused name. What is announced, {message} replaced by the reason. Default \"Not renamed. {message}\"."
             },
             {
+              "name": "movable",
+              "description": "Observed. Present: items are dragged into a branch, and cut and put down with Ctrl+X and Ctrl+V (Cmd on a Mac). moveInto(items, to) needs no attribute."
+            },
+            {
+              "name": "moved-message",
+              "description": "Read at a move. What is announced, {count} and {place} replaced. Default \"{count} moved to {place}\"."
+            },
+            {
+              "name": "cut-message",
+              "description": "Read at Ctrl+X. What is announced, {count} replaced. Default \"{count} to move\"."
+            },
+            {
+              "name": "unmoved-message",
+              "description": "Read when a put down is refused or Escape ends it. What is announced. Default \"Not moved\"."
+            },
+            {
               "name": "data-vera-guides",
               "description": "Read by the sheet. Present: a guide line down each group."
             }
@@ -56,9 +72,22 @@
               "description": "The selection attribute."
             },
             {
+              "kind": "field",
+              "name": "movable",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The movable attribute."
+            },
+            {
               "kind": "method",
               "name": "filter",
               "description": "filter(text): number. Shows the items whose label holds the text, in the tree's language and whatever the case, the branches around them, open, and all the items of a branch that matches; answers how many match. An empty text, or none, brings back what was shown and open, and answers 0."
+            },
+            {
+              "kind": "method",
+              "name": "moveInto",
+              "description": "moveInto(items, to): boolean. Moves items to the end of the branch `to`, or of the top level for null; answers whether they moved. Not into themselves, nor where they are."
             },
             {
               "kind": "method",
@@ -101,6 +130,20 @@
                 "text": "CustomEvent<{ item: Element, name: string, previous: string }>"
               },
               "description": "Before a name is written, bubbling and cancelable: canceled, the old label stays and nothing more happens."
+            },
+            {
+              "name": "beforetreemove",
+              "type": {
+                "text": "CustomEvent<{ items: Element[], to: Element | null, before: null, reason: 'pointer' | 'keyboard' | 'script' }>"
+              },
+              "description": "Before items move to the end of the branch `to` (null: the top level), bubbling and cancelable: canceled, nothing moves."
+            },
+            {
+              "name": "treemove",
+              "type": {
+                "text": "CustomEvent<{ items: Element[], to: Element | null, before: null, reason: 'pointer' | 'keyboard' | 'script' }>"
+              },
+              "description": "The items moved, bubbling. Moved into a lazy branch that is not loaded, they left the page."
             },
             {
               "name": "treerename",
@@ -151,7 +194,22 @@
               "name": "--vera-danger"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "an item, your <li>",
+              "attribute": "data-vera-cut",
+              "values": [
+                "(present from Ctrl+X until it is put down)"
+              ]
+            },
+            {
+              "on": "a branch, your <li>, or the tree",
+              "attribute": "data-vera-drop",
+              "values": [
+                "(present while a drag over it would go into it)"
+              ]
+            }
+          ],
           "vera-custom-states": []
         }
       ]
