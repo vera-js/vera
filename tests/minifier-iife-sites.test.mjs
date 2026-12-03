@@ -89,7 +89,7 @@ const PINS = {
   'packages/hooks/labeled/dist/vera-labeled.min.js': 4,
   'packages/hooks/roving-focus/dist/vera-roving-focus-internal.min.js': 1,
   'packages/hooks/roving-focus/dist/vera-roving-focus.min.js': 2,
-  'packages/hooks/listbox/dist/vera-listbox.min.js': 3,
+  'packages/hooks/listbox/dist/vera-listbox.min.js': 2, // 3 → 2 with 0.1.1's listbox changes: one fewer single-use function is pasted
   'packages/hot/dist/vera-hot-vite.min.js': 0,
   'packages/hot/dist/vera-hot.min.js': 2,
   'packages/inserts/dist/vera-inserts.min.js': 0,
