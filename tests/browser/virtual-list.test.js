@@ -419,6 +419,23 @@ it('development says once, a second after it connects, what keeps it from workin
   }
 });
 
+it('a scroll inside the same rows writes no spacer again (CONTROL: a scroll to other rows writes them)', async () => {
+  await mount();
+  const written = [];
+  const watch = new MutationObserver((records) => written.push(...records));
+  watch.observe(list, { attributes: true, attributeFilter: ['style'] });
+  for (let i = 0; i < 3; i++) {
+    host.scrollTop += 1;
+    await frames();
+  }
+  const near = written.length;
+  host.scrollTop = 20000;
+  await frames(3);
+  watch.disconnect();
+  expect(written.length > near, `${ON}: CONTROL`).to.equal(true);
+  expect(near, `${ON}: three scrolls of a pixel`).to.equal(0);
+});
+
 it('taken out of the page it gives back what it wrote', async () => {
   await mount();
   expect(list.getAttribute('role'), `${ON}: the mark WebKit needs`).to.equal('list');

@@ -9,7 +9,7 @@
  * anchoring is off: they differ in when it acts, and one path is the same on all three.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { createVirtualRange } from '@vera-hooks/virtual-range';
 import { PROSE } from './diagnostics.js';
@@ -76,14 +76,14 @@ const serve = (host: VirtualListHost): Served => {
   let debt = 0;
   let still = 0;
   let started = false;
-  let gaveTabindex = false;
-  let gaveRole = false;
+  /** What it writes on the host and the list, given back where it is still as written. */
+  const lent = borrow();
+  let spacers: ReturnType<typeof borrowStyle> | null = null;
   /** The page is told at the next turn, whatever the numbers are. */
   let anew = false;
   /** After a splice the page's rows carry their old numbers until it renders: what each is now, -1 for one that went. */
   let renumber: ((index: number) => number) | null = null;
   let late = 0;
-  let gaveList = false;
 
   const numberIn = (row: Element): number => {
     const index = indexOf(row);
@@ -138,12 +138,15 @@ const serve = (host: VirtualListHost): Served => {
     /** More than the spacer has room for, or a gap above the first row, is written at once. */
     const due = settle || debt > top || (debt < 0 && first === 0) ? debt : 0;
     debt -= due;
-    list.style.setProperty('--_vera-virtual-before', `${top - debt}px`);
-    list.style.setProperty('--_vera-virtual-after', `${after}px`);
+    /** Written where it differs: at each scroll event most are the same. */
+    spacers?.write('--_vera-virtual-before', `${top - debt}px`);
+    spacers?.write('--_vera-virtual-after', `${after}px`);
     for (const { row, index } of all) {
       const kept = outside(index);
-      if (kept) row.style.setProperty('--_vera-virtual-at', `${rows.offsetOf(index) - debt}px`);
-      else if (row.hasAttribute('data-vera-kept')) unstyle(row, '--_vera-virtual-at');
+      if (kept) {
+        const at = `${rows.offsetOf(index) - debt}px`;
+        if (row.style.getPropertyValue('--_vera-virtual-at') !== at) row.style.setProperty('--_vera-virtual-at', at);
+      } else if (row.hasAttribute('data-vera-kept')) unstyle(row, '--_vera-virtual-at');
       row.toggleAttribute('data-vera-kept', kept);
       for (const [name, value] of [['aria-setsize', rows.count], ['aria-posinset', index + 1]] as const)
         if (row.getAttribute(name) !== String(value)) row.setAttribute(name, String(value));
@@ -151,26 +154,22 @@ const serve = (host: VirtualListHost): Served => {
     go(due);
     win.clearTimeout(still);
     if (debt !== 0) still = win.setTimeout(payUp, STILL);
-    reach(all.some(({ row }) => row.querySelector(FOCUSABLE) !== null));
+    /** One query of the list, not one a row. */
+    reach(list.querySelector(FOCUSABLE) !== null);
   };
   /** A scroller a keyboard cannot get into cannot be scrolled by one. It is not taken back from under focus. */
   const reach = (reachable: boolean): void => {
     if (reachable || rows.count === 0) {
-      if (gaveTabindex && !host.matches(':focus')) unreach();
+      if (lent.isOurs(host, 'tabindex') && !host.matches(':focus')) unreach();
     } else if (!host.hasAttribute('tabindex')) {
-      host.setAttribute('tabindex', '0');
-      gaveTabindex = true;
+      lent.write(host, 'tabindex', '0');
       /** A name is not allowed on an element with no role. */
-      if (!host.hasAttribute('role') && (host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby'))) {
-        host.setAttribute('role', 'group');
-        gaveRole = true;
-      }
+      if (!host.hasAttribute('role') && (host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby'))) lent.write(host, 'role', 'group');
     }
   };
   const unreach = (): void => {
-    if (gaveTabindex && host.getAttribute('tabindex') === '0') host.removeAttribute('tabindex');
-    if (gaveRole && host.getAttribute('role') === 'group') host.removeAttribute('role');
-    gaveTabindex = gaveRole = false;
+    lent.undo(host, 'tabindex');
+    lent.undo(host, 'role');
   };
 
   /** The row with focus, or -1. */
@@ -245,10 +244,9 @@ const serve = (host: VirtualListHost): Served => {
 
   const giveBack = (): void => {
     if (list === null) return;
-    for (const name of ['--_vera-virtual-before', '--_vera-virtual-after']) unstyle(list, name);
-    list.removeAttribute('data-vera-virtual-rows');
-    if (gaveList && list.getAttribute('role') === 'list') list.removeAttribute('role');
-    gaveList = false;
+    spacers?.giveBack();
+    spacers = null;
+    lent.giveBack((node) => node === list);
     for (const row of list.children as HTMLCollectionOf<HTMLElement>) {
       for (const name of ['aria-setsize', 'aria-posinset', 'data-vera-kept']) row.removeAttribute(name);
       unstyle(row, '--_vera-virtual-at');
@@ -264,12 +262,10 @@ const serve = (host: VirtualListHost): Served => {
     numbers.disconnect();
     changes.observe(host, { childList: true });
     if (list === null) return;
-    list.setAttribute('data-vera-virtual-rows', '');
+    spacers = borrowStyle(list);
+    lent.write(list, 'data-vera-virtual-rows', '');
     /** With no marker WebKit does not tell a list as one. */
-    if (!list.hasAttribute('role')) {
-      list.setAttribute('role', 'list');
-      gaveList = true;
-    }
+    if (!list.hasAttribute('role')) lent.write(list, 'role', 'list');
     changes.observe(list, { childList: true });
     numbers.observe(list, { subtree: true, attributes: true, attributeFilter: ['data-index'] });
   };

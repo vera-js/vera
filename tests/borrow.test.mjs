@@ -70,6 +70,23 @@ test('a style: written often, it goes back to the first value, with its priority
   );
 });
 
+test('a style value already there is not written again: no mutation (CONTROL: another value is)', () => {
+  const el = node('<b style="--mine: 1"></b>');
+  const own = borrowStyle(el);
+  own.write('--mine', '2');
+  const records = [];
+  const watch = new el.ownerDocument.defaultView.MutationObserver((list) => records.push(...list));
+  watch.observe(el, { attributes: true });
+  own.write('--mine', '2');
+  own.write('--mine', '2');
+  assert.equal(watch.takeRecords().length, 0);
+  own.write('--mine', '3');
+  assert.equal(watch.takeRecords().length, 1, 'CONTROL');
+  watch.disconnect();
+  own.giveBack();
+  assert.equal(el.style.getPropertyValue('--mine'), '1', 'given back to the first');
+});
+
 test('a style attribute that was not there is gone again', () => {
   const el = node('<b></b>');
   const own = borrowStyle(el);

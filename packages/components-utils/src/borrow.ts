@@ -51,7 +51,10 @@ export const borrow = (): Borrowed => {
   };
 };
 
-/** The same for properties of a node's own `style`, each written as often as it takes. An empty `style` that was not there goes too. */
+/**
+ * The same for properties of a node's own `style`, each written as often as it takes, and only where it differs: a value written again
+ * restyles the node though nothing changed (a list's spacers at each scroll). An empty `style` that was not there goes too.
+ */
 export const borrowStyle = (node: HTMLElement): { write: (name: string, value: string) => void; giveBack: () => void } => {
   const styled = node.hasAttribute('style');
   /** What each was, its priority, and ours as the engine writes it back. */
@@ -59,6 +62,7 @@ export const borrowStyle = (node: HTMLElement): { write: (name: string, value: s
   const { style } = node;
   return {
     write: (name, value) => {
+      if (style.getPropertyValue(name) === value) return;
       const [was, priority] = taken.get(name) ?? [style.getPropertyValue(name), style.getPropertyPriority(name)];
       style.setProperty(name, value);
       taken.set(name, [was, priority, style.getPropertyValue(name)]);
