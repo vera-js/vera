@@ -87,6 +87,62 @@ test('at connect: roles, all three position attributes, collapsed groups hidden,
   drop(el);
 });
 
+test('a change to the tree writes again only what differs (CONTROL: a new item is written)', async () => {
+  const el = await mount();
+  const written = [];
+  const watch = new MutationObserver((records) => written.push(...records.map((record) => `${record.target.id || record.target.localName} ${record.attributeName}`)));
+  watch.observe(el, { attributes: true, subtree: true });
+  byId(el, 'readme').querySelector('span').append(doc.createElement('b'));
+  await settle();
+  const again = written.splice(0);
+  byId(el, 'components').querySelector(':scope > ul').append(Object.assign(doc.createElement('li'), { id: 'new', innerHTML: '<span>new.ts</span>' }));
+  await settle();
+  watch.disconnect();
+  assert.deepEqual([again, written.some((each) => each.startsWith('new role'))], [[], true]);
+  drop(el);
+});
+
+test('aria-current goes from a link whose page is left, at the next change (CONTROL: it was there)', async () => {
+  const el = await mount();
+  assert.equal(byId(el, 'files').getAttribute('aria-current'), 'page', 'CONTROL');
+  dom.window.history.pushState(null, '', '/src/index.ts');
+  el.querySelector(':scope > ul').append(Object.assign(doc.createElement('li'), { innerHTML: '<span>more</span>' }));
+  await settle();
+  assert.deepEqual([byId(el, 'files').hasAttribute('aria-current'), byId(el, 'index').getAttribute('aria-current')], [false, 'page']);
+  dom.window.history.pushState(null, '', '/files');
+  drop(el);
+});
+
+test('* opens every closed branch beside the item; Ctrl+A chooses all that can be seen in multiple (CONTROL: not in single)', async () => {
+  const el = await mount('<ul><li id="a" aria-expanded="false"><span>a</span><ul><li><span>a1</span></li></ul></li><li id="b" aria-expanded="false"><span>b</span><ul><li><span>b1</span></li></ul></li><li id="c"><span>c</span></li></ul>', 'aria-label="T" selection="multiple"');
+  const a = byId(el, 'a');
+  a.focus();
+  assert.equal(key(a, '*'), false, '* is taken');
+  assert.deepEqual(['a', 'b'].map((id) => byId(el, id).getAttribute('aria-expanded')), ['true', 'true']);
+  assert.equal(doc.activeElement, a, 'the typeahead did not move');
+  key(a, 'a', { ctrlKey: true });
+  assert.equal(el.querySelectorAll('li[aria-selected="true"]').length, 5);
+  drop(el);
+  const single = await mount('<ul><li id="x"><span>x</span></li><li><span>y</span></li></ul>', 'aria-label="T" selection="single"');
+  byId(single, 'x').focus();
+  key(byId(single, 'x'), 'a', { ctrlKey: true });
+  assert.equal(single.querySelectorAll('li[aria-selected="true"]').length, 0, 'CONTROL');
+  drop(single);
+});
+
+test('the count of a lazy branch is said in the plural form the language asks', async () => {
+  const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li></ul>', 'aria-label="T" loaded-message-one="just {count} came" loaded-message="{count} came"');
+  const lazy = byId(el, 'lazy');
+  lazy.focus();
+  key(lazy, 'ArrowRight');
+  await settle();
+  const group = lazy.querySelector(':scope > ul');
+  group.append(Object.assign(doc.createElement('li'), { innerHTML: '<span>one</span>' }));
+  for (let i = 0; i < 100 && !doc.body.textContent.includes('just 1 came'); i++) await settle();
+  assert.equal(doc.body.textContent.includes('just 1 came'), true);
+  drop(el);
+});
+
 test('positions stay current when items are added and removed', async () => {
   const el = await mount();
   const tree = el.querySelector(':scope > ul');

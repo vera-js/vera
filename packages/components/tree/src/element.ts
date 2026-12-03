@@ -14,14 +14,14 @@
  * and the keys of a `movable` tree).
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, createRanging } from '@verajs/components-utils';
+import { adoptOwnSheet, createRanging, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { filterTree, settleFocus, sift, unsift } from './tree/filter.js';
-import { expanded, focusNear, groupOf, isHidden, labelOf } from './tree/items.js';
+import { expanded, focusNear, groupOf, isHidden, labelOf, put } from './tree/items.js';
 import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
@@ -104,6 +104,8 @@ export const setup = (host: TreeHost) => {
     return;
   }
   const id = `vtr${++uid.n}`;
+  /** The host's own window: a tree adopted into another document makes its events and its observer there, as move and rename do. */
+  const win = (host.ownerDocument.defaultView ?? globalThis) as Window & typeof globalThis;
   tree.setAttribute('role', 'tree');
   tree.setAttribute('data-vera-part', 'tree');
   for (const name of ['aria-label', 'aria-labelledby']) {
@@ -127,31 +129,37 @@ export const setup = (host: TreeHost) => {
     const size = String(siblings.length);
     /** An item arriving after setup (a lazy branch's, one the page appends) says "not selected" like its siblings. */
     const selecting = host.selection === 'single' || host.selection === 'multiple';
+    /** Read once a pass: a link's own address is a parse. */
+    const here = host.ownerDocument.location?.href;
     for (let index = 0; index < siblings.length; index++) {
       const item = siblings[index];
       if (!item.id) item.id = `${id}-${level}-${index}-${++uid.n}`;
-      item.setAttribute('role', 'treeitem');
+      put(item, 'role', 'treeitem');
       if (selecting && !item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', 'false');
-      item.setAttribute('aria-level', String(level));
-      item.setAttribute('aria-posinset', String(index + 1));
-      item.setAttribute('aria-setsize', size);
+      put(item, 'aria-level', String(level));
+      put(item, 'aria-posinset', String(index + 1));
+      put(item, 'aria-setsize', size);
       const label = labelOf(item);
       if (label === null) {
         if (__DEV__ && first('tree-item-no-label'))
           console.warn(diagnostic('tree', '<vera-tree>', 'tree-item-no-label', __DEV__ && PROSE['tree-item-no-label']()));
       } else {
-        label.setAttribute('data-vera-part', 'label');
-        if (label.localName === 'a') label.setAttribute('tabindex', '-1');
+        put(label, 'data-vera-part', 'label');
+        if (label.localName === 'a') put(label, 'tabindex', '-1');
         else if (__DEV__ && label.localName === 'button' && first('tree-button-label'))
           console.warn(diagnostic('tree', '<vera-tree>', 'tree-button-label', __DEV__ && PROSE['tree-button-label']()));
-        if (label.localName === 'a' && (label as HTMLAnchorElement).href === host.ownerDocument.location?.href) item.setAttribute('aria-current', 'page');
+        /** And taken off where the address changed since (a page's `pushState`), at the next pass. */
+        if (label.localName === 'a') {
+          if ((label as HTMLAnchorElement).href === here) put(item, 'aria-current', 'page');
+          else if (item.getAttribute('aria-current') === 'page') item.removeAttribute('aria-current');
+        }
       }
       const group = groupOf(item);
       if (group === null) {
         item.removeAttribute('aria-expanded');
         continue;
       }
-      group.setAttribute('role', 'group');
+      put(group, 'role', 'group');
       if (!item.hasAttribute('aria-expanded')) item.setAttribute('aria-expanded', 'true');
       if (expanded(item)) group.removeAttribute('hidden');
       else if (!group.hasAttribute('hidden')) group.setAttribute('hidden', UNTIL_FOUND ? 'until-found' : '');
@@ -239,10 +247,10 @@ export const setup = (host: TreeHost) => {
         item.removeAttribute('aria-busy');
       }
       roving.refresh();
-      host.dispatchEvent(new CustomEvent('treetoggle', { detail: { item, expanded: open, reason } satisfies TreeToggleDetail, bubbles: true }));
+      host.dispatchEvent(new win.CustomEvent('treetoggle', { detail: { item, expanded: open, reason } satisfies TreeToggleDetail, bubbles: true }));
       /** A lazy branch: its empty group asks the author for its items, and the item is busy until they arrive. */
       if (open && group.hasAttribute('data-vera-lazy') && group.querySelector('li') === null) {
-        if (host.dispatchEvent(new CustomEvent('treeload', { detail: { item }, bubbles: true, cancelable: true }))) item.setAttribute('aria-busy', 'true');
+        if (host.dispatchEvent(new win.CustomEvent('treeload', { detail: { item }, bubbles: true, cancelable: true }))) item.setAttribute('aria-busy', 'true');
       }
     };
 
@@ -251,11 +259,11 @@ export const setup = (host: TreeHost) => {
     const chosen = (): Element[] => [...tree.querySelectorAll('li[aria-selected="true"]')];
     /** The choice is now `items`, unless the page cancels. Only what differs is written: a held Shift+Down comes many times a second. */
     const commit = (items: Element[], reason: TreeReason) => {
-      if (!host.dispatchEvent(new CustomEvent('beforetreeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true, cancelable: true }))) return;
+      if (!host.dispatchEvent(new win.CustomEvent('beforetreeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true, cancelable: true }))) return;
       const now = new Set(items);
       for (const other of chosen()) if (!now.delete(other)) other.setAttribute('aria-selected', 'false');
       for (const item of now) item.setAttribute('aria-selected', 'true');
-      host.dispatchEvent(new CustomEvent('treeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true }));
+      host.dispatchEvent(new win.CustomEvent('treeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true }));
     };
     const range = createRanging<Element>(chosen);
     const choose = (item: Element, reason: TreeReason, add: boolean) => {
@@ -300,7 +308,18 @@ export const setup = (host: TreeHost) => {
         return;
       }
       wired.pressed = '';
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a' && host.selection === 'multiple') {
+        event.preventDefault();
+        commit(visible(), 'keyboard');
+        return;
+      }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      /** The APG's: every closed branch beside this one opens. Before the typeahead, which would take it for a letter. */
+      if (event.key === '*') {
+        event.preventDefault();
+        for (const other of item.parentElement?.children ?? []) if (other.localName === 'li' && groupOf(other) !== null && !expanded(other)) toggle(other, true, 'keyboard');
+        return;
+      }
       const rtl = item.matches(':dir(rtl)');
       const key = rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : event.key;
       const group = groupOf(item);
@@ -393,12 +412,12 @@ export const setup = (host: TreeHost) => {
      * A lazy group that gained items stops being busy, says how many arrived, and gives its first one focus if the
      * branch had it. A page that takes `data-vera-lazy` off an empty group says that nothing will come, which ends the wait too.
      */
-    const observer = new MutationObserver((records) => {
+    const observer = new win.MutationObserver((records) => {
       const doc = host.ownerDocument;
       /** Answers the item that takes the focus: the first new one, where the branch had it. */
       const loaded = (branch: Element, group: Element): HTMLElement | null => {
         branch.removeAttribute('aria-busy');
-        announce(host, (host.getAttribute('loaded-message') ?? '{count} items').replace('{count}', String(group.querySelectorAll(':scope > li').length)));
+        announce(host, words(host, 'loaded-message', ['{count} item', '{count} items'], { count: group.querySelectorAll(':scope > li').length }));
         return doc.activeElement === branch ? group.querySelector<HTMLElement>(':scope > li') : null;
       };
       let handoff: HTMLElement | null = null;

@@ -7,7 +7,7 @@
  */
 import { flatText, languageOf } from '@verajs/components-utils';
 import type { Wired } from '../types.js';
-import { expanded, focusNear, groupOf, labelOf } from './items.js';
+import { expanded, focusNear, groupOf, labelOf, put } from './items.js';
 
 /** Opens a branch (`null`) or closes it with the `hidden` its group had. */
 const setOpen = (item: Element, group: Element, hidden: string | null): void => {
@@ -93,8 +93,8 @@ export const sift = (wired: Wired, fresh: boolean): number => {
       }
     }
     for (let index = 0; index < shown.length; index++) {
-      shown[index].setAttribute('aria-posinset', String(index + 1));
-      shown[index].setAttribute('aria-setsize', String(shown.length));
+      put(shown[index], 'aria-posinset', String(index + 1));
+      put(shown[index], 'aria-setsize', String(shown.length));
     }
     return found;
   };

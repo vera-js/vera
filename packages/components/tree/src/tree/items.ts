@@ -64,3 +64,8 @@ export const focusNear = (wired: Wired, item: Element): void => {
     tree.focus();
   }
 };
+
+/** Writes only where it differs: a value written again still restyles, which a 5,000-item tree pays at every change. */
+export const put = (node: Element, name: string, value: string): void => {
+  if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+};

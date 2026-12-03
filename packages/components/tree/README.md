@@ -39,7 +39,7 @@ document.body.innerHTML = `
 `hidden`. Safari's support is partial (it opens the branch but may not scroll to the match).
 
 **Keys.** One tab stop: Up and Down move through the visible items, Home and End go to the first and last, Right opens
-a branch or moves into it, Left closes it or moves to the parent (swapped in right to left), and typing jumps to the next
+a branch or moves into it, Left closes it or moves to the parent (swapped in right to left), `*` opens every branch beside the item, and typing jumps to the next
 item starting with the letters. Enter activates: it follows a link item, and in a tree with `selection` it chooses the
 item. Space chooses in a tree with `selection`. A label link takes no tab stop of its own (the item is the stop), and a
 pointer click on it navigates as usual. A link cannot be opened in a new tab from the keyboard (Ctrl+Enter); use the
@@ -54,7 +54,7 @@ loading a new document sets or clears `aria-current` itself). `selection="single
 Space choose the item (Ctrl or Cmd with a press, or Space, adds in multiple), with `aria-selected` on each item. The host
 fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason }` (the selection it would make), then
 `treeselect` after. In multiple, **Shift** with a press, Up, Down, Home, End or Space chooses the range from the item last chosen (with an arrow,
-Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays.
+Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays. Ctrl+A (Cmd+A) chooses every item that can be seen.
 The item reached is the last of `items`. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held. `selection="checkbox"` is reserved for a later checkbox tree and does nothing yet.
 
 **A press on a branch's chevron** (before the label's content) opens or closes it in every tree, also where a press on the label chooses or follows a link.
@@ -215,7 +215,7 @@ for (const type of ['treemove', 'treerename', 'treefiles']) tree.addEventListene
 
 **Lazy branches.** Serve a branch closed with an empty `<ul data-vera-lazy>`. Opening it fires `treeload`, bubbling and
 cancelable, with `detail: { item }`; the item is `aria-busy` until your items arrive in its group. Then the count is
-announced (`loaded-message` on the host, default `"{count} items"`), and if the branch had focus it moves to the first
+announced (`loaded-message` on the host, default `"{count} items"`, with `loaded-message-one` and the language's other plural forms asked first), and if the branch had focus it moves to the first
 new item that is shown. The count is of all that arrived. A folder that turns out empty says nothing by itself: take `data-vera-lazy`
 off its group, and the wait ends and 0 is announced.
 
