@@ -73,6 +73,19 @@ test('a load that fails leaves the textarea as it was, is told once and not aske
   assert.match(failures[0], /not there/);
 });
 
+test('a start that fails half way leaves the textarea as it was, and no editor (CONTROL: the next one starts)', async () => {
+  open();
+  const before = host.innerHTML;
+  const after = field.after;
+  field.after = function (...nodes) {
+    after.apply(this, nodes);
+    throw new Error('half way');
+  };
+  assert.deepEqual([await swap.load(), swap.live, editor(), host.innerHTML, failures], [false, null, null, before, ['Error: half way']]);
+  open();
+  assert.deepEqual([await swap.load(), editor() !== null], [true, true]);
+});
+
 test('a load that fails after the release is told to nobody', async () => {
   broken = true;
   open();

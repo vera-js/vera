@@ -116,6 +116,20 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
     for (let set = field.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) watched.observe(set, { attributeFilter: ['disabled'] });
     dropMade = placed?.(made);
   };
+  const release = (): void => {
+    gone = true;
+    off.abort();
+    seen?.disconnect();
+    watched?.disconnect();
+    dropMade?.();
+    dropReset?.();
+    typed?.();
+    const was = live;
+    live = null;
+    marks.giveBack();
+    look?.giveBack();
+    was?.release();
+  };
   const load = (): Promise<boolean> =>
     (asked ??= (async () => {
       try {
@@ -126,7 +140,10 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
         return true;
       } catch (error) {
         /** What it was told for is given back already. */
-        if (!gone) failed(error);
+        if (gone) return false;
+        /** It may have failed half way in: the textarea is the field again, whole. */
+        release();
+        failed(error);
         return false;
       }
     })());
@@ -162,19 +179,6 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
       return live;
     },
     load,
-    release: () => {
-      gone = true;
-      off.abort();
-      seen?.disconnect();
-      watched?.disconnect();
-      dropMade?.();
-      dropReset?.();
-      typed?.();
-      const was = live;
-      live = null;
-      marks.giveBack();
-      look?.giveBack();
-      was?.release();
-    },
+    release,
   };
 };

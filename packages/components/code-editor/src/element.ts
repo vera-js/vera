@@ -21,6 +21,13 @@ export type CodePlugin = {
   extensions?: () => Extension | Promise<Extension>;
 };
 
+/** The element as a page has it. */
+export type CodeEditor = HTMLElement & {
+  plugins?: CodePlugin[];
+  ready: () => Promise<boolean>;
+  setProblems: (list: readonly CodeProblem[]) => void;
+};
+
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraCode$';
 const PROBLEMS = '_$veraCodeProblems$';

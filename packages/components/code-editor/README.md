@@ -28,7 +28,8 @@ document.body.innerHTML = `
   `live` entry in the page's import map.
 - **The language is a plugin,** so a page pays for the one it names, and it loads with the editor. Set it before that:
   `editor.plugins = [{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }]`. Any CodeMirror extension goes the
-  same way (search, completion, your own highlighter, which replaces ours). One that must come before ours says so by CodeMirror's `Prec`.
+  same way (search, completion, your own highlighter, which replaces ours). One that must come before ours says so by CodeMirror's `Prec`. One whose
+  `extensions` fail leaves the textarea, as a failed load does: an editor is never there by half.
 - **Tab leaves the editor.** With `tab-indents` Tab and Shift+Tab indent, and Escape lets the next Tab leave: say so beside the editor, and name
   that text in the textarea's `aria-describedby`.
 - **Line numbers** are on; `no-line-numbers` leaves them out. `folding` folds parts of the code, `wrap` breaks long lines. Each can change while it is open.

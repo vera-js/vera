@@ -5,6 +5,6 @@ export const PROSE: Record<string, Prose> = {
   'code-editor-no-textarea': () => ['holds no <textarea>, so it does nothing.', 'Write one in it, with its label: it is the editor, and the form\'s.'],
   'code-editor-no-live': (why) => [
     `could not load its live editor, so the textarea stays (${why}).`,
-    'Install the CodeMirror packages the README lists; with no bundler, map @vera-components/code-editor/live and them.',
+    'Install the CodeMirror packages the README lists, and see that the extensions of every plugin load; with no bundler, map @vera-components/code-editor/live and them.',
   ],
 };

@@ -5,6 +5,7 @@
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
+import type { MarkdownEditor } from './element.js';
 
 if (!customElements.get(options.tag)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')
@@ -20,6 +21,6 @@ declare global {
    */
   // eslint-disable-next-line no-restricted-syntax -- HTMLElementTagNameMap is the DOM library's interface; only an interface merges into it
   interface HTMLElementTagNameMap {
-    'vera-markdown-editor': HTMLElement;
+    'vera-markdown-editor': MarkdownEditor;
   }
 }

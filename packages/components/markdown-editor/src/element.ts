@@ -37,6 +37,9 @@ export type MarkdownFormatDetail = { name: string; value: string | undefined; ch
 /** `beforefiles`' detail: the files, and where in the text they would go. */
 export type MarkdownFilesDetail = { files: File[]; at: number };
 
+/** The element as a page has it. */
+export type MarkdownEditor = HTMLElement & { plugins?: MarkdownPlugin[] } & Controls;
+
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraMarkdown$';
 export type Controls = {
