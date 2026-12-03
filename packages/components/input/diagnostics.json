@@ -18,7 +18,7 @@
     {
       "code": "input-no-name",
       "params": [],
-      "message": "holds an input with no accessible name (no label, aria-label, aria-labelledby or title), so a screen reader announces only its type.",
+      "message": "holds an input with no accessible name (no label, aria-label, aria-labelledby or title with text in it), so a screen reader announces only its type.",
       "fix": "Put it in a <label>, give it a <label for>, or wrap it in <vera-field> with a <label>."
     },
     {

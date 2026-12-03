@@ -2,6 +2,15 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "select-bad-debounce",
+      "params": [
+        "asked",
+        "fallback"
+      ],
+      "message": "has debounce=\"{asked}\", which is not a whole number of milliseconds, so it waits {fallback}.",
+      "fix": "Write the milliseconds to wait after the last key: debounce=\"300\"."
+    },
+    {
       "code": "select-duplicate",
       "params": [
         "value"

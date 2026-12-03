@@ -26,6 +26,12 @@
       "params": [],
       "message": "holds a <progress> with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader says a percentage of nothing.",
       "fix": "Give it a <label for>, wrap it in a <label>, or write aria-label=\"Upload\" on it."
+    },
+    {
+      "code": "progress-value-markup",
+      "params": [],
+      "message": "has a value part that holds elements, which are yours, so its text is left as written.",
+      "fix": "Keep only text inside data-vera-part=\"value\"; put an icon beside it."
     }
   ]
 }
