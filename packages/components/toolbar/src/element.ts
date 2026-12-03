@@ -18,7 +18,7 @@
  * an item: that composite moves its own focus.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus, type RovingFocus } from '@vera-hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
@@ -95,8 +95,6 @@ const skip = (item: Element): boolean =>
   (item as HTMLButtonElement).disabled === true || (typeof (item as HTMLElement).checkVisibility === 'function' && !(item as HTMLElement).checkVisibility());
 
 export const setup = (host: ToolbarHost) => {
-  host.setAttribute('data-vera-toolbar', '');
-  host.setAttribute('role', 'toolbar');
   if (__DEV__ && !host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby'))
     console.warn(diagnostic('toolbar', '<vera-toolbar>', 'toolbar-no-label', __DEV__ && PROSE['toolbar-no-label']()));
 
@@ -130,13 +128,11 @@ export const setup = (host: ToolbarHost) => {
     /** The host's own window, for its events: one adopted into another document fires there. */
     const win = host.ownerDocument.defaultView ?? globalThis;
     const vertical = host.orientation === 'vertical';
-    if (vertical) host.setAttribute('aria-orientation', 'vertical');
-    else host.removeAttribute('aria-orientation');
-    /** Separators run across the toolbar: a vertical line in a horizontal toolbar. */
-    for (const separator of host.querySelectorAll(':scope hr, :scope [role="separator"]')) {
-      separator.setAttribute('role', 'separator');
-      separator.setAttribute('aria-orientation', vertical ? 'horizontal' : 'vertical');
-    }
+    /** What it writes on the host and the author's controls, given back at the release where it is still as written. */
+    const lent = borrow();
+    lent.write(host, 'data-vera-toolbar', '');
+    if (!host.hasAttribute('role')) lent.write(host, 'role', 'toolbar');
+    lent.write(host, 'aria-orientation', vertical ? 'vertical' : null);
     /**
      * The roving tab stop starts when focus first enters the toolbar, not at setup. Until then every control is its own
      * tab stop, exactly as the served markup is, and the browser's Tab already passes over one it does not render; so
@@ -152,16 +148,26 @@ export const setup = (host: ToolbarHost) => {
       if (focused !== null && items().includes(focused)) roving.focus(focused);
     };
     const onFirstFocus = (event: FocusEvent) => start(event.target as Element);
-    /** Role-only controls made reachable before the stop starts (an owned popup's are its own). */
-    const made: Element[] = [];
-    for (const control of host.querySelectorAll(ROLES)) {
-      if (control.matches(NATIVE)) continue;
-      const owner = control.parentElement?.closest(OWNED);
-      if (owner === null || owner === undefined || owner === host || !host.contains(owner)) {
-        control.setAttribute('tabindex', '0');
-        made.push(control);
+    /**
+     * Separators run across the toolbar (a vertical line in a horizontal toolbar), where the author said no other way; and
+     * role-only controls are made reachable until the stop starts (an owned popup's are its own). Again for what a framework adds later.
+     */
+    const wire = (): void => {
+      for (const separator of host.querySelectorAll(':scope hr, :scope [role="separator"]')) {
+        lent.write(separator, 'role', 'separator');
+        if (!separator.hasAttribute('aria-orientation') || lent.isOurs(separator, 'aria-orientation'))
+          lent.write(separator, 'aria-orientation', vertical ? 'horizontal' : 'vertical');
       }
-    }
+      if (roving !== null) return;
+      for (const control of host.querySelectorAll(ROLES)) {
+        if (control.matches(NATIVE)) continue;
+        const owner = control.parentElement?.closest(OWNED);
+        if (owner === null || owner === undefined || owner === host || !host.contains(owner)) lent.write(control, 'tabindex', '0');
+      }
+    };
+    wire();
+    const observer = new win.MutationObserver(wire);
+    observer.observe(host, { childList: true, subtree: true });
     host.addEventListener('focusin', onFirstFocus);
     let live = true;
     /**
@@ -172,7 +178,8 @@ export const setup = (host: ToolbarHost) => {
      */
     queueMicrotask(() => {
       if (!live) return;
-      const active = host.ownerDocument.activeElement;
+      /** The root's own: in a shadow root the document's is the shadow host. */
+      const active = (host.getRootNode() as Document | ShadowRoot).activeElement;
       if (active !== null && active !== host && host.contains(active)) start(active);
     });
 
@@ -218,8 +225,9 @@ export const setup = (host: ToolbarHost) => {
       host.removeEventListener('keydown', onKey);
       live = false;
       host.removeEventListener('focusin', onFirstFocus);
+      observer.disconnect();
       roving?.release();
-      for (const control of made) control.removeAttribute('tabindex');
+      lent.giveBack();
     };
   }, { timing: 'layout' });
 };

@@ -3,8 +3,8 @@
 `<vera-toolbar>`: a toolbar over your own controls, wired in place. Private until launch.
 
 **Put your controls in it.** The host is the toolbar: every button, link, field and select inside it, at any depth, is
-an item, in document order. The element writes `role="toolbar"` on the host and manages `tabindex` on the items. It
-renders nothing of its own and never moves your nodes.
+an item, in document order. The element writes `role="toolbar"` on the host (where you wrote no role) and manages `tabindex` on the items. It
+renders nothing of its own and never moves your nodes; what it writes is given back when the element is removed.
 
 <!-- recipe -->
 ```js
@@ -56,7 +56,8 @@ radio groups need two `radiogroup`s), and Space or Enter press a control that is
 Your own `click` listener runs before the change; listen for `toolbartoggle` to read the new state. An `aria-disabled`
 control does not toggle.
 
-**Separators.** An `<hr>` or `role="separator"` gets `role="separator"` and the `aria-orientation` across the toolbar.
+**Separators.** An `<hr>` or `role="separator"` gets `role="separator"` and the `aria-orientation` across the toolbar, unless you
+wrote one. Separators and controls your framework adds later are wired as they come.
 
 **What is not an item.** A control inside a popup the toolbar holds (a menu, a listbox, a dialog, a tree, a grid, a
 `popover`), inside a `hidden` subtree, or inside another toolbar: that composite moves its own focus. A menu button's

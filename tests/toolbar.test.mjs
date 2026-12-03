@@ -287,6 +287,43 @@ test('warns once with a code: fewer than three controls, counted a task after co
   holder.remove();
 });
 
+test('the author\'s role and a separator\'s own orientation stay; at release all of ours goes (CONTROL: ours was written)', async () => {
+  const el = await mount(`${FORMAT}<hr id="theirs" aria-orientation="horizontal"><span id="spot" role="button">Spot</span>`, 'aria-label="Formatting" role="group"');
+  const read = () => [el.getAttribute('role'), el.hasAttribute('data-vera-toolbar'), byId(el, 'rule').getAttribute('role'), byId(el, 'rule').getAttribute('aria-orientation'), byId(el, 'theirs').getAttribute('aria-orientation'), byId(el, 'spot').getAttribute('tabindex')];
+  assert.deepEqual(read(), ['group', true, 'separator', 'vertical', 'horizontal', '0'], 'CONTROL: wired, the author\'s kept');
+  const holder = el.parentElement;
+  el.remove();
+  await settle();
+  assert.deepEqual(read(), ['group', false, null, null, 'horizontal', null]);
+  holder.remove();
+});
+
+test('a separator and a role-only control a framework adds later are wired too (CONTROL: those at connect)', async () => {
+  const el = await mount();
+  assert.equal(byId(el, 'rule').getAttribute('aria-orientation'), 'vertical', 'CONTROL');
+  el.insertAdjacentHTML('beforeend', '<hr id="late"><span id="later" role="button">Later</span>');
+  await settle();
+  assert.deepEqual([byId(el, 'late').getAttribute('role'), byId(el, 'late').getAttribute('aria-orientation'), byId(el, 'later').getAttribute('tabindex')], ['separator', 'vertical', '0']);
+  drop(el);
+});
+
+test('in a shadow root, focus already inside starts the tab stop when the setup runs again (CONTROL: the same in the document)', async () => {
+  for (const shadow of [false, true]) {
+    const holder = doc.createElement('div');
+    doc.body.append(holder);
+    const root = shadow ? holder.attachShadow({ mode: 'open' }) : holder;
+    root.innerHTML = `<vera-toolbar aria-label="Formatting">${FORMAT}</vera-toolbar>`;
+    await settle();
+    const el = root.querySelector('vera-toolbar');
+    byId(el, 'italic').focus();
+    await settle();
+    el.setAttribute('orientation', 'vertical');
+    await settle();
+    assert.deepEqual(stops(el), ['italic'], shadow ? 'in a shadow root' : 'CONTROL: in the document');
+    holder.remove();
+  }
+});
+
 test('removed: its listeners go and every tabindex is put back as it was found', async () => {
   const el = await mount('<button id="a" tabindex="3">A</button><button id="b">B</button><button id="c" aria-pressed="false">C</button>', 'aria-label="Tools" toggles');
   const holder = el.parentElement;
