@@ -57,6 +57,8 @@ fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason
 Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays.
 The item reached is the last of `items`. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held. `selection="checkbox"` is reserved for a later checkbox tree and does nothing yet.
 
+**A press on a branch's chevron** (before the label's content) opens or closes it in every tree, also where a press on the label chooses or follows a link.
+
 **Opening and closing** fires `treetoggle` on the host, bubbling, with `detail: { item, expanded, reason }` (`reason` is
 `'pointer'`, `'keyboard'` or `'find'`).
 
@@ -211,7 +213,8 @@ for (const type of ['treemove', 'treerename', 'treefiles']) tree.addEventListene
 **Lazy branches.** Serve a branch closed with an empty `<ul data-vera-lazy>`. Opening it fires `treeload`, bubbling and
 cancelable, with `detail: { item }`; the item is `aria-busy` until your items arrive in its group. Then the count is
 announced (`loaded-message` on the host, default `"{count} items"`), and if the branch had focus it moves to the first
-new item that is shown. The count is of all that arrived. A folder that turns out empty says nothing by itself: take `data-vera-lazy` off its group and `aria-busy` off the item.
+new item that is shown. The count is of all that arrived. A folder that turns out empty says nothing by itself: take `data-vera-lazy`
+off its group, and the wait ends and 0 is announced.
 
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
 each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.

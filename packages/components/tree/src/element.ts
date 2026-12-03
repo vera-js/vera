@@ -315,7 +315,21 @@ export const setup = (host: TreeHost) => {
       }
     };
 
-    /** A press on an item's label: a branch's label toggles it (a link navigates instead); a selecting tree chooses. */
+    /**
+     * Whether a press is before the label's content, where a branch has its chevron. By the content's box, since a pseudo-element
+     * is no target. Without the look the content begins at the label's own padding, and there is no chevron to press.
+     */
+    const onChevron = (label: Element, { clientX }: MouseEvent): boolean => {
+      if (label.getBoundingClientRect().width === 0) return false;
+      const content = host.ownerDocument.createRange();
+      content.selectNodeContents(label);
+      const { left, right } = content.getBoundingClientRect();
+      return label.matches(':dir(rtl)') ? clientX > right : clientX < left;
+    };
+    /**
+     * A press on an item's label: a branch's label toggles it (a link navigates instead); a selecting tree chooses. On a branch's
+     * chevron it toggles in every tree, or a pointer could not open a branch that is chosen or followed by a press.
+     */
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
       const item = target.closest('li');
@@ -325,6 +339,12 @@ export const setup = (host: TreeHost) => {
       roving.focus(item as HTMLElement);
       /** detail 0: a click no pointer made (Enter's click on a link label, a screen reader's), so the reason is the key. */
       const reason: TreeReason = event.detail === 0 ? 'keyboard' : 'pointer';
+      const held = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
+      if (reason === 'pointer' && !held && (selecting || label.localName === 'a') && groupOf(item) !== null && onChevron(label, event)) {
+        event.preventDefault();
+        toggle(item, !expanded(item), reason);
+        return;
+      }
       if (event.shiftKey && host.selection === 'multiple') {
         /** On a link it would open a window too. */
         event.preventDefault();
@@ -346,10 +366,26 @@ export const setup = (host: TreeHost) => {
      * Items added, removed or moved: the positions again. A removed item that held focus hands it to the next sibling,
      * else the previous, else the parent (the tree's rule; read from the records, since the neighbors are only there).
      * A lazy group that gained items stops being busy, says how many arrived, and gives its first one focus if the
-     * branch had it.
+     * branch had it. A page that takes `data-vera-lazy` off an empty group says that nothing will come, which ends the wait too.
      */
     const observer = new MutationObserver((records) => {
       const doc = host.ownerDocument;
+      const loaded = (branch: Element, group: Element): void => {
+        branch.removeAttribute('aria-busy');
+        announce(host, (host.getAttribute('loaded-message') ?? '{count} items').replace('{count}', String(group.querySelectorAll(':scope > li').length)));
+      };
+      let lists = false;
+      for (const { type, target } of records) {
+        if (type === 'childList') {
+          lists = true;
+          continue;
+        }
+        /** Our own removal, when items came, is heard here too: the wait is over by then. */
+        const group = target as Element;
+        const branch = group.closest('li');
+        if (!group.hasAttribute('data-vera-lazy') && group.querySelector('li') === null && branch?.getAttribute('aria-busy') === 'true' && groupOf(branch) === group) loaded(branch, group);
+      }
+      if (!lists) return;
       /** Where focus goes: the neighbor, else the parent (kept apart, since a later record in the batch can remove the neighbor too). */
       let lost: Element | null = null;
       let parent: Element | null = null;
@@ -372,8 +408,7 @@ export const setup = (host: TreeHost) => {
           lazy.removeAttribute('data-vera-lazy');
           const branch = lazy.closest('li');
           if (branch) {
-            branch.removeAttribute('aria-busy');
-            announce(host, (host.getAttribute('loaded-message') ?? '{count} items').replace('{count}', String(lazy.querySelectorAll(':scope > li').length)));
+            loaded(branch, lazy);
             if (doc.activeElement === branch) handoff = lazy.querySelector<HTMLElement>(':scope > li');
           }
         }
@@ -415,7 +450,7 @@ export const setup = (host: TreeHost) => {
     tree.addEventListener('mousedown', onMouseDown);
     tree.addEventListener('click', onClick);
     host.addEventListener('beforematch', onMatch);
-    observer.observe(tree, { childList: true, subtree: true });
+    observer.observe(tree, { childList: true, subtree: true, attributeFilter: ['data-vera-lazy'] });
     return () => {
       observer.disconnect();
       wired.field?.close();

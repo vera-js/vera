@@ -1,0 +1,65 @@
+/**
+ * **A branch opened by a pointer on its chevron**, in a tree whose labels do something else with a press: one that selects, and a branch that is a
+ * link. Real presses, both directions.
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendMouse } from '@web/test-runner-commands';
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/tree';
+import { until } from './until.js';
+import { ON } from './engine.js';
+
+wire([renderer, styles]);
+
+let holder;
+afterEach(() => holder.remove());
+const mount = async (attributes = '', dir = 'ltr') => {
+  holder = document.body.appendChild(document.createElement('div'));
+  holder.dir = dir;
+  holder.innerHTML = `<vera-tree aria-label="Files" ${attributes} style="display:block;inline-size:300px"><ul><li id="b" aria-expanded="false"><span>branch</span><ul><li><span>in it</span></li></ul></li><li id="k" aria-expanded="false"><a href="#followed">link</a><ul><li><span>in it</span></li></ul></li><li id="leaf"><span>leaf</span></li></ul></vera-tree>`;
+  await until(() => holder.querySelector('#b').hasAttribute('aria-level'), `${ON}: the tree is served`, 2000);
+};
+const item = (id) => holder.querySelector(`#${id}`);
+const state = (id) => [item(id).getAttribute('aria-expanded'), item(id).getAttribute('aria-selected')];
+/** `into` the label from its start, in pixels: 12 is on the chevron (6 of padding and half of its 1em), 60 on the text or past it. */
+const press = async (id, into) => {
+  const box = item(id).firstElementChild.getBoundingClientRect();
+  const x = holder.dir === 'rtl' ? box.right - into : box.left + into;
+  await sendMouse({ type: 'click', position: [Math.round(x), Math.round(box.top + box.height / 2)] });
+};
+
+for (const dir of ['ltr', 'rtl'])
+  it(`${dir}: in a selecting tree the chevron toggles and chooses nothing, the label chooses and does not toggle (CONTROL), and a leaf's place for it chooses`, async () => {
+    await mount('selection="multiple"', dir);
+    await press('b', 12);
+    await until(() => state('b')[0] === 'true', `${ON}: opened`, 2000);
+    expect(state('b'), ON).to.deep.equal(['true', 'false']);
+    await press('b', 12);
+    await until(() => state('b')[0] === 'false', `${ON}: closed`, 2000);
+    await press('b', 60);
+    await until(() => state('b')[1] === 'true', `${ON}: chosen`, 2000);
+    expect(state('b'), `${ON}: CONTROL`).to.deep.equal(['false', 'true']);
+    await press('leaf', 12);
+    await until(() => state('leaf')[1] === 'true', `${ON}: the leaf`, 2000);
+  });
+
+it('a branch that is a link opens by its chevron and is not followed; its text is followed and opens nothing (CONTROL)', async () => {
+  await mount();
+  const hash = location.hash;
+  await press('k', 12);
+  await until(() => state('k')[0] === 'true', `${ON}: opened`, 2000);
+  expect(location.hash, ON).to.equal(hash);
+  await press('k', 30);
+  await until(() => location.hash === '#followed', `${ON}: CONTROL, followed`, 2000);
+  expect(state('k')[0], ON).to.equal('true');
+  history.replaceState(null, '', location.pathname + location.search + hash);
+});
+
+it('with no look there is no chevron, and a press at the label\'s start chooses', async () => {
+  await mount('selection="single" data-vera-look="none"');
+  await press('b', 4);
+  await until(() => state('b')[1] === 'true', `${ON}: chosen`, 2000);
+  expect(state('b')[0], ON).to.equal('false');
+});

@@ -284,3 +284,21 @@ test('removed: its listeners go with it', async () => {
   await settle();
   assert.equal(tree.lastElementChild.hasAttribute('role'), false, 'the observer is gone');
 });
+
+test('a lazy branch that turns out empty: data-vera-lazy taken off its group ends the wait, and 0 is announced (CONTROL: it was busy)', async () => {
+  const el = await mount('<ul><li id="lazy" aria-expanded="false"><span>remote</span><ul data-vera-lazy></ul></li></ul>');
+  const lazy = byId(el, 'lazy');
+  lazy.focus();
+  key(lazy, 'ArrowRight');
+  await settle();
+  assert.equal(lazy.getAttribute('aria-busy'), 'true', 'CONTROL');
+  el.setAttribute('loaded-message', 'came: {count}');
+  lazy.querySelector(':scope > ul').removeAttribute('data-vera-lazy');
+  await settle();
+  assert.equal(lazy.hasAttribute('aria-busy'), false);
+  assert.equal(lazy.getAttribute('aria-expanded'), 'true', 'still a branch, to put things in');
+  assert.equal(doc.activeElement, lazy);
+  for (let i = 0; i < 100 && !doc.body.textContent.includes('came: 0'); i++) await settle();
+  assert.equal(doc.body.textContent.includes('came: 0'), true);
+  drop(el);
+});
