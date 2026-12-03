@@ -33,8 +33,10 @@ The value goes to Intl as text, so an engine that reads strings exactly keeps di
 
 The attributes are `Intl.NumberFormat`'s options. `currency="EUR"` makes it money, `unit="kilometer"` a measure, and
 `percent` a share of one (`0.25` reads 25%); with more than one, the first of these wins. Then `currency-display`,
-`currency-sign`, `unit-display`, `notation`, `compact-display`, `sign-display`, `minimum-fraction-digits`,
-`maximum-fraction-digits` and `maximum-significant-digits`.
+`currency-sign`, `unit-display`, `notation`, `compact-display`, `sign-display`, `minimum-integer-digits`,
+`minimum-fraction-digits`, `maximum-fraction-digits`, `minimum-significant-digits`, `maximum-significant-digits`,
+`rounding-priority`, `rounding-increment`, `rounding-mode`, `trailing-zero-display` and `use-grouping` (`always`, `auto`
+or `min2`: an attribute is text, so `false` is not one; `min2` is the way to keep a four-digit number whole).
 
 An attribute Intl refuses is left out, the rest stand, and development names it (`format-number-bad-option`): a mistyped
 `currency` gives the plain number, not a wrong one.

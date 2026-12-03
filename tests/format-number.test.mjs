@@ -51,11 +51,55 @@ test('each attribute is an Intl option; currency, unit and percent say the style
     ['1234567', ' notation="compact" compact-display="long" maximum-significant-digits="3"', '1.23 million'],
     ['2.678', ' maximum-fraction-digits="1"', '2.7'],
     ['2', ' currency="USD" unit="meter" percent', '$2.00'],
+    ['7', ' minimum-integer-digits="3"', '007'],
+    ['5', ' minimum-significant-digits="3"', '5.00'],
+    ['1234', ' use-grouping="min2"', '1234'],
+    ['1.9', ' maximum-fraction-digits="0" rounding-mode="floor"', '1'],
+    ['1.23', ' minimum-fraction-digits="2" maximum-fraction-digits="2" rounding-increment="5"', '1.25'],
+    ['5', ' minimum-fraction-digits="2" trailing-zero-display="stripIfInteger"', '5'],
+    ['1.2345', ' maximum-fraction-digits="1" maximum-significant-digits="3" rounding-priority="lessPrecision"', '1.2'],
   ];
   for (const [value, more, expected] of rows) {
     await fresh(host(value, more));
     assert.equal(text(), expected, more);
     assert.deepEqual(warned, [], more);
+  }
+});
+
+test('one formatter where every option stands, and the trial only when Intl refuses one (CONTROL: then it takes more)', async () => {
+  const Real = Intl.NumberFormat;
+  let made = 0;
+  Intl.NumberFormat = new Proxy(Real, {
+    construct(target, args) {
+      made++;
+      return Reflect.construct(target, args);
+    },
+  });
+  try {
+    const counts = [];
+    for (const more of [' currency="EUR"', ' currency="EURO" minimum-fraction-digits="3"']) {
+      document.body.innerHTML = '';
+      await settle();
+      made = 0;
+      document.body.innerHTML = host('2', more);
+      flush();
+      await Promise.resolve();
+      flush();
+      counts.push(made);
+      await settle();
+    }
+    assert.equal(counts[0], 1, 'every option stands');
+    assert.ok(counts[1] > 1, 'CONTROL: one refused');
+  } finally {
+    Intl.NumberFormat = Real;
+  }
+});
+
+test('an option Intl refuses is named while the value is too bad to write (CONTROL: a good value, the same)', async () => {
+  for (const value of ['5', 'five']) {
+    await fresh(host(value, ' currency="EURO"'));
+    const expected = isProduction ? [] : value === '5' ? ['format-number-bad-option'] : ['format-number-bad-value', 'format-number-bad-option'];
+    assert.deepEqual(codes(), expected, value);
   }
 });
 

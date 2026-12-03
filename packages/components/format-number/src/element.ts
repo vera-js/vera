@@ -32,6 +32,13 @@ const NAMED = [
   'minimum-fraction-digits',
   'maximum-fraction-digits',
   'maximum-significant-digits',
+  'minimum-integer-digits',
+  'minimum-significant-digits',
+  'rounding-priority',
+  'rounding-increment',
+  'rounding-mode',
+  'trailing-zero-display',
+  'use-grouping',
 ];
 
 /** What the observer hears, on the host and on the `<data>`. */
@@ -52,7 +59,7 @@ const numberOf = (data: HTMLDataElement | null): string | null => {
 
 /** The number written while connected. Returns the release. */
 const telling = (host: Element): (() => void) | undefined => {
-  /** The last formatter, and what it was made for; and what development last warned about the attributes for. */
+  /** The last formatter, and what it was made for; and the attributes development last checked. */
   let format: Intl.NumberFormat | undefined;
   let key = '';
   let warned = '';
@@ -64,8 +71,10 @@ const telling = (host: Element): (() => void) | undefined => {
     if (data === null || value === null) console.warn(diagnostic('format-number', subject, 'format-number-no-data', __DEV__ && PROSE['format-number-no-data']()));
     else if (numberOf(data) === null) console.warn(diagnostic('format-number', subject, 'format-number-bad-value', __DEV__ && PROSE['format-number-bad-value'](value)));
     if (data !== null && holdsMarkup(data)) console.warn(diagnostic('format-number', subject, 'format-number-markup', __DEV__ && PROSE['format-number-markup']()));
-    if (warned === key) return;
-    warned = key;
+    /** Its own key: a value too bad to write makes no formatter, and the options are still checked. */
+    const now = JSON.stringify([host.hasAttribute('percent'), optionsOf(host, NAMED)]);
+    if (warned === now) return;
+    warned = now;
     standing((each) => formatter(undefined, each, host.hasAttribute('percent')), optionsOf(host, NAMED), (name, refused) =>
       console.warn(diagnostic('format-number', subject, 'format-number-bad-option', __DEV__ && PROSE['format-number-bad-option'](name, refused))),
     );
@@ -84,7 +93,12 @@ const telling = (host: Element): (() => void) | undefined => {
       const now = JSON.stringify([language, percent, asked]);
       if (format === undefined || key !== now) {
         const make = (each: IntlOptions) => formatter(language, each, percent);
-        format = make(standing(make, asked));
+        /** One formatter where every option stands, which is nearly always; `standing` only when Intl refuses one. */
+        try {
+          format = make(asked);
+        } catch {
+          format = make(standing(make, asked));
+        }
         key = now;
       }
       /** A string keeps every digit. The specification takes one; TypeScript's ES2022 library does not say so. */
