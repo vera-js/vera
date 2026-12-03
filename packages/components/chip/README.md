@@ -21,7 +21,8 @@ root.innerHTML = `
 sheet.
 
 **A removable chip** holds your own `<button type="button">`, with a name that says what goes ("Remove Design", not "Remove"). Leave
-it empty for a drawn ×, which is not read. The button and the input are direct children of the chip.
+it empty for a drawn ×, which is not read: truly empty, not a space or a line break, since engines' `:empty` counts those as
+content, so a template that leaves whitespace inside the button gets no ×. The button and the input are direct children of the chip.
 
 **Removing is yours, and so is the focus.** The focused button leaves with its chip, and focus would fall to the page's start. Only
 the code that removes the chip knows when it has gone (at once, or after a server agreed), so move focus there: to the next chip's
