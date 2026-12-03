@@ -1,0 +1,178 @@
+/**
+ * **A table drawn as a table while the caret is not in it**, and its own text while it is. The text is never changed: a drawn one is a
+ * decoration over its lines, made from the parser's tree, and a press in a cell puts the caret there, which shows the text.
+ *
+ * Only a table at the top level: one in a quote or a list has signs of its own at the start of each line.
+ */
+import { syntaxTree } from '@codemirror/language';
+import { StateEffect, StateField } from '@codemirror/state';
+import type { EditorState, Extension, Range } from '@codemirror/state';
+import { Decoration, EditorView, WidgetType } from '@codemirror/view';
+import type { DecorationSet } from '@codemirror/view';
+import type { SyntaxNode } from '@lezer/common';
+import { marksOf, partOf, symbolsShown } from './styling.js';
+
+/** Places count from the start of the table, so an edit above it changes nothing here. */
+type Piece = {
+  text: string;
+  parts: readonly string[];
+};
+export type Cell = {
+  at: number;
+  pieces: Piece[];
+};
+export type Table = {
+  from: number;
+  to: number;
+  /** Its own text: two tables with the same one are drawn alike. */
+  text: string;
+  aligned: string[];
+  rows: Cell[][];
+};
+
+/** The words of a cell as they are seen: its signs left out, each run with the looks around it. */
+const piecesOf = (state: EditorState, from: number, to: number, looks: Range<Decoration>[], signs: { from: number; to: number }[]): Piece[] => {
+  const edges = new Set([from, to]);
+  for (const each of [...looks, ...signs]) for (const at of [each.from, each.to]) if (at > from && at < to) edges.add(at);
+  const places = [...edges].sort((a, b) => a - b);
+  const pieces: Piece[] = [];
+  for (let i = 0; i + 1 < places.length; i++) {
+    const [start, end] = [places[i], places[i + 1]];
+    if (signs.some((sign) => sign.from <= start && sign.to >= end)) continue;
+    pieces.push({ text: state.sliceDoc(start, end), parts: looks.filter((look) => look.from <= start && look.to >= end).map(({ value }) => partOf(value)) });
+  }
+  return pieces;
+};
+
+/** One line's cells, by its bars: an empty cell has no node of its own in the tree. */
+const cellsOf = (state: EditorState, row: SyntaxNode, start: number): Cell[] => {
+  const bars = row.getChildren('TableDelimiter');
+  const ends = [row.from, ...bars.map(({ to }) => to)].map((from, i) => [from, bars[i]?.from ?? row.to]);
+  /** What stands before a bar that opens the line, and after one that ends it, is no cell. */
+  if (bars[0]?.from === row.from) ends.shift();
+  if (ends.length > 1 && state.sliceDoc(...(ends[ends.length - 1] as [number, number])).trim() === '') ends.pop();
+  const { looks, signs } = marksOf(state, row.from, row.to);
+  return ends.map(([from, to]) => {
+    const text = state.sliceDoc(from, to);
+    const words = text.trim();
+    const at = words === '' ? Math.min(from + 1, to) : from + text.indexOf(words);
+    return { at: at - start, pieces: piecesOf(state, at, at + words.length, looks, signs) };
+  });
+};
+
+/** The tables at the top level, as far as the text is parsed. */
+export const tablesOf = (state: EditorState): Table[] => {
+  const tables: Table[] = [];
+  const { topNode } = syntaxTree(state);
+  for (let node = topNode.firstChild; node !== null; node = node.nextSibling) {
+    if (node.name !== 'Table') continue;
+    const { from } = state.doc.lineAt(node.from);
+    const { to } = state.doc.lineAt(node.to);
+    const line = node.getChild('TableDelimiter');
+    const header = node.getChild('TableHeader');
+    if (line === null || header === null) continue;
+    const aligned = state
+      .sliceDoc(line.from, line.to)
+      .trim()
+      .replace(/^\||\|$/g, '')
+      .split('|')
+      .map((each) => each.trim())
+      .map((each) => (each.endsWith(':') ? (each.startsWith(':') ? 'center' : 'right') : each.startsWith(':') ? 'left' : ''));
+    tables.push({ from, to, text: state.sliceDoc(from, to), aligned, rows: [header, ...node.getChildren('TableRow')].map((row) => cellsOf(state, row, from)) });
+  }
+  return tables;
+};
+
+class Drawn extends WidgetType {
+  readonly table: Table;
+  constructor(table: Table) {
+    super();
+    this.table = table;
+  }
+  override eq({ table }: Drawn): boolean {
+    return table.text === this.table.text;
+  }
+  override get estimatedHeight(): number {
+    return this.table.rows.length * 24;
+  }
+  override toDOM(view: EditorView): HTMLElement {
+    const doc = view.dom.ownerDocument;
+    const { aligned, rows } = this.table;
+    /** The margins of a table are not measured: a box around it is. */
+    const box = doc.createElement('div');
+    const table = box.appendChild(doc.createElement('table'));
+    table.setAttribute('data-vera-part', 'table');
+    table.className = 'vera-markdown-table';
+    const places = new Map<Node, number>();
+    rows.forEach((cells, i) => {
+      const line = table.appendChild(doc.createElement('tr'));
+      /** As many as the header has: more are left out by Markdown too, and fewer are empty. */
+      aligned.forEach((align, column) => {
+        const cell = line.appendChild(doc.createElement(i === 0 ? 'th' : 'td'));
+        if (i === 0) cell.setAttribute('scope', 'col');
+        if (align !== '') cell.style.textAlign = align;
+        places.set(cell, (cells[column] ?? cells[cells.length - 1])?.at ?? 0);
+        for (const { text, parts } of cells[column]?.pieces ?? []) {
+          let into: Node = cell;
+          for (const part of parts) {
+            const span = doc.createElement('span');
+            span.className = `vera-markdown-${part}`;
+            span.setAttribute('data-vera-part', part);
+            into = into.appendChild(span);
+          }
+          into.appendChild(doc.createTextNode(text));
+        }
+      });
+    });
+    /** Where it stands is asked at the press: an edit above it has moved it since it was drawn. */
+    box.addEventListener('mousedown', (event) => {
+      if (event.button !== 0) return;
+      const cell = (event.target as Element).closest('th,td');
+      event.preventDefault();
+      view.dispatch({ selection: { anchor: Math.min(view.posAtDOM(box) + ((cell && places.get(cell)) ?? 0), view.state.doc.length) } });
+      view.focus();
+    });
+    return box;
+  }
+  override ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+/** Without focus there is no caret, and every table is drawn. */
+const focused = StateEffect.define<boolean>();
+
+type Drawing = {
+  tables: Table[];
+  focus: boolean;
+  set: DecorationSet;
+};
+const draw = (state: EditorState, tables: Table[], focus: boolean): DecorationSet =>
+  state.facet(symbolsShown)
+    ? Decoration.none
+    : Decoration.set(
+        tables
+          .filter(({ from, to }) => !focus || !state.selection.ranges.some((range) => range.from <= to && range.to >= from))
+          .map((table) => Decoration.replace({ widget: new Drawn(table), block: true }).range(table.from, table.to)),
+      );
+
+/** A state field: a decoration over whole lines may not come from a view plugin. */
+const drawing = StateField.define<Drawing>({
+  create: (state) => {
+    const tables = tablesOf(state);
+    return { tables, focus: false, set: draw(state, tables, false) };
+  },
+  update: (was, transaction) => {
+    const { state, startState, docChanged, effects } = transaction;
+    let { focus } = was;
+    for (const effect of effects) if (effect.is(focused)) focus = effect.value;
+    const read = docChanged || syntaxTree(state) !== syntaxTree(startState);
+    const tables = read ? tablesOf(state) : was.tables;
+    if (!read && focus === was.focus && transaction.selection === undefined && state.facet(symbolsShown) === startState.facet(symbolsShown)) return was;
+    /** Most texts have none, and most caret moves are in none. */
+    return { tables, focus, set: tables.length === 0 ? Decoration.none : draw(state, tables, focus) };
+  },
+  provide: (field) => EditorView.decorations.from(field, ({ set }) => set),
+});
+
+export const drawnTables = (): Extension => [drawing, EditorView.focusChangeEffect.of((_state, focusing) => focused.of(focusing))];

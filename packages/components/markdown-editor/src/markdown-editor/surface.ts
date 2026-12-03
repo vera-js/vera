@@ -25,7 +25,10 @@ export const markdownEditorSurface = {
     { name: 'insert', description: 'insert(text, at?) puts text in at a place, or over the selection. False where the editor takes none or is not there yet.' },
   ],
   slots: [],
-  parts: [{ name: 'editor', description: 'The live editor, in the place of the textarea.' }],
+  parts: [
+    { name: 'editor', description: 'The live editor, in the place of the textarea.' },
+    { name: 'table', description: 'A table of the text, drawn while the caret is not in it.' },
+  ],
   states: [],
   customStates: [],
   tokens: [],

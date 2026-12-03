@@ -13,6 +13,7 @@ import type { MarkdownChange } from '../markdown-editor/commands.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
 import type { EmphasisKind } from '../markdown-editor/emphasis.js';
 import { styling, symbolsShown } from './styling.js';
+import { drawnTables } from './tables.js';
 
 /** What the element hands over. */
 export type LiveOptions = Omit<FieldOptions, 'language'> & { symbols: boolean };
@@ -34,6 +35,7 @@ export const createLive = ({ symbols, ...options }: LiveOptions): Live => {
       markdown({ base: markdownLanguage, addKeymap: false, completeHTMLTags: false, pasteURLAsLink: false }),
       EditorView.lineWrapping,
       styling(),
+      drawnTables(),
       signs.of(symbolsShown.of(symbols)),
     ],
   });

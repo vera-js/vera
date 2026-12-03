@@ -47,11 +47,12 @@ const CASES = [
   ['divider', undefined, 'a|b', 'ab\n\n---\n|', null],
   ['divider', undefined, 'a\n|', 'a\n\n---\n|', null],
   ['divider', undefined, '- a|', '- a\n\n---\n|', null],
+  ['table', undefined, 'a|b', 'ab\n\n| |   |    |\n| --- | --- |\n|    |    |\n', null],
   ['indent', undefined, 'plain|', 'plain|', 'plain|'],
 ];
 
 test('each command leaves the text and the selection it should, and a second press takes it back', () => {
-  assert.ok(new Set(CASES.map(([name]) => name)).size === 10, 'CONTROL: every command');
+  assert.ok(new Set(CASES.map(([name]) => name)).size === 11, 'CONTROL: every command');
   for (const [name, value, before, want, back = before] of CASES) {
     const press = (marked) => show(after(read(marked), formatted(read(marked), name, value)));
     assert.equal(press(before), want, `${name}: ${before}`);

@@ -4,7 +4,7 @@ const button = (name: string, label: string, more = ''): string => `<button type
 const BAR =
   '<div role="group" aria-label="Formatting">' +
   ['bold', 'italic', 'strike', 'code', 'bullets', 'numbers', 'tasks', 'quote'].map((name) => button(name, name[0].toUpperCase() + name.slice(1), ' aria-pressed="false"')).join(' ') +
-  ` ${button('heading', 'Heading', ' value="2" aria-pressed="false"')} ${button('link', 'Link')} ${button('divider', 'Divider')} ${button('indent', 'Indent')} ${button('outdent', 'Outdent')}</div>`;
+  ` ${button('heading', 'Heading', ' value="2" aria-pressed="false"')} ${button('link', 'Link')} ${button('divider', 'Divider')} ${button('table', 'Table')} ${button('indent', 'Indent')} ${button('outdent', 'Outdent')}</div>`;
 
 /**
  * **<vera-markdown-editor>'s states, as the preview page shows them** (`ComponentDemo`: the page is generated from this, and
@@ -16,7 +16,7 @@ export const markdownEditorDemo = {
   states: [
     {
       title: 'A textarea with every command',
-      markup: `<label for="md-one">Text</label> <vera-markdown-editor>${BAR}<textarea id="md-one" rows="8" cols="50">## A heading\n\nSome **bold** words.\n\n- One\n- Two</textarea></vera-markdown-editor>`,
+      markup: `<label for="md-one">Text</label> <vera-markdown-editor load="eager">${BAR}<textarea id="md-one" rows="8" cols="50">## A heading\n\nSome **bold** words.\n\n- One\n- Two\n\n| Name | Count |\n| :-- | --: |\n| **Tea** | 12 |\n| Milk | 3 |</textarea></vera-markdown-editor>`,
     },
     {
       title: 'Tab indents in the list, and a dropped file never opens',

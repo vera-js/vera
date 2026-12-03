@@ -222,15 +222,27 @@ const indent = (state: MarkdownState, inward: boolean): MarkdownChange | null =>
   return onLines(state, edits);
 };
 
-/** After the last line the selection touches, with the blank line that keeps it from making a heading of the line above. */
-const divider = ({ text, from, to }: MarkdownState): MarkdownChange => {
+/** `block` after the last line the selection touches, with the blank line that keeps it from being part of the line above. */
+const after = ({ text, from, to }: MarkdownState, block: string): MarkdownChange => {
   const lines = linesOf(text, from, to);
   const last = lines[lines.length - 1];
   const empty = text.slice(last.from, last.to).trim() === '';
   const above = last.from > 0 && text.slice(startOf(text, last.from - 1), last.from - 1).trim() !== '';
-  const insert = `${empty ? (above ? '\n' : '') : '\n\n'}---\n`;
+  const insert = `${empty ? (above ? '\n' : '') : '\n\n'}${block}\n`;
   const at = last.to + insert.length;
   return { from: last.to, to: last.to, insert, select: [at, at] };
+};
+
+const divider = (state: MarkdownState): MarkdownChange => after(state, '---');
+
+/** An empty table with the caret in its first cell. `value` is how many columns it has, 2 without one and 20 at the most. */
+const table = (state: MarkdownState, value?: string): MarkdownChange => {
+  const columns = Math.min(Math.max(parseInt(value ?? '2', 10) || 2, 1), 20);
+  const row = (cell: string): string => `|${` ${cell} |`.repeat(columns)}`;
+  const block = [row('  '), row('---'), row('  ')].join('\n');
+  const change = after(state, block);
+  const at = change.from + change.insert.indexOf('|') + 2;
+  return { ...change, select: [at, at] };
 };
 
 /** The mark of the item after `line`. */
@@ -281,6 +293,7 @@ export const COMMANDS = {
   tasks: (state) => list(state, 'tasks'),
   quote,
   divider,
+  table,
   indent: (state) => indent(state, true),
   outdent: (state) => indent(state, false),
 } satisfies Record<string, (state: MarkdownState, value?: string) => MarkdownChange | null>;

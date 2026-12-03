@@ -36,11 +36,13 @@ document.body.innerHTML = `
   writes on it is taken in when the editor is focused, a command runs or the form is submitted. What the textarea's own undo knew is gone once the
   editor is in its place.
 - **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link`, `heading` (`value` is the
-  level, 1 to 6, or 0 for plain text; 2 without one), `bullets`, `numbers`, `tasks`, `quote`, `divider`, `indent` and `outdent`. A second press takes
+  level, 1 to 6, or 0 for plain text; 2 without one), `bullets`, `numbers`, `tasks`, `quote`, `divider`, `table`
+  (`value` is how many columns), `indent` and `outdent`. A second press takes
   a format off, and what was selected stays selected. `<vera-toolbar>` around the buttons gives them the arrow keys.
 - **`aria-pressed`** on a button that has it follows the caret's line. Bold over two lines is not seen. In a code block only `code` is on, and only
   `code`, `indent` and `outdent` do something.
 - **Keys:** Ctrl+B, Ctrl+I, Ctrl+K for a link and Ctrl+Shift+X for strikethrough; the Command key on Apple platforms.
+- **Tables** are drawn as tables while the caret is not in them. A press in a cell, or the caret coming in, shows the text. One in a quote or a list stays text.
 - **Enter** in a list, a task or a quote starts the next one. On an empty one it goes out one level, or ends the list. Shift+Enter is a line break. The numbers of the items
   after it are not changed: Markdown counts from the first.
 - **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block, and Escape lets the next Tab leave.
@@ -58,5 +60,5 @@ document.body.innerHTML = `
   `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
   extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
   editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
-- **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), tables drawn as tables, rich text pasted
+- **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), Tab from cell to cell, rich text pasted
   as Markdown. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.

@@ -16,6 +16,8 @@ import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 export const symbolsShown = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) });
 
 const words = (part: string): Decoration => Decoration.mark({ class: `vera-markdown-${part}`, attributes: { 'data-vera-part': part } });
+/** The part a look of `marksOf` gives. */
+export const partOf = (look: Decoration): string => (look.spec as { attributes: Record<string, string> }).attributes['data-vera-part'];
 const line = (part: string): Decoration => Decoration.line({ class: `vera-markdown-${part}`, attributes: { 'data-vera-part': part } });
 
 /** The parser's name for what is styled, and our part. */

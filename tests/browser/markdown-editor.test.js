@@ -354,3 +354,22 @@ it('development says it once where there is no textarea, and for a command there
   }
   expect(said.map((text) => /markdown-editor-[a-z-]+/.exec(text)?.[0]).sort(), ON).to.deep.equal(['markdown-editor-no-textarea', 'markdown-editor-unknown-command']);
 });
+
+it('a table is drawn without the caret in it; a press in a cell, or the arrow keys, show its text, and leaving draws it again', async () => {
+  const text = 'x\n| not one\n\n| a | b |\n| - | - |\n| 1 | two |\n\ny';
+  const { host, field, view } = await place(text);
+  const drawn = () => host.querySelector('[data-vera-part="table"]');
+  expect(drawn() !== null, `${ON}: drawn`).to.equal(true);
+  await press(drawn().querySelectorAll('td')[1]);
+  await until(() => drawn() === null, 'its text', 1000);
+  expect([view.hasFocus, view.state.selection.main.head], `${ON}: at the cell`).to.deep.equal([true, text.indexOf('two')]);
+  for (const key of ['ArrowDown', 'ArrowDown']) await sendKeys({ press: key });
+  await until(() => drawn() !== null, 'drawn again below it', 1000);
+  select(view, 2);
+  expect(drawn() !== null, `${ON}: CONTROL: drawn, the caret above`).to.equal(true);
+  for (const key of ['ArrowDown', 'ArrowDown']) await sendKeys({ press: key });
+  await until(() => drawn() === null, 'the caret goes in from above', 1000);
+  view.contentDOM.blur();
+  await until(() => drawn() !== null, 'drawn without focus', 1000);
+  expect(field.value, ON).to.equal(text);
+});

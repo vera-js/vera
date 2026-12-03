@@ -23,7 +23,7 @@ if (SCENARIO === 'ssr') {
   /** This DOM has no layout, and CodeMirror measures. */
   dom.window.Range.prototype.getClientRects = () => [];
   dom.window.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
-  const MARKUP = '<button type="button" data-format="bold">Bold</button><textarea aria-label="Text"></textarea>';
+  const MARKUP = '<button type="button" data-format="bold">Bold</button><textarea aria-label="Text">| a |\n| - |\n| b |</textarea>';
   const said = [];
   console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
