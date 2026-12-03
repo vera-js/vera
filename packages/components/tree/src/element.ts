@@ -320,7 +320,9 @@ export const setup = (host: TreeHost) => {
      * is no target. Without the look the content begins at the label's own padding, and there is no chevron to press.
      */
     const onChevron = (label: Element, { clientX }: MouseEvent): boolean => {
-      if (label.getBoundingClientRect().width === 0) return false;
+      const box = label.getBoundingClientRect();
+      /** A click a script made has its place at 0, outside the label. */
+      if (box.width === 0 || clientX < box.left || clientX > box.right) return false;
       const content = host.ownerDocument.createRange();
       content.selectNodeContents(label);
       const { left, right, width } = content.getBoundingClientRect();

@@ -76,3 +76,15 @@ it('right to left, a label with nothing drawn in it is chosen by a press and doe
   await press('b', 12);
   await until(() => state('b')[0] === 'true', `${ON}: CONTROL, opened`, 2000);
 });
+
+it('a click a script made, with no place, chooses as a press on the label does (CONTROL: one placed on the chevron toggles)', async () => {
+  await mount('selection="single"');
+  holder.style.marginInlineStart = '50px';
+  const label = item('b').firstElementChild;
+  const { left, top } = label.getBoundingClientRect();
+  expect(left, `${ON}: CONTROL, 0 is outside`).to.be.above(0);
+  label.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  expect(state('b'), ON).to.deep.equal(['false', 'true']);
+  label.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: left + 12, clientY: top + 5 }));
+  expect(state('b')[0], `${ON}: CONTROL`).to.equal('true');
+});
