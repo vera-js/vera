@@ -25,6 +25,8 @@ const place = async (value = THREE, attributes = '', more = '') => {
   events = [];
   for (const type of ['input', 'change']) host.addEventListener(type, (event) => events.push(`${type}${event.target === field() ? '' : ' OTHER'}`));
 };
+/** A color input where the engine has one: Playwright's WebKit on Windows does not, and the element's is a text there, with the same value. */
+const COLOR = Object.assign(document.createElement('input'), { type: 'color' }).type;
 const say = (control, value) => {
   control.value = value;
   control.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
@@ -57,7 +59,7 @@ afterEach(async () => {
 it('a position, a color and a removal write their own token, input before change', async () => {
   const text = 'radial-gradient( circle at 20% 30%,#ff0000,  35%, rgb(0 0 255 / .5) 20px /* c */, var(--x, red) 90%)';
   await place(text);
-  expect(all('color').map((node) => [node.type, node.value])).to.deep.equal([['color', '#ff0000'], ['text', 'rgb(0 0 255 / .5)'], ['text', 'var(--x, red)']]);
+  expect(all('color').map((node) => [node.type, node.value])).to.deep.equal([[COLOR, '#ff0000'], ['text', 'rgb(0 0 255 / .5)'], ['text', 'var(--x, red)']]);
   expect(all('position').map((node) => node.getAttribute('aria-label'))).to.deep.equal(['Position of stop 1, %', 'Midpoint 1, %', 'Position of stop 2, px', 'Position of stop 3, %']);
   say(all('position')[1], '40');
   expect(field().value).to.equal(text.replace('35%', '40%'));
@@ -169,7 +171,7 @@ it('the last two stops stay, and a removed one gives its focus to its neighbor',
 
 it('a color with opacity is a text, so it is never made opaque (CONTROL: without it, a color input)', async () => {
   await place('linear-gradient(#ff000080, rgb(255 0 0), currentColor)');
-  expect(all('color').map(({ type }) => type)).to.deep.equal(['text', 'color', 'text']);
+  expect(all('color').map(({ type }) => type)).to.deep.equal(['text', COLOR, 'text']);
   say(all('position')[0], '10');
   expect(field().value).to.equal('linear-gradient(#ff000080 10%, rgb(255 0 0), currentColor)');
 });
