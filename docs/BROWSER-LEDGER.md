@@ -1717,6 +1717,10 @@ from another machine, or after that is undone, has a variable changed.
   Chromium 159; on Firefox 159 and WebKit 27 it did not, and `document.activeElement` had no id. Removed after the focus had left, the button had it on all three.
   Where the focus went was not read further. Consequence: a field that closes on Tab is checked in the `keydown` and removed once the focus has left.
   (One run each, headless, Windows 11, 2026-12-03.)
+- **After a resize WebKit answers the viewport before the styles (2026-12-03).** Playwright WebKit 27 on Windows 11, headless: after `setViewport` from 640 to
+  639 wide, `innerWidth` was 639 while `getComputedStyle` still gave a closed dialog what the sheet says at 640, in 8 of 11 runs of one whole test file.
+  `matchMedia('(width<640px)')`, asked in one of them, matched at that moment. In the 7 where the next frame was read, it gave the new style. The row run without
+  the others read the new one at once each time (27 times). The file was green on Chromium 159 and Firefox 159 (one run each). Safari was not measured. Consequence: a test that resizes waits for the viewport and then a frame.
 
 ## Competitors, as their own benchmark entries write them
 

@@ -63,8 +63,12 @@ const PINS = {
   /** 3 (2026-11-25, new): the stepper's parts and its adoptOwnSheet, one caller each, run once per number input served (never per frame), and the box selector its sheet builds once, at load. */
   'packages/components/input/dist/vera-input-stepper.min.js': 4,
   'packages/components/spinner/dist/vera-spinner.min.js': 1,
-  'packages/components/dialog/dist/vera-dialog-element.min.js': 1,
-  'packages/components/dialog/dist/vera-dialog.min.js': 1,
+  /**
+   * Dialog's three, read in the built bundles 2026-12-03, not raced: borrowStyle and dragOn, once per placed dialog with a handle, and composing, at a key
+   * in a nonmodal one. A dialog with neither runs none of them.
+   */
+  'packages/components/dialog/dist/vera-dialog-element.min.js': 3,
+  'packages/components/dialog/dist/vera-dialog.min.js': 3,
   /**
    * 6 each (2026-11-25, new): checkbox's one-caller helpers (the input lookup, the tracking, the marks and their writes,
    * the serving, the mixed listener) run once per input served, never per frame; these bytes were raced headed on

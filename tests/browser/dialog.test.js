@@ -290,6 +290,8 @@ it('placement-narrow is the placement under 640 pixels, and placement at 640 and
   const go = async (to, high = 600) => {
     await setViewport({ width: to, height: high });
     await until(() => innerWidth === to && innerHeight === high, `${ON}: ${to} wide`, 2000);
+    /** WebKit 27 answers the new viewport, and matchMedia with it, up to a frame before getComputedStyle answers the new query. */
+    await frame();
   };
   const read = async (to) => {
     await go(to);

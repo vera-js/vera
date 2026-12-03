@@ -48,7 +48,8 @@ if (SCENARIO === 'ssr') {
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/dialog');
     const element = document.createElement(TAG);
-    element.innerHTML = MARKUP;
+    /** The handle is the author's, as the title and the description are. */
+    element.innerHTML = MARKUP.replace('<dialog>', '<dialog><div data-vera-part="handle"></div><form method="dialog"><button>Close</button></form>');
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();

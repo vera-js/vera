@@ -316,9 +316,12 @@ export const setup = (host: DialogHost) => {
           const since = now() - then;
           /** Held still before the release, it is slow: the time since the last move counts. */
           if (since >= WINDOW / 2) speed = (by - past) / since;
-          if (!back && dialog.open && by > 0 && (by > size * FAR || speed > FAST)) ask(dialog);
-          /** Closed, it slides on from here; refused or short, it slides back. */
+          /**
+           * Given back before the close: closing returns the focus, which computes the style, and with the drag's `transition: none` still on it
+           * Chromium 159 slid nothing. Closed, it slides on from here; refused or short, it slides back.
+           */
           styles.giveBack();
+          if (!back && dialog.open && by > 0 && (by > size * FAR || speed > FAST)) ask(dialog);
         },
       });
       return () => {
