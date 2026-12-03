@@ -121,6 +121,8 @@ it('a closed branch opens under a drag that keeps moving between two nodes of it
     return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
   });
   const open = () => src.getAttribute('aria-expanded') === 'true';
+  src.focus();
+  await sendKeys({ press: 'ArrowLeft' });
   expect(open(), `${ON}: CONTROL, closed`).to.equal(false);
   let left = 0;
   let unmarked = 0;
