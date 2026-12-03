@@ -49,13 +49,30 @@ test("the elements whose text is not ordinary are the renderer's, and a script's
   for (const name of ['script', 'style']) assert.ok(directive.test(name) && !renderer.test(name.toUpperCase()), name);
 });
 
-test("every name the renderer judges a URL is a refused target", () => {
-  const rule = (file, name) => new RegExp(...new RegExp(`const ${name} = /(.+)/(i?);`).exec(readFileSync(new URL(`../packages/${file}`, import.meta.url), 'utf8')).slice(1));
-  const [renderer, directive] = [rule('shared-utils/src/markup-grammar.ts', 'URL_SINK'), rule('directives/src/interactions.ts', 'REFUSED_BIND')];
+/**
+ * Judged through bind itself, on an SVG element: `setAttribute` keeps an SVG attribute's capitals, so the upper-case
+ * spelling reaches the judge as written (parsed markup would lower-case it first).
+ */
+const judged = async (target) => {
+  const host = await mount('<svg></svg>', { v: 'x' });
+  const a = doc.createElementNS('http://www.w3.org/2000/svg', 'a');
+  a.setAttribute(`data-vd-bind-${target}`, 'v');
+  a.setAttribute('data-vd-bind-lang', 'v');
+  host.firstElementChild.append(a);
+  await settled();
+  assert.equal(a.getAttribute('lang'), 'x', `CONTROL: ${target}'s neighbor is bound`);
+  const refused = codes(a).includes('bind-refused-target');
+  assert.equal(a.hasAttribute(target), !refused, `${target}: set exactly when not refused`);
+  host.remove();
+  return refused;
+};
+test("every name the renderer judges a URL is a refused target", async () => {
+  const source = readFileSync(new URL('../packages/shared-utils/src/markup-grammar.ts', import.meta.url), 'utf8');
+  const renderer = new RegExp(...new RegExp('const URL_SINK = /(.+)/(i?);').exec(source).slice(1));
   const names = renderer.source.replace(/^\^\(\?:\(|\)\$$/g, '').replace(/[()]/g, '').split('|');
   assert.deepEqual(names, ['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'to', 'from', 'by', 'values'], "CONTROL: the renderer's own list");
-  for (const name of names) for (const spelled of [name, name.toUpperCase()]) assert.ok(directive.test(spelled), spelled);
-  assert.equal(directive.test('title') || directive.test('hreflang') || directive.test('toggle') || directive.test('valuesx'), false, 'CONTROL: a name that only starts like one is not refused');
+  for (const name of names) for (const spelled of [name, name.toUpperCase()]) assert.ok(await judged(spelled), spelled);
+  for (const name of ['title', 'hreflang', 'toggle', 'valuesx']) assert.equal(await judged(name), false, `CONTROL: ${name} only starts like one and is not refused`);
 });
 
 /** The spec, stated here: each name the renderer or the directive refuses, as it is written. */
