@@ -954,7 +954,7 @@ export class VeraSelect extends HTMLElement {
         const valueContent =
           attrs()['multi'] != null
             ? state.value.map(
-                (option) => html`
+                (option) => keyed(option.value, html`
                 <span part="pill">
                   ${option.iconBefore != null ? html`<span part="pill-icon" aria-hidden="true">${pillIcon(option.iconBefore)}</span>` : null}
                   ${option.label}
@@ -970,7 +970,7 @@ export class VeraSelect extends HTMLElement {
                     ✕
                   </button>
                 </span>
-              `
+              `)
               )
             : labels;
         /**
