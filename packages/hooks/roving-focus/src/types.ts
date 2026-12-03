@@ -13,6 +13,12 @@ export type RovingAxis = {
   wrap: boolean;
 };
 
+/**
+ * Where a key moves, in place of the group's own answer: an index as `nextIndex` answers it, or `undefined` to leave the key to the group.
+ * `index` is the focused item's; `reachable` says whether item `i` can take focus.
+ */
+export type RovingNext = (items: readonly Element[], index: number, key: string, axis: RovingAxis, reachable: (i: number) => boolean) => number | null | undefined;
+
 /** What `rovingFocus` needs from its caller: `items` and `orientation` are required. */
 export type RovingOptions = {
   /**
@@ -39,6 +45,8 @@ export type RovingOptions = {
    * no item keeps any key.
    */
   keeps?: (item: Element, key: KeyboardEvent) => boolean;
+  /** Asked first at each key: `gridNext`, for items drawn in lines of several. Default: the group's own answer alone. */
+  next?: RovingNext;
   /** Called after an arrow, Home or End moves focus to `item` (a radio group selects on move; a toolbar does not). */
   onMove?: (item: Element) => void;
 };

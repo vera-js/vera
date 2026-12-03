@@ -36,6 +36,9 @@ roving.release();     // both listeners gone, every tabindex back as it was foun
 - **Keys an item keeps.** `keeps(item, event)`, read before each move, lets the focused item keep a key: a toolbar's
   text field keeps Left and Right while its caret can still move that way, and the next one leaves the field. A kept
   key is not `preventDefault`ed. By default no item keeps a key.
+- **Items in lines of several** (a grid of pictures that wraps): `orientation: 'both'`, `wrap: false` and `next: gridNext`, imported from here. Up and Down go
+  to the item of the next line whose middle is nearest, by the boxes as they are drawn at the key; Left and Right go on from line to line. `next` can be
+  a function of your own: it answers an index, or `undefined` to leave the key to the group.
 - **Nested groups.** Each group acts only when the focused element is one of its own items, so an inner group's keys
   and focus never move the outer one. A group inside an open shadow root works (the focused element is read through the
   event's composed path).
