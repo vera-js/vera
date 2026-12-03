@@ -92,7 +92,7 @@ it('a press while focus is elsewhere, by mouse or by key, formats the last selec
   }
 });
 
-it('a press before the editor is there waits for it, and is one press however often (CONTROL: it was not there)', async () => {
+it('a press before the editor is there waits for it, is one press however often, and two buttons go in order (CONTROL: it was not there)', async () => {
   box.innerHTML = `<vera-markdown-editor>${BUTTONS}<textarea aria-label="Text">one</textarea></vera-markdown-editor>`;
   const host = box.querySelector('vera-markdown-editor');
   const field = host.querySelector('textarea');
@@ -101,11 +101,14 @@ it('a press before the editor is there waits for it, and is one press however of
   field.setSelectionRange(0, 3);
   expect(host.querySelector('[data-vera-part="editor"]'), `${ON}: CONTROL`).to.equal(null);
   /** Once the element listens, which a click is not told of: the last one counts. */
+  const order = [];
+  host.addEventListener('beforeformat', (event) => order.push(event.detail.name));
   bold.click();
   bold.click();
+  host.querySelector('[data-format="heading"]').click();
   expect(await ready(host), ON).to.equal(true);
-  await until(() => field.value !== 'one', `${ON}: the press`, 3000);
-  expect(field.value, ON).to.equal('**one**');
+  await until(() => order.length > 1, `${ON}: the presses`, 3000);
+  expect([order, field.value], ON).to.deep.equal([['bold', 'heading'], '### **one**']);
 });
 
 it('undo takes a command back in one step, the typing before it stays (CONTROL: the command was there)', async () => {
@@ -199,6 +202,18 @@ it('a canceled beforeformat, a read-only or disabled textarea and a full one cha
     expect(field.value, `${ON}: ${more} ${cancel}`).to.equal(want);
     expect(seen.length, `${ON}: ${more} ${cancel}`).to.equal(more === 'readonly' || more === 'disabled' ? 0 : 1);
   }
+});
+
+it('insert() and format() write nothing in a fieldset that was just disabled (CONTROL: before it they do)', async () => {
+  const { host, field } = await place('one');
+  const set = document.createElement('fieldset');
+  box.querySelector('form').append(set);
+  set.append(host);
+  expect(await ready(host), ON).to.equal(true);
+  expect([host.insert('a', 0), field.value], `${ON}: CONTROL`).to.deep.equal([true, 'aone']);
+  /** In the same task: nothing has told the editor yet. */
+  set.disabled = true;
+  expect([host.insert('b', 0), host.format('heading'), field.value], ON).to.deep.equal([false, false, 'aone']);
 });
 
 it('a shortcut is found by its place where the layout has another letter, and never with AltGr (CONTROL: a letter no key has)', async () => {

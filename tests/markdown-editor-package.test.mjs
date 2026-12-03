@@ -19,7 +19,11 @@ if (SCENARIO === 'ssr') {
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
-  for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
+  for (const key of ['window', 'document', 'HTMLElement', 'Window', 'Text', 'Range', 'ShadowRoot', 'getComputedStyle', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
+  /** This DOM has no layout, and CodeMirror measures. */
+  dom.window.Range.prototype.getClientRects = () => [];
+  dom.window.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
+  const MARKUP = '<button type="button" data-format="bold">Bold</button><textarea aria-label="Text"></textarea>';
   const said = [];
   console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
@@ -39,19 +43,23 @@ if (SCENARIO === 'ssr') {
     out.registered = typeof Class === 'function' && customElements.get('my-markdown-editor') === Class;
     out.untouched = customElements.get(TAG) === undefined;
     const element = document.createElement('my-markdown-editor');
+    element.innerHTML = MARKUP;
     document.body.append(element);
     flush();
     await Promise.resolve();
-    out.rendered = element.querySelector('[data-vera-part="root"]') !== null;
+    out.served = (await element.ready()) && element.querySelector('textarea').getAttribute('aria-hidden') === 'true';
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/markdown-editor');
     const element = document.createElement(TAG);
+    element.innerHTML = MARKUP;
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     flush();
+    await Promise.resolve();
     out.states = { 'at rest': parts() };
-    /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
+    await element.ready();
+    out.states['with the live editor'] = parts();
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
@@ -81,11 +89,11 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
-  test('defineAs registers under the caller\'s tag, and the element renders its part', () => {
-    const { registered, untouched, rendered, said } = run('define-as');
+  test('defineAs registers under the caller\'s tag, and the element serves the textarea in it', () => {
+    const { registered, untouched, served, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
-    assert.equal(rendered, true, 'the root part is in the element');
+    assert.equal(served, true, 'the live editor is in its place');
     assert.deepEqual(said, []);
   });
 
@@ -113,6 +121,5 @@ if (SCENARIO === 'ssr') {
   test('a server imports "." through @verajs/ssr and renders the element', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('data-vera-part="root"'), html);
   });
 }

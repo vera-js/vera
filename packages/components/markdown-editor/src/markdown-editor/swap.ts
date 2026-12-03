@@ -96,6 +96,8 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
     );
     watched = new win.MutationObserver(() => made.follow());
     watched.observe(field, { attributeFilter: FOLLOWED });
+    /** One around it turns the textarea off and on with no word to it, and the editor not at all. */
+    for (let set = field.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) watched.observe(set, { attributeFilter: ['disabled'] });
     shown = new win.MutationObserver(() => made.showSymbols(host.hasAttribute('symbols')));
     shown.observe(host, { attributeFilter: ['symbols'] });
   };
@@ -108,7 +110,8 @@ export const swapping = (host: HTMLElement, field: HTMLTextAreaElement, { failed
         start(createLive);
         return true;
       } catch (error) {
-        failed(error);
+        /** What it was told for is given back already. */
+        if (!gone) failed(error);
         return false;
       }
     })());

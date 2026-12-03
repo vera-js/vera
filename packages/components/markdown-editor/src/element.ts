@@ -120,8 +120,8 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
   /** The browser's plain paste was asked for. */
   let plain = false;
   let frame = 0;
-  /** The button whose press waits for the editor. */
-  let waiting: HTMLElement | null = null;
+  /** The buttons whose press waits for the editor. */
+  const waiting = new Set<HTMLElement>();
   let known: { text: string; fences: [number, number][] } = { text: '', fences: [] };
 
   const isOff = (): boolean => field.readOnly || field.matches(':disabled');
@@ -221,12 +221,11 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     if (button === null) return;
     /** In a form a button with no type submits. */
     event.preventDefault();
-    if (button.getAttribute('aria-disabled') === 'true' || waiting === button) return;
-    /** A press before the editor is there waits for it, and one on the same button meanwhile is the same press. */
-    waiting = button;
+    if (button.getAttribute('aria-disabled') === 'true' || waiting.has(button)) return;
+    /** A press before the editor is there waits for it, in its order, and one on the same button meanwhile is the same press. */
+    waiting.add(button);
     void swap.load().then(() => {
-      if (waiting !== button) return;
-      waiting = null;
+      waiting.delete(button);
       if (host[CONTROLS] === controls) format(button.getAttribute('data-format') ?? '', button.getAttribute('value') ?? undefined);
     });
   };
@@ -258,7 +257,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     ready: swap.load,
     insert: (text, at) => {
       const { live } = swap;
-      if (live === null) return false;
+      if (live === null || isOff()) return false;
       live.adopt();
       const { state } = live;
       const [from, to] = at === undefined ? [state.from, state.to] : [Math.min(at, state.text.length), Math.min(at, state.text.length)];

@@ -72,6 +72,17 @@ test('a load that fails leaves the textarea as it was, is told once and not aske
   assert.match(failures[0], /not there/);
 });
 
+test('a load that fails after the release is told to nobody', async () => {
+  broken = true;
+  open();
+  const late = swap.load();
+  swap.release();
+  swap = undefined;
+  assert.equal(await late, false);
+  broken = false;
+  assert.deepEqual(failures, []);
+});
+
 test('an editor that throws as it starts leaves the textarea as it was, and is told once (CONTROL: the next one starts)', async () => {
   open();
   const before = host.innerHTML;
@@ -114,6 +125,26 @@ test('the textarea is laid out but unseen, out of the Tab order, and all of it i
   swap.release();
   assert.deepEqual([editor(), field.getAttribute('style'), field.getAttribute('tabindex'), field.getAttribute('aria-hidden')], [null, before, null, null]);
   swap = undefined;
+});
+
+test('a fieldset around it, at any depth, turns the editor off and on (CONTROL: it was on)', async () => {
+  open();
+  const [outer, inner] = [document.createElement('fieldset'), document.createElement('fieldset')];
+  host.before(outer);
+  outer.append(inner);
+  inner.append(host);
+  await swap.load();
+  const content = editor().querySelector('[role="textbox"]');
+  const on = () => [content.contentEditable, content.getAttribute('aria-disabled'), swap.live.view.state.readOnly];
+  assert.deepEqual(on(), ['true', null, false], 'CONTROL');
+  for (const set of [outer, inner]) {
+    set.disabled = true;
+    await turn();
+    assert.deepEqual(on(), ['false', 'true', true], set === outer ? 'outer' : 'inner');
+    set.disabled = false;
+    await turn();
+    assert.deepEqual(on(), ['true', null, false], 'on again');
+  }
 });
 
 test('a value the page writes just before it submits is in the editor, for whatever form the textarea is in by then', async () => {
