@@ -150,9 +150,10 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
         /** With what is in it; those inside are gone with it, and what is done to them here is nothing. */
         if (NEVER.has(tag)) node.remove();
         else if (!allowed.has(tag)) {
-          /** One by one: a paste can have more children than a call takes arguments. */
-          while (node.firstChild !== null) node.before(node.firstChild);
-          node.remove();
+          /** By a fragment: a paste can have more children than a call takes arguments. */
+          const all = body.ownerDocument.createDocumentFragment();
+          while (node.firstChild !== null) all.append(node.firstChild);
+          node.replaceWith(all);
         }
         else
           for (const { name, value } of [...node.attributes]) if (!takes(tag, name, value)) node.removeAttribute(name);
