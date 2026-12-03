@@ -16,10 +16,12 @@ const HEAD = 'var(--vera-head)';
 const STRIP = `calc(${HEAD} + var(--vera-lines,0)*var(--vera-row))`;
 
 export const WEEK_LOOK =
-  `:where(${LIST}){--vera-head:2.25rem;--vera-row:1.6rem;--vera-hour:3rem;display:grid;grid-template-columns:3.5rem repeat(var(--vera-days,7),minmax(6rem,1fr));max-block-size:min(40rem,80vh);margin:0;padding:0;overflow:auto;list-style:none;scroll-padding-block-start:${STRIP};scroll-padding-inline-start:3.5rem}` +
-  `:where(${DAY}){box-sizing:border-box;min-inline-size:0}` +
-  `:where(${DAY}>:is(h2,h3,h4,h5,h6)){position:sticky;inset-block-start:0;z-index:2;box-sizing:border-box;block-size:${HEAD};margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:${BG}}` +
-  `:where(${DAY}>:is(ol,ul)){position:relative;box-sizing:border-box;block-size:calc(var(--vera-lines,0)*var(--vera-row) + 24*var(--vera-hour));margin:0;padding:0;list-style:none}` +
+  `:where(${LIST}){--vera-head:2.25rem;--vera-row:1.6rem;--vera-hour:3rem;display:grid;grid-template-columns:3.5rem repeat(var(--vera-days,7),minmax(6rem,1fr));max-block-size:min(${STRIP} + var(--vera-shown,10)*var(--vera-hour),80vh);margin:0;padding:0;overflow:auto;list-style:none;scroll-padding-block-start:${STRIP};scroll-padding-inline-start:3.5rem}` +
+  `:where(${DAY}){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:${HEAD};align-content:start;box-sizing:border-box;min-inline-size:0}` +
+  /** In the head, which stays, and not after 24 hours. */
+  `:where(${DAY}>[data-vera-part="add"]){grid-area:1/1;position:sticky;inset-block-start:0;z-index:3;align-self:center;justify-self:end}` +
+  `:where(${DAY}>:is(h2,h3,h4,h5,h6)){grid-area:1/1;position:sticky;inset-block-start:0;z-index:2;box-sizing:border-box;block-size:${HEAD};margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:${BG}}` +
+  `:where(${DAY}>:is(ol,ul)){grid-row:2;position:relative;box-sizing:border-box;block-size:calc(var(--vera-lines,0)*var(--vera-row) + 24*var(--vera-hour));margin:0;padding:0;list-style:none}` +
   /** Behind the whole days: an event with a time goes under it. */
   `:where(${DAY}>:is(ol,ul))::before{content:"";display:block;position:sticky;inset-block-start:${HEAD};z-index:1;block-size:calc(var(--vera-lines,0)*var(--vera-row));margin-block-end:calc(var(--vera-lines,0)*var(--vera-row)*-1);background:${BG}}` +
   `:where(${EVENT}:not([data-vera-timed])){position:sticky;inset-block-start:calc(${HEAD} + var(--vera-line,0)*var(--vera-row));z-index:1;box-sizing:border-box;block-size:var(--vera-row);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +

@@ -12,7 +12,8 @@ export type MoveCalls = {
   list: HTMLElement;
   /** The event a node is in, or null. */
   eventAt: (node: EventTarget | null) => HTMLElement | null;
-  placeAt: (x: number, y: number) => SchedulerPlace | null;
+  /** `held`: how far below the start of an event with a time the pointer took it, else null. */
+  placeAt: (x: number, y: number, held: number | null) => SchedulerPlace | null;
   /** The day's own box, which carries the mark of a drop. */
   itemOf: (place: SchedulerPlace) => HTMLElement | null;
   /** Whether `items` may go there; of a drag from outside, whether the day takes anything. */
@@ -57,6 +58,7 @@ export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, drop
 
   let pressed: HTMLElement | null = null;
   let dragged: HTMLElement[] | null = null;
+  let held: number | null = null;
   /** A drag that began outside, as the page gave it. Never beside `dragged`. */
   let taken: { data: unknown; may: (to: SchedulerPlace) => boolean; source: EventTarget } | null = null;
   /** The place last asked about, and whether it takes what is dragged: a `dragover` comes many times a second. */
@@ -75,7 +77,7 @@ export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, drop
   const finish = (): void => {
     leave();
     unpress();
-    dragged = null;
+    dragged = held = null;
     taken?.source.removeEventListener('dragend', finish);
     taken = null;
     doc.removeEventListener('pointermove', onStray, true);
@@ -103,6 +105,7 @@ export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, drop
     /** Not a selection of text, whose target is the text. A link or a picture in it is the event's own drag. */
     if (item === null || event.target === null || (event.target as Node).nodeType !== 1) return;
     dragged = [item];
+    held = item.dataset.start === undefined ? null : event.clientY - item.getBoundingClientRect().top;
     doc.addEventListener('pointermove', onStray, true);
     if (event.dataTransfer === null) return;
     event.dataTransfer.effectAllowed = 'copyMove';
@@ -112,7 +115,7 @@ export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, drop
   const takes = (to: SchedulerPlace): boolean => (taken !== null ? may([], to) && taken.may(to) : dragged !== null && may(dragged, to));
   const onOver = (event: DragEvent): void => {
     if (dragged === null && taken === null) return;
-    const to = placeAt(event.clientX, event.clientY);
+    const to = placeAt(event.clientX, event.clientY, held);
     const key = to === null ? '' : `${to.day} ${to.time} ${to.lane}`;
     if (asked?.key !== key) {
       leave();
@@ -137,7 +140,7 @@ export const serveMove = ({ host, list, eventAt, placeAt, itemOf, may, ask, drop
     if (dragged === null && taken === null) return;
     /** Else a link's drop can open its address. */
     event.preventDefault();
-    const to = placeAt(event.clientX, event.clientY);
+    const to = placeAt(event.clientX, event.clientY, held);
     const items = dragged;
     const outside = taken;
     /** Asked again: the page may have changed under the pointer. */

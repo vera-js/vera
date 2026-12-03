@@ -193,6 +193,53 @@ describe('vera-scheduler', () => {
     expect(to, ON).to.deep.equal({ day: '2026-12-04', time: '10:00', lane: null });
   });
 
+  it('an event taken by its middle is put where its start goes', async () => {
+    await hours(day('2026-12-03', timed('a', '09:00', '11:00')));
+    const noon = host.querySelector('[data-vera-own="hours"]').children[13].getBoundingClientRect();
+    const { left } = item('2026-12-04').getBoundingClientRect();
+    let to;
+    host.addEventListener('schedulermove', ({ detail }) => (to = detail.to));
+    await drag(link('a').parentElement, { getBoundingClientRect: () => ({ left: left + 20, top: noon.top, width: 10, height: 12 }) });
+    await until(() => host.querySelector('[data-vera-part="place"]') !== null, `${ON}: the place`, 2000);
+    await sendMouse({ type: 'up' });
+    await until(() => to !== undefined, `${ON}: asked`, 2000);
+    expect(to, ON).to.deep.equal({ day: '2026-12-04', time: '11:00', lane: null });
+  });
+
+  it('the first event in an empty day leaves the hours where the user scrolled them (CONTROL: another view and back opens at eight)', async () => {
+    await hours(day('2026-12-03', timed('a', '09:00', '10:00')));
+    const list = host.querySelector('ol');
+    const opened = list.scrollTop;
+    list.scrollTop = opened + 250;
+    const was = list.scrollTop;
+    expect(was > opened + 100, ON).to.equal(true);
+    item('2026-12-03').insertAdjacentHTML('afterend', day('2026-12-04', timed('b', '16:00', '17:00')));
+    await frame();
+    expect(list.scrollTop, ON).to.equal(was);
+    host.view = 'month';
+    await frame();
+    host.view = 'week';
+    await frame();
+    expect(list.scrollTop, ON).to.equal(opened);
+  });
+
+  it('narrow and scrolled sideways, a point over the names of the hours is no place, and each day has its button in its head', async () => {
+    await mount(day('2026-12-03', timed('a', '09:00', '10:00')), 'movable selectable', '320px');
+    host.views = { week };
+    host.view = 'week';
+    await frame();
+    const list = host.querySelector('ol');
+    list.scrollLeft = 200;
+    const names = list.querySelector('[data-vera-own="hours"]').getBoundingClientRect();
+    expect([...host.querySelectorAll('li[data-day]')].some((each) => each.getBoundingClientRect().left < names.left && each.getBoundingClientRect().right > names.left), `${ON}: CONTROL: a day is under them`).to.equal(true);
+    await sendMouse({ type: 'click', position: [Math.round(names.left + 10), Math.round(list.getBoundingClientRect().bottom - 60)] });
+    expect(heard, ON).to.deep.equal([]);
+    const box = (node) => node.getBoundingClientRect();
+    const head = item('2026-12-03').querySelector('h3');
+    const add = item('2026-12-03').querySelector('[data-vera-part="add"]');
+    expect([box(add).top >= box(head).top - 1, box(add).bottom <= box(head).bottom + 1], ON).to.deep.equal([true, true]);
+  });
+
   it('an event that takes the focus by a key comes clear of the strip (CONTROL: it was behind it); a press moves nothing', async () => {
     await hours(day('2026-12-03', event('whole') + timed('a', '09:00', '10:00') + timed('b', '12:00', '13:00')));
     const list = host.querySelector('ol');

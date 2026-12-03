@@ -83,7 +83,7 @@ scheduler.innerHTML = '<ol><li data-day="2026-12-03"><h3>3 December</h3><ul><li 
 document.body.append(scheduler);
 ```
 
-The same markup. An event with a `data-start` stands at its time; those at one time share the width; one shorter than half an hour, or with no end, is drawn as half an hour. Whole days stand in a strip on top. All 24 hours are there, and `from` is the hour it opens at. Times go by half hours, by a press, a drag and the arrows. The list scrolls by itself; give it another height with a rule of yours on `vera-scheduler > ol`. Making an event longer by a drag is planned.
+The same markup. An event with a `data-start` stands at its time; those at one time share the width; one shorter than half an hour, or with no end, is drawn as half an hour. Whole days stand in a strip on top. All 24 hours are there; `from` is the hour it opens at, and `from` to `to` is how high it is, up to 80% of the window. **An event that goes on into a later day is drawn in its first day only, until midnight where it has a time.** An event is put where its start is dragged to, wherever it was taken. Times go by half hours, by a press, a drag and the arrows. The list scrolls by itself; give it another height with a rule of yours on `vera-scheduler > ol`. Making an event longer by a drag is planned.
 
 ## A view of your own
 

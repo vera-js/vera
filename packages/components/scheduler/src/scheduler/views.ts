@@ -13,9 +13,10 @@ export type SchedulerDay = { day: string; item: HTMLElement; list: HTMLElement }
 
 /**
  * What a view is given. It writes classes and properties of its own and moves no node; one it puts into the list is an `<li>` with a name in `data-vera-own`, and is taken out at release. `days` is each day of `range`, in order; `before` is the page's earlier
- * days that hold an event which reaches into it, and they are not on show.
+ * days that hold an event which reaches into it, and they are not on show. `again`: this view was on show just now, and the user's place in it is to stay; the
+ * element puts the list's own scroll back.
  */
-export type SchedulerFrame = { host: HTMLElement; range: readonly [first: number, last: number]; days: readonly SchedulerDay[]; before: readonly SchedulerDay[]; rules: SchedulerRules };
+export type SchedulerFrame = { host: HTMLElement; range: readonly [first: number, last: number]; days: readonly SchedulerDay[]; before: readonly SchedulerDay[]; rules: SchedulerRules; again: boolean };
 
 /** What a view answers. Choosing, the keys between days, the drags and what is said are the element's. */
 export type SchedulerServed = {

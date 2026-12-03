@@ -2,6 +2,8 @@
  * **A week and a day with hours**, over the same days with lists as the month: each day's list is its column of hours, and a timed event is placed in it by its
  * minutes. Whole days stand in a strip on top, which stays while the hours scroll under it. No node of the page is moved.
  *
+ * **An event that goes on into a later day is drawn in its first day alone**, until midnight where it has a time.
+ *
  * No grid role, and the events are in the Tab order as the page wrote them: days are lists under headings here too.
  */
 import { adoptOwnSheet, borrowStyle } from '@verajs/components-utils';
@@ -14,7 +16,7 @@ import { WEEK_LOOK, WEEK_SHEET } from './week-sheet.js';
 /** What a press, a drag and an arrow go by, in minutes. */
 const STEP = 30;
 
-const serve = ({ host, days: shown, rules }: SchedulerFrame): SchedulerServed => {
+const serve = ({ host, days: shown, rules, again }: SchedulerFrame): SchedulerServed => {
   const doc = host.ownerDocument;
   const list = shown[0].item.parentElement as HTMLElement;
   adoptOwnSheet(host, WEEK_SHEET, WEEK_LOOK);
@@ -75,8 +77,10 @@ const serve = ({ host, days: shown, rules }: SchedulerFrame): SchedulerServed =>
     own.write('--vera-days', String(days.length));
     if (list.firstElementChild !== gutter) list.prepend(gutter);
   };
+  const [from, to] = [minutesOf(rules.hours[0]) ?? 0, minutesOf(rules.hours[1]) ?? 1440];
+  own.write('--vera-shown', String(to > from ? (to - from) / 60 : 24));
   draw();
-  list.scrollTop += hours[Math.floor((minutesOf(rules.hours[0]) ?? 0) / 60)].getBoundingClientRect().top - corner.getBoundingClientRect().bottom;
+  if (!again) list.scrollTop += hours[Math.floor(from / 60)].getBoundingClientRect().top - corner.getBoundingClientRect().bottom;
 
   /** By keys alone: a press would move what is under the pointer. The sheet's scroll padding keeps it clear of the strip (WCAG 2.4.11). */
   const onFocus = (event: FocusEvent): void => {
@@ -92,7 +96,9 @@ const serve = ({ host, days: shown, rules }: SchedulerFrame): SchedulerServed =>
         return x >= left && x < right;
       });
       const box = list.getBoundingClientRect();
-      if (found === undefined || y < box.top || y > box.bottom || x < box.left || x > box.right) return null;
+      /** A day may be scrolled under the hours' names. */
+      const names = gutter.getBoundingClientRect();
+      if (found === undefined || (x >= names.left && x <= names.right) || y < box.top || y > box.bottom || x < box.left || x > box.right) return null;
       if (y < corner.getBoundingClientRect().bottom) return { day: found.day, time: null, lane: null };
       const minutes = ((y - hours[0].getBoundingClientRect().top) / height()) * 60;
       return { day: found.day, time: timeOf(Math.max(0, Math.min(1440 - STEP, Math.floor(minutes / STEP) * STEP))), lane: null };
@@ -111,7 +117,7 @@ const serve = ({ host, days: shown, rules }: SchedulerFrame): SchedulerServed =>
       if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
       const minutes = minutesOf(place.time ?? undefined);
       /** From the strip down into the hours shown first, and from midnight up into the strip. */
-      const to = minutes === null ? (key === 'ArrowDown' ? (minutesOf(rules.hours[0]) ?? 0) : null) : key === 'ArrowDown' ? Math.min(1440 - STEP, (Math.floor(minutes / STEP) + 1) * STEP) : minutes === 0 ? null : (Math.ceil(minutes / STEP) - 1) * STEP;
+      const to = minutes === null ? (key === 'ArrowDown' ? from : null) : key === 'ArrowDown' ? Math.min(1440 - STEP, (Math.floor(minutes / STEP) + 1) * STEP) : minutes === 0 ? null : (Math.ceil(minutes / STEP) - 1) * STEP;
       if (to !== null) hours[Math.floor(to / 60)].scrollIntoView({ block: 'nearest' });
       return { ...place, time: to === null ? null : timeOf(to) };
     },

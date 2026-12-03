@@ -124,6 +124,8 @@ export const setup = (host: SchedulerHost) => {
       let tab = at;
       let name = '';
       let view: SchedulerView = agenda;
+      /** The view on show, and not only the one asked for. */
+      let serving: SchedulerView | undefined;
       let rules: SchedulerRules = { first: 0, language: undefined, hours: ['08:00', '18:00'] };
       let range: readonly [number, number] = [at, at];
       let days: SchedulerDay[] = [];
@@ -288,8 +290,15 @@ export const setup = (host: SchedulerHost) => {
         if (served === undefined || changed || moved || others) {
           aim = null;
           point(null);
+          const again = serving === view;
+          const { scrollTop, scrollLeft } = list;
           served?.release();
-          served = view.serve({ host, range, days, before: read.before, rules });
+          served = view.serve({ host, range, days, before: read.before, rules, again });
+          serving = view;
+          if (again) {
+            list.scrollTop = scrollTop;
+            list.scrollLeft = scrollLeft;
+          }
         } else {
           served.refresh(days, read.before);
           /** The page took the cut event away. */
@@ -335,7 +344,13 @@ export const setup = (host: SchedulerHost) => {
         host,
         list,
         eventAt,
-        placeAt: (x, y) => served?.placeAt(x, y) ?? null,
+        placeAt: (x, y, held) => {
+          const place = served?.placeAt(x, y) ?? null;
+          if (place === null || place.time === null || held === null) return place;
+          /** Where the event's own start would be: it is taken by its middle as often as by its top. Half a step in, so that a fraction of a pixel is not the step before. */
+          const start = served?.placeAt(x, y - held + (served.rectOf(place)?.height ?? 0) / 2) ?? null;
+          return start === null || start.time === null ? place : start;
+        },
         itemOf: (place) => days.find(({ day }) => day === place.day)?.item ?? null,
         may,
         ask,
