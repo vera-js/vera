@@ -339,3 +339,40 @@ defineStatic({ tag: 'static-persist', persist: 1 }, () => () => staticHtml`x`);
 // @ts-expect-error a `ShadowRootInit` is core's alone
 defineStatic({ tag: 'static-init', shadow: { mode: 'open' } }, () => () => staticHtml`x`);
 defineStatic('static-text', () => () => staticHtml`<p>${'text'}</p>`);
+
+/**
+ * **The published select and its two hooks**, by what a consumer writes: the element's typed properties and options, the
+ * listbox controller and its config, and light-dismiss's call and its controller.
+ */
+import { VeraSelect } from '@vera-components/select';
+import { VeraSelect as SelectClass } from '@vera-components/select/elements';
+import type { SelectOption } from '@vera-components/select';
+import { listbox, type SelectConfig, type SelectController } from '@vera-hooks/listbox';
+import { lightDismiss, type DismissController, type LifecycleElement } from '@vera-hooks/light-dismiss';
+
+const flavors: SelectOption[] = [{ label: 'Vanilla', value: 'vanilla' }, { label: 'Pistachio', value: 'pistachio', disabled: true }];
+const selectElement: VeraSelect = document.createElement('vera-select');
+selectElement.options = flavors;
+selectElement.value = 'vanilla';
+const chosenFlavors: readonly SelectOption[] = selectElement.selectedOptions;
+void chosenFlavors;
+// @ts-expect-error an option needs a value
+selectElement.options = [{ label: 'Vanilla' }];
+class OwnSelect extends SelectClass {}
+customElements.define('own-select', OwnSelect);
+
+const listboxConfig: SelectConfig = { multi: () => true, onChange: (value) => void value[0]?.label };
+const picker: SelectController = listbox(selectElement, listboxConfig);
+picker.setOptions(flavors);
+picker.pick(flavors[0]);
+const isOpen: boolean = picker.state.open;
+void isOpen;
+// @ts-expect-error `multi` is a function, so an attribute change stays live
+listbox(selectElement, { multi: true });
+
+const region: LifecycleElement = document.createElement('div');
+const dismissal: DismissController = lightDismiss(region, (event) => void event?.key);
+dismissal.activate();
+dismissal.deactivate();
+// @ts-expect-error the callback is required
+lightDismiss(region);

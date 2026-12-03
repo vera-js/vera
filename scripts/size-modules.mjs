@@ -63,6 +63,7 @@ export const MODULES = [
   { pkg: 'motion-stagger', dir: 'motion', label: 'motion/stagger', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },
   /** The components and hooks that are public, by directory; a package joins when it is published (`tests/package-structure.test.mjs`). */
   { pkg: 'components/select', dist: 'packages/components/select/dist/vera-select.min.js', what: '`<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox' },
+  { pkg: 'select-elements', dir: 'components/select', subpath: 'elements', dist: 'packages/components/select/dist/vera-select-elements.min.js', what: 'the select class without registering it — for a page that defines its own tag; its own file, which imports what select\'s does' },
   { pkg: 'hooks/listbox', dist: 'packages/hooks/listbox/dist/vera-listbox.min.js', what: 'the select behavior, headless; its own file, which imports core and @vera-hooks/light-dismiss' },
   { pkg: 'hooks/light-dismiss', dist: 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js', what: 'outside-press and Escape dismissal, headless' },
 ];

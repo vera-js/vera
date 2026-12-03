@@ -2,7 +2,7 @@
 
 ## The claim
 
-**Every published `@verajs/*` package has zero third-party runtime dependencies — the whole stack,
+**Every package this repository publishes has zero third-party runtime dependencies — the whole stack,
 not just the core. Nothing to audit, nothing to patch, no transitive CVE surface.**
 
 ## The evidence
@@ -25,11 +25,13 @@ measured in [size.md](size.md):
 | Vue | 22 | `@babel/helper-string-parser`, `@babel/helper-validator-identifier`, `@babel/parser`, `@babel/types`, +18 more |
 <!--/size:table.deps-->
 
-**All thirteen published packages** declare no third-party dependency: `core`, `lite`, `static`, `renderer`,
-`router`, `autoloader`, `inserts`, `jsx`, `ssr`, `store`, `styles`, `eslint-config` and `tsconfig`. Every
-entry in those fields is first-party: `dependencies` holds `@verajs/inserts` for core (its production bundle inlines
-it), and `peerDependencies` hold `@verajs/core` for `renderer`, `store` and `ssr`, plus `@verajs/styles` for `ssr`.
-`lite` and `static` declare none at all.
+**All sixteen published packages** declare no third-party dependency: `core`, `lite`, `static`, `renderer`,
+`router`, `autoloader`, `inserts`, `jsx`, `ssr`, `store`, `styles`, `eslint-config` and `tsconfig` (under `@verajs/`),
+and `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`, the packages whose manifests are
+public. Every entry in those fields is first-party: `dependencies` holds `@verajs/inserts` for core (its production
+bundle inlines it), `@vera-hooks/listbox` for select and `@vera-hooks/light-dismiss` for listbox, and `peerDependencies`
+hold `@verajs/core` for `renderer`, `store`, `ssr`, select and listbox, plus `@verajs/styles` for `ssr` and
+`@verajs/renderer` for select. `lite`, `static` and light-dismiss declare none at all.
 
 Verify by enumerating rather than by list, since a list is what went stale here: this said "seven"
 from before `store` and `styles` were split out of core in 0.2.0, and the command below named
@@ -38,13 +40,14 @@ everything.
 
 ```bash
 node -e "const { globSync, readFileSync } = require('fs');
-for (const f of globSync('packages/*/package.json')) {
-  const m = JSON.parse(readFileSync(f, 'utf8'));
-  if (m.private) continue;
+const published = globSync(['packages/*/package.json', 'packages/*/*/package.json'])
+  .map((f) => JSON.parse(readFileSync(f, 'utf8'))).filter((m) => !m.private);
+const ours = new Set(published.map((m) => m.name));
+for (const m of published) {
   const names = (v) => (Array.isArray(v) ? v : Object.keys(v ?? {}));
   const third = [...names(m.dependencies), ...names(m.peerDependencies),
     ...names(m.optionalDependencies), ...names(m.bundledDependencies), ...names(m.bundleDependencies)]
-    .filter((d) => !d.startsWith('@verajs/'));
+    .filter((d) => !ours.has(d));
   console.log(m.name, third.length ? third : 'zero third-party');
 }"
 ```

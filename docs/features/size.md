@@ -165,6 +165,7 @@ describing the bytes honestly.)*
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
 | `@verajs/motion/stagger` | 366 B | staggered children for the lean host |
 | `@vera-components/select` | 8 737 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox |
+| `@vera-components/select/elements` | 8 656 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-hooks/listbox` | 2 090 B | the select behavior, headless; its own file, which imports core and @vera-hooks/light-dismiss |
 | `@vera-hooks/light-dismiss` | 418 B | outside-press and Escape dismissal, headless |
 <!--/size:table.permodule-->

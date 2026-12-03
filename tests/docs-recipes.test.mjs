@@ -34,6 +34,7 @@ const blocks = [...README.matchAll(/```(\w+)\n([\s\S]*?)```/g)].map(([, lang, bo
 
 const PACKAGES = {
   '@vera-components/select': 'vera-components/select',
+  '@vera-components/select/elements': 'vera-components/select/elements',
   '@vera-hooks/light-dismiss': 'vera-hooks/light-dismiss',
   '@vera-hooks/listbox': 'vera-hooks/listbox',
   '@vera-hooks/labeled': 'vera-hooks/labeled',
@@ -284,6 +285,8 @@ const EXPECTED_RECIPES = {
   'packages/components/field/README.md': 1,
   'packages/components/icon/README.md': 1,
   'packages/components/select/README.md': 1, // the move into packages/components (2026-11-21) gave select its first recipe
+  'packages/hooks/light-dismiss/README.md': 1,
+  'packages/hooks/listbox/README.md': 1,
   /** Newly runnable: the runner had no `MutationObserver` and executed recipes as `data:` URLs, so
    * `import.meta.url` was a base64 blob and the autoloader refused it. Both fixed, so the package's
    * quick start is executed rather than merely printed. */

@@ -100,8 +100,8 @@ values['stack.bytes'] = bytes(modules.core.gzip + modules.renderer.gzip);
 
 /** The name a reader installs, from the package's own manifest: its scope is not always `@verajs/`. */
 const packageName = (m) => JSON.parse(readFileSync(`packages/${m.dir ?? m.pkg}/package.json`, 'utf8')).name;
-/** A package's root entry is its name; an entry with a `dir` is a subpath of that package. */
-const entryName = (m) => (m.dir ? `${packageName(m)}/${m.pkg}` : packageName(m));
+/** A package's root entry is its name; an entry with a `dir` is a subpath of that package, named by `subpath` when its key is taken. */
+const entryName = (m) => (m.dir ? `${packageName(m)}/${m.subpath ?? m.pkg}` : packageName(m));
 
 const blocks = {
   'table.modules': [

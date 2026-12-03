@@ -41,15 +41,27 @@ for (const dir of packageDirs()) {
     declared.push(pkg.name + (key === '.' ? '' : key.slice(1)));
 }
 
+/** The three scopes a public package is named in; a row below holds every declared name to it. */
+const NAME = String.raw`@(?:verajs|vera-components|vera-hooks)\/[a-z0-9/-]+`;
+
 /** The `PACKAGES` / `SOURCE_PACKAGES` maps out of a test file, by their literal keys. */
 const specifiersIn = (file) => {
   const text = readFileSync(`${root}tests/${file}`, 'utf8');
-  return [...text.matchAll(/'(@verajs\/[a-z/-]+)'\s*:/g)].map(([, specifier]) => specifier);
+  return [...text.matchAll(new RegExp(`'(${NAME})'\\s*:`, 'g'))].map(([, specifier]) => specifier);
 };
 
 test('the declared entry points were actually found', () => {
   assert.ok(declared.length > 15, `found ${declared.length} declared entry points`);
   assert.ok(declared.includes('@verajs/renderer/keyed'), 'and they look right');
+});
+
+test('every declared entry is named in a scope these scans read', () => {
+  const whole = new RegExp(`^${NAME}$`);
+  const unread = declared.filter((specifier) => !NOT_A_MODULE_SURFACE[specifier] && !whole.test(specifier));
+  assert.deepEqual(unread, [], 'a name the scan cannot match is missing from every list below, whatever the lists hold');
+  for (const name of ['@verajs/not-there', '@vera-components/not-there', '@vera-hooks/not-there'])
+    assert.ok(whole.test(name), `CONTROL: the scan reads ${name}`);
+  assert.equal(whole.test('@someone-else/not-there'), false, 'CONTROL: and not any scope at all');
 });
 
 test('every published entry point is covered by the documentation checks', () => {
@@ -68,7 +80,7 @@ test('every published entry point is covered by the import check', () => {
   const text = readFileSync(`${root}tests/docs-imports.test.mjs`, 'utf8');
   const covered = new Set([
     ...specifiersIn('docs-imports.test.mjs'),
-    ...[...text.matchAll(/'(@verajs\/[a-z/-]+)'/g)].map(([, specifier]) => specifier),
+    ...[...text.matchAll(new RegExp(`'(${NAME})'`, 'g'))].map(([, specifier]) => specifier),
   ]);
   const missing = declared.filter((specifier) => !covered.has(specifier) && !NOT_A_MODULE_SURFACE[specifier]);
   assert.deepEqual(missing, [], `not reachable by tests/docs-imports.test.mjs:\n  ${missing.join('\n  ')}`);
