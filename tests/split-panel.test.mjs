@@ -35,8 +35,8 @@ const mount = async (markup, attributes = '') => {
 const panes = () => [...host.querySelectorAll(':scope > [data-vera-pane]')];
 const bars = () => [...host.querySelectorAll(':scope > [data-vera-part="divider"]')];
 const size = (...all) => panes().forEach((pane, i) => widths.set(pane, all[i]));
-/** Each pane's grow, shrink and basis. */
-const tracks = () => panes().map(({ style }) => [style.flexGrow, style.flexShrink, style.flexBasis].join(' ')).join(' | ');
+/** Each pane's grow, shrink and basis; one the page hides has none of ours. */
+const tracks = () => panes().filter(({ style }) => style.flexBasis !== '').map(({ style }) => [style.flexGrow, style.flexShrink, style.flexBasis].join(' ')).join(' | ');
 const press = (bar, key, init = {}) => !bar.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
 const TWO = '<nav aria-label="Files" style="min-width:100px">a</nav><main>b</main>';
 const THREE = `${TWO}<aside>c</aside>`;
@@ -60,7 +60,7 @@ test('sizes: with no share the last pane takes the rest; a wrong one is even sha
   console.warn = (...args) => said.push(String(args[0]));
   try {
     await mount(TWO, 'sizes="240px 10rem"');
-    assert.equal(tracks(), '0 1 240px | 1 1 0%');
+    assert.equal(tracks(), '0 1 240px | 1 1 10rem');
     assert.deepEqual(said, [], 'CONTROL: nothing to say of a good one');
     await mount(TWO, 'sizes="30% 70%"');
   } finally {

@@ -25,7 +25,7 @@ const isShare = (size: string): boolean => size.endsWith('fr');
 
 /**
  * Each pane's `flex-grow`, `flex-shrink` and `flex-basis`. A pane's own CSS minimum holds with no script. `shut` has a collapsed pane's size.
- * With no share among the open ones the last of them takes the rest, or there would be a hole. `0%` and not `0px`: in a stacked panel with no height
+ * With no share among the open ones the last of them takes the rest too, or there would be a hole. `0%` and not `0px`: in a stacked panel with no height
  * of its own it is the content's.
  */
 export const flexes = (sizes: readonly string[], shut: readonly (string | null)[]): [string, string, string][] => {
@@ -36,7 +36,7 @@ export const flexes = (sizes: readonly string[], shut: readonly (string | null)[
   return sizes.map((size, i) => {
     const small = shut[i] ?? null;
     if (small !== null) return ['0', '0', small];
-    if (i === rest) return ['1', '1', '0%'];
+    if (i === rest) return ['1', '1', isShare(size) ? '0%' : size];
     return isShare(size) ? [String(sum < 1 && sum > 0 ? short(parseFloat(size) / sum) : parseFloat(size)), '1', '0%'] : ['0', '1', size];
   });
 };
@@ -61,7 +61,7 @@ const px = (value: number): number => Math.round(value * 10) / 10;
 /**
  * The sizes after a move: the two panes' new ones, and every open share by the pixels it has, so the other panes stand still. Flex shares out what
  * the paddings and borders leave, so those are taken off first. Their sum stays what it was, so a collapsed pane's own share means the same when it
- * comes back.
+ * comes back. A length in a panel too narrow for it becomes what it shows, or it would grow as another shrinks.
  */
 export const resized = (sizes: readonly string[], now: readonly number[], rims: readonly number[], at: number, shut: readonly boolean[]): string[] => {
   let sum = 0;
@@ -74,7 +74,8 @@ export const resized = (sizes: readonly string[], now: readonly number[], rims: 
   return sizes.map((size, i) => {
     if (shut[i] === true) return size;
     if (isShare(size)) return room > 0 ? `${short((((now[i] as number) - (rims[i] as number)) * (sum || 1)) / room)}fr` : size;
-    return i === at || i === at + 1 ? `${px(now[i] as number)}px` : size;
+    const shrunk = size.endsWith('px') && (now[i] as number) < parseFloat(size) - 0.5;
+    return i === at || i === at + 1 || shrunk ? `${px(now[i] as number)}px` : size;
   });
 };
 

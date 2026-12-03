@@ -23,6 +23,8 @@ delete doc.addEventListener;
 
 const rect = (left, width, top = 0, height = 40) => ({ left, width, right: left + width, top, height, bottom: top + height });
 
+const hasFlex = (node) => node.getAttribute('style').includes('flex');
+
 /** A flex row: the target is 200 wide until the bar writes, its bar stands after it (or before it, `after`). */
 const mount = ({ style = 'min-width:100px;max-width:300px', bar = '', after = false } = {}) => {
   const line = `<div data-vera-resizer role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width" ${after ? 'aria-controls="t"' : ''} ${bar}></div>`;
@@ -30,7 +32,8 @@ const mount = ({ style = 'min-width:100px;max-width:300px', bar = '', after = fa
   doc.body.innerHTML = `<div style="display:flex">${after ? line + aside : aside + line}</div>`;
   const target = doc.querySelector('aside');
   const el = doc.querySelector('[data-vera-resizer]');
-  const width = () => (target.hasAttribute('hidden') ? 0 : parseFloat(target.style.flexBasis) || 200);
+  /** By the attribute first: jsdom's `style.flex` still has what `removeProperty('flex')` took off. */
+  const width = () => (target.hasAttribute('hidden') ? 0 : (hasFlex(target) && parseFloat(target.style.flexBasis)) || 200);
   target.getBoundingClientRect = () => rect(after ? 10 : 0, width());
   el.getBoundingClientRect = () => rect(after ? 0 : width(), 7);
   const heard = [];
@@ -110,8 +113,9 @@ test('a double click gives the size back to the page\'s CSS, and opens a collaps
   twice();
   assert.deepEqual(heard, [], 'nothing to give back');
   press(bar, 'ArrowRight');
+  assert.equal(hasFlex(target), true, 'CONTROL: there is something to give back');
   twice();
-  assert.deepEqual([target.style.flex, heard.at(-1)], ['', [200, false, 'pointer']]);
+  assert.deepEqual([hasFlex(target), heard.at(-1)], [false, [200, false, 'pointer']]);
   press(bar, 'Enter');
   twice();
   assert.deepEqual([target.hasAttribute('hidden'), heard.at(-1)], [false, [200, false, 'pointer']]);

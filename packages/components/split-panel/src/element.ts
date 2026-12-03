@@ -48,6 +48,9 @@ const serve = (host: SplitPanelHost): (() => void) => {
   const marks = borrow();
   /** Each pane's `flex`, by its longhands: one the author served inline comes back. */
   const styles = new Map<HTMLElement, ReturnType<typeof borrowStyle>>();
+  /** The same as the engine writes it back, to know one that is gone. */
+  const laid = new WeakMap<HTMLElement, string>();
+  const flexOf = ({ style }: HTMLElement): string => [style.flexGrow, style.flexShrink, style.flexBasis].join();
   /** What a double click gives back. */
   const served = host.getAttribute('sizes');
   /** Every pane the author wrote, and those the page shows: `sizes` has one for each of the first, so hiding one changes no other. */
@@ -78,6 +81,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
       own.write('flex-grow', grow);
       own.write('flex-shrink', shrink);
       own.write('flex-basis', basis);
+      laid.set(pane, flexOf(pane));
     });
   };
 
@@ -345,7 +349,11 @@ const serve = (host: SplitPanelHost): (() => void) => {
     });
   };
 
-  const observer = new win.MutationObserver(() => track());
+  /** A page may move a pane's `style` at each frame: that alone lays out again, and only where our part of it is gone. */
+  const observer = new win.MutationObserver((records) => {
+    if (records.some(({ attributeName }) => attributeName !== 'style')) track();
+    else if (!dragging && panes.some((pane) => flexOf(pane) !== laid.get(pane))) lay(sizesNow(), panes.map(isShut));
+  });
   /** `style` too: a page that binds the whole attribute wipes the layout with it. */
   const watch = (): void => {
     observer.observe(host, { childList: true, attributeFilter: ['sizes', 'orientation', 'disabled', 'divider-label'] });

@@ -127,7 +127,7 @@ const settle = (bar: HTMLElement, held: Held, reason: ResizerReason, keep: boole
 
 /** Back to what the page's own CSS says. */
 const reset = (bar: HTMLElement, held: Held): void => {
-  for (const [name] of held.had) held.target.style.removeProperty(name);
+  held.target.style.removeProperty(held.name);
   settle(bar, held, 'pointer', false);
 };
 

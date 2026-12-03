@@ -12,17 +12,82 @@
           "tagName": "vera-split-panel",
           "name": "VeraSplitPanel",
           "description": "Panes of the author's own side by side or stacked, with a bar between each two (the APG window splitter) that resizes them by a drag or by keys, within each pane's own CSS bounds; a pane may collapse.",
-          "attributes": [],
-          "members": [],
-          "events": [],
+          "attributes": [
+            {
+              "name": "orientation",
+              "description": "Observed. \"vertical\": the panes stacked. Absent: side by side."
+            },
+            {
+              "name": "sizes",
+              "description": "Observed. One length or share (fr) for each pane: \"240px 1fr\". Written once for each drag, key or double click that moved a bar. Absent: even shares."
+            },
+            {
+              "name": "disabled",
+              "description": "Observed. Present: no bar moves or takes focus."
+            },
+            {
+              "name": "snap",
+              "description": "Read in a drag. Where a bar is held, from the panel's start: lengths in px, percentages, repeat(100px)."
+            },
+            {
+              "name": "snap-threshold",
+              "description": "Read in a drag. How near that is, in pixels. Default 12."
+            },
+            {
+              "name": "divider-label",
+              "description": "Observed. The name of a bar whose pane has no label and no heading. Default \"Resize\"."
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "orientation",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The orientation attribute."
+            },
+            {
+              "kind": "field",
+              "name": "sizes",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The sizes attribute."
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The disabled attribute."
+            }
+          ],
+          "events": [
+            {
+              "name": "splitpanelresize",
+              "type": {
+                "text": "CustomEvent<{ sizes: string, collapsed: boolean[], pane: HTMLElement, reason: 'pointer' | 'keyboard' | 'find' }>"
+              },
+              "description": "After a drag, a key, a double click or find-in-page changed the layout, once, on the host, bubbling. pane is the one before the bar."
+            }
+          ],
           "slots": [],
           "cssParts": [
             {
-              "name": "root",
-              "description": "The element's one rendered part."
+              "name": "divider",
+              "description": "The bar between two panes: the author's own, or one the element puts there. role=\"separator\"."
             }
           ],
-          "cssProperties": [],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-focus"
+            }
+          ],
           "vera-states": [],
           "vera-custom-states": []
         }

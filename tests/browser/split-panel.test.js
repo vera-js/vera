@@ -221,7 +221,7 @@ it('the bar is where the hand is and nothing jumps at the release, with a paddin
 
 it('stacked with no height of its own the panes have their content\'s', async () => {
   const host = await mount('<div><p style="margin:0;block-size:40px">a</p></div><div><p style="margin:0;block-size:60px">b</p></div>', 'orientation="vertical"', 'inline-size:300px');
-  expect(panes(host).map((pane) => Math.round(pane.getBoundingClientRect().height)).every((height) => height >= 40), ON).to.equal(true);
+  expect(panes(host).map((pane) => Math.round(pane.getBoundingClientRect().height)), ON).to.deep.equal([40, 60]);
 });
 
 it('a page that writes a pane\'s whole style attribute keeps the layout', async () => {
@@ -248,4 +248,13 @@ it('a pane collapsed in a drag and opened in the same one: its room goes where t
   expect(open[0] > 200 && Math.abs(open[2] - 300) <= 1, `${ON}: open again, the third as it was: ${open}`).to.equal(true);
   await sendMouse({ type: 'up' });
   near(wide(host), open, 'after');
+});
+
+it('in a panel too narrow for its lengths they share it, and a drag moves the two beside the bar alone', async () => {
+  const host = await mount('<nav>a</nav><main>b</main><aside>c</aside>', 'sizes="400px 400px 400px"', 'inline-size:614px;block-size:200px');
+  near(wide(host), [200, 200, 200], 'CONTROL: shrunk alike');
+  await grab(bars(host)[1], 50);
+  near(wide(host), [200, 250, 150], 'under way');
+  await sendMouse({ type: 'up' });
+  near(wide(host), [200, 250, 150], 'after');
 });
