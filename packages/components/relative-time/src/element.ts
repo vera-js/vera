@@ -71,15 +71,20 @@ const telling = (host: RelativeTimeHost): (() => void) | undefined => {
   /** The `<time>` we gave a title, and what that title was made for, so a tick builds no formatter for it. */
   let titled: Element | null = null;
   let titleFor = '';
+  /** The title as we wrote it: one the page wrote over it since is the page's, and stays. */
+  let written: string | null = null;
+  const ours = (): boolean => titled !== null && titled.getAttribute('title') === written;
   const title = (time: Element | null, key: string, text: () => string): void => {
     if (titled !== time) {
-      titled?.removeAttribute('title');
+      if (ours()) titled?.removeAttribute('title');
       titled = time;
       titleFor = '';
+      written = null;
     }
     if (time === null || titleFor === key) return;
     titleFor = key;
-    time.setAttribute('title', text());
+    written = text();
+    time.setAttribute('title', written);
   };
 
   /** Writes the words, and answers the milliseconds until they change. */
@@ -104,7 +109,7 @@ const telling = (host: RelativeTimeHost): (() => void) | undefined => {
       time,
       count === undefined ? new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone }).format(at) : formatFor(doc, language, auto).format(count, unit),
     );
-    const wanted = host.hasAttribute('with-title') && (titled === time || !time.hasAttribute('title'));
+    const wanted = host.hasAttribute('with-title') && (!time.hasAttribute('title') || (titled === time && ours()));
     title(wanted ? time : null, `${at}|${timed}|${language ?? ''}`, () =>
       new Intl.DateTimeFormat(language, timed ? { dateStyle: 'full', timeStyle: 'long' } : { dateStyle: 'full', timeZone }).format(at),
     );

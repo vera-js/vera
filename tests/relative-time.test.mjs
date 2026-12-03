@@ -357,6 +357,19 @@ test("with-title writes the full date, never over the author's own, and takes ba
   assert.equal(time.title, 'mine');
 });
 
+test('a title the page writes over ours after it is the page\'s: kept at release and at the next tick (CONTROL: ours is written)', async () => {
+  await fresh(`<vera-relative-time with-title><time datetime="${at(3 * HOUR)}">x</time></vera-relative-time>`);
+  const time = $('time');
+  assert.notEqual(time.title, '', 'CONTROL: ours');
+  time.setAttribute('title', 'the page');
+  $('vera-relative-time').setAttribute('lang', 'de');
+  await settle();
+  assert.equal(time.title, 'the page', 'not written over at the next reading');
+  $('vera-relative-time').remove();
+  await settle();
+  assert.equal(time.title, 'the page', 'and not taken off at release');
+});
+
 test('development warns for each misuse and leaves the text; every well-formed spelling is silent', async () => {
   const rows = [
     ['<vera-relative-time>3 hours ago</vera-relative-time>', 'relative-time-no-time'],
