@@ -22,7 +22,9 @@ export const LOOK =
   ':where([data-vera-pane]){--vera-split-panel:initial;min-inline-size:0;min-block-size:0;overflow:auto}' +
   /** A collapsed pane keeps its place in the grid, so nothing else changes track. */
   '[data-vera-pane][data-vera-shut]{min-width:0!important;min-height:0!important}' +
-  '[data-vera-pane][data-vera-shut="all"]{display:block!important;visibility:hidden!important;padding:0!important;border:0!important;overflow:hidden!important}' +
+  '[data-vera-pane][data-vera-shut="all"]{display:block!important;padding:0!important;border:0!important;overflow:hidden!important}' +
+  /** Out of reach of Tab and of a reader. Find-in-page does not look in what is `visibility: hidden`, so that is only where it is not asked. */
+  '[data-vera-shut="all"][hidden="until-found"]{content-visibility:hidden!important}[data-vera-shut="all"]:not([hidden="until-found"]){visibility:hidden!important}' +
   `${bar()}{touch-action:none;user-select:none;-webkit-user-select:none}` +
   `${bar(WIDE)}{cursor:col-resize}` +
   `${bar(TALL)}{cursor:row-resize}` +

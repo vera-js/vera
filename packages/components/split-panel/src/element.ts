@@ -70,7 +70,7 @@ const serve = (host: SplitPanelHost): (() => void) => {
     const shut = isShut(pane);
     const gone = shut && parseFloat(smallOf(pane)) === 0;
     marks.write(pane, SHUT, gone ? 'all' : shut ? 'some' : null);
-    if ('onbeforematch' in pane) marks.write(pane, 'hidden', gone ? 'until-found' : null);
+    if ('onbeforematch' in pane && CSS.supports('content-visibility', 'hidden')) marks.write(pane, 'hidden', gone ? 'until-found' : null);
   };
   const draw = (): void => {
     for (const pane of panes) shutOne(pane);
@@ -172,7 +172,8 @@ const serve = (host: SplitPanelHost): (() => void) => {
         moves = false;
         last = null;
         dragging = true;
-        bar.focus({ preventScroll: true });
+        /** The press is canceled, so no focus comes of it. A mouse gets no ring where the engine can be told. */
+        bar.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
         return true;
       },
       move: (event) => {
