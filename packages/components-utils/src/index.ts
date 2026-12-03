@@ -5,6 +5,7 @@ export * from './control-name.js';
 export * from './date-math.js';
 export * from './drag.js';
 export * from './field-value.js';
+export * from './files-in.js';
 export * from './finding.js';
 export * from './hover-layer.js';
 export * from './intl-options.js';

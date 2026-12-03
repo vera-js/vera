@@ -11,6 +11,18 @@ const SPANISH = [
   'empty-text="No hay nada."', 'unfound-text="Sin resultados."', 'folder-name="Carpeta nueva"', 'file-name="sin título.txt"',
   'remove-question="¿Eliminar {count}?"', 'removed-message="Eliminados: {count}."', 'cut-message="Por mover: {count}."', 'copied-message="Por copiar: {count}."',
   'pattern-text="Un nombre no lleva /"',
+  'upload-text="Subir"',
+  'uploads-label="Subidas"',
+  'retry-text="Reintentar"',
+  'retry-label="Reintentar {name}"',
+  'cancel-label="Cancelar {name}"',
+  'replace-text="Reemplazar"',
+  'keep-text="Conservar ambos"',
+  'skip-text="Omitir"',
+  'conflict-question="Ya existen: {count}."',
+  'uploading-message="Subiendo: {count}."',
+  'uploaded-message="Subidos: {count}."',
+  'unuploaded-message="Fallidos: {count}."',
 ].join(' ');
 
 /**

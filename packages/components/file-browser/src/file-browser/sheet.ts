@@ -17,6 +17,8 @@ export const LOOK =
   `${part('tools')}{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:.5rem}` +
   `${part('rows')}{min-block-size:12rem;max-block-size:70vh}` +
   `${part('empty')}:where([hidden]),${part('undo')}:where([hidden]),${part('dismiss')}:where([hidden]){display:none}` +
+  `${part('uploads')} :where(ul){list-style:none;margin:0;padding:0}` +
+  `${part('uploads')} :where([hidden]),${part('upload')}:where([hidden]){display:none}` +
   `${look('empty')}{color:${FG_MUTED}}` +
   `${look('message')}:where(:has(>button:not([hidden]))){display:flex;gap:.5rem;align-items:center;margin-block:.5rem;padding:.25rem .5rem;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
   `${part('thumbnail')}{inline-size:2.5rem;block-size:2.5rem;object-fit:cover;vertical-align:middle}` +

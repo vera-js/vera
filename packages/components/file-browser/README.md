@@ -32,7 +32,8 @@ is missing takes its act, its key and its menu item away.
 | `copy(paths, to)` | Nothing. `to` can be the folder they are in: find a free name. |
 | `remove(paths)` | Whatever `restore` needs to take it back. |
 | `restore(token)` | Nothing. With it Delete does not ask first and shows Undo; without it Delete asks, with the focus on Cancel. |
-| `can(action, items)` | Whether `'open'`, `'create'`, `'rename'`, `'move'`, `'copy'` or `'remove'` may be done on these now. Asked as the menu opens, at a key and at a drag. For `'create'` it is given the open folder, and for a paste what was cut or copied. |
+| `upload(file, to, { signal, onprogress, conflict })` | Nothing. Call `onprogress` with a share from 0 to 1. `conflict` is `'replace'`, `'keep'` (both: find a free name) or null. |
+| `can(action, items)` | Whether `'open'`, `'create'`, `'rename'`, `'move'`, `'copy'`, `'remove'` or `'upload'` may be done on these now. Asked as the menu opens, at a key and at a drag. For `'create'` and `'upload'` it is given the folder they go to, and for a paste what was cut or copied. |
 
 - **A path is a string that only you read**, but for this: a folder's ends in `/`, the top is `''`, and what is before the last name is the folder around it.
 - `date` is an ISO date (a day) or instant, `size` a number of bytes, `thumbnail` an address, loaded when it comes near the screen.
@@ -52,6 +53,11 @@ is missing takes its act, its key and its menu item away.
 | Ctrl+Z, or Undo in the message | Takes the last deletion back, until another act. |
 | A drag | From the contents into a folder of the tree, and inside the tree. With no drag: Cut and Paste. |
 
+**Uploading**, where the source has `upload`: the Upload button, and files or folders dropped on the contents, on a folder in them, or on a folder of the
+tree. Two go at a time, each with a bar and Cancel; one that failed stays with Retry. Where a name is there already the user is asked once for all
+of them: replace, keep both or skip. A file in a dropped folder is sent with that folder in `to`, which may not be there yet. With no `upload` a drop
+on the contents is refused; the rest of the page is the page's to guard. An element that is taken out aborts what is under way.
+
 What is cut or copied is kept in the element: the clipboard is neither read nor written. A message stands until the next act or until it is
 dismissed, by no clock.
 
@@ -59,8 +65,8 @@ dismissed, by no clock.
 element writes them as the user works, so a page can keep them. Putting the folder in the page's address is the page's.
 
 **Events**, on the element, bubbling: `filebrowserpath` `{ path }` after another folder is shown; `filebrowseropen` `{ item }` for a file, and
-what that does is yours; `beforefilebrowseraction` `{ action, paths, to, before }`, cancelable, before the source is asked (`before` is always
-null); `filebrowsererror` `{ action, error }`.
+what that does is yours; `beforefilebrowseraction` `{ action, paths, to, before, files }`, cancelable, before the source is asked (`before` is always
+null, and `files` is an upload's); `filebrowsererror` `{ action, error }`.
 
 **Words.** Each has an attribute, English by default, listed in `custom-elements.json`. Those with `{count}` ask the plural form of the
 language first: `removed-message-one`, `removed-message-few`.
@@ -70,7 +76,7 @@ language first: `removed-message-one`, `removed-message-few`.
 **What a page downloads.** It is made of `<vera-tree>`, `<vera-listbox>`, `<vera-menu>` and the breadcrumb, each its own package. Under a tag of
 your own (`./element`), import those yourself.
 
-**Not in it:** uploading, previews, an order of the user's own inside a folder, and a list drawn in parts for a very long folder. With no script
+**Not in it:** previews, an order of the user's own inside a folder, and a list drawn in parts for a very long folder. With no script
 there is nothing to see: the source is an object of the page's script. Give such a page a plain list of links.
 
 **Not tested:** a screen reader, touch, and Safari on a phone. A row's size and date are read as its description and not as columns.

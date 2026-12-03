@@ -174,6 +174,54 @@
               "description": "Words, English by default: \"A name has no \"/\".\" Said where a name with a \"/\" is given."
             },
             {
+              "name": "upload-text",
+              "description": "Words, English by default: \"Upload\"."
+            },
+            {
+              "name": "uploads-label",
+              "description": "Words, English by default: \"Uploads\"."
+            },
+            {
+              "name": "retry-text",
+              "description": "Words, English by default: \"Retry\"."
+            },
+            {
+              "name": "retry-label",
+              "description": "Words, English by default: \"Retry {name}\"."
+            },
+            {
+              "name": "cancel-label",
+              "description": "Words, English by default: \"Cancel {name}\"."
+            },
+            {
+              "name": "replace-text",
+              "description": "Words, English by default: \"Replace\"."
+            },
+            {
+              "name": "keep-text",
+              "description": "Words, English by default: \"Keep both\"."
+            },
+            {
+              "name": "skip-text",
+              "description": "Words, English by default: \"Skip\"."
+            },
+            {
+              "name": "conflict-question",
+              "description": "Words, English by default: \"{count} names are there already.\". conflict-question-one and the other plural forms of the language are asked first."
+            },
+            {
+              "name": "uploading-message",
+              "description": "Words, English by default: \"{count} files are uploading.\". uploading-message-one and the other plural forms of the language are asked first."
+            },
+            {
+              "name": "uploaded-message",
+              "description": "Words, English by default: \"{count} files uploaded.\". uploaded-message-one and the other plural forms of the language are asked first."
+            },
+            {
+              "name": "unuploaded-message",
+              "description": "Words, English by default: \"{count} files failed.\". unuploaded-message-one and the other plural forms of the language are asked first."
+            },
+            {
               "name": "data-vera-look",
               "description": "\"none\" on the host: no look, and the layout stays."
             }
@@ -211,14 +259,14 @@
             {
               "name": "beforefilebrowseraction",
               "type": {
-                "text": "CustomEvent<{ action: 'create' | 'rename' | 'move' | 'copy' | 'remove', paths: string[], to: string | null, before: null }>"
+                "text": "CustomEvent<{ action: 'create' | 'rename' | 'move' | 'copy' | 'remove' | 'upload', paths: string[], to: string | null, before: null, files: File[] }>"
               },
               "description": "Before the source is asked, bubbling and cancelable. An undo is not asked."
             },
             {
               "name": "filebrowsererror",
               "type": {
-                "text": "CustomEvent<{ action: 'list' | 'create' | 'rename' | 'move' | 'copy' | 'remove' | 'restore', error: unknown }>"
+                "text": "CustomEvent<{ action: 'list' | 'create' | 'rename' | 'move' | 'copy' | 'remove' | 'restore' | 'upload', error: unknown }>"
               },
               "description": "The source threw, bubbling. The message is shown in the element too."
             }
@@ -254,6 +302,10 @@
               "description": "The button between list and grid."
             },
             {
+              "name": "upload",
+              "description": "The button that picks files to upload."
+            },
+            {
               "name": "rows",
               "description": "The <ul> of what is in the folder."
             },
@@ -280,6 +332,14 @@
             {
               "name": "dismiss",
               "description": "The message's close button."
+            },
+            {
+              "name": "uploads",
+              "description": "The files going up, a row each, and one line said at the start and the end."
+            },
+            {
+              "name": "conflict",
+              "description": "Asks what to do where a name is there already."
             },
             {
               "name": "dialog",

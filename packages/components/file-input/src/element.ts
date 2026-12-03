@@ -9,12 +9,11 @@
  * it was.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName, languageOf, ownNodes, ownValidity, words } from '@verajs/components-utils';
+import { adoptOwnSheet, filesIn, labelName, languageOf, ownNodes, ownValidity, words } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { accepts } from './file-input/accepts.js';
-import { filesUnder } from './file-input/folders.js';
 import { LOOK, SHEET } from './file-input/sheet.js';
 import { formatSize, parseSize } from './file-input/size.js';
 import type { FileInputChangeDetail, FileInputDropDetail, FileInputFile, FileInputReason } from './types.js';
@@ -335,9 +334,9 @@ const serve = (host: HTMLElement): (() => void) => {
     if (!input!.webkitdirectory) return refuse(words(host, 'folder-message', 'A folder cannot be dropped here'));
     const mine = ++turn;
     const current = (): boolean => mine === turn && input !== null && !input.matches(':disabled');
-    filesUnder(entries).then(
+    filesIn(entries).then(
       (found) => {
-        if (current()) choose(found);
+        if (current()) choose(found.map(({ file }) => file));
       },
       () => {
         if (current()) refuse(words(host, 'unread-message', 'The folder could not be read'));

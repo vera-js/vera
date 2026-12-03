@@ -98,6 +98,11 @@
             },
             {
               "kind": "method",
+              "name": "expand",
+              "description": "expand(item, open = true): boolean. Opens or closes a branch, and fires treetoggle where that changed it; answers whether it is as asked. Opening an empty lazy branch fires treeload."
+            },
+            {
+              "kind": "method",
               "name": "moveInto",
               "description": "moveInto(items, to): boolean. Moves items to the end of the branch `to`, or of the top level for null; answers whether they moved. Not into themselves, nor where they are."
             },
@@ -116,7 +121,7 @@
             {
               "name": "treetoggle",
               "type": {
-                "text": "CustomEvent<{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' }>"
+                "text": "CustomEvent<{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' | 'script' }>"
               },
               "description": "A branch opened or closed, on the host, bubbling."
             },

@@ -8,16 +8,20 @@
  */
 import { adopt } from '@vera-components/breadcrumb';
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, languageOf, words } from '@verajs/components-utils';
+import { adoptOwnSheet, filesIn, languageOf, words } from '@verajs/components-utils';
+import type { DroppedFile } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { mapped, nameOf, parentOf, stepsTo, within } from './file-browser/paths.js';
 import type { FilePairs } from './file-browser/paths.js';
 import { LOOK, SHEET } from './file-browser/sheet.js';
+import { serveUploads } from './file-browser/uploads.js';
+import type { FileConflict, FileUploadOptions } from './file-browser/uploads.js';
 
 /** A folder's path ends in `/`. `date` is an ISO date or instant, `thumbnail` an address. */
 export type FileItem = { path: string; name: string; folder: boolean; size?: number; date?: string; thumbnail?: string };
-export type FileAction = 'open' | 'create' | 'rename' | 'move' | 'copy' | 'remove';
+export type FileAction = 'open' | 'create' | 'rename' | 'move' | 'copy' | 'remove' | 'upload';
+export type { FileConflict, FileUploadOptions } from './file-browser/uploads.js';
 /** The pairs of what has another path, or those with what failed. Nothing where no path changed. */
 export type FileAnswer = FilePairs | { moved?: FilePairs; failed?: readonly { path: string; message: string }[] } | null | undefined | void;
 /** Only `list` is needed. Each other method that is missing takes its act, its key and its menu item away. */
@@ -31,12 +35,14 @@ export type FileSource = {
   /** Answers what `restore` is given. */
   remove?(paths: string[]): Promise<unknown>;
   restore?(token: unknown): Promise<unknown>;
+  /** One file. `to` may be a folder that is not there yet: one was dropped with folders in it. */
+  upload?(file: File, to: string, options: FileUploadOptions): Promise<unknown>;
   /** Whether an act may be done on these now; asked as the menu opens and at a key. */
   can?(action: FileAction, items: FileItem[]): boolean;
 };
 export type FileBrowserHost = HTMLElement & { source: FileSource | null; path: string | null; layout: string | null; sort: string | null; refresh(): Promise<void> };
-/** `before` is always null: a place between two items is a later version's. */
-export type FileBrowserActionDetail = { action: Exclude<FileAction, 'open'>; paths: string[]; to: string | null; before: null };
+/** `before` is always null: a place between two items is a later version's. `files` is an upload's, and empty in every other act. */
+export type FileBrowserActionDetail = { action: Exclude<FileAction, 'open'>; paths: string[]; to: string | null; before: null; files: File[] };
 
 type Tree = HTMLElement & { expand?(item: Element, open: boolean): void; takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean };
 type Served = { refresh: () => Promise<void>; follow: () => void; release: () => void };
@@ -123,7 +129,29 @@ const serve = (host: FileBrowserHost): Served => {
   const field = make('input', { autocomplete: 'off', required: '', autofocus: '', pattern: '[^\\/]+', title: words(host, 'pattern-text', 'A name has no "/".') }) as HTMLInputElement;
   const buttons = [make('button', { value: 'yes' }, words(host, 'ok-text', 'OK')), make('button', { value: '', formnovalidate: '' }, words(host, 'cancel-text', 'Cancel'))];
   const dialog = make('dialog', part('dialog'), make('form', { method: 'dialog' }, make('label', {}, question, ' ', field), ' ', ...buttons)) as HTMLDialogElement;
-  const contents = make('section', { ...part('contents'), 'aria-label': words(host, 'contents-label', 'Contents') }, path, make('div', part('tools'), search, sorter, layout), menu, empty, message);
+  /** The button is the control: the field has no look of ours to give. */
+  const pick = make('input', { type: 'file', multiple: '', hidden: '' }) as HTMLInputElement;
+  const picker = make('button', { ...part('upload'), type: 'button', hidden: '' }, words(host, 'upload-text', 'Upload'));
+  const uploads = serveUploads(
+    host,
+    make,
+    () => (has('upload') ? (host.source as Required<FileSource>).upload.bind(host.source) : null),
+    (folder) => {
+      if (!live) return;
+      const here = wanted ?? open;
+      /** A folder that came with an upload stands in the open one, though the files went below it. */
+      if (here === '' || within(here, folder)) void show(here);
+      if (reached(folder) !== here) void fill(reached(folder));
+    },
+    (error) => host.dispatchEvent(new win.CustomEvent('filebrowsererror', { detail: { action: 'upload', error }, bubbles: true })),
+  );
+  const asked = make('span');
+  const clash = make(
+    'dialog',
+    part('conflict'),
+    make('form', { method: 'dialog' }, make('p', {}, asked), make('button', { value: 'replace' }, words(host, 'replace-text', 'Replace')), ' ', make('button', { value: 'keep' }, words(host, 'keep-text', 'Keep both')), ' ', make('button', { value: '', autofocus: '' }, words(host, 'skip-text', 'Skip'))),
+  ) as HTMLDialogElement;
+  const contents = make('section', { ...part('contents'), 'aria-label': words(host, 'contents-label', 'Contents') }, path, make('div', part('tools'), search, sorter, layout, picker, pick), menu, empty, message, uploads.box);
   const body = make('div', part('body'), tree, contents);
 
   const focused = (): HTMLElement | null => (host.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
@@ -178,6 +206,12 @@ const serve = (host: FileBrowserHost): Served => {
     const turn = (turns.get(folder) ?? 0) + 1;
     turns.set(folder, turn);
     return () => live && turns.get(folder) === turn;
+  };
+  /** The nearest folder around it that the tree shows: a folder that came with an upload is new there. */
+  const reached = (folder: string): string => {
+    let at = folder;
+    while (at !== '' && branchOf(at) === undefined) at = parentOf(at);
+    return at;
   };
   const ask = async (folder: string, signal: AbortSignal = new win.AbortController().signal): Promise<readonly FileItem[]> => {
     const found = has('list') ? await (host.source as FileSource).list(folder, { signal }) : [];
@@ -331,6 +365,7 @@ const serve = (host: FileBrowserHost): Served => {
     items = items.map((item) => ({ ...item, path: mapped(item.path, pairs) }));
     open = mapped(open, pairs);
     if (wanted !== null) wanted = mapped(wanted, pairs);
+    uploads.follow((folder) => mapped(folder, pairs));
     if (kept !== null) kept.paths = kept.paths.map((each) => mapped(each, pairs));
   };
   /**
@@ -338,7 +373,7 @@ const serve = (host: FileBrowserHost): Served => {
    * known, so the folders are read all the same. Answers whether it was done.
    */
   const act = (action: FileBrowserActionDetail['action'] | 'restore', paths: string[], to: string | null, work: (source: Required<FileSource>) => Promise<unknown>, after?: (answer: unknown) => void): Promise<boolean> => {
-    const detail = { action, paths, to, before: null };
+    const detail = { action, paths, to, before: null, files: [] };
     if (action !== 'restore' && !host.dispatchEvent(new win.CustomEvent('beforefilebrowseraction', { detail, bubbles: true, cancelable: true }))) return Promise.resolve(false);
     let done = false;
     const turn = queue.then(async () => {
@@ -467,6 +502,68 @@ const serve = (host: FileBrowserHost): Served => {
     else host.dispatchEvent(new win.CustomEvent('filebrowseropen', { detail: { item: itemsAt(paths)[0] }, bubbles: true }));
   };
 
+  /** Whether a name is there already is asked once for all of them, and only of what is dropped itself: in a folder it is the folder's name. */
+  const upload = async (files: readonly DroppedFile[], to: string): Promise<void> => {
+    if (files.length === 0 || !has('upload') || !can('upload', [to]) || clash.open) return;
+    const detail = { action: 'upload', paths: [], to, before: null, files: files.map(({ file }) => file) };
+    if (!host.dispatchEvent(new win.CustomEvent('beforefilebrowseraction', { detail, bubbles: true, cancelable: true }))) return;
+    const topOf = ({ file, folder }: DroppedFile): string => (folder === '' ? file.name : folder.slice(0, folder.indexOf('/')));
+    let there: Set<string>;
+    try {
+      there = new Set((await ask(to)).map((item) => item.name));
+    } catch (error) {
+      if (live) fail('upload', error);
+      return;
+    }
+    if (!live) return;
+    const count = new Set(files.map(topOf).filter((name) => there.has(name))).size;
+    let choice = '';
+    if (count > 0 && !clash.open) {
+      asked.textContent = words(host, 'conflict-question', ['{count} name is there already.', '{count} names are there already.'], { count });
+      clash.setAttribute('aria-label', asked.textContent);
+      clash.returnValue = '';
+      clash.showModal();
+      await new Promise((resolve) => clash.addEventListener('close', resolve, { once: true }));
+      if (!live) return;
+      choice = clash.returnValue;
+    }
+    uploads.add(choice === '' ? files.filter((each) => !there.has(topOf(each))) : files, to, (each) => (there.has(topOf(each)) ? (choice as FileConflict) : null));
+  };
+  const brought = async (entries: readonly FileSystemEntry[], files: readonly File[], to: string): Promise<void> => {
+    try {
+      await upload(entries.some((entry) => !entry.isFile) ? await filesIn(entries) : files.map((file) => ({ file, folder: '' })), to);
+    } catch (error) {
+      if (live) fail('upload', error);
+    }
+  };
+  picker.addEventListener('click', () => pick.click());
+  pick.addEventListener('change', () => {
+    const files = [...(pick.files ?? [])];
+    /** So that the same file can be picked again. */
+    pick.value = '';
+    void brought([], files, open);
+  });
+  /** Where nothing takes it the drop is refused, or the browser opens the file and the page is gone. */
+  for (const type of ['dragover', 'drop'] as const)
+    contents.addEventListener(type, (event) => {
+      const data = event.dataTransfer;
+      if (data === null || !data.types.includes('Files')) return;
+      event.preventDefault();
+      if (!has('upload')) {
+        data.dropEffect = 'none';
+        return;
+      }
+      data.dropEffect = 'copy';
+      if (type === 'dragover') return;
+      const at = pathOf(rowAt(event.target));
+      const entries = [...data.items].map((item) => (item.kind === 'file' ? item.webkitGetAsEntry() : null)).filter((entry) => entry !== null);
+      void brought(entries, [...data.files], at.endsWith('/') ? at : open);
+    });
+  tree.addEventListener('treefiles', (event) => {
+    const { files, entries, to } = (event as CustomEvent<{ files: File[]; entries: FileSystemEntry[]; to: Element | null }>).detail;
+    void brought(entries, files, pathOf(to));
+  });
+
   /** What the user does. A right-click on a row that is not chosen chooses it alone, as a file manager does. */
   const rowAt = (target: EventTarget | null): HTMLElement | null => nodes().find((node) => node.contains(target as Node)) ?? null;
   rows.addEventListener('contextmenu', ({ target }) => {
@@ -587,8 +684,10 @@ const serve = (host: FileBrowserHost): Served => {
     follow: () => {
       tree.toggleAttribute('movable', has('move'));
       tree.toggleAttribute('renamable', has('rename'));
+      tree.toggleAttribute('accepts-files', has('upload'));
+      picker.hidden = !has('upload');
       /** Only now, so that the tree is served once, with what it may do. */
-      if (body.parentNode === null) host.append(body, dialog);
+      if (body.parentNode === null) host.append(body, dialog, clash);
       const folder = host.getAttribute('path') ?? '';
       /** The first source loads; a later object is only used from then on, since a framework may make one at each render. */
       if (has('list') && (!given || folder !== handled)) {
@@ -600,9 +699,9 @@ const serve = (host: FileBrowserHost): Served => {
     release: () => {
       live = false;
       loading?.abort();
-      if (dialog.open) dialog.close();
-      body.remove();
-      dialog.remove();
+      uploads.release();
+      for (const each of [dialog, clash]) if (each.open) each.close();
+      for (const each of [body, dialog, clash]) each.remove();
     },
   };
 };

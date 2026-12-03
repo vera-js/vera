@@ -17,7 +17,7 @@ else if (__DEV__ && typeof console !== 'undefined')
 /** The class that serves the tag: the registered one, so `instanceof` tells the truth under a stand-down and under hot. */
 export const element = customElements.get(options.tag);
 
-export type { FileAction, FileAnswer, FileBrowserActionDetail, FileBrowserHost, FileItem, FileSource } from './element.js';
+export type { FileAction, FileAnswer, FileBrowserActionDetail, FileBrowserHost, FileConflict, FileItem, FileSource, FileUploadOptions } from './element.js';
 
 declare global {
   /**

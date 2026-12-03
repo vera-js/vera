@@ -184,7 +184,7 @@ test('a canceled beforefilebrowseraction: the source is not asked', async () => 
   choose('a.txt');
   key(row('a.txt'), 'Delete');
   await settle();
-  assert.deepEqual([names(), heard.at(-1)], [['a.txt'], ['beforefilebrowseraction', { action: 'remove', paths: ['a.txt'], to: null, before: null }]]);
+  assert.deepEqual([names(), heard.at(-1)], [['a.txt'], ['beforefilebrowseraction', { action: 'remove', paths: ['a.txt'], to: null, before: null, files: [] }]]);
   assert.deepEqual(calls.filter((call) => call.startsWith('remove')), []);
 });
 
@@ -448,6 +448,107 @@ test('taken out and put in again it is made once, and its source still serves', 
   doc.body.append(host);
   await settle();
   assert.deepEqual([names(), host.querySelectorAll('[data-vera-part="body"]').length], [['a.txt'], 1]);
+});
+
+const file = (name) => new dom.window.File(['x'], name);
+const drop = async (target, files, entries = []) => {
+  const event = new dom.window.Event('drop', { bubbles: true, cancelable: true });
+  event.dataTransfer = { types: ['Files'], files, items: entries.map((entry) => ({ kind: 'file', webkitGetAsEntry: () => entry })) };
+  target.dispatchEvent(event);
+  await settle();
+  return event;
+};
+/** A source whose uploads end when the test says so. */
+const held = (disked) => {
+  const sent = [];
+  const source = { ...disked.source, upload: (each, to, options) => new Promise((resolve, reject) => sent.push({ name: each.name, to, options, end: () => (disked.files.add(to + each.name), resolve()), fail: (text) => reject(new Error(text)) })) };
+  return { source, sent };
+};
+const going = () => [...part('uploads').querySelectorAll('li')].map((each) => each.querySelector('bdi').textContent);
+
+test('no upload, no button, and a drop of files is refused (CONTROL: with it the button is there)', async () => {
+  const one = disk('a.txt');
+  await mount(one.source);
+  assert.deepEqual([part('upload').hidden, (await drop(part('rows'), [file('b.txt')])).defaultPrevented, going()], [true, true, []]);
+  await mount(held(one).source);
+  assert.equal(part('upload').hidden, false);
+});
+
+test('two at a time, the bar follows, and the folder is read when the last has come', async () => {
+  const one = disk('a.txt');
+  const { source, sent } = held(one);
+  await mount(source);
+  await drop(part('rows'), ['1', '2', '3'].map(file));
+  assert.deepEqual([sent.map(({ name }) => name), going()], [['1', '2'], ['1', '2', '3']]);
+  assert.equal(part('uploads').querySelector('[role="status"]').textContent, '3 files are uploading.');
+  sent[0].options.onprogress(0.5);
+  assert.equal(part('uploads').querySelector('progress').value, 0.5);
+  one.calls.length = 0;
+  sent[0].end();
+  await settle();
+  assert.deepEqual([sent.length, going(), one.calls], [3, ['2', '3'], []], 'the third begins; nothing is read yet');
+  sent[1].end();
+  sent[2].end();
+  await settle();
+  assert.deepEqual([going(), names(), part('uploads').querySelector('[role="status"]').textContent], [[], ['1', '2', '3', 'a.txt'], '3 files uploaded.']);
+});
+
+test('one that failed says why and can be tried again; one canceled is aborted and makes room', async () => {
+  const { source, sent } = held(disk());
+  await mount(source);
+  await drop(part('rows'), ['1', '2', '3'].map(file));
+  sent[0].fail('Too large');
+  await settle();
+  const [first, second] = part('uploads').querySelectorAll('li');
+  assert.deepEqual([first.textContent.includes('Too large'), first.querySelector('progress').hidden, heard.at(-1)[1].action, sent.length], [true, true, 'upload', 3]);
+  second.querySelector('button:last-child').click();
+  await settle();
+  assert.deepEqual([sent[1].options.signal.aborted, going()], [true, ['1', '3']]);
+  first.querySelector('button').click();
+  await settle();
+  assert.deepEqual([sent.length, sent[3].name], [4, '1']);
+  sent[3].end();
+  sent[2].end();
+  await settle();
+  assert.deepEqual([going(), names()], [[], ['1', '3']]);
+});
+
+test('a name that is there is asked about once for all: skip, replace, keep', async () => {
+  for (const [choice, expected] of [['', [['new', null]]], ['replace', [['a', 'replace'], ['b', 'replace'], ['new', null]]], ['keep', [['a', 'keep'], ['b', 'keep'], ['new', null]]]]) {
+    const { source, sent } = held(disk('a', 'b'));
+    await mount(source);
+    await drop(part('rows'), ['a', 'b', 'new'].map(file));
+    assert.deepEqual([part('conflict').hasAttribute('open'), part('conflict').getAttribute('aria-label'), sent], [true, '2 names are there already.', []]);
+    part('conflict').close(choice);
+    await settle();
+    for (let at = 0; at < expected.length; at++) {
+      sent[at].end();
+      await settle();
+    }
+    assert.deepEqual(sent.map(({ name, options }) => [name, options.conflict]), expected, choice);
+  }
+});
+
+test('a dropped folder is sent with its folders, on a folder of the contents or the tree it goes there, and the element going aborts', async () => {
+  const entry = (name) => ({ isFile: true, name, file: (done) => done(file(name)) });
+  const folderOf = (name, ...inside) => ({ isFile: false, name, createReader: () => ({ readEntries: (done) => done(inside.splice(0)) }) });
+  const { source, sent } = held(disk('A/', 'a.txt'));
+  await mount(source);
+  await drop(row('A/'), [], [folderOf('Trip', entry('1.jpg'), folderOf('Day', entry('2.jpg')))]);
+  assert.deepEqual(sent.map(({ name, to }) => to + name), ['A/Trip/1.jpg', 'A/Trip/Day/2.jpg']);
+  host.remove();
+  await settle();
+  assert.deepEqual(sent.map(({ options }) => options.signal.aborted), [true, true]);
+});
+
+test('a canceled beforefilebrowseraction and a can that says no: nothing is sent (CONTROL: else it is)', async () => {
+  for (const [setup, count] of [[(source) => host.addEventListener('beforefilebrowseraction', (event) => event.preventDefault()) ?? source, 0], [() => (host.source.can = (action) => action !== 'upload'), 0], [() => {}, 1]]) {
+    const { source, sent } = held(disk());
+    await mount(source);
+    setup(source);
+    await drop(part('rows'), [file('x')]);
+    assert.equal(sent.length, count);
+  }
 });
 
 test('development says that a folder has no "/" at its end', { skip: isProduction && 'development only' }, async () => {
