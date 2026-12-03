@@ -27,6 +27,10 @@ const GONE = '[hidden]:not([hidden="until-found"])';
 const LATER = `>li:nth-child(n+2 of :not(${GONE}))`;
 const EARLIER = `>li:nth-last-child(n+2 of :not(${GONE}))`;
 const LAST = `>li:nth-last-child(1 of :not(${GONE}))`;
+/** Complete and showing. */
+const DONE = `[data-status="complete"]:not(${GONE})`;
+/** The next step that shows after a complete one: its line is done. Up to two hidden steps in a row are passed over. */
+const AFTER_DONE = `>li:is(${DONE}+*,${DONE}+${GONE}+*,${DONE}+${GONE}+${GONE}+*)`;
 
 export const LOOK =
   `${at()}{display:flex;isolation:isolate;margin:0;padding:0;list-style:none;counter-reset:vera-step}` +
@@ -37,7 +41,7 @@ export const LOOK =
   /** The line from the marker before: from its middle to this one's, under both. */
   `${at('', LATER)}::after{content:"";position:absolute;inset-block-start:calc(${SIZE} * .4375 - 1px);inset-inline:-50% 50%;block-size:2px;background:${BORDER_CONTROL}}` +
   `${at('', COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};color:${ACCENT}}` +
-  `${at('', '>li[data-status="complete"]+li')}::after{background:${ACCENT}}` +
+  `${at('', AFTER_DONE)}::after{background:${ACCENT}}` +
   `${at('', CURRENT)}{color:${FG};font-weight:600}` +
   `${at('', CURRENT)}::before{border-color:${ACCENT};background:${ACCENT};color:${ACCENT_FG}}` +
   `${at('', ERROR)}::before{content:"!";content:"!" / "";border-color:${DANGER};background:${SURFACE};color:${DANGER}}` +

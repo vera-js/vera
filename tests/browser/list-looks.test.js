@@ -118,6 +118,15 @@ it('breadcrumb, pagination, steps: what the author hides is hidden, though the l
   }
 });
 
+it('steps: the line after a complete step is done though a hidden step comes between (CONTROL: with none hidden, and a later line not done)', async () => {
+  const box = await place(steps('data-vera-steps') + '<ol data-vera-steps><li data-status="complete">Cart</li><li hidden>Gift</li><li aria-current="step">Address</li><li>Done</li></ol>');
+  const [plain, gapped] = box.children;
+  const line = (item) => style(item, '::after').backgroundColor;
+  expect(line(plain.children[1]), `${ON}: CONTROL, done`).to.not.equal(line(plain.children[3]));
+  expect(line(gapped.children[2]), ON).to.equal(line(plain.children[1]));
+  expect(line(gapped.children[3]), `${ON}: CONTROL, not done`).to.equal(line(plain.children[3]));
+});
+
 it('breadcrumb and steps: an item the page hides at either end takes its separator or line with it (CONTROL: before, it has them)', async () => {
   const box = await place(crumbs('data-vera-breadcrumb') + steps('data-vera-steps') + steps('data-vera-steps data-orientation="vertical"'));
   const [nav, across, down] = box.children;
