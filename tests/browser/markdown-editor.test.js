@@ -394,6 +394,26 @@ it('no arrow key goes over a drawn table, down or up, between lines and as the f
   }
 });
 
+it('with tab-indents Tab goes from cell to cell and selects it, back with Shift, and leaves after the last (CONTROL: without it, it leaves at once)', async () => {
+  const text = '| a | b |\n| - | - |\n| one | |';
+  const { field, view } = await place(text, 'tab-indents');
+  select(view, text.indexOf('b'));
+  const selected = () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
+  await sendKeys({ press: 'Tab' });
+  expect(selected(), ON).to.equal('one');
+  await sendKeys({ press: 'Shift+Tab' });
+  expect(selected(), `${ON}: back`).to.equal('b');
+  await sendKeys({ press: 'Tab' });
+  await sendKeys({ press: 'Tab' });
+  expect([selected(), view.state.selection.main.from > text.indexOf('one') + 4], `${ON}: the empty one`).to.deep.equal(['', true]);
+  await sendKeys({ press: 'Tab' });
+  expect([view.hasFocus, field.value], `${ON}: after the last`).to.deep.equal([false, text]);
+  const plain = await place(text);
+  select(plain.view, text.indexOf('b'));
+  await sendKeys({ press: 'Tab' });
+  expect(plain.view.hasFocus, `${ON}: CONTROL`).to.equal(false);
+});
+
 it('a press on a button with the caret in a table leaves its text in sight, and the command is in the cell', async () => {
   const text = '| a | b |\n| - | - |\n| one | 2 |';
   const { host, field, view, bold } = await place(text);

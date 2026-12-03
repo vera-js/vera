@@ -45,7 +45,7 @@ document.body.innerHTML = `
 - **Tables** are drawn as tables while the caret is not in them. A press in a cell, or the caret coming in, shows the text. One in a quote or a list stays text.
 - **Enter** in a list, a task or a quote starts the next one. On an empty one it goes out one level, or ends the list. Shift+Enter is a line break. The numbers of the items
   after it are not changed: Markdown counts from the first.
-- **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block, and Escape lets the next Tab leave.
+- **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block and goes from cell to cell in a table, until the last, and Escape lets the next Tab leave.
 - **Paste:** a web or mail address pasted over words is their link. Ctrl+Shift+V pastes as text.
 - **Focus:** a pointer press on a button leaves focus in the editor, or moves it there. A press by key moves it there too.
 - **Undo** takes each command back in one step. A command that would go over `maxlength` does nothing.
@@ -60,5 +60,5 @@ document.body.innerHTML = `
   `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
   extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
   editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
-- **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), Tab from cell to cell, rich text pasted
+- **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), a new row by Tab, rich text pasted
   as Markdown. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.

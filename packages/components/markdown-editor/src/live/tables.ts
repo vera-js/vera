@@ -19,6 +19,7 @@ type Piece = {
 };
 export type Cell = {
   at: number;
+  to: number;
   pieces: Piece[];
 };
 export type Content = {
@@ -60,7 +61,7 @@ const cellsOf = (state: EditorState, row: SyntaxNode, start: number): Cell[] => 
     const text = state.sliceDoc(from, to);
     const words = text.trim();
     const at = words === '' ? Math.min(from + 1, to) : from + text.indexOf(words);
-    return { at: at - start, pieces: piecesOf(state, at, at + words.length, looks, signs) };
+    return { at: at - start, to: at + words.length - start, pieces: piecesOf(state, at, at + words.length, looks, signs) };
   });
 };
 
@@ -194,6 +195,21 @@ const drawing = StateField.define<Drawing>({
   },
   provide: (field) => EditorView.decorations.from(field, ({ set }) => set),
 });
+
+/** Selects what stands in the next cell, or the one before. False with the caret in no table, or in the last cell that way. */
+export const stepCell = (view: EditorView, back: boolean): boolean => {
+  const { state } = view;
+  const { from, to } = state.selection.main;
+  const table = state.field(drawing).tables.find((each) => each.from <= from && each.to >= to);
+  if (table === undefined) return false;
+  const cells = contentOf(state, table).rows.flat();
+  /** The one the selection begins in, or the last one before it: its bar is not told from its end. */
+  const now = cells.filter(({ at }) => table.from + at <= from).length - 1;
+  const next = cells[now + (back ? -1 : 1)];
+  if (next === undefined) return false;
+  view.dispatch({ selection: EditorSelection.single(table.from + next.at, table.from + next.to), scrollIntoView: true, userEvent: 'select' });
+  return true;
+};
 
 /** The editor's own step by a line goes over a block that is drawn: it ends at the table's near edge, which shows its text. */
 const into = (forward: boolean, extend: boolean) => (view: EditorView): boolean => {

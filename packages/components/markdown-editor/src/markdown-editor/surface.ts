@@ -9,7 +9,7 @@ export const markdownEditorSurface = {
   tag: 'vera-markdown-editor',
   description: 'A Markdown editor over your own textarea: formatting buttons, keys, lists that continue and links by paste, with undo kept and the textarea still the form\'s.',
   attributes: [
-    { name: 'tab-indents', description: 'Tab and Shift+Tab indent in a list or a code block. Escape lets the next Tab leave. Without it Tab always leaves.' },
+    { name: 'tab-indents', description: 'Tab and Shift+Tab indent in a list or a code block, and go from cell to cell in a table. Escape lets the next Tab leave. Without it Tab always leaves.' },
     { name: 'symbols', description: 'Shows the Markdown signs, which are out of sight but where the caret is.' },
     { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
     { name: 'accepts-files', description: 'A file dropped on the textarea fires beforefiles, and never opens in place of the page.' },

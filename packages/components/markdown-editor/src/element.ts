@@ -214,7 +214,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
       if (change !== null && live.apply(change)) event.preventDefault();
     } else if (event.key === 'Tab' && !released && host.hasAttribute('tab-indents') && !event.ctrlKey && !event.altKey && !event.metaKey) {
       /** Where there is nothing to indent the key moves on, as it does with no attribute. */
-      if (format(event.shiftKey ? 'outdent' : 'indent')) event.preventDefault();
+      if (!isOff() && (live.stepCell(event.shiftKey) || format(event.shiftKey ? 'outdent' : 'indent'))) event.preventDefault();
     }
   };
 
