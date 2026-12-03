@@ -13,6 +13,7 @@ export * from './picker.js';
 export * from './served-text.js';
 export * from './stand-in.js';
 export * from './star.js';
+export * from './suggestion.js';
 export * from './tokens.js';
 export * from './words.js';
 export type * from './types.js';

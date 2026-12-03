@@ -41,7 +41,7 @@ const fromContent = (node: Node, leave: readonly Element[]): string => {
  * The control's accessible name from its labels, flattened; `''` when it has none. `without` is what else in a label is
  * not to be read: a button we put there is named after this name, and would otherwise be in it.
  */
-export const labelName = (control: HTMLInputElement | HTMLProgressElement, without: readonly Element[] = []): string => {
+export const labelName = (control: HTMLInputElement | HTMLTextAreaElement | HTMLProgressElement, without: readonly Element[] = []): string => {
   const leave = [control, ...without];
   const ids = control.getAttribute('aria-labelledby');
   if (ids !== null) {
