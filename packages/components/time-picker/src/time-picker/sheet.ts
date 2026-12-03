@@ -8,7 +8,7 @@
  *
  * Nothing is told by color alone: the chosen time is filled and bold, and one that cannot be chosen is struck through.
  */
-import { ACCENT, ACCENT_FG, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, BORDER, BORDER_CONTROL, crossedRules, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTimePickerLook$';
@@ -22,8 +22,8 @@ export const LOOK =
   '@supports (position-anchor:--a){:where([data-vera-time-picker="popup"]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-time-picker-anchor);' +
   /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */
   'position-area:block-end span-inline-end;position-area:self-block-end span-self-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
-  /** The input runs the other way than the page: `@vera-hooks/anchor` places it (`createCrossed`). */
-  ':where([data-vera-time-picker="popup"][data-vera-crossed]){position-area:none;position-try-fallbacks:none}}' +
+  /** It runs the other way than the page. */
+  `${crossedRules('[data-vera-time-picker="popup"]', 'block-end')}}` +
   ':where([data-vera-time-picker="popup"]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:min(20em,100dvb - 8px);overflow:auto;overscroll-behavior:contain}' +
   ':where([data-vera-time-picker="input"])::-webkit-calendar-picker-indicator{display:none}' +
   `${HOST}{display:inline-flex;align-items:center;gap:4px}` +

@@ -228,7 +228,7 @@ describe('vera-date-picker', () => {
     }
   });
 
-  it('a part that runs the other way than the page, near either side: the popup is in the window, beside its input, and nothing is left on it', async function () {
+  it('a part that runs the other way than the page, near either side: the popup is in the window, beside its input', async function () {
     this.timeout(20000);
     /** Taken back however the row ends. */
     made.push({ remove: () => document.documentElement.removeAttribute('dir') });
@@ -241,28 +241,54 @@ describe('vera-date-picker', () => {
           await opened(p);
           await frame();
           const said = `${ON}: ${way} in ${page}, at the ${side}, the field's own direction ${getComputedStyle(p.input).direction}`;
-          expect(p.popup.hasAttribute('data-vera-crossed'), `${said}: CONTROL, the hook where they differ`).to.equal(way !== page);
+          expect(p.popup.hasAttribute('data-vera-crossed'), `${said}: CONTROL, marked where they differ`).to.equal(way !== page);
           const [a, b] = [p.popup.getBoundingClientRect(), p.input.getBoundingClientRect()];
           expect(a.left >= -0.5 && a.right <= document.documentElement.clientWidth + 0.5, `${said}: in the window, ${a.left} to ${a.right}`).to.equal(true);
           expect(a.top >= b.bottom || a.bottom <= b.top, `${said}: not over it`).to.equal(true);
           p.popup.hidePopover();
-          await until(() => !p.popup.hasAttribute('data-vera-crossed') && !p.popup.hasAttribute('data-placement') && p.popup.style.left === '' && p.popup.style.maxHeight === '', `${said}: given back`, 2000);
           made.pop().remove();
         }
   });
 
-  it('a page that scales the popup in does not move it, where the hook places it', async () => {
+  it('a page that scales the popup in does not move it, where it runs the other way than the page', async () => {
     const page = document.head.appendChild(document.createElement('style'));
     made.push(page);
     page.textContent = '[data-vera-date-picker="popup"]{transition:scale 200ms linear}@starting-style{[data-vera-date-picker="popup"]:popover-open{scale:.5}}';
     const p = await mount(`<div dir="rtl" style="inline-size:700px">${PICKER()}</div>`);
     await press(p.trigger);
     await opened(p);
-    expect(p.popup.hasAttribute('data-vera-crossed'), `${ON}: CONTROL, the hook`).to.equal(true);
+    expect(p.popup.hasAttribute('data-vera-crossed'), `${ON}: CONTROL, marked`).to.equal(true);
     await until(() => p.popup.getAnimations().length === 0, `${ON}: shown whole`, 2000);
     await frame();
     const [a, b] = [p.popup.getBoundingClientRect(), p.input.getBoundingClientRect()];
     expect(Math.abs(a.right - b.right) < 2 && a.top >= b.bottom && a.top - b.bottom < 12, `${ON}: right ${a.right} of ${b.right}, top ${a.top} of ${b.bottom}`).to.equal(true);
+  });
+
+  it('one that runs the other way and fits on neither side of its input slides into the window (CONTROL: no room above or below)', async () => {
+    const page = document.head.appendChild(document.createElement('style'));
+    made.push(page);
+    page.textContent = `[data-vera-date-picker="popup"]{block-size:${Math.round(innerHeight * 0.7)}px}`;
+    const p = await mount(`<div dir="rtl" style="position:fixed;left:45%;top:50%">${PICKER()}</div>`);
+    await press(p.trigger);
+    await opened(p);
+    await frame();
+    const [a, b] = [p.popup.getBoundingClientRect(), p.input.getBoundingClientRect()];
+    expect(p.popup.hasAttribute('data-vera-crossed'), `${ON}: CONTROL, marked`).to.equal(true);
+    expect(Math.max(b.top, innerHeight - b.bottom), `${ON}: CONTROL, no room`).to.be.below(a.height);
+    expect([a.top >= -0.5, a.bottom <= innerHeight + 0.5], `${ON}: ${a.top} to ${a.bottom} of ${innerHeight}`).to.deep.equal([true, true]);
+  });
+
+  it('a page that places the popup itself, by no position-area at all, keeps it where it put it (CONTROL: it runs the other way)', async () => {
+    const page = document.head.appendChild(document.createElement('style'));
+    made.push(page);
+    page.textContent = '[data-vera-date-picker="popup"]{position-area:none;inset:10px auto auto 12px;margin:0}';
+    const p = await mount(`<div dir="rtl" style="inline-size:700px">${PICKER()}</div>`);
+    await press(p.trigger);
+    await opened(p);
+    await frame();
+    const a = p.popup.getBoundingClientRect();
+    expect(getComputedStyle(p.popup).direction, `${ON}: CONTROL`).to.equal('rtl');
+    expect([p.popup.hasAttribute('data-vera-crossed'), Math.round(a.left), Math.round(a.top)], ON).to.deep.equal([false, 12, 10]);
   });
 
   it('a served input works with no element defined, and is the same node once served', async () => {

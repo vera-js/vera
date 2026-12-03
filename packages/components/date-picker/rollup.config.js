@@ -2,7 +2,7 @@ import { defaultRollupConfig } from '../../../defaultRollupConfig.js';
 import pkg from './package.json' with { type: 'json' };
 
 /** The framework stays external (two copies would split its registry and stores), and so does the calendar: one tag, one copy. */
-const external = ['@verajs/core', '@vera-hooks/anchor', '@vera-components/calendar'];
+const external = ['@verajs/core', '@vera-components/calendar'];
 const mangle = /^_[a-z]/;
 
 export default [

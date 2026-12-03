@@ -10,9 +10,8 @@
  */
 import { effect, flush, isServer } from '@verajs/core';
 import type { StandIn } from '@verajs/components-utils';
-import { adoptOwnSheet, createCrossed, createStandIn, labelName } from '@verajs/components-utils';
+import { adoptOwnSheet, createStandIn, CROSSED, labelName, markCrossed } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { anchor } from '@vera-hooks/anchor';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './date-picker/sheet.js';
 
@@ -87,7 +86,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
   use(name);
   const standIn: StandIn = createStandIn({ popup, trigger: input, parent: host, name, use, part: 'point' });
 
-  const crossed = createCrossed(popup, input, anchor);
+  undo.push(() => popup.removeAttribute(CROSSED));
 
   /** A disabled button of the author's stays disabled. */
   const locked = trigger.disabled;
@@ -160,16 +159,14 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     }
     callIt();
     shown = true;
-    crossed.opening();
+    markCrossed(popup);
   };
   const onToggle = (event: Event) => {
     if ((event as ToggleEvent).newState !== 'open') {
       opener = null;
       standIn.closed();
-      crossed.closed();
       return;
     }
-    crossed.opened();
     /** An `autofocus` of the author's in the popover has won already. */
     if (!focusInside()) focusDay();
   };
@@ -289,7 +286,6 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
       host.removeEventListener('focusout', onFocusOut);
       root.removeEventListener('reset', onReset);
       standIn.release();
-      crossed.closed();
       trigger.disabled = locked;
       for (const each of undo) each();
     },

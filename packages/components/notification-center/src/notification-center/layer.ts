@@ -2,8 +2,7 @@
  * **The author's popover, placed under its button and given focus when it opens.** The platform opens it, dismisses it and
  * gives focus back; this names the anchor the sheet places it by, with the shared stand-in where a transform needs one.
  */
-import { createCrossed, createStandIn } from '@verajs/components-utils';
-import { anchor } from '@vera-hooks/anchor';
+import { createStandIn, CROSSED, markCrossed } from '@verajs/components-utils';
 
 const ANCHOR = '--_vera-notification-center-anchor';
 
@@ -47,10 +46,8 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
   const onToggle = (event: Event) => {
     if ((event as ToggleEvent).newState !== 'open') {
       standIn?.closed();
-      crossed?.closed();
       return;
     }
-    crossed?.opened();
     /** Focus the author put inside (`autofocus`) stays there. */
     if (!popup.contains((host.getRootNode() as Document | ShadowRoot).activeElement)) popup.focus({ preventScroll: true });
     opened();
@@ -58,9 +55,8 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
   popup.addEventListener('toggle', onToggle);
 
   let standIn: ReturnType<typeof createStandIn> | null = null;
-  let crossed: ReturnType<typeof createCrossed> | null = null;
   const onBeforeToggle = (event: Event) => {
-    if ((event as ToggleEvent).newState === 'open') crossed?.opening();
+    if ((event as ToggleEvent).newState === 'open' && popup.hasAttribute('popover')) markCrossed(popup);
   };
   popup.addEventListener('beforetoggle', onBeforeToggle);
   let unplace = () => {};
@@ -72,7 +68,6 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
     use(name);
     const point = createStandIn({ popup, trigger, parent: host, name, use, part: 'point' });
     standIn = point;
-    crossed = createCrossed(popup, trigger, anchor, true);
     /** Before the platform's own `popovertarget` action, which runs after this event. */
     const onClick = () => {
       /** Safari gives a pressed button no focus, so the popover would have nowhere to give it back to. */
@@ -95,7 +90,7 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
     release: () => {
       popup.removeEventListener('toggle', onToggle);
       popup.removeEventListener('beforetoggle', onBeforeToggle);
-      crossed?.closed();
+      popup.removeAttribute(CROSSED);
       unplace();
     },
   };

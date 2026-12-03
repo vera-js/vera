@@ -7,7 +7,7 @@
  *   engine lets a page hide it (Firefox does not).
  * - **The look**, dropped by it. The input keeps the page's own look, or the one `<vera-input>` gives it.
  */
-import { BORDER, BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { BORDER, BORDER_CONTROL, crossedRules, FG, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraDatePickerLook$';
@@ -21,8 +21,8 @@ export const LOOK =
   '@supports (position-anchor:--a){:where([data-vera-date-picker="popup"]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-date-picker-anchor);' +
   /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */
   'position-area:block-end span-inline-end;position-area:self-block-end span-self-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
-  /** The input runs the other way than the page: `@vera-hooks/anchor` places it (`createCrossed`). */
-  ':where([data-vera-date-picker="popup"][data-vera-crossed]){position-area:none;position-try-fallbacks:none}}' +
+  /** It runs the other way than the page. */
+  `${crossedRules('[data-vera-date-picker="popup"]', 'block-end')}}` +
   ':where([data-vera-date-picker="popup"]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:calc(100dvb - 8px);overflow:auto}' +
   ':where([data-vera-date-picker="input"])::-webkit-calendar-picker-indicator{display:none}' +
   `${HOST}{display:inline-flex;align-items:center;gap:4px}` +

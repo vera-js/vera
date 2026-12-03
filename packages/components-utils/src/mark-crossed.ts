@@ -6,16 +6,19 @@
  * popups, four sides, near both sides of the window and in its middle, 80 and 400 px high: 0 of 72 misplaced on each side, on Chromium, Firefox and WebKit.
  */
 
-/** The mark. A node keeps it after it closed, so one that fades out stays where it is. */
-const MARK = 'data-vera-crossed';
+/** The mark. A node keeps it after it closed, so one that fades out stays where it is; a component that is released takes it off. */
+export const CROSSED = 'data-vera-crossed';
 
-/** Before the popup shows. A page's own `position-area` places it, so it is not marked. */
+/** Before the popup shows. One the page places, by a `position-area` of its own or by none at all, is not marked. */
 export const markCrossed = (popup: HTMLElement): void => {
   const view = popup.ownerDocument.defaultView as Window & typeof globalThis;
+  popup.removeAttribute(CROSSED);
   const style = view.getComputedStyle(popup);
-  const crossed = style.direction !== view.getComputedStyle(popup.ownerDocument.documentElement).direction;
-  popup.toggleAttribute(MARK, crossed);
-  if (crossed && style.getPropertyValue('position-area') !== 'none') popup.removeAttribute(MARK);
+  const area = () => style.getPropertyValue('position-area');
+  /** '' is an engine without it. */
+  if (style.direction === view.getComputedStyle(popup.ownerDocument.documentElement).direction || area() === '' || area() === 'none') return;
+  popup.setAttribute(CROSSED, '');
+  if (area() !== 'none') popup.removeAttribute(CROSSED);
 };
 
 type Placement = 'block-end' | 'block-start' | 'inline-start' | 'inline-end';
@@ -37,13 +40,14 @@ const TRIES = 'flip-block,flip-inline,flip-block flip-inline,--vera-slide,flip-i
  * @param hovered A layer of `hoverLayer`: its trigger is its source, so its anchor is the implicit one, which `anchor()` finds by `position-anchor: auto`
  *   alone once there is no `position-area`. Beside its trigger it is in the middle of it; above and below it starts where the trigger starts: centered
  *   there, Firefox misplaces it too
+ * @param end Above and below it ends where its target ends, in place of starting where it starts
  */
-export const crossedRules = (popup: string, first: Placement, hovered = false): string => {
-  const marked = `${popup}[${MARK}]`;
+export const crossedRules = (popup: string, first: Placement, hovered = false, end = false): string => {
+  const marked = `${popup}[${CROSSED}]`;
   const rule = (side: Placement): string =>
     hovered && side.startsWith('inline')
       ? `inset:auto;inset-inline-${side === 'inline-end' ? 'start:anchor(self-end)' : 'end:anchor(self-start)'};align-self:anchor-center;position-try-fallbacks:flip-inline`
-      : `inset:auto;${SIDES[side]};position-try-fallbacks:${TRIES}`;
+      : `inset:auto;${end ? SIDES[side].replace('inset-inline-start:anchor(self-start)', 'inset-inline-end:anchor(self-end)') : SIDES[side]};position-try-fallbacks:${TRIES}`;
   return (
     '@position-try --vera-slide{top:auto;bottom:0}' +
     `:where(${marked}){position-area:none${hovered ? ';position-anchor:auto' : ''}}${marked}{${rule(first)}}` +

@@ -11,7 +11,7 @@
  * nothing has shown yet that it can move here.
  */
 import { labelName } from './control-name.js';
-import { createCrossed } from './crossed.js';
+import { CROSSED, markCrossed } from './mark-crossed.js';
 import { createStandIn, isPopoverOpen } from './stand-in.js';
 
 /**
@@ -32,8 +32,6 @@ export type PickerOptions = {
   name: string;
   /** What opens: the popover's role, and the button's `aria-haspopup`, which takes the same words. */
   opens: 'dialog' | 'listbox' | 'grid' | 'menu' | 'tree';
-  /** `@vera-hooks/anchor`'s `anchor`, for an input that runs the other way than the page (`createCrossed`). Without it the sheet alone places. */
-  anchor?: Parameters<typeof createCrossed>[2];
   /** The path of the made button's icon, stroked in a box of 24. */
   icon: string;
   /** The author's own popover; null makes one. */
@@ -155,7 +153,7 @@ export const createPicker = (options: PickerOptions): Picker => {
   use(anchor);
   undo.push(() => popup.style.removeProperty(`--_vera-${name}-anchor`));
   const standIn = createStandIn({ popup, trigger: input, parent: host, name: anchor, use, part: 'point' });
-  const crossed = options.anchor === undefined ? null : createCrossed(popup, input, options.anchor);
+  undo.push(() => popup.removeAttribute(CROSSED));
 
   const shown = (): boolean => isPopoverOpen(popup);
   const off = (): boolean => input.matches(':disabled') || input.readOnly;
@@ -220,7 +218,7 @@ export const createPicker = (options: PickerOptions): Picker => {
       return;
     }
     rename();
-    crossed?.opening();
+    markCrossed(popup);
   };
 
   /** Heard before anything in the page, which may stop them. */
@@ -251,11 +249,9 @@ export const createPicker = (options: PickerOptions): Picker => {
     if ((event as ToggleEvent).newState !== 'open') {
       opener = null;
       standIn.closed();
-      crossed?.closed();
       unlisten();
       return;
     }
-    crossed?.opened();
     listen();
     /** An `autofocus` of the author's in the popover has won already. */
     if (!focusInside()) focus();
@@ -382,7 +378,6 @@ export const createPicker = (options: PickerOptions): Picker => {
       host.removeEventListener('focusout', onFocusOut);
       root.removeEventListener('reset', onReset);
       standIn.release();
-      crossed?.closed();
       if (trigger.disabled === left) trigger.disabled = locked;
       for (const each of undo) each();
     },

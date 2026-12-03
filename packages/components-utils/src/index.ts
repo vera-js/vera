@@ -2,7 +2,6 @@ export * from './begins-alone.js';
 export * from './borrow.js';
 export * from './composing.js';
 export * from './control-name.js';
-export * from './crossed.js';
 export * from './date-math.js';
 export * from './drag.js';
 export * from './field-value.js';

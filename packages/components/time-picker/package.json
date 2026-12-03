@@ -37,7 +37,6 @@
     "@verajs/core": "^0.5.1"
   },
   "dependencies": {
-    "@vera-hooks/anchor": "^0.1.0",
     "@vera-hooks/roving-focus": "^0.1.0",
     "@vera-hooks/typeahead": "^0.1.0"
   },
@@ -119,7 +118,6 @@
         "dist/development/*.d.ts.map"
       ],
       "dependencies": [
-        "../../hooks/anchor:build:types",
         "../../hooks/roving-focus:build:types",
         "../../hooks/typeahead:build:types"
       ]
