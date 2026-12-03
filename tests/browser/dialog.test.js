@@ -280,16 +280,19 @@ it('a top drawer comes from above and a bottom one from below (CONTROL: a center
   expect([await off('top'), await off('bottom'), await off('')], ON).to.deep.equal(['0px -100%', '0px 100%', 'none']);
 });
 
-it('placement-narrow is the placement under 640 pixels, and placement at 640 and over; without it placement holds at both', async () => {
+it('placement-narrow is the placement under 640 pixels, and placement at 640 and over, for an open one too; without it placement holds at both', async () => {
   const [width, height] = [innerWidth, innerHeight];
   /** Which edge a closed one is off, by its translate. */
   const off = (el) => getComputedStyle(dialogOf(el)).translate;
   const both = await mount(FORM, 'placement="end" placement-narrow="bottom"');
   const middle = await mount(FORM, 'placement="end" placement-narrow="center"');
   const one = await mount(FORM, 'placement="end"');
+  const go = async (to, high = 600) => {
+    await setViewport({ width: to, height: high });
+    await until(() => innerWidth === to && innerHeight === high, `${ON}: ${to} wide`, 2000);
+  };
   const read = async (to) => {
-    await setViewport({ width: to, height: 600 });
-    await until(() => innerWidth === to, `${ON}: ${to} wide`, 2000);
+    await go(to);
     /** The slide to the other edge is a transition too. */
     const still = () => [both, middle, one].every((el) => dialogOf(el).getAnimations().length === 0);
     await until(still, `${ON}: at rest`, 2000);
@@ -298,11 +301,14 @@ it('placement-narrow is the placement under 640 pixels, and placement at 640 and
   try {
     expect(await read(640), `${ON}: 640`).to.deep.equal(['100%', '100%', '100%']);
     expect(await read(639), `${ON}: 639`).to.deep.equal(['0px 100%', 'none', '100%']);
+    await go(640);
     both.querySelector('[slot="trigger"]').click();
-    await until(() => modal(both) && wide(dialogOf(both).getBoundingClientRect()) && near(dialogOf(both).getBoundingClientRect().bottom, innerHeight), `${ON}: at the bottom`, 2000);
+    await until(() => modal(both) && high(dialogOf(both).getBoundingClientRect()), `${ON}: CONTROL, open at 640 it has the full height`, 2000);
+    await go(639);
+    await until(() => modal(both) && wide(dialogOf(both).getBoundingClientRect()) && near(dialogOf(both).getBoundingClientRect().bottom, innerHeight), `${ON}: narrowed while open, at the bottom`, 2000);
     expect(dialogOf(both).getBoundingClientRect().top, `${ON}: not full height, as an end drawer is`).to.be.above(2);
   } finally {
-    await setViewport({ width, height });
+    await go(width, height);
   }
 });
 
