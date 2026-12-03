@@ -28,6 +28,8 @@ export const serveUploads = (
   const status = make('span', { role: 'status' });
   const box = make('div', { 'data-vera-part': 'uploads' }, status, rows);
   let all: Going[] = [];
+  /** Those whose turn has not come. A failed one is not among them: it waits for its button. */
+  const waiting = new Set<Going>();
   let done = 0;
   let lost = 0;
 
@@ -39,7 +41,8 @@ export const serveUploads = (
     if (inside) next?.focus();
   };
   const after = (to: string): void => {
-    if (!all.some((each) => each.to === to && each.abort !== null)) ended(to);
+    /** Read once, when its last file has come: not after each, and not for one that failed and waits for its button. */
+    if (!all.some((each) => each.to === to && (each.abort !== null || waiting.has(each)))) ended(to);
     next();
     if (all.some((each) => each.abort !== null) || done + lost === 0) return;
     status.textContent = [
@@ -83,8 +86,6 @@ export const serveUploads = (
     }
     after(going.to);
   };
-  /** A failed one waits for its button; one that never began has a row with no bar's value, and its turn. */
-  const waiting = new Set<Going>();
   const next = (): void => {
     for (const going of waiting) {
       if (all.filter((each) => each.abort !== null).length >= AT_ONCE) return;

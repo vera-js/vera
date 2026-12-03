@@ -218,6 +218,26 @@ describe('vera-file-browser', () => {
     expect(names(), ON).to.deep.equal(['ideas 2.md', 'ideas 10.md']);
   });
 
+  it('a file dropped on the contents goes up and comes into the list; without upload the drop is refused and the page stays', async () => {
+    await mount();
+    const bring = (type) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(['x'], 'new.txt'));
+      const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer });
+      part('rows').dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect([bring('dragover'), bring('drop'), part('upload').getBoundingClientRect().height], `${ON}: CONTROL, no upload`).to.deep.equal([true, true, 0]);
+    let end;
+    host.source = { ...source, upload: (file, to) => new Promise((resolve) => (end = () => resolve(files.add(to + file.name)))) };
+    await soon('the button', () => part('upload').getBoundingClientRect().height > 0);
+    expect(bring('drop'), ON).to.equal(true);
+    await soon('it is under way', () => part('uploads').querySelector('progress') !== null && end !== undefined);
+    expect((await window.axe.run(fixture, { resultTypes: ['violations'], rules: { region: { enabled: false } } })).violations.map(({ id }) => id), ON).to.deep.equal([]);
+    end();
+    await soon('it is there', () => row('new.txt') !== undefined && part('uploads').querySelector('li') === null);
+  });
+
   it('in a narrow place the folders stand above the contents (CONTROL: in a wide one beside them), and nothing is wider than it', async () => {
     const tops = () => [part('folders'), part('contents')].map((node) => Math.round(node.getBoundingClientRect().top));
     await mount();

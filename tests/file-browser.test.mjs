@@ -493,6 +493,21 @@ test('two at a time, the bar follows, and the folder is read when the last has c
   assert.deepEqual([going(), names(), part('uploads').querySelector('[role="status"]').textContent], [[], ['1', '2', '3', 'a.txt'], '3 files uploaded.']);
 });
 
+test('the folder is read once for all its files, also where one is alone under way and others wait', async () => {
+  const one = disk();
+  const { source, sent } = held(one);
+  await mount(source);
+  await drop(part('rows'), ['1', '2', '3', '4'].map(file));
+  one.calls.length = 0;
+  for (let at = 0; at < 4; at++) {
+    assert.deepEqual(one.calls, [], `before ${at}`);
+    /** Both under way end in one task, so none is when the first is dealt with. */
+    sent[at].end();
+    if (at % 2 === 1) await settle();
+  }
+  assert.deepEqual([one.calls, names()], [['list '], ['1', '2', '3', '4']]);
+});
+
 test('one that failed says why and can be tried again; one canceled is aborted and makes room', async () => {
   const { source, sent } = held(disk());
   await mount(source);
