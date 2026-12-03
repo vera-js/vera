@@ -102,6 +102,10 @@ The host fires `beforetreerename`, bubbling and cancelable, with `detail: { item
 text to write in, only the first is fired. Cancel the first to render the name yourself, or to refuse it: the old label is back by then. Saving is yours, and so is a link's
 `href`: a renamed link is the link it was. In a filtered tree the renamed item stays until the next `filter`.
 
+`treerenameend` comes last, once for each rename that opened, with `detail: { item, name, reason }`. `reason` is `'written'`; `'kept'` (the old name, with Enter or by leaving);
+`'undone'` (Escape); `'refused'` (left with an empty or a taken name); `'canceled'` (you canceled `beforetreerename`, so what the item is called is yours); or `'cut'` (the item, its one text or the element
+went). `name` is what the item was left with in the first two, else `null`.
+
 - **What is renamed is the label's one text.** The whole label is out of sight meanwhile, an icon in it too, and comes back as it was. An
   `<svg>` and whatever is `aria-hidden="true"` are not its text. A label with text in two places (`a<b>.md</b>`), or none, is not renamed:
   `rename` answers `false`, and development says why.
@@ -111,7 +115,82 @@ text to write in, only the first is fired. Cancel the first to render the name y
   `rename-undone-message` ("Not renamed. {message}").
 - An item you remove or move, or the element going, closes the field and keeps nothing. A label you render again meanwhile is written as it is then.
 
-**Not tested** for these two: any screen reader, touch, an IME's own composition (its events are imitated), a framework's render in answer to
+**Move.** `tree.moveInto(items, branch)` puts items, in the order you give, at the end of a branch, or of the top level for `null`, and answers whether they moved. Put it in a
+menu or a toolbar ("Move to…"): it is the way that needs no drag, and the one to count on for touch. With `movable` on the host:
+
+- **A drag** of a label moves its item, and with it the other selected items that can be seen. On an item that is no branch it goes into the branch that holds it. A
+  closed branch opens under a drag that stays on it, and closes again if nothing is put in it.
+- **Ctrl+X** (Cmd on a Mac) marks the focused item, or the selected ones, and **Ctrl+V** on an item puts them there; Escape unmarks them. The clipboard is neither
+  read nor written. With only branches at the top level the keys cannot reach that level: `moveInto(items, null)` can.
+
+The host fires `beforetreemove`, bubbling and cancelable, then `treemove`, with `detail: { items, to, before, reason }`. `before` is always `null`: a move is into a branch, never
+between two items. Cancel the first to render the move yourself, or to refuse it, such as for a name that is there already. Items are never moved into themselves or to where they
+are, and nothing is fired for that. **A lazy branch that is not loaded** takes the items off the page: they come back with its own when it loads, so save on `treemove`.
+Your words: `moved-message` ("{count} moved to {place}"), `cut-message` ("{count} to move") and `unmoved-message` ("Not moved").
+
+**Files from the desktop.** With `accepts-files` on the host a drop of files fires `treefiles`, bubbling, with `detail: { files, entries, to }`: `to` is the branch, or `null` for the
+top level. Nothing is uploaded or added to the tree. A folder is in `entries` as the platform's own `FileSystemEntry`, to be read by you. Away from the tree the page must refuse a drop itself, or the browser opens the file.
+
+**A file browser** is this element with a context menu and a few lines of yours. The menu's focus goes back as it closes, so each action waits a task:
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/menu';
+import '@vera-components/tree';
+
+wire([renderer, styles]);
+document.body.innerHTML = `
+  <vera-menu opener="context">
+    <vera-tree slot="target" aria-label="Files" renamable movable accepts-files>
+      <ul>
+        <li data-path="src"><span>src</span><ul><li data-path="src/index.ts"><span>index.ts</span></li></ul></li>
+        <li data-path="README.md"><span>README.md</span></li>
+      </ul>
+    </vera-tree>
+    <div slot="menu" id="files-menu" popover="auto" aria-label="File actions">
+      <button value="file">New file</button>
+      <button value="folder">New folder</button>
+      <button value="rename">Rename <kbd>F2</kbd></button>
+      <button value="top">Move to the top level</button>
+      <button value="delete">Delete</button>
+    </div>
+  </vera-menu>`;
+
+const tree = document.querySelector('vera-tree');
+let current = null;
+let fresh = null;
+tree.addEventListener('contextmenu', (event) => (current = event.target.closest('li')), true);
+const add = (folder) => {
+  const branch = current?.querySelector(':scope > ul') ? current : current?.parentElement.closest('li');
+  if (branch) branch.setAttribute('aria-expanded', 'true');
+  fresh = document.createElement('li');
+  fresh.innerHTML = folder ? '<span>New folder</span><ul></ul>' : '<span>untitled.txt</span>';
+  (branch ?? tree).querySelector(':scope > ul').append(fresh);
+  tree.rename(fresh);
+};
+const actions = {
+  file: () => add(false),
+  folder: () => add(true),
+  rename: () => current && tree.rename(current),
+  top: () => current && tree.moveInto([current], null),
+  delete: () => current?.remove(),
+};
+document.querySelector('vera-menu').addEventListener('menuaction', ({ detail }) => setTimeout(actions[detail.value]));
+/** Escape at a new item's first name takes it away again, and so does one that cannot be. Else save it here. */
+tree.addEventListener('treerenameend', ({ detail: { item, reason } }) => {
+  if (item === fresh && (reason === 'undone' || reason === 'refused')) item.remove();
+  fresh = null;
+});
+/** `data-path` is yours: after a move or a rename the paths below it are old until you write them. */
+for (const type of ['treemove', 'treerename', 'treefiles']) tree.addEventListener(type, ({ detail }) => { /* save */ });
+```
+
+**Not tested** for moving: any screen reader, touch, and whether each engine scrolls the tree under a drag at its edge.
+
+**Not tested** for filter and rename: any screen reader, touch, an IME's own composition (its events are imitated), a framework's render in answer to
 `beforetreerename`.
 
 **Lazy branches.** Serve a branch closed with an empty `<ul data-vera-lazy>`. Opening it fires `treeload`, bubbling and
@@ -123,5 +202,5 @@ new item that is shown. The count is of all that arrived.
 each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.
 
 **Not in this version:** interactive content of yours inside items (put actions in a `<vera-menu opener="context">` over the tree
-or a toolbar), drag and drop, and a flat or virtualized mode for very large trees. Every name is in
+or a toolbar), a place between two items for a drag, and a flat or virtualized mode for very large trees. Every name is in
 `custom-elements.json`.

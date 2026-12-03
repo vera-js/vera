@@ -507,6 +507,16 @@ from another machine, or after that is undone, has a variable changed.
   `:enabled`. Consequence: the server's matcher follows the engines, and the spec (Firefox) where they split; the cases
   and every engine's answers are `tests/ssr-disabled-cases.mjs`, which the browser suite re-derives on all three.
   (Playwright 1.65.1: Chromium 159.0.8154.6, Firefox 159.0, WebKit 27.2, headless, macOS on Apple silicon, 2026-12-01.)
+- **What a drag's events let a page read differs by engine, so a component keeps what it drags itself.** With a platform
+  drag driven by the mouse from a `draggable` `<li>`, the data read in `dragover` was empty on Chromium and WebKit, and
+  WebKit lost a data type of the page's own after `dragstart`, at the drop too. On Chromium and Firefox the `dragend` of one
+  drag came before the next `dragstart`, for each `effectAllowed` and `dropEffect` tried. WebKit gave a plain page no `drop`
+  when the driven mouse went to its target in few moves, whatever the two effects were; with eight more moves at the target
+  the tree got its drop. Chromium sent the `dragover` of a driven move with the next move or the release, so a row that waits
+  for a mark without moving waits for nothing. Held at a list's edge for 1.2 s, Chromium scrolled the list
+  730 px, Firefox and WebKit not at all: the engine's doing or the driven mouse's is not known. Consequence:
+  `<vera-tree>` reads no data of its own drag, and with nothing kept a drag is not its own. (Web Test Runner with Playwright's
+  Chromium 159, Firefox 159 and WebKit 27.2, headless, Windows 11, one run each, 2026-12-02.)
 
 ## CSS and the cascade
 

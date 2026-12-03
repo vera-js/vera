@@ -9,8 +9,9 @@
  * After the script: the roles, `aria-level`, `aria-posinset` and `aria-setsize` on every item (kept current as items
  * change), one tab stop moved by the arrows and typeahead, Right and Left to open, close and move between parent and
  * child (swapped right to left), collapsed groups `hidden="until-found"` where the engine has it, so find-in-page opens
- * them, and lazy branches loaded by a cancelable `treeload`. Two methods, which run nothing until they are
- * called: `filter(text)` (`tree/filter.ts`) and `rename(item)` (`tree/rename.ts`).
+ * them, and lazy branches loaded by a cancelable `treeload`. Three methods, which run nothing until they are
+ * called: `filter(text)` (`tree/filter.ts`), `rename(item)` (`tree/rename.ts`) and `moveInto(items, to)` (`tree/move.ts`, which also has the drag
+ * and the keys of a `movable` tree).
  */
 import { effect } from '@verajs/core';
 import { adoptOwnSheet } from '@verajs/components-utils';
@@ -21,6 +22,7 @@ import { announce } from '@vera-hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { filterTree, settleFocus, sift, unsift } from './tree/filter.js';
 import { expanded, focusNear, groupOf, isHidden, labelOf } from './tree/items.js';
+import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
 import type { Wired } from './types.js';
@@ -31,16 +33,20 @@ export interface TreeHost extends HTMLElement {
   filter(text?: string): number;
   /** Opens a field for the item's name; answers whether it is open. */
   rename(item: Element): boolean;
+  movable: string | null;
+  acceptsFiles: string | null;
+  /** Moves items to the end of a branch, or of the top level for null; answers whether they moved. */
+  moveInto(items: Iterable<Element>, to: Element | null): boolean;
 }
 
-/** On a host: its connected tree, for the two methods. Private to this copy: one class serves an element. */
+/** On a host: its connected tree, for the three methods. Private to this copy: one class serves an element. */
 const WIRED = Symbol('tree.wired');
 type Marked = HTMLElement & { [WIRED]?: Wired };
 
 /** The tag, the element's declared attributes and its methods, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-tree',
-  attributes: ['selection'],
+  attributes: ['selection', 'movable', 'accepts-files'],
   ownsChildren: true,
   methods: {
     filter(this: TreeHost, text = ''): number {
@@ -50,6 +56,10 @@ export const options = {
     rename(this: TreeHost, item: Element): boolean {
       const wired = (this as Marked)[WIRED];
       return wired !== undefined && renameItem(wired, item);
+    },
+    moveInto(this: TreeHost, items: Iterable<Element>, to: Element | null): boolean {
+      const wired = (this as Marked)[WIRED];
+      return wired !== undefined && moveItems(wired, [...items], to, 'script');
     },
   },
 } as const;
@@ -157,7 +167,7 @@ export const setup = (host: TreeHost) => {
   const parentOf = (item: Element): HTMLElement | null => (item.parentElement === tree ? null : (item.parentElement?.closest('li') as HTMLElement | null) ?? null);
 
   const typeahead = createTypeahead();
-  const wired: Wired = { host, tree, visible, wire, first, roving: undefined, text: '', sifted: null, kept: null, parked: false, field: null, pressed: '' };
+  const wired: Wired = { host, tree, visible, wire, first, toggle: undefined, roving: undefined, text: '', sifted: null, kept: null, parked: false, field: null, pressed: '' };
   (host as Marked)[WIRED] = wired;
 
   effect(() => {
@@ -205,6 +215,8 @@ export const setup = (host: TreeHost) => {
         if (host.dispatchEvent(new CustomEvent('treeload', { detail: { item }, bubbles: true, cancelable: true }))) item.setAttribute('aria-busy', 'true');
       }
     };
+
+    wired.toggle = toggle;
 
     const choose = (item: Element, reason: TreeReason, add: boolean) => {
       if (!selecting) return;
@@ -362,6 +374,7 @@ export const setup = (host: TreeHost) => {
       wired.field?.close();
       unsift(wired);
       wired.roving = undefined;
+      wired.toggle = undefined;
       tree.removeEventListener('focusin', onFocusIn);
       tree.removeEventListener('focusout', onFocusOut);
       tree.removeEventListener('keydown', onKey);
@@ -370,4 +383,5 @@ export const setup = (host: TreeHost) => {
       roving.release();
     };
   });
+  effect(() => (host.movable === null && host.acceptsFiles === null ? undefined : serveMove(wired)));
 };

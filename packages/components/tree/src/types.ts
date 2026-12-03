@@ -4,6 +4,18 @@ import type { RovingFocus } from '@vera-hooks/roving-focus';
 /** The detail of `beforetreerename` and `treerename`: the item, the name it was given and the one it had. */
 export type TreeRenameDetail = { item: Element; name: string; previous: string };
 
+/**
+ * The detail of `treerenameend`: the name the item was left with, the old one too; null where nothing was kept, or the page
+ * canceled. `undone` is Escape, `refused` a name that cannot be, `cut` an item, a label or an element that went.
+ */
+export type TreeRenameEndDetail = { item: Element; name: string | null; reason: 'written' | 'kept' | 'undone' | 'refused' | 'canceled' | 'cut' };
+
+/** The detail of `treefiles`. `entries` are the platform's own, for a folder to be read: taken in the drop, they can be read after it. */
+export type TreeFilesDetail = { files: File[]; entries: FileSystemEntry[]; to: Element | null };
+
+/** The detail of `beforetreemove` and `treemove`. `to` is a branch, or null for the top level; `before` is null: the items go to the end. */
+export type TreeMoveDetail = { items: Element[]; to: Element | null; before: null; reason: 'pointer' | 'keyboard' | 'script' };
+
 /** What a filter wrote on the author's nodes, to give back: made at the first filter, gone when it is cleared. */
 export type Sifted = {
   /** The items it hid. */
@@ -25,6 +37,8 @@ export type Wired = {
   readonly visible: () => HTMLElement[];
   /** The roles and positions, over a list and all below it. */
   readonly wire: (list: Element, level: number) => void;
+  /** Opens or closes a branch, and says so; undefined as `roving` is. */
+  toggle: ((item: Element, open: boolean, reason: 'pointer') => void) | undefined;
   /** True the first time it is asked about a development warning's code. */
   readonly first: (code: string) => boolean;
   /** The one tab stop; undefined before the element's effect has run, and after it is released. */
