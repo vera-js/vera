@@ -128,6 +128,11 @@ between two items. Cancel the first to render the move yourself, or to refuse it
 are, and nothing is fired for that. **A lazy branch that is not loaded** takes the items off the page: they come back with its own when it loads, so save on `treemove`.
 Your words: `moved-message` ("{count} moved to {place}"), `cut-message` ("{count} to move") and `unmoved-message` ("Not moved").
 
+**A drag from elsewhere on the page**, such as a list of a folder's contents beside the tree. In that node's `dragstart` call `tree.takeDrag(event, data, may)`: `data` is anything of yours, and `may(to)`, which you can leave out, answers
+whether a branch (or `null`, the top level) may take it; it is asked at each branch entered and again at the drop. Branches are marked and open as under the tree's own drag, and the drop fires `treedrop`, bubbling, with `detail: { data, to }`. The tree
+moves nothing: that is yours. It answers `false` without `movable`, and for a drag that began in the tree. Set some data on the event, or an engine may not start the drag, and let `effectAllowed` include `move`. A drag needs another way
+beside it: a "Move to…" in a menu.
+
 **Files from the desktop.** With `accepts-files` on the host a drop of files fires `treefiles`, bubbling, with `detail: { files, entries, to }`: `to` is the branch, or `null` for the
 top level. Nothing is uploaded or added to the tree. A folder is in `entries` as the platform's own `FileSystemEntry`, to be read by you. Away from the tree the page must refuse a drop itself, or the browser opens the file.
 

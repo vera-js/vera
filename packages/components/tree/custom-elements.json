@@ -103,6 +103,11 @@
             },
             {
               "kind": "method",
+              "name": "takeDrag",
+              "description": "takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the tree: the drag marks and opens branches as the tree's own does, and its drop fires treedrop. may(to) answers whether a branch may take it. False without movable, and for a drag that began in the tree."
+            },
+            {
+              "kind": "method",
               "name": "rename",
               "description": "rename(item): boolean. Opens a field in the place of a shown item's label; answers whether it is open."
             }
@@ -149,6 +154,13 @@
                 "text": "CustomEvent<{ item: Element, name: string | null, reason: 'written' | 'kept' | 'undone' | 'refused' | 'canceled' | 'cut' }>"
               },
               "description": "A rename that opened is over, bubbling, once for each. name is what the item was left with, the old name too; null where the element kept nothing. undone is Escape, refused a name that cannot be, canceled your own cancel, cut an item or the element that went."
+            },
+            {
+              "name": "treedrop",
+              "type": {
+                "text": "CustomEvent<{ data: unknown, to: Element | null }>"
+              },
+              "description": "A drag given to takeDrag was dropped on the branch `to` (null: the top level), bubbling. Nothing is moved."
             },
             {
               "name": "treefiles",

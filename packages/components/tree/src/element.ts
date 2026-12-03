@@ -37,6 +37,8 @@ export interface TreeHost extends HTMLElement {
   acceptsFiles: string | null;
   /** Moves items to the end of a branch, or of the top level for null; answers whether they moved. */
   moveInto(items: Iterable<Element>, to: Element | null): boolean;
+  /** Gives the tree a drag that began outside it, in its `dragstart`; answers whether the tree took it. */
+  takeDrag(event: DragEvent, data: unknown, may?: (to: Element | null) => boolean): boolean;
 }
 
 /** On a host: its connected tree, for the three methods. Private to this copy: one class serves an element. */
@@ -60,6 +62,9 @@ export const options = {
     moveInto(this: TreeHost, items: Iterable<Element>, to: Element | null): boolean {
       const wired = (this as Marked)[WIRED];
       return wired !== undefined && moveItems(wired, [...items], to, 'script');
+    },
+    takeDrag(this: TreeHost, event: DragEvent, data: unknown, may: (to: Element | null) => boolean = () => true): boolean {
+      return (this as Marked)[WIRED]?.takeDrag?.(event, data, may) ?? false;
     },
   },
 } as const;
@@ -167,7 +172,7 @@ export const setup = (host: TreeHost) => {
   const parentOf = (item: Element): HTMLElement | null => (item.parentElement === tree ? null : (item.parentElement?.closest('li') as HTMLElement | null) ?? null);
 
   const typeahead = createTypeahead();
-  const wired: Wired = { host, tree, visible, wire, first, toggle: undefined, roving: undefined, text: '', sifted: null, kept: null, parked: false, field: null, pressed: '' };
+  const wired: Wired = { host, tree, visible, wire, first, toggle: undefined, takeDrag: undefined, roving: undefined, text: '', sifted: null, kept: null, parked: false, field: null, pressed: '' };
   (host as Marked)[WIRED] = wired;
 
   effect(() => {

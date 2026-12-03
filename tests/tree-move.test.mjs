@@ -331,3 +331,88 @@ test('a thousand selected items: a dragover asks nothing again while it is over 
   fire('src', 'drop');
   assert.equal(byId('src').querySelectorAll('li').length, 1003);
 });
+
+/** Outside the tree: a row of the page's that gives its drag to it. */
+const row = () => {
+  const node = doc.body.appendChild(doc.createElement('p'));
+  node.className = 'holder';
+  return node;
+};
+/** Its `dragstart`, with `takeDrag` called in it; answers what that answered. */
+const give = (node, data, may) => {
+  let took;
+  node.addEventListener('dragstart', (event) => (took = el.takeDrag(event, data, may)), { once: true });
+  node.dispatchEvent(new dom.window.Event('dragstart', { bubbles: true, cancelable: true }));
+  return took;
+};
+
+test('takeDrag: a drop is told once, with the data and the branch, and moves nothing; a branch that may not has no mark and no drop', async () => {
+  await mount();
+  const told = [];
+  el.addEventListener('treedrop', ({ detail }) => told.push([detail.data, detail.to?.id ?? detail.to]));
+  const was = shape();
+  const data = { path: 'a' };
+  assert.equal(give(row(), data, (to) => to?.id === 'src'), true);
+  assert.equal(fire('index', 'dragover'), true);
+  assert.equal(byId('src').hasAttribute('data-vera-drop'), true);
+  assert.equal(fire('readme', 'dragover'), false, 'the top level may not');
+  assert.equal(doc.querySelectorAll('[data-vera-drop]').length, 0);
+  assert.equal(fire('index', 'dragover'), true, 'and back');
+  assert.equal(fire('index', 'drop'), true);
+  assert.deepEqual(told, [[data, 'src']]);
+  assert.equal(told[0][0] === data, true);
+  assert.equal(shape(), was);
+  fire('index', 'drop');
+  assert.equal(told.length, 1, 'it is over');
+  assert.deepEqual([doc.querySelectorAll('[data-vera-drop]').length, log], [0, []]);
+});
+
+test('takeDrag: may is asked again at the drop, and one that throws throws once a branch', async () => {
+  await mount();
+  let allowed = true;
+  let told = 0;
+  el.addEventListener('treedrop', () => told++);
+  give(row(), 1, () => allowed);
+  assert.equal(fire('index', 'dragover'), true, 'CONTROL');
+  allowed = false;
+  fire('index', 'drop');
+  assert.equal(told, 0);
+  let calls = 0;
+  give(row(), 1, () => {
+    calls++;
+    throw new Error('planted');
+  });
+  for (let i = 0; i < 3; i++) fire('index', 'dragover');
+  assert.equal(calls, 1);
+  said.length = 0;
+});
+
+test('takeDrag: its end is heard on the source, in the page or out of it; after it a drag is nobody\'s', async () => {
+  await mount();
+  for (const gone of [false, true]) {
+    const source = row();
+    assert.equal(give(source, 1), true);
+    assert.equal(fire('index', 'dragover'), true, 'CONTROL');
+    if (gone) source.remove();
+    source.dispatchEvent(new dom.window.Event('dragend', { bubbles: true }));
+    assert.deepEqual([fire('index', 'dragover'), doc.querySelectorAll('[data-vera-drop]').length], [false, 0], String(gone));
+  }
+});
+
+test('takeDrag answers false without movable, for a drag that began in the tree, and outside a dragstart; the tree\'s own drag stays its own', async () => {
+  await mount('accepts-files');
+  assert.equal(give(row(), 1), false);
+  await mount();
+  const source = row();
+  source.addEventListener('drag', (event) => assert.equal(el.takeDrag(event, 1), false), { once: true });
+  source.dispatchEvent(new dom.window.Event('drag'));
+  let took;
+  el.parentNode.addEventListener('dragstart', (event) => (took = el.takeDrag(event, 1)), { once: true });
+  let told = 0;
+  el.addEventListener('treedrop', () => told++);
+  fire('readme', 'dragstart');
+  assert.equal(took, false);
+  fire('index', 'dragover');
+  fire('index', 'drop');
+  assert.deepEqual([told, log.length], [0, 2], 'beforetreemove and treemove');
+});
