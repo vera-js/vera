@@ -7,7 +7,7 @@
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives, interactions, expressions, remote, settled, rejections } from '../../packages/directives/dist/development/vera-directives.js';
 import { until } from './until.js';
-import { ENGINE } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 
 wireDirectives([expressions, interactions, remote]);
 const OTHER = `http://${location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${location.port}`;
@@ -66,4 +66,40 @@ it('CONTROL: a stream that stays on this origin is served', async () => {
   const host = await mount(`<div id="box" data-vd-stream="{ url: '${hop('/wtr-open/sse')}' }"></div>`);
   await until(() => host.querySelector('#foreign'), 'swapped', 3000);
   host.remove();
+});
+
+/**
+ * A service worker's own `new Response` is this site's answer (`basic`, at the page's address) and is served; one it passes
+ * on from another site is that site's, and is refused. In a window of its own, since a worker controls only the pages under its path; opened BEFORE the worker is registered, and
+ * claimed by it, since Firefox 159 (under Playwright) sent the requests of a page loaded under an active worker to the server.
+ */
+it('a service worker: its own answer is served, and another site\'s answer it passes on is refused', async function () {
+  this.timeout(20000);
+  expect('serviceWorker' in navigator, `${ON}: CONTROL: this engine runs a worker under the runner`).to.equal(true);
+  const inner = window.open('/wtr-sw/page');
+  let registration = null;
+  try {
+    expect(inner !== null, `${ON}: CONTROL: the window opened`).to.equal(true);
+    await until(() => inner.d, `${ON}: the page under its path`, 4000);
+    registration = await inner.navigator.serviceWorker.register('/wtr-sw/worker.js');
+    await until(() => inner.navigator.serviceWorker.controller, `${ON}: the worker claimed the page`, 4000);
+    inner.d.wireDirectives([inner.d.expressions, inner.d.interactions, inner.d.remote]);
+    const id = crypto.randomUUID();
+    const host = inner.document.createElement('div');
+    host.setAttribute('data-vd-state', '{ total: 1 }');
+    host.innerHTML = `<p id="made-box" data-vd-fetch="{ url: '/wtr-sw/made', on: 'load', into: 'self' }"></p><p id="pass-box" data-vd-fetch="{ url: '/wtr-sw/pass?id=${id}', on: 'load', into: 'self' }"></p>`;
+    inner.document.body.append(host);
+    inner.d.activate?.(inner.document);
+    await inner.d.settled();
+    await until(() => host.querySelector('#made'), `${ON}: CONTROL: the worker's own answer is served`, 4000);
+    const passed = host.querySelector('#pass-box');
+    await until(() => inner.d.rejections(passed).length > 0 || host.querySelector('#foreign'), `${ON}: refused, or swapped`, 4000);
+    expect(host.querySelector('#foreign') === null, `${ON}: no markup from the other site`).to.equal(true);
+    expect(inner.d.rejections(passed).map((r) => r.code).join(), ON).to.equal('fetch-url-refused');
+    const asked = await (await fetch('/wtr-hops')).json();
+    expect(asked.some((line) => line.endsWith(id)), `${ON}: CONTROL: the worker asked the other site (${asked.slice(-3).join('; ')})`).to.equal(true);
+  } finally {
+    await registration?.unregister();
+    inner?.close();
+  }
 });

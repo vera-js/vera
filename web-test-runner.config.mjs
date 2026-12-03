@@ -124,6 +124,27 @@ export default {
      * `METHOD host id`, so a row can show which origin was asked.
      */
     async (ctx, next) => {
+      /**
+       * A service worker of its own for the remote rows, whose scope is `/wtr-sw/` so it controls no other file's page. It
+       * answers `/wtr-sw/made` itself and `/wtr-sw/pass` with the other origin's answer, as a worker that proxies does.
+       */
+      if (ctx.path === '/wtr-sw/worker.js') {
+        ctx.type = 'text/javascript';
+        ctx.body = `const other = location.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+addEventListener('install', () => skipWaiting());
+addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+addEventListener('fetch', (e) => {
+  const { pathname, search } = new URL(e.request.url);
+  if (pathname === '/wtr-sw/made') e.respondWith(new Response('<b id="made">x</b>', { headers: { 'content-type': 'text/html' } }));
+  if (pathname === '/wtr-sw/pass') e.respondWith(fetch('http://' + other + ':' + location.port + '/wtr-open/a' + search));
+});`;
+        return;
+      }
+      if (ctx.path === '/wtr-sw/page') {
+        ctx.type = 'text/html';
+        ctx.body = `<!doctype html><body><script type="module">import * as d from '/packages/directives/dist/development/vera-directives.js'; window.d = d;</script></body>`;
+        return;
+      }
       if (ctx.path === '/wtr-hops') { ctx.body = hops; return; }
       const open = ctx.path.startsWith('/wtr-open/');
       if (ctx.path !== '/wtr-hop' && !open) return next();
