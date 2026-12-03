@@ -12,6 +12,7 @@ import { styles } from '@verajs/styles';
 import '@vera-components/dialog';
 /** The element entry is its own bundle carrying its own copy of the setup, so it stands in for a second copy of the package. */
 import { defineAs } from '@vera-components/dialog/element';
+import '../../packages/components/resizer/dist/development/vera-resizer.js';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
@@ -415,6 +416,39 @@ it('a flick closes it short of a quarter of its size (CONTROL: the same way gone
   expect(flicked, `${ON}: the exit goes on from where the hand left it, where a plain close slides at all (${plain})`).to.deep.equal(plain.map(() => 50));
   expect(plain, `${ON}: CONTROL, a plain close slides from its edge`).to.deep.equal(plain.map(() => 0));
 });
+
+for (const [placement, dir, inset, way, dx, dy] of [
+  ['end', 'ltr', 'inset-block:0;inset-inline-start:0', 'vertical', -60, 0],
+  ['end', 'rtl', 'inset-block:0;inset-inline-start:0', 'vertical', 60, 0],
+  ['start', 'ltr', 'inset-block:0;inset-inline-end:0', 'vertical', 60, 0],
+  ['top', 'ltr', 'inset-inline:0;inset-block-end:0', 'horizontal', 0, 60],
+  ['bottom', 'ltr', 'inset-inline:0;inset-block-start:0', 'horizontal', 0, -60],
+])
+  it(`a ${placement} drawer, ${dir}, with a resizer on its inner edge: it grows and keeps its edge, Escape in a drag and Enter leave it open`, async () => {
+    const el = await mount(
+      `<button slot="trigger">Open</button><dialog id="rd" aria-label="D" style="${way === 'vertical' ? 'width' : 'height'}:300px;overflow:hidden"><button>Close</button><div class="edge" data-vera-resizer role="separator" tabindex="0" aria-orientation="${way}" aria-valuenow="300" aria-controls="rd" aria-label="Size" style="position:absolute;${inset}"></div></dialog>`,
+      `dir="${dir}" placement="${placement}"`,
+    );
+    const dialog = dialogOf(el);
+    const side = way === 'vertical' ? 'width' : 'height';
+    const size = () => dialog.getBoundingClientRect()[side];
+    /** The edge it stands on, which no resize moves. */
+    const stood = () => {
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      return placement === 'top' ? near(top, 0) : placement === 'bottom' ? near(bottom, innerHeight) : (placement === 'end') === (dir === 'ltr') ? near(right, innerWidth) : near(left, 0);
+    };
+    await pull(el, dx, dy, '.edge');
+    expect(near(size(), 360) && stood(), `${ON}: under way, ${size()}`).to.equal(true);
+    await sendKeys({ press: 'Escape' });
+    await sendMouse({ type: 'up' });
+    await until(() => near(size(), 300), `${ON}: Escape puts the size back`, 2000);
+    expect(dialog.open, `${ON}: and closes nothing`).to.equal(true);
+    el.querySelector('.edge').focus();
+    await sendKeys({ press: way === 'vertical' ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown' });
+    expect(near(size(), 310) && stood(), `${ON}: an arrow, ${size()}`).to.equal(true);
+    await sendKeys({ press: 'Enter' });
+    expect([dialog.open, dialog.hasAttribute('hidden')], `${ON}: Enter does not collapse it`).to.deep.equal([true, false]);
+  });
 
 const PANEL = '<button slot="trigger">Details</button><dialog aria-label="Details"><input class="in"><form method="dialog"><button value="saved">Close</button></form></dialog><input class="page">';
 const trigger = (el) => el.querySelector('[slot="trigger"]');

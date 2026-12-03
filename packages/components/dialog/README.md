@@ -87,6 +87,23 @@ goes away then, use a popover. When it closes, the focus goes back only if it wa
 size, or let go in a flick, it closes through `cancel`, so a listener can refuse it; else it goes back, and in a drag Escape puts it back too.
 Nothing but the handle drags, and a centered dialog or an alert dialog does not. The handle is looked for once, when the element connects. Give it a close button as well: not everybody can drag.
 
+**A drawer that can be resized** has a bar of `@vera-components/resizer` on its inner edge, which names the dialog:
+
+```html
+<vera-dialog placement="end">
+  <button slot="trigger">Details</button>
+  <dialog id="details" aria-label="Details" style="width:360px;min-width:240px;overflow:hidden">
+    <div style="block-size:100%;overflow:auto">… <form method="dialog"><button>Close</button></form></div>
+    <div data-vera-resizer role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="360" aria-controls="details"
+         aria-label="Details width" style="position:absolute;inset-block:0;inset-inline-start:0"></div>
+  </dialog>
+</vera-dialog>
+```
+
+The bar comes last, or it takes the focus as the dialog opens. A `start` drawer has `inset-inline-end:0`; a `top` or `bottom` one has a horizontal bar, and
+its height is what changes. The look's own maximum is 32rem: `max-width` on the dialog is yours. With `placement-narrow`, the dragged width is inline, so the
+narrow layout needs `width:100%!important` in its media query, and the bar hidden there.
+
 **Popups above an open dialog.** A modal dialog makes everything outside it inert, including a toast or a select's list
 shown on top of it. Render those inside the open `<dialog>`.
 

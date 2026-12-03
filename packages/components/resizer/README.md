@@ -40,7 +40,7 @@ default, changes the height.
 With no maximum a drag can push the bar out of a row that hides what overflows: give one.
 
 **Keys.** The arrows move it 10 pixels, with Shift 50. Home and End go to the bounds; with no `max-width`, End does nothing. Enter collapses the element to nothing and
-brings it back at the size it had. In a drag, Escape puts it back. A double click gives the size back to your CSS.
+brings it back at the size it had; a bar inside the element it resizes does not collapse it. In a drag, Escape puts it back. A double click gives the size back to your CSS.
 
 **Collapsed**, the element has `data-vera-collapsed` and `hidden`, which is `until-found` where the browser has it: find-in-page reaches its text and opens it.
 Take `hidden` off and it is open again. Serve both and it starts collapsed.

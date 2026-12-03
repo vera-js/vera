@@ -204,6 +204,8 @@ const onKey = (event: KeyboardEvent): void => {
   if (target === null) return;
   const { key } = event;
   if (key === 'Enter') {
+    /** A bar in its own target, a drawer's edge, would go with it, and the focus too. */
+    if (target.contains(bar)) return;
     event.preventDefault();
     if (!event.repeat) {
       collapse(target, !isCollapsed(target));

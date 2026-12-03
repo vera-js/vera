@@ -47,6 +47,18 @@ test('it listens once in a root, however often it is adopted', () => {
   assert.deepEqual(heardOnRoot, ['pointerdown', 'dblclick', 'keydown', 'focusin', 'beforematch']);
 });
 
+test('a bar inside its target resizes it and leaves Enter to the page (CONTROL: beside it, Enter collapses)', () => {
+  const beside = mount();
+  press(beside.bar, 'Enter');
+  assert.equal(beside.target.hasAttribute('hidden'), true, 'CONTROL');
+  const { target, bar } = mount({ after: true });
+  target.append(bar);
+  assert.equal(press(bar, 'Enter'), false);
+  assert.equal(target.hasAttribute('hidden'), false);
+  press(bar, 'ArrowLeft');
+  assert.equal(target.style.flex, '0 0 210px', 'its arrows are as they were');
+});
+
 test('an arrow is 10 pixels, with Shift 50: one property, the value said, one event each', () => {
   const { target, bar, heard } = mount();
   assert.equal(target.style.flex, '', 'CONTROL: nothing written before a key');
