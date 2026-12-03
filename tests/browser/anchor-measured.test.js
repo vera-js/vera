@@ -252,6 +252,27 @@ describe('anchor, measured path', () => {
     placed.close();
   });
 
+  it('a popover opened while a transform of its own plays stands at its target once that is over, capped as without it', () => {
+    for (const own of ['scale: 0.5', 'transform: scale(0.5) translateY(20px)', 'rotate: 10deg', '']) {
+      const { target, layer } = fixture(holder('height: 200px'), 140, 20);
+      cleanup.push(() => layer.remove());
+      layer.popover = 'manual';
+      layer.style.cssText += `margin: 0; padding: 0; border: 0; ${own}`;
+      layer.innerHTML = '<div style="height: 3000px"></div>';
+      layer.style.height = 'auto';
+      layer.showPopover();
+      const placed = anchor(layer, target, { squeeze: true });
+      placed.open();
+      layer.style.scale = layer.style.transform = layer.style.rotate = 'none';
+      const t = target.getBoundingClientRect();
+      const l = layer.getBoundingClientRect();
+      near(l.top, t.bottom + 4, `${own || 'CONTROL, none'}: top`);
+      near(l.left, t.left, `${own || 'CONTROL, none'}: left`);
+      near(l.bottom, innerHeight - 8, `${own || 'CONTROL, none'}: its end`);
+      placed.release();
+    }
+  });
+
   it('close() puts back exactly the inline style it found, and stops placing', async () => {
     const { target, layer } = fixture(holder('height: 200px'), 40, 20);
     cleanup.push(() => layer.remove());

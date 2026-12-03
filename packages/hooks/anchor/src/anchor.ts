@@ -10,6 +10,7 @@
  *   ancestor has a transform, filter or paint containment. So each open places the layer at (0, 0) once, reads where it
  *   really landed and how much it was scaled, and writes every coordinate through that. Rotation and skew are out of
  *   scope.
+ *   A layer in the top layer has the window for its block, whatever transform of its own it enters by.
  * - **Scroll is not composed**: a window listener never hears a scroller inside a shadow root. So while open, it listens
  *   in capture on each ShadowRoot up the target's chain, and on the window, plus `visualViewport` (the keyboard and
  *   pinch zoom shrink it, not the layout viewport).
@@ -32,7 +33,7 @@ const isContainingBlock = (style: CSSStyleDeclaration): boolean =>
   /paint|layout|strict|content/.test(style.contain) ||
   /transform|filter|perspective/.test(style.willChange);
 
-/** In the top layer as an open popover or a modal dialog. Development only. */
+/** In the top layer as an open popover or a modal dialog. */
 const onTop = (element: Element): boolean => {
   try {
     return element.matches(':is(:popover-open,:modal)');
@@ -88,6 +89,8 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
   let originY = 0;
   let scaleX = 1;
   let scaleY = 1;
+  /** In the top layer with a transform of its own, such as the scale it enters by: its box on the screen is not its box in the layout. */
+  let moves = false;
   /** The layer's own caps, read at each open before anything is written. */
   let tall = UNCAPPED;
   let wide = UNCAPPED;
@@ -120,7 +123,7 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
      * scrolled content plus the borders (`scrollHeight` + `offsetHeight - clientHeight`), no more than the layer's own cap
      * allows, through the block's scale.
      */
-    const box = layer.getBoundingClientRect();
+    const box = moves ? { width: layer.offsetWidth, height: layer.offsetHeight } : layer.getBoundingClientRect();
     const height = layer.style.getPropertyValue('max-height') ? Math.min(layer.scrollHeight + layer.offsetHeight - layer.clientHeight, limitOf(tall, view.innerHeight)) * scaleY : box.height;
     const width = layer.style.getPropertyValue('max-width') ? Math.min(layer.scrollWidth + layer.offsetWidth - layer.clientWidth, limitOf(wide, view.innerWidth)) * scaleX : box.width;
     /** The sheet's direction read: `:dir()`, in the floor, with no style object made per frame. */
@@ -201,10 +204,12 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     write('right', 'auto');
     write('bottom', 'auto');
     const origin = layer.getBoundingClientRect();
-    originX = origin.left;
-    originY = origin.top;
-    scaleX = layer.offsetWidth ? origin.width / layer.offsetWidth : 1;
-    scaleY = layer.offsetHeight ? origin.height / layer.offsetHeight : 1;
+    /** The top layer's block is the window itself, so there is nothing to read from a box its own transform has moved. */
+    moves = [style.transform, style.translate, style.scale, style.rotate].some((each) => (each || 'none') !== 'none') && onTop(layer);
+    originX = moves ? 0 : origin.left;
+    originY = moves ? 0 : origin.top;
+    scaleX = !moves && layer.offsetWidth ? origin.width / layer.offsetWidth : 1;
+    scaleY = !moves && layer.offsetHeight ? origin.height / layer.offsetHeight : 1;
     if (__DEV__) {
       /** A move along x that also moves the layer along y: the containing block is rotated or skewed. */
       write('left', '10px');
