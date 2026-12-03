@@ -258,3 +258,36 @@ it('in a panel too narrow for its lengths they share it, and a drag moves the tw
   await sendMouse({ type: 'up' });
   near(wide(host), [200, 250, 150], 'after');
 });
+
+it('in a drag one pane is written, the larger beside the bar takes the rest and the others stand; the release gives the shares back', async () => {
+  const host = await mount('<nav>a</nav><main>b</main><aside>c</aside>', 'sizes="1fr 2fr 1fr"');
+  const written = () => panes(host).map(({ style }) => `${style.flexGrow} ${parseFloat(style.flexBasis)}`);
+  await grab(bars(host)[0], 60);
+  near(wide(host), [260, 340, 200], 'under way');
+  expect(written(), ON).to.deep.equal(['0 260', '1 0', '0 200']);
+  await sendMouse({ type: 'up' });
+  near(wide(host), [260, 340, 200], 'after');
+  expect(panes(host).every(({ style }) => parseFloat(style.flexGrow) > 0), `${ON}: shares again`).to.equal(true);
+});
+
+it('in a panel the page has scaled, the bar is where the hand is', async () => {
+  const host = await mount('<nav>a</nav><main>b</main><aside>c</aside>', 'sizes="1fr 2fr 1fr"', 'inline-size:814px;block-size:300px;transform:scale(.5);transform-origin:0 0');
+  near(wide(host), [100, 200, 100], 'CONTROL: half');
+  await grab(bars(host)[0], 40);
+  near(wide(host), [140, 160, 100], 'under way');
+  await sendMouse({ type: 'up' });
+  near(wide(host), [140, 160, 100], 'after');
+});
+
+it('dragged past the middle and back nothing jumps: which pane takes the rest is settled at the press', async () => {
+  const host = await mount('<nav>a</nav><main>b</main><aside>c</aside>', 'sizes="1fr 2fr 1fr"');
+  const { left, top, height } = bars(host)[0].getBoundingClientRect();
+  await grab(bars(host)[0], 90);
+  near(wide(host), [290, 310, 200], 'before the middle');
+  for (const [by, want] of [[110, [310, 290, 200]], [250, [450, 150, 200]], [40, [240, 360, 200]]]) {
+    await sendMouse({ type: 'move', position: [Math.round(left + 3.5) + by, Math.round(top + height / 2)] });
+    near(wide(host), want, `by ${by}`);
+  }
+  await sendMouse({ type: 'up' });
+  near(wide(host), [240, 360, 200], 'after');
+});
