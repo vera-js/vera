@@ -89,7 +89,7 @@ select.options = fontOptions(select.options);
   never swapped for another.
 - **Applying it:** `target.style.setProperty('font-family', select.value)`. Set it so, never by writing a string of CSS.
 - **`quoteFamily(name)`** writes a family's name as CSS takes it, `Micro 5` or a real family called `serif`; **`firstFamily(stack)`** reads the first one back.
-- **Not here:** weights and styles (other controls of yours), trying a font out as the arrows move, the fonts of the computer. The browser rows have not run.
+- **Not here:** weights and styles (other controls of yours), trying a font out as the arrows move, the fonts of the computer. The browser rows run on Playwright's Chromium, Firefox and WebKit, on Windows.
 
 ## The styling contract
 

@@ -104,25 +104,39 @@ it('the height moves where the engine can animate to auto and not under reduced 
 it('while the height moves the content is clipped, opening and closing, and a paragraph\'s own margins make no jump (CONTROL: the height is between its ends)', async function () {
   if (!(CSS.supports('interpolate-size:allow-keywords') && CSS.supports('selector(::details-content)'))) return this.skip();
   const [details] = await place('<details data-vera-disclosure><summary>Title</summary><p>One paragraph, with the margins the engine gives it.</p></details>');
+  details.id = 'moves';
   const height = () => details.getBoundingClientRect().height;
-  const at = (ms) => {
-    for (const animation of details.getAnimations({ subtree: true })) {
-      animation.pause();
-      animation.currentTime = ms;
-    }
-    return { height: height(), overflow: style(details, '::details-content').overflowY };
+  const content = () => style(details, '::details-content');
+  /** `getAnimations` does not list this pseudo-element's, so a place in the move is reached by the element's own times: a thousand times as long, begun `ms` in. */
+  const rule = document.head.appendChild(document.createElement('style'));
+  made.push(rule);
+  const say = (text) => (rule.textContent = `#moves::details-content{${text}}`);
+  const still = (open) => {
+    say('transition:none!important');
+    details.open = open;
+    return height();
   };
-  const closed = height();
-  details.open = true;
-  const opening = [0, 40, 120, 159].map(at);
-  for (const animation of details.getAnimations({ subtree: true })) animation.finish();
-  await frame();
-  const open = height();
+  const at = (open, ms) => {
+    still(open);
+    rule.textContent = '';
+    const times = (name) => content()[name].split(',').map((time) => parseFloat(time) * (/ms$/.test(time) ? 1 : 1000));
+    const [durations, delays] = [times('transitionDuration'), times('transitionDelay')];
+    still(!open);
+    say(`transition-duration:${durations.map((time) => `${time}s`)}!important;transition-delay:${delays.map((time) => `${time - ms}s`)}!important`);
+    details.open = open;
+    return { height: height(), overflow: content().overflowY };
+  };
+  const closed = still(false);
+  const open = still(true);
+  expect(open, `${ON}: CONTROL, it has a height`).to.be.above(closed + 10);
+  const opening = [1, 40, 120, 159].map((ms) => at(true, ms));
   expect(opening[1].height, `${ON}: CONTROL, moving`).to.be.within(closed + 1, open - 1);
   expect(opening[0].height, `${ON}: no jump at the start`).to.be.closeTo(closed, 1);
   expect(opening[3].height, `${ON}: no jump at the end`).to.be.closeTo(open, 2);
   expect(opening.map((read) => read.overflow), `${ON}: clipped while it opens`).to.deep.equal(['clip', 'clip', 'clip', 'clip']);
-  details.open = false;
-  const closing = [1, 40, 120].map(at);
+  expect(at(true, 161).overflow, `${ON}: CONTROL, and not after`).to.equal('visible');
+  const closing = [1, 40, 120].map((ms) => at(false, ms));
+  /** Playwright's WebKit 27.2 on Windows closes at once: the height is the closed one at the first read. */
+  if (!ON.startsWith('WebKit')) expect(closing[1].height, `${ON}: CONTROL, moving back`).to.be.within(closed + 1, open - 1);
   expect(closing.map((read) => read.overflow), `${ON}: and while it closes`).to.deep.equal(['clip', 'clip', 'clip']);
 });

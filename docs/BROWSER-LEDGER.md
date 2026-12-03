@@ -1662,6 +1662,20 @@ from another machine, or after that is undone, has a variable changed.
   2026-12-02). With `content-visibility: hidden` it took 0.1 ms on Chromium and 48 ms, no less, on Firefox; `visibility: hidden` and
   `contain: strict` helped neither much. Consequence: the textarea under a live editor has it, and a `required` one still shows the engine's
   message (the browser rows of markdown-editor). On Firefox a text that long costs that layout once a frame.
+- **`:placeholder-shown` follows a value a script writes, with no event.** Text, search, email, url, tel, number and password inputs with a placeholder
+  matched while the value was `''` and not while it was `5`, each written by script, on all three engines; `placeholder=""` and one space counted as a placeholder
+  there too, and with no attribute it never matched. A date input matched on WebKit only. A number input holding `-`, `e` or `1e` (its value `''`, `badInput`) did
+  not match. Consequence: input's clear button is shown and hidden by it. (Web Test Runner with Playwright's Chromium 159, Firefox 159 and WebKit 27.2,
+  headless, Windows 11, 2026-12-02.)
+- **`getAnimations` does not list the transitions of `::details-content`.** While the height of an opening `<details>` moved (38 to 88 px in about .16 s, read by the
+  clock), `details.getAnimations({ subtree: true })` and `document.getAnimations()` listed the summary's `::after` alone, on Chromium and WebKit. Consequence: a row
+  about it begins the transition part way, by a negative `transition-delay`. (The same setup.)
+- **WebKit 27.2 moves the height of `::details-content` from 0 to `auto` and not back.** Closing, the height was the closed one at the first read, also with the
+  transition ten times as long, while Chromium's went from 88 to 38; `overflow-y` was `clip` at once on both. Firefox 159 does neither. Safari was not measured. (The same setup.)
+- **Headless Chromium 159 may hold back the first keyboard scrolls of a page.** On the first wide scroller of a page two presses of ArrowRight, 400 ms apart,
+  left `scrollLeft` at 0 and the third had all three (120); on the six after it each press moved 40. Seen in one run; on another page the first scrolled at
+  once. A press of a carousel's button was told as the user's scroll in 2 of 5 runs, as it is when a test holds the scroll
+  back past 150 ms; the start itself was not timed. Consequence: a row presses until it moves; the carousel waits for a press's scroll. (The same setup.)
 
 ## Competitors, as their own benchmark entries write them
 

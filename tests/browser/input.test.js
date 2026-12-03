@@ -120,6 +120,64 @@ describe('vera-input', () => {
       read.push([value, shown()]);
     }
     expect(read, 'each write followed').to.deep.equal([['', false], ['x', true], ['', false]]);
+    input.value = 'x';
+    for (const name of ['disabled', 'readOnly']) {
+      input[name] = true;
+      expect(shown(), name).to.equal(false);
+      input[name] = false;
+      expect(shown(), `${name} taken off`).to.equal(true);
+    }
+    wrap.remove();
+  });
+
+  it("the clear button goes by the sheet under look none too, and hides no other's clear part (CONTROL: our own is hidden)", async () => {
+    const wrap = await mount('<label>q <vera-input clearable data-vera-look="none"><input><button data-vera-part="clear" id="theirs">x</button></vera-input></label>');
+    const display = (selector) => getComputedStyle(wrap.querySelector(selector)).display;
+    expect(display('[data-vera-part="clear"][data-vera-input]'), 'CONTROL: ours, empty').to.equal('none');
+    expect(display('#theirs')).to.not.equal('none');
+    wrap.querySelector('input').value = 'x';
+    expect(display('[data-vera-part="clear"][data-vera-input]'), 'written').to.not.equal('none');
+    wrap.remove();
+  });
+
+  it("the placeholder lent to an input with none goes with the option; the page's own, and one it writes later, stay", async () => {
+    const wrap = await mount('<label>q <vera-input clearable><input></vera-input></label><label>r <vera-input clearable><input placeholder="Find"></vera-input></label>');
+    const [a, b] = wrap.querySelectorAll('input');
+    const hosts = [...wrap.querySelectorAll('vera-input')];
+    const settle = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const option = async (on) => {
+      for (const host of hosts) host.toggleAttribute('clearable', on);
+      await settle();
+    };
+    expect([a.getAttribute('placeholder'), b.getAttribute('placeholder')], 'CONTROL: lent').to.deep.equal([' ', 'Find']);
+    await option(false);
+    expect([a.getAttribute('placeholder'), b.getAttribute('placeholder')]).to.deep.equal([null, 'Find']);
+    await option(true);
+    a.placeholder = '';
+    a.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(a.getAttribute('placeholder'), 'taken off by the page, lent again').to.equal(' ');
+    a.placeholder = 'Later';
+    await option(false);
+    expect(a.getAttribute('placeholder')).to.equal('Later');
+    wrap.remove();
+  });
+
+  it('a date input, which shows no placeholder in Chromium and Firefox, keeps its clear button by its events; text that is no number can be cleared', async () => {
+    const wrap = await mount('<label>d <vera-input clearable><input type="date"></vera-input></label><label>n <vera-input clearable><input type="number"></vera-input></label>');
+    const [date, number] = wrap.querySelectorAll('input');
+    const shown = (input) => getComputedStyle(input.parentNode.querySelector('[data-vera-part="clear"]')).display !== 'none';
+    expect([shown(date), shown(number)], 'CONTROL: empty').to.deep.equal([false, false]);
+    for (const [value, is] of [['2026-12-02', true], ['', false]]) {
+      date.value = value;
+      date.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(shown(date), value).to.equal(is);
+    }
+    number.focus();
+    await sendKeys({ type: '-' });
+    expect([number.value, number.validity.badInput], 'CONTROL: no number').to.deep.equal(['', true]);
+    expect(shown(number)).to.equal(true);
+    number.parentNode.querySelector('[data-vera-part="clear"]').click();
+    expect([number.validity.badInput, shown(number)], 'cleared').to.deep.equal([false, false]);
     wrap.remove();
   });
 
@@ -200,7 +258,7 @@ describe('vera-input', () => {
       ours.remove();
     });
 
-    it('clear shows its glyph and hides with [hidden]; under a tag of the caller\'s own too', async () => {
+    it('clear shows its glyph and hides when emptied; under a tag of the caller\'s own too', async () => {
       for (const tag of ['vera-input', 'my-input']) {
         const wrap = await mount(`<label>q <${tag} clearable><input value="x"></${tag}></label>`);
         const clear = wrap.querySelector('[data-vera-part="clear"]');
@@ -209,7 +267,6 @@ describe('vera-input', () => {
         expect(getComputedStyle(clear).display, tag).to.equal('grid');
         wrap.querySelector('input').value = '';
         wrap.querySelector('input').dispatchEvent(new Event('input', { bubbles: true }));
-        expect(clear.hidden, tag).to.equal(true);
         expect(getComputedStyle(clear).display, tag).to.equal('none');
         wrap.remove();
       }

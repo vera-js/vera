@@ -62,6 +62,11 @@ browser's own editing, so Ctrl+Z or Cmd+Z undoes it as it undoes your own deleti
 editing command, the value is set directly and `input` and `change` events are dispatched from the input's own window.
 Focus ends in the input.
 
+The button follows a value your code writes too (`input.value = 'x'`), with no event: the stylesheet shows it by
+`:placeholder-shown`. For that, an input with no placeholder has `placeholder=" "` (one space) while `clearable` is on. An
+input type that shows no placeholder, such as `date` in Chromium and Firefox, is read at `input`, at its form's reset, and
+when the page comes back from the back/forward cache; after writing its value in code, dispatch an `input` event.
+
 ## Loading
 
 `aria-busy` goes on the input, never on `<vera-input>`: a busy ancestor of a focused field lets a screen reader hold

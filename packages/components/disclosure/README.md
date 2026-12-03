@@ -33,7 +33,7 @@ open, and every panel can still be reached. Tab goes from one summary to the nex
 **Headings.** A heading may go inside the summary, `<summary><h3>Shipping</h3></summary>`, and takes the row's size. Whether a
 screen reader still lists it as a heading there differs by reader and browser, and was not tested here.
 
-**Motion.** The height moves where the engine can animate to `auto` (Chromium today) and opens at once elsewhere, and under reduced
+**Motion.** The height moves where the engine can animate to `auto` (Chromium, opening and closing; Playwright's WebKit 27.2 on Windows, opening only: it closes at once) and opens at once elsewhere, and under reduced
 motion.
 
 **Look.** Every rule has zero specificity, so yours win; a rule on the chevron (`summary::after`) weighs one pseudo-element.

@@ -204,7 +204,8 @@ it('forced colors: the boxes stay, in system colors (CONTROL: before, they are n
   /** An engine whose emulation does not reach the page has nothing to read. */
   if (!matchMedia('(forced-colors: active)').matches) return;
   const style = getComputedStyle(input);
-  expect(style.forcedColorAdjust, ON).to.equal('none');
+  /** WebKit 27 has no such property. */
+  if ('forcedColorAdjust' in style) expect(style.forcedColorAdjust, ON).to.equal('none');
   expect(style.backgroundImage, `${ON}: still drawn`).to.include('gradient');
   expect(style.color, ON).to.equal(system('CanvasText'));
   expect(style.getPropertyValue('--_vera-otp-ring').trim(), ON).to.equal('Highlight');

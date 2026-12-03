@@ -110,3 +110,29 @@ it('a drag across the rename field selects its text and moves nothing, also afte
   await sendMouse({ type: 'up' });
   expect([drags, input.selectionEnd > input.selectionStart, inside('readme')], ON).to.deep.equal([0, true, false]);
 });
+
+it('a closed branch opens under a drag that keeps moving between two nodes of its label (CONTROL: each step is a dragleave)', async function () {
+  this.timeout(10000);
+  await mount();
+  const src = holder.querySelector('#src');
+  src.querySelector('span').innerHTML = '<b id="one">one</b><b id="two">two</b>';
+  const at = ['one', 'two'].map((id) => {
+    const box = holder.querySelector(`#${id}`).getBoundingClientRect();
+    return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+  });
+  const open = () => src.getAttribute('aria-expanded') === 'true';
+  src.focus();
+  await sendKeys({ press: 'ArrowLeft' });
+  expect(open(), `${ON}: CONTROL, closed`).to.equal(false);
+  let left = 0;
+  let unmarked = 0;
+  src.addEventListener('dragleave', () => left++);
+  await drag('readme', 'src');
+  await until(() => src.hasAttribute('data-vera-drop'), `${ON}: the branch is marked`, 2000);
+  const marks = new MutationObserver((records) => (unmarked += records.filter((record) => record.oldValue !== null).length));
+  marks.observe(src, { attributeFilter: ['data-vera-drop'], attributeOldValue: true });
+  for (const start = performance.now(); !open() && performance.now() - start < 4000; ) for (const position of at) await sendMouse({ type: 'move', position });
+  expect(open(), `${ON}: it opened, ${left} dragleave`).to.equal(true);
+  expect(left, `${ON}: CONTROL`).to.be.above(2);
+  expect(unmarked, `${ON}: the mark stayed`).to.equal(0);
+});

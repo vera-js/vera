@@ -31,8 +31,8 @@ root.innerHTML = `
 **In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element. The table, its
 caption, its buttons and its checkboxes are yours. Nothing is set up per table or per row, so rows added later work.
 
-**Not tested yet**: its browser rows have not run, so read what this page says of layout, focus, print and forced colors as intended,
-not measured. No screen reader was tried.
+**Not tested:** any screen reader, Safari itself, a phone. The browser rows run on Playwright's Chromium, Firefox and WebKit, on Windows,
+except forced colors, which run on Chromium and Firefox only.
 
 ## The look
 

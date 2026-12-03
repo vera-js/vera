@@ -11,6 +11,7 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import '../../packages/components/field/dist/development/vera-field.js';
 import '../../packages/components/listbox/dist/development/vera-listbox.js';
 import { ON } from './engine.js';
+import { until } from './until.js';
 
 wire([renderer]);
 
@@ -218,9 +219,13 @@ describe('vera-listbox', () => {
     expect(stop === $$('li')[50], ON).to.equal(true);
     $('vera-listbox').focus();
     expect(document.activeElement === stop, ON).to.equal(true);
-    const inner = stop.getBoundingClientRect();
-    const outer = ul.getBoundingClientRect();
-    expect(inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1, `${ON}: ${inner.top}-${inner.bottom} in ${outer.top}-${outer.bottom}`).to.equal(true);
+    const seen = () => {
+      const inner = stop.getBoundingClientRect();
+      const outer = ul.getBoundingClientRect();
+      return inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+    };
+    /** WebKit 27 scrolls after the call, not in it. */
+    await until(seen, `${ON}: the stop is in view`, 2000);
   });
 
   it('the look follows a script\'s write to checked at once, tells chosen by a mark, and can be dropped', async () => {
