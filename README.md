@@ -37,7 +37,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/directives/directives-standalone` | 33.64 KB | 12.44 KB |
 | `@verajs/directives/directives-kernel` | 4.23 KB | 1.93 KB |
 | `@verajs/directives/directives-expressions` | 5.77 KB | 2.39 KB |
-| `@verajs/directives/directives-interactions` | 10.73 KB | 3.89 KB |
+| `@verajs/directives/directives-interactions` | 11.08 KB | 4.09 KB |
 | `@verajs/directives/directives-query` | 7.55 KB | 3.18 KB |
 | `@verajs/directives/directives-sensors` | 7.86 KB | 3.13 KB |
 | `@verajs/directives/directives-remote` | 9.39 KB | 3.82 KB |

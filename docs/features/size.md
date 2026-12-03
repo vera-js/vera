@@ -151,7 +151,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/standalone` | 12 741 B | the engine with its own store, for a page running no vera |
 | `@verajs/directives/kernel` | 1 976 B | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | 2 452 B | the expression tier — arithmetic, comparisons, calls |
-| `@verajs/directives/interactions` | 3 988 B | the interaction pack — events, reflections, state |
+| `@verajs/directives/interactions` | 4 192 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 3 916 B | the remote pack — server-driven interactions |
