@@ -4,11 +4,13 @@ export type VirtualListRange = { start: number; end: number; keep: number };
 /** `scrollToIndex`'s second argument: where in the view the row goes. */
 export type VirtualListBlock = 'start' | 'center' | 'end';
 
+/** The element as its page has it. */
+export type VirtualListElement = VirtualListHost & { readonly range: VirtualListRange };
+
 export type VirtualListHost = HTMLElement & {
   count: string | null;
   estimate: string | null;
   overscan: string | null;
-  readonly range: VirtualListRange;
   scrollToIndex: (index: number, options?: { block?: VirtualListBlock }) => void;
   splice: (at: number, removed: number, added: number) => void;
   /** What serves it while it is connected. `_$`, so no build mangles it. */

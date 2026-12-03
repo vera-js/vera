@@ -200,14 +200,18 @@ const serve = (host: VirtualListHost): Served => {
 
   const resized = new win.ResizeObserver(() => update());
   const followed = new Set<Element>();
-  /** The rows the page rendered: each one's size is followed. Never from inside the observer's own callback, which the window would report as a loop. */
+  /** A row that went is let go at once: its size is nothing now, which inside the observer's callback the window would report as a loop. */
+  const leave = (): void => {
+    for (const row of [...followed])
+      if (row.parentElement !== list) {
+        followed.delete(row);
+        resized.unobserve(row);
+      }
+  };
+  /** The rows the page rendered: each one's size is followed. A new one never from inside the callback, for the same reason. */
   const follow = (): void => {
-    const present = new Set<Element>(standing().map(({ row }) => row));
-    for (const row of [...followed].filter((each) => !present.has(each))) {
-      followed.delete(row);
-      resized.unobserve(row);
-    }
-    for (const row of present)
+    leave();
+    for (const { row } of standing())
       if (!followed.has(row)) {
         followed.add(row);
         resized.observe(row);
@@ -262,6 +266,7 @@ const serve = (host: VirtualListHost): Served => {
     win.clearTimeout(late);
     renumber = null;
     find();
+    leave();
   };
   /** What the page did since an observer last told, inside its own listener among it. True where it did something. */
   const hear = (): boolean => {
