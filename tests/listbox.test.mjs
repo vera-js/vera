@@ -313,6 +313,14 @@ test('a group named on its <li>: the name is on the nested list while served, an
   assert.deepEqual([inner.hasAttribute('aria-label'), outer.getAttribute('aria-label')], [false, 'Other']);
 });
 
+test('a group whose list has a name of its own keeps that one alone (CONTROL: the <li> names it without)', async () => {
+  for (const own of ['', 'aria-label="Own"']) {
+    await fresh(form(`<li aria-labelledby="out"><ul ${own}>${box('a')}</ul></li>`));
+    const inner = $('ul ul');
+    assert.deepEqual([inner.getAttribute('aria-label'), inner.getAttribute('aria-labelledby')], own === '' ? [null, 'out'] : ['Own', null]);
+  }
+});
+
 test('checkValidity() and reportValidity() read a value a script wrote to checked (CONTROL: the write alone is not heard)', async () => {
   for (const method of ['checkValidity', 'reportValidity']) {
     const host = await fresh(form(`${box('a')}${box('b')}`, 'required'));
