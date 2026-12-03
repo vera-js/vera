@@ -16,7 +16,7 @@ const WIDE = '[aria-orientation="vertical"]';
 const TALL = '[aria-orientation="horizontal"]';
 
 export const LOOK =
-  /** Not a grid: Firefox lays a pane whose own size was not written out for less, which a grid cannot have (13.1 ms against 9.4 beside 5,000 nodes, 2026-12-03, Windows, headless). */
+  /** Not a grid: in a drag one pane's size is written and the next takes what is left, and a grid has no such pane. The numbers are at `follow`. */
   `${HOST}{display:flex;min-inline-size:0;min-block-size:0}` +
   `${STACKED}{flex-direction:column}` +
   ':where([data-vera-pane]){min-inline-size:0;min-block-size:0;overflow:auto}' +

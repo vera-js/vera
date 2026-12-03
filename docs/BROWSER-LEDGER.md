@@ -805,12 +805,14 @@ from another machine, or after that is undone, has a variable changed.
   was the only product change between the red run and the green one, so scroll anchoring is taken as the cause; it was not
   shown by a probe. Consequence: `<vera-kanban>` and `<vera-sortable-list>` set it on the host and all in it while an item is
   held. (Playwright's Firefox 159, headless, Windows 11, 2026-12-02.)
-- **In Firefox moving the split of a grid costs about 3.6 ms more than that of a flex row; in Chromium and Playwright's WebKit nothing.** One pane of 5,000
-  nodes of wrapping text beside another, the first one's width written 200 and 210 pixels in turn, each write followed by a read, median of 5 fresh browsers:
-  Firefox 159 9.4 ms (flex), 13.2 (`minmax(auto,…)` and `fr` tracks) and 13.1 (every track in pixels), so it is the grid and not its way of sizing.
-  Chromium 159 3.6, 3.6 and 3.5; WebKit 27 9.3, 9.1 and 9.0. `contain: layout` on the panes changed nothing on any. A custom property on the container that the
-  panes set to `initial` cost what an inline one did; one that they inherit cost 7.2, 14.5 and 18.6 against 3.4, 12.5 and 9.1.
-  Consequence: split-panel is a flex row. (Windows 11, headless, 2026-12-03.)
+- **Firefox lays a pane of much text out for about a third less where its own style was not written and only its neighbor's was; Chromium and Playwright's
+  WebKit do not care.** The real split panel, two panes, 5,000 nodes of wrapping text in the second, each move of its bar followed by a read, median of 5 fresh
+  browsers. Only the first pane written and the second `flex: 1 1 0%`: Firefox 159 8.7 ms, Chromium 159 3.4, WebKit 27 9.0. Both panes' `flex` written: 12.1 and 12.2 (A/A),
+  3.4 and 3.4, 9.2 and 9.2. As a grid, its tracks in a custom property: 12.1, 3.4 and 9.0. With the nodes in the pane that is written all three were alike on Firefox (12.1 to 12.2).
+  Plain CSS with no component said the same: a grid in `minmax()` and `fr` 13.2 and in pixels 13.1 against 9.4 for one written pane, and 11.7 against 8.2 for both panes' `flex`.
+  So it is not flex that is cheaper but one pane not written. A custom property on the container that the panes set to `initial` cost what an inline one did; one they inherit cost
+  7.2 (Chromium), 14.5 (Firefox) and 18.6 (WebKit) against 3.4, 12.5 and 9.1. Consequence: a drag of split-panel writes the smaller pane beside the bar.
+  (Windows 11, headless, 2026-12-03.)
 - **A scrollbar that takes room does not move the split of two `flex: 1 1 0` border boxes; a padding does.** In 800 pixels one pane with a 15 pixel scrollbar:
   400 and 400 on Chromium 159 and Playwright's WebKit 27, as in a grid. With a padding of 20 on one: 420 and 380 on those and on Firefox 159. Firefox showed no scrollbar
   of any width in the probe, so it is not measured there. (One run each, headless, Windows 11, 2026-12-03.)
