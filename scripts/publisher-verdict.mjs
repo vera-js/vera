@@ -38,27 +38,77 @@ export const readRecord = async (name, { registry, fetch = globalThis.fetch, wai
   throw new Error(`${last instanceof Error ? last.message : String(last)} (${TRIES} tries)`);
 };
 
+/** The committed list of packages whose latest version was published by hand and whose Trusted Publisher binding was read. */
+export const CONFIRMED_LIST = 'scripts/confirmed-publishers.json';
+
 /**
- * The verdict for one package, from its registry record (`null` when the registry has none) and the version the tree
- * holds: `skip` when that version is already published (this release does not publish it), else `ok` or `red`.
+ * What is wrong with one entry of `CONFIRMED_LIST`, or `undefined` for a whole one: the workflow file the binding names
+ * (it must be `release.yml`, the file npm binds to), the day `npm trust list` was read, and that command's line for the
+ * binding, quoted as it printed it, which must name this repository and that file.
+ *
+ * @param {unknown} confirmed
+ * @returns {string | undefined}
+ */
+export const confirmedFault = (confirmed) => {
+  const { workflow, read, line } = /** @type {{ workflow?: unknown, read?: unknown, line?: unknown }} */ (confirmed ?? {});
+  if (workflow !== 'release.yml') return `names the workflow ${JSON.stringify(workflow)}, not "release.yml"`;
+  if (typeof read !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(read)) return 'has no day it was read ("read": "YYYY-MM-DD")';
+  if (typeof line !== 'string' || !line.includes('vera-js/vera') || !line.includes('release.yml'))
+    return 'quotes no `npm trust list` line naming vera-js/vera and release.yml';
+  return undefined;
+};
+
+/**
+ * The list's own faults: one red verdict for each entry that names no public package of this repository (`names`), so
+ * a package renamed, made private or removed cannot leave an entry standing for a binding of nothing.
+ *
+ * @param {Record<string, unknown>} confirmed
+ * @param {ReadonlySet<string>} names
+ * @returns {{ verdict: 'red', why: string }[]}
+ */
+export const listFaults = (confirmed, names) =>
+  Object.keys(confirmed)
+    .filter((name) => !names.has(name))
+    .map((name) => ({ verdict: 'red', why: `${CONFIRMED_LIST} has an entry for ${name}, which is no public package here: remove it` }));
+
+/** A version's entry, read as the record's own key only (a version is never a prototype name, but the rule is one rule: `check-publishers`' `--read` takes it from here). */
+export const entry = (record, version) => (record.versions && Object.hasOwn(record.versions, version) ? record.versions[version] : undefined);
+
+/**
+ * The verdict for one package, from its registry record (`null` when the registry has none), the version the tree
+ * holds and its entry in `CONFIRMED_LIST` (`undefined` when it has none): `skip` when that version is already published
+ * (this release does not publish it), else `ok` or `red`.
+ *
+ * **A package's first version is published by hand, by rule** (docs/RELEASING.md), so its latest version shows no
+ * trusted publisher until CI has published once. The registry cannot show the binding itself (`npm trust list` needs
+ * the owner's second factor), so a person reads it and enters it in `CONFIRMED_LIST`, and that entry stands for it
+ * here. **An entry is red once the latest version came from the trusted publisher**: CI has shown the binding by then,
+ * and an entry left behind would stand for a binding nobody reads again.
  *
  * @param {string} name
  * @param {string} version
  * @param {null | { 'dist-tags'?: { latest?: string }, versions?: Record<string, { _npmUser?: { name?: string, trustedPublisher?: unknown } }> }} record
+ * @param {unknown} [confirmed]
  * @returns {{ verdict: 'skip' | 'ok' | 'red', why: string }}
  */
-/** A version's entry, read as the record's own key only (a version is never a prototype name, but the rule is one rule: `check-publishers`' `--read` takes it from here). */
-export const entry = (record, version) => (record.versions && Object.hasOwn(record.versions, version) ? record.versions[version] : undefined);
-
-export const verdict = (name, version, record) => {
+export const verdict = (name, version, record, confirmed) => {
   if (record === null)
     return { verdict: 'red', why: `${name} was never published: publish ${version} by hand and configure its Trusted Publisher, then release it` };
-  if (entry(record, version)) return { verdict: 'skip', why: `${name}@${version} is already published` };
   const latest = record['dist-tags']?.latest;
   const user = latest === undefined ? undefined : entry(record, latest)?._npmUser;
+  if (confirmed !== undefined && user?.trustedPublisher)
+    return { verdict: 'red', why: `${name}: latest ${latest} came from the trusted publisher, so its entry in ${CONFIRMED_LIST} stands for nothing now: remove it` };
+  /** Before `skip`: a bad entry is red on the commit that adds it, not first at its package's next release. */
+  const fault = confirmed === undefined ? undefined : confirmedFault(confirmed);
+  if (fault) return { verdict: 'red', why: `${name}: its entry in ${CONFIRMED_LIST} ${fault}` };
+  if (entry(record, version)) return { verdict: 'skip', why: `${name}@${version} is already published` };
   if (user?.trustedPublisher) return { verdict: 'ok', why: `${name}: latest ${latest} came from the trusted publisher, so ${version} can publish from CI` };
+  if (confirmed !== undefined) {
+    const { read, line } = /** @type {{ read: string, line: string }} */ (confirmed);
+    return { verdict: 'ok', why: `${name}: latest ${latest} was published by hand; its binding was read on ${read} (${line}), so ${version} can publish from CI` };
+  }
   return {
     verdict: 'red',
-    why: `${name}: latest ${latest ?? '(none)'} was published by ${user?.name ?? 'an unknown user'}, not the trusted publisher; configure ${name}'s Trusted Publisher on npm and confirm it before releasing ${version}`,
+    why: `${name}: latest ${latest ?? '(none)'} was published by ${user?.name ?? 'an unknown user'}, not the trusted publisher; configure ${name}'s Trusted Publisher on npm, read it with \`npm trust list ${name}\` and enter that line in ${CONFIRMED_LIST} before releasing ${version}`,
   };
 };

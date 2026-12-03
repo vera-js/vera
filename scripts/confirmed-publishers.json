@@ -1,0 +1,4 @@
+{
+  "about": "Packages whose latest version on npm was published by hand (every package's first is, by rule) and whose Trusted Publisher binding a person read with `npm trust list <name>` (it needs the owner's second factor, so CI cannot read it). Each entry: the workflow file the binding names, the day it was read, and the line the command printed, as printed. scripts/check-publishers.mjs reads it, and is red for an entry once CI has published that package (remove it then). docs/RELEASING.md, Adding a package.",
+  "bindings": {}
+}

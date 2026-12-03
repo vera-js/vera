@@ -12,8 +12,14 @@
  * version, and is red when:
  *
  *   - it was published by anyone other than the trusted publisher (`_npmUser.trustedPublisher` absent), because then
- *     nothing shows that npm will take CI's token for it; or
+ *     nothing shows that npm will take CI's token for it, unless the package has an entry in
+ *     `scripts/confirmed-publishers.json`: the line `npm trust list <name>` printed for its binding, read by a person
+ *     with the owner's second factor, since the registry cannot show it (a first version is always published by hand,
+ *     so every package's second release needs one); or
  *   - the package was never published at all (a first publish is made by hand, by rule, before a release includes it).
+ *
+ * And for the list itself: an entry is red once its package's latest version came from the trusted publisher (CI has
+ * shown the binding; the entry must go), and an entry that names no public package of this repository is red.
  *
  * A registry it cannot read is red too, never a pass: "could not check" must not read as "checked". Each read is tried
  * three times first (`readRecord`), so one dropped request does not turn the gate or CI red.
@@ -29,7 +35,7 @@
 import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { packageDirs } from './packages.mjs';
-import { entry, readRecord, verdict } from './publisher-verdict.mjs';
+import { CONFIRMED_LIST, entry, listFaults, readRecord, verdict } from './publisher-verdict.mjs';
 
 const REGISTRY = (process.env.VERA_NPM_REGISTRY ?? 'https://registry.npmjs.org').replace(/\/$/, '');
 
@@ -58,7 +64,11 @@ try {
     if (!manifest.private) packages.push({ name: manifest.name, version: manifest.version });
   }
   if (packages.length === 0) throw new Error('found no public package: the check would pass on nothing');
-  const results = await Promise.all(packages.map(async ({ name, version }) => verdict(name, version, await record(name))));
+  const confirmed = JSON.parse(readFileSync(CONFIRMED_LIST, 'utf8')).bindings ?? {};
+  const results = await Promise.all(
+    packages.map(async ({ name, version }) => verdict(name, version, await record(name), Object.hasOwn(confirmed, name) ? confirmed[name] : undefined))
+  );
+  results.push(...listFaults(confirmed, new Set(packages.map((each) => each.name))));
   const red = results.filter((result) => result.verdict === 'red');
   for (const result of results) if (result.verdict !== 'skip') console.log(`${result.verdict === 'ok' ? '✓' : '✗'} ${result.why}`);
   const releasing = results.filter((result) => result.verdict !== 'skip').length;
