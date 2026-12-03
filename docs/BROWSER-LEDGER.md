@@ -517,6 +517,10 @@ from another machine, or after that is undone, has a variable changed.
   730 px, Firefox and WebKit not at all: the engine's doing or the driven mouse's is not known. Consequence:
   `<vera-tree>` reads no data of its own drag, and with nothing kept a drag is not its own. (Web Test Runner with Playwright's
   Chromium 159, Firefox 159 and WebKit 27.2, headless, Windows 11, one run each, 2026-12-02.)
+- **A `<form method="dialog">` does not close a `<dialog popover>` opened as a popover, and does close one opened with `show()`,** on Chromium 159, Firefox 159 and
+  Playwright's WebKit 27. `requestClose()` is on all three and a canceled `cancel` keeps the dialog open. After `close()` the focus goes to the opener only if it was
+  inside. A dialog shown by its `open` attribute, served or written, leaves the focus on the body. Consequence: a nonmodal dialog uses `show()` and not `popover`.
+  (One run each, headless, Windows 11, 2026-12-03.)
 
 ## CSS and the cascade
 
@@ -801,6 +805,15 @@ from another machine, or after that is undone, has a variable changed.
   was the only product change between the red run and the green one, so scroll anchoring is taken as the cause; it was not
   shown by a probe. Consequence: `<vera-kanban>` and `<vera-sortable-list>` set it on the host and all in it while an item is
   held. (Playwright's Firefox 159, headless, Windows 11, 2026-12-02.)
+- **In Firefox moving the split of a grid costs about 3.6 ms more than that of a flex row; in Chromium and Playwright's WebKit nothing.** One pane of 5,000
+  nodes of wrapping text beside another, the first one's width written 200 and 210 pixels in turn, each write followed by a read, median of 5 fresh browsers:
+  Firefox 159 9.4 ms (flex), 13.2 (`minmax(auto,…)` and `fr` tracks) and 13.1 (every track in pixels), so it is the grid and not its way of sizing.
+  Chromium 159 3.6, 3.6 and 3.5; WebKit 27 9.3, 9.1 and 9.0. `contain: layout` on the panes changed nothing on any. A custom property on the container that the
+  panes set to `initial` cost what an inline one did; one that they inherit cost 7.2, 14.5 and 18.6 against 3.4, 12.5 and 9.1.
+  Consequence: split-panel is a flex row. (Windows 11, headless, 2026-12-03.)
+- **A scrollbar that takes room does not move the split of two `flex: 1 1 0` border boxes; a padding does.** In 800 pixels one pane with a 15 pixel scrollbar:
+  400 and 400 on Chromium 159 and Playwright's WebKit 27, as in a grid. With a padding of 20 on one: 420 and 380 on those and on Firefox 159. Firefox showed no scrollbar
+  of any width in the probe, so it is not measured there. (One run each, headless, Windows 11, 2026-12-03.)
 
 ## Process and garbage
 
