@@ -120,7 +120,8 @@ const markIn = (control: Control): (() => void) => {
  *   ahead of every listener on the form, refuses a submit whose `submitter` is this control: a click, keyboard
  *   activation, implicit submission (its submitter is the default button) and `requestSubmit(control)` alike.
  * - A capture-phase `click` on the host refuses the press before the author's own handler on the control, since
- *   `aria-disabled` leaves the native click firing (and a link following its href).
+ *   `aria-disabled` leaves the native click firing (and a link following its href). A link's middle press fires
+ *   `auxclick`, not `click`, and opens it in a new tab: refused the same way. Its context menu's "Open in new tab" cannot be.
  * - Announced through `@vera-hooks/announce`, as `<vera-spinner>` is: once, only when the wait outlasts the settle
  *   window, with the done label (if any) when it ends.
  */
@@ -135,13 +136,18 @@ const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
     event.preventDefault();
     event.stopImmediatePropagation();
   };
+  const onMiddle = (event: Event): void => {
+    if ((event as MouseEvent).button === 1) refuse(event);
+  };
   const onSubmit = (event: Event): void => {
     if ((event as SubmitEvent).submitter === control) refuse(event);
   };
   host.addEventListener('click', refuse, true);
+  host.addEventListener('auxclick', onMiddle, true);
   win?.addEventListener('submit', onSubmit, true);
   return () => {
     host.removeEventListener('click', refuse, true);
+    host.removeEventListener('auxclick', onMiddle, true);
     win?.removeEventListener('submit', onSubmit, true);
     if (mark !== null) (mark as HTMLElement).hidden = true;
     control.removeAttribute('data-vera-pending');

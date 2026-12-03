@@ -7,7 +7,7 @@
  * row can read the engine's own accessibility tree (see labeled.test.js). Correctness only, headless: never time with it.
  */
 import { expect } from '@esm-bundle/chai';
-import { emulateMedia, sendKeys } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/button/dist/development/vera-button.js';
@@ -184,6 +184,32 @@ describe('vera-button', () => {
     expect(await nameViolations(wrap.querySelector('#planted').parentNode), 'CONTROL: axe reports the unnamed button').to.equal(1);
     wrap.querySelector('#planted').remove();
     expect(await nameViolations(wrap), ON).to.equal(0);
+  });
+
+  it('a pending link refuses a real middle press, which would open it in a new tab (CONTROL: at rest the window hears the press)', async function () {
+    /** An engine without auxclick would open the link in a new tab here, with nothing to refuse it by. */
+    if (!('onauxclick' in window)) this.skip();
+    const wrap = await mount('<vera-button><a href="#middle">Next</a></vera-button>');
+    const link = wrap.querySelector('a');
+    const seen = [];
+    /** Last in the page: what the host's capture did is read here, and nothing opens. */
+    const note = (event) => {
+      seen.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    window.addEventListener('auxclick', note);
+    const box = link.getBoundingClientRect();
+    const position = [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+    try {
+      await sendMouse({ type: 'click', button: 'middle', position });
+      wrap.querySelector('vera-button').setAttribute('pending', '');
+      await settle();
+      await sendMouse({ type: 'click', button: 'middle', position });
+    } finally {
+      window.removeEventListener('auxclick', note);
+    }
+    /** Refused in the host's capture, the event stops there and the window never hears it. */
+    expect(seen, ON).to.deep.equal([false]);
   });
 
   it('commandfor: at rest the button opens its dialog; pending, the press is refused and the dialog stays closed', async () => {

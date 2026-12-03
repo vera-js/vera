@@ -93,10 +93,16 @@ test('pending: aria-disabled (never disabled), the mark shown, a press refused b
   assert.equal(mark(button).textContent, '', 'the mark carries no text');
   button.click();
   assert.equal(presses, 0, 'refused');
+  /** A link's middle press is an auxclick, which opens it in a new tab: refused too, and a right press is left to its menu. */
+  let middles = 0;
+  button.addEventListener('auxclick', () => middles++);
+  const aux = (which) => button.dispatchEvent(new MouseEvent('auxclick', { button: which, bubbles: true, cancelable: true }));
+  assert.deepEqual([aux(1), aux(2), middles], [false, true, 1]);
   element.removeAttribute('pending');
   await settle();
   button.click();
   assert.equal(presses, 1, 'CONTROL: a press at rest reaches the author');
+  assert.deepEqual([aux(1), middles], [true, 2], 'CONTROL: a middle press at rest is the page\'s');
   assert.equal(button.hasAttribute('aria-disabled'), false);
   assert.equal(button.hasAttribute('data-vera-pending'), false);
   assert.equal(mark(button), null, 'the mark is removed when pending ends');
@@ -234,13 +240,15 @@ const CORPUS = [
   ['<vera-button><button type="button"><img src="x.png"></button></vera-button>', ['button-no-name']],
   ['<vera-button><button type="button" aria-label="  ">Save</button></vera-button>', ['button-empty-name']],
   ['<vera-button><button type="button" aria-labelledby="missing">Save</button></vera-button>', ['button-empty-name']],
+  /** An aria-labelledby that names nothing is passed over for the aria-label, as the engines do. */
+  ['<vera-button><button type="button" aria-labelledby="missing" aria-label="Save">Save</button></vera-button>', []],
   ['<vera-button><button type="button" aria-label="Submit form">Send</button></vera-button>', ['button-name-mismatch']],
   ['<vera-button>Save</vera-button>', ['button-no-control']],
   ['<vera-button href="/x"><a href="/x">Next</a></vera-button>', ['button-href-on-host']],
 ];
 
 test('development: the accessible-name corpus says exactly its codes, and production says nothing', async () => {
-  assert.ok(CORPUS.length >= 14, 'CONTROL: the corpus has its rows');
+  assert.ok(CORPUS.length >= 15, 'CONTROL: the corpus has its rows');
   let warned = 0;
   for (const [markup, expected] of CORPUS) {
     await mount(markup);

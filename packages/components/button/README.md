@@ -45,7 +45,8 @@ An unknown value is ignored, never guessed. Every option is observed.
   mid-action. An `aria-disabled` you set yourself is left as yours.
 - Your label stays in place, unseen, under a turning mark, so the button keeps its width and its accessible name, and
   no word is swapped for one a translator never sees. The mark is `aria-hidden`.
-- A press is refused before your own click handler on the control runs (a link does not navigate).
+- A press is refused before your own click handler on the control runs (a link does not navigate), and so is a
+  link's middle press, which would open it in a new tab. Its context menu's "Open in new tab" is the browser's, and still opens it.
 - A submit whose submitter is this control is refused: a click, Enter or Space on it, Enter in a field when it is the
   form's default button, and `form.requestSubmit(button)`. Its `type` is never changed: a submit button turned
   `type="button"` while pending would stop being the default button, and Enter in a field would submit through the
