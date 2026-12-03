@@ -2,8 +2,8 @@
  * **<vera-menu> over the author's trigger and items**, through its real bundle in jsdom: the wiring it sets at connect
  * (roles, ids, `popovertarget`, labels, separators, `aria-keyshortcuts` from a shown shortcut), what choosing an item does
  * (the item's own click first, then a cancelable `menuaction`; a checkbox or radio item's `aria-checked`; an
- * `aria-disabled` item doing nothing), what it warns (once, with a code), two instances' ids, and its listeners gone with
- * the element. jsdom has no popover, so opening, focus by modality, the keys and placement are an engine's to answer:
+ * `aria-disabled` item doing nothing), what it warns (once, with a code), two instances' ids, a menu that comes after
+ * connect served, nothing written twice, and its listeners and everything it wrote gone with the element. jsdom has no popover, so opening, focus by modality, the keys and placement are an engine's to answer:
  * `tests/browser/menu.test.js`. Runs against both builds.
  */
 import { test } from 'node:test';
@@ -335,4 +335,56 @@ test('show() on an element with no menu, or removed, does nothing (CONTROL: with
   assert.deepEqual(calls, ['menu']);
   delete prototype.showPopover;
   said.length = 0;
+});
+
+test('a release gives back all it wrote: trigger, menu, items, separator and shortcut as the author had them (CONTROL: wired while connected)', async () => {
+  const el = await mount('<button slot="trigger" style="color: red">Go</button><div slot="menu" aria-label="Acts" hidden><button>Save <kbd>Ctrl+S</kbd></button><hr></div>');
+  const trigger = el.querySelector('[slot="trigger"]');
+  const menu = menuOf(el);
+  const [one, rule, key] = ['button', 'hr', 'kbd'].map((name) => menu.querySelector(name));
+  const read = () => [
+    ['id', 'aria-haspopup', 'aria-controls', 'popovertarget'].map((name) => trigger.getAttribute(name) !== null),
+    ['id', 'role', 'data-vera-part', 'data-vera-menu', 'tabindex', 'popover', 'hidden'].map((name) => menu.getAttribute(name) !== null),
+    [one.getAttribute('role'), one.getAttribute('aria-keyshortcuts'), rule.getAttribute('role'), key.getAttribute('aria-hidden')],
+    [trigger.style.getPropertyValue('anchor-name') !== '', trigger.style.color, menu.style.getPropertyValue('--_vera-menu-anchor') !== ''],
+  ];
+  assert.deepEqual(read(), [[true, true, true, true], [true, true, true, true, true, true, false], ['menuitem', 'Control+S', 'separator', 'true'], [true, 'red', true]], 'CONTROL: wired');
+  const holder = el.parentElement;
+  el.remove();
+  await settle();
+  assert.deepEqual(read(), [[false, false, false, false], [false, false, false, false, false, false, true], [null, null, null, null], [false, 'red', false]]);
+  holder.remove();
+});
+
+test('a menu that comes after connect is served, and its trigger wired (CONTROL: before it came, the trigger is the author\'s)', async () => {
+  const el = await mount('<button slot="trigger">Go</button>');
+  saidOnce(/menu-no-list/);
+  const trigger = el.querySelector('[slot="trigger"]');
+  assert.equal(trigger.getAttribute('aria-haspopup'), null, 'CONTROL');
+  const menu = el.appendChild(doc.createElement('div'));
+  menu.setAttribute('slot', 'menu');
+  menu.innerHTML = '<button>One</button>';
+  await settle();
+  assert.deepEqual([trigger.getAttribute('aria-haspopup'), trigger.getAttribute('aria-controls') === menu.id, menu.getAttribute('role'), menu.querySelector('button').getAttribute('role')], ['menu', true, 'menu', 'menuitem']);
+  assert.deepEqual(said.splice(0), []);
+  drop(el);
+});
+
+test('an opening writes nothing already there: roles, separators and shortcuts are written once (CONTROL: an item added since is written)', async () => {
+  const el = await mount('<button slot="trigger">Go</button><div slot="menu"><button>Save <kbd>Ctrl+S</kbd></button><hr><button>Two</button></div>');
+  const menu = menuOf(el);
+  const written = [];
+  const watch = new MutationObserver((list) => written.push(...list.map((record) => `${record.target.localName} ${record.attributeName}`)));
+  watch.observe(menu, { attributes: true, subtree: true, attributeFilter: ['role', 'aria-keyshortcuts', 'aria-hidden'] });
+  const opening = () => menu.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+  menu.appendChild(doc.createElement('button')).textContent = 'Three';
+  opening();
+  await settle();
+  assert.deepEqual(written.splice(0), ['button role'], 'CONTROL: the new item');
+  opening();
+  opening();
+  await settle();
+  watch.disconnect();
+  assert.deepEqual(written, []);
+  drop(el);
 });

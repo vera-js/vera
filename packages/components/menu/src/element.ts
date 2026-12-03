@@ -17,7 +17,7 @@
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, createStandIn, isPopoverOpen, markCrossed } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -58,12 +58,6 @@ const uid: { n: number } = ((globalThis as Record<symbol, unknown>)[Symbol.for('
 
 const ITEM = 'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
 const CHECKABLE = /^menuitem(checkbox|radio)$/;
-/** An item's text for typeahead and for `value`: its own words, a shortcut's `<kbd>` left out. */
-const words = (item: Element): string => {
-  let text = '';
-  for (const node of item.childNodes) if (!(node.nodeType === 1 && /^(kbd|vera-kbd)$/.test((node as Element).localName))) text += node.textContent ?? '';
-  return text.trim();
-};
 /** What the user types in, whose native menu has paste and spelling: an input that holds text, a textarea, or rich text. */
 const WRITABLE = 'textarea,input:not([type="button"],[type="checkbox"],[type="color"],[type="file"],[type="image"],[type="radio"],[type="range"],[type="reset"],[type="submit"]),[contenteditable]:not([contenteditable="false"])';
 const inert = (item: Element): boolean => item.getAttribute('aria-disabled') === 'true';
@@ -90,45 +84,65 @@ const shortcut = (text: string, mac: boolean): string | null => {
   return said.join('+');
 };
 
+type Parts = { menu: HTMLElement | null; trigger: HTMLElement | null; target: HTMLElement | null };
+/** The host's own parts, read again whenever its children change: a menu, trigger or target may come after connect. */
+const partsOf = (host: MenuHost): Parts => {
+  const context = host.opener === 'context';
+  return {
+    menu: host.querySelector<HTMLElement>(':scope > [slot="menu"]'),
+    trigger: context ? null : host.querySelector<HTMLElement>(':scope > [slot="trigger"]'),
+    target: context ? host.querySelector<HTMLElement>(':scope > [slot="target"]') : null,
+  };
+};
+/** Development: what is missing, a task after connect, so a framework that appends the parts after the host has run. */
+const check = (host: MenuHost, { menu, trigger, target }: Parts): void => {
+  if (menu === null) console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-list', __DEV__ && PROSE['menu-no-list']()));
+  else if (host.opener === 'context' && target === null) console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-target', __DEV__ && PROSE['menu-no-target']()));
+  else if (host.opener !== 'context' && trigger === null) console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-trigger', __DEV__ && PROSE['menu-no-trigger']()));
+};
+
 export const setup = (host: MenuHost) => {
   host.setAttribute('data-vera-menu', '');
   effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+  effect(() => {
+    if (host.ownerDocument.defaultView === null) return undefined;
+    return serveFound(
+      host,
+      () => partsOf(host),
+      ({ menu, trigger, target }) => (menu === null || (trigger ?? target) === null ? null : serve(host, menu, trigger, target)),
+      (parts) => {
+        if (__DEV__) check(host, parts);
+      },
+    );
+  });
+};
 
-  const menu = host.querySelector<HTMLElement>(':scope > [slot="menu"]');
-  if (menu === null) {
-    if (__DEV__) console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-list', __DEV__ && PROSE['menu-no-list']()));
-    return;
-  }
-  const context = host.opener === 'context';
-  const trigger = context ? null : host.querySelector<HTMLElement>(':scope > [slot="trigger"]');
-  const target = context ? host.querySelector<HTMLElement>(':scope > [slot="target"]') : null;
-  if (context ? target === null : trigger === null) {
-    if (__DEV__) {
-      if (context) console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-target', __DEV__ && PROSE['menu-no-target']()));
-      else console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-trigger', __DEV__ && PROSE['menu-no-trigger']()));
-    }
-    return;
-  }
-
+/** One menu with its trigger or its target. Everything written on the author's nodes is given back at the release. */
+const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, target: HTMLElement | null): (() => void) => {
+  const doc = host.ownerDocument;
+  const win = doc.defaultView as Window & typeof globalThis;
+  const lent = borrow();
+  const menuStyle = borrowStyle(menu);
+  const triggerStyle = trigger === null ? null : borrowStyle(trigger);
   const id = `vm${++uid.n}`;
   const name = `--_vera-menu-${id}`;
-  if (!menu.id) menu.id = `${id}-menu`;
-  menu.setAttribute('role', 'menu');
-  menu.setAttribute('data-vera-part', 'menu');
-  menu.setAttribute('data-vera-menu', '');
-  menu.setAttribute('tabindex', '-1');
-  if (!menu.hasAttribute('popover')) menu.setAttribute('popover', 'auto');
-  menu.removeAttribute('hidden');
-  const use = (anchorName: string) => menu.style.setProperty('--_vera-menu-anchor', anchorName);
+  if (!menu.id) lent.write(menu, 'id', `${id}-menu`);
+  lent.write(menu, 'role', 'menu');
+  lent.write(menu, 'data-vera-part', 'menu');
+  lent.write(menu, 'data-vera-menu', '');
+  lent.write(menu, 'tabindex', '-1');
+  if (!menu.hasAttribute('popover')) lent.write(menu, 'popover', 'auto');
+  lent.write(menu, 'hidden', null);
+  const use = (anchorName: string) => menuStyle.write('--_vera-menu-anchor', anchorName);
   use(name);
 
   if (trigger !== null) {
-    if (!trigger.id) trigger.id = `${id}-trigger`;
-    trigger.setAttribute('aria-haspopup', 'menu');
-    trigger.setAttribute('aria-controls', menu.id);
-    trigger.setAttribute('popovertarget', menu.id);
-    trigger.style.setProperty('anchor-name', name);
-    if (!menu.hasAttribute('aria-label')) menu.setAttribute('aria-labelledby', trigger.id);
+    if (!trigger.id) lent.write(trigger, 'id', `${id}-trigger`);
+    lent.write(trigger, 'aria-haspopup', 'menu');
+    lent.write(trigger, 'aria-controls', menu.id);
+    lent.write(trigger, 'popovertarget', menu.id);
+    triggerStyle?.write('anchor-name', name);
+    if (!menu.hasAttribute('aria-label')) lent.write(menu, 'aria-labelledby', trigger.id);
   } else {
     if (__DEV__ && !menu.hasAttribute('aria-label') && !menu.hasAttribute('aria-labelledby'))
       console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-label', __DEV__ && PROSE['menu-no-label']()));
@@ -140,26 +154,28 @@ export const setup = (host: MenuHost) => {
     const unseen = item.closest('[hidden]');
     return unseen !== null && menu.contains(unseen);
   };
-  /** The items, roles set: `menuitem` unless the author wrote a checkable role; `<hr>` a separator. */
+  /** The items, roles set: `menuitem` unless the author wrote a checkable role; `<hr>` a separator. Written only where it differs: each key asks for them. */
   const items = (): HTMLElement[] => {
     const all = [...menu.querySelectorAll<HTMLElement>(ITEM)];
     for (const item of all) {
       const role = item.getAttribute('role');
-      if (role === null || !role.startsWith('menuitem')) item.setAttribute('role', 'menuitem');
+      if (role === null || !role.startsWith('menuitem')) lent.write(item, 'role', 'menuitem');
     }
-    for (const rule of menu.querySelectorAll('hr')) rule.setAttribute('role', 'separator');
+    for (const rule of menu.querySelectorAll('hr')) lent.write(rule, 'role', 'separator');
     return all;
   };
-  const mac = /Mac|iPhone|iPad/.test(host.ownerDocument.defaultView?.navigator?.platform ?? '');
+  /** Apple's platforms, by the client hints first (Chromium), else the older name. */
+  const nav = win.navigator as Navigator & { userAgentData?: { platform?: string } };
+  const mac = /Mac|iPhone|iPad|iOS/.test(nav.userAgentData?.platform || nav.platform || '');
   /** The items as they are now: here, and at each opening, since the page may have added some. */
   const dress = (): void => {
     for (const item of items()) {
       /** A shown shortcut is hidden from the item's name and, where it parses as words, said by `aria-keyshortcuts`. */
       const shown = item.querySelector(':scope > kbd, :scope > vera-kbd');
       if (shown === null) continue;
-      shown.setAttribute('aria-hidden', 'true');
+      lent.write(shown, 'aria-hidden', 'true');
       const said = shortcut(shown.localName === 'vera-kbd' ? (shown.getAttribute('keys') ?? '') : (shown.textContent ?? ''), mac);
-      if (said !== null && !item.hasAttribute('aria-keyshortcuts')) item.setAttribute('aria-keyshortcuts', said);
+      if (said !== null && !item.hasAttribute('aria-keyshortcuts')) lent.write(item, 'aria-keyshortcuts', said);
     }
   };
   dress();
@@ -178,9 +194,7 @@ export const setup = (host: MenuHost) => {
    */
   const standIn = /*@__NOINLINE__*/ createStandIn({ popup: menu, trigger, parent: host, name, use, part: 'point' });
 
-  effect(() => {
-    const doc = host.ownerDocument;
-    const win = doc.defaultView as Window & typeof globalThis;
+  {
     const roving = rovingFocus(menu, {
       items,
       orientation: 'vertical',
@@ -336,7 +350,7 @@ export const setup = (host: MenuHost) => {
       }
       if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && event.key !== ' ') {
         const all = reachable();
-        const index = typeahead.type(event.key, event.timeStamp, all.map((entry) => ({ label: words(entry) })), Math.max(0, all.indexOf(item as HTMLElement)));
+        const index = typeahead.type(event.key, event.timeStamp, all.map((entry) => ({ label: itemText(entry) })), Math.max(0, all.indexOf(item as HTMLElement)));
         if (index >= 0) roving.focus(all[index]);
       }
     };
@@ -365,7 +379,7 @@ export const setup = (host: MenuHost) => {
         }
       }
       const reason: MenuActionReason = event.detail === 0 ? 'keyboard' : 'pointer';
-      const detail: MenuActionDetail = { item, value: item.getAttribute('value') ?? words(item), checked, reason };
+      const detail: MenuActionDetail = { item, value: item.getAttribute('value') ?? itemText(item), checked, reason };
       const go = host.dispatchEvent(new win.CustomEvent('menuaction', { detail, bubbles: true, cancelable: true }));
       const stay = !go || item.hasAttribute('data-keep-open') || (key === ' ' && checked !== null);
       if (!stay) close();
@@ -409,6 +423,9 @@ export const setup = (host: MenuHost) => {
       standIn.release();
       roving.release();
       if (open()) menu.hidePopover();
+      triggerStyle?.giveBack();
+      menuStyle.giveBack();
+      lent.giveBack();
     };
-  });
+  }
 };

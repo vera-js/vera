@@ -33,7 +33,7 @@ document.querySelector('vera-menubar').addEventListener('menuaction', (event) =>
 - **With no script** it is a row of buttons. Written with `popover` and `popovertarget` they open their menus, and Tab reaches each.
   The `menubar` and `menuitem` roles come with the script, so nobody is told of arrow keys that are not there.
 - **Keys on the bar:** one Tab stop. Left and Right go along it and around, Home and End to its ends, a letter to the next item that
-  starts with it. Enter, Space and Down open on the first item, Up on the last.
+  starts with it (its own words: a shown `<kbd>` is left out). Enter, Space and Down open on the first item, Up on the last.
 - **Keys in a menu:** Left and Right go to the next menu of the bar and open it, with focus on its item in the bar; Down goes in. Escape
   closes. A field inside a menu keeps its own arrows.
 - **A mouse** opens by a press. While a menu is open, going over another item switches to it; going over

@@ -16,3 +16,10 @@ export const nameOf = (item: Element, control: Element): string => {
   const text = item.getAttribute('data-vera-label') ?? textOf(item);
   return (text.trim() || control.getAttribute('aria-label') || (control.textContent ?? '')).replace(/\s+/g, ' ').trim();
 };
+
+/** An item's text for typeahead and for a value: its own words, a shortcut's `<kbd>` left out. Shared by menu and menubar. */
+export const itemText = (item: Element): string => {
+  let text = '';
+  for (const node of item.childNodes) if (!(node.nodeType === 1 && /^(kbd|vera-kbd)$/.test((node as Element).localName))) text += node.textContent ?? '';
+  return text.trim();
+};

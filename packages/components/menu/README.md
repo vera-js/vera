@@ -36,9 +36,13 @@ platform puts a popover), and its items are real buttons and links.
 
 **Focus follows how it opened.** A key (Enter, Space, ArrowDown) or a screen reader's click focuses the first item,
 ArrowUp the last; a pointer focuses the menu itself, so no item shows a focus ring until the first arrow moves to one.
-The arrows, Home and End move one tab stop, and typing jumps to the next item starting with the letters. Tab closes
+The arrows, Home and End move one tab stop, and typing jumps to the next item starting with the letters (an item's own words: a shown `<kbd>` shortcut is left out). Tab closes
 the menu and moves on from the trigger; Escape closes it and returns focus to the trigger. After a choice focus goes back to
 the trigger too, unless your handler moved it elsewhere.
+
+**Your markup, lent.** A trigger or menu your framework appends after the element connects is served when it comes.
+What the element writes (roles, ids, `popover`, `popovertarget`, labels, the anchor) goes only where it differs, and is
+given back when the element is removed: the trigger and menu are as you wrote them.
 
 **Open state is the platform's.** A menu's being open is a moment, not app state, so the host reflects nothing: style an
 open menu with `vera-menu:has(> [slot="menu"]:popover-open)` and listen to the container's `toggle` event.

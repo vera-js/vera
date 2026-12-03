@@ -8,7 +8,7 @@
  * platform keeps one menu open (`popover="auto"`) and closes it.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, isPopoverOpen } from '@verajs/components-utils';
+import { adoptOwnSheet, isPopoverOpen, itemText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -106,7 +106,7 @@ export const setup = (host: HTMLElement) => {
         if (item !== null) {
           /** A letter goes to the bar's next item that starts with it. Space is the button's own. */
           if (event.key.length !== 1 || event.key === ' ') return;
-          const to = typeahead.type(event.key, event.timeStamp, all.map((each) => ({ label: (each.textContent ?? '').trim() })), Math.max(0, all.indexOf(item)));
+          const to = typeahead.type(event.key, event.timeStamp, all.map((each) => ({ label: itemText(each) })), Math.max(0, all.indexOf(item)));
           if (to >= 0 && all[to] !== item) go(all[to]);
           return;
         }

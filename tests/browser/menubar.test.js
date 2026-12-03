@@ -63,6 +63,15 @@ it('it is a menubar of menuitems with one Tab stop, and the arrows go around it 
   expect(open()).to.deep.equal([]);
 });
 
+it('a letter goes by an item\'s own words, a shortcut shown before them left out (CONTROL: focus starts on File)', async () => {
+  await place('', '', '<button type="button" id="Help"><kbd>F1</kbd> Help</button>');
+  $('File').focus();
+  expect(focused(), `${ON}: CONTROL`).to.equal('File');
+  await sendKeys({ press: 'h' });
+  expect(focused(), ON).to.equal('Help');
+  expect(open()).to.deep.equal([]);
+});
+
 it('Down opens on the first item and Up on the last; Right in a menu opens the next with focus on the bar, and Down then goes in', async () => {
   await place();
   $('File').focus();
