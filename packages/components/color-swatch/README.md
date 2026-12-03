@@ -31,7 +31,8 @@ checkbox takes its label's text, shown or hidden visually. Nothing here runs per
 **To show a color and nothing more**, write `<span data-vera-color-swatch role="img" aria-label="Coral"></span>`, or
 `aria-hidden="true"` where the words are beside it.
 
-**Disabled** is a line across the color, which keeps the color true. Some libraries draw such a line for "no color".
+**Disabled** (`disabled`, or `aria-disabled="true"` on a button you keep focusable) is a line across the color, which keeps the
+color true, and a label whose input is disabled takes no pointer. Some libraries draw such a line for "no color".
 
 **Selected** is `:checked`, or `aria-pressed="true"` on a button, which you write. It is a ring around the color with a gap between,
 so it shows on any color. Leave 8px or more between swatches for it.

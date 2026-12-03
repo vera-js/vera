@@ -7,7 +7,8 @@
  * - **The color is `--vera-color-swatch-color`**, painted over a checkerboard, so a transparent one shows how much.
  * - **Selected** (`:checked`, or a button's `aria-pressed="true"`) is a ring outside the color, with a gap: text color on the
  *   page's background, so it never depends on the swatch's color. The focus ring goes outside both.
- * - **Disabled** is a line across it, never a fade, which would show another color.
+ * - **Disabled** (`:disabled`, or `aria-disabled="true"` on a button kept focusable) is a line across it, never a fade, which would
+ *   show another color. A label whose input is disabled takes no pointer.
  * - **Forced colors** would replace the color, which is the whole content, so the swatch opts out and names system colors for
  *   its edge and rings. It prints its color for the same reason.
  */
@@ -20,6 +21,7 @@ const MARK = '[data-vera-color-swatch]:not([data-vera-look="none"])';
 /** What is painted, in `state`. */
 const swatch = (state = ''): string => `:where(:is(:is(button,span)${MARK},label${MARK}>input:is([type="checkbox"],[type="radio"]))${state})`;
 const SELECTED = ':is(:checked,[aria-pressed="true"])';
+const DISABLED = ':is(:disabled,[aria-disabled="true"])';
 const COLOR = 'var(--vera-color-swatch-color,transparent)';
 const SIZE = 'max(24px,var(--vera-color-swatch-size,2em))';
 /** The color over its checkerboard, with `over` on top. */
@@ -34,10 +36,11 @@ export const LOOK =
   `${swatch()}{appearance:none;flex:none;box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};margin:0;padding:0;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};font-size:inherit;cursor:pointer;` +
   `background:${painted()};forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
   `:where(span${MARK}){display:inline-block;cursor:auto}` +
+  `:where(label${MARK}:has(>input:disabled)){cursor:default}` +
   `${swatch(SELECTED)}{${ring(BG, FG)}}` +
   `${swatch(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${swatch(`${SELECTED}:focus-visible`)}{outline-offset:6px}` +
-  `${swatch(':disabled')}{background:${painted(line(BG, FG))};cursor:default}` +
-  `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(':disabled')}{background:${painted(line('Canvas', 'GrayText'))}}${swatch(':focus-visible')}{outline-color:Highlight}}` +
+  `${swatch(DISABLED)}{background:${painted(line(BG, FG))};cursor:default}` +
+  `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(DISABLED)}{background:${painted(line('Canvas', 'GrayText'))}}${swatch(':focus-visible')}{outline-color:Highlight}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-color-swatch][hidden]:not([hidden="until-found"])){display:none}';

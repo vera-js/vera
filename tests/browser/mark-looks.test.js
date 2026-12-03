@@ -139,6 +139,17 @@ it('color-swatch: disabled is a line over the true color, never a fade (CONTROL:
   expect(style(box.children[1]).backgroundImage, ON).to.contain('rgb(1, 2, 3)');
 });
 
+it('color-swatch: aria-disabled is a line too, and a disabled radio\'s label takes no pointer (CONTROL: enabled, no line and a pointer)', async () => {
+  const box = await place(
+    `<button data-vera-color-swatch ${PAINT} aria-label="Ink"></button><button aria-disabled="true" data-vera-color-swatch ${PAINT} aria-label="Ink"></button>` +
+      `<label data-vera-color-swatch ${PAINT}><input type="radio"> Ink</label><label data-vera-color-swatch ${PAINT}><input type="radio" disabled> Ink</label>`,
+  );
+  const [enabled, held, open, shut] = box.children;
+  const layers = (swatch) => style(swatch).backgroundImage.split('gradient(').length - 1;
+  expect([layers(enabled), layers(held)], ON).to.deep.equal([2, 3]);
+  expect([style(open).cursor, style(shut).cursor], ON).to.deep.equal(['pointer', 'default']);
+});
+
 it('forced colors: a selected filter chip has the thicker edge, an unselected one the thin (CONTROL: forced colors are on)', async function () {
   if (ENGINE?.name === 'WebKit') return this.skip();
   const box = await place('<label data-vera-chip><input type="checkbox"> Small</label><label data-vera-chip><input type="checkbox" checked> Medium</label>');
