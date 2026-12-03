@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, labelName } from '@verajs/components-utils';
+import { adoptOwnSheet, labelName, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './transfer-list/sheet.js';
@@ -69,8 +69,8 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   /** The author's "nothing chosen yet", and what its `hidden` was. */
   let empty: { node: HTMLElement; was: HTMLElement['hidden'] } | null = null;
 
-  const words = (key: keyof typeof WORDS, item: string): string =>
-    (host.getAttribute(key) ?? WORDS[key]).replace('{item}', () => item).replace('{count}', () => String(entries.size));
+  /** `{count}` in the page's numerals, and `-one`, `-few` and the rest where a language counts in forms. */
+  const words = (key: keyof typeof WORDS, item: string): string => wordsOf(host, key, WORDS[key], { item, count: entries.size });
 
   const button = (name: 'handle' | 'remove', key: 'move-text' | 'remove-text'): HTMLButtonElement => {
     const node = doc.createElement('button');
@@ -127,13 +127,17 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     });
   };
 
+  /** Set once it is made: what `sync` itself writes needs no second pass. */
+  let observer: MutationObserver | null = null;
   /** The entries follow the checkboxes: one that is ticked comes at the end, one that is not goes, the others keep their place. */
   const sync = (): void => {
     const boxes = boxesIn(host, list);
     const now = standing();
-    /** Of those that were there and are: one may have come or gone in the same task. */
-    const stayed = left.filter((node) => now.includes(node));
-    if (now.filter((node) => left.includes(node)).some((node, i) => node !== stayed[i])) theirs = true;
+    /** Of those that were there and are: one may have come or gone in the same task. Sets: 500 chosen are 500 steps, not 250,000. */
+    const nowSet = new Set(now);
+    const leftSet = new Set(left);
+    const stayed = left.filter((node) => nowSet.has(node));
+    if (now.filter((node) => leftSet.has(node)).some((node, i) => node !== stayed[i])) theirs = true;
     const ticked = new Set(boxes.filter((box) => box.checked));
     for (const [box, { node }] of [...entries])
       if (!ticked.has(box)) {
@@ -152,10 +156,13 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     }
     /** Ours that a page took out as it drew the list again: each goes back after the one it stood after. */
     const ours = new Set([...entries.values()].map(({ node }) => node));
+    const placed = new Set(order);
     left
       .filter((node) => ours.has(node))
       .forEach((node, i, all) => {
-        if (!order.includes(node)) order.splice(i === 0 ? 0 : order.indexOf(all[i - 1]) + 1, 0, node);
+        if (placed.has(node)) return;
+        order.splice(i === 0 ? 0 : order.indexOf(all[i - 1] as HTMLElement) + 1, 0, node);
+        placed.add(node);
       });
     arrange(theirs ? [...order, ...added] : inPlace([...ticked]).map((box) => (entries.get(box) as Entry).node));
     left = standing();
@@ -165,6 +172,11 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
       empty = note === null ? null : { node: note, was: note.hidden };
     }
     if (note !== null && note.hidden !== entries.size > 0) note.hidden = entries.size > 0;
+    observer?.takeRecords();
+  };
+  /** A value a script wrote to `checked` raises no event: at focus, only a box whose state the entries do not match calls for a pass. */
+  const onFocusIn = (): void => {
+    if (boxesIn(host, list).some((box) => box.checked !== entries.has(box))) sync();
   };
 
   /**
@@ -242,22 +254,22 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   };
 
   sync();
-  const observer = new win.MutationObserver(sync);
+  observer = new win.MutationObserver(sync);
   observer.observe(host, { childList: true, subtree: true, characterData: true, attributeFilter: ['aria-label', 'checked', 'data-vera-label', 'disabled'] });
   host.addEventListener('change', onChange);
   host.addEventListener('click', onClick);
   /** A value a script wrote to `checked` raises no event. */
-  host.addEventListener('focusin', sync);
+  host.addEventListener('focusin', onFocusIn);
   root.addEventListener('reset', onReset);
   root.addEventListener('formdata', onFormData);
   /** A page that comes back has its form's state put back after this ran. */
   win.addEventListener('pageshow', sync);
   return () => {
-    observer.disconnect();
+    observer?.disconnect();
     win.clearTimeout(resetting);
     host.removeEventListener('change', onChange);
     host.removeEventListener('click', onClick);
-    host.removeEventListener('focusin', sync);
+    host.removeEventListener('focusin', onFocusIn);
     root.removeEventListener('reset', onReset);
     root.removeEventListener('formdata', onFormData);
     win.removeEventListener('pageshow', sync);

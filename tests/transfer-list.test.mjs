@@ -243,6 +243,33 @@ test('rows that come, go and change are followed; a checked a script writes is r
   assert.deepEqual(labels(), ['Size', 'New'], 'by the rows, since the user has chosen nothing yet');
 });
 
+test('a choice is one pass, and a focus that finds nothing changed is none (CONTROL: a checked a script wrote is read at focus)', async () => {
+  await mount();
+  /** `sync` asks for the note once a pass. */
+  const own = host.querySelector.bind(host);
+  let passes = 0;
+  host.querySelector = (selector) => {
+    if (selector === '[data-vera-part="empty"]') passes++;
+    return own(selector);
+  };
+  try {
+    box('size').click();
+    await settle();
+    assert.equal(passes, 1, 'a click: its own writes make no second pass');
+    passes = 0;
+    box('size').dispatchEvent(new win.Event('focusin', { bubbles: true }));
+    await settle();
+    assert.equal(passes, 0, 'a focus with nothing to read');
+    box('date').checked = true;
+    box('date').dispatchEvent(new win.Event('focusin', { bubbles: true }));
+    await settle();
+    assert.equal(passes, 1, 'CONTROL');
+    assert.deepEqual(labels(), ['Name', 'Size', 'Date'], 'CONTROL: read');
+  } finally {
+    delete host.querySelector;
+  }
+});
+
 test('a checkbox outside a row is the page\'s, and the note is hidden while something is chosen', async () => {
   await mount(ROWS, { more: '<input type="checkbox" name="all" checked>', chosen: '<ol data-vera-part="chosen"></ol><p data-vera-part="empty">None</p>' });
   const note = host.querySelector('p');
@@ -267,6 +294,16 @@ test('the count is said when a row is ticked and when it is taken away; a reset 
   box('date').click();
   await wait(300);
   assert.equal(said().includes('Date added'), false);
+});
+
+test('the count is said in the page\'s numerals (CONTROL: English above)', async () => {
+  await mount(ROWS, { attributes: 'lang="ar-EG"' });
+  const two = new Intl.NumberFormat('ar-EG').format(2);
+  assert.notEqual(two, '2', 'CONTROL: this Node has the numerals');
+  const said = () => [...document.querySelectorAll('[aria-live]')].map((region) => region.textContent).join(' ');
+  box('size').click();
+  for (let i = 0; i < 100 && !said().includes('Size added'); i++) await wait(20);
+  assert.ok(said().includes(`Size added, ${two} chosen`), said());
 });
 
 test('when the element goes, the names are back, the entries are gone and the form has the checkboxes again', async () => {

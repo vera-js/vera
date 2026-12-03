@@ -60,7 +60,7 @@ having: they need no explaining.
 A row's name is its `data-vera-label`, else its checkbox's label without what is marked `data-vera-part="description"`. A name that changes is followed. A disabled checkbox that is
 ticked keeps its entry, submits nothing, and its remove button is disabled.
 
-**Words.** `move-text`, `remove-text`, `added-message` and `removed-message`, English by default, with `{item}` and, in the messages, `{count}`. An empty message
+**Words.** `move-text`, `remove-text`, `added-message` and `removed-message`, English by default, with `{item}` and, in the messages, `{count}` in the page's numerals (`added-message-one`, `-few` and the rest for a language's plural forms). An empty message
 says nothing. A note marked `data-vera-part="empty"` is hidden while something is chosen.
 
 **Look.** Zero specificity, and `data-vera-look="none"` drops it. The two lists stand side by side where both have 14em, else one
