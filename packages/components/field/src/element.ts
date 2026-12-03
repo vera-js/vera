@@ -399,7 +399,8 @@ export const setup = (host: HTMLElement) => {
     if (!isServer()) /*@__NOINLINE__*/ adoptOwnSheet(host, SHEET, LOOK);
     listen(root);
     let wired: Wired | null = null;
-    const observer = new MutationObserver(() => track(findControl(field)));
+    /** The field's own window: one adopted into another document observes there. */
+    const observer = new (field.ownerDocument.defaultView ?? globalThis).MutationObserver(() => track(findControl(field)));
     const watch = (control: Element | null): void => {
       observer.disconnect();
       if (control === null) {

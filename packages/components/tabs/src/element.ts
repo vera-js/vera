@@ -195,12 +195,12 @@ export const setup = (host: TabsHost) => {
       return;
     }
     const detail: TabChangeDetail = { value: key, previous: current, reason };
-    if (!host.dispatchEvent(new CustomEvent('beforetabchange', { detail, bubbles: true, cancelable: reason !== 'find' }))) return;
+    if (!host.dispatchEvent(new (host.ownerDocument.defaultView ?? globalThis).CustomEvent('beforetabchange', { detail, bubbles: true, cancelable: reason !== 'find' }))) return;
     asked = null;
     selected = null;
     current = key;
     apply();
-    host.dispatchEvent(new CustomEvent('tabchange', { detail, bubbles: true }));
+    host.dispatchEvent(new (host.ownerDocument.defaultView ?? globalThis).CustomEvent('tabchange', { detail, bubbles: true }));
   };
 
   /** Scrolls the list's own box alone: `scrollIntoView` would scroll the page too. */
@@ -260,12 +260,12 @@ export const setup = (host: TabsHost) => {
       if (index >= 0) choose(keyOf(all[index], index), 'find');
     };
     /** Tabs added, removed, renamed or disabled later: the wiring is applied again; a disabled selected tab hands over. */
-    const observer = new MutationObserver(() => {
+    const observer = new (host.ownerDocument.defaultView ?? globalThis).MutationObserver(() => {
       const [before, node, waiting] = [current, selected, asked];
       apply();
       /** Not where the selected tab only has another place, nor where a `value` written before has found its tab. */
       if (before !== null && current !== null && current !== before && selected !== node && asked === waiting)
-        host.dispatchEvent(new CustomEvent('tabchange', { detail: { value: current, previous: before, reason: 'disabled' }, bubbles: true }));
+        host.dispatchEvent(new (host.ownerDocument.defaultView ?? globalThis).CustomEvent('tabchange', { detail: { value: current, previous: before, reason: 'disabled' }, bubbles: true }));
     });
     list.addEventListener('click', onClick);
     list.addEventListener('focusout', onFocusOut);

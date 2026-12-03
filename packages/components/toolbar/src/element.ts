@@ -181,13 +181,13 @@ export const setup = (host: ToolbarHost) => {
       const on = radio || item.getAttribute(state) !== 'true';
       if (radio && item.getAttribute(state) === 'true') return;
       const detail: ToolbarToggleDetail = { item, on, reason };
-      if (!item.dispatchEvent(new CustomEvent('beforetoolbartoggle', { detail, bubbles: true, cancelable: true }))) return;
+      if (!item.dispatchEvent(new (host.ownerDocument.defaultView ?? globalThis).CustomEvent('beforetoolbartoggle', { detail, bubbles: true, cancelable: true }))) return;
       if (radio) {
         const group = item.closest('[role="radiogroup"]') ?? host;
         for (const other of group.querySelectorAll('[role="radio"][aria-checked="true"]')) if (other !== item) other.setAttribute('aria-checked', 'false');
       }
       item.setAttribute(state, String(on));
-      item.dispatchEvent(new CustomEvent('toolbartoggle', { detail, bubbles: true }));
+      item.dispatchEvent(new (host.ownerDocument.defaultView ?? globalThis).CustomEvent('toolbartoggle', { detail, bubbles: true }));
     };
 
     const onClick = (event: MouseEvent) => {
