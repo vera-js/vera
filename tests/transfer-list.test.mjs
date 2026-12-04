@@ -326,3 +326,60 @@ test('development says what is missing (production is silent)', async () => {
   await mount('<li>None</li>');
   assert.equal(warned.filter((text) => text.includes('transfer-list-no-rows')).length, isProduction ? 0 : 1);
 });
+
+const SEARCHED = row('name', 'Name', ' checked') + row('size', 'Size') + row('date', 'Fécha') + '<li hidden><label><input type="checkbox" name="cols" value="gone"> Gone</label></li>';
+const ALL = '<input type="search" data-vera-part="search"><button type="button" data-vera-part="choose-all" hidden>All</button><button type="button" data-vera-part="remove-all" hidden>None</button>';
+const said = () => [...document.querySelectorAll('[aria-live]')].map((region) => region.textContent).join(' ');
+const heard = async (text) => {
+  for (let i = 0; i < 100 && !said().includes(text); i++) await wait(20);
+  return said().includes(text);
+};
+const shown = () => [...host.querySelectorAll('ul > li')].filter((each) => !each.hidden).map((each) => each.querySelector('input').value);
+const search = (text) => {
+  const field = host.querySelector('[data-vera-part="search"]');
+  field.value = text;
+  field.dispatchEvent(new win.Event('input', { bubbles: true }));
+};
+
+test('a search hides the rows whose name does not hold it, case and accents aside, says how many show, and keeps a row the page hid (CONTROL: cleared, all show)', async () => {
+  await mount(SEARCHED, { more: ALL });
+  assert.deepEqual(shown(), ['name', 'size', 'date'], 'CONTROL: the page hid one');
+  search('FECH');
+  assert.deepEqual(shown(), ['date']);
+  assert.equal(await heard('1 found'), true, said());
+  search('');
+  assert.deepEqual(shown(), ['name', 'size', 'date'], 'cleared');
+  const enter = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  host.querySelector('[data-vera-part="search"]').dispatchEvent(enter);
+  assert.equal(enter.defaultPrevented, true, 'Enter in it sends nothing');
+});
+
+test('choose-all ticks what shows and is not disabled, each by its own click, in one message; remove-all unticks the rest; each is off with nothing to do', async () => {
+  await mount(SEARCHED + row('off', 'Off', ' disabled'), { more: ALL });
+  const [all, none] = ['choose-all', 'remove-all'].map((name) => host.querySelector(`[data-vera-part="${name}"]`));
+  assert.deepEqual([all.hidden, none.hidden], [false, false], 'the script shows them');
+  const changes = [];
+  host.addEventListener('change', (event) => changes.push(event.target.value));
+  /** The page refuses one. */
+  const refuse = (event) => {
+    if (event.target.value === 'date') event.preventDefault();
+  };
+  host.addEventListener('click', refuse);
+  all.click();
+  host.removeEventListener('click', refuse);
+  await settle();
+  assert.deepEqual(data(), ['name', 'size'], 'the hidden, the disabled and the refused are not ticked');
+  assert.deepEqual(changes, ['size']);
+  assert.equal(await heard('All added, 2 chosen'), true, said());
+  search('size');
+  assert.equal(all.getAttribute('aria-disabled'), 'true', 'nothing that shows is left to tick');
+  none.click();
+  await settle();
+  assert.deepEqual([data(), entries().length], [[], 0], 'remove-all takes the hidden one too');
+  assert.equal(none.getAttribute('aria-disabled'), 'true');
+  assert.equal(await heard('All removed'), true, said());
+  document.body.innerHTML = '';
+  await settle();
+  assert.deepEqual([all.hidden, all.hasAttribute('aria-disabled')], [true, false], 'the buttons given back');
+  assert.deepEqual(shown(), ['name', 'size', 'date', 'off'], "the rows the search hid are shown, the page's own stays hidden");
+});

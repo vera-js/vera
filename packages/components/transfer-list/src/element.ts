@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, labelName, words as wordsOf } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, labelName, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './transfer-list/sheet.js';
@@ -23,7 +23,13 @@ const WORDS = {
   'remove-text': 'Remove {item}',
   'added-message': '{item} added, {count} chosen',
   'removed-message': '{item} removed, {count} chosen',
+  'all-added-message': 'All added, {count} chosen',
+  'all-removed-message': 'All removed',
+  'found-message': '{count} found',
 } as const;
+
+/** A name as it is searched: no case, and no accents ("é" is "e"). */
+const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 const part = (name: string): string => `[data-vera-part="${name}"]`;
 
@@ -70,7 +76,48 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   let empty: { node: HTMLElement; was: HTMLElement['hidden'] } | null = null;
 
   /** `{count}` in the page's numerals, and `-one`, `-few` and the rest where a language counts in forms. */
-  const words = (key: keyof typeof WORDS, item: string): string => wordsOf(host, key, WORDS[key], { item, count: entries.size });
+  const words = (key: keyof typeof WORDS, item: string, count = entries.size): string => wordsOf(host, key, WORDS[key], { item, count });
+  /** What it writes on the author's nodes: a row the search hides, and the state of the two buttons that choose or remove all. */
+  const lent = borrow();
+  /** Ticking or unticking all: each box's own click, so the page can refuse one, and one pass and one message at the end. */
+  let bulk = false;
+  const rowOf = (box: HTMLInputElement): HTMLElement => box.closest('li') as HTMLElement;
+  const choosable = (): HTMLInputElement[] =>
+    boxesIn(host, list).filter((box) => !box.checked && !box.matches(':disabled') && rowOf(box).closest('[hidden]') === null);
+  const removable = (): HTMLInputElement[] => boxesIn(host, list).filter((box) => box.checked && !box.matches(':disabled'));
+  const searchField = (): HTMLInputElement | null => host.querySelector<HTMLInputElement>(`input${part('search')}`);
+  /** Hides the rows whose name does not hold what is searched, and answers how many show. A row the page hid stays hidden. */
+  const filter = (): number => {
+    const query = fold(searchField()?.value.trim() ?? '');
+    let shown = 0;
+    for (const box of boxesIn(host, list)) {
+      const row = rowOf(box);
+      const found = query === '' || fold(nameOf(box)).includes(query);
+      if (found && lent.isOurs(row, 'hidden')) lent.undo(row, 'hidden');
+      else if (!found && !row.hidden) lent.write(row, 'hidden', '');
+      if (!row.hidden) shown++;
+    }
+    return shown;
+  };
+  /** The two buttons are shown by the script, since with none they do nothing, and are off where there is nothing to do. */
+  const buttons = (): void => {
+    for (const [name, may] of [['choose-all', choosable().length > 0], ['remove-all', removable().length > 0]] as const)
+      for (const button of host.querySelectorAll<HTMLButtonElement>(`button${part(name)}`)) {
+        lent.write(button, 'hidden', null);
+        lent.write(button, 'aria-disabled', may ? null : 'true');
+      }
+  };
+  const every = (choose: boolean): void => {
+    const boxes = choose ? choosable() : removable();
+    if (boxes.length === 0) return;
+    bulk = true;
+    for (const box of boxes) box.click();
+    bulk = false;
+    theirs = true;
+    sync();
+    const text = words(choose ? 'all-added-message' : 'all-removed-message', '');
+    if (text !== '') announce(host, text, { key: 'vera-transfer-list' });
+  };
 
   const button = (name: 'handle' | 'remove', key: 'move-text' | 'remove-text'): HTMLButtonElement => {
     const node = doc.createElement('button');
@@ -172,6 +219,9 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
       empty = note === null ? null : { node: note, was: note.hidden };
     }
     if (note !== null && note.hidden !== entries.size > 0) note.hidden = entries.size > 0;
+    /** A row the page adds while something is searched is searched too. */
+    if ((searchField()?.value.trim() ?? '') !== '') filter();
+    buttons();
     observer?.takeRecords();
   };
   /** A value a script wrote to `checked` raises no event: at focus, only a box whose state the entries do not match calls for a pass. */
@@ -210,7 +260,7 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   /** One key: a range of ticks says its last, with the count of them all. */
   const onChange = (event: Event): void => {
     const box = event.target as HTMLInputElement;
-    if (!boxesIn(host, list).includes(box)) return;
+    if (bulk || !boxesIn(host, list).includes(box)) return;
     const had = entries.has(box);
     theirs = true;
     sync();
@@ -220,7 +270,12 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   };
   /** A click on the checkbox, so the page hears the platform's own events and can refuse it. */
   const onClick = (event: MouseEvent): void => {
-    const pressed = event.composedPath().find((node) => (node as Element).matches?.(`button${part('remove')}`)) as HTMLButtonElement | undefined;
+    const all = event.composedPath().find((node) => (node as Element).matches?.(`button:is(${part('choose-all')},${part('remove-all')})`)) as HTMLButtonElement | undefined;
+    if (all !== undefined) {
+      if (!event.defaultPrevented && all.getAttribute('aria-disabled') !== 'true') every(all.matches(part('choose-all')));
+      return;
+    }
+    const pressed =event.composedPath().find((node) => (node as Element).matches?.(`button${part('remove')}`)) as HTMLButtonElement | undefined;
     if (pressed === undefined || event.defaultPrevented) return;
     const found = [...entries].find(([, { node }]) => node.contains(pressed));
     if (found === undefined) return;
@@ -253,11 +308,27 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     }, 0);
   };
 
+  /** What is searched, at each key; the count found is said, as a list that narrows says nothing of itself. */
+  const onInput = (event: Event): void => {
+    if (event.target !== searchField()) return;
+    const shown = filter();
+    buttons();
+    observer?.takeRecords();
+    const text = words('found-message', '', shown);
+    if (text !== '') announce(host, text, { key: 'vera-transfer-list-found' });
+  };
+  /** Enter in the search would send the form, by the browser's rule for a form's one field. */
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Enter' && !event.isComposing && event.target === searchField()) event.preventDefault();
+  };
+
   sync();
   observer = new win.MutationObserver(sync);
   observer.observe(host, { childList: true, subtree: true, characterData: true, attributeFilter: ['aria-label', 'checked', 'data-vera-label', 'disabled'] });
   host.addEventListener('change', onChange);
   host.addEventListener('click', onClick);
+  host.addEventListener('input', onInput);
+  host.addEventListener('keydown', onKeyDown);
   /** A value a script wrote to `checked` raises no event. */
   host.addEventListener('focusin', onFocusIn);
   root.addEventListener('reset', onReset);
@@ -269,12 +340,15 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     win.clearTimeout(resetting);
     host.removeEventListener('change', onChange);
     host.removeEventListener('click', onClick);
+    host.removeEventListener('input', onInput);
+    host.removeEventListener('keydown', onKeyDown);
     host.removeEventListener('focusin', onFocusIn);
     root.removeEventListener('reset', onReset);
     root.removeEventListener('formdata', onFormData);
     win.removeEventListener('pageshow', sync);
     for (const { node } of entries.values()) node.remove();
     if (empty !== null) empty.node.hidden = empty.was;
+    lent.giveBack();
   };
 };
 

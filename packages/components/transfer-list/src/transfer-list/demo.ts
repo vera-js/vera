@@ -9,19 +9,20 @@ const row = (value: string, name: string, more = ''): string => `<li><label><inp
  * in the same change). Plain lists, so this package's page needs no other; the README has it around the two elements.
  */
 export const transferListDemo = {
-  ask: 'Tick and untick rows: an entry comes at the end and goes. Take one away by its button and see where focus is. Then make the window narrow.',
+  ask: 'Tick and untick rows: an entry comes at the end and goes. Search, then add all and remove all. Take one away by its button and see where focus is. Then make the window narrow.',
   states: [
     {
       title: 'Two chosen, in an order of their own',
       markup:
         '<vera-transfer-list>' +
+        '<label>Find <input type="search" data-vera-part="search"></label> <button type="button" data-vera-part="choose-all" hidden>Add all</button> <button type="button" data-vera-part="remove-all" hidden>Remove all</button>' +
         `<ul aria-label="Columns">${row('name', 'Name', ' checked data-place="2"')}${row('size', 'Size', ' checked data-place="1"')}${row('date', 'Date')}</ul>` +
         '<div><ol data-vera-part="chosen" aria-label="Chosen"></ol><p data-vera-part="empty">Nothing chosen yet.</p></div></vera-transfer-list>',
     },
     {
       title: 'An entry of your own, in another language',
       markup:
-        '<vera-transfer-list lang="es" added-message="{item} añadido, {count} en total" removed-message="{item} quitado, {count} en total">' +
+        '<vera-transfer-list lang="es" added-message="{item} añadido, {count} en total" removed-message="{item} quitado, {count} en total" all-added-message="Todas añadidas" all-removed-message="Todas quitadas" found-message="{count} encontradas">' +
         '<template data-vera-part="entry"><li><b data-vera-part="label"></b> <button type="button" data-vera-part="remove" aria-label="Quitar {item}">Quitar</button></li></template>' +
         `<ul aria-label="Columnas">${row('nombre', 'Nombre', ' checked')}<li><label><input type="checkbox" name="cols" value="peso"> Peso <small data-vera-part="description">en gramos</small></label></li></ul>` +
         '<ul data-vera-part="chosen" aria-label="Elegidas"></ul></vera-transfer-list>',

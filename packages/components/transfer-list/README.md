@@ -66,5 +66,11 @@ says nothing. A note marked `data-vera-part="empty"` is hidden while something i
 **Look.** Zero specificity, and `data-vera-look="none"` drops it. The two lists stand side by side where both have 14em, else one
 above the other. A checkbox outside any `<li>` (a "select all" of yours) is left alone.
 
-**Not yet:** a limit on how many, a filter of its own (hide rows yourself; the listbox passes them over), and several hundred rows
-ticked at once, which is one pass for each.
+**Search and all at once.** An `<input type="search" data-vera-part="search">` in the element hides the rows whose name does not hold what is
+typed, case and accents aside, and says how many show (`found-message`); the listbox passes hidden rows over, and Enter in it sends nothing. A
+row you hid stays hidden. `<button type="button" data-vera-part="choose-all" hidden>` ticks every row that shows and is not disabled, and
+`data-vera-part="remove-all"` unticks every one chosen: write them `hidden`, since with no script they do nothing, and the script shows them.
+Each is `aria-disabled` where there is nothing to do. Every row is ticked by its own click, so a `click` you cancel refuses that one and
+`change` follows the others, and it is one pass and one message (`all-added-message`, `all-removed-message`).
+
+**Not yet:** a limit on how many, a search of the chosen list, and several hundred rows ticked one by one, which is one pass for each.
