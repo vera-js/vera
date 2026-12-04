@@ -86,6 +86,18 @@ if (!command) throw new Error('usage: node scripts/test-batch.mjs [--light] <com
 if (command === 'node' && rest.includes('--test') && !rest.some((arg) => arg.startsWith('--conditions')) && env.VERA_DIST === undefined)
   throw new Error('a node --test names its build: add --conditions development, or VERA_DIST=production before node (a run with neither mixes the two builds)');
 /**
+ * **A `node --test` names its files** (2026-12-04): with no path, node discovers every test in the tree. A shell glob
+ * that matched nothing left a file list empty, and a run meant for twelve docs files ran all of them, 156 red from files
+ * never meant to be discovered. A path is an argument with a `/`, a `*` or a script extension; a flag's value
+ * (`development`) has none.
+ */
+const testPaths = command === 'node' && rest.includes('--test') ? rest.filter((arg) => !arg.startsWith('-') && /[/*]|\.[cm]?js$/.test(arg)) : undefined;
+if (testPaths?.length === 0)
+  throw new Error('test-batch: a node --test names its files: with none, node runs every test in the tree (an empty file list or an unmatched glob)');
+/** **`--light` is one file** (CLAUDE.md §7): several files, or a glob, take the 2-minute pause like any suite. */
+if (light && testPaths && (testPaths.length > 1 || testPaths.some((path) => path.includes('*'))))
+  throw new Error(`test-batch: --light is for one light file, and this names ${testPaths.length > 1 ? `${testPaths.length} files` : `the glob ${testPaths[0]}`}: run it without --light (it pauses)`);
+/**
  * **`--light` is for a light command** (2026-11-21): a command that runs a heavy batch of its own (a script that calls
  * `heavyBatch`, or an npm script that runs one or this script unmarked) inherits this batch, so it skips its own pause
  * too, and `--light` would smuggle a whole gate or suite past the 2-minute pause. Refused, naming the form that pauses.

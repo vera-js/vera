@@ -123,3 +123,35 @@ test('test-batch --light refuses a command that runs a heavy batch of its own, b
     assert.equal(run.status, 0, `CONTROL: the light --light ${command.join(' ')} was refused or failed: ${run.stderr}`);
   }
 });
+
+/**
+ * **A `node --test` with no file is refused, and `--light` takes one file** (2026-12-04): an unmatched shell glob left a
+ * list empty and node discovered the whole tree. Planted in a temporary directory whose only test exits 0, so a refusal
+ * that stopped working runs that, not the repository's suites. CONTROL: one named file runs light, and two run paused.
+ */
+test('test-batch refuses a node --test that names no file, and --light with several files or a glob', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'vera-files-row-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'a.test.mjs'), 'process.exit(0);\n');
+  writeFileSync(join(dir, 'b.test.mjs'), 'process.exit(0);\n');
+  const batch = fileURLToPath(new URL('../scripts/test-batch.mjs', import.meta.url));
+  /** `BATCH_PAUSE_S=0`: the paused CONTROL would otherwise wait two minutes, past this row's timeout. */
+  const env = { ...COOL, VERA_HEAVY_LOCK: join(dir, 'heavy.lock'), BATCH_PAUSE_S: '0' };
+  delete env.VERA_HEAVY_BATCH;
+  const run = (...args) => spawnSync(process.execPath, [batch, ...args], { cwd: dir, encoding: 'utf8', env, timeout: 60000 });
+  for (const [args, why] of [
+    [['--light', 'node', '--conditions', 'development', '--test'], 'names its files: with none'],
+    [['node', '--conditions', 'development', '--test'], 'names its files: with none'],
+    [['VERA_DIST=production', 'node', '--test'], 'names its files: with none'],
+    [['--light', 'node', '--conditions', 'development', '--test', 'a.test.mjs', 'b.test.mjs'], 'this names 2 files'],
+    [['--light', 'node', '--conditions', 'development', '--test', '*.test.mjs'], 'this names the glob *.test.mjs'],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 1, `${args.join(' ')} ran (exit ${result.status})`);
+    assert.ok(result.stderr.includes(why), `${args.join(' ')}: ${result.stderr}`);
+  }
+  for (const args of [['--light', 'node', '--conditions', 'development', '--test', 'a.test.mjs'], ['node', '--conditions', 'development', '--test', './a.test.mjs', 'b.test.mjs']]) {
+    const result = run(...args);
+    assert.equal(result.status, 0, `CONTROL: ${args.join(' ')} was refused or failed: ${result.stderr}`);
+  }
+});
