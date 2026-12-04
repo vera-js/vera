@@ -401,8 +401,10 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
       if (g === null) return;
       const index = from.rows.indexOf(row);
       const k = row.places.indexOf(control as HTMLInputElement);
-      /** The native color and its opacity are one color: each writes it with the other's part, as "#rrggbb" or "#rrggbbaa". */
-      /** By the row and the value, not the input's type: an engine with no color input makes it a text, where another color may be typed. */
+      /**
+       * The native color and its opacity are one color: each writes it with the other's part, as "#rrggbb" or "#rrggbbaa". Known by the
+       * row and the value, not the input's type: an engine with no color input makes it a text, where another color may be typed.
+       */
       if (control === row.opacity || (control === row.color && row.opacity !== null && /^#[0-9a-f]{6}$/i.test(value))) {
         const token = g.items[index]?.color;
         const now = token === null || token === undefined ? null : opaque(asked, slice(g, token));

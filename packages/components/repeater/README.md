@@ -45,7 +45,7 @@ document.body.innerHTML = `
   button. Give each row a `<fieldset>` and `<legend>`, so it has a name there.
 - **Copy:** a `copy` button in a row puts a new row from your template after it, with the row's values: each field gets the value of the
   field of its name, the row's index aside. A hidden field (a record's id) stays as the template has it, as a chosen file and a component's
-  value do. With `names="keep"` a radio's choice is not copied, since its group would be the row's it came from. Focus goes to the new row.
+  value do. With `names="keep"` a radio is as the template made it, since its group would be the row's it came from. Focus goes to the new row.
   The fields fire no `input`: `repeaterchange` with `kind: 'copy'` tells of it, and its `from` is the row copied.
 - **Undo** puts the last removed row back where it was, with what was typed in it, until the next change of the rows or a form
   reset. There is no "are you sure?".

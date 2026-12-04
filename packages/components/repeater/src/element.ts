@@ -213,8 +213,8 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
   /**
    * The values of `from` put in the fields of a row made from the template, each to the field of its name, the row's own index aside,
    * and in their order where names repeat. A hidden field is the server's (a record's id) and a file cannot be given: both stay as the
-   * template has them, as a component's value does. A radio is unchecked here and answered with what it is to be, checked once the
-   * names are counted, or it would cross into another row's group.
+   * template has them, as a component's value does. Where the names are counted a radio is unchecked here and answered with what it is
+   * to be, checked once they are, or it would cross into another row's group; with the names kept it stays as the template made it.
    */
   const copyInto = (row: HTMLElement, from: HTMLElement, counted: boolean): [HTMLInputElement, boolean][] => {
     const base = host.getAttribute('name') as string;
@@ -232,6 +232,7 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     for (const field of row.querySelectorAll('[name]')) {
       const source = sources.get(key(field))?.shift();
       if (field.localName === 'input' && (field as HTMLInputElement).type === 'radio') {
+        if (!counted) continue;
         const radio = field as HTMLInputElement;
         radios.push([radio, source?.localName === 'input' && (source as HTMLInputElement).type === 'radio' ? (source as HTMLInputElement).checked : radio.checked]);
         radio.checked = false;
@@ -263,8 +264,7 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     const radios = copyInto(row, from, counted);
     from.after(row);
     sync();
-    /** With the names kept a radio's group is the row it was copied from: checking it would uncheck that one. */
-    if (counted) for (const [radio, checked] of radios) if (checked) radio.checked = true;
+    for (const [radio, checked] of radios) if (checked) radio.checked = true;
     focus(row);
     tell('copy', row, index, from);
   };
