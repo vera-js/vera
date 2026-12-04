@@ -167,7 +167,11 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     /** A place the engine gives can be written; a lone `var()` has none. */
     if (tokens.length === 0 && !item.locked) tokens.push(at[0] === null || at[0] === undefined ? '%' : `${Number((at[0] * 100).toFixed(1))}%`);
     const amounts = tokens.map((each) => (each === '%' ? ['', '', '%'] : AMOUNT.exec(each)));
-    const colorType = color === null ? '' : row.color === typing && typing !== null ? row.color!.type : rgb === null ? 'text' : 'color';
+    /**
+     * A color being typed keeps the kind it was made as, known by its opacity beside it, not by its type: an engine with no color input
+     * (Playwright's WebKit on Windows) reads one back as "text", and the opacity went away under the typist.
+     */
+    const colorType = color === null ? '' : row.color === typing && typing !== null ? (row.opacity === null ? 'text' : 'color') : rgb === null ? 'text' : 'color';
     const types = amounts.map((each, k) => (row.places[k] === typing && typing !== null ? row.places[k]!.type : each === null ? 'text' : 'number'));
     /** The native color input holds no opacity, so one is beside it; a color written as text holds its own. */
     const tinted = colorType === 'color';
