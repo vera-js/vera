@@ -8,7 +8,7 @@ Shadow DOM by default, light DOM by attribute, restylable without a fight.
 > without its manifest diff refuses to land.
 
 ```sh
-npm install @vera-components/select @verajs/core @verajs/renderer
+npm install @vera-components/select @verajs/core @verajs/renderer @verajs/styles
 ```
 
 ```js
