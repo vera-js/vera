@@ -130,6 +130,19 @@ it('steps: a note is smaller and muted under the name, in the danger color on an
   expect(rect(note).left, `${ON}: after the marker`).to.be.above(rect(down.children[0]).left + 10);
 });
 
+it('steps down the side: a long name stays beside its marker, with a note and without (CONTROL: it takes two lines)', async () => {
+  const name = 'A step whose name is long enough to take two lines in this narrow list';
+  const box = await place(`<ol data-vera-steps data-orientation="vertical" style="inline-size:200px"><li>${name}</li><li>${name} <span data-vera-part="note">Optional</span></li></ol>`);
+  for (const item of box.firstElementChild.children) {
+    const range = document.createRange();
+    range.selectNodeContents(item.firstChild);
+    const lines = range.getClientRects();
+    expect(lines.length, `${ON}: CONTROL, two lines`).to.be.at.least(2);
+    const marker = parseFloat(style(item, '::before').blockSize);
+    expect(lines[0].top - rect(item).top, `${ON}: beside the marker, not under it`).to.be.below(marker);
+  }
+});
+
 it('steps: the line after a complete step is done though a hidden step comes between (CONTROL: with none hidden, and a later line not done)', async () => {
   const box = await place(steps('data-vera-steps') + '<ol data-vera-steps><li data-status="complete">Cart</li><li hidden>Gift</li><li aria-current="step">Address</li><li>Done</li></ol>');
   const [plain, gapped] = box.children;

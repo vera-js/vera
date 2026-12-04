@@ -10,7 +10,7 @@
  *   measured), so the README's markup writes `role="list"`. The declaration without the text comes first, for an engine that
  *   refuses the other whole. `isolation` keeps the markers' `z-index`, which is over the lines, inside the list.
  * - **A note** (`data-vera-part="note"`, the author's own words in an item): "Optional", or what went wrong, smaller and muted
- *   under the step's name, in the danger color on an error step. Down the side it takes its own line under the name.
+ *   under the step's name, in the danger color on an error step. Down the side, an item with one is a grid of two columns.
  * - `data-orientation="vertical"` turns it. The line between two markers is the later one's, so the last has none after it.
  */
 import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
@@ -53,9 +53,13 @@ export const LOOK =
   `${at('', '>li>button')}{text-decoration:underline;cursor:pointer}` +
   `${at('', '>li>:is(a,button):focus-visible')}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `${at(DOWN)}{flex-direction:column}` +
-  `${at(DOWN, '>li')}{flex:none;flex-direction:row;flex-wrap:wrap;text-align:start;gap:0 .75em;padding-inline:0;padding-block-end:1.25em}` +
-  /** Its own line, under the name: the marker's width and the gap before it. */
-  `${at(DOWN, '>li>[data-vera-part="note"]')}{flex-basis:100%;margin-inline-start:calc(${SIZE} + .75em);margin-block-start:-.375em}` +
+  `${at(DOWN, '>li')}{flex:none;flex-direction:row;text-align:start;gap:.75em;padding-inline:0;padding-block-end:1.25em}` +
+  /**
+   * With a note, a grid: the marker in the first column, the name and the note under it in the second. Only there, since a
+   * wrapping row would put a long name of its own under the marker.
+   */
+  `${at(DOWN, '>li:has(>[data-vera-part="note"])')}{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .75em;align-content:start}` +
+  `${at(DOWN, '>li>[data-vera-part="note"]')}{grid-column:2}` +
   `${at(DOWN, LAST)}{padding-block-end:0}` +
   /** Down the side: from the top of the item before to this marker, the items being as tall as their text. */
   `${at(DOWN, LATER)}::after{content:none}` +
