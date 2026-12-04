@@ -87,6 +87,32 @@ it('a drag moves it, the fields follow, and change is fired once at the end', as
   expect(events.filter((each) => each.startsWith('change'))).to.deep.equal(['change left', 'change top']);
 });
 
+it('the zoom range and Ctrl with the wheel zoom about the middle, each ends in one change, and the range follows a typed crop (CONTROL: the wheel alone is the page\'s)', async () => {
+  await place('', [25, 25, 50, 50], '<input type="range" data-vera-part="zoom" min="1" max="8" step="any">');
+  const zoom = host.querySelector('[data-vera-part="zoom"]');
+  const changes = () => events.filter((each) => each.startsWith('change') && !each.endsWith('zoom'));
+  expect(zoom.value, 'it follows the served crop').to.equal('2');
+  zoom.value = '4';
+  zoom.dispatchEvent(new Event('input', { bubbles: true }));
+  expect(values()).to.deep.equal([37.5, 37.5, 25, 25]);
+  expect(changes()).to.deep.equal([]);
+  zoom.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(changes()).to.deep.equal(['change left', 'change top', 'change width', 'change height']);
+  const wheel = (ctrlKey) => {
+    const event = new WheelEvent('wheel', { deltaY: -250 * Math.log(2), ctrlKey, bubbles: true, cancelable: true });
+    area().dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(wheel(false), 'CONTROL: the wheel alone scrolls').to.equal(false);
+  expect(values()).to.deep.equal([37.5, 37.5, 25, 25]);
+  expect(wheel(true)).to.equal(true);
+  expect(values(), 'twice as near').to.deep.equal([43.75, 43.75, 12.5, 12.5]);
+  expect(zoom.value).to.equal('8');
+  await until(() => changes().length === 8, 'the change once the wheel is still', 3000);
+  type('width', '50');
+  expect(zoom.value, 'it follows a typed crop').to.equal('2');
+});
+
 it('a handle sizes it, and Escape puts the numbers back and reaches nobody else', async () => {
   await place();
   const heard = [];

@@ -1,7 +1,7 @@
 /** **The crop's arithmetic** (`drag`, `fit`, `pixels`): the edges, the aspect and the least size, by hand-counted cases and by a seeded sweep. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drag, fit, pixels } from '../packages/components/image-cropper/src/image-cropper/rect.ts';
+import { drag, fit, pixels, zoomOf, zoomTo } from '../packages/components/image-cropper/src/image-cropper/rect.ts';
 
 const crop = (left, top, width, height) => ({ left, top, width, height });
 const free = { aspect: null, width: 5, height: 5 };
@@ -55,4 +55,18 @@ test('any drag stays in the picture, keeps the aspect and does not shrink past t
     checked++;
   }
   assert.equal(checked, 20000);
+});
+
+test('a zoom: about the middle, the shape kept, moved in at an edge, held at the least size and the whole picture', () => {
+  assert.equal(zoomOf(crop(0, 0, 100, 100)), 1);
+  assert.equal(zoomOf(crop(10, 10, 25, 50)), 2, 'by the longer side');
+  assert.deepEqual(zoomTo(crop(25, 25, 50, 50), 4, free), crop(37.5, 37.5, 25, 25), 'about the middle');
+  assert.deepEqual(zoomTo(crop(0, 0, 50, 20), 1, free), crop(0, 0, 100, 40), 'moved in, its shape kept');
+  assert.deepEqual(zoomTo(crop(25, 25, 50, 50), 0.5, free), crop(0, 0, 100, 100), 'no larger than the picture');
+  assert.deepEqual(zoomTo(crop(40, 40, 20, 20), 100, square), crop(47.5, 47.5, 5, 5), 'no smaller than the least');
+  for (const bad of [0, -1, NaN, Infinity * 0]) assert.deepEqual(zoomTo(crop(10, 10, 20, 20), bad, free), crop(10, 10, 20, 20), `zoom ${bad} leaves it`);
+  /** A zoom there and back is where it was, where nothing was held. */
+  const there = zoomTo(crop(30, 20, 40, 30), 5, free);
+  const back = zoomTo(there, zoomOf(crop(30, 20, 40, 30)), free);
+  for (const side of ['left', 'top', 'width', 'height']) assert.ok(Math.abs(back[side] - crop(30, 20, 40, 30)[side]) < 1e-9, side);
 });

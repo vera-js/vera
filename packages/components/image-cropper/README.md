@@ -32,6 +32,10 @@ document.body.innerHTML = `
   a phone scrolls past it. A disabled or read-only field stops it.
 - **`ratio`** is width over height, `1` or `1.5`. **`min-width`** is in pixels of the picture: the crop is never narrower, unless the picture is.
   Numbers that break either are put right once the picture has loaded, with an `input` event, and when a typed one is done.
+- **Zoom:** a closer crop is a smaller one, about its middle, its shape kept. Give a range `data-vera-part="zoom"`, `min="1"`, a `max` and
+  `step="any"`: 2 is half the picture's width or height, whichever the crop is longer in. It follows the crop as it is dragged or typed, and is the
+  keyboard's way to zoom. Ctrl with the wheel over the picture zooms too, which is what a trackpad's pinch sends; the wheel alone scrolls the page.
+  `min-width` is the nearest it goes.
 - **Events are the fields' own:** `input` while it moves, `change` when it is let go. Listen on the element.
 - **Preview:** an `<img>` of the same picture in `data-vera-part="preview"`. Give that box a width; CSS does the rest. The numbers are on the element
   as `--vera-image-cropper-left`, `-top`, `-width`, `-height` and `-ratio`; it writes them, the page reads them. Yours to set are
@@ -40,4 +44,4 @@ document.body.innerHTML = `
   than in the picture. It rejects where the engine cannot write the type, where others give a PNG under that name. A picture of another
   origin needs `crossorigin`.
 - **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. What places the frame stays.
-- **Not in this version:** turning, zooming, a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.
+- **Not in this version:** turning, a pinch of two fingers on a touch screen, a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.

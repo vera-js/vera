@@ -11,7 +11,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { NUMBERS, partsIn, read, SIDES } from './image-cropper/parts.js';
 import type { Fields } from './image-cropper/parts.js';
-import { drag, fit } from './image-cropper/rect.js';
+import { drag, fit, zoomOf, zoomTo } from './image-cropper/rect.js';
 import type { Crop, Limits } from './image-cropper/rect.js';
 import { LOOK, SHEET } from './image-cropper/sheet.js';
 
@@ -25,7 +25,7 @@ const FREE: Limits = { aspect: null, width: 1, height: 1 };
 /** Two decimals: a hundredth of a percent is half a pixel of a picture 5000 wide. */
 const two = (value: number): number => Number(value.toFixed(2));
 
-const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement, fields: Fields): (() => void) => {
+const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement, fields: Fields, zoom: HTMLInputElement | null): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const frame = doc.createElement('div');
@@ -47,6 +47,11 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     const { naturalWidth: across, naturalHeight: down } = image;
     styles.write(NUMBERS.ratio, across > 0 && down > 0 ? String((crop.width * across) / (crop.height * down)) : 'auto');
     frame.toggleAttribute('data-whole', two(crop.width) === 100 && two(crop.height) === 100);
+    /** The range follows the crop, except while it is the one moving it. */
+    if (zoom !== null && !sliding) {
+      const near = String(two(zoomOf(crop)));
+      if (zoom.value !== near) zoom.value = near;
+    }
   };
   /** Writes the fields whose number differs ("50.0" is 50) and says so as a typed change does. */
   const write = (crop: Crop, type: 'input' | 'change'): void => {
@@ -62,7 +67,37 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   };
 
   let writing = false;
+  /** The range is being moved by the user. */
+  let sliding = false;
+  /** The fields as a zoom found them: at its end each one it changed tells `change`, as after a drag. */
+  let zoomFrom: string[] | null = null;
+  const off = (): boolean => SIDES.some((side) => fields[side].matches(':disabled') || fields[side].readOnly);
+  const zoomed = (to: number): void => {
+    if (held !== null || off()) return;
+    zoomFrom ??= SIDES.map((side) => fields[side].value);
+    const crop = zoomTo(fit(read(fields), '', limits()), to, limits());
+    draw(crop);
+    writing = true;
+    write(crop, 'input');
+    writing = false;
+  };
+  const zoomEnd = (): void => {
+    if (zoomFrom === null) return;
+    const was = zoomFrom;
+    zoomFrom = null;
+    writing = true;
+    SIDES.forEach((side, i) => {
+      if (fields[side].value !== was[i]) tellField(fields[side], 'change');
+    });
+    writing = false;
+  };
   const onInput = (event: Event): void => {
+    if (zoom !== null && event.target === zoom) {
+      sliding = event.type === 'input';
+      if (sliding) return zoomed(zoom.valueAsNumber);
+      zoomEnd();
+      return draw(fit(read(fields), '', limits()));
+    }
     const by = SIDES.find((side) => fields[side] === event.target);
     if (by === undefined || writing) return;
     const crop = fit(read(fields), by, limits());
@@ -119,6 +154,19 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     write(crop, 'input');
     writing = false;
   };
+  /**
+   * Ctrl with the wheel over the picture zooms, which is also what a trackpad's pinch sends; the wheel alone is the page's scroll. A
+   * line or a page of a wheel counts as the pixels it scrolls. The gesture ends when the wheel has been still a while.
+   */
+  let still = 0;
+  const onWheel = (event: WheelEvent): void => {
+    if (!event.ctrlKey || held !== null || off()) return;
+    event.preventDefault();
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1);
+    zoomed(zoomOf(fit(read(fields), '', limits())) * Math.exp(-pixels / 250));
+    win.clearTimeout(still);
+    still = win.setTimeout(zoomEnd, 300);
+  };
   const dropReset = onReset(host, () => fields.left.form, redraw);
   const observer = new win.MutationObserver(redraw);
   observer.observe(host, { attributes: true, attributeFilter: ['ratio', 'min-width'] });
@@ -127,8 +175,11 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   image.addEventListener('load', redraw);
   host.addEventListener('input', onInput);
   host.addEventListener('change', onInput);
+  picture.addEventListener('wheel', onWheel, { passive: false });
   return () => {
     held = null;
+    win.clearTimeout(still);
+    picture.removeEventListener('wheel', onWheel);
     dropReset();
     dropDrag();
     observer.disconnect();
@@ -152,12 +203,12 @@ export const setup = (host: HTMLElement) => {
       const release = serveFound(
         host,
         () => {
-          const { picture, image, fields } = partsIn(host);
-          return { picture, image, ...fields };
+          const { picture, image, fields, zoom } = partsIn(host);
+          return { picture, image, zoom, ...fields };
         },
         () => {
-          const { picture, image, fields, missing } = partsIn(host);
-          return missing === '' ? serve(host, picture as HTMLElement, image as HTMLImageElement, fields) : null;
+          const { picture, image, fields, zoom, missing } = partsIn(host);
+          return missing === '' ? serve(host, picture as HTMLElement, image as HTMLImageElement, fields, zoom) : null;
         },
         () => {
           if (!__DEV__) return;

@@ -23,6 +23,7 @@ export const imageCropperSurface = {
     { name: 'top', description: 'Yours: the number field for the top edge, in percent of the height.' },
     { name: 'width', description: 'Yours: the number field for the width, in percent.' },
     { name: 'height', description: 'Yours: the number field for the height, in percent.' },
+    { name: 'zoom', description: 'Yours, not needed: a range, min="1" and step="any", which zooms the crop about its middle; it follows the crop.' },
     { name: 'preview', description: 'Yours: a box with an <img> of the same picture, which shows the crop alone.' },
     { name: 'frame', description: 'Made over the picture: the crop. Hidden from a screen reader, since the fields say the same.' },
   ],

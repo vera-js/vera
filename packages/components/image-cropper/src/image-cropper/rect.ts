@@ -63,3 +63,24 @@ export const pixels = (crop: Crop, across: number, down: number): { x: number; y
   const [y, height] = span(crop.top, crop.height, down);
   return { x, y, width, height };
 };
+
+/** How near the crop is: the picture over the crop's longer side, in percent of each; 1 for the whole picture. */
+export const zoomOf = (crop: Crop): number => 100 / Math.max(crop.width, crop.height, 1e-9);
+
+/**
+ * The crop made `zoom` times near, about its middle: its shape kept, never smaller than the limits nor larger than the picture, and
+ * moved in where it would stand out. A zoom that is no number above 0 leaves it.
+ */
+export const zoomTo = (from: Crop, zoom: number, limits: Limits): Crop => {
+  if (!(zoom > 0) || !(from.width > 0 && from.height > 0)) return from;
+  const most = Math.min(100 / from.width, 100 / from.height);
+  const least = Math.min(Math.max(leastWidth(limits) / from.width, Math.min(limits.height, 100) / from.height), most);
+  const by = clamp(zoomOf(from) / zoom, least, most);
+  const [width, height] = [from.width * by, from.height * by];
+  return {
+    left: clamp(from.left + (from.width - width) / 2, 0, 100 - width),
+    top: clamp(from.top + (from.height - height) / 2, 0, 100 - height),
+    width,
+    height,
+  };
+};

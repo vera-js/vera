@@ -24,7 +24,9 @@ export const partsIn = (host: Element) => {
     if (field === null) missing ||= `the field "${side}"`;
     else fields[side] = field;
   }
-  return { picture, image: picture?.querySelector('img') ?? null, fields, missing };
+  /** Not needed: a range of the author's, which zooms. */
+  const zoom = part<HTMLInputElement>(host, 'zoom');
+  return { picture, image: picture?.querySelector('img') ?? null, fields, zoom, missing };
 };
 
 /** The four numbers as they stand; NaN where a field holds none. */
