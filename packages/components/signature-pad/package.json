@@ -27,6 +27,11 @@
       "types": "./dist/development/vera-signature-pad-element.d.ts",
       "development": "./dist/development/vera-signature-pad-element.js",
       "default": "./dist/vera-signature-pad-element.min.js"
+    },
+    "./export": {
+      "types": "./dist/development/vera-signature-pad-export.d.ts",
+      "development": "./dist/development/vera-signature-pad-export.js",
+      "default": "./dist/vera-signature-pad-export.min.js"
     }
   },
   "sideEffects": [

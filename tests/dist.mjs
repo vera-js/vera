@@ -73,6 +73,7 @@ export const ENTRY = {
   'vera-components/menubar': ['components/menubar', 'vera-menubar'],
   'vera-components/menubar/element': ['components/menubar', 'vera-menubar-element'],
   'vera-components/signature-pad': ['components/signature-pad', 'vera-signature-pad'],
+  'vera-components/signature-pad/export': ['components/signature-pad', 'vera-signature-pad-export'],
   'vera-components/signature-pad/element': ['components/signature-pad', 'vera-signature-pad-element'],
   'vera-components/carousel': ['components/carousel', 'vera-carousel'],
   'vera-components/carousel/element': ['components/carousel', 'vera-carousel-element'],

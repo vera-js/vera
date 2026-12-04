@@ -46,5 +46,9 @@ With no script it is the field alone, and the buttons stay hidden.
 - **On a touch screen** a finger on the pad draws and does not scroll; beside it the page scrolls.
 - **A scale or a zoom around it** is taken into account. A rotation is not: the line is then off from the pen.
 - **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the border, corners and surface; it still draws.
-- **Not in this version:** a PNG, the raw points, a redo, an image of a signature as a file. Not tried by hand yet: an iPad with
+- **A picture file in the page:** `toFile(element or value, { type, quality, width, color, background, name })` from
+  `@vera-components/signature-pad/export`: the whole pad, `width` pixels wide (1000 by default) and two fifths of it high. The ink is black by
+  default, whatever the page's theme, since the file leaves the page; a PNG has no background unless you give one, and a JPEG needs one. It rejects
+  where nothing is drawn, and where the engine cannot write the type. On the server the value is all you need: it is SVG path data.
+- **Not in this version:** the raw points, a redo. Not tried by hand yet: an iPad with
   Scribble, a pen, a phone.

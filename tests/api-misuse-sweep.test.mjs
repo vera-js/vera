@@ -164,7 +164,22 @@ const CROPS = [
   ['image-cropper: no file', () => cropping(cropper(100))],
 ];
 
-const REJECTING = [...CROPS, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice], ...[...CMS_REJECTIONS, ...CMS_WRITER_REJECTIONS].map(([code, run]) => [`cms: ${code}`, run])];
+/** signature-pad's toFile(): nothing drawn, and an engine that makes no file (this DOM has no canvas). */
+const { toFile: signatureFile } = await load('vera-components/signature-pad/export');
+const signing = async (value) => {
+  document.createElement = (name) => (name === 'canvas' ? { getContext: () => null } : dom.window.Document.prototype.createElement.call(document, name));
+  try {
+    return await signatureFile(value);
+  } finally {
+    delete document.createElement;
+  }
+};
+const SIGNATURES = [
+  ['signature-pad: nothing drawn', () => signing('')],
+  ['signature-pad: no file', () => signing('M10 10L20 20L10 20Z')],
+];
+
+const REJECTING = [...CROPS, ...SIGNATURES, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice], ...[...CMS_REJECTIONS, ...CMS_WRITER_REJECTIONS].map(([code, run]) => [`cms: ${code}`, run])];
 
 for (const [label, call, expected] of CASES) {
   test(`${label} names the mistake`, { skip }, () => {

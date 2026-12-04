@@ -5,6 +5,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendMouse, resetMouse } from '@web/test-runner-commands';
 import '../../packages/components/signature-pad/dist/development/vera-signature-pad.js';
+import { toFile } from '../../packages/components/signature-pad/dist/development/vera-signature-pad-export.js';
 import { ON } from './engine.js';
 import { until } from './until.js';
 
@@ -266,4 +267,36 @@ it('development warns of a drawing that is required, and not of one that is not'
   } finally {
     console.warn = warn;
   }
+});
+
+it('toFile draws the whole pad at its width, each stroke filled on its own, on a background where one is given, and refuses nothing drawn', async () => {
+  /** Two squares that cross, wound the two ways: filled as one path, where they cross would be a hole. */
+  const SQUARES = 'M100 100L300 100L300 300L100 300Z M200 100L200 300L400 300L400 100Z';
+  /** The pixel at a point of the pad's box, 1000 by 400, read back from the file. */
+  const pixel = async (file, x, y) => {
+    const bitmap = await createImageBitmap(file);
+    const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    return [...context.getImageData(Math.round((x * bitmap.width) / 1000), Math.round((y * bitmap.height) / 400), 1, 1).data];
+  };
+  const png = await toFile(SQUARES, { width: 500 });
+  expect([png.type, png.name]).to.deep.equal(['image/png', 'signature']);
+  const bitmap = await createImageBitmap(png);
+  expect([bitmap.width, bitmap.height]).to.deep.equal([500, 200]);
+  expect(await pixel(png, 150, 200), 'CONTROL: the first square is black').to.deep.equal([0, 0, 0, 255]);
+  expect(await pixel(png, 250, 200), `${ON}: where the two cross is filled`).to.deep.equal([0, 0, 0, 255]);
+  expect((await pixel(png, 600, 200))[3], 'outside nothing').to.equal(0);
+  const jpeg = await toFile(SQUARES, { type: 'image/jpeg', background: '#ffffff', color: '#0000ff', name: 'signed.jpg' });
+  expect(jpeg.name).to.equal('signed.jpg');
+  const ink = await pixel(jpeg, 150, 200);
+  expect(ink[2] > 200 && ink[0] < 60, `${ON}: blue ink ${ink}`).to.equal(true);
+  expect((await pixel(jpeg, 600, 200)).slice(0, 3).every((each) => each > 240), `${ON}: a white background`).to.equal(true);
+  await place();
+  host.value = SQUARES;
+  expect((await toFile(host)).type, 'from the element').to.equal('image/png');
+  host.value = '';
+  let refused = '';
+  await toFile(host).catch((error) => (refused = error.message));
+  expect(refused).to.contain('signature-pad-nothing-drawn');
 });
