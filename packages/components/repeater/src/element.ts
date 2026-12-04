@@ -15,9 +15,12 @@ import { nameAt } from './repeater/names.js';
 import { LOOK, SHEET } from './repeater/sheet.js';
 
 /** What was done to the rows. */
-export type RepeaterKind = 'add' | 'remove' | 'move' | 'undo';
-/** `beforerepeaterchange`'s and `repeaterchange`'s detail: the row, and its place after the change, or before a removal, from 0. */
-export type RepeaterChangeDetail = { kind: RepeaterKind; row: HTMLElement; index: number };
+export type RepeaterKind = 'add' | 'copy' | 'remove' | 'move' | 'undo';
+/**
+ * `beforerepeaterchange`'s and `repeaterchange`'s detail: the row, and its place after the change, or before a removal, from 0.
+ * A copy is a new row, and `from` the row it was copied from.
+ */
+export type RepeaterChangeDetail = { kind: RepeaterKind; row: HTMLElement; index: number; from?: HTMLElement };
 
 /** Where a served host keeps its `add`: a `_$…$` name the minifier leaves alone. */
 const ADD = '_$veraRepeaterAdd$';
@@ -43,7 +46,7 @@ const WORDS = {
   'undone-message': 'Row {number} is back.',
 } as const;
 
-const PARTS = ['add', 'remove', 'earlier', 'later', 'undo'] as const;
+const PARTS = ['add', 'copy', 'remove', 'earlier', 'later', 'undo'] as const;
 type Part = (typeof PARTS)[number];
 const BUTTONS = PARTS.map((part) => `button[data-vera-part="${part}"]`).join();
 const FIELDS = 'input:not([type="hidden"]),select,textarea';
@@ -139,7 +142,7 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
       take(button);
       const part = button.getAttribute('data-vera-part') as Part;
       const at = now.findIndex((row) => row.contains(button));
-      if (part === 'add') allow(button, now.length < max);
+      if (part === 'add' || part === 'copy') allow(button, now.length < max);
       else if (part === 'undo') {
         button.hidden = gone === null;
         served.get(button)!.hid = button.hidden;
@@ -154,10 +157,12 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     observer.takeRecords();
   };
 
-  const ask = (kind: RepeaterKind, row: HTMLElement, index: number): boolean =>
-    host.dispatchEvent(new win.CustomEvent<RepeaterChangeDetail>('beforerepeaterchange', { detail: { kind, row, index }, bubbles: true, cancelable: true }));
-  const tell = (kind: RepeaterKind, row: HTMLElement, index: number): void => {
-    host.dispatchEvent(new win.CustomEvent<RepeaterChangeDetail>('repeaterchange', { detail: { kind, row, index }, bubbles: true }));
+  const detail = (kind: RepeaterKind, row: HTMLElement, index: number, from?: HTMLElement): RepeaterChangeDetail =>
+    from === undefined ? { kind, row, index } : { kind, row, index, from };
+  const ask = (kind: RepeaterKind, row: HTMLElement, index: number, from?: HTMLElement): boolean =>
+    host.dispatchEvent(new win.CustomEvent<RepeaterChangeDetail>('beforerepeaterchange', { detail: detail(kind, row, index, from), bubbles: true, cancelable: true }));
+  const tell = (kind: RepeaterKind, row: HTMLElement, index: number, from?: HTMLElement): void => {
+    host.dispatchEvent(new win.CustomEvent<RepeaterChangeDetail>('repeaterchange', { detail: detail(kind, row, index, from), bubbles: true }));
   };
   const say = (name: keyof typeof WORDS, index: number): void => {
     const text = (host.getAttribute(name) ?? WORDS[name]).replace('{number}', String(index + 1)).replace('{count}', String(rows().length));
@@ -203,6 +208,65 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     else last.after(row);
     sync();
     return row;
+  };
+
+  /**
+   * The values of `from` put in the fields of a row made from the template, each to the field of its name, the row's own index aside,
+   * and in their order where names repeat. A hidden field is the server's (a record's id) and a file cannot be given: both stay as the
+   * template has them, as a component's value does. A radio is unchecked here and answered with what it is to be, checked once the
+   * names are counted, or it would cross into another row's group.
+   */
+  const copyInto = (row: HTMLElement, from: HTMLElement, counted: boolean): [HTMLInputElement, boolean][] => {
+    const base = host.getAttribute('name') as string;
+    const key = (field: Element): string => {
+      const name = field.getAttribute('name') as string;
+      return counted ? (nameAt(name, base, 0) ?? name) : name;
+    };
+    const sources = new Map<string, Element[]>();
+    for (const field of from.querySelectorAll('[name]')) {
+      const same = sources.get(key(field));
+      if (same === undefined) sources.set(key(field), [field]);
+      else same.push(field);
+    }
+    const radios: [HTMLInputElement, boolean][] = [];
+    for (const field of row.querySelectorAll('[name]')) {
+      const source = sources.get(key(field))?.shift();
+      if (field.localName === 'input' && (field as HTMLInputElement).type === 'radio') {
+        const radio = field as HTMLInputElement;
+        radios.push([radio, source?.localName === 'input' && (source as HTMLInputElement).type === 'radio' ? (source as HTMLInputElement).checked : radio.checked]);
+        radio.checked = false;
+      } else if (source === undefined || source.localName !== field.localName) continue;
+      else if (field.localName === 'select')
+        for (const option of (field as HTMLSelectElement).options) option.selected = [...(source as HTMLSelectElement).selectedOptions].some((each) => each.value === option.value);
+      else if (field.localName === 'textarea') (field as HTMLTextAreaElement).value = (source as HTMLTextAreaElement).value;
+      else if (field.localName === 'input') {
+        const [to, was] = [field, source] as HTMLInputElement[];
+        if (to.type !== was.type || to.type === 'hidden' || to.type === 'file') continue;
+        if (to.type === 'checkbox') to.checked = was.checked;
+        else to.value = was.value;
+      }
+    }
+    return radios;
+  };
+  /** A row made from the template after `from`, with its values; focus goes to it, as to an added one. */
+  const copy = (from: HTMLElement): void => {
+    const now = rows();
+    const index = now.indexOf(from) + 1;
+    if (now.length >= limit('max', Infinity)) return;
+    const row = make();
+    if (row === null || !ask('copy', row, index, from)) return;
+    gone = null;
+    const base = host.getAttribute('name');
+    const counted = base !== null && base !== '' && host.getAttribute('names') !== 'keep';
+    if (counted)
+      for (const field of row.querySelectorAll('[name]')) field.setAttribute('name', nameAt(field.getAttribute('name') as string, base, index) ?? (field.getAttribute('name') as string));
+    const radios = copyInto(row, from, counted);
+    from.after(row);
+    sync();
+    /** With the names kept a radio's group is the row it was copied from: checking it would uncheck that one. */
+    if (counted) for (const [radio, checked] of radios) if (checked) radio.checked = true;
+    focus(row);
+    tell('copy', row, index, from);
   };
 
   const remove = (row: HTMLElement): void => {
@@ -265,6 +329,7 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     const row = rows().find((each) => each.contains(button));
     if (row === undefined) return;
     if (part === 'remove') remove(row);
+    else if (part === 'copy') copy(row);
     else move(row, part === 'earlier' ? -1 : 1, button);
   };
 

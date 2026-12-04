@@ -1,6 +1,6 @@
 # @vera-components/repeater
 
-`<vera-repeater>`: rows of a form that the user adds, removes and reorders. The rows, the buttons and the words are yours. Private until launch.
+`<vera-repeater>`: rows of a form that the user adds, copies, removes and reorders. The rows, the buttons and the words are yours. Private until launch.
 
 <!-- recipe -->
 ```js
@@ -43,16 +43,20 @@ document.body.innerHTML = `
 - **`min` and `max`:** the button that would go past is `aria-disabled` and keeps focus. Check on the server too.
 - **Focus** goes to the new row, or to its first field with `focus-on="field"`; after a removal to the row before, else the next, else the add
   button. Give each row a `<fieldset>` and `<legend>`, so it has a name there.
+- **Copy:** a `copy` button in a row puts a new row from your template after it, with the row's values: each field gets the value of the
+  field of its name, the row's index aside. A hidden field (a record's id) stays as the template has it, as a chosen file and a component's
+  value do. With `names="keep"` a radio's choice is not copied, since its group would be the row's it came from. Focus goes to the new row.
+  The fields fire no `input`: `repeaterchange` with `kind: 'copy'` tells of it, and its `from` is the row copied.
 - **Undo** puts the last removed row back where it was, with what was typed in it, until the next change of the rows or a form
   reset. There is no "are you sure?".
 - **Order:** the `earlier` and `later` buttons. For dragging, put `<vera-sortable-list>` around the list inside the element, and mark the list
   `data-vera-part="rows"`. The names are counted again after its moves too.
-- **Events:** `beforerepeaterchange`, cancelable, then `repeaterchange`. Both bubble, with `{ kind, row, index }`, `kind` being `add`, `remove`,
-  `move` or `undo`. A row dragged by `<vera-sortable-list>` is told by that element's events. A framework that renders the rows cancels
+- **Events:** `beforerepeaterchange`, cancelable, then `repeaterchange`. Both bubble, with `{ kind, row, index }`, `kind` being `add`, `copy`
+  (with `from`, the row copied), `remove`, `move` or `undo`. A row dragged by `<vera-sortable-list>` is told by that element's events. A framework that renders the rows cancels
   the first, changes its own data, and takes `names="keep"`: it writes the names itself.
 - **Said to a screen reader:** a removal, a move and an undo, once. `removed-message`, `moved-message` and `undone-message` are your own words, with
   `{number}` and `{count}`.
 - **A form reset** puts values back and leaves the rows as they are.
 - **`add()`** adds a row from a script and leaves focus alone.
 - **Your rules win:** the only look is the focus ring of a row, with zero specificity. `data-vera-look="none"` drops it.
-- **Not in this version:** folding a row, copying one. Not tried by hand yet: a screen reader on add, remove and the new number.
+- **Not in this version:** folding a row. Not tried by hand yet: a screen reader on add, remove and the new number.

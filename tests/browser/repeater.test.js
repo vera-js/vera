@@ -54,6 +54,33 @@ it('add makes a named row with ids of its own, focuses it and fires once', async
   expect(sizes(), 'each row keeps its own radio').to.deep.equal(['l', 'l', 'l', 'l', 'l']);
 });
 
+it('a copy comes after its row with its values, its own ids and names, the radios of every row kept, and a hidden field left as the template has it', async () => {
+  await place('max="4"');
+  /** A copy button and a record's hidden id, in each row and in the template. */
+  [...rows(), host.querySelector('template').content.firstElementChild].forEach((each, i) => {
+    each.querySelector('fieldset').insertAdjacentHTML('beforeend', `<input type="hidden" name="items[${i}][id]" value="${i < 3 ? `rec-${i}` : ''}"><button name="do" value="copy:${i}" data-vera-part="copy">C</button>`);
+  });
+  await until(() => part('copy', 2).type === 'button', 'the copy buttons to be served', 4000);
+  let from = null;
+  host.addEventListener('repeaterchange', (event) => (from = event.detail.from));
+  rows()[0].querySelector('input').value = 'typed';
+  rows()[0].querySelector('[value="s"]').checked = true;
+  expect(sizes(), 'CONTROL').to.deep.equal(['s', 'l', 'l']);
+  const source = rows()[0];
+  part('copy', 0).click();
+  expect(values()).to.deep.equal(['typed', 'typed', 'b', 'c']);
+  expect(sizes(), 'the copy has its row\'s radio, and no other row lost its own').to.deep.equal(['s', 's', 'l', 'l']);
+  expect(names()).to.deep.equal([0, 1, 2, 3].map((i) => `items[${i}][name]`));
+  expect(rows().map((each) => each.querySelector('[type="hidden"]').value), 'a record\'s id is not copied').to.deep.equal(['rec-0', '', 'rec-1', 'rec-2']);
+  const ids = rows().map((each) => each.querySelector('input').id);
+  expect(new Set(ids).size, ids.join()).to.equal(4);
+  expect(document.activeElement === rows()[1], `${ON}: focus`).to.equal(true);
+  expect(changes).to.deep.equal([['copy', 1]]);
+  expect(from === source, 'from is the row copied').to.equal(true);
+  expect(rows()[1].querySelector('[data-vera-part="number"]').textContent).to.equal('2');
+  expect(part('copy', 0).getAttribute('aria-disabled'), 'at max a copy is off').to.equal('true');
+});
+
 it('a move keeps the typed value and both rows\' radios, counts the names, and keeps focus on the button', async () => {
   await place();
   rows()[0].querySelector('input').value = 'typed';
