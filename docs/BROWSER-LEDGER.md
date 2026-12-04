@@ -1601,12 +1601,12 @@ from another machine, or after that is undone, has a variable changed.
   hypothesis only, measured in the browsers before it decides. (Playwright 1.65.1, headless, macOS, 2026-12-03.)
 - **A fragment navigation is slow in headed WebKit, and the cost is the history entry, not the scroll.** Thirty
   navigations in a row on a page with no framework: `location.hash = …` took 196 and 203 ms synchronously in headed
-  WebKit 27.2 (two runs), a link click 164 and 185 ms, so about 5.5 to 6.8 ms each, against 14 and 17 ms for all thirty
-  headless. Thirty `history.pushState` calls returned in 2 ms but left about 140 ms of work before two frames had
-  passed (21 ms headless). `scrollIntoView` alone took 1 ms. Chromium 159 took 1.4 to 3.2 ms for the thirty headed and
-  2.5 to 4.4 ms headless. Why headed WebKit pays this is not known. Consequence: a headed benchmark cell that times
-  fragment navigation in WebKit mostly times the engine; a router's own work there is timed apart from the navigation,
-  or the cell says it cannot resolve it. (Playwright 1.65.1, macOS, 2026-12-03.)
+  WebKit 27.2 (two runs), a link click 164 and 185 ms, so about 5.5 to 6.8 ms each, against 14 ms (hash) and 17 ms
+  (click) for all thirty in one headless run. Thirty `history.pushState` calls returned in 2 ms but left about 140 ms of
+  work before two frames had passed (21 ms headless). `scrollIntoView` alone took 1 ms. Chromium 159 took 1.4 to 3.2 ms
+  for the thirty headed and 2.5 to 4.4 ms headless. Why headed WebKit pays this is not known. Consequence: a headed
+  benchmark cell that times fragment navigation in WebKit mostly times the engine; a router's own work there is timed
+  apart from the navigation, or the cell says it cannot resolve it. (Playwright 1.65.1, macOS, 2026-12-03.)
 
 ## Competitors, as their own benchmark entries write them
 
