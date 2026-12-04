@@ -134,6 +134,7 @@ test('test-batch refuses a node --test that names no file, and --light with seve
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(join(dir, 'a.test.mjs'), 'process.exit(0);\n');
   writeFileSync(join(dir, 'b.test.mjs'), 'process.exit(0);\n');
+  writeFileSync(join(dir, 'setup.mjs'), '');
   const batch = fileURLToPath(new URL('../scripts/test-batch.mjs', import.meta.url));
   /** `BATCH_PAUSE_S=0`: the paused CONTROL would otherwise wait two minutes, past this row's timeout. */
   const env = { ...COOL, VERA_HEAVY_LOCK: join(dir, 'heavy.lock'), BATCH_PAUSE_S: '0' };
@@ -143,6 +144,9 @@ test('test-batch refuses a node --test that names no file, and --light with seve
     [['--light', 'node', '--conditions', 'development', '--test'], 'names its files: with none'],
     [['node', '--conditions', 'development', '--test'], 'names its files: with none'],
     [['VERA_DIST=production', 'node', '--test'], 'names its files: with none'],
+    /** A flag's value in its space form is not a path: `./setup.mjs` has a `/` and an extension, and is not a test. */
+    [['node', '--conditions', 'development', '--import', './setup.mjs', '--test'], 'names its files: with none'],
+    [['node', '--conditions', 'development', '-r', './setup.cjs', '--test-name-pattern', 'a/b', '--test'], 'names its files: with none'],
     [['--light', 'node', '--conditions', 'development', '--test', 'a.test.mjs', 'b.test.mjs'], 'this names 2 files'],
     [['--light', 'node', '--conditions', 'development', '--test', '*.test.mjs'], 'this names the glob *.test.mjs'],
   ]) {
@@ -150,7 +154,7 @@ test('test-batch refuses a node --test that names no file, and --light with seve
     assert.equal(result.status, 1, `${args.join(' ')} ran (exit ${result.status})`);
     assert.ok(result.stderr.includes(why), `${args.join(' ')}: ${result.stderr}`);
   }
-  for (const args of [['--light', 'node', '--conditions', 'development', '--test', 'a.test.mjs'], ['node', '--conditions', 'development', '--test', './a.test.mjs', 'b.test.mjs']]) {
+  for (const args of [['--light', 'node', '--conditions', 'development', '--test', 'a.test.mjs'], ['node', '--conditions', 'development', '--test', './a.test.mjs', 'b.test.mjs'], ['--light', 'node', '--conditions', 'development', '--import', './setup.mjs', '--test', 'a.test.mjs']]) {
     const result = run(...args);
     assert.equal(result.status, 0, `CONTROL: ${args.join(' ')} was refused or failed: ${result.stderr}`);
   }

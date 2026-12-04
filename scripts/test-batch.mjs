@@ -91,9 +91,17 @@ if (command === 'node' && rest.includes('--test') && !rest.some((arg) => arg.sta
  * never meant to be discovered. A path is an argument with a `/`, a `*` or a script extension; a flag's value
  * (`development`) has none.
  */
-const testPaths = command === 'node' && rest.includes('--test') ? rest.filter((arg) => !arg.startsWith('-') && /[/*]|\.[cm]?js$/.test(arg)) : undefined;
+/**
+ * A value-taking flag in its space form (`--import ./setup.mjs`) is followed by its value, not a path: counted, the
+ * value read as a test file and the empty list passed. The `=` form is one argument and starts with `-` anyway.
+ */
+const VALUE_FLAGS = new Set(['--import', '--require', '-r', '--loader', '--experimental-loader', '--conditions', '-C', '--test-reporter',
+  '--test-reporter-destination', '--test-name-pattern', '--test-skip-pattern', '--env-file']);
+const testPaths = command === 'node' && rest.includes('--test')
+  ? rest.filter((arg, i) => !arg.startsWith('-') && !VALUE_FLAGS.has(rest[i - 1]) && /[/*]|\.[cm]?js$/.test(arg))
+  : undefined;
 if (testPaths?.length === 0)
-  throw new Error('test-batch: a node --test names its files: with none, node runs every test in the tree (an empty file list or an unmatched glob)');
+  throw new Error('test-batch: a node --test names its files: with none, node runs every test in the tree (an empty file list or an unmatched glob; a directory needs a trailing / or a glob)');
 /** **`--light` is one file** (CLAUDE.md §7): several files, or a glob, take the 2-minute pause like any suite. */
 if (light && testPaths && (testPaths.length > 1 || testPaths.some((path) => path.includes('*'))))
   throw new Error(`test-batch: --light is for one light file, and this names ${testPaths.length > 1 ? `${testPaths.length} files` : `the glob ${testPaths[0]}`}: run it without --light (it pauses)`);
