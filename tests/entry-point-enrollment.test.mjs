@@ -23,7 +23,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { packageDirs } from '../scripts/packages.mjs';
-import { MODULES } from '../scripts/size-modules.mjs';
+import { MODULES, specifier as rowName } from '../scripts/size-modules.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -134,11 +134,24 @@ test('every entry that ships a bundle has its size tracked and claimed', () => {
  */
 test('the README names exactly the size rows whose file imports others', () => {
   const importing = MODULES.filter((m) => /(?:from|import)\s*["']@(?:verajs|vera-components|vera-hooks)\//.test(read(m.dist)));
-  const name = (m) => JSON.parse(read(`packages/${m.dir ?? m.pkg}/package.json`)).name + (m.dir ? `/${m.subpath ?? m.pkg}` : '');
   const sentence = /Some rows are one file that imports others[^\n]*/.exec(read('README.md'))?.[0] ?? '';
   const named = [...sentence.matchAll(/`([^`]+)`/g)].map(([, quoted]) => quoted);
   assert.ok(importing.some((m) => m.pkg === 'store') && !importing.some((m) => m.pkg === 'core'), 'CONTROL: store imports core, core imports nothing');
-  assert.deepEqual(named.sort(), importing.map(name).sort(), 'the sentence under the size table and the built files disagree');
+  assert.deepEqual(named.sort(), importing.map(rowName).sort(), 'the sentence under the size table and the built files disagree');
+});
+
+/**
+ * **Every size row is printed under a name its package exports for that row's own file**, so a reader can install what
+ * the table weighs. The README and the per-module table both print `rowName`.
+ */
+test('every size row names the export that resolves to its own file', () => {
+  const names = MODULES.map(rowName);
+  assert.ok(names.length >= 40, `CONTROL: only ${names.length} rows named`);
+  assert.ok(names.includes('@verajs/directives/kernel') && names.includes('@verajs/motion') && names.includes('@vera-components/select/elements'), 'CONTROL: a subpath, a root preferred over its alias, and another scope');
+  assert.equal(names.filter((name) => /\/(?:directives|motion)-/.test(name)).length, 0, 'no directory-derived name like `@verajs/directives/directives-kernel`');
+  assert.throws(() => rowName({ pkg: 'core', dist: 'packages/core/dist/not-exported.min.js' }), /no subpath of @verajs\/core's exports/, 'CONTROL: a file no subpath exports is refused');
+  const table = /<!--size:table\.modules-->([\s\S]*?)<!--\/size:table\.modules-->/.exec(read('README.md'))?.[1] ?? '';
+  assert.deepEqual([...table.matchAll(/^\| `([^`]+)`/gm)].map(([, name]) => name), names, "the README's table prints every row by its export");
 });
 
 test('every public entry is named in a scope these scans read', () => {

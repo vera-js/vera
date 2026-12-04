@@ -30,7 +30,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const CHECK = process.argv.includes('--check');
 
 /** Shipped standalone bundles, in the order they are presented publicly. */
-import { MODULES } from './size-modules.mjs';
+import { MODULES, specifier } from './size-modules.mjs';
 
 
 /** Files whose claims this script owns. */
@@ -98,24 +98,18 @@ for (const m of MODULES) {
 /** What a consumer would ship without a bundler: the two standalone files, unshaken. */
 values['stack.bytes'] = bytes(modules.core.gzip + modules.renderer.gzip);
 
-/** The name a reader installs, from the package's own manifest: its scope is not always `@verajs/`. */
-const packageName = (m) => JSON.parse(readFileSync(`packages/${m.dir ?? m.pkg}/package.json`, 'utf8')).name;
-/** A package's root entry is its name; an entry with a `dir` is a subpath of that package, named by `subpath` when its key is taken. */
-const entryName = (m) => (m.dir ? `${packageName(m)}/${m.subpath ?? m.pkg}` : packageName(m));
-
 const blocks = {
   'table.modules': [
     '| Module | Standalone | gzipped |',
     '| --- | ---: | ---: |',
     /**
-     * `dir` is what makes a subpath entry render as one. Without it the table previously printed
-     * `@verajs/computed`, `@verajs/collections`, `@verajs/keyed`, `@verajs/spread` and
-     * `@verajs/tag` — five package names that do not exist and cannot be installed, in the table a
-     * reader is most likely to copy from.
+     * Each name is `specifier`'s: the package's `exports` subpath for the row's own file. Built from directory names, this
+     * table once printed `@verajs/computed`, `@verajs/keyed` and `@verajs/tag`, then `@verajs/directives/directives-kernel`
+     * and the rest: names that do not exist and cannot be installed, in the table a reader is most likely to copy from.
      */
     ...MODULES.map(
       (m) =>
-        `| \`${entryName(m)}\` | ${size(modules[m.pkg].raw)} | ${
+        `| \`${specifier(m)}\` | ${size(modules[m.pkg].raw)} | ${
           m.pkg === 'core' ? `**${size(modules[m.pkg].gzip)}**` : size(modules[m.pkg].gzip)
         } |`
     ),
@@ -125,9 +119,7 @@ const blocks = {
     '| Module | gzip | |',
     '| --- | ---: | --- |',
     ...MODULES.map(
-      /** `label` when the PUBLISHED name is not the claim key — several entries of one package
-       *  share a directory, so `dir/pkg` would read `directives/directives-motion`. */
-      (m) => `| \`${m.label ? `${packageName(m).split('/')[0]}/${m.label}` : entryName(m)}\` | ${bytes(modules[m.pkg].gzip)} | ${m.what} |`
+      (m) => `| \`${specifier(m)}\` | ${bytes(modules[m.pkg].gzip)} | ${m.what} |`
     ),
   ].join('\n'),
 };
