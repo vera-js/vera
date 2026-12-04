@@ -346,6 +346,8 @@ test('a search hides the rows whose name does not hold it, case and accents asid
   assert.deepEqual(shown(), ['name', 'size', 'date'], 'CONTROL: the page hid one');
   search('FECH');
   assert.deepEqual(shown(), ['date']);
+  search('ha fé');
+  assert.deepEqual(shown(), ['date'], 'each word, in any order');
   assert.equal(await heard('1 found'), true, said());
   search('');
   assert.deepEqual(shown(), ['name', 'size', 'date'], 'cleared');

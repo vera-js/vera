@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, labelName, words as wordsOf } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, fold, labelName, languageOf, matching, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './transfer-list/sheet.js';
@@ -27,9 +27,6 @@ const WORDS = {
   'all-removed-message': 'All removed',
   'found-message': '{count} found',
 } as const;
-
-/** A name as it is searched: no case, and no accents ("é" is "e"). */
-const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 const part = (name: string): string => `[data-vera-part="${name}"]`;
 
@@ -86,13 +83,20 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     boxesIn(host, list).filter((box) => !box.checked && !box.matches(':disabled') && rowOf(box).closest('[hidden]') === null);
   const removable = (): HTMLInputElement[] => boxesIn(host, list).filter((box) => box.checked && !box.matches(':disabled'));
   const searchField = (): HTMLInputElement | null => host.querySelector<HTMLInputElement>(`input${part('search')}`);
-  /** Hides the rows whose name does not hold what is searched, and answers how many show. A row the page hid stays hidden. */
+  /**
+   * Hides the rows whose name does not hold each word searched, in any order ("smith john" finds "John Smith"), case and accents aside
+   * in the field's language; answers how many show. A row the page hid stays hidden.
+   */
   const filter = (): number => {
-    const query = fold(searchField()?.value.trim() ?? '');
+    const field = searchField();
+    const query = field?.value.trim() ?? '';
+    const language = field === null ? undefined : languageOf(field);
+    const rows = boxesIn(host, list).map((box) => ({ box, text: query === '' ? '' : fold(nameOf(box), language) }));
+    const hits = new Set(query === '' ? rows : matching(rows, query, language));
     let shown = 0;
-    for (const box of boxesIn(host, list)) {
-      const row = rowOf(box);
-      const found = query === '' || fold(nameOf(box)).includes(query);
+    for (const each of rows) {
+      const row = rowOf(each.box);
+      const found = hits.has(each);
       if (found && lent.isOurs(row, 'hidden')) lent.undo(row, 'hidden');
       else if (!found && !row.hidden) lent.write(row, 'hidden', '');
       if (!row.hidden) shown++;
