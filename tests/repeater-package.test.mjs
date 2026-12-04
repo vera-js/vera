@@ -47,7 +47,7 @@ if (SCENARIO === 'ssr') {
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/repeater');
     const element = document.createElement(TAG);
-    element.innerHTML = '<div data-vera-part="rows"><li><span data-vera-part="number"></span><input name="items[0][name]"><button data-vera-part="earlier">E</button><button data-vera-part="later">L</button><button data-vera-part="remove">R</button></li></div><template><li><span data-vera-part="number"></span><input name="items[0][name]"><button data-vera-part="earlier">E</button><button data-vera-part="later">L</button><button data-vera-part="remove">R</button></li></template><button data-vera-part="add">A</button><button type="button" data-vera-part="undo" hidden>U</button>';
+    element.innerHTML = '<div data-vera-part="rows"><li><span data-vera-part="number"></span><input name="items[0][name]"><button data-vera-part="earlier">E</button><button data-vera-part="later">L</button><button data-vera-part="copy">C</button><button data-vera-part="remove">R</button></li></div><template><li><span data-vera-part="number"></span><input name="items[0][name]"><button data-vera-part="earlier">E</button><button data-vera-part="later">L</button><button data-vera-part="copy">C</button><button data-vera-part="remove">R</button></li></template><button data-vera-part="add">A</button><button type="button" data-vera-part="undo" hidden>U</button>';
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
