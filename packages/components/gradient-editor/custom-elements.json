@@ -18,6 +18,10 @@
               "description": "The name of a color, {n} its stop. Read when it is drawn, as the other words with {n} or {unit}."
             },
             {
+              "name": "opacity-text",
+              "description": "The name of an opacity, {n} its stop, in percent."
+            },
+            {
               "name": "position-text",
               "description": "The name of a position, {n} its stop, {unit} what it counts in."
             },
@@ -105,6 +109,10 @@
             {
               "name": "color",
               "description": "A stop's color: a native color input where that holds it, else its text."
+            },
+            {
+              "name": "opacity",
+              "description": "A number, 0 to 100, beside a color the native input holds: written into the color as #rrggbbaa."
             },
             {
               "name": "position",

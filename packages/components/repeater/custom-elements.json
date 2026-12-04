@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-repeater",
           "name": "VeraRepeater",
-          "description": "Rows of a form that the user adds, removes, undoes and reorders: your own rows and buttons, real nodes moved, names counted from their order.",
+          "description": "Rows of a form that the user adds, copies, removes, undoes and reorders: your own rows and buttons, real nodes moved, names counted from their order.",
           "attributes": [
             {
               "name": "name",
@@ -61,14 +61,14 @@
             {
               "name": "beforerepeaterchange",
               "type": {
-                "text": "CustomEvent<{ kind: 'add' | 'remove' | 'move' | 'undo'; row: HTMLElement; index: number }>"
+                "text": "CustomEvent<{ kind: 'add' | 'copy' | 'remove' | 'move' | 'undo'; row: HTMLElement; index: number; from?: HTMLElement }>"
               },
-              "description": "Bubbling, cancelable, before the rows change. index is where the row goes, or where it is before a removal, from 0."
+              "description": "Bubbling, cancelable, before the rows change. index is where the row goes, or where it is before a removal, from 0. A copy is the new row, from the row copied."
             },
             {
               "name": "repeaterchange",
               "type": {
-                "text": "CustomEvent<{ kind: 'add' | 'remove' | 'move' | 'undo'; row: HTMLElement; index: number }>"
+                "text": "CustomEvent<{ kind: 'add' | 'copy' | 'remove' | 'move' | 'undo'; row: HTMLElement; index: number; from?: HTMLElement }>"
               },
               "description": "Bubbling, once they have, with the names counted again."
             }
@@ -86,6 +86,10 @@
             {
               "name": "add",
               "description": "Yours: the button that adds a row from the template."
+            },
+            {
+              "name": "copy",
+              "description": "Yours, in a row: the button that puts a copy of it after it, from the template, with its values."
             },
             {
               "name": "remove",

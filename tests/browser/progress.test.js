@@ -78,7 +78,7 @@ describe('the look', () => {
     const [ltr, rtl, none] = [...wrap.querySelectorAll('progress')];
     const first = (value) => value.split(',')[0].trim();
     expect(first(style(ltr).backgroundSize), ON).to.equal('70% 100%');
-    expect(first(style(ltr).backgroundPosition), ON).to.equal('0% 0%');
+    expect(['0% 0%', '0px 0px'], ON).to.include(first(style(ltr).backgroundPosition));
     expect(first(style(rtl).backgroundPosition), `${ON}: right to left`).to.equal('100% 0%');
     expect(first(style(none).backgroundSize), `${ON}: CONTROL`).to.equal('0% 100%');
     wrap.remove();

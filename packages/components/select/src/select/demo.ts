@@ -38,6 +38,7 @@ export const selectDemo = {
         '<vera-select remote loading debounce="300" loading-message="Finding flavors…" overflow-message="1,250 more flavors" aria-label="Flavor"><option value="vanilla">Vanilla</option></vera-select>',
     },
     { title: 'Disabled', markup: `<vera-select disabled aria-label="Flavor">${FLAVORS}</vera-select>` },
+    { title: 'Named by another element', markup: `<p id="sel-named">Favourite flavor</p> <vera-select aria-labelledby="sel-named">${FLAVORS}</vera-select>` },
     { title: 'In light DOM', note: 'light: rendered into the page, styled by its scoped sheet', markup: `<vera-select light aria-label="Flavor">${FLAVORS}</vera-select>` },
   ],
 } as const satisfies ComponentDemo;
