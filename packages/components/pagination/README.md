@@ -36,4 +36,19 @@ The first and last are always there, with `siblings` pages on each side of the c
 pages no longer fit, so "next" stays under the pointer. Draw a `null` as `<li aria-hidden="true">…</li>`. A total that is not a
 finite number (`NaN`, or `Infinity` for a count not known yet) gives no pages.
 
+**Page size and a page to go to** are a form of yours inside the `<nav>`, after the list. It is sent like any form, so it works with no script:
+
+```html
+<form>
+  <label>Per page <select name="size"><option>10</option><option selected>25</option><option>50</option></select></label>
+  <label>Page <input name="page" inputmode="numeric" size="4"></label>
+  <button>Go</button>
+</form>
+```
+
+Two helpers keep what is shown right. **`pageHolding(current, from, to)`** is the page that holds the first item of page `current` once a page
+holds `to` items instead of `from`, so a new size keeps the reader where they were: `pageHolding(5, 10, 25)` is 2. **`pageFrom(typed, total)`**
+is a typed page as one there is, a whole number from 1 to `total`, in the page's numerals or Latin (`"٣"` is 3), or `null` for text that is no
+number, so nothing moves. With `total` not known yet (`Infinity`) it is only kept above 0. Check both on the server too.
+
 **Look.** Every rule has zero specificity, so yours win. `data-vera-look="none"` on the `<nav>` drops it.

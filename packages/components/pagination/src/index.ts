@@ -6,7 +6,7 @@
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { LOOK, SHEET } from './sheet.js';
 
-export { pages } from './pages.js';
+export { pageFrom, pageHolding, pages } from './pages.js';
 
 /** Adopts the look into `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => adoptOwnSheet(root, SHEET, LOOK);

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './dist.mjs';
 
-const { pages } = await load('vera-components/pagination');
+const { pageFrom, pageHolding, pages } = await load('vera-components/pagination');
 
 test('the row: all when they fit, else the ends, the current and its siblings, with a gap where pages are left out', () => {
   for (const [args, expected] of [
@@ -41,4 +41,47 @@ test('for every page of every total, the row holds the current page, is in order
         read++;
       }
   assert.equal(read, 3280, 'CONTROL: every case was read');
+});
+
+test('a new page size keeps the first item of the page shown, and a size that is none keeps the page', () => {
+  for (const [args, expected] of [
+    [[5, 10, 25], 2],
+    [[1, 10, 50], 1],
+    [[2, 25, 10], 3],
+    [[3, 10, 10], 3],
+    [[0, 10, 25], 1],
+    [[4, 10, 0], 4],
+    [[4, NaN, 25], 4],
+    [[4, 10, Infinity], 4],
+  ])
+    assert.equal(pageHolding(...args), expected, JSON.stringify(args));
+  /** For every page and two sizes, the new page holds the old page's first item. */
+  let read = 0;
+  for (const from of [1, 7, 10, 25]) for (const to of [1, 3, 10, 50]) for (let page = 1; page <= 40; page++) {
+    const first = (page - 1) * from;
+    const now = pageHolding(page, from, to);
+    assert.ok(first >= (now - 1) * to && first < now * to, `${page} at ${from} is ${now} at ${to}`);
+    read++;
+  }
+  assert.equal(read, 640);
+});
+
+test('a typed page is one there is, in the page\'s numerals or Latin, and text that is no number moves nothing', () => {
+  for (const [args, expected] of [
+    [['3', 10], 3],
+    [[' 12 ', 10], 10],
+    [['0', 10], 1],
+    [['-4', 10], 1],
+    [['2.6', 10], 3],
+    [[7, 10], 7],
+    [['٣', 10], 3],
+    [['१२', 20], 12],
+    [['３', 10], 3],
+    [['500', Infinity], 500],
+    [['', 10], null],
+    [['two', 10], null],
+    [['3', 0], null],
+    [['3', NaN], null],
+  ])
+    assert.equal(pageFrom(...args), expected, JSON.stringify(args));
 });

@@ -7,7 +7,7 @@
  * - Each target is at least 24px (2.25em on a 16px page is 36px). The numbers keep one width, so a row does not shift as
  *   the page changes. `data-orientation` is not read: a list of pages is a row, and wraps.
  */
-import { ACCENT, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+import { ACCENT, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraPaginationLook$';
@@ -16,6 +16,8 @@ const at = (inside = ''): string => `:where([data-vera-pagination]:not([data-ver
 /** The list is the `<nav>`'s child and a target its item's: a list inside an item is the author's own. */
 const LIST = '>:is(ol,ul)';
 const ITEM = `${LIST}>li>:is(a,button)`;
+/** The page size and the page to go to: a form of the author's, the `<nav>`'s child, which works with no script. */
+const CONTROL = '>form :is(select,input,button)';
 
 export const LOOK =
   `${at(LIST)}{display:flex;flex-wrap:wrap;align-items:center;gap:.25em;margin:0;padding:0;list-style:none}` +
@@ -26,6 +28,11 @@ export const LOOK =
   `${at(`${ITEM}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `${at(`${LIST}>li>[aria-current="page"]`)}{border-color:${ACCENT};font-weight:700}` +
   `${at(`${LIST}>li>:is(button:disabled,a:not([href]):not([aria-current]))`)}{color:${FG_MUTED};opacity:.5;cursor:default}` +
+  `${at('>form')}{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .75em;margin-block:.5em 0}` +
+  `${at(CONTROL)}{box-sizing:border-box;min-block-size:max(24px,2.25em);padding-inline:.5em;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};` +
+  `background:${SURFACE};color:${FG};font:inherit;font-variant-numeric:tabular-nums}` +
+  `${at('>form input')}{inline-size:5em}` +
+  `${at(`${CONTROL}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `@media (forced-colors:active){${at(`${LIST}>li>[aria-current="page"]`)}{border-color:Highlight}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-pagination] :is(ol,ul,li,a,button)[hidden]:not([hidden="until-found"])){display:none}';
