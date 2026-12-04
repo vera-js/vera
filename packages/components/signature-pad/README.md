@@ -49,6 +49,7 @@ With no script it is the field alone, and the buttons stay hidden.
 - **A picture file in the page:** `toFile(element or value, { type, quality, width, color, background, name })` from
   `@vera-components/signature-pad/export`: the whole pad, `width` pixels wide (1000 by default) and two fifths of it high. The ink is black by
   default, whatever the page's theme, since the file leaves the page; a PNG has no background unless you give one, and a JPEG needs one. It rejects
-  where nothing is drawn, and where the engine cannot write the type. On the server the value is all you need: it is SVG path data.
+  where nothing is drawn, and where the engine cannot write the type. Its name is `signature.png`, or `.jpg` and so on by the type, unless you
+  give one. On the server the value is all you need: it is SVG path data.
 - **Not in this version:** the raw points, a redo. Not tried by hand yet: an iPad with
   Scribble, a pen, a phone.

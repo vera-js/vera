@@ -155,8 +155,10 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     writing = false;
   };
   /**
-   * Ctrl with the wheel over the picture zooms, which is also what a trackpad's pinch sends; the wheel alone is the page's scroll. A
-   * line or a page of a wheel counts as the pixels it scrolls. The gesture ends when the wheel has been still a while.
+   * Ctrl with the wheel over the picture zooms, which is also what a trackpad's pinch sends in Chromium and Firefox (Safari's is a
+   * gesture event, not heard here); the wheel alone is the page's scroll. A line or a page of a wheel counts as the pixels it scrolls.
+   * The gesture ends when the wheel has been still a while. The listener cannot be passive, so an engine waits for the page before it
+   * scrolls under the picture: chosen, as it is over the picture alone, and only while the cropper is served.
    */
   let still = 0;
   const onWheel = (event: WheelEvent): void => {

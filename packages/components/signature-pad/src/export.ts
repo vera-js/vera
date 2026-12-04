@@ -17,9 +17,12 @@ export type ToFileOptions = {
   color?: string;
   /** Under the ink; default none. A JPEG has no transparency and makes none black, so give one there. */
   background?: string;
-  /** The file's name; default `signature`. */
+  /** The file's name; default `signature` with the type's extension (`signature.png`, `signature.jpg`), so a download or an upload knows it. */
   name?: string;
 };
+
+/** The extension of a picture's type: `image/png` is png, `image/jpeg` jpg. */
+const extensionOf = (type: string): string => (type.split('/')[1] ?? '').split('+')[0]?.replace(/^jpeg$/, 'jpg') ?? '';
 
 /**
  * The signature of a `<vera-signature-pad>`, or a value it gave, as a picture of the whole pad. Each stroke is filled on its own, as
@@ -27,7 +30,7 @@ export type ToFileOptions = {
  */
 export const toFile = async (
   signature: HTMLElement | string,
-  { type = 'image/png', quality, width = WIDTH, color = '#000000', background, name = 'signature' }: ToFileOptions = {},
+  { type = 'image/png', quality, width = WIDTH, color = '#000000', background, name = `signature.${extensionOf(type)}` }: ToFileOptions = {},
 ): Promise<File> => {
   const strokes = strokesIn(typeof signature === 'string' ? signature : (signature as HTMLElement & { value?: unknown }).value);
   if (strokes.length === 0) throw new Error(misuse('toFile()', 'signature-pad-nothing-drawn', __DEV__ && PROSE['signature-pad-nothing-drawn']()));

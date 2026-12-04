@@ -34,7 +34,8 @@ document.body.innerHTML = `
   Numbers that break either are put right once the picture has loaded, with an `input` event, and when a typed one is done.
 - **Zoom:** a closer crop is a smaller one, about its middle, its shape kept. Give a range `data-vera-part="zoom"`, `min="1"`, a `max` and
   `step="any"`: 2 is half the picture's width or height, whichever the crop is longer in. It follows the crop as it is dragged or typed, and is the
-  keyboard's way to zoom. Ctrl with the wheel over the picture zooms too, which is what a trackpad's pinch sends; the wheel alone scrolls the page.
+  keyboard's way to zoom. Ctrl with the wheel over the picture zooms too, which is what a trackpad's pinch sends in Chromium and
+  Firefox; the wheel alone scrolls the page. Safari's pinch is not heard yet: it has not been tried on a Mac.
   `min-width` is the nearest it goes.
 - **Events are the fields' own:** `input` while it moves, `change` when it is let go. Listen on the element.
 - **Preview:** an `<img>` of the same picture in `data-vera-part="preview"`. Give that box a width; CSS does the rest. The numbers are on the element

@@ -281,7 +281,7 @@ it('toFile draws the whole pad at its width, each stroke filled on its own, on a
     return [...context.getImageData(Math.round((x * bitmap.width) / 1000), Math.round((y * bitmap.height) / 400), 1, 1).data];
   };
   const png = await toFile(SQUARES, { width: 500 });
-  expect([png.type, png.name]).to.deep.equal(['image/png', 'signature']);
+  expect([png.type, png.name]).to.deep.equal(['image/png', 'signature.png']);
   const bitmap = await createImageBitmap(png);
   expect([bitmap.width, bitmap.height]).to.deep.equal([500, 200]);
   expect(await pixel(png, 150, 200), 'CONTROL: the first square is black').to.deep.equal([0, 0, 0, 255]);
