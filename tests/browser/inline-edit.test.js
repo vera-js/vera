@@ -108,8 +108,8 @@ describe('inline-edit: saving', () => {
       document.removeEventListener = remove;
     }
     const mine = await place('<input aria-label="Title" value="One" data-vera-inline-edit="mine">');
-    /** Its mark is there from the start, so the wait is for the serve itself: a task. */
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    /** Its mark is there from the start, so the wait is for the serve itself, which writes ours over it. */
+    await until(() => mine.field.getAttribute('data-vera-inline-edit') === '', 'the field to be served', 3000);
     expect(mine.field.getAttribute('data-vera-inline-edit'), 'CONTROL: served, ours over theirs').to.equal('');
     const ours = await place(TITLE);
     box.innerHTML = '';

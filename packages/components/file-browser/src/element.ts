@@ -286,8 +286,7 @@ const serve = (host: FileBrowserHost): Served => {
     if (!signal.aborted) for (const item of branches()) item.setAttribute('aria-selected', String(pathOf(item) === folder));
   };
 
-  /** The contents. */
-  /** A row's text, kept while its item is the same object and the language and the word for a folder are the same. */
+  /** The contents: a row's text, kept while its item is the same object and the language and the word for a folder are the same. */
   const rowText = new WeakMap<FileItem, readonly [string, string]>();
   const about = (item: FileItem, language: string | undefined): string => {
     const { folder, size, date } = item;

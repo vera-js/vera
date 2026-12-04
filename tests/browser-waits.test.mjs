@@ -320,6 +320,24 @@ const ALLOWED = [
     'await wait(600);',
     'the claim is that time passed: the 500 ms before a hover opens ran out and it is still closed',
   ],
+  [
+    'tests/browser/copy-button.test.js',
+    68,
+    'await new Promise((resolve) => setTimeout(resolve, 100));',
+    "the claim is that time passed: a press the page canceled copies nothing and marks nothing",
+  ],
+  [
+    'tests/browser/gradient-editor.test.js',
+    232,
+    'await new Promise((resolve) => setTimeout(resolve, 50));',
+    "the claim is that time passed: a drag that ended wrote no label it already had",
+  ],
+  [
+    'tests/browser/inline-edit.test.js',
+    116,
+    'await new Promise((resolve) => setTimeout(resolve, 50));',
+    "the claim is that time passed: taken out, the page's own mark stays and ours is gone",
+  ],
 ];
 
 test('no browser test defines its own until or sleeps a fixed time before an expect', () => {
