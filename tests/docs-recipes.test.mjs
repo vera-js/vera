@@ -451,8 +451,8 @@ test("select's CDN page: its import map names every bare import, each at the fil
       if (!keys.includes(spec)) missing.push(`${key} imports ${spec}`);
     }
   }
-  assert.ok(read >= 7, `only ${read} bare imports read across the mapped bundles: select's five and listbox's two at least`);
   assert.deepEqual(wrongFile, [], 'each URL is the file its package resolves the specifier to');
+  assert.ok(read >= 7, `only ${read} bare imports read across the mapped bundles: select's five and listbox's two at least`);
   assert.deepEqual(missing, [], 'every bare import of a mapped bundle is mapped');
 });
 
