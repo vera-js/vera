@@ -118,6 +118,18 @@ it('breadcrumb, pagination, steps: what the author hides is hidden, though the l
   }
 });
 
+it('steps: a note is smaller and muted under the name, in the danger color on an error, on its own line down the side (CONTROL: the name)', async () => {
+  const item = (status, note) => `<li${status}>Payment <span data-vera-part="note">${note}</span></li>`;
+  const box = await place(`<ol data-vera-steps>${item('', 'Optional')}${item(' data-status="error"', 'Card declined')}</ol><ol data-vera-steps data-orientation="vertical">${item('', 'Optional')}</ol>`);
+  const [across, down] = box.children;
+  const [plain, failed] = [...across.querySelectorAll('[data-vera-part="note"]')];
+  expect(parseFloat(style(plain).fontSize), ON).to.be.below(parseFloat(style(across.children[0]).fontSize));
+  expect(style(failed).color, `${ON}: danger`).to.not.equal(style(plain).color);
+  const note = down.querySelector('[data-vera-part="note"]');
+  expect(rect(note).top, `${ON}: under the name`).to.be.at.least(rect(down.children[0]).top + parseFloat(style(note).fontSize) * 0.5);
+  expect(rect(note).left, `${ON}: after the marker`).to.be.above(rect(down.children[0]).left + 10);
+});
+
 it('steps: the line after a complete step is done though a hidden step comes between (CONTROL: with none hidden, and a later line not done)', async () => {
   const box = await place(steps('data-vera-steps') + '<ol data-vera-steps><li data-status="complete">Cart</li><li hidden>Gift</li><li aria-current="step">Address</li><li>Done</li></ol>');
   const [plain, gapped] = box.children;

@@ -23,6 +23,10 @@ works with no script, and is what a screen reader gets.
 item. Each has a sign as well as a color (a check, an exclamation mark, a filled number). A screen reader is told the current
 one by `aria-current` and **not** told complete or error: write the word, hidden visually if you like.
 
+**A note under a step's name** is yours too: `<span data-vera-part="note">Optional</span>` in the item, or what went wrong on an
+error step (`Card declined`), smaller and muted, in the danger color on an error. It is text, so a screen reader reads it with the
+name.
+
 **Write `role="list"`**: Safari is said to stop announcing a list drawn without its own markers, and then neither the position nor
 the number would be read, since the drawn numbers are silent. This was not tested with a screen reader.
 

@@ -9,6 +9,8 @@
  *   because a list already says "1 of 4". WebKit is said to drop the list role with `list-style: none` outside a `<nav>` (not
  *   measured), so the README's markup writes `role="list"`. The declaration without the text comes first, for an engine that
  *   refuses the other whole. `isolation` keeps the markers' `z-index`, which is over the lines, inside the list.
+ * - **A note** (`data-vera-part="note"`, the author's own words in an item): "Optional", or what went wrong, smaller and muted
+ *   under the step's name, in the danger color on an error step. Down the side it takes its own line under the name.
  * - `data-orientation="vertical"` turns it. The line between two markers is the later one's, so the last has none after it.
  */
 import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
@@ -43,13 +45,17 @@ export const LOOK =
   `${at('', COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};color:${ACCENT}}` +
   `${at('', AFTER_DONE)}::after{background:${ACCENT}}` +
   `${at('', CURRENT)}{color:${FG};font-weight:600}` +
+  `${at('', '>li>[data-vera-part="note"]')}{display:block;font-size:.8125em;font-weight:400;color:${FG_MUTED}}` +
+  `${at('', `${ERROR}>[data-vera-part="note"]`)}{color:${DANGER}}` +
   `${at('', CURRENT)}::before{border-color:${ACCENT};background:${ACCENT};color:${ACCENT_FG}}` +
   `${at('', ERROR)}::before{content:"!";content:"!" / "";border-color:${DANGER};background:${SURFACE};color:${DANGER}}` +
   `${at('', '>li>:is(a,button)')}{min-block-size:24px;color:inherit;font:inherit;background:none;border:0;padding:0 .25em;border-radius:calc(${RADIUS} * .5);text-underline-offset:.2em}` +
   `${at('', '>li>button')}{text-decoration:underline;cursor:pointer}` +
   `${at('', '>li>:is(a,button):focus-visible')}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `${at(DOWN)}{flex-direction:column}` +
-  `${at(DOWN, '>li')}{flex:none;flex-direction:row;text-align:start;gap:.75em;padding-inline:0;padding-block-end:1.25em}` +
+  `${at(DOWN, '>li')}{flex:none;flex-direction:row;flex-wrap:wrap;text-align:start;gap:0 .75em;padding-inline:0;padding-block-end:1.25em}` +
+  /** Its own line, under the name: the marker's width and the gap before it. */
+  `${at(DOWN, '>li>[data-vera-part="note"]')}{flex-basis:100%;margin-inline-start:calc(${SIZE} + .75em);margin-block-start:-.375em}` +
   `${at(DOWN, LAST)}{padding-block-end:0}` +
   /** Down the side: from the top of the item before to this marker, the items being as tall as their text. */
   `${at(DOWN, LATER)}::after{content:none}` +
