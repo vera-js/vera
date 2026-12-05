@@ -240,7 +240,7 @@ from another machine, or after that is undone, has a variable changed.
   `<vera-otp-input>` draws its boxes from `ch` and the spacing, never from a width read by script, and puts a cleaned
   paste in with `insertText`. Not measured: the command called inside `beforeinput`, page zoom, iOS. (Playwright's
   Chromium 159, Firefox 159 and WebKit 27.2, Windows 11, headless, 2026-12-02.) **WRONG twice for Playwright's WebKit
-  27 on macOS 27.2.1 (headless, marked 2026-12-05), measured on Windows only:** after the paste's undo a typed "9" did
+  27 (Playwright's webkit-2388) on macOS 27.2.1 (headless, marked 2026-12-05), measured on Windows only:** after the paste's undo a typed "9" did
   not come back in 4 runs of 4, and a typed full code pasted over did not in 3 of 4 (the entry above: the edit joins
   the typing's undo step); and with six digits typed, `scrollLeft` read 1, not 0, at each of 10, 16 and 32px, in 4
   runs of 4.
