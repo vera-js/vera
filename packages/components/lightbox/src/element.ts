@@ -364,8 +364,10 @@ const serve = (host: LightboxHost): (() => void) => {
   const onClose = (): void => {
     viewer?.close();
   };
-  /** Closed by any way (Escape, the button, a close request): focus goes back to the link of the picture last seen. */
-  /** The event comes a task after the close: one opened again since, by a page that closes and opens at once, is left as it is. */
+  /**
+   * Closed by any way (Escape, the button, a close request): focus goes back to the link of the picture last seen. The event
+   * comes a task after the close: one opened again since, by a page that closes and opens at once, is left as it is.
+   */
   const onClosed = (): void => {
     if (viewer?.open === true) return;
     reset();
