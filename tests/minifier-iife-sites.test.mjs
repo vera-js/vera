@@ -38,15 +38,15 @@ const PINS = {
    * is seen. 1: `renderInto`, `connectedCallback`'s one call, pasted in (run once per element).
    */
   'packages/static/dist/vera-static.min.js': 1,
-  'packages/directives/dist/vera-directives-reactivity.min.js': 11, // 13 → 11 (2026-12-01): the engine layer on the kernel adopts the base sheet and adds the delegated listener from toKernel too, so adopt and listen have two callers each and are no longer pasted in
+  'packages/directives/dist/vera-directives-reactivity.min.js': 12, // 11 → 12 (2026-12-05): runAttrAssignments lost its export, so its one caller (runAttr) takes it inline, raced headed on three engines; 13 → 11 (2026-12-01): the engine layer on the kernel adopts the base sheet and adds the delegated listener from toKernel too, so adopt and listen have two callers each and are no longer pasted in
   'packages/directives/dist/vera-directives-expressions.min.js': 0,
   'packages/directives/dist/vera-directives-interactions.min.js': 1,
   'packages/directives/dist/vera-directives-query.min.js': 6,
   'packages/directives/dist/vera-directives-remote.min.js': 3,
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
-  'packages/directives/dist/vera-directives-standalone.min.js': 23, // 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
+  'packages/directives/dist/vera-directives-standalone.min.js': 24, // 23 → 24 (2026-12-05): the same, runAttrAssignments inline; 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
   'packages/directives/dist/vera-directives-core.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
-  'packages/directives/dist/vera-directives.min.js': 34, // 81 → 34 (2026-12-05): the motion pack left the root (directives carries no motion); 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
+  'packages/directives/dist/vera-directives.min.js': 35, // 81 → 35 (2026-12-05): the motion pack left the root (directives carries no motion), and runAttrAssignments stays inline as before; 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
   'packages/components/field/dist/vera-field-element.min.js': 11,
   'packages/components/field/dist/vera-field.min.js': 11,
   'packages/components/icon/dist/vera-icon-element.min.js': 2,
