@@ -13,7 +13,7 @@
  * - **Forced colors** drop a gradient, so there the input opts out and every color is a system color. An
  *   invalid one has a thicker line, since no system color says it.
  */
-import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, SURFACE } from '@verajs/components-utils';
+import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, MONO, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraOtpInputLook$';
@@ -45,7 +45,7 @@ export const LOOK =
   `${input()}{--_vera-otp-step:calc(1ch + ${SPACING});--_vera-otp-edge:1px;--_vera-otp-line:${BORDER_CONTROL};--_vera-otp-fill:${SURFACE};--_vera-otp-ring:${FOCUS};` +
   `appearance:none;box-sizing:content-box;inline-size:${ALL};block-size:max(2.5em,24px);margin:0;border:0;border-radius:0;` +
   `padding-block:0;padding-inline:calc(${SPACING} / 2) min(2.5em,8vi);background:${BOXES};color:${FG};` +
-  `font:inherit;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums;letter-spacing:${SPACING};` +
+  `font:inherit;font-family:${MONO};font-variant-numeric:tabular-nums;letter-spacing:${SPACING};` +
   /** A code reads left to right on every page. */
   'direction:ltr;text-align:left;text-indent:0}' +
   `${input()}::placeholder{color:${FG_MUTED};opacity:1}` +
