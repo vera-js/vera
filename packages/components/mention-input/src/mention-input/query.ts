@@ -25,3 +25,25 @@ export const queryAt = (value: string, caret: number, triggers: readonly string[
   }
   return null;
 };
+
+/**
+ * Every mention in the text: a trigger where one may begin, and the word after it, where `known` says it is a name. Marks of
+ * punctuation that end the word are left off one by one until it is one: "@ann," and "(@ann)" mark "@ann".
+ */
+export const mentionsIn = (value: string, triggers: readonly string[], known: (trigger: string, name: string) => boolean): { start: number; end: number }[] => {
+  const spans: { start: number; end: number }[] = [];
+  const longest = [...triggers].sort((a, b) => b.length - a.length);
+  const word = /\S*/y;
+  for (let at = 0; at < value.length; at++) {
+    if (at > 0 && !BEFORE.test(value[at - 1] as string)) continue;
+    const trigger = longest.find((each) => value.startsWith(each, at));
+    if (trigger === undefined) continue;
+    word.lastIndex = at + trigger.length;
+    let name = word.exec(value)?.[0] ?? '';
+    while (name !== '' && !known(trigger, name) && /\p{P}$/u.test(name)) name = name.slice(0, -1);
+    if (name === '' || !known(trigger, name)) continue;
+    spans.push({ start: at, end: at + trigger.length + name.length });
+    at += trigger.length + name.length - 1;
+  }
+  return spans;
+};

@@ -175,3 +175,67 @@ it('axe finds nothing with the list open (CONTROL: an option outside a list is f
   list().removeAttribute('role');
   expect(await found(), `${ON}: CONTROL`).to.include('aria-required-parent');
 });
+
+describe('the marks', () => {
+  const marks = () => [...holder.querySelectorAll('[data-vera-part="marks"] mark')];
+  const width = (text) => {
+    const canvas = document.createElement('canvas').getContext('2d');
+    canvas.font = '16px monospace';
+    return canvas.measureText(text).width;
+  };
+  /** From the field's border box: border 1, padding 4, lines of 20 px. */
+  const from = (node) => {
+    const [a, b] = [field.getBoundingClientRect(), node.getBoundingClientRect()];
+    return { x: b.left - a.left, width: b.width, middle: (b.top + b.bottom) / 2 - a.top };
+  };
+
+  it('a known name is marked over its own letters (CONTROL: an unknown one is not)', async () => {
+    await mount();
+    fill('hi @ann, and @zed');
+    field.blur();
+    field.focus();
+    await until(() => marks().length === 1, `${ON}: one mark`, 2000);
+    expect(marks()[0].textContent).to.equal('@ann');
+    const { x, width: wide, middle } = from(marks()[0]);
+    expect(x, `${ON}: after "hi "`).to.be.closeTo(5 + width('hi '), 1.5);
+    expect(wide, 'as wide as "@ann"').to.be.closeTo(width('@ann'), 1.5);
+    expect(middle, 'on the first line').to.be.closeTo(5 + 10, 3);
+    expect(holder.querySelector('[data-vera-part="marks"]').getAttribute('aria-hidden')).to.equal('true');
+  });
+
+  it('a scrolled field: the mark moves with its text', async () => {
+    await mount();
+    fill(`${'line\n'.repeat(30)}see @ann`);
+    field.blur();
+    field.focus();
+    field.scrollTop = field.scrollHeight;
+    await until(() => marks().length === 1, `${ON}: one mark`, 2000);
+    await frame();
+    const { middle } = from(marks()[0]);
+    expect(middle, `${ON}: on the thirty-first line, scrolled`).to.be.closeTo(5 + 30 * 20 + 10 - field.scrollTop, 3);
+  });
+
+  it('a name chosen here stays marked when the datalist no longer has it; look none drops the marks', async () => {
+    await mount();
+    await sendKeys({ type: '@a' });
+    await opened();
+    await sendKeys({ press: 'Enter' });
+    await until(() => marks().length === 1, `${ON}: the chosen name`, 2000);
+    holder.querySelector('datalist').replaceChildren();
+    await sendKeys({ type: 'x' });
+    await frame();
+    expect(marks().map((each) => each.textContent), 'still marked').to.deep.equal(['@ann']);
+    holder.firstElementChild.setAttribute('data-vera-look', 'none');
+    expect(getComputedStyle(holder.querySelector('[data-vera-part="marks"]')).display).to.equal('none');
+  });
+
+  it('the field stays the one hit: a press on a mark puts the caret in the field', async () => {
+    await mount();
+    fill('hi @ann');
+    field.blur();
+    field.focus();
+    await until(() => marks().length === 1, `${ON}: one mark`, 2000);
+    const box = marks()[0].getBoundingClientRect();
+    expect(document.elementFromPoint(box.left + 2, (box.top + box.bottom) / 2), ON).to.equal(field);
+  });
+});

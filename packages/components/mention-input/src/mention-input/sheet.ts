@@ -3,7 +3,7 @@
  * `defineAs` looks the same) and at zero specificity, so any rule of the page wins. Kept under `data-vera-look="none"`: the host is a
  * positioned block, which the caret's place is written against, and the list scrolls inside itself. The field keeps the page's own look.
  */
-import { suggestionLook } from '@verajs/components-utils';
+import { ACCENT, suggestionLook } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraMentionInput$';
@@ -17,6 +17,10 @@ export const LOOK =
   kept +
   look +
   fade +
-  `@media (forced-colors:active){${forced}}` +
+  /** The marks: over the field, taking no pointer, its text transparent; a mention tinted with the accent, its corners round on each line. */
+  `:where([${MARK}="marks"]){position:absolute;box-sizing:border-box;margin:0;border-style:solid;border-color:transparent;overflow:hidden;pointer-events:none;color:transparent}` +
+  `:where([${MARK}="marks"] mark){color:transparent;background:color-mix(in srgb,${ACCENT} 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}` +
+  `:where([data-vera-look="none"] [${MARK}="marks"],[data-vera-look="none"]>[${MARK}="marks"]){display:none}` +
+  `@media (forced-colors:active){${forced}:where([${MARK}="marks"] mark){background:none;border-block-end:2px solid Highlight}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   `:where([${MARK}-host]${HIDDEN},[${MARK}]${HIDDEN}){display:none}`;

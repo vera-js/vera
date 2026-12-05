@@ -34,6 +34,7 @@ export const mentionInputSurface = {
     { name: 'option', description: 'A suggestion, role="option".' },
     { name: 'option-value', description: "A suggestion's value." },
     { name: 'option-label', description: "A suggestion's label, where it is not the value." },
+    { name: 'marks', description: 'Over the field, hidden from a screen reader and taking no pointer: its text laid out again, transparent, with each mention in a <mark>. Hidden while there is none.' },
     { name: 'more', description: 'The last line: that there are more than are drawn, or that more is loading. Hidden from a screen reader, which is told.' },
   ],
   states: [

@@ -21,8 +21,11 @@ document.body.innerHTML = `
 ```
 
 **The field is yours**, a `<textarea>` or a text input, and what it submits is its text: `@ann`. Your server knows who that is, as it must
-anyway for a name typed by hand. There are no colored names in the text: an overlay drifts from the field, and an editable `<div>` is
-another thing than a field. With no script, or in an engine with no popovers, it is the field alone.
+anyway for a name typed by hand. **Each mention is marked**: a name chosen here, or one your datalist has, after a trigger where one may begin (`@ann,` marks
+`@ann`). A layer over the field holds its text laid out as the field lays it out, its styles copied, as wide as its room and scrolled
+as it is, transparent but for a tint in the accent under each mention; it takes no pointer and is hidden from a screen reader, so
+the field is read and edited as it is. A value a script writes is marked when the field next has focus. `data-vera-look="none"`
+drops the marks. An editable `<div>` would be another thing than a field. With no script, or in an engine with no popovers, it is the field alone.
 
 **It opens** after the trigger at the start of the text, after a space, a line break or an opening bracket or quote, and closes at the next
 space. An address (`a@b.c`) does not open it, and neither does an arrow or a press into an old mention. Suggestions are found by any part

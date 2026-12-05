@@ -5,6 +5,7 @@
  * The author's own `<textarea>` or text input, and the value is plain text: `@ann`. The form, undo, the spelling check and autofill
  * stay the platform's. Focus never leaves the field. The list is a manual popover at the caret; what it holds is read from the
  * author's `<datalist>`, and nothing is drawn while closed. The field keeps its own role: `combobox` is not for one of many lines.
+ * Each mention is marked by a layer over the field that holds its text laid out as the field does, transparent but for the marks.
  */
 import { effect, isServer } from '@verajs/core';
 import { anchor } from '@vera-hooks/anchor';
@@ -17,7 +18,8 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { spotOf } from './mention-input/caret.js';
 import type { Spot } from './mention-input/caret.js';
-import { queryAt } from './mention-input/query.js';
+import { createMarks } from './mention-input/marks.js';
+import { mentionsIn, queryAt } from './mention-input/query.js';
 import type { Query } from './mention-input/query.js';
 import { LOOK, MARK, SHEET } from './mention-input/sheet.js';
 
@@ -62,6 +64,7 @@ const serve = (host: HTMLElement, field: Field): Served => {
   spot.setAttribute('aria-hidden', 'true');
   spot.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none';
   host.append(list, spot);
+  const marks = createMarks(host, field, MARK);
   const undo = [putAttribute(field, 'aria-controls', list.id), giveAttribute(field, 'aria-autocomplete', 'list'), giveAttribute(field, 'autocomplete', 'off')];
 
   let query: Query | null = null;
@@ -88,6 +91,9 @@ const serve = (host: HTMLElement, field: Field): Served => {
   /** The last reading of the mirror, and the field's width then: a scroll changes none of it, another width wraps the text anew. */
   let wide = 0;
   let spotted: Spot = { x: 0, y: 0, width: 0, height: 0 };
+  /** Names chosen here, by trigger, and those each datalist has, read again when it changes: a mention is one of them. */
+  const chosen = new Set<string>();
+  const names = new Map<string, Set<string>>();
   /** The row that was active when an edit was announced, for one that then does not come. */
   let parked: Suggestion | null = null;
   let parking = 0;
@@ -133,7 +139,15 @@ const serve = (host: HTMLElement, field: Field): Served => {
   const watch = new win.MutationObserver(() => {
     stale = true;
     if (query !== null) update(query);
+    names.clear();
+    mark();
   });
+  const isName = (trigger: string, name: string): boolean => {
+    let all = names.get(trigger);
+    if (all === undefined) names.set(trigger, (all = new Set([...(sourceOf(trigger)?.querySelectorAll('option') ?? [])].map(({ value }) => value))));
+    return all.has(name) || chosen.has(`${trigger}\n${name}`);
+  };
+  const mark = (): void => marks.draw(mentionsIn(field.value, triggers(), isName));
 
   const setActive = (row: Suggestion | null): void => {
     if (row === active) return;
@@ -306,6 +320,7 @@ const serve = (host: HTMLElement, field: Field): Served => {
     if (at === null || row.disabled || off()) return;
     const detail: MentionSelectDetail = { trigger: at.trigger, value: row.value, label: row.label, option: row.source as HTMLOptionElement };
     if (!host.dispatchEvent(new win.CustomEvent('beforementionselect', { detail, bubbles: true, cancelable: true }))) return;
+    chosen.add(`${at.trigger}\n${detail.value}`);
     /** Closed first, so nothing is active while the text changes. */
     stop();
     /** In the middle of the same name, its end goes too: "@an|n" is "@ann", and not "@annn". */
@@ -350,6 +365,7 @@ const serve = (host: HTMLElement, field: Field): Served => {
   };
   const onInput = (event: Event): void => {
     parked = null;
+    mark();
     if (writing) return;
     /** Autofill, a spelling correction, undo and a script's event are no request for suggestions. */
     const how = (event as InputEvent).inputType ?? '';
@@ -378,6 +394,7 @@ const serve = (host: HTMLElement, field: Field): Served => {
     if (!isOpen() && placed !== null) stop();
   };
   const onScroll = (): void => {
+    marks.scroll();
     if (framed !== 0 || query === null || !isOpen()) return;
     framed = win.requestAnimationFrame(() => {
       framed = 0;
@@ -389,6 +406,8 @@ const serve = (host: HTMLElement, field: Field): Served => {
     [field, 'beforeinput', onBeforeInput],
     [field, 'input', onInput],
     [field, 'scroll', onScroll],
+    /** A value a script wrote fires nothing: it is marked when the field is next in use. */
+    [field, 'focus', mark],
     [host, 'focusout', onFocusOut],
     [list, 'pointerdown', keepFocus],
     [list, 'click', onListClick],
@@ -397,14 +416,17 @@ const serve = (host: HTMLElement, field: Field): Served => {
   for (const [target, type, listener] of heard) target.addEventListener(type, listener as EventListener);
   /** On the way down: a page's own listener on the field, where Enter sends, comes after it and can see that the key was the list's. */
   host.addEventListener('keydown', onKeyDown, true);
+  mark();
 
   return {
     field,
     list,
-    mine: (node) => list.contains(node) || node === spot,
+    mine: (node) => list.contains(node) || node === spot || marks.layer.contains(node),
     refresh: () => {
       if (!list.isConnected) host.append(list, spot);
       stale = true;
+      names.clear();
+      mark();
       if (off()) stop();
       else if (query !== null) update(query);
     },
@@ -417,6 +439,7 @@ const serve = (host: HTMLElement, field: Field): Served => {
       for (const each of undo) each();
       list.remove();
       spot.remove();
+      marks.release();
     },
   };
 };
