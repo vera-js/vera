@@ -45,9 +45,9 @@ if (SCENARIO === 'server') {
     assert.deepEqual(said, []);
   });
 
-  test('a server imports @vera-components/pagination with no document, and its exports are adopt and pages', () => {
+  test('a server imports @vera-components/pagination with no document, and its exports are adopt, pageFrom, pageHolding and pages', () => {
     const { exports, said } = run('server');
-    assert.deepEqual(exports, ['adopt', 'pages']);
+    assert.deepEqual(exports, ['adopt', 'pageFrom', 'pageHolding', 'pages']);
     assert.deepEqual(said, []);
   });
 
