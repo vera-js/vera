@@ -33,7 +33,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/hydration` | 8.25 KB | 3.50 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
-| `@verajs/directives/reactivity` | 16.78 KB | 6.51 KB |
+| `@verajs/directives/reactivity` | 16.79 KB | 6.51 KB |
 | `@verajs/directives/standalone` | 33.61 KB | 12.43 KB |
 | `@verajs/directives/core` | 4.23 KB | 1.93 KB |
 | `@verajs/directives/expressions` | 5.77 KB | 2.39 KB |
@@ -68,7 +68,7 @@ Reproduce it with `cd bench && npm install`, then `npm run build && node bench/s
 repository root.
 
 > **Status: early, pre-1.0.** Published to npm since 2026-08-21 — `core`, `renderer`, `router`,
-> `autoloader`, `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite`, `static` and `directives` are live.
+> `autoloader`, `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` are live.
 > `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss` are on npm too. The first versions were
 > published by hand and have no provenance attestation; the rest come from CI, each with one.
 > Versions are per-package and move independently; npm is the source of truth for current numbers.

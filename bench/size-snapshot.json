@@ -103,7 +103,7 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 17182,
+      "raw": 17188,
       "gzip": 6670
     },
     "directives-standalone": {
@@ -111,7 +111,7 @@
       "gzip": 12727
     },
     "directives-core": {
-      "raw": 4329,
+      "raw": 4327,
       "gzip": 1976
     },
     "directives-expressions": {

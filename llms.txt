@@ -18,8 +18,8 @@ lit's own output rather than asserting it. VeraJS ships its own renderer and nee
 > `packages/*/dist/development/*.d.ts`, which is generated from the actual build.
 >
 > **Current facts (2026-08-31; the npm list checked 2026-12-03):**
-> - The twelve `@verajs/*` runtime packages are on npm: `@verajs/core`, `renderer`, `router`, `autoloader`,
->   `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite`, `static` and `directives` — every release CI made has a GitHub
+> - The eleven `@verajs/*` runtime packages are on npm: `@verajs/core`, `renderer`, `router`, `autoloader`,
+>   `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` — every release CI made has a GitHub
 >   Actions provenance attestation (`npm audit signatures`); the first versions, published by hand, have none.
 > - `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss` are on npm too, by the same rule.
 > - `@verajs/renderer` is browser-confirmed fastest-or-tied against lit-html on the benchmark's
@@ -1394,7 +1394,7 @@ Attribute-activated behavior for markup nobody writes JavaScript for: the adject
 component system's nouns. Prefix `data-vd-`. **Nothing is wired by default** — the engine ships no
 vocabulary, and each pack is additive and imports nothing from the engine.
 
-On npm from 0.1.0. Entries: `@verajs/directives` (everything, wires nothing) · `/core` (the kernel: finds,
+Not on npm yet: its first version is 0.1.0. Entries: `@verajs/directives` (everything, wires nothing) · `/core` (the kernel: finds,
 wires, watches and tears down directives) · `/reactivity` (the engine: state, context, actions; core external) ·
 `/standalone` (the engine + its own store, for pages with no vera) ·
 `/interactions` `/expressions` `/query` `/remote` `/sensors` (packs).

@@ -147,15 +147,8 @@ const CLAIMS = new Map([
   ['llms.txt#006492a483', 'router-relative-param'], // The one surprise — a relative word from a path ENDING in a param replaces it (`navigate('e
   ['llms.txt#f58d360591', 'router-no-outlet'], // If the parent renders no matching outlet the route does not apply (and warns in developmen
   ['llms.txt#51b7fd8199', 'router-href-base'], // **Write hrefs relative or with the base** — a route-space `href="/users"` works when click
-  ['llms.txt#bb996b85fd', 'motion-property-at-top-level'], // A property written at the top level, or a setting written inside `keyframes`, is refused b
-  ['llms.txt#17b8203f63', 'motion-pointer-with-scroll'], // `inertia` composes (the mouse-follow feel), and so does `play` — a pointer-sourced play sw
-  ['llms.txt#f4c0cf1abe', 'motion-function-threw'], // The attribute NAMES a function and never contains one, `tick` may be the whole animation (
-  ['llms.txt#ed7c5e3aed', 'pinned by tests/motion-ssr-diagnostics.test.mjs: the script is RUN and every line is motion\'s one format, per build'], // It now also emits one inline `<script data-vm-diagnostics>` … one line each, in motion's one format
-  ['llms.txt#ad6b32ff47', 'motion-vocabulary-replaced'], // `motionExtension` is also how a module adds animatable PROPERTIES (`{ key, category, … }`)
   ['llms.txt#52f6fe43e7', 'fetch-feed-depth'], // Keep a FEED's depth out of `data-vd-query` — an accumulating view's middle pages are DOM, 
-  ['llms.txt#315d8a28ef', 'pinned by tests/motion-spec-corpus.test.mjs: the shared corpus pins every reversed, equal, earlier-edge and zero-span scroll pair as refused, and the forward pairs as allowed'], // The rule: a pair is refused when its second half names the same edge or an EARLIER one
-  ['llms.txt#028d6a92a8', 'motion-force-authored'], // **Never author `data-vm-force` by hand — it is out of contract.**
-  ['packages/directives/README.md#775e1fcd3d', 'pinned by tests/state-prototype-injection.test.mjs: `__proto__` is refused by name as a key, bare and quoted, and `constructor`/`prototype` seed as ordinary keys on a carrier that inherits nothing'], // **Two object keys are refused, in every `data-vd-*` value and in motion's attribute.**
+  ['packages/directives/README.md#bcaabba3a4', 'pinned by tests/state-prototype-injection.test.mjs: `__proto__` is refused by name as a key, bare and quoted, and `constructor`/`prototype` seed as ordinary keys on a carrier that inherits nothing'], // **Two object keys are refused, in every `data-vd-*` value and in motion's attribute.**
   ['llms.txt#df3b9dfe11', 'not a promise: attribute carve-outs, no diagnostic'], // The exceptions are derivations, not a vocabulary: names that cannot be JS identifiers (`da
   ['llms.txt#347dad05df', 'attribute-value'], // On an HTML tag, `rows={data}` is still an attribute, and the renderer names any non-primit
   ['llms.txt#461d362f95', 'boolean-child'], // A **hand-written** `html` template has the identical hazard with no compiler in front of i
@@ -187,8 +180,6 @@ const CLAIMS = new Map([
   ['packages/directives/README.md#4332c0dcec', 'kernel-namespace-refused'], // The name is lowercase letters, digits and inner dashes, with no `vd` segment (`data-vd-vd-x` would read as the default kernel's directive `vd-x`); a late call o
   ['packages/directives/README.md#5aefec2268', 'pinned by tests/directives-kernel-namespace.test.mjs: kernels in other namespaces are not reported, a second kernel in the same namespace is, and a second default kernel is (the control)'], // Two kernels in different namespaces are not reported as two kernels; two in the same one still are.
   ['packages/directives/README.md#bc8584566e', 'fetch-feed-depth'], // A feed shares a POSITION — an item fragment (`#id`), or a server cursor the establishment 
-  ['packages/directives/README.md#4d20f0c981', 'motion-property-at-top-level'], // Put one in the wrong half and it is refused by name with the move spelled out, in both dir
-  ['packages/directives/README.md#c54e2c0f10', 'motion-vocabulary-replaced'], // Keys **replace** with a `motion-vocabulary-replaced` warning; inserts (`preset`, `easing`,
   ['packages/inserts/README.md#a56509b716', 'not a promise: a return-value protocol, not a message'], // An insert that wants to change what core does — rather than merely watch — says so through
   ['packages/inserts/README.md#e2d3f2559a', 'not a promise: what an insert may do, not a message'], // `'init'` is where per-element setup hooks in, so one throwing module keeps the rest from i
   ['packages/jsx/README.md#a886d0d774', 'jsx-uncontrolled'], // | `onWarning` | the plugin: Vite's own `warn` | `(message) => …`, … as `file:line:col — message (code)`.
