@@ -55,7 +55,12 @@ it('a filter chip: a press on its text selects it, its input is as large as the 
   expect(style(input, '::before').content, `${ON}: the check`).to.equal('""');
   expect(style(input).borderTopColor, `${ON}: the edge`).to.not.equal(edge);
   expect(rect(label).width, `${ON}: as wide`).to.be.closeTo(at.width, 0.1);
-  input.focus();
+  /** Reached by Tab, as by the keyboard: after a click Firefox rings a script's focus() only after Tab (browser ledger). */
+  const before = document.createElement('button');
+  label.before(before);
+  before.focus();
+  await sendKeys({ press: 'Tab' });
+  expect(document.activeElement === input, `${ON}: CONTROL, Tab reached the chip`).to.equal(true);
   await sendKeys({ press: 'Space' });
   expect(input.checked, `${ON}: CONTROL, the key arrived`).to.equal(false);
   expect(style(input).outlineStyle, `${ON}: the ring`).to.equal('solid');
