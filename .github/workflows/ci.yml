@@ -39,7 +39,8 @@ jobs:
       # whichever Node then runs them, so the Node 26 suites below read these bytes.
       - run: node scripts/clean-build.mjs
       # The jobs after this one get the dist/ directories and nothing else the build wrote, so the build may write
-      # nothing else: any path git does not track, outside a dist/, node_modules or .wireit, is refused here.
+      # nothing else: any path git does not track, outside a dist/, node_modules or .wireit, is refused here, and a tracked
+      # file the build changes. A typecheck moved into this job would write tsconfig.tsbuildinfo, which this flags.
       - name: The build writes nothing outside dist/
         run: |
           stray=$(git status --porcelain --ignored | grep -vE '^(!!|\?\?) (.*/)?(dist|node_modules|\.wireit)/' || true)
@@ -57,10 +58,12 @@ jobs:
           retention-days: 1
 
   # ONE-TIME, to be removed once a run reads it identical: the Node 26 suites read dist/ built on Node 24, which holds
-  # only if Node 26 builds the same bytes. This builds on 26 and compares every file's sha256 with the artifact's.
+  # only if Node 26 builds the same bytes. This builds on 26 and compares every file's sha256 with the artifact's. A
+  # diagnostic, so it never fails the run (the release waits on the run): its last step's log is read by hand.
   same-build-on-26:
     needs: build
     runs-on: ubuntu-latest
+    continue-on-error: true
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

@@ -15,7 +15,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fsPath } from '../scripts/fs-path.mjs';
 
 const root = fsPath(new URL('..', import.meta.url));
@@ -57,26 +57,42 @@ test('every gate step also runs in CI', () => {
 });
 
 /**
- * **And the other way: every script CI runs exists** (2026-12-05). A step CI keeps after its script is retired fails on
- * CI's first run and nowhere before it, since no gate runs it: the motion fixture's `--check` stayed in a draft of
- * ci.yml after the script was gone. Each `node scripts/….mjs` it names is a file, and each `npm run …` a script.
+ * **And the other way: every script a workflow names exists** (2026-12-05). A step CI keeps after its script is retired
+ * fails on CI's first run and nowhere before it, since no gate runs it: the motion fixture's `--check` stayed in a draft
+ * of ci.yml after the script was gone. In release.yml it would break publishing. So every `scripts/…` path in every
+ * workflow, however the command around it is spelled and in a comment too (a comment naming a retired script is
+ * stale), is a file, and every `npm run …` a script.
  */
-const ranBy = (text) => ({
-  files: [...text.matchAll(/node (?:--[\w-]+ (?:[\w-]+ )?)*(scripts\/[\w.-]+\.mjs)/g)].map(([, path]) => path),
+const workflows = readdirSync(`${root}.github/workflows`).filter((name) => /\.ya?ml$/.test(name));
+const namedIn = (text) => ({
+  files: [...text.matchAll(/(?:\.\/)?(scripts\/[\w./-]+\.[mc]?js)\b/g)].map(([, path]) => path),
   npm: [...text.matchAll(/npm run ([\w:-]+)/g)].map(([, name]) => name),
 });
 const gone = (text) => {
-  const { files, npm } = ranBy(text);
+  const { files, npm } = namedIn(text);
   return [...files.filter((path) => !existsSync(`${root}${path}`)), ...npm.filter((name) => !(name in scripts)).map((name) => `npm run ${name}`)];
 };
 
-test('every script CI runs exists', () => {
-  const { files, npm } = ranBy(ci);
-  assert.ok(files.length >= 10 && npm.length >= 5, `read ${files.length} scripts and ${npm.length} npm scripts from ci.yml`);
-  assert.deepEqual(gone(ci), [], 'ci.yml runs a script that is not there');
-  /** CONTROL: a retired script, and an npm script no one defines, are both named. */
-  assert.deepEqual(gone(`${ci}\n      - run: node --conditions development scripts/retired-fixture.mjs --check\n      - run: npm run test:retired\n`), [
-    'scripts/retired-fixture.mjs',
-    'npm run test:retired',
-  ]);
+test('every script a workflow names exists', () => {
+  assert.ok(workflows.includes('ci.yml') && workflows.includes('release.yml'), `read ${workflows.join(', ')}`);
+  const all = workflows.map((name) => readFileSync(`${root}.github/workflows/${name}`, 'utf8')).join('\n');
+  const { files, npm } = namedIn(all);
+  assert.ok(files.length >= 12 && npm.length >= 6, `read ${files.length} script paths and ${npm.length} npm scripts from the workflows`);
+  assert.deepEqual(gone(all), [], 'a workflow names a script that is not there');
+  /** CONTROLS: one retired script per way of naming it, and an npm script no one defines, each named. */
+  const forms = [
+    'node scripts/gone-a.mjs',
+    'node --conditions development scripts/gone-b.mjs',
+    'node --conditions=development scripts/gone-c.mjs',
+    'VERA_DIST=production node scripts/gone-d.mjs',
+    'node ./scripts/gone-e.mjs',
+    'node --max-old-space-size=4096 --import ./x.mjs scripts/gone-f.mjs',
+    'node scripts/sub/gone-g.mjs',
+    'node scripts/gone-h.js',
+    '# the retired scripts/gone-i.mjs, in a comment',
+  ];
+  assert.deepEqual(
+    gone(`${forms.map((form) => `      - run: ${form}`).join('\n')}\n      - run: npm run test:retired\n`),
+    ['scripts/gone-a.mjs', 'scripts/gone-b.mjs', 'scripts/gone-c.mjs', 'scripts/gone-d.mjs', 'scripts/gone-e.mjs', 'scripts/gone-f.mjs', 'scripts/sub/gone-g.mjs', 'scripts/gone-h.js', 'scripts/gone-i.mjs', 'npm run test:retired'],
+  );
 });
