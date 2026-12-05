@@ -278,28 +278,50 @@ describe('vera-notification-center', () => {
         }
   });
 
-  it('a row put first does not move what is being read, where the engine anchors scrolling', async () => {
+  /**
+   * The PIN: whether this engine keeps a reader's place in a plain painted scroller when a row is put first. Not
+   * `CSS.supports('overflow-anchor')`: Playwright's WebKit 27 on macOS answers true there, but kept the place only while
+   * the list was unpainted (20 of 20 rounds moved once its fade had ended). Chromium and Firefox are held to keeping it.
+   */
+  const plainKeepsPlace = async () => {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.style.cssText = 'inline-size:300px;block-size:300px;overflow:auto';
+    box.innerHTML = `<ul>${Array.from({ length: 60 }, (_, at) => ROW(`pin${at}`)).join('')}</ul>`;
+    await frame();
+    box.scrollTop = 400;
+    await frame();
+    await frame();
+    const row = box.querySelector('#pin20');
+    const before = row.getBoundingClientRect().top;
+    expect(box.scrollTop > 0, `${ON}: PIN: CONTROL, the plain list scrolls`).to.equal(true);
+    box.querySelector('ul').insertAdjacentHTML('afterbegin', ROW('pin-new'));
+    await frame();
+    await frame();
+    const moved = row.getBoundingClientRect().top - before;
+    box.remove();
+    if (ENGINE.name !== 'WebKit') expect(Math.abs(moved) < 2, `${ON}: PIN: the plain list keeps the place, moved ${moved}px`).to.equal(true);
+    return Math.abs(moved) < 2;
+  };
+
+  it("a row put first moves what is being read as it does in a plain list, once the popup is painted (where the engine anchors scrolling, not at all)", async () => {
+    const keeps = await plainKeepsPlace();
     const p = await mount(INBOX(Array.from({ length: 60 }, (_, at) => ROW(`n${at}`)).join('')));
     await press(p.trigger);
     await opened(p);
+    /** A reader reads a painted list: the row arrives after the fade, never before it. */
+    await until(() => getComputedStyle(p.popup).opacity === '1', `${ON}: faded in`, 2000);
     p.popup.scrollTop = 400;
     await frame();
     await frame();
     const before = p.$('#n20').getBoundingClientRect().top;
-    const scrolled = p.popup.scrollTop;
-    expect(scrolled > 0, `${ON}: CONTROL, the list scrolls`).to.equal(true);
+    expect(p.popup.scrollTop > 0, `${ON}: CONTROL, the list scrolls`).to.equal(true);
     p.$('ul').insertAdjacentHTML('afterbegin', ROW('new'));
     await frame();
     await frame();
     const moved = p.$('#n20').getBoundingClientRect().top - before;
-    if (CSS.supports('overflow-anchor', 'auto')) {
-      expect(Math.abs(moved) < 2, `${ON}: moved ${moved}px`).to.equal(true);
-      expect(p.popup.scrollTop > scrolled, `${ON}: CONTROL, the row took room above`).to.equal(true);
-    } else {
-      /** The README says the list jumps there. An engine that keeps the place without the property is a find. */
-      expect(ENGINE.name, `${ON}: CONTROL, only WebKit may have none`).to.equal('WebKit');
-      expect(moved > 2, `${ON}: moved ${moved}px`).to.equal(true);
-    }
+    /** Kept: within 2px. Not kept (the README says the list jumps there): moved by the new row, more than 2px down. */
+    if (keeps) expect(Math.abs(moved) < 2, `${ON}: moved ${moved}px, where a plain list keeps the place`).to.equal(true);
+    else expect(moved > 2, `${ON}: moved ${moved}px, where a plain list jumps`).to.equal(true);
   });
 
   it('a page rule of one element wins over the look, the look can be dropped, and a press has 24px (CONTROL: it was there)', async () => {

@@ -854,6 +854,14 @@ from another machine, or after that is undone, has a variable changed.
   was the only product change between the red run and the green one, so scroll anchoring is taken as the cause; it was not
   shown by a probe. Consequence: `<vera-kanban>` and `<vera-sortable-list>` set it on the host and all in it while an item is
   held. (Playwright's Firefox 159, headless, Windows 11, 2026-12-02.)
+- **On macOS, Playwright's WebKit reports `overflow-anchor` but kept a reader's place only before the list was painted.**
+  `<vera-notification-center>`'s popup, 60 rows, scrolled to 400 two frames after it opened, a row put first two frames
+  later, kept the place in 19 of 20 rounds; waiting for the fade to end first, in 0 of 20; four frames instead of two, in
+  18 of 20. Every round that kept it read opacity 0 (`scrollTop` 400 to 441, the read row moved 0), and every round that
+  did not (21 of 21) had painted, at opacity 0.07 to 1 (`scrollTop` stayed 400, the row moved 41px, a row's height). `CSS.supports('overflow-anchor', 'auto')` was true in every
+  round. Consequence: the browser row reads a plain painted scroller as the engine's answer and holds the popup to it, after
+  the fade; Chromium and Firefox are held to keeping the place; the README says where the list jumps. Desktop Safari and
+  iOS were not measured. (Playwright's WebKit 27 on macOS 27.2.1, headless, 2026-12-05.)
 - **Firefox lays a pane of much text out for about a third less where its own style was not written and only its neighbor's was; Chromium and Playwright's
   WebKit do not care.** The real split view, two panes, 5,000 nodes of wrapping text in the second, each move of its bar followed by a read, median of 5 fresh
   browsers. Only the first pane written and the second `flex: 1 1 0%`: Firefox 159 8.7 ms, Chromium 159 3.4, WebKit 27 9.0. Both panes' `flex` written: 12.1 and 12.2 (A/A),
