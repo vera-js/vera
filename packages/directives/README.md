@@ -356,8 +356,8 @@ hand-written list.
 ## Tooling surface (no stability promise)
 
 These exports are read by this repository's own tools and tests from the built bundles, where a
-source import cannot reach. They are data and parsers, not a way to wire anything, and they change
-without notice: `paintRows`, `pathRows` and `sequenceRows` (the vocabulary tables the diagnostics
+source import cannot reach. They are data and parsers, not a way to wire anything: read by Vera's own tools, they may change
+in any patch: `paintRows`, `pathRows` and `sequenceRows` (the vocabulary tables the diagnostics
 generator reads), `keyframeRegistry`, `writePath`, `parseMeasure`, `EVENTS`, `MOTION_ATTR` and `PRESETS`
 from `/motion`; `SENSOR_SUFFIXES` from `/sensors` (the sensor key grammar); and `parseValue` from the
 root (the attribute value grammar).

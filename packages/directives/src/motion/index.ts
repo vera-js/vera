@@ -18,7 +18,7 @@ import { bridge } from '../bridge.js';
 import { dual } from '../dual.js';
 import {
   parseMotion, forgetStagger, staggerHost, MOTION_ATTR,
-  createRegion, enableMotion, disableMotion, configurePreferences, runInserts,
+  createRegion, enableMotion, disableMotion, configurePreferences,
   registerVocabulary, setProblemReporter, parseEasing, parseSelector, parseOrigin,
   properties, settings as vocabulary, parseMeasure, pageProblem,
   paintRows, pathRows, sequenceRows, sequenceModule, wireFunctions,
@@ -585,9 +585,8 @@ export { writePath } from '@verajs/motion/internal';
  *  the way packs are wired. Exported so `sync-diagnostics.mjs` reads rows from the BUILT bundle,
  *  where Node's source-loader cannot follow the packs' runtime imports. */
 export { paintRows, pathRows, sequenceRows };
-export { parsePathData } from '@verajs/motion/internal';
 
-export { enableMotion, disableMotion, runInserts };
+export { enableMotion, disableMotion };
 export { MOTION_ATTR } from '@verajs/motion/internal';
 export { EVENTS } from '@verajs/motion/internal';
 /** The GUI surface: the live vocabulary, and the validator controls share with the runtime. */

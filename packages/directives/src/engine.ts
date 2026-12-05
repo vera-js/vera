@@ -869,7 +869,7 @@ const readKey = (el: Element, key: string): unknown =>
   });
 
 /** For the pack's SPECIAL event members: parse an attribute's object and run it as assignments. */
-export const runAttrAssignments = (el: Element, attr: string): void => {
+const runAttrAssignments = (el: Element, attr: string): void => {
   const raw = el.getAttribute(attr);
   if (raw === null) return;
   try {
@@ -995,7 +995,7 @@ const deactivateDirective = (el: Element, attr: string) => {
 
 /* ── the built-in `state` carrier (priority 10, before anything reads it) ─────────────────── */
 
-export const stateDirective: AnyDirective = {
+const stateDirective: AnyDirective = {
   name: 'state',
   value: 'object',
   priority: 10,

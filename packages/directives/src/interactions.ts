@@ -691,7 +691,7 @@ const SPECIAL = new Set(['outside-click', 'load', 'escape', 'submit', 'submit-na
  * nothing about `window-scroll` vs `keydown-enter`'s shape says which is which (the omniwp
  * subtlety, kept as a constraint).
  */
-export const onFamilyFull = {
+const onFamilyFull = {
   match: (suffix: string): unknown | null => {
     if (!suffix.startsWith('on-')) return null;
     const rest = suffix.slice(3);
@@ -798,7 +798,6 @@ const on: Directive = {
   },
 };
 
-export { onFamilyFull as onFamily };
 
 /**
  * `state` is not in this list — it is ENGINE-OWNED and always registered (the context layer is
