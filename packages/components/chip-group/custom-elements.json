@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-chip-group.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-chip-group",
+          "name": "VeraChipGroup",
+          "description": "The author's own chips made one tab stop, wired in place: role=\"toolbar\"; the arrows, Home and End move between each chip's remove button or checkbox, Up and Down across the lines of a wrapping row; Delete and Backspace click a remove button; and when the chip that had focus goes, focus goes to the one now in its place.",
+          "attributes": [
+            {
+              "name": "data-vera-look",
+              "description": "\"none\" on the host: no look."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [],
+          "cssProperties": [],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

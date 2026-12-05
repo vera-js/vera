@@ -19,7 +19,15 @@
             },
             {
               "name": "filter",
-              "description": "\"none\": every command is shown, and the page filters, by writing the list again at input. Absent: those that hold the text."
+              "description": "\"fuzzy\": those that hold the letters of each word in order, best first. \"none\": every command is shown, and the page filters, by writing the list again at input. Absent: those that hold each word, in your order."
+            },
+            {
+              "name": "recent",
+              "description": "How many commands run last come first while there is no text, the latest first. Absent: none."
+            },
+            {
+              "name": "recent-key",
+              "description": "The localStorage key they are kept under, by value. Default \"vera-command-palette\"."
             },
             {
               "name": "count-label",

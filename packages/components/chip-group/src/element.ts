@@ -34,7 +34,8 @@ export const setup = (host: HTMLElement) => {
     () => {
       adoptOwnSheet(host, SHEET, LOOK);
       const doc = host.ownerDocument;
-      const win = doc.defaultView ?? globalThis;
+      /** The host's own window: a connected element's document has one (no server runs this). */
+      const win = doc.defaultView as Window & typeof globalThis;
       const lent = borrow();
       lent.write(host, 'data-vera-chip-group', '');
       if (!host.hasAttribute('role')) lent.write(host, 'role', 'toolbar');

@@ -23,6 +23,11 @@ export const chipGroupDemo = {
       markup: `<fieldset><legend>Size</legend><vera-chip-group aria-label="Size">${filter('Small')}${filter('Medium', ' checked')}${filter('Large')}</vera-chip-group></fieldset>`,
     },
     {
+      title: 'Unstyled',
+      note: 'data-vera-look="none": the keys are the same, the row is yours to lay out.',
+      markup: `<vera-chip-group aria-label="Tags" data-vera-look="none"><ul role="list">${['One', 'Two', 'Three'].map(chip).join('')}</ul></vera-chip-group>`,
+    },
+    {
       title: 'Right to left',
       markup: `<div dir="rtl"><vera-chip-group aria-label="Tags"><ul role="list">${['א', 'ב', 'ג'].map(chip).join('')}</ul></vera-chip-group></div>`,
     },

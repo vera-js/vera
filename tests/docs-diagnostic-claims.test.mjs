@@ -330,6 +330,7 @@ const CLAIMS = new Map([
   ['packages/components/select/README.md#c8b912d233', 'layer-order'], // Without it development warns (layer-order), and the component's defaults outrank your utilities.
   ['packages/components/toolbar/README.md#fbc4b2ce01', 'pinned by tests/toolbar.test.mjs: toolbar-no-label and toolbar-few, each raised once and quiet where it should be'], // Development warns (once, with a code) when the toolbar has no label, and when it holds fewer than three controls
   ['packages/components/rating/README.md#57678f82de', 'rating-no-text'], // Development warns where there are none.
+  ['packages/components/chip-group/README.md#f2c3e9af89', 'chip-group-no-label'], // Development warns (once, with a code) when the group has no aria-label or aria-labelledby.
   ['packages/components/avatar/README.md#b444dd2299', 'pinned by tests/avatar.test.mjs: who speaks, for an alt, an empty alt and no picture'], // An <img> with an alt names the avatar, …
   ['packages/components/avatar/README.md#db91c1167c', 'pinned by tests/avatar.test.mjs: avatar-no-name, avatar-no-alt and avatar-status-silent, each raised and quieted'], // In development, an avatar with no <img> and no name warns …
   ['packages/components/calendar/README.md#ce8bfe2da1', 'calendar-bad-date'], // Anything else is no date, and development says so.

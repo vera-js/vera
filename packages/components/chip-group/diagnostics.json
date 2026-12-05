@@ -1,0 +1,11 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "chip-group-no-label",
+      "params": [],
+      "message": "has no aria-label or aria-labelledby, so a screen reader announces an unnamed toolbar, and two rows of chips cannot be told apart.",
+      "fix": "Give the <vera-chip-group> an aria-label, such as aria-label=\"Tags\"."
+    }
+  ]
+}

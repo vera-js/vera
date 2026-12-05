@@ -664,7 +664,7 @@ test('filter="fuzzy": the letters in order find, best first, the name the text i
   await fresh(PALETTE('', items));
   $('vera-command-palette').show();
   await type('set');
-  assert.deepEqual([await sequence(), orders()], [['Reset', 'Settings'], ['', '']], 'CONTROL: without it, the author\'s order and every word whole');
+  assert.deepEqual([shown(), orders()], [['Reset', 'Settings'], ['', '']], 'CONTROL: without it, the author\'s order and every word whole');
 });
 
 test('filter="fuzzy" in groups: a group goes where its best command goes, and its own follow theirs', async () => {
