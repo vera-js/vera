@@ -862,7 +862,10 @@ from another machine, or after that is undone, has a variable changed.
   round. Not the top layer's doing: a plain painted 300px scroller there jumped the same 41px (3 runs of 3), and kept the
   place on Chromium 159 and Firefox 159. Consequence: the browser row reads a plain painted scroller as the engine's answer and holds the popup to it, after
   the fade; Chromium and Firefox are held to keeping the place; the README says where the list jumps. Desktop Safari and
-  iOS were not measured. (Playwright's WebKit 27 on macOS 27.2.1, headless, 2026-12-05.)
+  iOS were not measured. (Playwright's WebKit 27 on macOS 27.2.1, headless, 2026-12-05.) On Linux it differs again: in
+  CI (Playwright's WebKit 27, ubuntu-latest, headless, 1 run, 2026-12-05) the plain painted scroller jumped and the popup,
+  in the top layer, kept the place (moved 0px). So the row holds the popup to keeping the place everywhere but macOS
+  WebKit, and only prints the plain list's answer on WebKit; Windows WebKit was not measured for this row.
 - **Firefox lays a pane of much text out for about a third less where its own style was not written and only its neighbor's was; Chromium and Playwright's
   WebKit do not care.** The real split view, two panes, 5,000 nodes of wrapping text in the second, each move of its bar followed by a read, median of 5 fresh
   browsers. Only the first pane written and the second `flex: 1 1 0%`: Firefox 159 8.7 ms, Chromium 159 3.4, WebKit 27 9.0. Both panes' `flex` written: 12.1 and 12.2 (A/A),
