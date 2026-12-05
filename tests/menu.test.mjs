@@ -112,6 +112,18 @@ test('a shown shortcut is hidden from the item\'s name and said by aria-keyshort
   drop(el);
 });
 
+test('Mod is Meta where the client hints say "macOS", lower case as Chromium writes it (CONTROL: the row above, Control with none)', async () => {
+  Object.defineProperty(dom.window.navigator, 'userAgentData', { value: { platform: 'macOS' }, configurable: true });
+  try {
+    const el = await mount();
+    const copy = [...el.querySelectorAll('button')].find((b) => b.textContent.startsWith('Copy'));
+    assert.equal(copy.getAttribute('aria-keyshortcuts'), 'Meta+Shift+C');
+    drop(el);
+  } finally {
+    delete dom.window.navigator.userAgentData;
+  }
+});
+
 test('choosing an item: its own click runs first, then menuaction with its value, reason and no checked', async () => {
   const el = await mount();
   const order = [];

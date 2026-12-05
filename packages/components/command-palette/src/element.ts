@@ -77,9 +77,9 @@ const opensApart = (node: HTMLElement): node is HTMLAnchorElement => {
 const serve = (host: PaletteHost) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  /** Apple's platforms, by the client hints first (Chromium), else the older name. */
+  /** Apple's platforms, by the client hints first (Chromium), else the older name. Any case: the hints say "macOS", the older name "MacIntel". */
   const nav = win.navigator as Navigator & { userAgentData?: { platform?: string } };
-  const apple = /Mac|iPhone|iPad|iOS/.test(nav.userAgentData?.platform || nav.platform || '');
+  const apple = /mac|iphone|ipad|ios/i.test(nav.userAgentData?.platform || nav.platform || '');
   const id = nextId('vcp');
   const lent = borrow();
   /** Writes it where the node has none: the author's own stays. */

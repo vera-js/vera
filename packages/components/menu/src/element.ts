@@ -161,9 +161,9 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     for (const rule of menu.querySelectorAll('hr')) lent.write(rule, 'role', 'separator');
     return all;
   };
-  /** Apple's platforms, by the client hints first (Chromium), else the older name. */
+  /** Apple's platforms, by the client hints first (Chromium), else the older name. Any case: the hints say "macOS", the older name "MacIntel". */
   const nav = win.navigator as Navigator & { userAgentData?: { platform?: string } };
-  const mac = /Mac|iPhone|iPad|iOS/.test(nav.userAgentData?.platform || nav.platform || '');
+  const mac = /mac|iphone|ipad|ios/i.test(nav.userAgentData?.platform || nav.platform || '');
   /**
    * The items as they are now: here, and at each opening, since the page may have added some. What left the menu since
    * is given back first, so a menu the page renders anew at each opening holds none of its old items.
