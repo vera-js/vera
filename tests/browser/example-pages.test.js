@@ -161,30 +161,40 @@ it('directives showcase: routes render, the hello-world taps, motion clamps, the
 const COMPONENTS = '/examples/components/index.html';
 /** Every component the page has a plate for, by its tag. */
 const platesOf = (doc) => [...doc.querySelectorAll('section.plate')].map((plate) => `vera-${plate.id}`);
+/**
+ * The page's own time. It loads a bundle for each of its plates (about 80), so what the load decides gets 10 s and each
+ * row 15 s, as the kitchen pages have their own: alone the page was defined at 1.6 s on Chromium and 3.7 s on WebKit, and
+ * on a loaded Firefox, three files beside it, 50 components were still undefined 3.5 s after the load. What the page then
+ * does (a dialog's open and close) keeps its tight wait.
+ */
+const PAGE_MS = 10000;
 
-it('components: every plate\'s component upgrades (the page load, then up to 3,500 ms)', async () => {
+it('components: every plate\'s component upgrades (the page load, then up to 10 s)', async function () {
+  this.timeout(15000);
   const { doc, win } = await openPage(COMPONENTS);
   /** Dead-page detector: one plate per component, and every one of them defined from its bundle. */
   const names = platesOf(doc);
   expect(names.length >= 9, `the page has its plates (${names.length})`).to.equal(true);
-  await until(() => names.every((name) => win.customElements.get(name)), `every component defined within 3,500 ms of the load (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, 3500);
+  await until(() => names.every((name) => win.customElements.get(name)), `every component defined within ${PAGE_MS} ms of the load (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, PAGE_MS);
 });
 
-it('components: the editors are live, CodeMirror loaded by the page\'s import map (the page load, then up to 3,500 ms for both)', async () => {
+it('components: the editors are live, CodeMirror loaded by the page\'s import map (the page load, then up to 10 s for both)', async function () {
+  this.timeout(15000);
   const { doc } = await openPage(COMPONENTS);
   /** The editors load CodeMirror by the page's import map: one name missing in it, and their textareas stay. */
   const editors = ['vera-code-editor', 'vera-markdown-editor'].map((tag) => [tag, doc.querySelector(`${tag}[load="eager"]`)]);
   for (const [tag, editor] of editors) expect(editor !== null, `CONTROL: the page has a ${tag} that loads at once`).to.equal(true);
   await until(
     () => editors.every(([, editor]) => editor.querySelector('.cm-content') !== null),
-    `the live editors within 3,500 ms of the load (${editors.filter(([, editor]) => editor.querySelector('.cm-content') === null).map(([tag]) => tag).join(', ')} not yet)`,
-    3500,
+    `the live editors within ${PAGE_MS} ms of the load (${editors.filter(([, editor]) => editor.querySelector('.cm-content') === null).map(([tag]) => tag).join(', ')} not yet)`,
+    PAGE_MS,
   );
 });
 
-it('components: each dialog\'s own form buttons close it, the page letting method="dialog" submits through (the page load, then 1,000 ms for the dialog to be defined and 2,400 ms shared by the opens and closes)', async () => {
+it('components: each dialog\'s own form buttons close it, the page letting method="dialog" submits through (the page load, then 10 s for the dialog to be defined and 2,400 ms shared by the opens and closes)', async function () {
+  this.timeout(15000);
   const { doc, win } = await openPage(COMPONENTS);
-  await until(() => win.customElements.get('vera-dialog') !== undefined, 'vera-dialog defined within 1,000 ms of the load', 1000);
+  await until(() => win.customElements.get('vera-dialog') !== undefined, `vera-dialog defined within ${PAGE_MS} ms of the load`, PAGE_MS);
   /** The dialogs a form closes: the open-at-load one first, as a visitor meets it, then each the trigger opens. */
   const hosts = [...doc.querySelectorAll('vera-dialog')].filter((host) => host.querySelector(':scope > dialog form[method="dialog"] button'));
   expect(hosts.length >= 3, `CONTROL: the page has dialogs with forms (${hosts.length})`).to.equal(true);
