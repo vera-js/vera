@@ -126,8 +126,10 @@ designed page.
 ## The packs
 
 - **`expressions`** — the value tier. Without it a value is a literal or a state path; with it,
-  arithmetic, comparisons, ternaries and a small allowlist of calls.
-- **`interaction`** — `state`, the `on-*` event family, `show`, `class`, `style`, `bind-*`, `sync`,
+  arithmetic, comparisons, ternaries and a small allowlist of calls. `compileExpression(source)` is the
+  same compiler, for code: it returns a function that takes `read(segments, global)` (a state path split on `.`, and whether it
+  began with `@`) and returns the value.
+- **`interactions`** — `state`, the `on-*` event family, `show`, `class`, `style`, `bind-*`, `sync`,
   `text`, `every`, `watch`, `focus-*`, `scroll-*`, `persist`, `copy`, `doc-class`, `init`.
   A `bind-*` to a navigation, script or fetch sink (`href`, `xlink:href`, `src`, `srcdoc`, `on*` and the rest), to `to`, `from`, `by` or `values`
   (an SVG animation's; by name, so on any element), or to another directive's attribute (`data-vd-*`, in any namespace: `data-foo-vd-bar` is
@@ -350,6 +352,15 @@ all of them to their sentences, and is what a tool or an editor should read.
 
 `describeDirectives()` returns the live vocabulary, so build a picker from it rather than a
 hand-written list.
+
+## Tooling surface (no stability promise)
+
+These exports are read by this repository's own tools and tests from the built bundles, where a
+source import cannot reach. They are data and parsers, not a way to wire anything, and they change
+without notice: `paintRows`, `pathRows` and `sequenceRows` (the vocabulary tables the diagnostics
+generator reads), `keyframeRegistry`, `writePath`, `parseMeasure`, `EVENTS`, `MOTION_ATTR` and `PRESETS`
+from `/motion`; `SENSOR_SUFFIXES` from `/sensors` (the sensor key grammar); and `parseValue` from the
+root (the attribute value grammar).
 
 ## Documentation
 
