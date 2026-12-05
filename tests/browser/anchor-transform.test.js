@@ -111,7 +111,12 @@ const OPEN = {
     /** By its part: the stand-in is an open popover as well, inside the trigger, and would be found first. */
     const shown = () => deep(box).find((node) => node.getAttribute('part') === 'menu' && node.matches(':popover-open') && node.getBoundingClientRect().height > 0);
     await until(() => shown() !== undefined, `${ON}: the list opened`, 2000);
-    await frame();
+    /**
+     * At rest: the list slides in from 6px above (`@starting-style`), so a read one frame after the open can land inside
+     * the slide when frames run late, on either arm, untransformed too (read 4 against -1.53, -1.30 and 0.03 on a loaded
+     * Firefox).
+     */
+    await settled();
     return offset(select, shown());
   },
 };
