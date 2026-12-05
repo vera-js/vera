@@ -14,9 +14,7 @@ import { initRouter, setBasePath, router } from '@verajs/router';
 import { directiveLoader } from '@verajs/autoloader';
 import {
   wireDirectives, directives, interactions, expressions, sensors,
-  motion, presets, paint, path, split, sequence,
   rejections, describeDirectives, settled, stateOf,
-  enableMotion, disableMotion,
 } from '@verajs/directives';
 
 setBasePath('/examples/directives');
@@ -27,8 +25,6 @@ wireDirectives([
   expressions,
   interactions,
   sensors,
-  motion({ inertia: 0.12, breakpoints: { phone: [0, 560], wide: [1100, null] } }),
-  presets, paint, path, split, sequence,
 ]);
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -221,15 +217,13 @@ import { renderer } from '@verajs/renderer';
 import { router } from '@verajs/router';
 import {
   wireDirectives, directives, interactions, expressions, sensors,
-  motion, paint, path, split, sequence,
 } from '@verajs/directives';
 
 wire([renderer, router, directives, directiveLoader(import.meta.url, '../directives')]);
 wireDirectives([
   expressions,
   interactions,
-  motion({ inertia: 0.12, breakpoints: { phone: [0, 560], wide: [1100, null] } }),
-  presets, paint, path, split, sequence,
+  sensors,
 ]);</code></pre>
   </demo-block>
   <demo-block caption="Proof of life: state, an expression, a click — the page's hello world.">
@@ -451,217 +445,6 @@ const WIDGETS = `
   </demo-block>
 `;
 
-const MOTION = `
-  <h2>data-vd-motion — one attribute, the whole animation</h2>
-  <p class="lede">Scroll this page slowly. Presets are the everyday spelling; the object is the
-  full grammar: keyframes as <code>'position value'</code> pairs, settings beside them,
-  per-property easing in the nested form.</p>
-  <div class="tall-space">↓ scroll — everything below is scroll-driven ↓</div>
-  <demo-block caption="The ten presets. A preset expands to ordinary keyframes — never a special case.">
-    <div style="display:flex; flex-wrap:wrap; gap:0.9rem">
-      <div class="hero-box" data-vd-motion="fade">fade</div>
-      <div class="hero-box" data-vd-motion="fade-up">fade-up</div>
-      <div class="hero-box" data-vd-motion="fade-down">fade-down</div>
-      <div class="hero-box" data-vd-motion="fade-left">fade-left</div>
-      <div class="hero-box" data-vd-motion="fade-right">fade-right</div>
-      <div class="hero-box" data-vd-motion="zoom-in">zoom-in</div>
-      <div class="hero-box" data-vd-motion="zoom-out">zoom-out</div>
-      <div class="hero-box" data-vd-motion="slide-up">slide-up</div>
-      <div class="hero-box" data-vd-motion="slide-down">slide-down</div>
-      <div class="hero-box" data-vd-motion="blur-in">blur-in</div>
-    </div>
-  </demo-block>
-  <demo-block caption="The object form: multiple properties, each on its own keyframes; number sugar (opacity: 1 means 'to 1'); element settings inline.">
-    <div class="hero-box"
-         data-vd-motion="{ keyframes: { opacity: '0% 0, 55% 1', rotate: '0% -12deg, 55% 0deg', translate-y: '0% 70px, 100% 0px' }, inertia: 0.25 }">
-      composed
-    </div>
-  </demo-block>
-  <demo-block caption="Per-property easing — the nested form. rotate spins on ease-in while opacity stays linear; a cubic-bezier with y past 1 overshoots and settles.">
-    <div class="hero-box"
-         data-vd-motion="{ keyframes: { opacity: '0% 0, 40% 1', rotate: { frames: '0% 180deg, 100% 0deg', ease: 'ease-in' }, translate-y: { frames: '0% 90px, 100% 0px', ease: 'cubic-bezier(0.34, 1.56, 0.64, 1)' } } }">
-      eased
-    </div>
-  </demo-block>
-  <demo-block caption="Width bands merge over the base, named ([phone]) or literal ([0-560]) — and a band with NO base animates only in that band, which is what opacity does here. Resize to watch.">
-    <div class="hero-box"
-         data-vd-motion="{ keyframes: { translate-x: '0% 160px, 55% 0px; [phone]: 0% 40px, 55% 0px', opacity: '[wide]: 0% 0.5, 100% 1' } }">
-      responsive
-    </div>
-  </demo-block>
-  <demo-block caption="stagger goes on the PARENT; each child's keyframes shift by index × step. Remove one card mid-scroll and the cascade re-forms — indices are live.">
-    <div data-vd-motion="{ stagger: '12%' }" style="display:flex; gap:0.9rem">
-      <div class="hero-box" data-vd-motion="fade-up">1st</div>
-      <div class="hero-box" data-vd-motion="fade-up">2nd</div>
-      <div class="hero-box" data-vd-motion="fade-up">3rd</div>
-      <div class="hero-box" data-vd-motion="fade-up">4th</div>
-    </div>
-  </demo-block>
-  <p class="lede"><b>The window is the whole transit.</b> <code>0%</code> is the moment the element's
-  top edge reaches the bottom of the viewport and <code>100%</code> the moment it has completely
-  left the top — so an animation written <code>0% → 100%</code> is still moving as it exits, and
-  only finishes where nobody can see it. That is right for a scrubbed effect and wrong for an
-  entrance. Land the last keyframe around <code>55%</code> and it is finished while centered; the
-  demos below do exactly that, and the scrubbed ones deliberately do not.</p>
-
-  <h2>A dot that chases the pointer</h2>
-  <demo-block caption="pointer writes { x, y, inside } normalized 0→1 over the element — a READING, not an event, so it re-runs whatever depends on it. The directive only ever writes a target; the lag is a CSS transition, so the compositor carries it and nothing animates frame by frame. Two dots, two durations.">
-    <div class="pad" data-vd-state="{ p: { x: 0.5, y: 0.5, inside: false } }" data-vd-pointer="p">
-      <span class="hint" data-vd-show="!p.inside">move your pointer in here</span>
-      <div class="dot trailer" data-vd-style="{ --x: p.x, --y: p.y, opacity: p.inside ? 0.28 : 0 }"></div>
-      <div class="dot" data-vd-style="{ --x: p.x, --y: p.y, opacity: p.inside ? 1 : 0,
-                                        transform: p.inside ? 'scale(1)' : 'scale(0.4)' }"></div>
-    </div>
-  </demo-block>
-
-  <h2>Inertia — the movement outlives the scroll</h2>
-  <demo-block caption="Both boxes read the same scroll position. inertia: 0 tracks it exactly; a high inertia writes the TARGET each frame and lets a compositor-driven CSS transition carry the value there — so when you stop, it keeps going and settles. Scroll in a short burst and watch the right one catch up.">
-    <div class="lag-row">
-      <div class="hero-box" data-vd-motion="{ keyframes: { translate-y: '0% 70px, 100% -70px' }, inertia: 0 }">inertia: 0 — locked to scroll</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { translate-y: '0% 70px, 100% -70px' }, inertia: 0.85, inertia-ease: 'cubic-bezier(0.22, 1, 0.36, 1)' }">inertia: 0.85 — keeps traveling</div>
-    </div>
-  </demo-block>
-
-  <h2>A gradient that never stops moving</h2>
-  <demo-block caption="The color is a plain CSS conic-gradient on a layer larger than its frame; scroll rotates and slides it. paint's color table is DISCRETE on purpose — it indexes exact values so it can never paint a color you did not write — so a continuous wash is a transform on a gradient rather than an interpolation between colors.">
-    <div class="sky">
-      <div class="sky-layer"
-           data-vd-motion="{ keyframes: { rotate: '0% 0deg, 100% 140deg', scale: '0% 1, 50% 1.25, 100% 1' }, inertia: 0.5 }"></div>
-      <div class="sky-label">scroll me</div>
-    </div>
-  </demo-block>
-
-  <h2>Reveal: four modes, three of them one attribute</h2>
-  <p class="lede">A <code>play</code> crosses a line rather than tracking scroll, and
-  <code>scroll</code> says where the lines are. <strong>One line is crossed both ways</strong> — in
-  going down, out coming back up past it. <strong>Two lines</strong> are an entrance and an exit.
-  <code>run-once</code> latches after the first play and never reverses. Those three shapes cover
-  everything below except the third box, which is here precisely because they do not.</p>
-  <demo-block caption="Scroll down past the halfway line, then keep going, then come back up. Each box differs only in which exit it honors — and only the third still needs an expression.">
-    <div class="reveal-row">
-      <div class="hero-box"
-           data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40, 100% 0' }, scroll: '50%', play: 0.55, run-once: true }">
-        1 · never leaves — run-once
-      </div>
-      <div class="hero-box"
-           data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40, 100% 0' }, scroll: '50%', play: 0.55 }">
-        2 · out the BOTTOM only — one line
-      </div>
-      <div class="hero-box"
-           data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40, 100% 0' }, scroll: '50%, bottom top', play: 0.55 }">
-        4 · either way — two lines
-      </div>
-    </div>
-  </demo-block>
-  <p class="lede">The one that does not fit: <strong>out the TOP only</strong> needs the entrance and
-  the exit to be asymmetric — in at the line, out off the top, but NOT out when you scroll back below
-  the line. A pair of thresholds is symmetric by construction, so this is where the expression tier
-  earns its place rather than where the motion vocabulary should grow a fourth mode.</p>
-  <demo-block caption="Three in-view readings and one expression — no scroll direction anywhere; what matters is which side you're near. The nearTop line LEADS the top edge, so the exit plays while the box is still visible — and it is sensed on an UNTRANSFORMED wrapper, never the animated box itself, so the animation can never carry the box across its own trigger line (the oscillation the library now guards against by name). The bottom side has no line: going back below the trigger changes nothing, and the reset happens fully off-screen, unseen.">
-    <div data-vd-state="{ crossed: false, onScreen: false, nearTop: false, ever: false }"
-         data-vd-in-view="crossed 0.5"
-         data-vd-watch="{ crossed: { ever: ever ? true : crossed } }">
-      <div class="reveal-row" data-vd-in-view="onScreen">
-        <div data-vd-in-view="nearTop 12%">
-          <div class="hero-box"
-               data-vd-class="{ glowing: ever ? (onScreen && !nearTop) : false }"
-               data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40, 100% 0' }, when: '.glowing', play: 0.55 }">
-            3 · out the TOP only
-          </div>
-        </div>
-      </div>
-    </div>
-  </demo-block>
-
-  <demo-block caption="run-once plays through and LATCHES — scroll it in, then back up: it stays. The latch even survives attribute edits.">
-    <div class="hero-box" data-vd-motion="{ keyframes: { opacity: '0% 0, 55% 1', scale: '0% 0.6, 55% 1' }, run-once: true }">
-      latched
-    </div>
-  </demo-block>
-  <h2>when — the selector driver</h2>
-  <demo-block caption="when GATES the animation: while the selector matches it runs, otherwise it rests at its start. With play it runs end-to-end, which is what makes this a UI transition rather than a scrub. The gate and the look are two classes on purpose: .active GATES the motion (dropping it starts the reverse), while .glowing — the visible styling — LINGERS through a closing flag until on-transitionend releases it, so the style never vanishes mid-reverse. (on-transitionend is the platform's own event name, transitionend, behind the on- prefix.)">
-    <div data-vd-state="{ open: false, closing: false }">
-      <button data-vd-on-click="{ closing: open, open: !open }">toggle</button>
-      <div class="hero-box" data-vd-class="{ active: open, glowing: open || closing }"
-           data-vd-on-transitionend="{ closing: false }"
-           data-vd-motion="{ keyframes: { opacity: '0% 0.25, 100% 1', scale: '0% 0.8, 100% 1', rotate: '0% 0deg, 100% 360deg' }, when: '.active', play: 0.5 }">
-        state-driven
-      </div>
-    </div>
-  </demo-block>
-  <h2>Regions — motion-config replaces instances</h2>
-  <demo-block caption="A container with motion-config is its own scroll world: this rail is a HORIZONTAL region with its own scroller. Scroll it sideways.">
-    <div id="rail" class="gallery" data-vd-motion-group="{ axis: 'horizontal', scroller: '#rail', inertia: 0 }">
-      <div class="hero-box" data-vd-motion="{ keyframes: { rotate: '0% -20deg, 100% 20deg', opacity: '0% 0.3, 50% 1, 100% 0.3' } }">A</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { rotate: '0% -20deg, 100% 20deg', opacity: '0% 0.3, 50% 1, 100% 0.3' } }">B</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { rotate: '0% -20deg, 100% 20deg', opacity: '0% 0.3, 50% 1, 100% 0.3' } }">C</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { rotate: '0% -20deg, 100% 20deg', opacity: '0% 0.3, 50% 1, 100% 0.3' } }">D</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { rotate: '0% -20deg, 100% 20deg', opacity: '0% 0.3, 50% 1, 100% 0.3' } }">E</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { rotate: '0% -20deg, 100% 20deg', opacity: '0% 0.3, 50% 1, 100% 0.3' } }">F</div>
-    </div>
-  </demo-block>
-  <demo-block caption="The authoring escape hatch: explicit enable/disable wins over the reduced-motion preference (a page that never calls these honors the visitor's setting).">
-    <div data-vd-state="{ _controls: 1 }">
-      <button id="motion-off">disableMotion()</button>
-      <button id="motion-on">enableMotion()</button>
-    </div>
-  </demo-block>
-  <div class="tall-space">the vocabulary continues on the Motion&nbsp;vocab page →</div>
-`;
-
-const VOCAB = `
-  <h2>paint — color, gradients, shadows</h2>
-  <p class="lede">Nothing here is interpolated by hand: each authored value takes a slot, the
-  curve steps between slots, and the CSS transition (inertia) carries the change. The engine is
-  the parser — <code>CSS.supports</code> — and the image-sourcing family is refused wholesale.</p>
-  <div class="tall-space">↓ scroll ↓</div>
-  <demo-block caption="A sky, by scroll: background bands through dawn. shadow and color ride along.">
-    <div class="hero-box" style="width:100%; height:9rem"
-         data-vd-motion="{ keyframes: { background: '0% #1a1a2e, 35% #6246ea, 70% #ff8e6e, 100% #ffd97d', color: '0% #ffffff, 70% #1a1a2e', shadow: '0% 0 0 0 rgba(0,0,0,0), 100% 0 18px 40px rgba(98,70,234,0.45)' }, inertia: 0.35 }">
-      dawn
-    </div>
-  </demo-block>
-  <h2>path — follow an SVG path</h2>
-  <demo-block caption="path animates offset-distance along the &lt;path&gt; named by path-selector (resolved in the element's own root — shadow-safe). path-rotate: auto follows the tangent.">
-    <div class="trail-wrap">
-      <svg class="trail" viewBox="0 0 600 130" aria-hidden="true">
-        <path id="wave" d="M 20 100 C 150 -20, 300 180, 420 40 S 560 90, 585 30"
-              fill="none" stroke="var(--soft)" stroke-width="3" />
-      </svg>
-      <div class="rider"
-           data-vd-motion="{ keyframes: { path: '0% 0, 100% 100' }, path-selector: '#wave', path-rotate: 'auto', inertia: 0.2 }"></div>
-    </div>
-  </demo-block>
-  <h2>split — text in pieces</h2>
-  <demo-block caption="split rewrites the text; each piece inherits the element's motion (minus stagger, which stays on the host and cascades the pieces). A visually-hidden copy keeps the sentence for screen readers.">
-    <p class="poem" data-vd-split="words"
-       data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 26px, 100% 0px', blur: '0% 6px, 100% 0px' }, stagger: '9%' }">
-      every word arrives on its own little breath of scroll
-    </p>
-  </demo-block>
-  <demo-block caption="chars splits by grapheme cluster (Intl.Segmenter) — an emoji family is ONE piece, not five broken glyphs.">
-    <p class="poem" data-vd-split="chars"
-       data-vd-motion="{ keyframes: { rotate: '0% 90deg, 100% 0deg', opacity: '0% 0, 100% 1' }, stagger: '4%' }">
-      vera 👨‍👩‍👧‍👦 splits
-    </p>
-  </demo-block>
-  <h2>sequence — scroll-scrubbed image frames</h2>
-  <demo-block caption="A canvas scrubbed through 24 numbered frames as you scroll — scroll slowly and the dial turns. The URL policy is FACTORY-ONLY: an attribute can never widen the origin allowlist, so these are served same-origin. Point frame-url at another origin and it is refused rather than fetched.">
-    <canvas width="320" height="180" class="card"
-            data-vd-motion="{ function: 'sequence', frame-url: '/examples/directives/frames/', frame-count: 24, frame-ext: 'svg', frame-tween: true }"></canvas>
-  </demo-block>
-  <h2>easings</h2>
-  <demo-block caption="The easings module resolves keywords, cubic-bezier() and steps() for the CURVE (evaluated per segment, like @keyframes). inertia-ease shapes the catch-up and is CSS's job — same vocabulary, different physics.">
-    <div style="display:flex; gap:0.9rem; flex-wrap:wrap">
-      <div class="hero-box" data-vd-motion="{ keyframes: { translate-y: '0% 80px, 100% 0px' }, ease: 'linear' }">linear</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { translate-y: '0% 80px, 100% 0px' }, ease: 'ease-in-out' }">ease-in-out</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { translate-y: '0% 80px, 100% 0px' }, ease: 'steps(5)' }">steps(5)</div>
-      <div class="hero-box" data-vd-motion="{ keyframes: { translate-y: '0% 80px, 100% 0px' }, ease: 'cubic-bezier(0.34, 1.8, 0.64, 1)' }">springy</div>
-    </div>
-  </demo-block>
-  <div class="tall-space">— end of the vocabulary —</div>
-`;
-
 const FUN = `
   <h2>Recipes nobody had to build a feature for</h2>
   <demo-block caption="THE THEME LAB — doc-class + sync + persist: a dark mode in three attributes, remembered across reloads. (This whole page obeys it.)">
@@ -693,14 +476,6 @@ const FUN = `
       <b data-vd-show="u > 0 ? d > 0 ? l > 0 ? r > 0 : false : false : false">— full compass! (Esc resets)</b>
     </div>
   </demo-block>
-  <demo-block caption="ENTRANCE TRANSITIONS — in-view + when: the trigger line writes state when this reaches 35% down the viewport, the selector matches, and inertia eases it in. It is deliberately NOT data-vd-init: state written AT activation is already true when motion first evaluates, so the element starts at its end value and there is nothing to transition from. A trigger that fires later is what gives a transition two values.">
-    <div data-vd-state="{ here: false }" data-vd-in-view="here 0.85">
-      <div class="hero-box" data-vd-class="{ glowing: here }"
-           data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 24px, 100% 0px' }, when: '.glowing', play: 0.6, inertia-ease: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }">
-        hello
-      </div>
-    </div>
-  </demo-block>
   <demo-block caption="LOADED ON DEMAND — data-vd-sparkle was NOT in this page's JavaScript. The engine asked the 'loader' chain, the autoloader fetched directives/sparkle.js by convention, the module wired itself, and this button activated late. Watch the network tab.">
     <button data-vd-sparkle>click me — my directive arrived over the network</button>
   </demo-block>
@@ -722,9 +497,6 @@ const DIAGNOSTICS = `
       <p data-vd-show="{ broken">a value that cannot parse</p>
       <p data-vd-text="n === 1 ? 'x' : 'y'">=== gets the teaching refusal (== is already strict)</p>
       <a data-vd-bind-href="'javascript:alert(1)'">bind-href is refused wholesale — templates own URLs</a>
-      <p data-vd-motion="{ keyframes: { opacity: fade } }">an unquoted motion value</p>
-      <p data-vd-motion="{ pin: 120px }">the unquoted-length paper cut — whole-element refusal, with the fix in the message</p>
-      <svg data-vd-motion="fade"><rect width="10" height="10"></rect></svg>
     </div>
   </demo-block>
   <rejections-panel></rejections-panel>
@@ -740,8 +512,6 @@ customElements.define('app-shell', class extends HTMLElement {
           <a route href="/events">Events</a>
           <a route href="/expressions">Expressions</a>
           <a route href="/widgets">Widgets</a>
-          <a route href="/motion">Motion</a>
-          <a route href="/motion-vocab">Motion vocab</a>
           <a route href="/fun">Fun</a>
           <a route href="/diagnostics">Diagnostics</a>
           <a href="flip-lab.html">Flip lab ↗</a>
@@ -760,19 +530,10 @@ customElements.define('app-shell', class extends HTMLElement {
       { path: '/events', title: 'Events — vera directives', component: () => page('The on-* family', 'One delegated listener per event type for the whole page — zero per-element listeners, and swapped-in markup just works.', EVENTS) },
       { path: '/expressions', title: 'Expressions — vera directives', component: () => page('The expression tier', 'Optional, additive, CSP-safe. Wire it and every value class on the page learns arithmetic.', EXPRESSIONS) },
       { path: '/widgets', title: 'Widgets — vera directives', component: () => page('Forms, focus, and the document', 'The behaviors that make pages feel finished — each one attribute.', WIDGETS) },
-      { path: '/motion', title: 'Motion — vera directives', component: () => page('Motion', 'Scroll-driven (or selector-driven) animation in one attribute. This page is meant to be scrolled slowly.', MOTION) },
-      { path: '/motion-vocab', title: 'Motion vocabulary — vera directives', component: () => page('The motion vocabulary', 'Wired modules extend the OBJECT — paint, path, split, sequence teach data-vd-motion new keys, never new attributes.', VOCAB) },
       { path: '/fun', title: 'Fun — vera directives', component: () => page('The fun ones', 'Nothing on this page needed a feature — every toy is the same small grammar, composed.', FUN) },
       { path: '/diagnostics', title: 'Diagnostics — vera directives', component: () => page('Diagnostics', 'The refusal philosophy, live: every mistake is a sentence in a registry, and the page never breaks.', DIAGNOSTICS) },
       { path: '/*rest', title: 'Lost — vera directives', component: (params) => html`<h1>Nothing at /${params.rest}</h1><p><a route href="/">Back to the overview.</a></p>` },
     ]);
-
-    /** The two motion escape hatches are plain functions — wired to plain buttons. */
-    this.addEventListener('click', (event) => {
-      const target = event.target;
-      if (target?.id === 'motion-off') disableMotion();
-      if (target?.id === 'motion-on') enableMotion();
-    });
   }
 });
 

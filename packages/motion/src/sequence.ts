@@ -29,7 +29,7 @@ import type { Parsed, ParsedObject } from '@verajs/shared-utils';
 import type { SettingDef, MotionFunctionModule, WirableTree } from './types.js';
 
 /** Where the rows live today: directives' motion pack is retired (2026-12-05); they return as a lean motion module. */
-const FROM = '@verajs/motion/internal';
+const FROM = 'not wireable yet (returns as a lean motion module)';
 
 type Drawer = { draw(index: number): void; destroy(): void };
 

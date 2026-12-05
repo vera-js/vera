@@ -3,8 +3,8 @@
 The motion engine: a compiler from one attribute grammar (`data-vd-motion`) to generated CSS, a
 server renderer, and a per-frame timeline driver. **Motion is built on directives, never the reverse**: on a page its
 modules are wired through the directives kernel's public wiring (`wireDirectives`), and `@verajs/directives` carries no
-motion. (Directives' September motion pack, `@verajs/directives/motion`, is retired; scroll-scrub, paint, path,
-sequence and split return as lean motion modules.) Any other embedder consumes the same lean entries the same way.
+motion. (Directives' September motion pack is retired; scroll-scrub, paint, path, sequence and split return as
+lean motion modules.) Any other embedder consumes the same lean entries the same way.
 A **PHP twin implements the identical spec** — `docs/motion-spec/` in this repository is the shared
 contract, fixtures included, and both sides run them. That twin currently ships **inside the omni
 plugin** rather than as a package of its own; a standalone `verajs/motion` on Packagist is the

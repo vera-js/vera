@@ -17,8 +17,8 @@ import type { PropertyDef, WirableTree } from './types.js';
  * returns as a lean motion module. Until then the rows live in motion's own internal entry.
  */
 
-/** What a GUI panel tells an author to wire to make these keys work: where the rows live today. */
-const FROM = '@verajs/motion/internal';
+/** What a GUI panel tells an author to wire to make these keys work: nothing yet, and it says so. */
+const FROM = 'not wireable yet (returns as a lean motion module)';
 
 /** Longer than any real color, gradient or shadow. */
 const MAX_LENGTH = 400;

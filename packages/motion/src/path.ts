@@ -17,8 +17,8 @@ import type { PropertyDef, SettingDef, WirableTree } from './types.js';
  * returns as a lean motion module. Until then the rows live in motion's own internal entry.
  */
 
-/** Where the rows live today (what a GUI panel tells an author to wire). */
-const FROM = '@verajs/motion/internal';
+/** What a GUI panel tells an author to wire: nothing yet, and it says so. */
+const FROM = 'not wireable yet (returns as a lean motion module)';
 
 /**
  * Validates SVG path data before it is interpolated into a CSS `path()`.
