@@ -3,44 +3,21 @@ on:
   push:
     branches: [main]
   pull_request:
+# **Build once, then fan out** (2026-12-05). Until then one job per Node version ran every step in turn: on the components
+# landing (83 components) the clean build alone took 15.0 minutes, typecheck 3.7, each node suite 6.6, and a green Node 24
+# job, browsers included, about 50, past its 40-minute cap. Now `build` runs the clean build once and hands every `dist/`
+# to the jobs after it as one artifact; `checks`, the node suites (split by suite, on each Node version) and the browser
+# suite (one job per engine) run side by side on it. The longest path is `build` and then the slowest job after it, and
+# that path's caps are what the release waits for (scripts/wait-for-ci.mjs, tests/ci-timeouts.test.mjs).
+#
+# A hard cap on every job (2026-11-15): a test file whose process never exits (a server left open) hung the job until it
+# was canceled by hand.
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
-    # Node 24 and Node 26 (2026-11-21): Node 26 gives every process a working `sessionStorage`, which changes what the
-    # server says (`ssr-process-storage`) — a row red only there went unseen while CI ran one version. Both run every
-    # Node-side step; the browser layer runs once, on 24, since the engines are the same binaries either way. Each
-    # version reports on its own (fail-fast off), so a red on one never hides the other.
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [24, 26]
-    # A hard cap (2026-11-15): a test file whose process never exits (a server left open) hung the job until it was
-    # canceled by hand. A green run took 8–11 minutes when this was set; by 2026-11-21 a green job took up to ~25
-    # minutes (18 jobs of 15 runs, to 2026-11-21), so 40 was about 1.6 times the slowest. On 2026-12-05 the components landing (83 components) took the Node 24 job past 40
-    # (canceled at 40m15s, its browser step 5 minutes in): the clean build alone took 15.0 minutes, typecheck 3.7, each node
-    # suite 6.6, and the Node 26 job, which runs no browsers, 31.8 in all. A green Node 24 job is then about 50, and 80 is
-    # about 1.6 times that. The release waits for this
-    # job (scripts/wait-for-ci.mjs), so its wait and release.yml's cap move with this one: tests/ci-timeouts.test.mjs.
-    timeout-minutes: 80
-    # Seed rotation: every CI run walks fuzz seeds no run has walked before, ON TOP of the
-    # standing arrays (additive — the regression net always runs first, and volume controls that
-    # scale with SEEDS.length keep working). tests/fuzz-seeds.mjs derives the extras from the run
-    # id and prints them at the top of each fuzz file's output, so a red run's log names its exact
-    # seeds; replaying anywhere is `VERA_FUZZ_SEEDS=<those seeds> npm test`. A failure on a
-    # rotated seed is usually a FIND that predates the commit under test — the audit arc's
-    # highest-yield instrument (it caught the shim's same-parent prepend duplication), made
-    # continuous. Investigate it as a find; never re-run until green. Local runs set neither
-    # variable and stay byte-for-byte deterministic.
-    env:
-      VERA_FUZZ_ROTATE: 1
-      VERA_FUZZ_KEY: ${{ github.run_id }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          # Tags and full history: `scripts/tag-release.mjs --check` compares each package's
-          # version against the commit its tag names, and the default shallow checkout fetches
-          # neither — which makes every package look untagged.
-          fetch-depth: 0
       - name: Guard - private material must never be committed here
         run: |
           leaked=$(git ls-files | grep -E '^(internal/|archive/|docs/(VIABILITY|TODO|PUBLISHING)\.md|docs/audits/)' || true)
@@ -51,31 +28,57 @@ jobs:
           fi
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: node scripts/sync-packages.mjs
-      # Clean as of this commit, so it can stay clean. It was previously linting dist/ and the
-      # private internal/ clone, which buried the real findings under ~2 200 generated-code errors.
-      # Before typecheck, because typecheck's last pass reads what this writes. `tests/consumer`
-      # resolves through each package's exports -> types exactly as npm does, so it reads
-      # dist/development/*.d.ts and packages/ssr/dist/vera/*.d.ts. Ordered the other way it checked
-      # whatever declarations were on disk: locally that means yesterday's, and a stale declaration
-      # that is *better* than the source lets a real regression through — removing one @template
-      # annotation in @verajs/ssr turns both entry points into Promise<void> for every consumer and
-      # all twelve configs still reported clean.
       # The same command the gate runs (scripts/clean-build.mjs): on a fresh checkout it is the same build, and one
       # command in both places leaves nothing to drift. It clears .wireit + dist (none here) and refuses beside a live
-      # wireit/rollup in this tree (none here either).
+      # wireit/rollup in this tree (none here either). Built once, on Node 24: the bundles are the same JavaScript
+      # whichever Node then runs them, so the Node 26 suites below read these bytes.
       - run: node scripts/clean-build.mjs
+      # Every dist/ outside node_modules, in one archive: many small files upload slowly one by one.
+      - run: find . -path ./node_modules -prune -o -type d -name dist -print | tar -czf dist.tgz -T -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist.tgz
+          retention-days: 1
+
+  checks:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Tags and full history: `scripts/tag-release.mjs --check` compares each package's
+          # version against the commit its tag names, and the default shallow checkout fetches
+          # neither — which makes every package look untagged.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/sync-packages.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+      - run: tar -xzf dist.tgz && rm dist.tgz
       # The build transpiles TypeScript but does not fail on type errors, so without this the
       # type layer gates nothing — a real error sat in hydrate.ts until the 2026-08-22 audit.
+      # After the build, because typecheck's last pass reads what it writes. `tests/consumer`
+      # resolves through each package's exports -> types exactly as npm does, so it reads
+      # dist/development/*.d.ts and packages/ssr/dist/vera/*.d.ts. Ordered the other way it checked
+      # whatever declarations were on disk: a stale declaration that is *better* than the source
+      # lets a real regression through — removing one @template annotation in @verajs/ssr turns
+      # both entry points into Promise<void> for every consumer and all twelve configs still
+      # reported clean.
       - run: npm run typecheck
+      # Clean since it stopped linting dist/ and the private internal/ clone, which buried the real
+      # findings under ~2 200 generated-code errors.
       - run: npx eslint .
-      # Published size claims are generated from the build. This fails if any of them has drifted,
-      # or if bench/size-snapshot.json no longer describes the current dist. The competing
-      # frameworks are NOT needed here: per-module sizes come from dist, and the cross-framework
-      # table is verified for staleness rather than regenerated.
       # A version bumped on main without its tag means the release was cut wrong. Verification
       # only — this never writes, and it tolerates a dirty tree so it is safe in CI.
       - run: node scripts/tag-release.mjs --check
@@ -84,6 +87,10 @@ jobs:
       # in the local gate, because release.yml publishes only after CI succeeds on the same commit: a red here stops a
       # release before any package publishes, instead of after the first ones did. Reads the public registry.
       - run: node scripts/check-publishers.mjs
+      # Published size claims are generated from the build. This fails if any of them has drifted,
+      # or if bench/size-snapshot.json no longer describes the current dist. The competing
+      # frameworks are NOT needed here: per-module sizes come from dist, and the cross-framework
+      # table is verified for staleness rather than regenerated.
       - run: node scripts/sync-size-claims.mjs --check
       # diagnostics.json is what turns a rejection CODE into a docs page and into a full sentence
       # in Vera Studio's inspector, which runs a production bundle where the prose has folded away.
@@ -103,43 +110,99 @@ jobs:
       # The components example page is generated from every package's demo.ts and committed; drift means it shows
       # states or components the source no longer has.
       - run: node scripts/build-components-page.mjs --check
+      # Same reason again, for motion's SSR emission: the browser handoff suite paints a committed
+      # snapshot of real renderMotion output, added the same day the fixture was (the house rule).
+      - run: node --conditions development scripts/build-motion-fixture.mjs --check
       # Every component's surface contract: each custom-elements.json must match its declared surfaces, so a
       # component API change without its manifest diff refuses here rather than reaching a user.
       - run: node scripts/generate-cem.mjs --check
-      # Twice, against different programs. dist/development keeps workspace deps external and
-      # keeps __DEV__ code; dist/*.min.js mangles properties, drops console.log, eliminates dead
-      # branches and inlines workspace deps. A pass against one says nothing about the other.
+
+  node:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Node 24 and Node 26 (2026-11-21): Node 26 gives every process a working `sessionStorage`, which changes what the
+    # server says (`ssr-process-storage`) — a row red only there went unseen while CI ran one version. Both run every
+    # Node-side suite. Each suite is its own job, and each reports on its own (fail-fast off), so a red on one never
+    # hides another.
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+        # The development and production suites run against different programs. dist/development keeps workspace
+        # deps external and keeps __DEV__ code; dist/*.min.js mangles properties, drops console.log, eliminates dead
+        # branches and inlines workspace deps. A pass against one says nothing about the other. `more` is the rest:
+        # the NODE builds (what Node and Vite load through a `node` export condition), the tier suites both ways,
+        # and the blind-query instrument.
+        suite: [development, production, more]
+    # Seed rotation: every CI run walks fuzz seeds no run has walked before, ON TOP of the
+    # standing arrays (additive — the regression net always runs first, and volume controls that
+    # scale with SEEDS.length keep working). tests/fuzz-seeds.mjs derives the extras from the run
+    # id and prints them at the top of each fuzz file's output, so a red run's log names its exact
+    # seeds; replaying anywhere is `VERA_FUZZ_SEEDS=<those seeds> npm test`. A failure on a
+    # rotated seed is usually a FIND that predates the commit under test — the audit arc's
+    # highest-yield instrument (it caught the shim's same-parent prepend duplication), made
+    # continuous. Investigate it as a find; never re-run until green. Local runs set neither
+    # variable and stay byte-for-byte deterministic.
+    env:
+      VERA_FUZZ_ROTATE: 1
+      VERA_FUZZ_KEY: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: node scripts/sync-packages.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+      - run: tar -xzf dist.tgz && rm dist.tgz
       - run: npm test
+        if: matrix.suite == 'development'
       - run: npm run test:prod
-      # The NODE builds (what Node and Vite load through a `node` export condition) are third programs.
+        if: matrix.suite == 'production'
       - run: npm run test:node-builds
+        if: matrix.suite == 'more'
       - run: npm run test:tiers
+        if: matrix.suite == 'more'
       - run: npm run test:tiers:prod
+        if: matrix.suite == 'more'
       # A server suite must see what it asserts is absent: the SSR suites under an instrument that records a query coming
       # back empty while a <template> holds a match (a served shadow root parses as one in jsdom). Its control runs first.
       - run: node scripts/blind-queries.mjs
-      # @verajs/motion USED TO carry its own gate here — audit rules, generated-reference drift, a
-      # consumer compiled against built declarations, the built-artifact wiring check, doc examples
-      # through the real parser, and its suite under node --test + happy-dom.
-      #
-      # The motion cut (1eb60b6) rewrote that package's package.json and dropped the `check` script
-      # without dropping this line, so every CI run since has died HERE — and this step sits above
-      # the browser-truth layer below, which therefore had not run in CI at all. The local
-      # `npm run gate` does run it, so the coverage existed; what was lost was CI's independent
-      # word for it, which is the half that speaks when the machine is not this one.
-      #
-      # Left out rather than stubbed while motion is mid-refactor: a `check` that exists and
-      # asserts nothing is worse than an absent one, because it reads as covered. Restore this
-      # line in the same edit that gives the rebuilt package its gate back.
-      # The browser-truth layer. jsdom has no adoptedStyleSheets, no CSSScopeRule, does not parse
-      # declarative shadow DOM and runs no layout engine — so @verajs/styles and hydration had
-      # never executed their real paths anywhere. These suites are the only place they do.
-      # Three engines, because one is barely better evidence than none for this framework.
-      # WebKit is the one that matters: `@scope` and `adoptedStyleSheets` have their shakiest
-      # support there and both are load-bearing for @verajs/styles. Firefox covers a second
-      # engine's custom-element and focus semantics. Every check passes on all three; the suite
-      # itself takes ~8s, so the cost here is the browser download, not the run.
-      - run: npx playwright install --with-deps chromium firefox webkit
-        if: matrix.node == 24
+        if: matrix.suite == 'more'
+
+  # The browser-truth layer. jsdom has no adoptedStyleSheets, no CSSScopeRule, does not parse
+  # declarative shadow DOM and runs no layout engine — so @verajs/styles and hydration had
+  # never executed their real paths anywhere. These suites are the only place they do.
+  # Three engines, because one is barely better evidence than none for this framework.
+  # WebKit is the one that matters: `@scope` and `adoptedStyleSheets` have their shakiest
+  # support there and both are load-bearing for @verajs/styles. Firefox covers a second
+  # engine's custom-element and focus semantics. One job per engine, on Node 24 alone, since
+  # the engines are the same binaries whichever Node drives them.
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/sync-packages.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+      - run: tar -xzf dist.tgz && rm dist.tgz
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: npm run test:browser:all
-        if: matrix.node == 24
+        env:
+          VERA_ENGINES: ${{ matrix.engine }}

@@ -25,8 +25,9 @@ jobs:
       # The trust binding names vera-js/vera + release.yml, so this file's
       # NAME is load-bearing. Renaming it breaks publishing for all packages.
       id-token: write
-    # The wait below gives up after 95 minutes (CI's 80-minute cap plus the time its jobs sit queued), and the steps
-    # around it took up to ~5: 105 holds both, and tests/ci-timeouts.test.mjs keeps the three numbers in step.
+    # The wait below gives up after 95 minutes (CI's longest path of jobs, 70 minutes: the build's cap and a browser
+    # job's, plus each stage's queue), and the steps around it took up to ~5: 105 holds both, and
+    # tests/ci-timeouts.test.mjs keeps the numbers in step.
     timeout-minutes: 105
     steps:
       - uses: actions/checkout@v4
