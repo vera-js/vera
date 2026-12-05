@@ -1086,9 +1086,8 @@ const veraMap = mapOf(VERA_ROOT);
 if (CANDIDATE !== undefined && mapOf(CANDIDATE) !== veraMap)
   throw new Error(`the candidate's examples/components import map differs from the base's: ${CANDIDATE} cannot be raced against ${VERA_ROOT}`);
 /** `root` is '' for the base's bundles and '/cand' for the candidate's: every Vera URL on the page moves under it. */
-const veraPage = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, noMap = false, mountOwn = false }, root = '') =>
-  `<!DOCTYPE html>${noMap ? '' : `<script type="importmap">${veraMap.replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
-${direct ? `const { wire, flush } = await import('${root}/packages/core/dist/vera.min.js');
+const veraScript = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, mountOwn = false }, root = '') =>
+  `${direct ? `const { wire, flush } = await import('${root}/packages/core/dist/vera.min.js');
 const { renderer } = await import('${root}/packages/renderer/dist/vera-renderer.min.js');
 const { styles } = await import('${root}/packages/styles/dist/vera-styles.min.js');
 wire([renderer, styles]);` : bare ? `const flush = () => {};${foreign ? "\nawait import('/out/foreign.js');" : ''}` : importsOnly ? `await import('@verajs/core');
@@ -1104,7 +1103,10 @@ const ONE = ${JSON.stringify(markup)};
 ${warm ? "{ const b = document.createElement('div'); b.innerHTML = ONE; document.body.append(b); flush(); b.remove(); }" : ''}
 ${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = ONE.repeat(n); s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); s.push(performance.now()); window.steps = s; };"}
 window.ready = true;
-</script>`;
+`;
+const veraPage = (spec, root = '') =>
+  `<!DOCTYPE html>${spec.noMap ? '' : `<script type="importmap">${veraMap.replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
+${veraScript(spec, root)}</script>`;
 const competitorPage = (arm) =>
   arm.startsWith('shoelace')
     ? `<!DOCTYPE html><link rel="stylesheet" href="/sl/light.css"><body class="sl-theme-light"><script type="module" src="/out/${fileOf(arm)}.js"></script>`
@@ -1120,8 +1122,38 @@ const VERA = Object.fromEntries(
       : [[arm, { spec, root: '' }], [`${arm} A/A`, { spec, root: '' }], [`${arm} cand`, { spec, root: '/cand' }]],
   ),
 );
+/**
+ * **Each Vera arm that loads components also runs bundled** (`<arm> (bundle)`): the same script built by esbuild into one
+ * file, production, minified, as every rival is, and as an npm build ships it. Every name the components page's import map
+ * knows resolves to this tree's file, so the bytes are the import-map arm's. The import-map arm is Vera's CDN mode; on
+ * Firefox a page that loads several separate modules pays ~100+ ms at its first layout whatever they hold (BROWSER-LEDGER),
+ * a cost no bundled rival pays, so the bar is read on both rows. Not for the shells, the A/A copies or a candidate's arms.
+ */
+const MAPPED = Object.fromEntries(Object.entries(JSON.parse(veraMap).imports).map(([name, url]) => [name, join(VERA_ROOT, url)]));
+const fromMap = {
+  name: 'vera-import-map',
+  setup(build) {
+    build.onResolve({ filter: /^@vera/ }, (args) => (MAPPED[args.path] === undefined ? undefined : { path: MAPPED[args.path] }));
+  },
+};
+for (const [arm, spec] of Object.entries(race.vera)) {
+  if (!spec.load.length || spec.bare || spec.importsOnly || spec.direct || spec.noMap || arm.includes('A/A')) continue;
+  const name = `${arm} (bundle)`;
+  writeFileSync(join(OUT, `${fileOf(name)}.entry.js`), veraScript(spec));
+  await esbuild.build({
+    entryPoints: [join(OUT, `${fileOf(name)}.entry.js`)],
+    outfile: join(OUT, `${fileOf(name)}.js`),
+    bundle: true,
+    format: 'esm',
+    minify: true,
+    define: { 'process.env.NODE_ENV': '"production"' },
+    plugins: [fromMap],
+    logLevel: 'error',
+  });
+  VERA[name] = { spec, root: '', bundled: true };
+}
 const PAGES = {
-  ...Object.fromEntries(Object.entries(VERA).map(([arm, { spec, root }]) => [arm, veraPage(spec, root)])),
+  ...Object.fromEntries(Object.entries(VERA).map(([arm, { spec, root, bundled }]) => [arm, bundled ? competitorPage(arm) : veraPage(spec, root)])),
   ...Object.fromEntries(Object.keys(BUILT).map((arm) => [arm, competitorPage(arm)])),
   'html floor': race.floorPage ? `<!DOCTYPE html><body><script type="module">\n${race.floorPage}\n</script>` : `<!DOCTYPE html><body><script type="module">
 window.mount = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ${JSON.stringify(race.floor)}.replaceAll('§', i); const box = document.createElement('div'); box.innerHTML = s; document.body.append(box); };
