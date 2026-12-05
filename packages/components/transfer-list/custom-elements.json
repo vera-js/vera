@@ -30,6 +30,18 @@
               "description": "Said when one is taken away."
             },
             {
+              "name": "all-added-message",
+              "description": "Said once after choose-all. Default \"All added, {count} chosen\"."
+            },
+            {
+              "name": "all-removed-message",
+              "description": "Said once after remove-all. Default \"All removed\"."
+            },
+            {
+              "name": "found-message",
+              "description": "Said as the search narrows the rows, {count} how many show. Default \"{count} found\"."
+            },
+            {
               "name": "data-vera-look",
               "description": "\"none\" on the host: no look, and the behavior stays."
             }
@@ -57,6 +69,18 @@
             {
               "name": "remove",
               "description": "An entry's <button> that unticks its row."
+            },
+            {
+              "name": "search",
+              "description": "Your <input type=\"search\">: rows whose name does not hold it are hidden, case and accents aside. Optional."
+            },
+            {
+              "name": "choose-all",
+              "description": "Your <button hidden>, shown by the script: ticks every row that shows and is not disabled. Optional."
+            },
+            {
+              "name": "remove-all",
+              "description": "Your <button hidden>, shown by the script: unticks every row chosen. Optional."
             },
             {
               "name": "empty",

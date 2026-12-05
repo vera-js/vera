@@ -8,6 +8,18 @@
       "fix": "Write <label>Type your full name <input name=\"signed-by\" autocomplete=\"name\"></label> in it."
     },
     {
+      "code": "signature-pad-no-file",
+      "params": [],
+      "message": "got no file of that type from the engine: it cannot write the type, or the picture is too large for it.",
+      "fix": "Ask for image/png or image/jpeg, with a width."
+    },
+    {
+      "code": "signature-pad-nothing-drawn",
+      "params": [],
+      "message": "was given a signature with nothing drawn, so there is no picture to make.",
+      "fix": "Check the value first, or give the element required-drawing and check :invalid."
+    },
+    {
       "code": "signature-pad-required-drawing",
       "params": [],
       "message": "requires a drawing, which nobody can make from a keyboard (WCAG 2.1.1).",
