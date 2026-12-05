@@ -11,7 +11,7 @@
  * - **2px of the end's room is inside the content box**, so the caret after the last character scrolls nothing: WebKit
  *   on macOS reserves 2px for its caret past the text, inside the content box (a plain field of six `ch` overflowed by
  *   2px there, and by none on Chromium and Firefox), and scrolled the digits 1px off their boxes while focused. The
- *   box's outer width is unchanged: the 2px come out of the end padding.
+ *   box's outer width is unchanged: the 2px come out of the end padding, which stays at least 23.6px in a 320px window.
  * - The spacing is at least 24px, so a box is at least 24px wide at any text size.
  * - **The lit box is the focus mark**, 2px on its four sides. The outline goes only while a box is lit.
  * - **Forced colors** drop a gradient, so there the input opts out and every color is a system color. An
