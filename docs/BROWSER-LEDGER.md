@@ -239,7 +239,16 @@ from another machine, or after that is undone, has a variable changed.
   "123-45". Dividing the input's `clientWidth` read a drift of up to 24px that the ink does not have. Consequence:
   `<vera-otp-input>` draws its boxes from `ch` and the spacing, never from a width read by script, and puts a cleaned
   paste in with `insertText`. Not measured: the command called inside `beforeinput`, page zoom, iOS. (Playwright's
-  Chromium 159, Firefox 159 and WebKit 27.2, Windows 11, headless, 2026-12-02.)
+  Chromium 159, Firefox 159 and WebKit 27.2, Windows 11, headless, 2026-12-02.) **WRONG twice for Playwright's WebKit
+  27 on macOS (marked 2026-12-05), measured on Windows only:** a typed "9" does not come back after the paste's undo
+  there (the entry above: the edit joins the typing's undo step), and with six digits typed `scrollLeft` reads 1, not
+  0, at 10, 16 and 32px.
+- **On macOS, Home in a single-line text field leaves the caret where it is, in Playwright's Firefox and WebKit.** A
+  field reading "abc" with the caret at 2, Home sent as a key: the caret stayed at 2 on Firefox 159 and WebKit 27 on
+  macOS (the line's start is Cmd+Left there), and went to 0 on Chromium 159 there and on all three engines on Windows
+  11. Consequence: `tests/browser/toolbar.test.js` checks that the toolbar leaves Home to its field (the keydown is
+  not prevented) and that the caret lands where Home puts it in a plain field outside any toolbar, held at the start
+  off macOS. Safari itself was not measured. (Playwright, the browser suite on macOS and Windows 11, 2026-12-05.)
 - **`selectionchange` reaches the document for an input's caret on all three engines, and a `value` a script writes
   fires none on WebKit.** Keys that move the caret and `setSelectionRange` were heard at the document on all three; at
   focus only Chromium fired it at the input. Consequence: `<vera-otp-input>` listens at the document, and reads the
