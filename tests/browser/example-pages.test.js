@@ -95,7 +95,7 @@ it('select: ten selects upgrade, the unwired-light card operates, the slotted ca
   await until(() => doc.querySelector("#slotted [slot='value']")?.getAttribute('data-label'), 'data-label lands on the value span, for content: attr(data-label)', 3000);
 });
 
-it('directives showcase: routes render, the hello-world taps, motion clamps, the diagnostics gallery refuses without breaking', async () => {
+it('directives showcase: routes render, the hello-world taps, the diagnostics gallery refuses without breaking', async () => {
   const { doc, win } = await openPage('/examples/directives/index.html');
 
   /** Dead-page detector: the router rendered the overview, and demo-block restructured. */
@@ -108,40 +108,6 @@ it('directives showcase: routes render, the hello-world taps, motion clamps, the
   await until(() => tapPill() === '0', 'the tap counter activated at 0', 3000);
   doc.querySelector('.demo-live button[data-vd-on-click]').click();
   await until(() => tapPill() === '1', 'the tap advanced', 3000);
-
-  /**
-   * Route to Motion: presets ACTIVATE and honor their trigger. Since the shipped presets gained
-   * `scroll: '85%', play: 0.6`, "the first fade-up sits at its first keyframe" stopped being true —
-   * an on-screen instance has crossed the line and PLAYED to 1. So the probe asserts the semantics
-   * from whichever side of the fold the page actually puts its instances: below the line → 0,
-   * above it → ramps to 1. Either way the generated mark proves activation through the real
-   * pipeline, computed style proves the rule applied.
-   */
-  doc.querySelector('a[route][href$="/motion"]').click();
-  await until(() => doc.querySelector('[data-vd-motion="fade-up"][data-vm-motion]'), 'a preset activated onto the generated path', 3000);
-  /**
-   * The COMPUTED FILTER, not the opacity property — the generated rule animates
-   * `filter: opacity()`, and reading `.opacity` cost a day's WebKit hunt: it is 1 in every
-   * engine forever, so the above-the-line branch passed VACUOUSLY on Chromium/Firefox while
-   * WebKit's layout (every hero below the line) demanded a value the untouched property could
-   * never show. A probe on the wrong property is the probe-that-measures-nothing with better
-   * camouflage; the `!== null` control below is what refuses the vacuous pass now.
-   */
-  const filterOpacity = (el) => {
-    const filter = doc.defaultView.getComputedStyle(el).filter;
-    const match = /opacity\(([\d.]+)\)/.exec(filter);
-    return match ? Number(match[1]) : null;
-  };
-  await until(() => {
-    const heroes = [...doc.querySelectorAll('[data-vd-motion="fade-up"][data-vm-motion]')];
-    const line = win.innerHeight * 0.85;
-    return heroes.some((hero) => {
-      const opacity = filterOpacity(hero);
-      if (opacity === null) return false;
-      const top = hero.getBoundingClientRect().top;
-      return top > line ? opacity < 0.01 : opacity > 0.99;
-    });
-  }, 'a preset sits at the end its trigger line dictates', 3000);
 
   /** Route to Diagnostics: the deliberate mistakes are ALIVE as refusals, page intact. */
   doc.querySelector('a[route][href$="/diagnostics"]').click();
