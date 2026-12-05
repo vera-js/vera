@@ -115,7 +115,7 @@ it('right to left by the style property alone: the list is in the window and und
 });
 
 it("Enter takes the row and a press takes one, focus stays, and one undo brings the typed text back as the user's own deletion does (on macOS WebKit: membership only)", async () => {
-  await pinOwnDeletionUndo('Hi @an');
+  await pinOwnDeletionUndo('Hi @an', { tag: 'textarea' });
   await mount();
   await sendKeys({ type: 'Hi @an' });
   await opened();

@@ -23,11 +23,13 @@ export const expectUndoneAsOwnDeletion = (value, typed, message) => {
 };
 
 /**
- * The PIN: the user's OWN deletion of `typed` (select all, then Backspace, sent as keys), undone, in a plain input of its
- * own. Off macOS WebKit it must bring `typed` back, so a row's strictness there rests on the engine's measured answer.
+ * The PIN: the user's OWN deletion of `typed` (select all, then Backspace, sent as keys), undone, in a plain field of
+ * its own, of the same kind (`tag`) as the row's and undone by the same route (`undo`) as the row undoes, since the
+ * joining of undo steps is the editing host's. Off macOS WebKit it must bring `typed` back, so a row's strictness
+ * there rests on the engine's measured answer.
  */
-export const pinOwnDeletionUndo = async (typed) => {
-  const input = document.body.appendChild(document.createElement('input'));
+export const pinOwnDeletionUndo = async (typed, { tag = 'input', undo = () => sendKeys({ press: 'ControlOrMeta+z' }) } = {}) => {
+  const input = document.body.appendChild(document.createElement(tag));
   input.setAttribute('aria-label', 'pin');
   try {
     input.focus();
@@ -35,7 +37,7 @@ export const pinOwnDeletionUndo = async (typed) => {
     await sendKeys({ press: 'ControlOrMeta+a' });
     await sendKeys({ press: 'Backspace' });
     expect(input.value, 'PIN: CONTROL, the deletion happened').to.equal('');
-    await sendKeys({ press: 'ControlOrMeta+z' });
+    await undo();
     expectUndoneAsOwnDeletion(input.value, typed, `PIN: off macOS WebKit, the user's own deletion undoes back to "${typed}"`);
   } finally {
     input.remove();

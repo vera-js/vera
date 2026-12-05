@@ -79,13 +79,13 @@ describe('vera-combobox', () => {
     await sendKeys({ press: 'ArrowDown' });
     await until(c.isOpen, `${ON}: open`, 2000);
     await sendKeys({ press: 'Enter' });
-    expect(c.input.value, `${ON}: CONTROL, chosen`).to.not.equal('Os');
+    expect(c.input.value, `${ON}: CONTROL, the row taken by the component's edit`).to.equal('Oslo');
     document.execCommand('undo');
     expect(c.input.value, `${ON}: undone`).to.equal('Os');
   });
 
   it("typing opens it, Down and Enter take a row, and one undo brings the typed text back as the user's own deletion does (on macOS WebKit: membership only)", async () => {
-    await pinOwnDeletionUndo('fr');
+    await pinOwnDeletionUndo('fr', { undo: () => document.execCommand('undo') });
     const c = await mount(COMBOBOX());
     c.input.focus();
     expect(c.isOpen(), `${ON}: CONTROL, closed at first`).to.equal(false);
@@ -101,7 +101,7 @@ describe('vera-combobox', () => {
   });
 
   it(`type="email": one undo after a choice brings the typed text back as the user's own deletion does (on macOS WebKit: membership only)`, async () => {
-    await pinOwnDeletionUndo('bo');
+    await pinOwnDeletionUndo('bo', { undo: () => document.execCommand('undo') });
     const c = await mount(COMBOBOX(' type="email"', '', '<option>ada@example.com</option><option>bob@example.com</option>'));
     c.input.focus();
     await sendKeys({ type: 'bo' });
