@@ -135,6 +135,7 @@
         "./packages/components/file-browser:build",
         "./packages/components/scheduler:build",
         "./packages/components/lightbox:build",
+        "./packages/components/badge:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",
