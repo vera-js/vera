@@ -8,7 +8,7 @@
  */
 import type { Extension } from '@codemirror/state';
 import { effect, isServer } from '@verajs/core';
-import { borrow, composing, letterOf, serveFound } from '@verajs/components-utils';
+import { borrow, composing, isApple, letterOf, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { COMMANDS, entered, formatted, marksAt, pastedLink } from './markdown-editor/commands.js';
@@ -114,7 +114,7 @@ const check = (host: MarkdownHost, field: HTMLTextAreaElement | null): void => {
 const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => {
   const doc = field.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  const apple = /Mac|iPhone|iPad/.test(win.navigator.platform);
+  const apple = isApple(win);
   const plugins = (): MarkdownPlugin[] => host.plugins ?? [];
   const pressed = borrow();
   const hidden = borrow();

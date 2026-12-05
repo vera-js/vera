@@ -9,6 +9,7 @@ export * from './files-in.js';
 export * from './finding.js';
 export * from './hover-layer.js';
 export * from './intl-options.js';
+export * from './is-apple.js';
 export * from './item-name.js';
 export * from './language.js';
 export * from './letter-of.js';
