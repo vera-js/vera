@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "dist/development/vera-lightbox.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-lightbox",
+          "name": "VeraLightbox",
+          "description": "Your own links to pictures, opened in a full-screen modal dialog: the browser's own swipe between them, pinch, double tap and keys to zoom.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "root",
+              "description": "The element's one rendered part."
+            }
+          ],
+          "cssProperties": [],
+          "vera-states": [],
+          "vera-custom-states": []
+        }
+      ]
+    }
+  ]
+}

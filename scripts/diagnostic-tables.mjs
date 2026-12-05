@@ -105,6 +105,7 @@ const LISTED = [
   { name: 'components/split-view', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/file-browser', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/scheduler', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/lightbox', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'styles', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },

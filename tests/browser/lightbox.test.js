@@ -1,0 +1,108 @@
+/**
+ * **<vera-lightbox> in the three engines**: a plain click opens the viewer and a modified one is the browser's; only the shown
+ * picture and its neighbors load; the count turns as the list passes halfway, before the snap ends; keys move and zoom; a
+ * failed picture says so; and closing gives focus to the link of the picture last seen. The pinch, and a pinch begun mid-swipe,
+ * are read by hand on a phone (no engine here gives two real fingers).
+ */
+import { expect } from '@esm-bundle/chai';
+import { sendKeys } from '@web/test-runner-commands';
+import '../../packages/components/lightbox/dist/development/vera-lightbox.js';
+import { ON } from './engine.js';
+import { until } from './until.js';
+
+/** A picture as SVG text: no file to fetch, and a size of its own. */
+const svg = (n) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><text y="250">${n}</text></svg>`)}`;
+const BROKEN = new URL(`/missing-${Math.random()}.png`, location.href).href;
+
+let box;
+let host;
+let changes;
+const links = () => [...host.querySelectorAll(':scope > a')];
+const part = (name) => host.querySelector(`[data-vera-part="${name}"]`);
+const viewer = () => part('viewer');
+const slides = () => [...part('slides').children];
+const place = async (hrefs = [svg(1), svg(2), svg(3)]) => {
+  box.innerHTML = `<vera-lightbox>${hrefs.map((href, i) => `<a href="${href}"><img alt="Picture ${i + 1}" width="40" height="25" src="${svg(i + 1)}"></a>`).join('')}</vera-lightbox>`;
+  host = box.firstElementChild;
+  await until(() => host.hasAttribute('data-vera-lightbox'), 'the host to be served', 4000);
+};
+const open = async (n = 0) => {
+  links()[n].click();
+  await until(() => viewer()?.open === true, 'the viewer to open', 4000);
+};
+beforeEach(() => {
+  changes = [];
+  box = document.body.appendChild(document.createElement('div'));
+  box.addEventListener('lightboxchange', (event) => changes.push(event.detail.index));
+});
+afterEach(() => {
+  if (viewer()?.open) viewer().close();
+  box.remove();
+});
+
+describe('vera-lightbox', () => {
+  it('a plain click opens the viewer, modal, on its picture (CONTROL: a click with Ctrl is the browser\'s)', async () => {
+    await place();
+    let left = null;
+    host.addEventListener('click', (event) => (left = event.defaultPrevented), { once: true });
+    links()[1].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    expect(left, `${ON}: a Ctrl click is left alone`).to.equal(false);
+    expect(viewer(), 'no viewer').to.equal(null);
+    await open(1);
+    expect(viewer().matches(':modal'), ON).to.equal(true);
+    expect(part('count').textContent).to.equal('2 of 3');
+    expect(slides()[1].querySelector('img').alt).to.equal('Picture 2');
+  });
+
+  it('only the picture shown and its neighbors load', async () => {
+    await place([svg(1), svg(2), svg(3), svg(4)]);
+    await open(0);
+    expect(slides().map((slide) => slide.querySelector('img').getAttribute('src') !== null)).to.deep.equal([true, true, false, false]);
+  });
+
+  it('the count turns as the list passes halfway, before the snap ends', async () => {
+    await place();
+    await open(0);
+    const list = part('slides');
+    list.style.scrollSnapType = 'none';
+    list.scrollLeft = list.clientWidth * 0.4;
+    await until(() => Math.abs(list.scrollLeft - list.clientWidth * 0.4) < 2, 'the list to move', 2000);
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    expect(part('count').textContent, `${ON}: CONTROL, short of halfway`).to.equal('1 of 3');
+    list.scrollLeft = list.clientWidth * 0.6;
+    await until(() => part('count').textContent === '2 of 3', 'the count to turn at halfway', 2000);
+  });
+
+  it('the arrow keys move between pictures, + and - zoom, and the change is told once it settles', async () => {
+    await place();
+    await open(0);
+    part('close').focus();
+    await sendKeys({ press: 'ArrowRight' });
+    await until(() => changes.length === 1, 'lightboxchange', 4000);
+    expect(changes).to.deep.equal([1]);
+    expect(part('count').textContent).to.equal('2 of 3');
+    await sendKeys({ press: '+' });
+    await until(() => part('zoom').getAttribute('aria-pressed') === 'true', 'the zoom', 2000);
+    expect(slides()[1].querySelector('img').style.transform).to.match(/scale\(1\.5\)/);
+    await sendKeys({ press: '-' });
+    await until(() => part('zoom').getAttribute('aria-pressed') === 'false', 'the zoom out', 2000);
+  });
+
+  it('closing gives focus to the link of the picture last seen', async () => {
+    await place();
+    await open(0);
+    part('next').click();
+    await until(() => changes.length === 1, 'the move', 4000);
+    await sendKeys({ press: 'Escape' });
+    await until(() => viewer().open === false, 'the close', 2000);
+    expect(document.activeElement, ON).to.equal(links()[1]);
+  });
+
+  it('a picture that did not load says so, with its link and a retry (CONTROL: a picture that loads says nothing)', async () => {
+    await place([svg(1), BROKEN]);
+    await open(1);
+    await until(() => slides()[1].querySelector('[data-vera-part="failed"]') !== null, 'the failed note', 4000);
+    expect(slides()[1].querySelector('[data-vera-part="failed"] a').href).to.equal(BROKEN);
+    expect(slides()[0].querySelector('[data-vera-part="failed"]'), 'CONTROL').to.equal(null);
+  });
+});
