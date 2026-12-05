@@ -457,6 +457,7 @@ window.ready = true;`,
         `import SvgIcon from '@mui/material/SvgIcon';`,
         `h(SvgIcon, { key: i, titleAccess: 'Saved', viewBox: '0 0 20 20' }, h('path', { d: ${JSON.stringify(CHECK_PATH)} }))`,
       ),
+      /** `'aria-hidden': undefined` on purpose: Chakra's Icon writes `aria-hidden="true"` before the props, and a named icon must not be hidden. */
       'chakra Icon': reactEntry(
         `import { ChakraProvider, defaultSystem, Icon } from '@chakra-ui/react';`,
         `h(Icon, { key: i, role: 'img', 'aria-label': 'Saved', 'aria-hidden': undefined }, h('svg', { viewBox: '0 0 20 20' }, h('path', { d: ${JSON.stringify(CHECK_PATH)} })))`,
