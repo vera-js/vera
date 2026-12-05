@@ -9,7 +9,8 @@
  * with the undefined-name control carrying the whole file.
  */
 import { expect } from '@esm-bundle/chai';
-import { keyframeRegistry } from '../../packages/directives/dist/development/vera-directives-motion.js';
+/** Motion's own internal entry: directives' motion pack, which re-exported the registry, is retired (2026-12-05). */
+import { keyframeRegistry } from '../../packages/motion/dist/development/vera-motion-internal.js';
 import { ever } from './until.js';
 
 const { contentHash, acquire, release } = keyframeRegistry;

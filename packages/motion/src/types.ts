@@ -180,7 +180,7 @@ export type PropertyDef = {
   /**
    * The import specifier of the module that contributes this key, and
    * **absent for core's own** — `getProperty('background')?.from` answers
-   * `'@verajs/directives/motion'` (the paint export), `getProperty('opacity')
+   * `'@verajs/motion/internal'` (the paint rows), `getProperty('opacity')
    * ?.from` answers nothing. A GUI editor is the reason it exists: a panel
    * iterating the vocabulary could describe a key completely and still not
    * tell an author what to wire to make it work.

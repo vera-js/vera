@@ -137,12 +137,13 @@ const payloads = [
  */
 const { PROPERTIES, SETTINGS } = await import('../packages/motion/src/schema.ts');
 const { PRESETS } = await import('../packages/motion/src/presets.ts');
-/** From the BUILT bundle: the pack modules carry runtime imports Node's type-stripper cannot
+/** From motion's BUILT internal entry: the row modules carry runtime imports Node's type-stripper cannot
  *  follow from source (it strips types but never rewrites `./x.js` specifiers). The gate builds
- *  before it checks diagnostics, so the artifact is always fresher than this read. */
+ *  before it checks diagnostics, so the artifact is always fresher than this read. Motion's own file since
+ *  2026-12-05: directives carries no motion (its September pack is retired), so the vocabulary lives with motion. */
 const { paintRows, pathRows, sequenceRows } =
-  await import('../packages/directives/dist/development/vera-directives-motion.js');
-const VOCAB_OUT = new URL('../packages/directives/motion-vocabulary.json', import.meta.url);
+  await import('../packages/motion/dist/development/vera-motion-internal.js');
+const VOCAB_OUT = new URL('../packages/motion/motion-vocabulary.json', import.meta.url);
 
 /**
  * `cssFunction`/`cssProperty` are INCLUDED on purpose, second thoughts overruled: which CSS a key

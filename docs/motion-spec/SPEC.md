@@ -46,7 +46,7 @@ Progress runs 0–100 like CSS keyframes. The ±300% extrapolation range lives o
 - Value grammar: `'<progress%> <value>'` pairs, comma-separated; a lone value is the end value.
 - Width bands merge over the base: `'…; [phone]: …'` (registered name) or `'…; [0-560]: …'`.
 - Per-property easing: the nested form `{ frames: '…', ease: '…' }`.
-- The property table is **generated data**, never prose: `packages/directives/motion-vocabulary.json`
+- The property table is **generated data**, never prose: `packages/motion/motion-vocabulary.json`
   in the vera repo (regenerate: `node scripts/sync-diagnostics.mjs`; drift-pinned by its `--check`).
 
 ## Settings

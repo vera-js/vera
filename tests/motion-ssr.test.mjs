@@ -21,7 +21,13 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { renderMotion, presets } = await load('directives/motion');
+/**
+ * Motion's own server entry; the preset insert is the row directives' retired pack wired (`{ on: 'preset', fn }`),
+ * which `renderMotion`'s wire takes as vocabulary.
+ */
+const { renderMotion } = await load('motion/ssr');
+const { lookUpPreset } = await load('motion/internal');
+const presets = { on: 'preset', fn: lookUpPreset };
 const doc = dom.window.document;
 
 const reset = () => {

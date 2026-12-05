@@ -68,6 +68,15 @@ const KEPT_IN_JSDOM = [
   [when(':is(.a, .b)'), ':is(.a, .b)'],
 ];
 
+/**
+ * The server renderer and the paint rows, from motion's own internal entry (directives' motion pack that re-exported
+ * both is retired, 2026-12-05). `paint` is the rows themselves: `renderMotion`'s wire takes vocabulary as it is.
+ */
+const serverMotion = async () => {
+  const { renderMotion, paintRows } = await load('motion/internal');
+  return { renderMotion, paint: paintRows };
+};
+
 /** The page after a render, serialized and parsed again as a browser parses it. */
 const rendered = ({ renderMotion, paint }, text, inline) => {
   const dom = new JSDOM('<!doctype html><html><head></head><body><div id="t">x</div></body></html>', quiet());
@@ -87,7 +96,7 @@ const rendered = ({ renderMotion, paint }, text, inline) => {
 };
 
 const run = async (where, kept) => {
-  const pack = await load('directives/motion');
+  const pack = await serverMotion();
   let reached = 0;
   for (const [text, carries] of kept) {
     const { report, css } = rendered(pack, text, false);
@@ -144,7 +153,7 @@ test('the check itself: a third-party text row and `when`, refused and kept', as
   globalThis.document = new JSDOM('').window.document;
   try {
     const { parseMeasure } = await load('motion/internal');
-    const pack = await load('directives/motion');
+    const pack = await serverMotion();
     /** A text row that validates nothing itself, as a page's own vocabulary may. */
     const row = { key: 'x', category: 'paint', cssProperty: 'x', defaultUnit: '', units: [''], initial: 0, parseText: (raw) => raw };
     assert.ok(LEAVES.length >= 35 && STAYS.length >= 16 && SELECTORS.length >= 10, 'the lists are whole');
@@ -211,7 +220,7 @@ test('every selector setting, marked: exactly `when` reaches the CSS, in the she
 test('the server writes `<` as a CSS escape: an escape that is already there stays the same string', async () => {
   globalThis.document = new JSDOM('').window.document;
   try {
-    const pack = await load('directives/motion');
+    const pack = await serverMotion();
     const rows = [['[data-x="a<b"]', '[data-x="a\\3c b"]'], ['[data-x="a\\<b"]', '[data-x="a\\3c b"]'], ['[data-x="a\\\\<b"]', '[data-x="a\\\\\\3c b"]']];
     for (const inline of [false, true]) for (const [authored, written] of rows) {
       const { css } = rendered(pack, when(authored), inline);

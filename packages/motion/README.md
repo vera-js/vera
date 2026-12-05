@@ -1,9 +1,10 @@
 # @verajs/motion
 
 The motion engine: a compiler from one attribute grammar (`data-vd-motion`) to generated CSS, a
-server renderer, and a per-frame timeline driver. **Engine-independent by design** — it imports
-nothing from `@verajs/directives`; the directives package wires it as its motion pack
-(`@verajs/directives/motion`), and any other embedder consumes the same lean entries the same way.
+server renderer, and a per-frame timeline driver. **Motion is built on directives, never the reverse**: on a page its
+modules are wired through the directives kernel's public wiring (`wireDirectives`), and `@verajs/directives` carries no
+motion. (Directives' September motion pack, `@verajs/directives/motion`, is retired; scroll-scrub, paint, path,
+sequence and split return as lean motion modules.) Any other embedder consumes the same lean entries the same way.
 A **PHP twin implements the identical spec** — `docs/motion-spec/` in this repository is the shared
 contract, fixtures included, and both sides run them. That twin currently ships **inside the omni
 plugin** rather than as a package of its own; a standalone `verajs/motion` on Packagist is the
@@ -11,9 +12,8 @@ intended adoption end state and is **under review**, not a committed plan. (This
 described that package as existing. It does not: Packagist returns 404 for `verajs/motion`, and there
 is no `Vera\Motion` namespace.)
 
-On a vera page you almost never install this package directly: wire
-`@verajs/directives/motion` and the engine arrives inside the pack. This package is the
-**embedder surface** — for platforms that generate motion CSS server-side, drive timelines from
+On a vera page, wire the lean host and a driver into the directives kernel (see [The lean host](#the-lean-host)). The
+other entries are the **embedder surface** — for platforms that generate motion CSS server-side, drive timelines from
 their own runtime, or emit first frames at build time.
 
 | entry | size (min+gzip) | what |
@@ -27,8 +27,8 @@ their own runtime, or emit first frames at build time.
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
 
-`./internal` also exists: the first-party seam the directives pack wires. It carries no stability
-promise beyond the two first parties — a third-party embedder belongs on `./core`.
+`./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
+third-party embedder belongs on `./core`.
 
 ## The lean host
 
@@ -105,17 +105,17 @@ line each in the format the client prints: `[vera] motion: server render — <se
 development build, `[vera] <code>: server render (<args>)` from a production one:
 
 ```js
-renderMotion(document, { wire: [motion, presets] });            // NODE_ENV !== 'production'
-renderMotion(document, { wire: [...], diagnostics: false });    // never
-renderMotion(document, { wire: [...], diagnostics: true, nonce });  // staging, CSP page
+renderMotion(document);                                 // NODE_ENV !== 'production'
+renderMotion(document, { diagnostics: false });         // never
+renderMotion(document, { diagnostics: true, nonce });   // staging, CSP page
 ```
 
 A clean page emits nothing, so this costs zero bytes when there is nothing to say. **Pass `nonce` if
 your page sets a CSP nonce** — a strict `script-src` blocks the script silently, and a blocked
 channel is indistinguishable from a page with no problems.
 
-**Video scroll-scrub is a RECIPE on the tick door, measured, not a pack** — but the recipe
-needs its gate. Writing `currentTime` per frame queues seeks the engine coalesces badly
+**Video scroll-scrub is a RECIPE on the tick door, measured, not a pack** (its scroll driver rode directives' retired
+motion pack and returns as a lean module; the measurement below stands) — but the recipe needs its gate. Writing `currentTime` per frame queues seeks the engine coalesces badly
 (measured on a real 10s mp4: 181 writes painted 14 frames — under 5 visual fps); holding the
 write while a seek is in flight paints every frame the pipeline can actually deliver (48 writes,
 48 painted, 16 visual fps — 3.4× smoother from one condition):
@@ -134,7 +134,7 @@ wireFunctions({ scrub: (el, p) => {
 </div></div>
 ```
 
-Live: `examples/directives/scrub-lab.html`.
+The lab page that measured it ran on the retired pack and was removed with it.
 
 **Fast-scrub smoothing, measured on the lab's own file**: raw fast scrolling jumps the target
 several seconds per painted frame (4 seeks, mean 2.5s apart — the choppiness). `inertia: 0.35`

@@ -28,7 +28,8 @@ import { parseValue, isObject } from '@verajs/shared-utils';
 import type { Parsed, ParsedObject } from '@verajs/shared-utils';
 import type { SettingDef, MotionFunctionModule, WirableTree } from './types.js';
 
-const FROM = '@verajs/directives/motion';
+/** Where the rows live today: directives' motion pack is retired (2026-12-05); they return as a lean motion module. */
+const FROM = '@verajs/motion/internal';
 
 type Drawer = { draw(index: number): void; destroy(): void };
 

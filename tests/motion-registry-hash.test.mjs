@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load } from './dist.mjs';
 
-const { keyframeRegistry } = await load('directives/motion');
+const { keyframeRegistry } = await load('motion/internal');
 
 /** Byte-identical to the browser suite's fixture. */
 const CSS = '@keyframes vm-probe { 0% { opacity: 0 } 100% { opacity: 1 } }';

@@ -7,7 +7,7 @@
  * so the same checks run here, read from the gate's own list: a `--check` added to the gate is covered without an
  * edit here.
  *
- * Cost: the seven checks take about 5 s together (the motion fixture 2 s of it). They read source and the built
+ * Cost: the seven checks take a few seconds together. They read source and the built
  * bundles only, so they run once, in the development suite; the production suite skips them.
  *
  *   node --conditions development --test tests/gate-checks-in-suites.test.mjs

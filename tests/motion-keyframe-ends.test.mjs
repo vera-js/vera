@@ -27,7 +27,7 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { renderMotion } = await load('directives/motion');
+const { renderMotion } = await load('motion/ssr');
 
 /** Render one attribute value inline and hand back the emitted CSS plus the server's refusals. */
 const emit = (value) => {

@@ -14,7 +14,8 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { load } from './dist.mjs';
 
-const { renderMotion, paint } = await load('directives/motion');
+/** The paint rows themselves: directives' motion pack that wrapped them is retired (2026-12-05). */
+const { renderMotion, paintRows: paint } = await load('motion/internal');
 
 const ESCAPES = ['u\\72l(b.png)', '\\75 rl(c.png)'];
 const CONTROLS = ['blue', 'linear-gradient(red, blue)'];

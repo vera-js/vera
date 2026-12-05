@@ -13,14 +13,12 @@ import type { PropertyDef, SettingDef, WirableTree } from './types.js';
  * teardown restores what was written, the setup re-resolves. The stale
  * offset-path bug class is structurally gone.
  *
- * ```js
- * import { wireDirectives } from '@verajs/directives';
- * import { motion, path } from '@verajs/directives/motion';
- * wireDirectives([motion, path]);
- * ```
+ * Not wireable on a page today: directives' motion pack that carried it is retired (2026-12-05), and it
+ * returns as a lean motion module. Until then the rows live in motion's own internal entry.
  */
 
-const FROM = '@verajs/directives/motion';
+/** Where the rows live today (what a GUI panel tells an author to wire). */
+const FROM = '@verajs/motion/internal';
 
 /**
  * Validates SVG path data before it is interpolated into a CSS `path()`.

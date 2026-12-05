@@ -765,7 +765,7 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
  * a pair that reached here. It costs nothing (one arm of an expression already evaluated) and it
  * guards a `settings` object that did not come through the grammar. The reachable null is the
  * MIXED arm —
- * `tests/directives-motion-native-range.test.mjs` pins that shape deliberately.
+ * `tests/motion-native-range.test.mjs` pins that shape deliberately.
  */
 const nativeRangeFor = (parsed: ParsedElement): string | null => {
   if (parsed.settings['anchor'] !== undefined) return null;

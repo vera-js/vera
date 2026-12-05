@@ -13,15 +13,12 @@ import type { PropertyDef, WirableTree } from './types.js';
  * asks the engine whether it would accept the declaration, which is both
  * smaller and more correct than anything hand-written.
  *
- * ```js
- * import { wireDirectives } from '@verajs/directives';
- * import { motion, paint } from '@verajs/directives/motion';
- * wireDirectives([motion, paint]);
- * ```
+ * Not wireable on a page today: directives' motion pack that carried it is retired (2026-12-05), and it
+ * returns as a lean motion module. Until then the rows live in motion's own internal entry.
  */
 
-/** What a GUI panel tells an author to wire to make these keys work. */
-const FROM = '@verajs/directives/motion';
+/** What a GUI panel tells an author to wire to make these keys work: where the rows live today. */
+const FROM = '@verajs/motion/internal';
 
 /** Longer than any real color, gradient or shadow. */
 const MAX_LENGTH = 400;
