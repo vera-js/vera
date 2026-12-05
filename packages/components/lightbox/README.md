@@ -30,11 +30,14 @@ With no script each link opens its picture, a new tab works, and the page prints
 - **Zoom:** pinch, double tap, Ctrl with the wheel or a trackpad's pinch, `+` and `-`, and the zoom button; the arrow keys move a
   zoomed picture. It zooms to the picture's own pixels, and at least twice. A pinch never stops a swipe: begun mid-swipe it zooms
   the picture moving into frame, and the swipe ends on it.
+- **Captions:** a link in a `<figure>` inside the element has its `<figcaption>`, as text, under the picture; else the link's
+  `title`. The picture is described by it (`aria-describedby`), unless it says what the `alt` says.
 - **Only the picture shown and its neighbors load.** One that does not load says so, with a link to it and a button to try again.
 - **Words** are attributes, read at each opening: `label` (the viewer's name), `count-text` (`{n}` and `{count}`, in the page's
   numerals), `close-text`, `previous-text`, `next-text`, `zoom-text`, `failed-text`, `failed-link-text`, `retry-text`.
 - **The look** is dark whatever the page's scheme: `--vera-lightbox-bg` and `--vera-lightbox-fg`. `data-vera-look="none"` drops the
   colors and the bar's look; the viewer still fills the screen, swipes and zooms.
+- **Not yet:** an event before a change that a page can cancel, and buttons of the page's own in the bar.
 
 **Measured by hand** on a Galaxy S25 Ultra, in an Android WebView (Chromium 158). Chrome for Android itself, Safari on iOS and iPadOS,
 and Firefox for Android are not measured yet.

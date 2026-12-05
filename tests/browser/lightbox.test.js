@@ -54,6 +54,40 @@ describe('vera-lightbox', () => {
     expect(slides()[1].querySelector('img').alt).to.equal('Picture 2');
   });
 
+  it("a caption is the figure's figcaption, else the link's title, and describes the picture (CONTROL: a figure around the whole element is not one)", async () => {
+    box.innerHTML = `<figure><vera-lightbox>
+      <figure><a href="${svg(1)}"><img alt="One" src="${svg(1)}"></a><figcaption> The  harbor <b>at dawn</b> </figcaption></figure>
+      <a href="${svg(2)}" title="A boat"><img alt="Two" src="${svg(2)}"></a>
+      <a href="${svg(3)}" title="Three"><img alt="Three" src="${svg(3)}"></a>
+      <a href="${svg(4)}"><img alt="Four" src="${svg(4)}"></a>
+    </vera-lightbox><figcaption>The whole gallery</figcaption></figure>`;
+    host = box.querySelector('vera-lightbox');
+    await until(() => host.hasAttribute('data-vera-lightbox'), 'the host to be served', 4000);
+    await open(0);
+    const caption = (n) => slides()[n].querySelector('[data-vera-part="caption"]');
+    expect(caption(0)?.textContent, `${ON}: the figcaption, as text`).to.equal('The harbor at dawn');
+    expect(caption(1)?.textContent, 'the title').to.equal('A boat');
+    expect(caption(3), 'CONTROL: none, and not the gallery\'s').to.equal(null);
+    const img = slides()[1].querySelector('img');
+    expect(document.getElementById(img.getAttribute('aria-describedby'))).to.equal(caption(1));
+    expect(slides()[2].querySelector('img').hasAttribute('aria-describedby'), 'a caption that says what the alt says describes nothing').to.equal(false);
+    expect(caption(0).getBoundingClientRect().bottom, 'at the foot of its slide').to.be.closeTo(slides()[0].getBoundingClientRect().bottom, 1);
+  });
+
+  it('Ctrl with the wheel zooms by a line as by its pixels (CONTROL: one pixel does not zoom)', async () => {
+    await place();
+    const wheel = async (deltaY, deltaMode) => {
+      if (viewer()?.open) viewer().close();
+      await open(0);
+      slides()[0].querySelector('img').dispatchEvent(new WheelEvent('wheel', { deltaY, deltaMode, ctrlKey: true, bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      return part('zoom').getAttribute('aria-pressed');
+    };
+    expect(await wheel(-1, 0), `${ON}: CONTROL, one pixel`).to.equal('false');
+    expect(await wheel(-1, 1), 'one line, as Firefox reports a notch').to.equal('true');
+    expect(await wheel(-16, 0), 'its pixels').to.equal('true');
+  });
+
   it('only the picture shown and its neighbors load', async () => {
     await place([svg(1), svg(2), svg(3), svg(4)]);
     await open(0);

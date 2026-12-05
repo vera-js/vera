@@ -18,7 +18,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, nextId, wheelPixels, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { LOOK, SHEET } from './lightbox/sheet.js';
 import { PROSE } from './diagnostics.js';
@@ -60,6 +60,16 @@ type Point = { x: number; y: number };
 /** Where a gesture began: the hand's middle from the picture's middle, how far apart the fingers were, and the picture's place then. */
 type Start = Point & { far: number; scale: number; px: number; py: number; two: boolean };
 
+/**
+ * A link's caption, as text: the `<figcaption>` of the figure it is in, inside the host (one around the whole element is
+ * the gallery's, not a picture's), else its `title`.
+ */
+const captionOf = (link: HTMLAnchorElement): string => {
+  const figure = link.closest('figure');
+  const own = figure !== null && !figure.contains(link.closest(`[${MARK}]`));
+  return ((own ? figure.querySelector(':scope>figcaption')?.textContent : null) ?? link.title).trim().replace(/\s+/g, ' ');
+};
+
 /** The host's own links: not a nested lightbox's, and not the viewer's own (a failed picture's link). */
 const linksOf = (host: HTMLElement): HTMLAnchorElement[] =>
   [...host.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((link) => link.closest(`[${MARK}]`) === host && link.closest(`[${MARK}-viewer]`) === null);
@@ -95,8 +105,9 @@ const serve = (host: LightboxHost): (() => void) => {
   let tap: (Point & { at: number }) | null = null;
   let last = { at: -Infinity, x: 0, y: 0 };
 
-  const slides = (): HTMLElement[] => (list === null ? [] : ([...list.children] as HTMLElement[]));
-  const picture = (): HTMLImageElement | null => slides()[index]?.querySelector('img') ?? null;
+  /** The list's slides, kept by `fill`: a pointer move reads the shown one, and a spread of the children at each would be garbage. */
+  let slides: HTMLElement[] = [];
+  const picture = (): HTMLImageElement | null => slides[index]?.querySelector('img') ?? null;
   const isZoomed = (): boolean => scale > 1.01;
   /** Right to left the engine counts down from 0. */
   const rtl = (): boolean => list !== null && win.getComputedStyle(list).direction === 'rtl';
@@ -156,7 +167,7 @@ const serve = (host: LightboxHost): (() => void) => {
   const reset = (): void => {
     scale = 1;
     x = y = 0;
-    for (const slide of slides()) {
+    for (const slide of slides) {
       const img = slide.querySelector('img');
       if (img !== null) img.style.transform = '';
     }
@@ -179,7 +190,7 @@ const serve = (host: LightboxHost): (() => void) => {
   /** Only the picture shown and its neighbors load. */
   const load = (): void => {
     for (const n of [index, index - 1, index + 1]) {
-      const img = slides()[n]?.querySelector('img');
+      const img = slides[n]?.querySelector('img');
       if (img !== null && img !== undefined && img.getAttribute('src') === null) img.src = links[n]!.href;
     }
   };
@@ -265,7 +276,7 @@ const serve = (host: LightboxHost): (() => void) => {
   /** The middle of the fingers from the middle of the shown picture's own slide, which moves with the list mid-swipe. */
   const handOf = (all: Point[]): Point & { far: number } => {
     const [a, b = a] = all as [Point, Point?];
-    const box = slides()[index]!.getBoundingClientRect();
+    const box = slides[index]!.getBoundingClientRect();
     return { x: (a.x + b!.x) / 2 - (box.left + box.width / 2), y: (a.y + b!.y) / 2 - (box.top + box.height / 2), far: Math.hypot(a.x - b!.x, a.y - b!.y) };
   };
   const begin = (): void => {
@@ -299,7 +310,7 @@ const serve = (host: LightboxHost): (() => void) => {
     if (event.type === 'pointerup' && tap !== null && event.timeStamp - tap.at < TAP_MS) {
       if (event.timeStamp - last.at < TWICE_MS && Math.hypot(event.clientX - last.x, event.clientY - last.y) < TWICE_PX) {
         last = { at: -Infinity, x: 0, y: 0 };
-        const box = slides()[index]!.getBoundingClientRect();
+        const box = slides[index]!.getBoundingClientRect();
         if (isZoomed()) zoomTo(1);
         else zoomTo(Math.min(most(), STEP), { x: event.clientX - (box.left + box.width / 2), y: event.clientY - (box.top + box.height / 2) });
       } else last = { at: event.timeStamp, x: event.clientX, y: event.clientY };
@@ -314,8 +325,8 @@ const serve = (host: LightboxHost): (() => void) => {
   const onWheel = (event: WheelEvent): void => {
     if (!event.ctrlKey || list === null) return;
     event.preventDefault();
-    const box = slides()[index]!.getBoundingClientRect();
-    zoomTo(scale * Math.exp(-event.deltaY / 200), { x: event.clientX - (box.left + box.width / 2), y: event.clientY - (box.top + box.height / 2) });
+    const box = slides[index]!.getBoundingClientRect();
+    zoomTo(scale * Math.exp(-wheelPixels(event) / 200), { x: event.clientX - (box.left + box.width / 2), y: event.clientY - (box.top + box.height / 2) });
   };
   const onKey = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -400,22 +411,42 @@ const serve = (host: LightboxHost): (() => void) => {
     viewer.addEventListener('close', onClosed);
     host.append(viewer);
   };
+  /** A slide's caption part, its picture described by it; none where there is no text, or it is the picture's own `alt` again. */
+  const caption = (slide: HTMLElement, img: HTMLImageElement, text: string, alt: string): void => {
+    let part = slide.querySelector<HTMLElement>(`[${MARK}-caption]`);
+    if (text === '') {
+      part?.remove();
+      img.removeAttribute('aria-describedby');
+      return;
+    }
+    if (part === null) {
+      part = slide.appendChild(doc.createElement('p'));
+      part.setAttribute(`${MARK}-caption`, '');
+      part.setAttribute('data-vera-part', 'caption');
+      part.id = nextId('vlb');
+    }
+    if (part.textContent !== text) part.textContent = text;
+    if (text === alt) img.removeAttribute('aria-describedby');
+    else img.setAttribute('aria-describedby', part.id);
+  };
   /** One slide a link, made again only where there are more or fewer. */
   const fill = (): void => {
     links = linksOf(host);
     viewer!.setAttribute('aria-label', words(host, 'label', 'Pictures'));
-    const all = slides();
+    const all = slides;
     for (let n = all.length; n < links.length; n++) {
       const slide = list!.appendChild(doc.createElement('li'));
       const img = slide.appendChild(doc.createElement('img'));
       img.decoding = 'async';
-      img.addEventListener('error', () => failed(img, slides().indexOf(slide)));
+      img.addEventListener('error', () => failed(img, slides.indexOf(slide)));
     }
     for (const slide of all.slice(links.length)) slide.remove();
-    slides().forEach((slide, n) => {
+    slides = [...list!.children] as HTMLElement[];
+    slides.forEach((slide, n) => {
       const img = slide.querySelector('img')!;
       const alt = links[n]!.querySelector('img')?.alt ?? links[n]!.textContent?.trim() ?? '';
       if (img.alt !== alt) img.alt = alt;
+      caption(slide, img, captionOf(links[n]!), alt);
       /** A link that now points elsewhere loads again when it is near. */
       if (img.getAttribute('src') !== null && img.src !== links[n]!.href) img.removeAttribute('src');
     });

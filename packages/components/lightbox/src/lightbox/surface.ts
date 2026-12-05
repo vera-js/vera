@@ -40,6 +40,7 @@ export const lightboxSurface = {
     { name: 'next', description: 'The button to the picture after, as previous.' },
     { name: 'zoom', description: 'The button that zooms in and out, aria-pressed while zoomed.' },
     { name: 'count', description: 'Which picture is shown, of how many; it turns as the list passes halfway.' },
+    { name: 'caption', description: 'Under a picture: the text of the <figcaption> of a <figure> its link is in, else the link\'s title. The picture is described by it.' },
     { name: 'failed', description: 'In place of a picture that did not load: the words, a link to it, and a button to try again.' },
   ],
   states: [

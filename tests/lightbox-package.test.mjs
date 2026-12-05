@@ -66,6 +66,11 @@ if (SCENARIO === 'ssr') {
     /** A picture that did not load. */
     element.querySelector('[data-vera-part="slides"] img').dispatchEvent(new window.Event('error'));
     out.states.failed = parts();
+    /** A link with a title has a caption. */
+    element.querySelector('a').title = 'The first';
+    element.open(0);
+    flush();
+    out.states.captioned = parts();
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));

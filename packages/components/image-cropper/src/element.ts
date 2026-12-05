@@ -6,7 +6,7 @@
  * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, dragOn, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrowStyle, dragOn, onReset, serveFound, tellField, wheelPixels, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { NUMBERS, partsIn, read, SIDES } from './image-cropper/parts.js';
@@ -164,8 +164,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   const onWheel = (event: WheelEvent): void => {
     if (!event.ctrlKey || held !== null || off()) return;
     event.preventDefault();
-    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1);
-    zoomed(zoomOf(fit(read(fields), '', limits())) * Math.exp(-pixels / 250));
+    zoomed(zoomOf(fit(read(fields), '', limits())) * Math.exp(-wheelPixels(event) / 250));
     win.clearTimeout(still);
     still = win.setTimeout(zoomEnd, 300);
   };

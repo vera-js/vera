@@ -28,10 +28,13 @@ export const LOOK =
   ':where([data-vera-lightbox-slides]>li){flex:0 0 100%;block-size:100%;display:grid;grid-template:100%/100%;place-items:center;overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always}' +
   ':where([data-vera-lightbox-slides]>li>img){display:block;max-inline-size:100%;max-block-size:100%;grid-area:1/1}' +
   ':where([data-vera-lightbox-slides]>li>[data-vera-part="failed"]){grid-area:1/1;margin:0;padding:16px;text-align:center}' +
+  ':where([data-vera-lightbox-slides]>li>[data-vera-part="caption"]){grid-area:1/1;align-self:end;margin:0}' +
   ':where([data-vera-lightbox-ease]){transition:transform 180ms ease-out}' +
   '@media (prefers-reduced-motion:reduce){:where([data-vera-lightbox-ease]){transition:none}}' +
   `${LOOKED}{background:${BG};color:${FG}}` +
   `${LOOKED}::backdrop{background:${BG}}` +
+  /** Above the bar, over a shade of the viewer's own background, so its text reads over a light picture. */
+  `${LOOKED} :where([data-vera-part="caption"]){box-sizing:border-box;inline-size:100%;padding:10px 16px 84px;background:linear-gradient(transparent,color-mix(in srgb,${BG} 75%,transparent) 40%);text-align:center}` +
   `${LOOKED} :where([data-vera-part="bar"]){position:absolute;inset:auto 12px 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}` +
   `${LOOKED} :where([data-vera-part="bar"]>*){pointer-events:auto}` +
   `${LOOKED} :where([data-vera-part="bar"]>button){min-inline-size:44px;min-block-size:44px;padding:0 12px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${BG};color:inherit;font:inherit;cursor:pointer}` +
