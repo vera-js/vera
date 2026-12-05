@@ -77,4 +77,46 @@ describe('the lean motion host in a real engine', () => {
     await until(() => filterOf(el) === 'opacity(0)', 'the forced page to rest again, so the play can be seen', 3000);
     document.documentElement.removeAttribute('data-vm-force');
   });
+
+  /**
+   * The write-path case: `enableMotion()` marks the roots that exist when it is called, and a root whose sheet is made
+   * AFTER it is marked as its delivery is made (deliver.ts). Without that, a shadow root attached later would stay
+   * neutralized under reduced motion while the page around it animated.
+   */
+  it('a shadow root created after enableMotion() is forced too', async () => {
+    await emulateMedia({ reducedMotion: 'reduce' });
+    enableMotion();
+    const holder = host.appendChild(document.createElement('div'));
+    const shadow = holder.attachShadow({ mode: 'open' });
+    const el = mount(2, shadow);
+    await until(() => el.hasAttribute('data-vm-armed'), 'the late root\'s element to arm', 3000);
+    expect(holder.hasAttribute('data-vm-force'), 'the late root\'s host is marked').to.equal(true);
+    expect(filterOf(el), 'forced: it rests under reduced motion, so its play can be seen').to.equal('opacity(0)');
+    /** CONTROL: unmarked, the same root is neutralized, so the reading above is the override and not the setup. */
+    holder.removeAttribute('data-vm-force');
+    await until(() => filterOf(el) === 'opacity(1)', 'unmarked, reduced motion shows the played state', 3000);
+    document.documentElement.removeAttribute('data-vm-force');
+  });
+
+  /**
+   * Every rule inside the reduced-motion block steps aside for a forced root, and the no-script block does NOT: with no
+   * script the trigger never fires, so a forced root there would be left at rest with nothing to play it.
+   */
+  it('every reduced-motion rule carries the force exclusion, and the no-script rules do not', async () => {
+    mount(0);
+    const shadow = host.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+    mount(0, shadow);
+    await until(() => shadow.querySelector('style[data-vm-sheet]')?.sheet, 'the shadow root\'s sheet', 3000);
+    /** Wherever the host put each root's sheet: a `<style>` it made, or a constructed sheet it adopted. */
+    const blocks = (query) => [document, shadow]
+      .flatMap((root) => [...root.querySelectorAll('style[data-vm-sheet]')].map((style) => style.sheet).concat(root.adoptedStyleSheets ?? []))
+      .flatMap((sheet) => [...sheet.cssRules].filter((rule) => rule instanceof CSSMediaRule && rule.conditionText.includes(query)))
+      .flatMap((block) => [...block.cssRules].map((rule) => rule.selectorText));
+    const reduced = blocks('prefers-reduced-motion');
+    const noScript = blocks('scripting');
+    expect(reduced.length, 'CONTROL: reduced-motion rules were written in both roots').to.be.at.least(2);
+    expect(noScript.length, 'CONTROL: no-script rules were written').to.be.at.least(2);
+    expect(reduced.filter((s) => !s.includes(':not([data-vm-force])')), 'every reduced rule excludes a forced root').to.deep.equal([]);
+    expect(noScript.filter((s) => s.includes('data-vm-force')), 'no no-script rule mentions the force').to.deep.equal([]);
+  });
 });
