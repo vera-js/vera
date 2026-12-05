@@ -42,6 +42,8 @@ const PROD = {
   'light-dismiss': 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js',
   /** Plain functions over options: it takes only a type from listbox, so nothing of core's is in it. */
   'select-fonts': 'packages/components/select/dist/vera-select-fonts.min.js',
+  directives: 'packages/directives/dist/vera-directives.min.js',
+  'directives-standalone': 'packages/directives/dist/vera-directives-standalone.min.js',
   'directives-kernel': 'packages/directives/dist/vera-directives-kernel.min.js',
   'directives-expressions': 'packages/directives/dist/vera-directives-expressions.min.js',
   'directives-interactions': 'packages/directives/dist/vera-directives-interactions.min.js',

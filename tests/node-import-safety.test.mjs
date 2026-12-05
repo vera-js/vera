@@ -87,6 +87,16 @@ const SAFE = [
   '@vera-hooks/listbox',
   /** Its previews are built when `fontOptions` is called, in the page's own document; on a server it returns the options unchanged. */
   '@vera-components/select/fonts',
+  '@verajs/directives',
+  '@verajs/directives/core',
+  '@verajs/directives/kernel',
+  '@verajs/directives/standalone',
+  '@verajs/directives/interactions',
+  '@verajs/directives/expressions',
+  '@verajs/directives/motion',
+  '@verajs/directives/remote',
+  '@verajs/directives/query',
+  '@verajs/directives/sensors',
 ];
 
 /**
