@@ -1306,6 +1306,12 @@ for (const [arm, ms] of Object.entries(m).sort((a, b) => a[1] - b[1]))
   console.log(`  ${arm.padEnd(22)} ${ms.toFixed(2).padStart(8)} ms   (min ${Math.min(...times[arm]).toFixed(2)}, max ${Math.max(...times[arm]).toFixed(2)})`);
 for (const [arm, xs] of Object.entries(secondTimes)) console.log(`  second ${arm.padEnd(22)} ${[...xs].sort((a, b) => a - b)[xs.length >> 1].toFixed(2)} ms`);
 for (const [arm, text] of Object.entries(sheetsSeen)) console.log(`  sheets ${arm.padEnd(22)} ${text}`);
+/** Every sample of every arm, sorted (VERA_RACE_SAMPLES=1), and each Vera page's layout steps: a bimodal arm shows as two clusters. */
+if (process.env.VERA_RACE_SAMPLES === '1')
+  for (const [arm, xs] of Object.entries(times)) {
+    console.log(`  samples ${arm.padEnd(22)} ${[...xs].sort((p, q) => p - q).map((x) => x.toFixed(1)).join(' ')}`);
+    if (stepTimes[arm]) console.log(`  layouts ${arm.padEnd(22)} ${stepTimes[arm].map((r) => r[3]).sort((p, q) => p - q).map((x) => x.toFixed(1)).join(' ')}`);
+  }
 if (process.env.VERA_RACE_STEPS === '1')
   for (const [arm, rows] of Object.entries(stepTimes)) {
     const mid = (k) => [...rows.map((r) => r[k])].sort((a, b) => a - b)[rows.length >> 1];
