@@ -138,6 +138,7 @@ const PACKAGES = {
   '@vera-components/scheduler/days-of': 'vera-components/scheduler/days-of',
   '@vera-components/scheduler/views': 'vera-components/scheduler/views',
   '@vera-components/scheduler/week': 'vera-components/scheduler/week',
+  '@vera-components/chip-group': 'vera-components/chip-group',
   '@vera-components/lightbox': 'vera-components/lightbox',
   '@vera-components/badge': 'vera-components/badge',
   '@vera-components/separator': 'vera-components/separator',

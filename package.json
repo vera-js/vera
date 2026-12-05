@@ -134,6 +134,7 @@
         "./packages/components/split-view:build",
         "./packages/components/file-browser:build",
         "./packages/components/scheduler:build",
+        "./packages/components/chip-group:build",
         "./packages/components/lightbox:build",
         "./packages/components/badge:build",
         "./packages/components/separator:build",

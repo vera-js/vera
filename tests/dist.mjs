@@ -49,6 +49,8 @@ export const ENTRY = {
   'vera-components/skeleton': ['components/skeleton', 'vera-skeleton'],
   'vera-components/separator': ['components/separator', 'vera-separator'],
   'vera-components/badge': ['components/badge', 'vera-badge'],
+  'vera-components/chip-group': ['components/chip-group', 'vera-chip-group'],
+  'vera-components/chip-group/element': ['components/chip-group', 'vera-chip-group-element'],
   'vera-components/lightbox': ['components/lightbox', 'vera-lightbox'],
   'vera-components/lightbox/element': ['components/lightbox', 'vera-lightbox-element'],
   'vera-components/scheduler': ['components/scheduler', 'vera-scheduler'],

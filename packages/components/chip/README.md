@@ -24,9 +24,12 @@ sheet.
 it empty for a drawn ×, which is not read: truly empty, not a space or a line break, since engines' `:empty` counts those as
 content, so a template that leaves whitespace inside the button gets no ×. The button and the input are direct children of the chip.
 
-**Removing is yours, and so is the focus.** The focused button leaves with its chip, and focus would fall to the page's start. Only
-the code that removes the chip knows when it has gone (at once, or after a server agreed), so move focus there: to the next chip's
-button, else the one before, else whatever adds chips.
+**A row of chips** in `<vera-chip-group>` (`@vera-components/chip-group`) is one tab stop moved by the arrows, Delete and
+Backspace click a chip's button, and focus moves to the next chip when the one that had it goes.
+
+**Removing is yours, and so is the focus** with no group. The focused button leaves with its chip, and focus would fall to the
+page's start. Only the code that removes the chip knows when it has gone (at once, or after a server agreed), so move focus there:
+to the next chip's button, else the one before, else whatever adds chips.
 
 ```js
 list.addEventListener('click', (event) => {
