@@ -47,7 +47,7 @@ if (SCENARIO === 'ssr') {
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/image-cropper');
     const element = document.createElement(TAG);
-    element.innerHTML = '<div data-vera-part="picture"><img alt=""></div><input type="number" data-vera-part="left"><input type="number" data-vera-part="top"><input type="number" data-vera-part="width"><input type="number" data-vera-part="height"><div data-vera-part="preview"></div>';
+    element.innerHTML = '<div data-vera-part="picture"><img alt=""></div><input type="number" data-vera-part="left"><input type="number" data-vera-part="top"><input type="number" data-vera-part="width"><input type="number" data-vera-part="height"><input type="range" min="1" step="any" data-vera-part="zoom"><div data-vera-part="preview"></div>';
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
