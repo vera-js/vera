@@ -2,10 +2,16 @@
  * **`words()`** keeps one plural rule and one number format per language for the page's life, so a kept one must answer
  * for its own language only: French puts 1.5 in "one" and writes 1 234,5; English puts it in "other" and writes 1,234.5.
  */
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { words } from '../packages/components-utils/src/words.ts';
+
+/** The sources name each other as the build writes them (`./language.js`): from a .ts, that is the .ts beside it. */
+registerHooks({
+  resolve: (specifier, context, next) => next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context),
+});
+const { words } = await import('../packages/components-utils/src/words.ts');
 
 const { window } = new JSDOM('<div lang="en"><p id="en"></p></div><div lang="fr"><p id="fr"></p></div><p id="none"></p>');
 const host = (id) => {
