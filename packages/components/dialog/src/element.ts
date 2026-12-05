@@ -147,6 +147,8 @@ export const setup = (host: DialogHost) => {
   if (outside && CLOSEDBY) dialog.setAttribute('closedby', 'any');
 
   const modal = MODAL && !isServer();
+  /** Beside the page: the dialog's open state when the host's `open` was last in step with it (null before the first). */
+  let echoed: boolean | null = null;
 
   /**
    * **The open state's events, on the dialog, by three shared functions** (`beforetoggle`, `toggle`, `close`): each finds
@@ -178,12 +180,19 @@ export const setup = (host: DialogHost) => {
     if (!modal) return;
     const wanted = host.open !== null;
     if (!beside && wanted && dialog.open && !dialog.matches(':modal')) dialog.close();
-    if (wanted && !dialog.open) {
+    /**
+     * Beside the page, a host `open` equal to the one last in step with the dialog is its echo, not a request: acted on,
+     * a close that came before this effect ran (the trigger's open and a form's close in one task) would be undone by
+     * a second `show()`, and the dialog would stay open with nothing left to close it.
+     */
+    const asked = !beside || wanted !== echoed;
+    if (asked && wanted && !dialog.open) {
       if (beside) dialog.show();
       else dialog.showModal();
       /** A `beforetoggle` listener canceled the open: the host's `open` goes, once, so it never sits on a closed dialog. */
       if (!dialog.open) host.removeAttribute('open');
-    } else if (!wanted && dialog.open) dialog.close();
+    } else if (asked && !wanted && dialog.open) dialog.close();
+    if (beside) echoed = dialog.open;
     return () => {
       /**
        * Removed while open, it fires no close (measured), so the page's lock goes here unless another modal of ours holds
@@ -209,6 +218,7 @@ export const setup = (host: DialogHost) => {
   if (modal && beside)
     effect(() => {
       const follow = () => {
+        echoed = dialog.open;
         trigger?.setAttribute('aria-expanded', String(dialog.open));
         if (dialog.open !== host.hasAttribute('open')) host.toggleAttribute('open', dialog.open);
       };

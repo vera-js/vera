@@ -497,6 +497,26 @@ it('nonmodal: the focus goes back when it was inside, and stays on the page when
   expect(focused(el, '.page'), `${ON}: on the page it stays`).to.equal(true);
 });
 
+for (const attrs of ['nonmodal', 'nonmodal placement="end"'])
+  it(`${attrs}: opened by the trigger and closed by its form's button before the next frame, it stays closed, and the host's open still drives it`, async () => {
+    const el = await mount(PANEL, attrs);
+    trigger(el).click();
+    /** One microtask: the host has followed the dialog, and the effect that its `open` queues has not run yet. */
+    await Promise.resolve();
+    expect([dialogOf(el).open, el.hasAttribute('open')], `${ON}: CONTROL, open, and the host followed`).to.deep.equal([true, true]);
+    dialogOf(el).querySelector('form button').click();
+    await frame();
+    await frame();
+    expect([dialogOf(el).open, el.hasAttribute('open')], `${ON}: closed, and the host says so`).to.deep.equal([false, false]);
+    el.setAttribute('open', '');
+    await shown(el);
+    el.removeAttribute('open');
+    await gone(el);
+    trigger(el).click();
+    await shown(el);
+    expect(el.hasAttribute('open'), `${ON}: CONTROL, the trigger opens it and the host follows`).to.equal(true);
+  });
+
 it('nonmodal: Escape closes it from inside alone, through a cancel that can refuse, and after a popover open in it', async () => {
   const el = await mount(PANEL.replace('<form', '<button type="button" popovertarget="dm-pop">Menu</button><div id="dm-pop" popover>menu</div><form'), 'nonmodal');
   const pop = el.querySelector('#dm-pop');
