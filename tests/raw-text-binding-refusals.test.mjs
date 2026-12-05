@@ -49,6 +49,8 @@ const ALLOWED = {
   /** The obsolete raw-text four render their values as encoded text since 2026-11-18 (tests/never-shown.test.mjs). */
   'xmp: a value, encoded': [() => html`<xmp>${'a<b'}</xmp>`, '<xmp>a&#60;b</xmp>'],
   'html title': [() => html`<title>${'x'}</title>`, '<title>x</title>'],
+  /** A self-closed style in SVG is empty (2026-12-05): the binding after it is no style's, and renders. */
+  'svg style: self-closed, a bound element after it': [() => html`<svg><style/><text>${'v'}</text></svg>`, '<svg><style></style><text>v</text></svg>'],
 };
 
 /**

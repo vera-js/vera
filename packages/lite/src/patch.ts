@@ -5,7 +5,7 @@
  * `?bool`, `.prop`, `!live`, `@event`, a nested template, an array (unkeyed, reused by index). The full tier's (`@verajs/core` + `@verajs/renderer`) template semantics,
  * with core's refusals (`markup.ts`); keyed lists, spread, refs and hydration are core's alone.
  */
-import { JSON_BLOCK, SCRIPT_URL, SHARED, checkForeign, closedRawText, landing, misuse } from '@verajs/shared-utils';
+import { JSON_BLOCK, SCRIPT_URL, SHARED, checkForeign, closedRawText, landing, misuse, tagShape } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { IN_TAG, RAW, SCRIPT_START, TEXT_MARK, TEXT_MARKS, TEXT_ONLY, VALUE_MARK, WRITTEN_NAME, genuine, literal, onlyCore, refusedName, sayAttributeValue, sayBooleanChild, sayListener, sayRefused, sayScriptUrl, urlCheck } from './markup.js';
 import type { TemplateResult, LiteRoot } from './types.js';
@@ -169,6 +169,12 @@ const check = (parent: Node, seen: boolean[], found: Found[], written: (string |
  * shape every instance clones.
  */
 const prepare = (strings: TemplateStringsArray, doc: Document, type: number): Prepared => {
+  /**
+   * Development: core's renderer refuses a binding inside a foreign `<title>`/`<style>` beside an element there
+   * (`foreign-raw-text`), so lite refuses the same template, by the same scan (2026-12-05: the parity fuzz found lite
+   * rendering it). Production drops the call, as core's renderer does; its tag-shape warnings are core's alone.
+   */
+  if (__DEV__) tagShape('html', strings, type);
   let source = strings[0]!;
   /** Per hole, its attribute name as written (`''` in a tag where none reads), or `null` for a text hole; the end marker's too. */
   const written: (string | null)[] = [];

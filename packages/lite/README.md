@@ -72,6 +72,8 @@ duplicate attribute, a hole inside a comment, `<noscript>`, `<iframe>` or `<temp
 (`tier-hole-position`), and so is a template that ends inside a tag (`unfinished-tag`). An `<iframe>` is set through its attributes (`src`, `title`), which work here; a `<noscript>` shows only with scripting off, when this tier never runs, so it belongs in the served page (or `@verajs/ssr`). A binding's name is checked
 against the parser's, which lowercases only ASCII, so a `.prop` or event name with a non-ASCII capital letter is refused
 (`@verajs/core` binds it).
+In development, a binding inside an SVG or MathML `<title>` or `<style>` beside an element there is refused
+(`foreign-raw-text`), by the same check `@verajs/core`'s renderer runs; production skips the check, as core does.
 
 **What only `@verajs/core` has:** `createStore`, `computed`, `effect`, `keyed` lists, `spread`, refs, light-DOM slots,
 hydration and an async setup. Importing one from lite fails when the module loads;

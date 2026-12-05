@@ -53,14 +53,6 @@
       "fix": "To keep nodes something else places in this root, set foreignNodes: 'preserve' on the component — init({ host: this, foreignNodes: 'preserve' }) — or for every component, renderer({ foreignNodes: 'preserve' })."
     },
     {
-      "code": "foreign-raw-text",
-      "params": [
-        "tag"
-      ],
-      "message": "a binding inside <{tag}> in SVG or MathML cannot sit beside an element there — the renderer reads <{tag}> as text and rebuilds it around its bindings, which destroys the elements in it.",
-      "fix": "Bind text directly in the <{tag}> (no elements), or move the element out of it."
-    },
-    {
       "code": "inert-binding",
       "params": [
         "position"

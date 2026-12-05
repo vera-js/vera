@@ -263,3 +263,11 @@ export const templateWrapper: Prose = () => [
     "an object holding a real template literal's `strings` but no `_$litType$` — a wrapper only `@verajs/core`'s `hold` or `tag` builds — is no template here: it renders as the text any object renders as, `[object Object]`.",
     'Render the `html` result itself; `@verajs/core` renders such a wrapper as its template.',
 ];
+/**
+ * A binding inside a foreign `<title>`, `<style>` or other raw-text element, beside an element there — refused in
+ * development by the renderer and by lite alike (`tagShape`): the renderer would destroy the element, and lite matches it.
+ */
+export const foreignRawText: Prose = (tag) => [
+  `a binding inside <${tag}> in SVG or MathML cannot sit beside an element there — the renderer reads <${tag}> as text and rebuilds it around its bindings, which destroys the elements in it (lite refuses it too, so a component behaves the same on both).`,
+  `Bind text directly in the <${tag}> (no elements), or move the element out of it.`,
+];

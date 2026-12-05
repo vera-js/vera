@@ -439,7 +439,8 @@ document.body.append(document.createElement('lite-counter'));
   server sent: the page looks the same, but input typed, boxes ticked, options chosen, `<details>` opened or containers
   scrolled before lite's module ran are lost). Load the module early; serve `@verajs/core` for forms used before scripts.
   On the server, keep HTML out of SVG/MathML content (use `<foreignObject>` / `<mtext>`): a browser moves it out, which
-  the server's DOM does not reproduce, so a hole in such a subtree is refused there (`tier-hole-position`). JSX for lite: `veraJsx({ html: ['html', '@verajs/lite'], namespaces: false })`.
+  the server's DOM does not reproduce, so a hole in such a subtree is refused there (`tier-hole-position`). In development, lite
+  refuses a binding in an SVG/MathML `<title>`/`<style>` beside an element there, as core does (`foreign-raw-text`). JSX for lite: `veraJsx({ html: ['html', '@verajs/lite'], namespaces: false })`.
 
 ## Static tier — `@verajs/static` (its own package)
 
