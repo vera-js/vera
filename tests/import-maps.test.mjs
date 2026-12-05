@@ -94,6 +94,35 @@ test('every import map is valid JSON', () => {
  * Local relative imports are followed; a bare specifier is the thing being checked and is where the
  * walk stops.
  */
+/**
+ * **A bundle's code without its comment lines** (2026-12-05). A development bundle keeps its doc comments, and one in the
+ * directives kernel shows ``import('@verajs/motion')`` as an example: read as text, it was a page loading `@verajs/motion`.
+ * Only whole comment LINES are dropped (a doc block from its opening line to its close, and a line that is only a `//`
+ * comment), so nothing inside a string or after code on the same line is ever cut. Minified bundles have none.
+ */
+const codeOf = (source) => {
+  const kept = [];
+  let open = false;
+  for (const line of source.split('\n')) {
+    const text = line.trim();
+    /** Inside a block: the line is dropped, and the block ends on a line that ENDS with its close. */
+    if (open) {
+      if (text.endsWith('*/')) open = false;
+      continue;
+    }
+    /** A whole-line block: opened at the line's start and closed only at its end, with no close in between. */
+    if (text.startsWith('/*') && text.endsWith('*/') && text.indexOf('*/') === text.length - 2) continue;
+    /** A block opened at the line's start and not closed on it: dropped until its closing line. */
+    if (text.startsWith('/*') && !text.includes('*/')) {
+      open = true;
+      continue;
+    }
+    if (text.startsWith('//')) continue;
+    kept.push(line);
+  }
+  return kept.join('\n');
+};
+
 const specifiersReachableFrom = (page, text, map = {}) => {
   const specifiers = new Set();
   const seen = new Set();
@@ -123,7 +152,7 @@ const specifiersReachableFrom = (page, text, map = {}) => {
       const target = map[specifier];
       if (typeof target === 'string' && target.startsWith('/')) {
         const resolved = join(root, target);
-        if (existsSync(resolved) && statSync(resolved).isFile()) visit(resolved, readFileSync(resolved, 'utf8'));
+        if (existsSync(resolved) && statSync(resolved).isFile()) visit(resolved, codeOf(readFileSync(resolved, 'utf8')));
       }
     }
     const locals = [
@@ -174,6 +203,11 @@ test('every @verajs specifier a page loads has an entry', () => {
   const reachable = specifiersReachableFrom(buildless, readFileSync(buildless, 'utf8'));
   assert.ok(reachable.has('@verajs/core'), 'the walk reaches through <script src> into the module graph');
   assert.ok(checked > 10, `only ${checked} specifiers were reachable across ${pages.length} pages`);
+  /** CONTROL for codeOf: a doc comment's example import is not an import, and a real one on a code line still is. */
+  const sample = "/**\n * import('@verajs/motion').then(m => m)\n */\n/*#__PURE__*/ x(); import('@verajs/kept');\n/** one line */\nexport { y } from '@verajs/core';";
+  const code = codeOf(sample);
+  assert.deepEqual([/@verajs\/motion/.test(code), /@verajs\/kept/.test(code), /from '@verajs\/core'/.test(code)], [false, true, true],
+    'codeOf drops whole comment lines only: a comment followed by code on its line is kept');
 });
 
 /** And an entry must point at a file this repo builds, when it points into this repo at all. */
