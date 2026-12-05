@@ -8,10 +8,19 @@
  * list serves both. Other keys keep the order written.
  */
 
-import type { Platform } from '@verajs/components-utils';
+import { platformOf as sharedPlatformOf, type Platform as SharedPlatform } from '@verajs/components-utils';
 
-/** Which spelling, and how the reader's is found: one check that every component shares, kbd's public API unchanged. */
-export { platformOf, type Platform } from '@verajs/components-utils';
+/** Which spelling: Apple's symbols, Windows' words, or everyone else's words. */
+export type Platform = SharedPlatform;
+
+/**
+ * The reader's platform, by the one check every component shares (components-utils' `platformOf`): `userAgentData.platform`
+ * where it exists, else `navigator.platform`; iOS and iPadOS count as Apple. kbd's own binding, so its public API stays its own.
+ *
+ * @param nav The navigator to read (the element passes its window's)
+ * @returns The platform whose spelling to use
+ */
+export const platformOf = (nav: Parameters<typeof sharedPlatformOf>[0]): Platform => sharedPlatformOf(nav);
 
 /** One key as shown: its visible text, and the word to speak when that text is a symbol (`null` when it is a word). */
 export type SpelledKey = { readonly text: string; readonly word: string | null };
