@@ -339,4 +339,47 @@ describe('vera-command-palette', () => {
     row.innerHTML = '<a href="#x">Link</a>';
     expect(await run(), `${ON}: CONTROL`).to.include('nested-interactive');
   });
+
+  it('filter="fuzzy": the commands are drawn best first, groups with them, and the arrows go down the page in that order', async () => {
+    const c = await mount(
+      PALETTE(
+        '<li><strong>A</strong><ul><li><button type="button">Reset</button></li><li><button type="button">Settings</button></li></ul></li>' +
+          '<li><strong>B</strong><ul><li><button type="button">Set up</button></li></ul></li>',
+        ' filter="fuzzy"',
+      ),
+    );
+    c.host.show();
+    await frames(1);
+    /** The commands shown, top to bottom, as drawn. */
+    const drawn = () =>
+      c.$$('[role="option"]')
+        .filter((node) => node.getClientRects().length > 0)
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+        .map((node) => node.textContent);
+    expect(drawn(), `${ON}: CONTROL: at rest, the author's order`).to.deep.equal(['Reset', 'Settings', 'Set up']);
+    await sendKeys({ type: 'set' });
+    await frames(1);
+    expect(drawn(), `${ON}: best first, its group with it`).to.deep.equal(['Settings', 'Reset', 'Set up']);
+    const reached = [c.active()?.textContent];
+    for (let i = 0; i < 2; i++) {
+      await sendKeys({ press: 'ArrowDown' });
+      reached.push(c.active()?.textContent);
+    }
+    expect(reached, `${ON}: the arrows follow what is drawn`).to.deep.equal(drawn());
+  });
+
+  it('a row\'s margins are the same at rest and while ranked: one layout either way', async () => {
+    const c = await mount(PALETTE('<li style="margin:6px 0"><button type="button">Alpha</button></li><li style="margin:6px 0"><button type="button">Beta</button></li>', ' filter="fuzzy"'));
+    c.host.show();
+    await frames(1);
+    const gap = () => {
+      const [a, b] = c.$$('[role="option"]').map((node) => node.getBoundingClientRect());
+      return Math.round(b.top - a.bottom);
+    };
+    const rest = gap();
+    await sendKeys({ type: 'a' });
+    await frames(1);
+    expect(c.$$('li')[0].style.order, `${ON}: CONTROL: ranked`).to.equal('0');
+    expect([gap(), rest >= 12], ON).to.deep.equal([rest, true]);
+  });
 });
