@@ -14,6 +14,8 @@ import { until } from './until.js';
 
 wire([renderer]);
 
+/** The room the look keeps inside the content box for WebKit's caret on macOS, taken from the end padding. */
+const CARET = 2;
 const CODE = 'id="code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6"';
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 const made = [];
@@ -126,12 +128,12 @@ it('a code of eight fits a window of 320px, its padding included', async () => {
   input.maxLength = 8;
   await frame();
   const styles = getComputedStyle(input);
-  const step = parseFloat(styles.width) / 8;
+  const step = (parseFloat(styles.width) - CARET) / 8;
   expect(step >= 24, `${ON}: CONTROL, eight boxes of at least 24px: ${step}`).to.equal(true);
   const end = Math.min(2.5 * parseFloat(styles.fontSize), 0.08 * 320);
-  const whole = parseFloat(styles.width) + parseFloat(styles.paddingInlineStart) + end;
+  const whole = parseFloat(styles.width) + parseFloat(styles.paddingInlineStart) + end - CARET;
   expect(whole < 320, `${ON}: ${whole}`).to.equal(true);
-  expect(Math.abs(parseFloat(styles.paddingInlineEnd) - Math.min(2.5 * parseFloat(styles.fontSize), 0.08 * innerWidth)) < 1, `${ON}: ${styles.paddingInlineEnd}`).to.equal(true);
+  expect(Math.abs(parseFloat(styles.paddingInlineEnd) - (Math.min(2.5 * parseFloat(styles.fontSize), 0.08 * innerWidth) - CARET)) < 1, `${ON}: ${styles.paddingInlineEnd}`).to.equal(true);
 });
 
 it('a value written by a script tells nothing and lights nothing (CONTROL: the edit after it does both)', async () => {
@@ -191,8 +193,8 @@ for (const size of [10, 16, 32])
     for (const name of ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric', 'letterSpacing']) span.style[name] = style[name];
     const pitch = span.getBoundingClientRect().width / 10;
     expect(pitch, `${ON}: CONTROL, the spacing is on`).to.be.greaterThan(24);
-    /** The content box is six steps and the 2px the look keeps for WebKit's caret on macOS. */
-    expect((parseFloat(style.width) - 2) / 6, `${ON}: a step is the digits' pitch`).to.be.closeTo(pitch, 0.25);
+    /** The content box is six steps and the caret's room. */
+    expect((parseFloat(style.width) - CARET) / 6, `${ON}: a step is the digits' pitch`).to.be.closeTo(pitch, 0.25);
     expect(input.scrollLeft, `${ON}: not scrolled`).to.equal(0);
     expect(input.scrollWidth - input.clientWidth, `${ON}: nothing overflows the content box, the caret's room included`).to.equal(0);
     /** A step less the gap the look draws between two boxes. */
