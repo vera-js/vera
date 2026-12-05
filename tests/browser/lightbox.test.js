@@ -88,6 +88,26 @@ describe('vera-lightbox', () => {
     await until(() => part('zoom').getAttribute('aria-pressed') === 'false', 'the zoom out', 2000);
   });
 
+  it('a snap that ends under a finger lands at the lift: told once, and the buttons follow (CONTROL: none before the lift)', async function () {
+    /** The order needs the engine's own end: a timer's end could come after the lift, which a snap with no hand on it covers. */
+    if (!('onscrollend' in window)) return this.skip();
+    await place();
+    await open(0);
+    const list = part('slides');
+    const at = list.getBoundingClientRect();
+    const down = { bubbles: true, pointerId: 7, isPrimary: true, clientX: at.left + 10, clientY: at.top + 10 };
+    list.dispatchEvent(new PointerEvent('pointerdown', down));
+    const ended = new Promise((resolve) => list.addEventListener('scrollend', resolve, { once: true }));
+    list.scrollTo({ left: list.clientWidth, behavior: 'instant' });
+    await ended;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(changes, `${ON}: CONTROL, nothing told while the finger is down`).to.deep.equal([]);
+    list.dispatchEvent(new PointerEvent('pointerup', down));
+    expect(changes, ON).to.deep.equal([1]);
+    expect(part('previous').getAttribute('aria-disabled')).to.equal('false');
+    expect(part('count').textContent).to.equal('2 of 3');
+  });
+
   it('closing gives focus to the link of the picture last seen', async () => {
     await place();
     await open(0);

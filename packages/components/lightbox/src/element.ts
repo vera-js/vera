@@ -18,7 +18,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { LOOK, SHEET } from './lightbox/sheet.js';
 import { PROSE } from './diagnostics.js';
@@ -231,7 +231,9 @@ const serve = (host: LightboxHost): (() => void) => {
   const over = (): void => {
     win.clearTimeout(still);
     swiping = false;
-    if (viewer === null || !viewer.open || pointers.size > 0) return;
+    if (viewer === null || !viewer.open) return;
+    /** Still, with fingers down (a pinch begun mid-swipe): the list locks under them now, and their lift finishes the landing. */
+    if (pointers.size > 0) return hold();
     take(near());
     hold();
     draw();
@@ -303,8 +305,8 @@ const serve = (host: LightboxHost): (() => void) => {
       } else last = { at: event.timeStamp, x: event.clientX, y: event.clientY };
     }
     tap = null;
-    /** Fingers lifted after the list came to rest elsewhere: that picture is the one shown. */
-    if (pointers.size === 0 && !swiping && near() !== index) take(near());
+    /** The last finger up on a still list: it lands, said and told once, as a snap that ended with no hand on it does. */
+    if (pointers.size === 0 && !swiping) over();
     if (pointers.size < 2) settle();
     begin();
   };
@@ -465,12 +467,13 @@ export const setup = (host: HTMLElement) => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
       adoptOwnSheet(host, SHEET, LOOK);
-      host.setAttribute(MARK, '');
+      const lent = borrow();
+      lent.write(host, MARK, '');
       if (__DEV__ && linksOf(host).length === 0) console.warn(diagnostic('lightbox', `<${host.localName}>`, 'lightbox-no-links', __DEV__ && PROSE['lightbox-no-links']()));
       const release = serve(host as LightboxHost);
       return () => {
         release();
-        host.removeAttribute(MARK);
+        lent.giveBack();
       };
     },
     { timing: 'layout' },
