@@ -9,8 +9,8 @@
  * element itself, never through `@verajs/styles`, so the words are there whether or not the app wired styles. A server
  * returns the same rule once in its `styles`, so a served arrow is spoken before any script runs.
  *
- * The server never renders the Apple spelling: it cannot know the reader's platform, and its markup would need the
- * rule before any script ran. It renders words (`platform="windows"` spells Meta as Win), and the client re-spells once.
+ * The server never renders the Apple spelling: it cannot know the reader's platform. It renders words
+ * (`platform="windows"` spells Meta as Win), and the client re-spells once.
  */
 import { effect, html, isServer, signal } from '@verajs/core';
 import { adoptOwnSheet, RADIUS } from '@verajs/components-utils';
