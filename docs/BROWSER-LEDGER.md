@@ -909,14 +909,14 @@ from another machine, or after that is undone, has a variable changed.
   Chromium 159 and Playwright's WebKit 27.2 the dialog race showed no such cost (20.5 and 17.7 ms through the map); its
   per-page modes were not counted there. Consequence: every component race carries a bundled VeraJS arm built as the rivals
   are (the npm mode) beside the import-map arm (the CDN mode), reads the bar on both rows, and prints each arm's samples, so a
-  Firefox median is read with its modes. Not measured on macOS Firefox, where a 300-`<vera-kbd>` page showed no slow mode.
-  (2026-12-05)
+  Firefox median is read with its modes. On macOS Firefox (Playwright 1.65.1, headed) a 300-`<vera-kbd>` page showed no slow mode in
+  15 launches; the dialog pages were not measured there. (2026-12-05)
 - **A wait that keeps the task queue full starves the frames a page draws from (Chromium).** Playwright Chromium 159,
   headed, Windows 11, 2026-12-05: ten opens of a 200-option select, each waited on until its options were drawn,
   checked in a back-to-back `MessageChannel` poll, read the libraries that place their list in `requestAnimationFrame`
   11% to 55% slower than a check in each frame and once a task after it (Chakra 4554 to 2034 ms, react-aria 306 to 245,
-  MUI 259 to 215, Shoelace 275 to 245); VeraJS, which draws without a frame, read the same (72.6 and 71.1). The engine
-  defers rendering opportunities while tasks keep coming. Consequence: the race harness waits for a drawing in each frame
+  MUI 259 to 215, Shoelace 275 to 245); VeraJS, which draws without a frame, read the same (72.6 and 71.1), most likely
+  because the engine defers rendering opportunities while tasks keep coming. Consequence: the race harness waits for a drawing in each frame
   and once a task after it, never in a tight task poll, so no rival is timed to a starved frame. (2026-12-05)
 
 ## Process and garbage
