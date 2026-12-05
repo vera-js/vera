@@ -43,6 +43,16 @@
       import { motion } from '@verajs/motion/host';
       import { presets } from '@verajs/motion/presets';
 
+      /** The codes this frame prints, on its root (`data-printed`), so a reader or a test sees the host noticed the
+       *  element: unmarked alone cannot tell "waiting" from "never scanned". The console still gets every line. */
+      const printed = [];
+      const warn = console.warn;
+      console.warn = (...args) => {
+        const code = /motion-[a-z-]+/.exec(args.map(String).join(' '))?.[0];
+        if (code) document.documentElement.dataset.printed = (printed.push(code), printed.join(' '));
+        warn.apply(console, args);
+      };
+
       wireDirectives([motion({ play: 0.6 }), presets]);
       const box = document.getElementById('waiting');
       document.getElementById('wire').addEventListener('click', async (event) => {

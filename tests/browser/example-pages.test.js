@@ -222,8 +222,11 @@ it('motion showcase (development): every route marks n of n with no [vera] line,
   /** Its `data-ready`, set after the host is wired and the button listens: before it, "unmarked" proves nothing and a click is lost. */
   const frameDoc = await until(() => inner.contentDocument?.documentElement.hasAttribute('data-ready') && inner.contentDocument, 'the no-driver frame wired its host and listens', 3000);
   expect(frameDoc.getElementById('waiting').hasAttribute('data-vm-motion'), 'CONTROL: with no driver it waits, unmarked').to.equal(false);
+  /** The development build names what it waits for, once: the host saw the element, so "unmarked" is waiting, not unscanned. */
+  await until(() => frameDoc.documentElement.dataset.printed === 'motion-no-driver', 'the frame printed motion-no-driver, once and alone', 3000);
   frameDoc.getElementById('wire').click();
   await until(() => frameDoc.getElementById('waiting').hasAttribute('data-vm-motion'), 'transition wired late started the waiting element', 3000);
+  expect(frameDoc.documentElement.dataset.printed, 'the late start printed nothing more').to.equal('motion-no-driver');
 });
 
 it('motion showcase (production): every route marks n of n on the minified bundles', async () => {
