@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-02",
+  "taken": "2026-12-05",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
