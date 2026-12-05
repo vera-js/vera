@@ -17,7 +17,7 @@ jobs:
     # A hard cap (2026-11-15): a test file whose process never exits (a server left open) hung the job until it was
     # canceled by hand. A green run took 8–11 minutes when this was set; by 2026-11-21 a green job took up to ~25
     # minutes (18 jobs of 15 runs, to 2026-11-21), so 40 was about 1.6 times the slowest. On 2026-12-05 the components landing (83 components) took the Node 24 job past 40
-    # (cancelled at 40m15s, its browser step 5 minutes in): the clean build alone took 15.0 minutes, typecheck 3.7, each node
+    # (canceled at 40m15s, its browser step 5 minutes in): the clean build alone took 15.0 minutes, typecheck 3.7, each node
     # suite 6.6, and the Node 26 job, which runs no browsers, 31.8 in all. A green Node 24 job is then about 50, and 80 is
     # about 1.6 times that. The release waits for this
     # job (scripts/wait-for-ci.mjs), so its wait and release.yml's cap move with this one: tests/ci-timeouts.test.mjs.
