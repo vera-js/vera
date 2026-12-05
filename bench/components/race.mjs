@@ -22,6 +22,10 @@
  *
  * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner> [samples per arm] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
+ *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
+ *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
+ *   a change is read against the spread between two arms loading the same bytes, interleaved, never against a run minutes
+ *   apart.
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -35,6 +39,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const BENCH = join(HERE, '..');
 const REPO = join(BENCH, '..');
 const VERA_ROOT = process.env.VERA_ROOT ?? REPO;
+const CANDIDATE = process.env.VERA_RACE_CANDIDATE;
 const RACE = process.argv[2];
 const SAMPLES = Number(process.argv[3] ?? 15);
 const ENGINE = process.argv[4] ?? 'chromium';
@@ -567,11 +572,12 @@ for (const [arm, source] of Object.entries(BUILT)) {
 
 /** Vera's page: the checkout's components-page import map, renderer and styles wired, the arm's components loaded. */
 const veraMap = /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(VERA_ROOT, 'examples/components/index.html'), 'utf8'))[1];
-const veraPage = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, noMap = false }) =>
-  `<!DOCTYPE html>${noMap ? '' : `<script type="importmap">${veraMap}</script>`}<body><script type="module">
-${direct ? `const { wire, flush } = await import('/packages/core/dist/vera.min.js');
-const { renderer } = await import('/packages/renderer/dist/vera-renderer.min.js');
-const { styles } = await import('/packages/styles/dist/vera-styles.min.js');
+/** `root` is '' for the base's bundles and '/cand' for the candidate's: every Vera URL on the page moves under it. */
+const veraPage = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, noMap = false }, root = '') =>
+  `<!DOCTYPE html>${noMap ? '' : `<script type="importmap">${veraMap.replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
+${direct ? `const { wire, flush } = await import('${root}/packages/core/dist/vera.min.js');
+const { renderer } = await import('${root}/packages/renderer/dist/vera-renderer.min.js');
+const { styles } = await import('${root}/packages/styles/dist/vera-styles.min.js');
 wire([renderer, styles]);` : bare ? `const flush = () => {};${foreign ? "\nawait import('/out/foreign.js');" : ''}` : importsOnly ? `await import('@verajs/core');
 await import('@verajs/renderer');
 await import('@verajs/styles');
@@ -590,8 +596,19 @@ const competitorPage = (arm) =>
   arm.startsWith('shoelace')
     ? `<!DOCTYPE html><link rel="stylesheet" href="/sl/light.css"><body class="sl-theme-light"><script type="module" src="/out/${fileOf(arm)}.js"></script>`
     : `<!DOCTYPE html><body><script type="module" src="/out/${fileOf(arm)}.js"></script>`;
+/**
+ * Each Vera arm, and under a candidate its A/A copy and the candidate's, with the root its page loads from. An arm the
+ * race already names an A/A copy is not copied again.
+ */
+const VERA = Object.fromEntries(
+  Object.entries(race.vera).flatMap(([arm, spec]) =>
+    CANDIDATE === undefined || arm.includes('A/A')
+      ? [[arm, { spec, root: '' }]]
+      : [[arm, { spec, root: '' }], [`${arm} A/A`, { spec, root: '' }], [`${arm} cand`, { spec, root: '/cand' }]],
+  ),
+);
 const PAGES = {
-  ...Object.fromEntries(Object.entries(race.vera).map(([arm, spec]) => [arm, veraPage(spec)])),
+  ...Object.fromEntries(Object.entries(VERA).map(([arm, { spec, root }]) => [arm, veraPage(spec, root)])),
   ...Object.fromEntries(Object.keys(BUILT).map((arm) => [arm, competitorPage(arm)])),
   'html floor': `<!DOCTYPE html><body><script type="module">
 window.mount = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ${JSON.stringify(race.floor)}.replaceAll('§', i); const box = document.createElement('div'); box.innerHTML = s; document.body.append(box); };
@@ -604,16 +621,20 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
 const server = createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   const send = (path) => {
+    /** Read before the header is written: a missing file then answers 404, where a 200 already sent threw. */
+    let body;
     try {
-      res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', ...ISOLATION }).end(readFileSync(path));
+      body = readFileSync(path);
     } catch {
-      res.writeHead(404).end();
+      return res.writeHead(404).end();
     }
+    res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', ...ISOLATION }).end(body);
   };
   if (url.startsWith('/page/')) return res.writeHead(200, { 'content-type': 'text/html', ...ISOLATION }).end(PAGES[url.slice(6)]);
   if (url.startsWith('/out/')) return send(join(OUT, url.slice(5)));
   if (url.startsWith('/sl/')) return send(join(BENCH, 'node_modules/@shoelace-style/shoelace/dist/themes', url.slice(4)));
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
+  if (CANDIDATE !== undefined && url.startsWith('/cand/packages/')) return send(join(CANDIDATE, url.slice(5)));
   res.writeHead(404).end();
 });
 /** Given a host, `listen` binds a turn later (it looks the host up first), so the port is read once it is listening. */
@@ -711,7 +732,7 @@ try {
       const want = race.items.count ?? race.items.each * N;
       if (held !== want) failed.push(`${arm}: ${held} of ${want} "${race.items.role}" roles`);
     }
-    for (const mark of race.vera[arm]?.ran ?? []) {
+    for (const mark of VERA[arm]?.spec.ran ?? []) {
       const set = await page.locator(mark).count();
       if (set !== N) failed.push(`${arm}: ${set} of ${mark}, so its setup did not run on every element`);
     }
@@ -746,12 +767,12 @@ if (process.env.VERA_RACE_STEPS === '1')
   }
 const fastest = Math.min(...COMPETITORS.map((arm) => m[arm]));
 /** A failed control voids the verdict: an arm that rendered nothing in time reads fast (a plant read 35x "BEATS"). */
-for (const arm of Object.keys(race.vera))
+for (const arm of Object.keys(VERA))
   console.log(
     `BAR ${arm} <= fastest competitor (${fastest.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : m[arm] <= fastest ? 'BEATS' : 'LOSES'} (${(fastest / m[arm]).toFixed(1)}x)`,
   );
 if (race.shell)
-  for (const arm of Object.keys(race.vera)) {
+  for (const arm of Object.keys(VERA)) {
     const own = m[arm] - m[SHELL];
     const limit = 0.1 * m['html floor'];
     console.log(`BAR(a) ${arm} - shell = ${own.toFixed(2)} <= 10% of the floor (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
