@@ -900,8 +900,9 @@ const ctxFor = (el: Element, attr: string, selection: unknown): Ctx => ({
   get: (key) => readPath(el, { kind: 'path', negate: false, global: key.startsWith('@'), segments: (key.startsWith('@') ? key.slice(1) : key).split('.') }),
   set: (key, value) => writeKey(el, key, value),
   run: (obj) => runAssignments(el, obj as ParsedObject),
-  /** Kept a call (one caller since its export went, 2026-12-05): pasted inline, it added a function site to the engine bundles. */
-  runAttr: (name) => /*@__NOINLINE__*/ runAttrAssignments(el, name),
+  /** Left to the minifier (one caller since its export went): forcing a call here read ~10% slower on Firefox's root
+   *  n100 than the inlined form, 2026-12-05; inlined, it adds one function site in the engine and standalone bundles. */
+  runAttr: (name) => runAttrAssignments(el, name),
   eval: (v) => evaluate(el, v as Parsed),
   selection,
   reject: (code, messageOrArgs, fix) => reject(el, attr, code, messageOrArgs, fix),
