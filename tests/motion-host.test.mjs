@@ -289,6 +289,22 @@ test('STAGGER: each motion child of a staggered parent is offset by its place, a
   assert.notEqual(lone.getAttribute('data-vm-motion'), items[0].getAttribute('data-vm-motion'), 'CONTROL: an unstaggered element has its own rules, with no delay');
 });
 
+test('a parent that carries only `stagger` is a setting: no refusal, unmarked, and its children still stagger (CONTROL: a value with neither still refuses)', async () => {
+  const child = `{ keyframes: { opacity: '0, 1' }, play: 0.6 }`;
+  const p = await page(`<ul id="u" data-vd-motion="{ stagger: 10 }"><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li></ul><p id="bare" data-vd-motion="{ play: 0.6 }"></p>`);
+  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.transition, p.stagger]));
+  const items = [...p.doc.querySelectorAll('li')];
+  assert.deepEqual(items.map((li) => li.style.getPropertyValue('--vm-so')), ['0', '0.1'], 'the children stagger by the parent');
+  assert.equal(p.doc.getElementById('u').hasAttribute('data-vm-motion'), false, 'the parent itself is not animated');
+  const refusals = seen.filter((w) => w.includes('motion-no-keyframes'));
+  /** Development prints one, for the bare value only; production prints none. */
+  if (process.env.VERA_DIST) assert.deepEqual(refusals, [], `production prints nothing: ${seen}`);
+  else {
+    assert.equal(refusals.length, 1, `exactly one refusal, the bare value's: ${seen}`);
+    assert.match(refusals[0], /<p>/, `CONTROL: the value with neither keyframes nor stagger is still refused by name: ${refusals[0]}`);
+  }
+});
+
 test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL setting, so equal names mean equal rules', async () => {
   const markup = `<div id="a" data-vd-motion="${FADE.replace(/"/g, "'")}"></div>`;
   /** A driver that writes nothing, contributed with the shape token given: only the name can tell them apart. */

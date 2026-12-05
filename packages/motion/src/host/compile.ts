@@ -223,7 +223,12 @@ export const compile = (
   }
   const keyframes = parsed['keyframes'];
   if (keyframes === undefined) {
-    if (__DEV__) problem('motion-no-keyframes', ['']);
+    /**
+     * A value that carries `stagger` and no keyframes is a PARENT's setting (`<ul data-vd-motion="{ stagger: 10 }">`, the
+     * stagger module's documented form): it delays its motion children and has nothing of its own to animate, so it is
+     * left unmarked without a refusal. Only the development report changes; the element is held as before.
+     */
+    if (__DEV__ && parsed['stagger'] === undefined) problem('motion-no-keyframes', ['']);
     return null;
   }
   const authoredPlay = parsed['play'] !== undefined ? strictNumber(unquote(parsed['play'])) : null;
