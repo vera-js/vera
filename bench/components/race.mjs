@@ -662,13 +662,19 @@ flush();
 const select = document.querySelector('vera-select');
 /** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
 const OPENS = 10;
-/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+/**
+ * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
+ * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
+ * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
+ * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
+ */
 const until = (ready) => new Promise((done) => {
   const channel = new MessageChannel();
   const end = performance.now() + 5000;
-  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
-  channel.port1.onmessage = check;
-  check();
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
 });
 const shown = (at) => at()?.checkVisibility() === true;
 const timedOpens = async (open, close, first, last) => {
@@ -700,13 +706,19 @@ flush();
 const select = document.querySelector('vera-select');
 /** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
 const OPENS = 10;
-/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+/**
+ * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
+ * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
+ * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
+ * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
+ */
 const until = (ready) => new Promise((done) => {
   const channel = new MessageChannel();
   const end = performance.now() + 5000;
-  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
-  channel.port1.onmessage = check;
-  check();
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
 });
 const shown = (at) => at()?.checkVisibility() === true;
 const timedOpens = async (open, close, first, last) => {
@@ -747,13 +759,19 @@ document.body.append(box);
 flushSync(() => createRoot(box).render(h(App)));
 /** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
 const OPENS = 10;
-/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+/**
+ * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
+ * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
+ * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
+ * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
+ */
 const until = (ready) => new Promise((done) => {
   const channel = new MessageChannel();
   const end = performance.now() + 5000;
-  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
-  channel.port1.onmessage = check;
-  check();
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
 });
 const shown = (at) => at()?.checkVisibility() === true;
 const timedOpens = async (open, close, first, last) => {
@@ -790,13 +808,19 @@ document.body.append(box);
 flushSync(() => createRoot(box).render(h(App)));
 /** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
 const OPENS = 10;
-/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+/**
+ * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
+ * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
+ * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
+ * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
+ */
 const until = (ready) => new Promise((done) => {
   const channel = new MessageChannel();
   const end = performance.now() + 5000;
-  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
-  channel.port1.onmessage = check;
-  check();
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
 });
 const shown = (at) => at()?.checkVisibility() === true;
 const timedOpens = async (open, close, first, last) => {
@@ -834,13 +858,19 @@ document.body.append(box);
 flushSync(() => createRoot(box).render(h(App)));
 /** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
 const OPENS = 10;
-/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+/**
+ * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
+ * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
+ * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
+ * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
+ */
 const until = (ready) => new Promise((done) => {
   const channel = new MessageChannel();
   const end = performance.now() + 5000;
-  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
-  channel.port1.onmessage = check;
-  check();
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
 });
 const shown = (at) => at()?.checkVisibility() === true;
 const timedOpens = async (open, close, first, last) => {
@@ -869,13 +899,19 @@ const select = document.querySelector('sl-select');
 await Promise.all([select, ...select.querySelectorAll('sl-option')].map((el) => el.updateComplete));
 /** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
 const OPENS = 10;
-/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+/**
+ * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
+ * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
+ * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
+ * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
+ */
 const until = (ready) => new Promise((done) => {
   const channel = new MessageChannel();
   const end = performance.now() + 5000;
-  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
-  channel.port1.onmessage = check;
-  check();
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
 });
 const shown = (at) => at()?.checkVisibility() === true;
 const timedOpens = async (open, close, first, last) => {
@@ -901,13 +937,19 @@ window.ready = true;`,
     floor: '',
     floorPage: `/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
 const OPENS = 10;
-/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+/**
+ * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
+ * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
+ * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
+ * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
+ */
 const until = (ready) => new Promise((done) => {
   const channel = new MessageChannel();
   const end = performance.now() + 5000;
-  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
-  channel.port1.onmessage = check;
-  check();
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
 });
 const shown = (at) => at()?.checkVisibility() === true;
 const timedOpens = async (open, close, first, last) => {
