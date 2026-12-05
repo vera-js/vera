@@ -20,7 +20,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner> [samples per arm] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select> [samples per arm] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
@@ -82,6 +82,9 @@ const SETTLE_MS = Number(process.env.VERA_RACE_SETTLE_MS ?? 100);
 /** Foreign bytes: a module of about 60 KB that defines and exports, and calls nothing. */
 /** The icon race's picture, as a file for the arm whose docs load an icon by URL (Shoelace's `src`). */
 const CHECK_PATH = 'M4 10l4 4 8-8';
+/** The select race's five options, as every arm writes them. */
+const FLAVORS = ['Vanilla', 'Chocolate', 'Strawberry', 'Pistachio', 'Mango'];
+const NATIVE_OPTIONS = FLAVORS.map((f) => `<option value="${f.toLowerCase()}">${f}</option>`).join('');
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
 writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
@@ -569,6 +572,70 @@ window.ready = true;`,
       'shoelace sl-spinner': shoelaceEntry('spinner/spinner.js', 'sl-spinner', ''),
     },
     floor: '<span data-race-arc aria-hidden="true"></span>',
+  },
+  /**
+   * Closed selects of five options, named "Flavor", each as its library's docs write one (the list's own markup
+   * included where the docs write it, though a closed list renders none of it). No role count: react-aria's trigger is a
+   * `button` with `aria-haspopup="listbox"` by its design, where the others are a `combobox`. The clock's stop counts the
+   * one visible trigger per select; a hidden native select kept for forms (Chakra's, react-aria's) does not count.
+   */
+  select: {
+    n: 200,
+    role: null,
+    atStop: '[role="combobox"], button[aria-haspopup="listbox"], select:not([aria-hidden="true"]):not([aria-hidden="true"] *)',
+    name: null,
+    vera: {
+      'vera select': {
+        load: ['select'],
+        ran: ['vera-select'],
+        markup: `<vera-select aria-label="Flavor">${NATIVE_OPTIONS}</vera-select>`,
+      },
+      /** The A/A: the same arm on its own pages. */
+      'vera select (A/A)': {
+        load: ['select'],
+        ran: ['vera-select'],
+        markup: `<vera-select aria-label="Flavor">${NATIVE_OPTIONS}</vera-select>`,
+      },
+    },
+    shell: `customElements.define('x-select-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify(`<x-select-shell><select aria-label="Flavor">${NATIVE_OPTIONS}</select></x-select-shell>`)}.repeat(n);
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      'mui Select': reactEntry(
+        `import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+const FLAVORS = ${JSON.stringify(FLAVORS)};`,
+        `h(FormControl, { key: i }, h(InputLabel, { id: 'flavor-' + i }, 'Flavor'), h(Select, { labelId: 'flavor-' + i, label: 'Flavor', value: '' }, FLAVORS.map((f) => h(MenuItem, { key: f, value: f.toLowerCase() }, f))))`,
+      ),
+      'chakra Select': reactEntry(
+        `import { ChakraProvider, defaultSystem, Portal, Select, createListCollection } from '@chakra-ui/react';
+const flavors = createListCollection({ items: ${JSON.stringify(FLAVORS)}.map((f) => ({ label: f, value: f.toLowerCase() })) });`,
+        `h(Select.Root, { key: i, collection: flavors }, h(Select.HiddenSelect), h(Select.Label, null, 'Flavor'), h(Select.Control, null, h(Select.Trigger, null, h(Select.ValueText, { placeholder: 'Select…' })), h(Select.IndicatorGroup, null, h(Select.Indicator))), h(Portal, null, h(Select.Positioner, null, h(Select.Content, null, flavors.items.map((item) => h(Select.Item, { item, key: item.value }, item.label, h(Select.ItemIndicator)))))))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-select': `import '@shoelace-style/shoelace/dist/components/select/select.js';
+import '@shoelace-style/shoelace/dist/components/option/option.js';
+await customElements.whenDefined('sl-select');
+window.mount = async (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify(`<sl-select label="Flavor">${FLAVORS.map((f) => `<sl-option value="${f.toLowerCase()}">${f}</sl-option>`).join('')}</sl-select>`)}.repeat(n);
+  document.body.append(box);
+  await Promise.all([...box.querySelectorAll('sl-select, sl-option')].map((el) => el.updateComplete));
+};
+window.ready = true;`,
+      'rac Select': reactEntry(
+        `import { Select, Label, Button, SelectValue, Popover, ListBox, ListBoxItem } from 'react-aria-components';
+const FLAVORS = ${JSON.stringify(FLAVORS)};`,
+        `h(Select, { key: i }, h(Label, null, 'Flavor'), h(Button, null, h(SelectValue)), h(Popover, null, h(ListBox, null, FLAVORS.map((f) => h(ListBoxItem, { key: f, id: f.toLowerCase() }, f)))))`,
+      ),
+    },
+    floor: `<select aria-label="Flavor">${NATIVE_OPTIONS}</select>`,
   },
 };
 const race = RACES[RACE];
