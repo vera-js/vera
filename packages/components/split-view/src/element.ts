@@ -64,6 +64,8 @@ const serve = (host: SplitViewHost): (() => void) => {
   /** Each bar's drag, and whether the bar is ours to take away. */
   const wired = new Map<HTMLElement, { drop: () => void; ours: boolean }>();
   let dragging = false;
+  /** A change the page made during a drag, taken at its end. */
+  let missed = false;
 
   const stacked = (): boolean => host.getAttribute('orientation') === 'vertical';
   const isShut = (pane: Element): boolean => pane.hasAttribute(COLLAPSED);
@@ -121,6 +123,9 @@ const serve = (host: SplitViewHost): (() => void) => {
   /** Every pane's size and bounds. A collapsed one's minimum is read with its mark off: the sheet takes it away. */
   const hold = (): Pane[] => {
     const along = stacked();
+    /** The root's font size, read once a hold and only if a pane asks for it. */
+    let remPx = Number.NaN;
+    const rem = (): number => (Number.isNaN(remPx) ? (remPx = parseFloat(win.getComputedStyle(doc.documentElement).fontSize)) : remPx);
     const sizes = panes.map(sizeOf);
     const shut = panes.filter((pane) => pane.hasAttribute(SHUT)).map((pane) => [pane, pane.getAttribute(SHUT) as string] as const);
     for (const [pane] of shut) pane.removeAttribute(SHUT);
@@ -130,7 +135,7 @@ const serve = (host: SplitViewHost): (() => void) => {
       const collapsible = pane.hasAttribute('data-vera-collapsible');
       /** The sheet has every pane a border box, and none is smaller than its own paddings and borders. */
       const rims = rimsOf(style, along);
-      const small = smallPx(pane, style);
+      const small = smallPx(pane, style, rem);
       return {
         size: sizes[i] as number,
         min: Math.max(min.endsWith('px') ? parseFloat(min) : 0, rims),
@@ -143,9 +148,9 @@ const serve = (host: SplitViewHost): (() => void) => {
     return held;
   };
   /** An `em` is the pane's own, as it is in its `flex-basis`. */
-  const smallPx = (pane: Element, style: CSSStyleDeclaration): number => {
+  const smallPx = (pane: Element, style: CSSStyleDeclaration, rem: () => number): number => {
     const size = smallOf(pane);
-    return parseFloat(size) * (size.endsWith('rem') ? parseFloat(win.getComputedStyle(doc.documentElement).fontSize) : size.endsWith('em') ? parseFloat(style.fontSize) : 1);
+    return parseFloat(size) * (size.endsWith('rem') ? rem() : size.endsWith('em') ? parseFloat(style.fontSize) : 1);
   };
 
   const tell = (at: number, reason: SplitViewReason): void => {
@@ -249,9 +254,10 @@ const serve = (host: SplitViewHost): (() => void) => {
       },
       end: (back) => {
         dragging = false;
-        if (moves && !back && last !== null) commit(at, last, 'pointer');
-        /** With what the page changed meanwhile. */
-        track();
+        const drawn = moves && !back && last !== null;
+        if (drawn) commit(at, last, 'pointer');
+        /** What the page changed meanwhile, or the drag's own marks undone where nothing was committed: one draw, not two. */
+        if (missed || !drawn) track();
       },
     });
     const onDouble = (event: MouseEvent): void => {
@@ -392,7 +398,11 @@ const serve = (host: SplitViewHost): (() => void) => {
   };
   /** Not in a drag: it has its own sizes, and what changes then is taken at its end. */
   const track = (): void => {
-    if (dragging) return;
+    if (dragging) {
+      missed = true;
+      return;
+    }
+    missed = false;
     observer.disconnect();
     find();
     draw();
