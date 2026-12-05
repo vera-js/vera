@@ -336,6 +336,24 @@ test('opened by a key, it is placed at the focused element\'s block end, at the 
   }
 });
 
+test('a touch held opens it at the finger, though its contextmenu says button -1 as a key\'s does (CONTROL: after the ContextMenu key, -1 is placed at the element)', async () => {
+  for (const by of ['key', 'touch']) {
+    const el = await mount('<div slot="target"><button>Here</button></div><div slot="menu" aria-label="Area"><button>One</button></div>', 'opener="context"');
+    menuOf(el).showPopover = () => {};
+    const keyed = el.querySelector('[slot="target"] button');
+    keyed.getBoundingClientRect = () => ({ left: 10, right: 90, top: 20, bottom: 30, width: 80, height: 10, x: 10, y: 20 });
+    if (by === 'key') keyed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
+    else keyed.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    keyed.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: -1, clientX: 55, clientY: 66 }));
+    if (by === 'key') keyed.dispatchEvent(new KeyboardEvent('keyup', { key: 'ContextMenu', bubbles: true, cancelable: true }));
+    else doc.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+    await settle();
+    const point = el.querySelector('[data-vera-part="point"]');
+    assert.deepEqual([point?.style.left, point?.style.top], by === 'key' ? ['10px', '30px'] : ['55px', '66px'], by === 'key' ? 'CONTROL: the key' : 'the finger');
+    drop(el);
+  }
+});
+
 test('a Space whose click never came says nothing about the next press: a pointer on a checkbox item closes (CONTROL: Space keeps it open)', async () => {
   const el = await mount();
   const trigger = el.querySelector('[slot="trigger"]');
