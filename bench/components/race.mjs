@@ -615,7 +615,9 @@ const server = createServer((req, res) => {
   if (url.startsWith('/sl/')) return send(join(BENCH, 'node_modules/@shoelace-style/shoelace/dist/themes', url.slice(4)));
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
   res.writeHead(404).end();
-}).listen(0, '127.0.0.1');
+});
+/** Given a host, `listen` binds a turn later (it looks the host up first), so the port is read once it is listening. */
+await new Promise((listening) => server.listen(0, '127.0.0.1', listening));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 /** A seeded shuffle (mulberry32), so a run is repeatable and the arms interleave. */
