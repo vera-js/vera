@@ -1,6 +1,9 @@
 {
   "name": "@verajs/directives",
   "version": "0.1.0",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Attribute-activated behaviors for markup nobody writes JS for. Registry-based, nothing wired by default, churn-first activation, vera stores underneath.",
   "license": "MIT",
   "engines": {

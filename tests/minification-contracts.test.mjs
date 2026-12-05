@@ -42,6 +42,13 @@ const PROD = {
   'light-dismiss': 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js',
   /** Plain functions over options: it takes only a type from listbox, so nothing of core's is in it. */
   'select-fonts': 'packages/components/select/dist/vera-select-fonts.min.js',
+  'directives-kernel': 'packages/directives/dist/vera-directives-kernel.min.js',
+  'directives-expressions': 'packages/directives/dist/vera-directives-expressions.min.js',
+  'directives-interactions': 'packages/directives/dist/vera-directives-interactions.min.js',
+  'directives-query': 'packages/directives/dist/vera-directives-query.min.js',
+  'directives-sensors': 'packages/directives/dist/vera-directives-sensors.min.js',
+  'directives-remote': 'packages/directives/dist/vera-directives-remote.min.js',
+  'directives-motion': 'packages/directives/dist/vera-directives-motion.min.js',
 };
 
 /**
@@ -67,6 +74,7 @@ const EXTERNAL_CORE = {
   listbox: 'packages/hooks/listbox/dist/vera-listbox.min.js',
   select: 'packages/components/select/dist/vera-select.min.js',
   'select-elements': 'packages/components/select/dist/vera-select-elements.min.js',
+  'directives-core': 'packages/directives/dist/vera-directives-core.min.js',
 };
 
 // ── cross-bundle contracts ──────────────────────────────────────────────────

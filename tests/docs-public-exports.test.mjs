@@ -61,6 +61,16 @@ const PACKAGES = {
   '@vera-components/select/fonts': 'vera-components/select/fonts',
   '@vera-hooks/listbox': 'vera-hooks/listbox',
   '@vera-hooks/light-dismiss': 'vera-hooks/light-dismiss',
+  '@verajs/directives': 'directives',
+  '@verajs/directives/core': 'directives/core',
+  '@verajs/directives/kernel': 'directives/kernel',
+  '@verajs/directives/standalone': 'directives/standalone',
+  '@verajs/directives/interactions': 'directives/interactions',
+  '@verajs/directives/expressions': 'directives/expressions',
+  '@verajs/directives/motion': 'directives/motion',
+  '@verajs/directives/remote': 'directives/remote',
+  '@verajs/directives/query': 'directives/query',
+  '@verajs/directives/sensors': 'directives/sensors',
 };
 
 /**

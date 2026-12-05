@@ -162,9 +162,11 @@ const PACKAGES = {
   '@verajs/renderer/profiler': 'renderer/profiler',
   '@verajs/ssr': 'ssr',
   '@verajs/ssr/named-references': 'ssr/named-references',
-  /** Unpublished, and documented anyway — llms.txt is the most-copied file in the project, so a
-   *  directives recipe there is exactly the code that must be proven to run. */
   '@verajs/directives': 'directives',
+  '@verajs/directives/core': 'directives/core',
+  '@verajs/directives/kernel': 'directives/kernel',
+  '@verajs/directives/standalone': 'directives/standalone',
+  '@verajs/directives/sensors': 'directives/sensors',
   '@verajs/directives/interactions': 'directives/interactions',
   '@verajs/directives/expressions': 'directives/expressions',
   '@verajs/directives/motion': 'directives/motion',

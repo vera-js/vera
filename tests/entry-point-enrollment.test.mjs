@@ -80,6 +80,9 @@ const NO_SIZE_CLAIM = {
     'ENROLLED 2026-09-11 (owner-approved); the oversight it looked like. ' +
     'the table looks more like an oversight than a decision. `store/computed` and ' +
     '`store/collections` are both claimed; the base entry is not.',
+  '@verajs/directives':
+    'the root re-exports every pack and reads ~31 KB, a bundle almost nobody builds, so its entries are claimed one by one ' +
+    '(scripts/size-modules.mjs says why).',
 };
 
 const NO_RECIPE_MAPPING = {

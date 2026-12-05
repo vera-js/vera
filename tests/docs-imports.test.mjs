@@ -175,11 +175,16 @@ const PACKAGES = {
   /** Build-time, so `dist.mjs` resolves it to its source under both conditions — see `UNBUILT` there. */
   '@verajs/jsx': 'jsx',
   '@verajs/jsx/standalone': 'jsx/standalone',
-  /** Unpublished (`private: true`) like cms below, and held to the same bar for the same reason. */
-  /** Unpublished (`private: true` until its audits land), but its READMEs and the autoloader's
-   *  lazy-directive recipe are in this repository and a reader will act on them. */
   '@verajs/directives': 'directives',
+  '@verajs/directives/core': 'directives/core',
   '@verajs/directives/kernel': 'directives/kernel',
+  '@verajs/directives/standalone': 'directives/standalone',
+  '@verajs/directives/interactions': 'directives/interactions',
+  '@verajs/directives/expressions': 'directives/expressions',
+  '@verajs/directives/motion': 'directives/motion',
+  '@verajs/directives/remote': 'directives/remote',
+  '@verajs/directives/query': 'directives/query',
+  '@verajs/directives/sensors': 'directives/sensors',
   '@verajs/motion/host': 'motion/host',
   '@verajs/motion/transition': 'motion/transition',
   '@verajs/motion/presets': 'motion/presets',

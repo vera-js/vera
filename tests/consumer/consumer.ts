@@ -383,3 +383,40 @@ dismissal.activate();
 dismissal.deactivate();
 // @ts-expect-error the callback is required
 lightDismiss(region);
+
+/**
+ * **`@verajs/directives`, every entry**: the engine wired beside the renderer, packs wired into it, the state and
+ * motion switches as the README writes them, and the kernel's own calls. An entry's types are compiled here or nowhere.
+ */
+import { directives, wireDirectives, settled, stateOf, activate as activateDirectives, compileExpression } from '@verajs/directives';
+import { directives as directivesEngine, deactivate as deactivateDirectives } from '@verajs/directives/core';
+import { directives as standaloneEngine } from '@verajs/directives/standalone';
+import { namespace, observe, strict, trust, wireDirectives as wireKernel } from '@verajs/directives/kernel';
+import { interactions } from '@verajs/directives/interactions';
+import { expressions } from '@verajs/directives/expressions';
+import { motion, presets, disableMotion, enableMotion } from '@verajs/directives/motion';
+import { remote } from '@verajs/directives/remote';
+import { query } from '@verajs/directives/query';
+import { sensors } from '@verajs/directives/sensors';
+
+wire([renderer, directives]);
+wireDirectives([expressions, interactions, query, remote, sensors, motion, presets]);
+void [directivesEngine, standaloneEngine];
+const region2 = document.createElement('div');
+activateDirectives(region2);
+const directiveState: Record<string, unknown> | null = stateOf(region2);
+void directiveState;
+const pending: Promise<void> = settled();
+void pending;
+const evaluate = compileExpression('a + 1');
+void evaluate;
+disableMotion();
+enableMotion();
+deactivateDirectives(region2);
+namespace('acme');
+observe(document);
+trust(region2);
+strict();
+void wireKernel;
+// @ts-expect-error a state is read from an element
+stateOf('menu');

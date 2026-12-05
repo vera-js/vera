@@ -25,12 +25,12 @@ measured in [size.md](size.md):
 | Vue | 22 | `@babel/helper-string-parser`, `@babel/helper-validator-identifier`, `@babel/parser`, `@babel/types`, +18 more |
 <!--/size:table.deps-->
 
-**All sixteen published packages** declare no third-party dependency: `core`, `lite`, `static`, `renderer`,
-`router`, `autoloader`, `inserts`, `jsx`, `ssr`, `store`, `styles`, `eslint-config` and `tsconfig` (under `@verajs/`),
+**All seventeen published packages** declare no third-party dependency: `core`, `lite`, `static`, `renderer`,
+`router`, `autoloader`, `inserts`, `jsx`, `ssr`, `store`, `styles`, `directives`, `eslint-config` and `tsconfig` (under `@verajs/`),
 and `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`, the packages whose manifests are
 public. Every entry in those fields is first-party: `dependencies` holds `@verajs/inserts` for core (its production
 bundle inlines it), `@vera-hooks/listbox` for select and `@vera-hooks/light-dismiss` for listbox, and `peerDependencies`
-hold `@verajs/core` for `renderer`, `store`, `ssr`, select and listbox, plus `@verajs/styles` for `ssr` and
+hold `@verajs/core` for `renderer`, `store`, `ssr`, `directives`, select and listbox, plus `@verajs/styles` for `ssr` and
 `@verajs/renderer` for select. `lite`, `static` and light-dismiss declare none at all.
 
 Verify by enumerating rather than by list, since a list is what went stale here: this said "seven"
