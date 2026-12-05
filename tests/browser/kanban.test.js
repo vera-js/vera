@@ -39,6 +39,7 @@ const mount = async (columns, { width = '700px', shadow = false, before = '', af
   root.innerHTML = `${before}<vera-kanban>${columns}</vera-kanban>${after}`;
   host = root.querySelector('vera-kanban');
   heard = [];
+  pointers = [];
   host.addEventListener('kanbanchange', ({ detail }) => heard.push([detail.from.list.dataset.column, detail.from.index, detail.to.list.dataset.column, detail.to.index, detail.reason].join(' ')));
   await frame();
 };
@@ -71,6 +72,13 @@ const release = async () => {
   await sendMouse({ type: 'up' });
   await frame();
 };
+/**
+ * The pointer events the page heard since `mount`, each with its buttons and where it landed, for a message that says
+ * which step of a drag went missing.
+ */
+let pointers = [];
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
+  document.addEventListener(type, (event) => pointers.push(`${type.replace('pointer', '')}:${event.buttons}:${event.target.getAttribute?.('aria-label') ?? event.target.nodeName}@${Math.round(event.clientX)},${Math.round(event.clientY)}`), true);
 
 describe('vera-kanban', () => {
   it('a mouse drag takes a card to another column, and the DOM changes once, at the release', async () => {
@@ -78,7 +86,7 @@ describe('vera-kanban', () => {
     await grab('A');
     const to = middle(cardOf('D'), -4);
     await dragTo(to);
-    expect(host.getAttribute('data-vera-sorting'), ON).to.equal('pointer');
+    expect(host.getAttribute('data-vera-sorting'), `${ON}: the handle at ${middle(handle('A'))}, heard ${pointers.join(' ')}`).to.equal('pointer');
     expect(board(), `${ON}: CONTROL, held`).to.equal('A B|C D');
     const at = middle(handle('A'));
     expect(Math.hypot(at[0] - to[0], at[1] - to[1]) <= 2, `${ON}: the handle is under the pointer: ${at} for ${to}`).to.equal(true);
