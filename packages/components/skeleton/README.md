@@ -1,0 +1,30 @@
+# @vera-components/skeleton
+
+`[data-vera-skeleton]`: a placeholder the shape of what is loading, on the markup you write: a block, a line of text or a
+circle, pulsing only where motion is allowed. Private until launch.
+
+<!-- recipe -->
+```js
+import '@vera-components/skeleton';
+
+document.body.innerHTML = `
+  <article aria-busy="true">
+    <div aria-hidden="true">
+      <span data-vera-skeleton="circle"></span>
+      <span data-vera-skeleton="text" style="--vera-skeleton-width:12em"></span>
+      <div data-vera-skeleton style="block-size:6em"></div>
+    </div>
+  </article>`;
+```
+
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+
+- **A block** (`data-vera-skeleton`): as wide as its box, at least 1em tall; give it the height of what it stands for.
+- **A line of text** (`="text"`): inline, the height of the letters, `--vera-skeleton-width` wide (10em without it).
+- **A circle** (`="circle"`): `--vera-skeleton-size` across (2.5em without it), for an avatar.
+- **Around the real content**, it takes that content's exact size and hides it: mark the card that is loading, and its
+  text keeps the space.
+- **It pulses only where the reader allows motion**, gently, on opacity. With reduced motion asked for, it stands still.
+- **For assistive technology** a skeleton is nothing: put `aria-hidden="true"` on it (or on what holds the skeletons), and
+  `aria-busy="true"` on the region that is loading, removed when it has loaded.
+- The fill is `--vera-border`; forced colors draw it in the system's gray. `data-vera-look="none"` drops the look.

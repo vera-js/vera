@@ -141,6 +141,7 @@ const PACKAGES = {
   '@vera-components/lightbox': 'vera-components/lightbox',
   '@vera-components/badge': 'vera-components/badge',
   '@vera-components/separator': 'vera-components/separator',
+  '@vera-components/skeleton': 'vera-components/skeleton',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
