@@ -27,5 +27,6 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
   (a row of actions at the end), and `media`, which runs to the card's edges. As the first or last child it takes the card's
   corners too.
 - **The whole card as one link:** mark the link in its title `data-vera-part="link"`; its hit area covers the card, so the card
-  is one tab stop with the title as its name. Buttons and other links inside stay their own, above it. Keep them few.
+  is one tab stop with the title as its name. Buttons and other links inside stay their own, above it. Keep them few. The focus ring is drawn round the card. The
+  price: text in a card that is one link cannot be selected by dragging over it.
 - A stat or an empty state inside a card adds no padding of its own: the card's is theirs. `data-vera-look="none"` drops the look.

@@ -3,6 +3,7 @@
  * edges; the link part makes the whole card its hit area while a button inside stays its own; and look none.
  */
 import { expect } from '@esm-bundle/chai';
+import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/card/dist/development/vera-card.js';
 import { ON } from './engine.js';
 
@@ -45,6 +46,22 @@ describe('card', () => {
     expect(body?.closest('a'), `${ON}: the body is the link`).to.equal(card.querySelector('a'));
     const button = card.querySelector('button').getBoundingClientRect();
     expect(document.elementFromPoint(button.left + 2, button.top + 2), 'the button is its own').to.equal(card.querySelector('button'));
+  });
+
+  it('a keyboard focus on the link shows a ring, on the card or on the link', async () => {
+    const card = await place('<article data-vera-card><h3 data-vera-part="title"><a data-vera-part="link" href="#x">T</a></h3><p>body</p></article>');
+    await sendKeys({ press: 'Tab' });
+    const link = card.querySelector('a');
+    expect(document.activeElement, `${ON}: CONTROL, the link has focus`).to.equal(link);
+    const ring = (node) => getComputedStyle(node).outlineStyle !== 'none' && parseFloat(getComputedStyle(node).outlineWidth) > 0;
+    expect(ring(card) || ring(link), 'a ring').to.equal(true);
+  });
+
+  it("the hit area keeps the card's round corners: a point just inside the box at a corner is not the link", async () => {
+    const card = await place('<article data-vera-card style="--vera-radius:16px"><h3 data-vera-part="title"><a data-vera-part="link" href="#x">T</a></h3><p style="block-size:60px">body</p></article>');
+    const edge = card.getBoundingClientRect();
+    expect(document.elementFromPoint(edge.left + 30, edge.top + 60)?.closest('a'), `${ON}: CONTROL, inside is the link`).to.equal(card.querySelector('a'));
+    expect(document.elementFromPoint(edge.left + 2, edge.top + 2)?.closest('a') ?? null, 'the corner').to.equal(null);
   });
 
   it('data-vera-look="none" drops it', async () => {

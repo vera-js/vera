@@ -10,7 +10,8 @@
  * - **Parts**: `header`, `title`, `description`, `footer` (a row of actions, at the end), and `media`, which bleeds to the card's
  *   edges (Mantine's and Fluent's negative margins), its corners the card's own less the border (Web Awesome's inner radius).
  * - **The whole card as one link** (Primer's): a `data-vera-part="link"` covers the card with its hit area, so one link is one
- *   tab stop and one name; other controls inside sit above it and stay their own.
+ *   tab stop and one name; other controls inside sit above it and stay their own. Its focus ring is drawn on the card where the engine has
+ *   `:has()`, else on the link. The price, Primer's too: text in the card cannot be selected by dragging over it.
  */
 import { BORDER, FG_MUTED, FOCUS, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
@@ -34,7 +35,9 @@ export const LOOK =
   `${part('media')}{display:block;margin-inline:calc(-1 * ${PAD});max-inline-size:none;inline-size:calc(100% + 2 * ${PAD})}` +
   `${part('media', ':first-child')}{margin-block-start:calc(-1 * ${PAD});border-start-start-radius:calc(${OUTER} - 1px);border-start-end-radius:calc(${OUTER} - 1px)}` +
   `${part('media', ':last-child')}{margin-block-end:calc(-1 * ${PAD});border-end-start-radius:calc(${OUTER} - 1px);border-end-end-radius:calc(${OUTER} - 1px)}` +
-  `:where(${CARD} [data-vera-part="link"])::after{content:"";position:absolute;inset:0;border-radius:inherit}` +
-  `:where(${CARD} [data-vera-part="link"]:focus-visible){outline:none}` +
-  `${at(':has([data-vera-part="link"]:focus-visible)')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
+  /** The link's hit area: the card's own corners, less its edge, so no square corner sticks out past a round one. */
+  `:where(${CARD} [data-vera-part="link"])::after{content:"";position:absolute;inset:0;border-radius:calc(${OUTER} - 1px)}` +
+  /** The ring moves to the card only where the engine has :has(); without it (Firefox 120) the link keeps its own. */
+  `@supports selector(:has(*)){:where(${CARD} [data-vera-part="link"]:focus-visible){outline:none}` +
+  `${at(':has([data-vera-part="link"]:focus-visible)')}{outline:2px solid ${FOCUS};outline-offset:2px}}` +
   `:where(${CARD} :is(a,button,input,select,textarea,summary):not([data-vera-part="link"])){position:relative;z-index:1}`;
