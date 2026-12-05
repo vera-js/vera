@@ -21,7 +21,7 @@ const at = (more = ''): string => `:where(${EMPTY}${more})`;
 
 export const LOOK =
   `${at()}{display:flex;flex-direction:column;align-items:center;gap:.5em;box-sizing:border-box;padding:clamp(2em,10%,3em) clamp(1em,5%,2em);text-align:center}` +
-  /** In a card the padding is the card's: two would stack. */
+  /** In a card the padding is the card's: two would stack. A card whose look is off drops this one's whole look too. */
   `:where([data-vera-card]>${EMPTY}){padding:0}` +
   `${at('>[data-vera-part="icon"]:not(img)')}{display:grid;place-items:center;inline-size:2.5em;block-size:2.5em;margin-block-end:.5em;` +
   `border-radius:${RADIUS};background:color-mix(in srgb,${FG} 8%,transparent);color:${FG_MUTED};font-size:1.25em}` +

@@ -39,6 +39,8 @@ describe('empty-state', () => {
   it('directly in a card it adds no padding', async () => {
     const inCard = await place(`<article data-vera-card>${EMPTY}</article>`);
     expect(getComputedStyle(inCard).paddingTop, ON).to.equal('0px');
+    const inBare = await place(`<article data-vera-card data-vera-look="none">${EMPTY}</article>`);
+    expect(getComputedStyle(inBare).textAlign, 'a card whose look is off drops its look too').to.not.equal('center');
   });
 
   it('data-vera-look="none" drops it', async () => {

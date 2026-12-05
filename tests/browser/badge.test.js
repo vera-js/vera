@@ -64,6 +64,34 @@ describe('badge', () => {
     }
   });
 
+  it('a solid badge reads at 4.5:1 or more on every tone in both schemes (CONTROL: a text color equal to the fill reads 1:1)', async () => {
+    /** Any computed color as sRGB bytes: the engine paints it, so no color syntax is parsed here. */
+    const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgb = (color) => {
+      paint.clearRect(0, 0, 1, 1);
+      paint.fillStyle = color;
+      paint.fillRect(0, 0, 1, 1);
+      return [...paint.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    const lum = (bytes) => {
+      const [r, g, b] = bytes.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (node) => {
+      const [a, b] = [lum(rgb(style(node).color)), lum(rgb(style(node).backgroundColor))].sort((p, q) => q - p);
+      return (a + 0.05) / (b + 0.05);
+    };
+    const [control] = await place('<span data-vera-badge="danger" data-vera-badge-variant="solid" style="--vera-accent-fg:var(--vera-danger,light-dark(#c4321c,#ff7a66))">a</span>');
+    expect(ratio(control), `${ON}: CONTROL`).to.be.below(1.1);
+    for (const scheme of ['light', 'dark']) {
+      box.style.colorScheme = scheme;
+      for (const name of ['accent', 'success', 'warning', 'danger', '']) {
+        const [solid] = await place(`<span data-vera-badge="${name}" data-vera-badge-variant="solid">a</span>`);
+        expect(ratio(solid), `${scheme} ${name || 'neutral'}`).to.be.at.least(4.5);
+      }
+    }
+  });
+
   it("the author's hue replaces the tone, and a page's theme token sets it", async () => {
     const [own, themed] = await place('<span data-vera-badge="success" style="--vera-badge-color:rgb(1, 2, 3)">a</span><span data-vera-badge="danger" style="--vera-danger:rgb(4, 5, 6)">b</span>');
     expect(style(own).color, ON).to.equal('rgb(1, 2, 3)');
