@@ -896,14 +896,18 @@ from another machine, or after that is undone, has a variable changed.
 - **A scrollbar that takes room does not move the split of two `flex: 1 1 0` border boxes; a padding does.** In 800 pixels one pane with a 15 pixel scrollbar:
   400 and 400 on Chromium 159 and Playwright's WebKit 27, as in a grid. With a padding of 20 on one: 420 and 380 on those and on Firefox 159. Firefox showed no scrollbar
   of any width in the probe, so it is not measured there. (One run each, headless, Windows 11, 2026-12-03.)
-- **Firefox's first layout costs ~100 ms more on a page that loaded several separate ES modules, whatever they hold.**
-  Playwright Firefox 159 (Playwright 1.65.1), headed, Windows 11, 2026-12-05, a fresh browser per page; the same 100
-  toolbars of five buttons appended, then one forced layout, timed alone (`bench/components/race.mjs`, `VERA_RACE_STEPS=1`,
-  5 pages each). The layout step: an import map and no import, 18.5 ms; the map and ~60 KB of other module code, 10.5;
-  VeraJS's core, renderer and styles bundled into one file and wired, fast (12.9 ms the whole sample); the same three as
-  separate modules through the map, nothing called, 130; by direct URL with no map, 155. One of them alone: core 7.1,
-  renderer 10.0, styles 8.4; all three, 111. No stylesheet was on any of those pages. 300 closed `<vera-dialog>`s read
-  93.5 ms through the map and 29.4 bundled (MUI's bundle 95.0). Chromium and WebKit on the same pages show no such step.
+- **Firefox's first layout can cost ~100 ms more on a page that loaded several separate ES modules than on the same code
+  bundled into one file; not every such page pays it, and what decides it is not yet known.** Playwright Firefox 159
+  (Playwright 1.65.1), headed, Windows 11, 2026-12-05, a fresh browser per page (`bench/components/race.mjs`). With 100
+  toolbars of five buttons appended, then one forced layout, timed alone (`VERA_RACE_STEPS=1`, 5 pages each), the layout
+  step: an import map and no import, 18.5 ms; the map and ~60 KB of other module code, 10.5; VeraJS's core, renderer and
+  styles bundled into one file and wired, fast (12.9 ms the whole sample); the same three as separate modules through the
+  map, nothing called, 130; by direct URL with no map, 155; one of them alone: core 7.1, renderer 10.0, styles 8.4; all
+  three, 111. No stylesheet was on any of those pages. Component races, the same bytes through the map and bundled (15
+  pages each): 300 closed `<vera-dialog>` 149.8 and 28.9 ms; ten opens of a 200-option `<vera-select>` 217.2 and 146.5;
+  but 300 `<vera-button>` 19.9 and 23.4, 300 `<vera-icon>` 17.3 and 16.5, 300 `<vera-spinner>` 24.5 and 22.6, and 200
+  closed `<vera-select>` 155.4 and 165.1, though those pages load several modules too. On Chromium 159 and Playwright's
+  WebKit 27.2 the dialog race's map arm showed no such cost (20.5 and 17.7 ms; the page shapes were not run there).
   Consequence: every component race carries a bundled VeraJS arm built as the rivals are (the npm mode) beside the
   import-map arm (the CDN mode), and the bar is read on both rows; the CDN row's Firefox cost is reported, not hidden.
   Not measured on macOS Firefox. (2026-12-05)
