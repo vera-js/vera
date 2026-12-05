@@ -16,7 +16,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The clean build of 113 packages took 12.8 to 21.3 minutes on public runners on one tree (2026-12-05): 40 holds
+    # the slowest reading with room, and still ends a hang.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Guard - private material must never be committed here
@@ -66,7 +68,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     continue-on-error: true
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
