@@ -20,6 +20,7 @@ export const LOOK =
   /** The marks: over the field, taking no pointer, its text transparent; a mention tinted with the accent, its corners round on each line. */
   `:where([${MARK}="marks"]){position:absolute;box-sizing:border-box;margin:0;border-style:solid;border-color:transparent;overflow:hidden;pointer-events:none;color:transparent}` +
   `:where([${MARK}="marks"] mark){color:transparent;background:color-mix(in srgb,${ACCENT} 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}` +
+  `:where([${MARK}="marks"][${MARK}-line]){display:flex;align-items:center}` +
   `:where([data-vera-look="none"] [${MARK}="marks"],[data-vera-look="none"]>[${MARK}="marks"]){display:none}` +
   `@media (forced-colors:active){${forced}:where([${MARK}="marks"] mark){background:none;border-block-end:2px solid Highlight}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */

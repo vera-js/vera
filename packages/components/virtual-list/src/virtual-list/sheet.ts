@@ -21,13 +21,13 @@ export const RULES =
   /** Out of the flow, at its own place: a row with focus that is far from what is seen. */
   `:where(${LIST}>[data-vera-kept]){position:absolute;inset-inline:0;inset-block-start:var(--_vera-virtual-at)}` +
   /**
-   * Across, and in a grid, the spacers are the list's padding along the axis: as items they would have the page's `gap` beside them,
-   * which no size counts. The kept row at its place along the axis.
+   * Across, and in a grid, the spacers are the list's padding along the axis, written inline by the element so a page's reset of a
+   * list's padding does not take them: as items they would have the page's `gap` beside them, which no size counts. The kept row at its place along the axis.
    */
   `:where(${ACROSS},${GRID})::before,:where(${ACROSS},${GRID})::after{content:none}` +
-  `:where(${ACROSS}){display:flex;padding-inline:var(--_vera-virtual-before) var(--_vera-virtual-after)}:where(${ACROSS}>*){flex:none}` +
+  `:where(${ACROSS}){display:flex}:where(${ACROSS}>*){flex:none}` +
   `:where(${ACROSS}>[data-vera-kept]){inset-inline:auto;inset-block:0;inset-inline-start:var(--_vera-virtual-at)}` +
   /** A grid: the items in columns of one share each, the page's `gap` between them. */
-  `:where(${GRID}){display:grid;grid-template-columns:repeat(var(--_vera-virtual-columns,1),minmax(0,1fr));padding-block:var(--_vera-virtual-before) var(--_vera-virtual-after)}` +
+  `:where(${GRID}){display:grid;grid-template-columns:repeat(var(--_vera-virtual-columns,1),minmax(0,1fr))}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   `:where(${ROOT}[hidden]:not([hidden="until-found"])){display:none}`;

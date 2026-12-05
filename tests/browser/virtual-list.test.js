@@ -364,6 +364,25 @@ it('a grid: lines of four, asked for by whole lines, the page\'s gap counted, an
   expect(host.range.end).to.equal(1000);
 });
 
+it("a page's reset of a list's padding does not take the spacers, across and in a grid (CONTROL: a rule of the same reset does)", async () => {
+  const reset = document.head.appendChild(document.createElement('style'));
+  reset.textContent = 'ul{padding:0}';
+  try {
+    await mount({ more: 'orientation="horizontal"', style: 'block-size:100px' });
+    expect(host.scrollWidth >= 1000 * 40, `${ON}: across, the bar is as long as all of them`).to.equal(true);
+    expect(getComputedStyle(list).paddingInlineEnd, 'across, the spacer after').to.not.equal('0px');
+    holder.remove();
+    await mount({ more: 'columns="4"' });
+    expect(host.scrollHeight >= 250 * 40, `${ON}: a grid, the bar is as long as all of them`).to.equal(true);
+    const probe = document.body.appendChild(document.createElement('ul'));
+    probe.style.cssText = '';
+    expect(getComputedStyle(probe).paddingInlineStart, 'CONTROL: the reset takes a plain list').to.equal('0px');
+    probe.remove();
+  } finally {
+    reset.remove();
+  }
+});
+
 it('plain rows: the element takes the keyboard, and its keys scroll it', async () => {
   await mount({ more: 'data-plain' });
   expect([host.getAttribute('tabindex'), host.getAttribute('role')], ON).to.deep.equal(['0', 'group']);

@@ -170,6 +170,11 @@ const serve = (host: VirtualListHost, orientation: string | null, columns: strin
     spacers?.write('--_vera-virtual-before', `${top - debt}px`);
     spacers?.write('--_vera-virtual-after', `${after}px`);
     if (per > 1) spacers?.write('--_vera-virtual-columns', String(per));
+    /** Across and in a grid the spacers are the list's own padding along the axis, inline: a page's `ul { padding: 0 }` would beat a rule. */
+    if (across || per > 1) {
+      spacers?.write(across ? 'padding-inline-start' : 'padding-block-start', `${top - debt}px`);
+      spacers?.write(across ? 'padding-inline-end' : 'padding-block-end', `${after}px`);
+    }
     for (const { row, index } of all) {
       const kept = outside(index);
       if (kept) {

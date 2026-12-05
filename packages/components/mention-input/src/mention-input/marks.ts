@@ -27,7 +27,8 @@ export const createMarks = (host: HTMLElement, field: HTMLTextAreaElement | HTML
   /** An input's one line is in the middle of its height, as the engine draws it. */
   const text = lines ? layer : layer.appendChild(doc.createElement('span'));
   layer.style.whiteSpace = lines ? 'pre-wrap' : 'pre';
-  if (!lines) layer.style.cssText += ';display:flex;align-items:center';
+  /** By the sheet, on this mark: a display written inline would beat its rule for `hidden`. */
+  if (!lines) layer.setAttribute(`${mark}-line`, '');
   host.append(layer);
   let drawn = '';
 
@@ -54,6 +55,8 @@ export const createMarks = (host: HTMLElement, field: HTMLTextAreaElement | HTML
   };
   const sized = win.ResizeObserver === undefined ? null : new win.ResizeObserver(fit);
   sized?.observe(field);
+  /** The host too: what moves the field mostly resizes the host. A field that moves inside it alone is fitted at the next draw. */
+  sized?.observe(host);
 
   return {
     layer,

@@ -61,7 +61,7 @@ about 400,000 rows of 40 px. Development says so where a list is higher. Show pa
 
 **Across:** `orientation="horizontal"` lays the rows in a line that scrolls sideways, right to left too, a strip of cards or a
 timeline. Give the element a width; a row's `estimate` and its measured size are its width. End, and Cmd with the arrow that goes
-forward, go to the last.
+forward, go to the last. Its direction is read when it is served: a page that turns `dir` later sets `orientation` again with it.
 
 **A grid:** `columns="4"` lays the rows in lines of four down the page, each a share of the width, with the list's own `gap` between
 them. `virtualrange` asks for whole lines: `start` is a multiple of four. A line is as high as its first item's top to the next

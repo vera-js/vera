@@ -229,6 +229,20 @@ describe('the marks', () => {
     expect(getComputedStyle(holder.querySelector('[data-vera-part="marks"]')).display).to.equal('none');
   });
 
+  it('a one-line field: the marks go once the mention is deleted (CONTROL: drawn while it is there)', async () => {
+    await mount('', '<input style="inline-size:300px;block-size:40px;font:16px monospace">');
+    fill('hi @ann');
+    field.blur();
+    field.focus();
+    const layer = () => holder.querySelector('[data-vera-part="marks"]');
+    await until(() => marks().length === 1, `${ON}: CONTROL, one mark`, 2000);
+    expect(layer().getClientRects().length, 'CONTROL: drawn').to.equal(1);
+    field.select();
+    await sendKeys({ press: 'Backspace' });
+    await until(() => layer().hidden, `${ON}: hidden`, 2000);
+    expect(layer().getClientRects().length, 'no box').to.equal(0);
+  });
+
   it('the field stays the one hit: a press on a mark puts the caret in the field', async () => {
     await mount();
     fill('hi @ann');
