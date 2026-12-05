@@ -8,8 +8,10 @@
  * list serves both. Other keys keep the order written.
  */
 
-/** Which spelling: Apple's symbols, Windows' words, or everyone else's words. */
-export type Platform = 'apple' | 'windows' | 'other';
+import type { Platform } from '@verajs/components-utils';
+
+/** Which spelling, and how the reader's is found: one check that every component shares, kbd's public API unchanged. */
+export { platformOf, type Platform } from '@verajs/components-utils';
 
 /** One key as shown: its visible text, and the word to speak when that text is a symbol (`null` when it is a word). */
 export type SpelledKey = { readonly text: string; readonly word: string | null };
@@ -117,18 +119,4 @@ export const spellKeys = (keys: string, platform: Platform): readonly SpelledKey
     platform === 'apple' ? APPLE_MODIFIER[modifier] : WORD_MODIFIER(modifier, platform),
   );
   return [...ordered, ...rest];
-};
-
-/**
- * The reader's platform, from what the browser reports: `userAgentData.platform` where it exists (Chromium), else the
- * deprecated but universally present `navigator.platform`. iOS and iPadOS count as Apple (an iPad's keyboard has ⌘).
- *
- * @param nav The navigator to read (the element passes its window's)
- * @returns The platform whose spelling to use
- */
-export const platformOf = (nav: { readonly platform?: string; readonly userAgentData?: { readonly platform?: string } }): Platform => {
-  const reported = nav.userAgentData?.platform || nav.platform || '';
-  if (/^(mac|iphone|ipad|ipod|ios)/i.test(reported)) return 'apple';
-  if (/^win/i.test(reported)) return 'windows';
-  return 'other';
 };

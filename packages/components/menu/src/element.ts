@@ -17,7 +17,7 @@
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isApple, isPopoverOpen, itemText, markCrossed, nextId, serveFound } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -161,7 +161,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     for (const rule of menu.querySelectorAll('hr')) lent.write(rule, 'role', 'separator');
     return all;
   };
-  const mac = isApple(win);
+  const mac = platformOf(win.navigator) === 'apple';
   /**
    * The items as they are now: here, and at each opening, since the page may have added some. What left the menu since
    * is given back first, so a menu the page renders anew at each opening holds none of its old items.

@@ -10,7 +10,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, fold, isApple, labelName, languageOf, matching, nextId, ownLabel, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, fold, labelName, languageOf, matching, nextId, ownLabel, platformOf, words } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { best, nameOf } from './command-palette/commands.js';
@@ -77,7 +77,7 @@ const opensApart = (node: HTMLElement): node is HTMLAnchorElement => {
 const serve = (host: PaletteHost) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  const apple = isApple(win);
+  const apple = platformOf(win.navigator) === 'apple';
   const id = nextId('vcp');
   const lent = borrow();
   /** Writes it where the node has none: the author's own stays. */
