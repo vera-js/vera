@@ -58,11 +58,11 @@ const list = (repo, sha) => {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * **How long the wait lasts: 120 polls 30 s apart, 60 minutes**, longer than CI's cap (`ci.yml`'s `timeout-minutes`)
+ * **How long the wait lasts: 190 polls 30 s apart, 95 minutes**, longer than CI's cap (`ci.yml`'s `timeout-minutes`)
  * plus the time its jobs sit queued, and shorter than this job's own cap (`release.yml`'s) less the steps around the
  * wait. `tests/ci-timeouts.test.mjs` reads all three and holds those two margins, so a cap raised alone goes red.
  */
-export const WAIT_ATTEMPTS = 120;
+export const WAIT_ATTEMPTS = 190;
 export const WAIT_MS = 30000;
 
 /**
