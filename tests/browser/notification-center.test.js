@@ -375,7 +375,8 @@ describe('vera-notification-center', () => {
     expect(await faults(), ON).to.deep.equal([]);
     await press(p.trigger);
     await opened(p);
-    await until(() => p.popup.getAnimations().every((animation) => animation.playState === 'finished'), `${ON}: faded in`, 2000);
+    /** Its computed opacity, not its animations: before the fade starts the list is empty and every() of it is true. */
+    await until(() => getComputedStyle(p.popup).opacity === '1', `${ON}: faded in`, 2000);
     expect(await faults(), `${ON}: open`).to.deep.equal([]);
     p.$('ul').replaceChildren();
     await until(() => display(p.part('empty')) !== 'none', `${ON}: the empty part shows`, 2000);
