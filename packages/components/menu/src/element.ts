@@ -324,10 +324,12 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     };
     const onContext = (event: MouseEvent) => {
       heard = true;
+      /** Read and cleared first, so a contextmenu that is not ours (a text field's, one the page took) leaves no mark either. */
+      const touched = pointed;
+      pointed = false;
       if (event.defaultPrevented || writes(event)) return;
       event.preventDefault();
-      place(event.button === -1 && !pointed ? (event.target as Element) : null, event.clientX, event.clientY);
-      pointed = false;
+      place(event.button === -1 && !touched ? (event.target as Element) : null, event.clientX, event.clientY);
       if (!held) return show();
       doc.addEventListener('pointerup', onHeldEnd, true);
       doc.addEventListener('pointercancel', onHeldEnd, true);
