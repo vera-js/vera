@@ -24,7 +24,8 @@ document.querySelector('vera-chip-group').addEventListener('click', (event) => {
 ```
 
 **Put your chips in it**, at any depth: anything with `data-vera-chip`, with `@vera-components/chip`'s look or your own. Each
-chip's own control is an item: the `<button>` that removes it, or a filter chip's checkbox, each a direct child of the chip. A
+chip's own control is an item: the `<button>` that removes it, a link the chip is (a tag that goes to its page), or a filter
+chip's checkbox, each a direct child of the chip. Delete and Backspace click buttons only, never a link. A
 radio is not one: radios of one name already are one tab stop, moved by the arrows, by the browser. A chip in a `hidden` subtree
 is passed over, and so is a disabled control. The element writes `role="toolbar"` on the host, where you wrote no role, and
 `tabindex` on the items. It renders nothing and never moves your nodes; what it writes is given back when it goes.

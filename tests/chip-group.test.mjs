@@ -52,10 +52,10 @@ test('the host is a toolbar with one tab stop over each chip\'s own control; a r
     `${chip('a')}<span data-vera-chip>static</span>` +
       '<label data-vera-chip><input type="checkbox" value="s"> S</label>' +
       '<label data-vera-chip><input type="radio" name="r" value="r1"> R</label>' +
-      `<div hidden>${chip('h')}</div>${chip('b')}`,
+      `<div hidden>${chip('h')}</div>${chip('b')}<span data-vera-chip><a href="#t" id="l">tag</a></span>`,
   );
   assert.equal(el.getAttribute('role'), 'toolbar');
-  assert.deepEqual(stops(el), ['a:0', 's:-1', 'b:-1']);
+  assert.deepEqual(stops(el), ['a:0', 's:-1', 'b:-1', 'l:-1']);
   assert.equal(said.length, 0, said.join(' | '));
   drop(el);
   await settle();
@@ -176,4 +176,16 @@ test('development warns once, with a code, when the group has no name; productio
   drop(el);
   await mount(ROW, 'aria-labelledby="x"').then(drop);
   assert.deepEqual(said, [], 'CONTROL: named, nothing');
+});
+
+test('a link chip is moved over by the arrows, and Delete on it is the page\'s, never a click', async () => {
+  const el = await mount(`${chip('a')}<span data-vera-chip><a href="#t" id="l">tag</a></span>`);
+  let clicks = 0;
+  el.addEventListener('click', () => clicks++);
+  doc.getElementById('a').focus();
+  key(doc.activeElement, 'ArrowRight');
+  assert.equal(focused(), 'l');
+  assert.equal(key(doc.activeElement, 'Delete'), true, 'not taken');
+  assert.equal(clicks, 0);
+  drop(el);
 });

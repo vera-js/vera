@@ -19,8 +19,8 @@ import { LOOK, SHEET } from './chip-group/sheet.js';
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-chip-group', ownsChildren: true } as const;
 
-/** A chip's own control: the button that removes it, or a filter chip's checkbox. */
-const ITEM = '[data-vera-chip]>button,label[data-vera-chip]>input[type="checkbox"]';
+/** A chip's own control: the button that removes it, a link the chip is (a tag that goes to its page), or a filter chip's checkbox. */
+const ITEM = '[data-vera-chip]>button,[data-vera-chip]>a[href],label[data-vera-chip]>input[type="checkbox"]';
 
 export const setup = (host: HTMLElement) => {
   /** A server writes the markup only: keys and focus are the page's. */

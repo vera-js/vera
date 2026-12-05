@@ -82,7 +82,8 @@ page in every engine. A press with Ctrl, Command or the middle button is the bro
 **Groups** are lists inside a row, with the group's name in an element just before them. A group with no match is hidden. Name them for
 what the commands do ("Pages", "Actions"): links and buttons become `role="option"`, so a screen reader no longer says "link", and the
 group's name is what tells. The element hides rows with `hidden`, and a rule of yours that gives a row a
-`display` wins over that: add `[hidden] { display: none !important }`.
+`display` wins over that: add `[hidden] { display: none !important }`. Rows are `<li>`s: with `filter="fuzzy"`, a wrapper of yours
+that is no `<li>` (a `<div>` around some buttons) stays where it is, so its commands are shown together, not each in its rank.
 
 **`shortcut`** is heard on the document. `mod` is Command on Apple systems and Control elsewhere. It needs `mod`, `ctrl`,
 `meta` or `alt`: a letter alone is typed into fields and spoken by accident. `mod+space` is the space bar. Pressed again it closes the dialog. It is left alone where the page canceled the key,
