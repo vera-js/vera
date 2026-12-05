@@ -1,4 +1,10 @@
 {
   "about": "Packages whose latest version on npm was published by hand (every package's first is, by rule) and whose Trusted Publisher binding a person read with `npm trust list <name>` (it needs the owner's second factor, so CI cannot read it). Each entry: the workflow file the binding names, the day it was read, who read it, and what the command printed, its lines joined by \"; \" (it prints one binding over several lines and does not name the package). scripts/check-publishers.mjs reads it, and is red for an entry once CI has published that package (remove it then). docs/RELEASING.md, Adding a package.",
-  "bindings": {}
+  "bindings": {
+    "@verajs/directives": {
+      "workflow": "release.yml",
+      "read": "2026-12-05",
+      "line": "type: github; id: 70fdad6c-e159-437d-b292-9bd66c97e2db; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
+    }
+  }
 }
