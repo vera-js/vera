@@ -82,7 +82,7 @@ test('observedAttributes and the registered tag stay inside the declaration', ()
 });
 
 test('every declared token appears in the stylesheet, and the stylesheet uses no undeclared --vera token', () => {
-  const css = VeraSelect.styles;
+  const css = VeraSelect.styles.cssText;
   for (const token of selectSurface.tokens) assert.ok(css.includes(`var(${token}`), `${token} is declared but unused`);
   for (const used of new Set(css.match(/--vera-[a-z-]+/g)))
     assert.ok(selectSurface.tokens.includes(used), `stylesheet uses undeclared token ${used}`);

@@ -425,3 +425,16 @@ export const SELECT_STYLES = /* css */ `
     }
   }
 `;
+
+/**
+ * **The rules as one constructed sheet, which every select's shadow root adopts**, with the text beside it for where there
+ * is none to adopt (the server's `<style>`, jsdom). Handed over as text, each select's root got its own `<style>` and
+ * parsed the rules again. Built here, never with `@verajs/styles`' `css`: that constructs its sheet unguarded, so a server
+ * with no `CSSStyleSheet` would throw at this import, and it would add a runtime dependency a CDN page's import map must name.
+ */
+export const SELECT_SHEET: { cssText: string; styleSheet?: CSSStyleSheet } = { cssText: SELECT_STYLES };
+if (typeof CSSStyleSheet === 'function') {
+  const styleSheet = new CSSStyleSheet();
+  styleSheet.replaceSync?.(SELECT_STYLES);
+  SELECT_SHEET.styleSheet = styleSheet;
+}

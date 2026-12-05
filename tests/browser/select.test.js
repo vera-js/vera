@@ -52,6 +52,23 @@ it('the default select paints: the trigger takes the stylesheet inside the shado
   element.remove();
 });
 
+it('a select moved into an iframe document keeps its look there (CONTROL: the same select in this document)', async () => {
+  const element = await mount();
+  const radius = () => element.ownerDocument.defaultView.getComputedStyle(element.shadowRoot.querySelector('[part="trigger"]')).borderTopLeftRadius;
+  expect(radius(), 'CONTROL: here').to.equal('8px');
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  try {
+    /** The shared sheet was built by this window, so the other document takes the rules as text. */
+    iframe.contentDocument.body.append(element);
+    await frame();
+    await frame();
+    expect(element.ownerDocument === iframe.contentDocument, 'CONTROL: it is there').to.equal(true);
+    expect(radius(), 'the look went along').to.equal('8px');
+  } finally {
+    iframe.remove();
+  }
+});
+
 it('::part() from the page beats the component’s own rule — the shadow override door works', async () => {
   const element = await mount();
   await withStyle('vera-select::part(trigger) { border-radius: 0px; padding-left: 40px; }', async () => {

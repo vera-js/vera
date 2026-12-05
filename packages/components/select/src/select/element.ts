@@ -31,7 +31,7 @@ import { spread } from '@verajs/renderer/spread';
 import { keyed } from '@verajs/renderer/keyed';
 import { listbox, type SelectOption } from '@vera-hooks/listbox';
 import { slotted } from '@verajs/renderer/slots';
-import { SELECT_STYLES } from './styles.js';
+import { SELECT_SHEET } from './styles.js';
 import { contentName, createStandIn, nextId, ownLabel, type StandIn, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
@@ -367,7 +367,7 @@ export class VeraSelect extends HTMLElement {
   declare readonly '~events'?: {
     change: CustomEvent<{ value: string | string[]; selectedOptions: SelectOption[] }>;
   };
-  static styles = SELECT_STYLES;
+  static styles = SELECT_SHEET;
   static formAssociated = true;
   static observedAttributes = [
     'multi',
