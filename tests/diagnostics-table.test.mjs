@@ -73,11 +73,18 @@ const raised = new Map();
  * **Kernel seam names look exactly like codes** (`seams.contribute('motion-driver', …)`, read as `seam('motion-driver')`)
  * and a doc comment names them where neither call is, so they are collected across motion's sources first and
  * subtracted from the broad scan below, as directive names are. A seam name that is ALSO a code would hide that code,
- * so that overlap is asserted empty.
+ * so that overlap is asserted empty. The host reads its driver's seam through a kind-keyed table
+ * (`const SEAM = { play: 'motion-driver', scroll: 'motion-driver-scroll' }`, then `seam(SEAM[kind])`), so a name
+ * that table holds is a seam name too, even before any module contributes it.
  */
-const SEAMS = new Set(files(fsPath(new URL('../packages/motion/src', import.meta.url)))
-  .flatMap((path) => [...readFileSync(path, 'utf8').matchAll(/\b(?:contribute|seam)\(\s*'([a-z][a-z0-9-]*)'/g)].map((m) => m[1])));
+const SEAMS = new Set(files(fsPath(new URL('../packages/motion/src', import.meta.url))).flatMap((path) => {
+  const text = readFileSync(path, 'utf8');
+  const called = [...text.matchAll(/\b(?:contribute|seam)\(\s*'([a-z][a-z0-9-]*)'/g)].map((m) => m[1]);
+  const tabled = [...text.matchAll(/\bconst SEAM = \{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/'([a-z][a-z0-9-]*)'/g)].map((v) => v[1]));
+  return [...called, ...tabled];
+}));
 assert.ok(SEAMS.has('motion-driver'), `CONTROL: the seam names were read (${[...SEAMS].join(', ') || 'none'})`);
+assert.ok(SEAMS.has('motion-driver-scroll'), `CONTROL: the host's seam table was read (${[...SEAMS].join(', ')})`);
 /** Three roots since the package cut: the engine, the motion engine (@verajs/motion — its codes
  *  flow through the same reject/PROSE table), and the shared value grammar. */
 const ROOTS = ['../packages/directives/src', '../packages/motion/src', '../packages/shared-utils/src'];
