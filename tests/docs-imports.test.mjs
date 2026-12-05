@@ -142,6 +142,7 @@ const PACKAGES = {
   '@vera-components/badge': 'vera-components/badge',
   '@vera-components/separator': 'vera-components/separator',
   '@vera-components/skeleton': 'vera-components/skeleton',
+  '@vera-components/meter': 'vera-components/meter',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',

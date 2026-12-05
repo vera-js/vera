@@ -1,0 +1,24 @@
+# @vera-components/meter
+
+`[data-vera-meter]`: a look on the native `<meter>` you write: a pill track, and a fill in the tone its value earns. Private
+until launch.
+
+<!-- recipe -->
+```js
+import '@vera-components/meter';
+
+document.body.innerHTML = `
+  <label>Battery <meter data-vera-meter min="0" max="100" low="20" high="60" optimum="100" value="45">45%</meter></label>
+  <label>Disk used <meter data-vera-meter value="0.8">80%</meter></label>`;
+```
+
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+
+- **It is the platform's `<meter>`**: `value`, `min`, `max`, `low`, `high` and `optimum` are yours, and assistive technology
+  reads them as they are. Give it a label, and its value as text inside for an engine that shows none.
+- **The fill's tone is the engine's judgment of the value**: in the optimum region `--vera-success`, one region away
+  `--vera-warning`, two away `--vera-danger`. A plain gauge, with no `low`, `high` or `optimum`, is `--vera-accent`: a disk
+  80% full is not good or bad until you say so.
+- **The track** is an 8px pill, `--vera-meter-width` wide (10em without it), with an edge that holds 3:1 against the page.
+- **Forced colors** keep it, in the system's colors. `data-vera-look="none"` on it, or around it, drops the look.
+- For a task's progress, use `<progress>` and `@vera-components/progress`, not a meter.

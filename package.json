@@ -138,6 +138,7 @@
         "./packages/components/badge:build",
         "./packages/components/separator:build",
         "./packages/components/skeleton:build",
+        "./packages/components/meter:build",
         "./packages/shared-types:build",
         "./packages/shared-utils:build",
         "./packages/components-utils:build",
