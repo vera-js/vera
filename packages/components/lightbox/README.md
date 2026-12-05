@@ -38,7 +38,7 @@ With no script each link opens its picture, a new tab works, and the page prints
   index, item }` (`value` is its `value` attribute, else its text; `item` the shown picture's link); a link's own default runs.
   An `<a data-vera-href="picture">` takes the shown picture's `href`, so `download` saves it. Being cloned, an action keeps no
   listener of its own: listen on the element. `aria-disabled="true"` turns one off. The element's `index` is the picture shown,
-  -1 while closed.
+  -1 while closed; it is `undefined` until the element is defined and connected, so read it after `customElements.whenDefined`.
 - **Words** are attributes, read at each opening: `label` (the viewer's name), `count-text` (`{n}` and `{count}`, in the page's
   numerals), `close-text`, `previous-text`, `next-text`, `zoom-text`, `failed-text`, `failed-link-text`, `retry-text`.
 - **The look** is dark whatever the page's scheme: `--vera-lightbox-bg` and `--vera-lightbox-fg`. `data-vera-look="none"` drops the
