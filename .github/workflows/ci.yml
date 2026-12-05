@@ -9,7 +9,7 @@ on:
 # to the jobs after it as one artifact; `checks`, the node suites (split by suite, on each Node version) and the browser
 # suite (one job per engine) run side by side on it. The longest path is `build` and then the slowest job after it, and
 # that path's caps are what the release waits for (scripts/wait-for-ci.mjs, tests/ci-timeouts.test.mjs). Each job pays
-# its own checkout and `npm ci` (1–2 minutes, in eleven jobs, twelve while the one-time Node 26 check stands): CI minutes spent for wall time, which is free on a public repo.
+# its own checkout and `npm ci` (1–2 minutes, in eleven jobs): CI minutes spent for wall time, which is free on a public repo.
 #
 # A hard cap on every job (2026-11-15): a test file whose process never exits (a server left open) hung the job until it
 # was canceled by hand.
@@ -38,7 +38,8 @@ jobs:
       # The same command the gate runs (scripts/clean-build.mjs): on a fresh checkout it is the same build, and one
       # command in both places leaves nothing to drift. It clears .wireit + dist (none here) and refuses beside a live
       # wireit/rollup in this tree (none here either). Built once, on Node 24: the bundles are the same JavaScript
-      # whichever Node then runs them, so the Node 26 suites below read these bytes.
+      # whichever Node then runs them, so the Node 26 suites below read these bytes: measured, a clean build on Node 26
+      # wrote the same 1342 files, every sha256 the same (2026-12-05).
       - run: node scripts/clean-build.mjs
       # The jobs after this one get the dist/ directories and nothing else the build wrote, so the build may write
       # nothing else: any path git does not track, outside a dist/, node_modules or .wireit, is refused here, and a tracked
@@ -58,38 +59,6 @@ jobs:
           name: dist
           path: dist.tgz
           retention-days: 1
-
-  # ONE-TIME, to be removed once a run reads it identical: the Node 26 suites read dist/ built on Node 24, which holds
-  # only if Node 26 builds the same bytes. This builds on 26 and compares every file's sha256 with the artifact's. A
-  # diagnostic, so it never fails the run (the release waits on the run), and a mismatch shows only as this job's own
-  # failure: whoever reads the first run opens this job and quotes its diff's line count. Non-empty means the Node 26
-  # suites read bytes they did not build, and the layout changes before this job is removed.
-  same-build-on-26:
-    needs: build
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
-      - run: node scripts/sync-packages.mjs
-      - run: node scripts/clean-build.mjs
-      - run: find . -name node_modules -prune -o -type f -path '*/dist/*' -print | LC_ALL=C sort | xargs sha256sum > on-26.sha
-      - run: find . -name node_modules -prune -o -type d -name dist -print | xargs rm -rf
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-      - run: tar -xzf dist.tgz && rm dist.tgz
-      - run: find . -name node_modules -prune -o -type f -path '*/dist/*' -print | LC_ALL=C sort | xargs sha256sum > on-24.sha
-      - name: Every built file the same on Node 24 and 26
-        run: |
-          wc -l on-24.sha on-26.sha
-          test -s on-24.sha
-          diff on-24.sha on-26.sha
 
   checks:
     needs: build
