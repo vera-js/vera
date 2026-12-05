@@ -1734,6 +1734,11 @@ from another machine, or after that is undone, has a variable changed.
   row that expected the fill's color (one run each, headless, Windows 11). Firefox 159 has no such pseudo-elements: its fill follows its state
   pseudo-classes, read on the meter. Consequence: on Chromium and WebKit the meter's rows read what the cascade gives the meter and the color each
   pseudo's own rule paints in, from the adopted sheet; the painted fill there is checked by hand.
+- **Playwright's WebKit does not Tab to a link (2026-12-04).** Windows 11, headless, WebKit 27: a row that pressed Tab from the page to an
+  `<a href>`, the only thing that takes focus, never finished; the same file with that row alone timed out, and each other row alone passed (one
+  run each). Chromium 159 and Firefox 159 gave the link the focus. It is the default macOS has too (links are left out of Tab unless a setting says
+  otherwise); Safari itself was not measured. Consequence: a row that needs a link focused as a keyboard would focus it presses a key and then
+  calls `focus()`, and asks `:focus-visible` as its control.
 
 ## Competitors, as their own benchmark entries write them
 
