@@ -23,7 +23,8 @@ With no script each link opens its picture, a new tab works, and the page prints
   A plain click opens the viewer on it. A click with Ctrl, Cmd, Shift or Alt, a middle click, and one the page canceled are the
   browser's.
 - **The viewer** is a native modal `<dialog>`, made at the first opening: the rest of the page is inert while it is open, and Escape
-  closes it. Closing gives focus to the link of the picture last seen, scrolled into view.
+  closes it. Closing gives focus to the link of the picture last seen, scrolled into view. A page that closes it and opens it again
+  at once (`dialog.close()`, then `open(n)`) gets the new opening whole: the close is told a task later, and by then it is open again.
 - **Moving between pictures** is the browser's own swipe and snap, with its fling, and the previous and next buttons, the arrow keys
   (right to left too), Home and End. The count ("2 of 5") turns as the list passes halfway, not once the snap has ended; once it
   has settled, the picture is said and `lightboxchange` fires.
