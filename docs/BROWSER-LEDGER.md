@@ -248,9 +248,10 @@ from another machine, or after that is undone, has a variable changed.
   field reading "abc" with the caret at 2, Home sent as a key: the caret stayed at 2 on Firefox 159 and WebKit 27 on
   macOS 27.2.1, in 4 runs of 4 (the line's start is Cmd+Left on macOS), and went to 0 on Chromium 159 there and on all
   three engines on Windows 11. Those runs did not yet check that the toolbar left the keydown alone; the next did (the
-  keydown reached the window not prevented, on all three), and there the toolbar's field did what Home did in a plain
-  field outside any toolbar (its caret at 1: moved to 0 or stayed, read as one or the other), so Home leaves the caret
-  in a plain single-line field too on macOS Firefox and WebKit. Consequence: `tests/browser/toolbar.test.js` checks
+  keydown reached the window not prevented, on all three), and in it a plain field outside any toolbar, its caret at
+  1, kept the caret at 1 after Home on Firefox and WebKit (the row green with the toolbar's field still at 2, which
+  only a plain caret that stayed allows) and took it to 0 on Chromium. So Home leaves the caret in a plain single-line
+  field too on macOS Firefox and WebKit. Consequence: `tests/browser/toolbar.test.js` checks
   that the toolbar leaves Home to its field and that the caret lands where Home puts it in a plain field, held at the
   start off macOS. Safari itself was not measured. (Playwright, headless, the browser suite on macOS 27.2.1 and
   Windows 11, 2026-12-05.)

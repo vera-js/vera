@@ -138,8 +138,8 @@ const stepUp = async () => {
   if (!navigator.platform.startsWith('Mac')) expect(key, `${ON}: PIN: off macOS, Arrow Up does`).to.equal('ArrowUp');
   return { key, step };
 };
-/** The first row whose top is in the view's top quarter: one a page's step still leaves in view. */
-const nearTop = () => [...list.children].map((each) => each.dataset.name).find((name) => topOf(name) >= -1 && topOf(name) < 100) ?? middle();
+/** The row that spans the view's top edge: a page's step (about 360 px) leaves it inside the 400 px view on every engine. */
+const atTopEdge = () => [...list.children].map((each) => each.dataset.name).find((name) => topOf(name) > -120 && topOf(name) <= 0) ?? middle();
 
 it("a step up by the key that scrolls a plain scroller (Arrow Up; PageUp on macOS WebKit) over rows three times their estimate moves what is seen by the step alone", async function () {
   this.timeout(20000);
@@ -152,7 +152,7 @@ it("a step up by the key that scrolls a plain scroller (Arrow Up; PageUp on macO
   const jumps = [];
   let moved = 0;
   for (let i = 0; i < 20; i++) {
-    const name = key === 'ArrowUp' ? middle() : nearTop();
+    const name = key === 'ArrowUp' ? middle() : atTopEdge();
     const before = topOf(name);
     await sendKeys({ press: key });
     await frames(12);
@@ -162,7 +162,7 @@ it("a step up by the key that scrolls a plain scroller (Arrow Up; PageUp on macO
     }
     const by = topOf(name) - before;
     moved += by;
-    /** The step is the engine's own, as the plain scroller took it: what it may not be is the step and a row's difference, 80 px more. */
+    /** The step is the engine's own, as the plain scroller took it: what it may not be is the step and a row's difference, 80 px more; 40 is half of that. */
     if (by < -1 || by > step + 40) jumps.push(Math.round(by));
   }
   expect(moved > 400, `${ON}: CONTROL, the keys scroll it, ${moved}`).to.equal(true);
