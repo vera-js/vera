@@ -91,7 +91,7 @@ const run = (element: Element, value: string, seams: MotionKernelSeams, driver: 
      * comparison on the shared-rule path. A name read back from a server sheet holds `''` and adopts the first text.
      */
     if (held !== '') {
-      report(element, 'motion-rule-name-collision', [name]);
+      if (__DEV__) report(element, 'motion-rule-name-collision', [name]);
       return;
     }
     delivery.written.set(name, named);
