@@ -73,6 +73,7 @@ const homeMovesTheCaret = async () => {
   const at = plain.selectionStart;
   plain.remove();
   expect([0, 1], `${ON}: PIN: Home in a plain field moves the caret to the start or leaves it`).to.include(at);
+  if (!navigator.platform.startsWith('Mac')) expect(at, `${ON}: PIN: off macOS, Home in a plain field moves the caret to the start`).to.equal(0);
   return at === 0;
 };
 
