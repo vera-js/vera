@@ -859,7 +859,8 @@ from another machine, or after that is undone, has a variable changed.
   later, kept the place in 19 of 20 rounds; waiting for the fade to end first, in 0 of 20; four frames instead of two, in
   18 of 20. Every round that kept it read opacity 0 (`scrollTop` 400 to 441, the read row moved 0), and every round that
   did not (21 of 21) had painted, at opacity 0.07 to 1 (`scrollTop` stayed 400, the row moved 41px, a row's height). `CSS.supports('overflow-anchor', 'auto')` was true in every
-  round. Consequence: the browser row reads a plain painted scroller as the engine's answer and holds the popup to it, after
+  round. Not the top layer's doing: a plain painted 300px scroller there jumped the same 41px (3 runs of 3), and kept the
+  place on Chromium 159 and Firefox 159. Consequence: the browser row reads a plain painted scroller as the engine's answer and holds the popup to it, after
   the fade; Chromium and Firefox are held to keeping the place; the README says where the list jumps. Desktop Safari and
   iOS were not measured. (Playwright's WebKit 27 on macOS 27.2.1, headless, 2026-12-05.)
 - **Firefox lays a pane of much text out for about a third less where its own style was not written and only its neighbor's was; Chromium and Playwright's
