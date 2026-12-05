@@ -210,7 +210,16 @@ it('in a shadow root: nothing before adopt, then a key and a drag act once each'
   const sizes = [];
   bar.addEventListener('resizerresize', ({ detail }) => sizes.push(detail.size));
   bar.focus();
+  /**
+   * The key before adopt is the row's own, so its default is too: unhandled, it scrolled the page (800 px of row in the
+   * runner's 800 px viewport, with the body's margin, overflow by 16 px), and on a loaded Firefox the smooth scroll was
+   * still moving at the drag below: the bar slid 8 px from where it was read and the press landed on <main> (scrollX 0.05
+   * when read, 8 at the press).
+   */
+  const quiet = (event) => event.preventDefault();
+  root.addEventListener('keydown', quiet);
   await sendKeys({ press: 'ArrowRight' });
+  root.removeEventListener('keydown', quiet);
   expect(sizes, `${ON}: CONTROL, not adopted`).to.deep.equal([]);
   adopt(root);
   adopt(root);
