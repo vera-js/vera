@@ -1,9 +1,10 @@
 /**
- * The FIRST-PARTY EMBEDDER surface — what `@verajs/directives`' motion pack imports to wire this
- * engine into its registry. Deliberately separate from `./core` (the public embedder contract,
- * omni's vendored line): this entry exposes activation glue whose shape follows the pack's needs
- * and carries no stability promise beyond the two first parties. A third-party embedder belongs
- * on `./core`; a name needed here and there is exported from both on purpose.
+ * The FIRST-PARTY EMBEDDER surface — what a first-party embedder imports to wire this engine into
+ * its registry (directives' September motion pack was the first; it is retired). Deliberately
+ * separate from `./core` (the public embedder contract, omni's vendored line): this entry exposes
+ * activation glue whose shape follows first-party needs and carries no stability promise beyond the
+ * two first parties. A third-party embedder belongs on `./core`; a name needed here and there is
+ * exported from both on purpose.
  */
 export { parseMotion, forgetStagger, staggerHost, serializeMotion, MOTION_ATTR } from './parse.js';
 export {
@@ -28,7 +29,7 @@ export * from './types.js';
 import type { Prose } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 /**
- * Motion's refusal table, for the directives motion pack to hand the engine (`seams.prose`) — DEVELOPMENT ONLY: in
+ * Motion's refusal table, for a first-party embedder to hand the directives engine (`seams.prose`) — DEVELOPMENT ONLY: in
  * production it is `undefined`, so this export cannot keep the table alive in any bundle.
  */
 export const MOTION_PROSE: Record<string, Prose> | undefined = __DEV__ ? PROSE : undefined;

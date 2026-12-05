@@ -46,7 +46,7 @@ import { PROSE } from './diagnostics.js';
 
 /**
  * Page-level problems (a clash, a broken factory) reach the engine's
- * rejections through this seam rather than an import: the motion pack is an
+ * rejections through this seam rather than an import: motion is an
  * ADDITIVE bundle and must import nothing from the engine, so the engine's
  * `reject` arrives through the connector's seams at wiring time. Before
  * wiring, the fallback still speaks — a problem is never dropped.

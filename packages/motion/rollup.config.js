@@ -10,8 +10,8 @@ import pkg from './package.json' with { type: 'json' };
  * - `vera-motion-ssr` — `renderMotion` for a server document; what the CLI drives.
  * - `vera-motion-client` — the READER: delivery + drive + functions, NO compiler — the
  *   front-end cost for embedders whose server generates everything.
- * - `vera-motion-internal` — the first-party embedder surface `@verajs/directives`' motion pack
- *   wires; no stability promise beyond the two first parties.
+ * - `vera-motion-internal` — the first-party embedder surface (directives' retired September motion
+ *   pack wired it); no stability promise beyond the two first parties.
  * - `vera-motion-host` — `./host`: the lean host for the directives kernel (`data-vd-motion` compiled into
  *   content-named rules). It never contains the kernel: the page wires it into its one kernel.
  * - `vera-motion-transition` — `./transition`: the play-once driver the lean host runs on.

@@ -2,7 +2,7 @@
   "name": "@verajs/motion",
   "version": "0.0.0",
   "private": true,
-  "description": "The motion engine: a compiler from one attribute grammar to generated CSS, a server renderer, and a timeline driver. Engine-independent — @verajs/directives wires it as its motion pack, and any embedder consumes the same lean entries.",
+  "description": "The motion engine: a compiler from one attribute grammar to generated CSS, a server renderer, and a timeline driver. Built on @verajs/directives (wired through the directives kernel by `./host`), never the reverse; any embedder consumes the same lean entries.",
   "license": "MIT",
   "engines": {
     "node": ">=20"

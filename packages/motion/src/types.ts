@@ -1,7 +1,7 @@
 /**
- * The motion pack's shared types — the import-graph ROOT.
+ * Motion's shared types — the import-graph ROOT.
  *
- * This module imports nothing from inside the pack (CODE-PRINCIPLES §1, Types): every arrow points
+ * This module imports nothing from inside motion (CODE-PRINCIPLES §1, Types): every arrow points
  * in, none point out, so no import cycle can pass through here. Cross-file and public types belong
  * in this file; a type one file uses stays in that file, unexported.
  *
@@ -319,7 +319,7 @@ export type PresetTable = Readonly<Record<string, Preset>>;
  * What an insert point is called, and what it must be. A typed map rather
  * than bare strings because a misspelled insert point that silently never
  * fires is the failure this mechanism is most likely to produce. These are
- * the MOTION PACK's internal seams — the engine's own inserts are a different
+ * MOTION's internal seams — the directives engine's own inserts are a different
  * system; these fire from the motion directive's lifecycle.
  */
 export type InsertMap = {

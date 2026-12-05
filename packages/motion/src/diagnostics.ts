@@ -3,7 +3,7 @@
  * behind `__DEV__`, so a production bundle drops it whole. Motion's prose lived in the directives engine's table until
  * now, so `@verajs/motion` used on its own — the embedders it was cut out for — printed a bare code with no sentence
  * even in development. Two readers now: motion's own fallback reporter (`schema.ts`, before any engine is wired), and
- * the directives engine, which the motion pack hands this table at wiring (`seams.prose`) so a refusal reads the same
+ * the directives engine, which a first-party embedder hands this table at wiring (`seams.prose`) so a refusal reads the same
  * sentence through either route. `scripts/sync-diagnostics.mjs` publishes it as `packages/motion/diagnostics.json`.
  */
 import type { Prose } from '@verajs/shared-utils';
