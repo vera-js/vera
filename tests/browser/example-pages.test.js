@@ -154,30 +154,48 @@ it('directives showcase: routes render, the hello-world taps, motion clamps, the
     .to.include('Diagnostics');
 });
 
-it('components: every plate\'s component upgrades, and each dialog\'s own form buttons close it (the page lets method="dialog" submits through)', async () => {
-  const { doc, win } = await openPage('/examples/components/index.html');
+/**
+ * The components page, in three rows: each loads the page itself and keeps its own waits inside the runner's 5 s for a
+ * test, so a slow step names itself instead of the whole row timing out. Each row's message states its budget.
+ */
+const COMPONENTS = '/examples/components/index.html';
+/** Every component the page has a plate for, by its tag. */
+const platesOf = (doc) => [...doc.querySelectorAll('section.plate')].map((plate) => `vera-${plate.id}`);
 
+it('components: every plate\'s component upgrades (the page load, then up to 3,500 ms)', async () => {
+  const { doc, win } = await openPage(COMPONENTS);
   /** Dead-page detector: one plate per component, and every one of them defined from its bundle. */
-  const names = [...doc.querySelectorAll('section.plate')].map((plate) => `vera-${plate.id}`);
+  const names = platesOf(doc);
   expect(names.length >= 9, `the page has its plates (${names.length})`).to.equal(true);
-  await until(() => names.every((name) => win.customElements.get(name)), `every component defined (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, 5000);
+  await until(() => names.every((name) => win.customElements.get(name)), `every component defined within 3,500 ms of the load (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, 3500);
+});
 
+it('components: the editors are live, CodeMirror loaded by the page\'s import map (the page load, then up to 3,500 ms for both)', async () => {
+  const { doc } = await openPage(COMPONENTS);
   /** The editors load CodeMirror by the page's import map: one name missing in it, and their textareas stay. */
-  for (const tag of ['vera-code-editor', 'vera-markdown-editor']) {
-    const editor = doc.querySelector(`${tag}[load="eager"]`);
-    expect(editor !== null, `CONTROL: the page has a ${tag} that loads at once`).to.equal(true);
-    await until(() => editor.querySelector('.cm-content') !== null, `${tag}: the live editor is there`, 5000);
-  }
+  const editors = ['vera-code-editor', 'vera-markdown-editor'].map((tag) => [tag, doc.querySelector(`${tag}[load="eager"]`)]);
+  for (const [tag, editor] of editors) expect(editor !== null, `CONTROL: the page has a ${tag} that loads at once`).to.equal(true);
+  await until(
+    () => editors.every(([, editor]) => editor.querySelector('.cm-content') !== null),
+    `the live editors within 3,500 ms of the load (${editors.filter(([, editor]) => editor.querySelector('.cm-content') === null).map(([tag]) => tag).join(', ')} not yet)`,
+    3500,
+  );
+});
 
+it('components: each dialog\'s own form buttons close it, the page letting method="dialog" submits through (the page load, then 1,000 ms for the dialog to be defined and 2,400 ms shared by the opens and closes)', async () => {
+  const { doc, win } = await openPage(COMPONENTS);
+  await until(() => win.customElements.get('vera-dialog') !== undefined, 'vera-dialog defined within 1,000 ms of the load', 1000);
   /** The dialogs a form closes: the open-at-load one first, as a visitor meets it, then each the trigger opens. */
   const hosts = [...doc.querySelectorAll('vera-dialog')].filter((host) => host.querySelector(':scope > dialog form[method="dialog"] button'));
   expect(hosts.length >= 3, `CONTROL: the page has dialogs with forms (${hosts.length})`).to.equal(true);
+  /** An open and a close per dialog share 2,400 ms: each wait's own part of it is in its message. */
+  const each = Math.floor(2400 / (2 * hosts.length));
   for (const host of hosts.sort((a, b) => Number(b.hasAttribute('open')) - Number(a.hasAttribute('open')))) {
     const dialog = host.querySelector(':scope > dialog');
     const label = dialog.querySelector('h2')?.textContent ?? 'a dialog';
     if (!dialog.open) host.querySelector(':scope > [slot="trigger"]').click();
-    await until(() => dialog.open, `${label}: open`, 3000);
+    await until(() => dialog.open, `${label}: open within ${each} ms`, each);
     dialog.querySelector('form[method="dialog"] button').click();
-    await until(() => !dialog.open && !host.hasAttribute('open'), `${label}: its form button closed it, and the host's open went`, 3000);
+    await until(() => !dialog.open && !host.hasAttribute('open'), `${label}: its form button closed it, and the host's open went, within ${each} ms`, each);
   }
 });
