@@ -216,7 +216,10 @@ it('in a shadow root: nothing before adopt, then a key and a drag act once each'
   adopt(root);
   await sendKeys({ press: 'ArrowRight' });
   await until(() => sizes.length > 0, `${ON}: the key`, 1000);
+  /** What the bar heard, in the message: a drag that tells nothing says whether the press reached the bar at all. */
+  const heard = [];
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'lostpointercapture']) bar.addEventListener(type, ({ buttons }) => heard.push(`${type}:${buttons}`));
   await drag(bar, 60, 0);
-  expect(sizes.length, `${ON}: ${sizes}`).to.equal(2);
+  expect(sizes.length, `${ON}: ${sizes}; the bar heard ${heard.join(' ') || 'nothing'}; the aside ${root.querySelector('aside').getBoundingClientRect().width}`).to.equal(2);
   near(sizes[1], 270, 'the drag');
 });
