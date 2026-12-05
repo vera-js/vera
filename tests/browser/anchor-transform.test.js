@@ -125,12 +125,13 @@ const compare = async (open, css) => {
   const plain = await open(boxOf(''));
   await sendKeys({ press: 'Escape' });
   made.pop().remove();
-  const moved = await open(boxOf(css));
+  const box = boxOf(css);
+  const moved = await open(box);
   expect(Math.abs(plain.x), `${ON}: CONTROL, untransformed the popup starts at its trigger (${plain.x})`).to.be.lessThan(2);
   expect(Math.abs(plain.y), `${ON}: CONTROL, untransformed it is just below it (${plain.y})`).to.be.lessThan(12);
   reallyMoved(plain.trigger, moved.trigger);
-  expect(Math.abs(moved.x - plain.x), `${ON}: across, ${moved.x} against ${plain.x} untransformed`).to.be.lessThan(3);
-  expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y} untransformed`).to.be.lessThan(3);
+  expect(Math.abs(moved.x - plain.x), `${ON}: across, ${moved.x} against ${plain.x} untransformed${told(moved, box)}`).to.be.lessThan(3);
+  expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y} untransformed${told(moved, box)}`).to.be.lessThan(3);
 };
 
 for (const [tag, open] of Object.entries(OPEN))
@@ -167,8 +168,8 @@ for (const [tag, open] of Object.entries(OPEN))
     await frame();
     const after = before.again();
     reallyMoved(before.trigger, after.trigger);
-    expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} at scale(1)`).to.be.lessThan(3);
-    expect(Math.abs(after.y - before.y), `${ON}: down, ${after.y} against ${before.y} at scale(1)`).to.be.lessThan(3);
+    expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} at scale(1)${told(after, box)}`).to.be.lessThan(3);
+    expect(Math.abs(after.y - before.y), `${ON}: down, ${after.y} against ${before.y} at scale(1)${told(after, box)}`).to.be.lessThan(3);
   });
 
 /** Select's list hides 180 ms after it closes, its fade still playing: it must not jump off its trigger meanwhile. */
@@ -205,8 +206,8 @@ for (const wait of [0, 90])
       const list = deep(box).find((node) => node.getAttribute('part') === 'menu');
       const now = offset(select, list);
       expect(list.matches(':popover-open'), `${ON}: CONTROL, open again`).to.equal(true);
-      expect(Math.abs(now.x - before.x), `${ON}: reopen ${i + 1}, across, ${now.x} against ${before.x}`).to.be.lessThan(3);
-      expect(Math.abs(now.y - before.y), `${ON}: reopen ${i + 1}, down, ${now.y} against ${before.y}`).to.be.lessThan(3);
+      expect(Math.abs(now.x - before.x), `${ON}: reopen ${i + 1}, across, ${now.x} against ${before.x}${told(now, box)}`).to.be.lessThan(3);
+      expect(Math.abs(now.y - before.y), `${ON}: reopen ${i + 1}, down, ${now.y} against ${before.y}${told(now, box)}`).to.be.lessThan(3);
     }
   });
 
@@ -235,8 +236,8 @@ it('vera-select under transform: translate(), its trigger given way to a slotted
   await frame();
   await Promise.allSettled(part('menu').getAnimations().map(({ finished }) => finished));
   const now = offset(select, part('menu'));
-  expect(Math.abs(now.x - before.x), `${ON}: across, ${now.x} against ${before.x}`).to.be.lessThan(3);
-  expect(Math.abs(now.y - before.y), `${ON}: down, ${now.y} against ${before.y}`).to.be.lessThan(3);
+  expect(Math.abs(now.x - before.x), `${ON}: across, ${now.x} against ${before.x}${told(now, box)}`).to.be.lessThan(3);
+  expect(Math.abs(now.y - before.y), `${ON}: down, ${now.y} against ${before.y}${told(now, box)}`).to.be.lessThan(3);
 });
 
 /** The node of ours sits in the trigger: it must change neither the trigger's box nor its text. */
@@ -328,8 +329,8 @@ for (const [tag, open] of Object.entries(OPEN))
     expect(shrank, `${ON}: CONTROL, the press started the transition`).to.be.greaterThan(0);
     const rest = opened.again();
     expect(getComputedStyle(box.querySelector(TRIGGER[tag])).transform, `${ON}: CONTROL, the trigger is at rest`).to.equal('none');
-    expect(Math.abs(rest.x - plain.x), `${ON}: across, ${rest.x} against ${plain.x} with no press style`).to.be.lessThan(3);
-    expect(Math.abs(rest.y - plain.y), `${ON}: down, ${rest.y} against ${plain.y}`).to.be.lessThan(3);
+    expect(Math.abs(rest.x - plain.x), `${ON}: across, ${rest.x} against ${plain.x} with no press style${told(rest, box)}`).to.be.lessThan(3);
+    expect(Math.abs(rest.y - plain.y), `${ON}: down, ${rest.y} against ${plain.y}${told(rest, box)}`).to.be.lessThan(3);
   });
 
 /** Inside a scroller inside the transform: the popup follows its trigger through a scroll. */
@@ -345,8 +346,8 @@ for (const [tag, open] of Object.entries(OPEN))
     await settled();
     const after = before.again();
     expect(before.trigger.top - after.trigger.top, `${ON}: CONTROL, the scroll moved the trigger`).to.be.closeTo(25, 1);
-    expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} before the scroll`).to.be.lessThan(3);
-    expect(Math.abs(after.y - before.y), `${ON}: down, ${after.y} against ${before.y} before the scroll`).to.be.lessThan(3);
+    expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} before the scroll${told(after, box)}`).to.be.lessThan(3);
+    expect(Math.abs(after.y - before.y), `${ON}: down, ${after.y} against ${before.y} before the scroll${told(after, box)}`).to.be.lessThan(3);
   });
 
 /** Whatever closes a menu under a transform, and whatever stops it opening, leaves nothing in the top layer. */
