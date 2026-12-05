@@ -249,12 +249,13 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
      */
     let held = false;
     /**
-     * The last thing on the target was a context key, not a press: only then is a `contextmenu` with `button` -1 a key's,
-     * placed at the target. A long press on a touch screen comes as -1 too, being no mouse button: on Chrome for Android
-     * (Galaxy S25) every held card opened its menu below the card, not at the finger. Kept past the key's release, since
-     * Chromium's own `contextmenu` for the key may come after it.
+     * A press on the target came before this `contextmenu`: then one with `button` -1 is a touch held, placed at the finger.
+     * A long press on a touch screen comes as -1, being no mouse button: on Chrome for Android (Galaxy S25), read as a key,
+     * every held card opened its menu below the card, not at the finger. One with no press before it, a context key's or an
+     * assistive technology's own, is placed at the target with its first item focused. Kept past the press's end, since an
+     * engine may cancel a long press before its `contextmenu`; a key or the `contextmenu` itself clears it.
      */
-    let byKey = false;
+    let pointed = false;
     /** The native menu of a text field inside the target is the user's; a target that is itself one was given to us. */
     const writes = (event: Event): boolean => {
       const path = event.composedPath();
@@ -270,11 +271,11 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     /**
      * Any press down on the target, not the right button alone: Ctrl with a press on macOS, and a touch held on Android, fire
      * `contextmenu` with the press still down. Its end is heard on the document from the press to its end, and an engine that
-     * turns a long press into a cancel ends it too. A press also says the next `contextmenu` is not a key's (`byKey`).
+     * turns a long press into a cancel ends it too. A press also marks the next `contextmenu` as a pointer's (`pointed`).
      */
     const onPress = () => {
       held = true;
-      byKey = false;
+      pointed = true;
       doc.addEventListener('pointerup', onRelease, true);
       doc.addEventListener('pointercancel', onRelease, true);
     };
@@ -301,7 +302,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
         keyed = true;
-        byKey = true;
+        pointed = false;
         heard = false;
       }
     };
@@ -325,8 +326,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       heard = true;
       if (event.defaultPrevented || writes(event)) return;
       event.preventDefault();
-      place(byKey && event.button === -1 ? (event.target as Element) : null, event.clientX, event.clientY);
-      byKey = false;
+      place(event.button === -1 && !pointed ? (event.target as Element) : null, event.clientX, event.clientY);
+      pointed = false;
       if (!held) return show();
       doc.addEventListener('pointerup', onHeldEnd, true);
       doc.addEventListener('pointercancel', onHeldEnd, true);
