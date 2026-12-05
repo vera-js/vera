@@ -50,9 +50,12 @@ describe('card', () => {
 
   it('a keyboard focus on the link shows a ring, on the card or on the link', async () => {
     const card = await place('<article data-vera-card><h3 data-vera-part="title"><a data-vera-part="link" href="#x">T</a></h3><p>body</p></article>');
-    await sendKeys({ press: 'Tab' });
+    /** As a keyboard gives it: Playwright's WebKit does not Tab to a link (its default, as macOS's), and a Tab from the page there left the document. A key, then the focus, is a keyboard's: the row asks :focus-visible. */
+    await sendKeys({ press: 'Shift' });
     const link = card.querySelector('a');
+    link.focus();
     expect(document.activeElement, `${ON}: CONTROL, the link has focus`).to.equal(link);
+    expect(link.matches(':focus-visible'), 'CONTROL: as a keyboard gives it').to.equal(true);
     const ring = (node) => getComputedStyle(node).outlineStyle !== 'none' && parseFloat(getComputedStyle(node).outlineWidth) > 0;
     expect(ring(card) || ring(link), 'a ring').to.equal(true);
   });
