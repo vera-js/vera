@@ -72,7 +72,10 @@ const boxOf = (css) => {
 const offset = (trigger, popup) => {
   const a = trigger.getBoundingClientRect();
   const b = popup.getBoundingClientRect();
-  return { x: b.left - a.left, y: b.top - a.bottom, width: b.width, trigger: a, popup, again: () => offset(trigger, popup) };
+  /** What decides a miss, read with the offset: the anchor used, the popup's box, and what is still moving it or its trigger. */
+  const style = getComputedStyle(popup);
+  const said = `anchored by ${style.positionAnchor || '(none)'} at ${rectOf(popup)}, translate ${style.translate} transform ${style.transform}, ${popup.getAnimations().length} animation(s) on it and ${trigger.getAnimations().length} on the trigger`;
+  return { x: b.left - a.left, y: b.top - a.bottom, width: b.width, trigger: a, popup, said, again: () => offset(trigger, popup) };
 };
 /** A box as left,top widthxheight, whole pixels. */
 const rectOf = (node) => {
@@ -80,14 +83,13 @@ const rectOf = (node) => {
   return `${Math.round(left)},${Math.round(top)} ${Math.round(width)}x${Math.round(height)}`;
 };
 /**
- * For a miss's message: the name the popup is anchored by, where it and the stand-in (`data-vera-part="point"`) are, and
- * where the trigger was painted when the offset was read. Whether the popup used the stand-in's name or its trigger's says
- * which of two causes moved it.
+ * For a miss's message, for the arm read and the one it is held against: what each offset read (the anchor, the popup's
+ * box, what was still animating), where the stand-in (`data-vera-part="point"`) is, and where the trigger was painted.
  */
-const told = (shown, box) => {
+const told = (shown, box, against) => {
   const point = deep(box).find((node) => node.getAttribute('data-vera-part') === 'point');
   const { left, top, width, height } = shown.trigger;
-  return `; the popup anchored by ${getComputedStyle(shown.popup).positionAnchor || '(none)'} at ${rectOf(shown.popup)}; the stand-in ${point === undefined ? 'absent' : `${point.matches(':popover-open') ? 'open' : 'closed'} at ${rectOf(point)}`}; the trigger painted at ${Math.round(left)},${Math.round(top)} ${Math.round(width)}x${Math.round(height)}`;
+  return `; read: ${shown.said}; held against: ${against?.said ?? '(none)'}; the stand-in ${point === undefined ? 'absent' : `${point.matches(':popover-open') ? 'open' : 'closed'} at ${rectOf(point)}`}; the trigger painted at ${Math.round(left)},${Math.round(top)} ${Math.round(width)}x${Math.round(height)}`;
 };
 
 const OPEN = {
@@ -130,8 +132,8 @@ const compare = async (open, css) => {
   expect(Math.abs(plain.x), `${ON}: CONTROL, untransformed the popup starts at its trigger (${plain.x})`).to.be.lessThan(2);
   expect(Math.abs(plain.y), `${ON}: CONTROL, untransformed it is just below it (${plain.y})`).to.be.lessThan(12);
   reallyMoved(plain.trigger, moved.trigger);
-  expect(Math.abs(moved.x - plain.x), `${ON}: across, ${moved.x} against ${plain.x} untransformed${told(moved, box)}`).to.be.lessThan(3);
-  expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y} untransformed${told(moved, box)}`).to.be.lessThan(3);
+  expect(Math.abs(moved.x - plain.x), `${ON}: across, ${moved.x} against ${plain.x} untransformed${told(moved, box, plain)}`).to.be.lessThan(3);
+  expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y} untransformed${told(moved, box, plain)}`).to.be.lessThan(3);
 };
 
 for (const [tag, open] of Object.entries(OPEN))
@@ -168,8 +170,8 @@ for (const [tag, open] of Object.entries(OPEN))
     await frame();
     const after = before.again();
     reallyMoved(before.trigger, after.trigger);
-    expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} at scale(1)${told(after, box)}`).to.be.lessThan(3);
-    expect(Math.abs(after.y - before.y), `${ON}: down, ${after.y} against ${before.y} at scale(1)${told(after, box)}`).to.be.lessThan(3);
+    expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} at scale(1)${told(after, box, before)}`).to.be.lessThan(3);
+    expect(Math.abs(after.y - before.y), `${ON}: down, ${after.y} against ${before.y} at scale(1)${told(after, box, before)}`).to.be.lessThan(3);
   });
 
 /** Select's list hides 180 ms after it closes, its fade still playing: it must not jump off its trigger meanwhile. */
@@ -206,8 +208,8 @@ for (const wait of [0, 90])
       const list = deep(box).find((node) => node.getAttribute('part') === 'menu');
       const now = offset(select, list);
       expect(list.matches(':popover-open'), `${ON}: CONTROL, open again`).to.equal(true);
-      expect(Math.abs(now.x - before.x), `${ON}: reopen ${i + 1}, across, ${now.x} against ${before.x}${told(now, box)}`).to.be.lessThan(3);
-      expect(Math.abs(now.y - before.y), `${ON}: reopen ${i + 1}, down, ${now.y} against ${before.y}${told(now, box)}`).to.be.lessThan(3);
+      expect(Math.abs(now.x - before.x), `${ON}: reopen ${i + 1}, across, ${now.x} against ${before.x}${told(now, box, before)}`).to.be.lessThan(3);
+      expect(Math.abs(now.y - before.y), `${ON}: reopen ${i + 1}, down, ${now.y} against ${before.y}${told(now, box, before)}`).to.be.lessThan(3);
     }
   });
 
@@ -236,8 +238,8 @@ it('vera-select under transform: translate(), its trigger given way to a slotted
   await frame();
   await Promise.allSettled(part('menu').getAnimations().map(({ finished }) => finished));
   const now = offset(select, part('menu'));
-  expect(Math.abs(now.x - before.x), `${ON}: across, ${now.x} against ${before.x}${told(now, box)}`).to.be.lessThan(3);
-  expect(Math.abs(now.y - before.y), `${ON}: down, ${now.y} against ${before.y}${told(now, box)}`).to.be.lessThan(3);
+  expect(Math.abs(now.x - before.x), `${ON}: across, ${now.x} against ${before.x}${told(now, box, before)}`).to.be.lessThan(3);
+  expect(Math.abs(now.y - before.y), `${ON}: down, ${now.y} against ${before.y}${told(now, box, before)}`).to.be.lessThan(3);
 });
 
 /** The node of ours sits in the trigger: it must change neither the trigger's box nor its text. */
@@ -301,8 +303,8 @@ for (const [tag, open] of Object.entries(OPEN))
       const moved = await open(box);
       expect(Math.abs(plain.x) + Math.abs(plain.y), `${ON}: CONTROL, untransformed it is at its trigger (${plain.x}, ${plain.y})`).to.be.lessThan(14);
       reallyMoved(plain.trigger, moved.trigger);
-      expect(Math.abs(moved.x - plain.x), `${ON}: across, ${moved.x} against ${plain.x} untransformed${told(moved, box)}`).to.be.lessThan(3);
-      expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y} untransformed${told(moved, box)}`).to.be.lessThan(3);
+      expect(Math.abs(moved.x - plain.x), `${ON}: across, ${moved.x} against ${plain.x} untransformed${told(moved, box, plain)}`).to.be.lessThan(3);
+      expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y} untransformed${told(moved, box, plain)}`).to.be.lessThan(3);
     });
 
 /**
@@ -329,8 +331,8 @@ for (const [tag, open] of Object.entries(OPEN))
     expect(shrank, `${ON}: CONTROL, the press started the transition`).to.be.greaterThan(0);
     const rest = opened.again();
     expect(getComputedStyle(box.querySelector(TRIGGER[tag])).transform, `${ON}: CONTROL, the trigger is at rest`).to.equal('none');
-    expect(Math.abs(rest.x - plain.x), `${ON}: across, ${rest.x} against ${plain.x} with no press style${told(rest, box)}`).to.be.lessThan(3);
-    expect(Math.abs(rest.y - plain.y), `${ON}: down, ${rest.y} against ${plain.y}${told(rest, box)}`).to.be.lessThan(3);
+    expect(Math.abs(rest.x - plain.x), `${ON}: across, ${rest.x} against ${plain.x} with no press style${told(rest, box, plain)}`).to.be.lessThan(3);
+    expect(Math.abs(rest.y - plain.y), `${ON}: down, ${rest.y} against ${plain.y}${told(rest, box, plain)}`).to.be.lessThan(3);
   });
 
 /** Inside a scroller inside the transform: the popup follows its trigger through a scroll. */
@@ -346,8 +348,8 @@ for (const [tag, open] of Object.entries(OPEN))
     await settled();
     const after = before.again();
     expect(before.trigger.top - after.trigger.top, `${ON}: CONTROL, the scroll moved the trigger`).to.be.closeTo(25, 1);
-    expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} before the scroll${told(after, box)}`).to.be.lessThan(3);
-    expect(Math.abs(after.y - before.y), `${ON}: down, ${after.y} against ${before.y} before the scroll${told(after, box)}`).to.be.lessThan(3);
+    expect(Math.abs(after.x - before.x), `${ON}: across, ${after.x} against ${before.x} before the scroll${told(after, box, before)}`).to.be.lessThan(3);
+    expect(Math.abs(after.y - before.y), `${ON}: down, ${after.y} against ${before.y} before the scroll${told(after, box, before)}`).to.be.lessThan(3);
   });
 
 /** Whatever closes a menu under a transform, and whatever stops it opening, leaves nothing in the top layer. */
