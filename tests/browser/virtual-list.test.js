@@ -139,7 +139,11 @@ const stepUp = async () => {
   return { key, step };
 };
 /** The row that spans the view's top edge: a page's step (about 360 px) leaves it inside the 400 px view on every engine. */
-const atTopEdge = () => [...list.children].map((each) => each.dataset.name).find((name) => topOf(name) > -120 && topOf(name) <= 0) ?? middle();
+const atTopEdge = () => {
+  const name = [...list.children].map((each) => each.dataset.name).find((each) => topOf(each) > -120 && topOf(each) <= 0);
+  if (name === undefined) throw new Error(`${ON}: no row spans the view's top edge`);
+  return name;
+};
 
 it("a step up by the key that scrolls a plain scroller (Arrow Up; PageUp on macOS WebKit) over rows three times their estimate moves what is seen by the step alone", async function () {
   this.timeout(20000);
