@@ -20,7 +20,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button> [samples per arm] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner> [samples per arm] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  */
 import { createServer } from 'node:http';
@@ -75,6 +75,9 @@ mkdirSync(OUT, { recursive: true });
 /** The settle before t0 in ms (100; VERA_RACE_SETTLE_MS to drain work a page leaves pending). */
 const SETTLE_MS = Number(process.env.VERA_RACE_SETTLE_MS ?? 100);
 /** Foreign bytes: a module of about 60 KB that defines and exports, and calls nothing. */
+/** The icon race's picture, as a file for the arm whose docs load an icon by URL (Shoelace's `src`). */
+const CHECK_PATH = 'M4 10l4 4 8-8';
+writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
 writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
 /** A React arm's entry: `items(h, n)` builds the n elements, `wrap(h, items)` the root they render in. */
@@ -411,6 +414,117 @@ window.ready = true;`,
     },
     floor: `<button type="button">Save changes</button>`,
   },
+  /**
+   * A named icon ("Saved"), as each library writes one: Vera's two sources (the author's own `<svg>` child, and `src` to a
+   * sprite already in the page), MUI's `SvgIcon` with `titleAccess`, Chakra's `Icon` around an `<svg>` with a role and
+   * label, Shoelace's `sl-icon` by URL (its docs' way: it fetches the file, so its mount waits for `sl-load`). The floor
+   * is the `<svg>` named by hand; the shell an empty custom element around it, named the same way.
+   */
+  icon: {
+    n: 300,
+    role: 'img',
+    /** Every arm draws one visible `<svg>` per icon (the sprite is `hidden`), in light DOM or a shadow root. */
+    atStop: 'svg:not([hidden])',
+    name: 'Saved',
+    vera: {
+      'vera icon (child svg)': {
+        load: ['icon'],
+        ran: ['vera-icon[role="img"][aria-label="Saved"]'],
+        markup: `<vera-icon label="Saved">${`<svg viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`}</vera-icon>`,
+      },
+      /** The A/A: the same arm on its own pages. */
+      'vera icon (child svg, A/A)': {
+        load: ['icon'],
+        ran: ['vera-icon[role="img"][aria-label="Saved"]'],
+        markup: `<vera-icon label="Saved">${`<svg viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`}</vera-icon>`,
+      },
+      'vera icon (src sprite)': {
+        load: ['icon'],
+        ran: ['vera-icon[role="img"][aria-label="Saved"] use'],
+        define: `document.body.insertAdjacentHTML('afterbegin', ${JSON.stringify(`<svg hidden><symbol id="check" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></symbol></svg>`)});`,
+        markup: `<vera-icon label="Saved" src="#check"></vera-icon>`,
+      },
+    },
+    shell: `customElements.define('x-icon-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify(`<x-icon-shell role="img" aria-label="Saved">${`<svg viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`}</x-icon-shell>`)}.repeat(n);
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      'mui SvgIcon': reactEntry(
+        `import SvgIcon from '@mui/material/SvgIcon';`,
+        `h(SvgIcon, { key: i, titleAccess: 'Saved', viewBox: '0 0 20 20' }, h('path', { d: ${JSON.stringify(CHECK_PATH)} }))`,
+      ),
+      'chakra Icon': reactEntry(
+        `import { ChakraProvider, defaultSystem, Icon } from '@chakra-ui/react';`,
+        `h(Icon, { key: i, role: 'img', 'aria-label': 'Saved', 'aria-hidden': undefined }, h('svg', { viewBox: '0 0 20 20' }, h('path', { d: ${JSON.stringify(CHECK_PATH)} })))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-icon': `import '@shoelace-style/shoelace/dist/components/icon/icon.js';
+await customElements.whenDefined('sl-icon');
+window.mount = async (n) => {
+  const box = document.createElement('div');
+  const loads = [];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('sl-icon');
+    el.label = 'Saved';
+    el.src = '/out/check.svg';
+    loads.push(new Promise((loaded) => el.addEventListener('sl-load', loaded, { once: true })));
+    box.append(el);
+  }
+  document.body.append(box);
+  await Promise.all(loads);
+  await Promise.all([...box.children].map((el) => el.updateComplete));
+};
+window.ready = true;`,
+    },
+    floor: `<svg role="img" aria-label="Saved" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`,
+  },
+  /**
+   * A loading spinner, as each library writes one. Vera's is decorative to assistive technology on purpose (its label is
+   * announced once through a live region), where MUI's and Shoelace's take `role="progressbar"`: the roles differ by
+   * design, so this race counts no role (`role: null`). Its control is the drawn indicator, one per spinner when the
+   * clock stops (Vera's arc part, the libraries' `<svg>`, a `data-race-arc` where an arm draws with neither), and
+   * Vera's `ran` mark. The floor is that one element with no look; the shell an empty custom element around it.
+   */
+  spinner: {
+    n: 300,
+    role: null,
+    atStop: '[data-vera-part="arc"], svg, [data-race-arc]',
+    name: null,
+    vera: {
+      'vera spinner': {
+        load: ['spinner'],
+        ran: ['[data-vera-part="arc"][data-vera-spinner]'],
+        markup: '<vera-spinner label="Loading"></vera-spinner>',
+      },
+      /** The A/A: the same arm on its own pages. */
+      'vera spinner (A/A)': {
+        load: ['spinner'],
+        ran: ['[data-vera-part="arc"][data-vera-spinner]'],
+        markup: '<vera-spinner label="Loading"></vera-spinner>',
+      },
+    },
+    shell: `customElements.define('x-spinner-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = '<x-spinner-shell><span data-race-arc aria-hidden="true"></span></x-spinner-shell>'.repeat(n);
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      'mui CircularProgress': reactEntry(`import CircularProgress from '@mui/material/CircularProgress';`, `h(CircularProgress, { key: i, 'aria-label': 'Loading' })`),
+      'chakra Spinner': reactEntry(
+        `import { ChakraProvider, defaultSystem, Spinner } from '@chakra-ui/react';`,
+        `h(Spinner, { key: i, 'data-race-arc': '' })`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-spinner': shoelaceEntry('spinner/spinner.js', 'sl-spinner', ''),
+    },
+    floor: '<span data-race-arc aria-hidden="true"></span>',
+  },
 };
 const race = RACES[RACE];
 if (race === undefined) throw new Error(`usage: node components/race.mjs <${Object.keys(RACES).join('|')}> [samples] [engine] [n]`);
@@ -586,7 +700,7 @@ try {
     ticks.push(tick);
     if (seen !== N) failed.push(`${arm}: ${seen} of ${race.atStop} rendered when the clock stopped`);
     /** `name: null` counts the role with any name or none: a control some arm leaves unnamed (Shoelace's split divider). */
-    const named = await page.getByRole(race.role, race.name === null ? {} : { name: race.name, exact: true }).count();
+    const named = race.role === null ? N : await page.getByRole(race.role, race.name === null ? {} : { name: race.name, exact: true }).count();
     if (named !== N || said.length) failed.push(`${arm}: ${named} ${race.name === null ? '' : 'named '}"${race.role}" roles${said.length ? `; ${said[0]}` : ''}`);
     /** A race whose control is a container (a tree) also counts what it holds, so an arm that rendered an empty shell fails. */
     if (race.items) {
@@ -639,4 +753,4 @@ if (race.shell)
     const limit = 0.1 * m['html floor'];
     console.log(`BAR(a) ${arm} - shell = ${own.toFixed(2)} <= 10% of the floor (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
   }
-console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${N} "${race.role}" roles${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
+console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${N} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
