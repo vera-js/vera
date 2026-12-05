@@ -115,7 +115,7 @@ if (SCENARIO === 'ssr') {
     const { registered, untouched, parts, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
-    assert.deepEqual(parts, ['list', 'more']);
+    assert.deepEqual(parts, ['list', 'marks', 'more']);
     assert.deepEqual(said, []);
   });
 

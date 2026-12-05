@@ -5,7 +5,7 @@
  * - **What makes it a viewer stays under `data-vera-look="none"`**: the dialog fills the screen, the list scrolls and snaps on x with
  *   the browser's own swipe (`touch-action: pan-x`), and a zoomed list neither scrolls nor lets the browser take the fingers.
  * - **A slide's grid has definite tracks** (`100%` each way): with an auto row the picture's `max-height: 100%` resolves to
- *   nothing and a picture turned to landscape overflowed the screen (by hand, on an S25).
+ *   nothing and a picture turned to landscape overflowed the screen (by hand, on an Android phone).
  * - **The bar** sits at the foot over the picture; its buttons are 44px targets in the shared tokens.
  */
 import { BORDER_CONTROL, FOCUS, RADIUS } from '@verajs/components-utils';

@@ -1,9 +1,12 @@
 /**
  * **@vera-components/meter in the engines**: the native `<meter>` drawn as an 8px pill with an inset ring; the fill in the tone
- * the value earns, by each engine's own way of drawing it (Chromium and WebKit through `::-webkit-meter-*`, read with
- * `getComputedStyle(meter, pseudo)`; Firefox through its state pseudo-classes, read as the fill property they set); a plain
- * gauge in the accent; and `data-vera-look="none"`. Each fill row first reads an unmarked meter as its control, so an engine
- * that cannot be read this way fails by its control's message, never passes.
+ * the value earns, by each engine's own way of drawing it; a plain gauge in the accent; and `data-vera-look="none"`.
+ *
+ * Firefox draws the fill by its state pseudo-classes, which set the fill property: read on the meter, as painted. Chromium and
+ * WebKit draw it by `::-webkit-meter-*`, which `getComputedStyle(meter, pseudo)` does not answer (Chromium gives the meter's
+ * own style, WebKit nothing), and no command here reads a pixel: there the row reads what the cascade gives the meter (the fill
+ * property, for the optimum and a plain gauge) and the color each pseudo's own rule paints in, from the adopted sheet. The
+ * painted pixel there is by hand. Each fill row first reads an unmarked meter, which has no fill property, as its control.
  */
 import { expect } from '@esm-bundle/chai';
 import '../../packages/components/meter/dist/development/vera-meter.js';
@@ -31,9 +34,16 @@ const ACCENT = 'var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 28
 const RANGED = (value) => `<meter data-vera-meter min="0" max="1" low=".3" high=".7" optimum=".9" value="${value}"></meter>`;
 const WEBKIT = ['::-webkit-meter-optimum-value', '::-webkit-meter-suboptimum-value', '::-webkit-meter-even-less-good-value'];
 
-/** The fill's color, by the engine's own way. */
-const fill = (meter, which) =>
-  ENGINE?.name === 'Firefox' ? resolved(getComputedStyle(meter).getPropertyValue('--_vera-meter-fill')) : getComputedStyle(meter, WEBKIT[which]).backgroundColor;
+/** The background a pseudo's own rule in the adopted sheet paints with, as written. */
+const painted = (pseudo) =>
+  [...document.adoptedStyleSheets].flatMap((sheet) => [...sheet.cssRules]).find((rule) => rule.selectorText?.endsWith(pseudo))?.style.getPropertyValue('background') ?? '';
+/** The fill's color, by the engine's own way: the optimum and a plain gauge paint the meter's fill property. */
+const fill = (meter, which) => {
+  const own = resolved(getComputedStyle(meter).getPropertyValue('--_vera-meter-fill'));
+  if (ENGINE?.name === 'Firefox') return own;
+  const rule = painted(WEBKIT[which]);
+  return rule === 'var(--_vera-meter-fill)' ? own : resolved(rule);
+};
 
 beforeEach(() => {
   box = document.body.appendChild(document.createElement('div'));
@@ -52,8 +62,7 @@ describe('meter', () => {
 
   it('the fill is the tone the value earns: success, warning, danger', async () => {
     const [plain] = await place('<meter min="0" max="1" low=".3" high=".7" optimum=".9" value=".9"></meter>');
-    if (ENGINE?.name !== 'Firefox')
-      expect(getComputedStyle(plain, WEBKIT[0]).backgroundColor, `${ON}: CONTROL, the engine's own fill is not ours`).to.not.equal(resolved(SUCCESS));
+    expect(getComputedStyle(plain).getPropertyValue('--_vera-meter-fill'), `${ON}: CONTROL, an unmarked meter has no fill of ours`).to.equal('');
     const [good, fair, poor] = await place(RANGED(0.9) + RANGED(0.5) + RANGED(0.1));
     expect(fill(good, 0), `${ON}: good`).to.equal(resolved(SUCCESS));
     expect(fill(fair, 1), 'fair').to.equal(resolved(WARNING));

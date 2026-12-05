@@ -15,5 +15,19 @@ export const virtualListDemo = {
         Array.from({ length: 12 }, (_, i) => `<li data-index="${i}">File ${i + 1}</li>`).join('') +
         '</ul></vera-virtual-list>',
     },
+    {
+      title: 'Across: a strip that scrolls sideways',
+      markup:
+        '<vera-virtual-list orientation="horizontal" count="12" estimate="96" aria-label="Frames" style="inline-size:320px;block-size:72px"><ul>' +
+        Array.from({ length: 12 }, (_, i) => `<li data-index="${i}" style="inline-size:96px">Frame ${i + 1}</li>`).join('') +
+        '</ul></vera-virtual-list>',
+    },
+    {
+      title: 'A grid of four',
+      markup:
+        '<vera-virtual-list columns="4" count="24" estimate="48" aria-label="Photos" style="inline-size:320px;block-size:144px"><ul style="gap:8px">' +
+        Array.from({ length: 24 }, (_, i) => `<li data-index="${i}" style="block-size:40px">${i + 1}</li>`).join('') +
+        '</ul></vera-virtual-list>',
+    },
   ],
 } as const satisfies ComponentDemo;

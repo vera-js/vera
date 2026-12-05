@@ -74,7 +74,7 @@ export const createMarks = (host: HTMLElement, field: HTMLTextAreaElement | HTML
           at = end;
         }
         /** A last line break keeps its line: with nothing after it, pre-wrap lays out none. */
-        parts.push(`${value.slice(at)}​`);
+        parts.push(`${value.slice(at)}\u200b`);
         text.replaceChildren(...parts);
       }
       fit();

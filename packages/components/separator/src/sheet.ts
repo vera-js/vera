@@ -22,7 +22,8 @@ const at = (more = ''): string => `:where(${MARK}${more})`;
 const WORDS = at(':not(hr,[data-vera-separator="vertical"])');
 
 export const LOOK =
-  `${at('hr')}{box-sizing:border-box;block-size:0;margin:1em 0;border:0;border-block-start:1px solid ${BORDER};color:inherit}` +
+  /** The element first: `[mark]hr` is no selector, and an engine drops the whole rule. */
+  `:where(hr${MARK}){box-sizing:border-box;block-size:0;margin:1em 0;border:0;border-block-start:1px solid ${BORDER};color:inherit}` +
   `${at('[data-vera-separator="vertical"]')}{display:inline-block;align-self:stretch;box-sizing:border-box;inline-size:0;min-block-size:1lh;` +
   `margin:0 .5em;vertical-align:middle;border:0;border-inline-start:1px solid ${BORDER}}` +
   `${WORDS}{display:flex;align-items:center;gap:.75em;margin:1em 0;color:${FG_MUTED};font-size:.875em}` +

@@ -57,15 +57,15 @@ const unstyle = (element: HTMLElement, name: string): void => {
   if (element.getAttribute('style') === '') element.removeAttribute('style');
 };
 
-const serve = (host: VirtualListHost): Served => {
+const serve = (host: VirtualListHost, orientation: string | null, columns: string | null): Served => {
   const win = host.ownerDocument.defaultView as Window & typeof globalThis;
   /**
    * The axis: down the page, or across it, right to left too. And how many items to a line, in a grid down the page: the arithmetic is
-   * of lines, each as high as its first item's top to the next line's first. Read here: a change of either serves the list anew.
+   * of lines, each as high as its first item's top to the next line's first. Given by the setup's effect, which serves the list anew at a change of either.
    */
-  const across = host.getAttribute('orientation') === 'horizontal';
+  const across = orientation === 'horizontal';
   const back = across && win.getComputedStyle(host).direction === 'rtl';
-  const per = across ? 1 : Math.max(1, Math.trunc(numberOf(host.getAttribute('columns'), 1)));
+  const per = across ? 1 : Math.max(1, Math.trunc(numberOf(columns, 1)));
   const lineOf = (index: number): number => Math.floor(index / per);
   const linesOf = (count: number): number => Math.ceil(count / per);
   /** The view's length along the axis, the rows' whole length, and how far they are scrolled. */
@@ -477,12 +477,11 @@ export const setup = (host: VirtualListHost) => {
   if (!Object.hasOwn(host, 'range')) Object.defineProperty(host, 'range', { get: () => host._$virtualList$?.range() ?? { ...NONE }, configurable: true });
   effect(
     () => {
-      /** Read so that a change of either serves it anew: the axis and the lines are taken once, by `serve`. */
-      void host.orientation;
-      void host.columns;
+      /** Read here, so that a change of either serves it anew: `serve` takes them once. */
+      const { orientation, columns } = host;
       if (host.ownerDocument.defaultView === null) return undefined;
       adoptOwnSheet(host, SHEET, RULES);
-      const served = serve(host);
+      const served = serve(host, orientation, columns);
       host._$virtualList$ = served;
       return () => {
         served.release();

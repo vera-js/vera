@@ -26,6 +26,7 @@ export const mentionInputDemo = {
     { part: 'option', how: 'Type @: each person is one.' },
     { part: 'option-value', how: 'Type @: the name that is written.' },
     { part: 'option-label', how: 'Type @: the second line of a person.' },
+    { part: 'marks', how: 'Choose a person: the name is marked in the text.' },
     { part: 'more', how: 'Where there are more people than are drawn, or the datalist has aria-busy="true": the last line.' },
   ],
 } as const satisfies ComponentDemo;

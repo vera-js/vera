@@ -1729,6 +1729,11 @@ from another machine, or after that is undone, has a variable changed.
   639 wide, `innerWidth` was 639 while `getComputedStyle` still gave a closed dialog what the sheet says at 640, in 8 of 11 runs of one whole test file.
   `matchMedia('(width<640px)')`, asked in one of them, matched at that moment. In the 7 where the next frame was read, it gave the new style. The row run without
   the others read the new one at once each time (27 times). The file was green on Chromium 159 and Firefox 159 (one run each). Safari was not measured. Consequence: a test that resizes waits for the viewport and then a frame.
+- **`getComputedStyle(meter, '::-webkit-meter-optimum-value')` does not answer for the fill (2026-12-04).** Chromium 159 gave the meter's own
+  style (its background, the track) for each of the three `::-webkit-meter-*` values, and Playwright's WebKit 27 gave an empty background; read in a
+  row that expected the fill's color (one run each, headless, Windows 11). Firefox 159 has no such pseudo-elements: its fill follows its state
+  pseudo-classes, read on the meter. Consequence: on Chromium and WebKit the meter's rows read what the cascade gives the meter and the color each
+  pseudo's own rule paints in, from the adopted sheet; the painted fill there is checked by hand.
 
 ## Competitors, as their own benchmark entries write them
 

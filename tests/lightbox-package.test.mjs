@@ -129,9 +129,9 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
-  test('a server imports "." through @verajs/ssr and renders the element', () => {
+  test('a server imports "." through @verajs/ssr and sends the host with nothing of ours: the links stay as the page wrote them, and the viewer is made at an opening', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('data-vera-part="root"'), html);
+    assert.ok(!html.includes('data-vera-part') && !html.includes('data-vera-lightbox'), html);
   });
 }

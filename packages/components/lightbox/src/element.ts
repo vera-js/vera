@@ -7,10 +7,10 @@
  * engine scrolls and snaps: the swipe, its fling and its snap are the browser's own. The element adds the pinch, double tap,
  * Ctrl with the wheel and the keys, and says which picture is shown.
  *
- * Measured by hand on a Galaxy S25 Ultra (the Claude app's Android WebView, Chromium 158; Chrome itself and iOS not
- * measured), on a prototype of this element:
+ * Measured by hand on a Samsung Galaxy phone of 2025 (the Claude app's Android WebView, Chromium 158; Chrome itself and iOS
+ * not measured), on a prototype of this element:
  * - **The pinch is pointer events alone**: 6 pinches got 696 pointer moves and followed the fingers to 4.67 times; no pointer
- *   was cancelled in 70 pinches, so there are no touch listeners.
+ *   was canceled in 70 pinches, so there are no touch listeners.
  * - **A second finger never stops the swipe** (a way that did felt worse): the zoomed state, whose `overflow: hidden`
  *   halts the engine's scroll, comes only once the list is still. A pinch begun mid-swipe zooms the picture moving into
  *   frame, and on landing the zoom stays with the picture in frame.
@@ -365,7 +365,9 @@ const serve = (host: LightboxHost): (() => void) => {
     viewer?.close();
   };
   /** Closed by any way (Escape, the button, a close request): focus goes back to the link of the picture last seen. */
+  /** The event comes a task after the close: one opened again since, by a page that closes and opens at once, is left as it is. */
   const onClosed = (): void => {
+    if (viewer?.open === true) return;
     reset();
     pointers.clear();
     const link = links[index];

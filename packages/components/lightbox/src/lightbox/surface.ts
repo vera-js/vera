@@ -44,6 +44,7 @@ export const lightboxSurface = {
     { name: 'previous', description: 'The button to the picture before; hidden with one picture, aria-disabled at the first.' },
     { name: 'next', description: 'The button to the picture after, as previous.' },
     { name: 'zoom', description: 'The button that zooms in and out, aria-pressed while zoomed.' },
+    { name: 'actions', description: 'The page\'s own <template> in the element whose contents the bar clones as its actions; it stays as written.' },
     { name: 'action', description: 'Each of the page\'s own actions, cloned into the bar from a <template data-vera-part="actions"> in the element. An <a data-vera-href="picture"> takes the shown picture\'s href.' },
     { name: 'count', description: 'Which picture is shown, of how many; it turns as the list passes halfway.' },
     { name: 'caption', description: 'Under a picture: the text of the <figcaption> of a <figure> its link is in, else the link\'s title. The picture is described by it.' },
