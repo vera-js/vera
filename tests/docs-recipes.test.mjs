@@ -127,6 +127,9 @@ const PACKAGES = {
   '@vera-components/skeleton': 'vera-components/skeleton',
   '@vera-components/meter': 'vera-components/meter',
   '@vera-components/code': 'vera-components/code',
+  '@vera-components/card': 'vera-components/card',
+  '@vera-components/stat': 'vera-components/stat',
+  '@vera-components/empty-state': 'vera-components/empty-state',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -347,6 +350,9 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/empty-state/README.md': 1,
+  'packages/components/stat/README.md': 1,
+  'packages/components/card/README.md': 1,
   'packages/components/code/README.md': 1,
   'packages/components/meter/README.md': 1,
   'packages/components/skeleton/README.md': 1,

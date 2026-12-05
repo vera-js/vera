@@ -1,0 +1,27 @@
+# @vera-components/stat
+
+`[data-vera-stat]`: figures on the `<dl>` you write: a muted label over a large value, and a change that says up, down or flat
+by shape as well as color. Private until launch.
+
+<!-- recipe -->
+```js
+import '@vera-components/stat';
+
+document.body.innerHTML = `
+  <dl data-vera-stat>
+    <div><dt>Revenue</dt><dd>$48,200</dd><dd data-vera-part="change" data-vera-trend="up">+4.1% from May</dd></div>
+    <div><dt>Refunds</dt><dd>$1,310</dd><dd data-vera-part="change" data-vera-trend="up" data-vera-sense="inverse">+12% from May</dd></div>
+    <div><dt>Active users</dt><dd>3,204</dd><dd data-vera-part="change" data-vera-trend="flat">No change</dd></div>
+  </dl>`;
+```
+
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+
+- **Each figure** is a `<div>` in the list holding its `<dt>` label and its `<dd>` value: what a screen reader reads as a term and
+  its definition. They sit in a row that wraps, each at least 10em wide.
+- **The value** is large, with tabular digits, so a figure that updates keeps its width.
+- **The change** is another `<dd>`, `data-vera-part="change"`, with `data-vera-trend` `up`, `down` or `flat`: an arrow (or a bar)
+  beside it in its color, up as `--vera-success` and down as `--vera-danger`. The arrow is not read, so **the change's text must say
+  its direction itself**: "+4.1%", "down 3", "No change".
+- **When up is bad** (a cost, an error rate), `data-vera-sense="inverse"` on the change, or on the whole list, swaps the colors.
+- In a card it takes the card's padding. `data-vera-look="none"` drops the look.
