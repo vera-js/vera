@@ -17,7 +17,7 @@ import type { PropertyDef, SettingDef, WirableTree } from './types.js';
  * returns as a lean motion module. Until then the rows live in motion's own internal entry.
  */
 
-/** What a GUI panel tells an author to wire: nothing yet, and it says so. */
+// What a GUI panel tells an author to wire: nothing yet, and it says so.
 const FROM = 'not wireable yet (returns as a lean motion module)';
 
 /**
