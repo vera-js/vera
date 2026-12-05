@@ -20,7 +20,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox> [samples per arm] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox|dialog> [samples per arm] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
@@ -87,6 +87,8 @@ const FLAVORS = ['Vanilla', 'Chocolate', 'Strawberry', 'Pistachio', 'Mango'];
 const NATIVE_OPTIONS = FLAVORS.map((f) => `<option value="${f.toLowerCase()}">${f}</option>`).join('');
 /** The listbox race's 200 rows. */
 const ROWS = Array.from({ length: 200 }, (_, i) => `Row ${i + 1}`);
+/** The dialog race's form, inside every closed dialog. */
+const DIALOG_BODY = '<h2>Edit profile</h2><form method="dialog"><label>Name <input name="name" autofocus></label><button value="cancel" formnovalidate>Cancel</button><button value="save">Save</button></form>';
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
 writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
@@ -971,6 +973,72 @@ let box = null;
 const option = (at) => () => box?.querySelectorAll('[role="option"]')[at];
 window.mount = (n) => timedOpens(() => { let s = '<ul role="listbox" aria-label="Rows">'; for (let i = 0; i < n; i++) s += '<li role="option">Row ' + (i + 1) + '</li>'; box = document.createElement('div'); box.innerHTML = s + '</ul>'; document.body.append(box); }, () => { box.remove(); }, option(0), option(199));
 window.ready = true;`,
+  },
+  /**
+   * Closed dialogs, each with the button that opens it, "Edit profile", and a form inside, each as its library's docs write
+   * one. React's closed dialogs render only the trigger, by design: the bar reads that as their cost. The CONTROL counts N
+   * `button` roles named "Edit profile" (a closed dialog's own buttons are outside the accessibility tree) and, at the
+   * stop, N `[data-race-trigger]`, the mark every arm writes on its trigger.
+   */
+  dialog: {
+    n: 300,
+    role: 'button',
+    atStop: '[data-race-trigger]',
+    name: 'Edit profile',
+    vera: {
+      'vera dialog': {
+        load: ['dialog'],
+        ran: ['vera-dialog > button[command="show-modal"]'],
+        markup: `<vera-dialog><button slot="trigger" data-race-trigger>Edit profile</button><dialog>${DIALOG_BODY}</dialog></vera-dialog>`,
+      },
+      /** The A/A: the same arm on its own pages. */
+      'vera dialog (A/A)': {
+        load: ['dialog'],
+        ran: ['vera-dialog > button[command="show-modal"]'],
+        markup: `<vera-dialog><button slot="trigger" data-race-trigger>Edit profile</button><dialog>${DIALOG_BODY}</dialog></vera-dialog>`,
+      },
+    },
+    shell: `customElements.define('x-dialog-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify(`<x-dialog-shell><button data-race-trigger>Edit profile</button><dialog>${DIALOG_BODY}</dialog></x-dialog-shell>`)}.repeat(n);
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      'mui Dialog': reactEntry(
+        `import { Fragment } from 'react';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import TextField from '@mui/material/TextField';`,
+        `h(Fragment, { key: i }, h(Button, { 'data-race-trigger': '' }, 'Edit profile'), h(Dialog, { open: false }, h(DialogTitle, null, 'Edit profile'), h('form', null, h(DialogContent, null, h(TextField, { autoFocus: true, name: 'name', label: 'Name' })), h(DialogActions, null, h(Button, null, 'Cancel'), h(Button, { type: 'submit' }, 'Save')))))`,
+      ),
+      'chakra Dialog': reactEntry(
+        `import { ChakraProvider, defaultSystem, Button, CloseButton, Dialog, Field, Input, Portal } from '@chakra-ui/react';`,
+        `h(Dialog.Root, { key: i }, h(Dialog.Trigger, { asChild: true }, h(Button, { 'data-race-trigger': '' }, 'Edit profile')), h(Portal, null, h(Dialog.Backdrop), h(Dialog.Positioner, null, h(Dialog.Content, null, h(Dialog.Header, null, h(Dialog.Title, null, 'Edit profile')), h(Dialog.Body, null, h(Field.Root, null, h(Field.Label, null, 'Name'), h(Input, { name: 'name' }))), h(Dialog.Footer, null, h(Dialog.ActionTrigger, { asChild: true }, h(Button, { variant: 'outline' }, 'Cancel')), h(Button, null, 'Save')), h(Dialog.CloseTrigger, { asChild: true }, h(CloseButton, { size: 'sm' }))))))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-dialog': `import '@shoelace-style/shoelace/dist/components/dialog/dialog.js';
+import '@shoelace-style/shoelace/dist/components/input/input.js';
+import '@shoelace-style/shoelace/dist/components/button/button.js';
+await customElements.whenDefined('sl-dialog');
+window.mount = async (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify('<button data-race-trigger>Edit profile</button><sl-dialog label="Edit profile"><sl-input name="name" label="Name" autofocus></sl-input><sl-button slot="footer">Cancel</sl-button><sl-button slot="footer" variant="primary">Save</sl-button></sl-dialog>')}.repeat(n);
+  for (const trigger of box.querySelectorAll('[data-race-trigger]')) trigger.addEventListener('click', () => trigger.nextElementSibling.show());
+  document.body.append(box);
+  await Promise.all([...box.querySelectorAll('sl-dialog, sl-input, sl-button')].map((el) => el.updateComplete));
+};
+window.ready = true;`,
+      'rac DialogTrigger': reactEntry(
+        `import { Button, Dialog, DialogTrigger, Heading, Input, Label, Modal, TextField } from 'react-aria-components';`,
+        `h(DialogTrigger, { key: i }, h(Button, { 'data-race-trigger': '' }, 'Edit profile'), h(Modal, null, h(Dialog, null, h('form', null, h(Heading, { slot: 'title' }, 'Edit profile'), h(TextField, { autoFocus: true, name: 'name' }, h(Label, null, 'Name'), h(Input)), h(Button, { slot: 'close' }, 'Cancel'), h(Button, { type: 'submit' }, 'Save')))))`,
+      ),
+    },
+    floor: `<button data-race-trigger>Edit profile</button><dialog>${DIALOG_BODY}</dialog>`,
   },
 };
 const race = RACES[RACE];
