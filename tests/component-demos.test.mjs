@@ -128,6 +128,14 @@ if (COMPONENT) {
     /** Past every settle window a component waits before it speaks or warns (the spinner's is 150 ms). */
     await new Promise((resolve) => setTimeout(resolve, 300));
     /**
+     * A host that loads at once (`load="eager"`) and says when it is loaded (`ready()`, markdown-editor's) is read once
+     * it is: what its loaded editor draws (a table's part) came after the 300 ms above in a busy run, and the row was red
+     * there only. A lazy host is read as the page shows it before any use, so it is not asked to load.
+     */
+    await Promise.all([...document.querySelectorAll(surface.tag)].filter((host) => host.getAttribute('load') === 'eager' && typeof host.ready === 'function').map((host) => host.ready()));
+    flush();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    /**
      * Parts by either spelling: `data-vera-part` in light DOM, and `part` inside a component's own shadow root (a
      * shadow-mode component, select today, names its parts for `::part()`). Both read from what rendered.
      */
