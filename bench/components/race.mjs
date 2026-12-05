@@ -449,6 +449,24 @@ window.ready = true;`,
         define: `document.body.insertAdjacentHTML('afterbegin', ${JSON.stringify(`<svg hidden><symbol id="check" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></symbol></svg>`)});`,
         markup: `<vera-icon label="Saved" src="#check"></vera-icon>`,
       },
+      ...(process.env.VERA_RACE_LOOK_NONE === '1'
+        ? {
+            /** The template shell on Vera's own page, so the runtime is paid and cancels. */
+            'shell (vera page)': {
+              load: [],
+              ran: ['x-icon-shell'],
+              define: "customElements.define('x-icon-shell', class extends HTMLElement {});",
+              markup: `<x-icon-shell role="img" aria-label="Saved">${`<svg viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`}</x-icon-shell>`,
+            },
+            /** A Vera element with icon's declared attributes and a setup that does nothing: core's cost per element. */
+            'vera empty element': {
+              load: [],
+              ran: ['x-vera-empty'],
+              define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['label', 'src'], ownsChildren: true }, () => {});",
+              markup: `<x-vera-empty role="img" aria-label="Saved">${`<svg viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`}</x-vera-empty>`,
+            },
+          }
+        : {}),
     },
     shell: `customElements.define('x-icon-shell', class extends HTMLElement {});
 window.mount = (n) => {
@@ -512,6 +530,27 @@ window.ready = true;`,
         ran: ['[data-vera-part="arc"][data-vera-spinner]'],
         markup: '<vera-spinner label="Loading"></vera-spinner>',
       },
+      ...(process.env.VERA_RACE_LOOK_NONE === '1'
+        ? {
+            /** The template shell on Vera's own page, so the runtime is paid and cancels. */
+            'shell (vera page)': {
+              load: [],
+              ran: ['x-spinner-shell'],
+              define: "customElements.define('x-spinner-shell', class extends HTMLElement {});",
+              markup: '<x-spinner-shell><span data-race-arc aria-hidden="true"></span></x-spinner-shell>',
+            },
+            /**
+             * A Vera element with spinner's declared attributes and a setup that does nothing: core's cost per element.
+             * It draws nothing, so the markup carries the arc the clock's stop counts, as the shell's does.
+             */
+            'vera empty element': {
+              load: [],
+              ran: ['x-vera-empty'],
+              define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['label', 'done-label', 'show-label'], ownsChildren: true }, () => {});",
+              markup: '<x-vera-empty label="Loading"><span data-race-arc aria-hidden="true"></span></x-vera-empty>',
+            },
+          }
+        : {}),
     },
     shell: `customElements.define('x-spinner-shell', class extends HTMLElement {});
 window.mount = (n) => {
