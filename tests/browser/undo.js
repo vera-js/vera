@@ -10,7 +10,10 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 
 const ua = navigator.userAgent;
-/** Its UA also says macOS on Windows, so the checks are loose there too (never falsely red); Chromium and Firefox stay strict. */
+/**
+ * Read from the platform, not the UA: Playwright's WebKit says Mac OS X in its UA on Windows too, but its
+ * `navigator.platform` is "Win32" there (WebKit 27.2, measured 2026-12-05), so Windows WebKit stays strict.
+ */
 export const MAC_WEBKIT = /AppleWebKit/.test(ua) && !/Chrome/.test(ua) && navigator.platform.startsWith('Mac');
 
 /** What undo brought back after an edit of `typed`, text just typed: `typed`, or on macOS WebKit either it or empty. */

@@ -59,23 +59,25 @@ it('one tab stop: Tab enters on the first control and the next Tab leaves; Tab b
 });
 
 /**
- * Where Home puts the caret in a plain field outside any toolbar: the platform's answer. On macOS, Playwright's Firefox
- * 159 and WebKit 27 leave it where it was (the line's start is Cmd+Left there); elsewhere it goes to 0.
+ * Whether Home takes the caret to the start of a plain field outside any toolbar: the platform's answer. On macOS,
+ * Playwright's Firefox 159 and WebKit 27 leave it where it was (the line's start is Cmd+Left there); elsewhere it goes
+ * to 0. The plain field starts at 1, not where the toolbar's field is, so the answer is read as moved or not.
  */
-const homeInAPlainField = async () => {
+const homeMovesTheCaret = async () => {
   const plain = document.body.appendChild(document.createElement('input'));
   plain.setAttribute('aria-label', 'plain');
   plain.value = 'abc';
   plain.focus();
-  plain.setSelectionRange(2, 2);
+  plain.setSelectionRange(1, 1);
   await sendKeys({ press: 'Home' });
   const at = plain.selectionStart;
   plain.remove();
-  return at;
+  expect([0, 1], `${ON}: PIN: Home in a plain field moves the caret to the start or leaves it`).to.include(at);
+  return at === 0;
 };
 
 it('a text field: Left moves the caret until the start, then leaves; Right likewise at the end; Home stays in the field and does there what it does in a plain one', async () => {
-  const platform = await homeInAPlainField();
+  const moves = await homeMovesTheCaret();
   const el = await mount();
   const find = el.querySelector('#find');
   find.focus();
@@ -92,7 +94,7 @@ it('a text field: Left moves the caret until the start, then leaves; Right likew
   window.removeEventListener('keydown', heard);
   expect(home, `${ON}: CONTROL, Home was heard, and the toolbar left it to the field`).to.equal(false);
   expect(document.activeElement, `${ON}: Home is the field's`).to.equal(find);
-  expect(find.selectionStart, `${ON}: the caret is where Home puts it in a plain field (${platform})`).to.equal(platform);
+  expect(find.selectionStart, `${ON}: Home does here what it does in a plain field (${moves ? 'to the start' : 'stays'})`).to.equal(moves ? 0 : 2);
   find.setSelectionRange(0, 0);
   await sendKeys({ press: 'ArrowLeft' });
   expect(focusedId(), `${ON}: at the start, Left leaves the field (over the separator)`).to.equal('italic');
