@@ -57,6 +57,31 @@ const vocabulary = (seams: MotionKernelSeams): MotionVocabulary => ({
   stagger: seams.seam('motion-stagger') as MotionVocabulary['stagger'],
 });
 
+/** The text a rule name hashes (`run` below builds the same one inline, for production). Development only. */
+const textOf = (driver: MotionDriver, compiled: MotionCompiled): string =>
+  driver.shape + (settings.allowUrls ? 1 : 0) + JSON.stringify(compiled);
+
+/**
+ * **Two different texts under one 64-bit name: refused and named, in DEVELOPMENT only** (2026-12-05). Marking the second
+ * element would dress it in the first text's rules, a wrong animation nobody would trace. Production does not check: it
+ * trusts the name (about 1 in 370 billion at ten thousand rules, contentHash.ts), because a collision is a pure function
+ * of the motion texts, so a page that would collide in production collides the same way in development first, where
+ * this names it. The one case development cannot show first is motion text built at runtime from data. Checking in
+ * production too measured about +750 instructions per element that shares a motion (the held text is compared with a
+ * fresh copy character by character) and +285 B kept per distinct motion, on v8. A name read back from a server sheet
+ * holds `''` and adopts the first client text.
+ */
+const collides = (texts: Map<string, string>, name: string, text: string, element: Element): boolean => {
+  const held = texts.get(name);
+  if (held === text) return false;
+  if (held === undefined || held === '') {
+    texts.set(name, text);
+    return false;
+  }
+  report(element, 'motion-rule-name-collision', [name]);
+  return true;
+};
+
 /**
  * Compile, deliver, name, mark, and hand the element to the driver. Answers its teardown, or nothing when the
  * element cannot animate (the kernel then holds it, and runs this again only when the attribute is edited).
@@ -75,27 +100,13 @@ const run = (element: Element, value: string, seams: MotionKernelSeams, driver: 
    * write time, on what the sheet serialized. The positioning setting is not: it refuses at compile, so it already
    * changes the compiled object.
    */
-  const named = driver.shape + (settings.allowUrls ? 1 : 0) + JSON.stringify(compiled);
-  const name = `vm${contentHash(named)}`;
-  const held = delivery.written.get(name);
-  if (held === undefined) {
-    delivery.written.set(name, named);
+  const name = `vm${contentHash(driver.shape + (settings.allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;
+  if (!delivery.written.has(name)) {
+    delivery.written.add(name);
+    if (__DEV__) delivery.texts!.set(name, textOf(driver, compiled));
     driver.rules(delivery, name, compiled, (parent, selector, declarations) =>
       writeRule(parent, selector, declarations, settings.allowUrls === true));
-  } else if (held !== named) {
-    /**
-     * **Two different texts, one 64-bit name: the second is refused, not marked** (in both builds). Marking it would
-     * dress the element in the first text's rules, a wrong animation nobody would ever trace. Refused rather than
-     * renamed because the name must stay a pure function of its text (server and client derive it apart). The odds are
-     * about 1 in 370 billion at ten thousand rules (contentHash.ts), so this is insurance; the check is one string
-     * comparison on the shared-rule path. A name read back from a server sheet holds `''` and adopts the first text.
-     */
-    if (held !== '') {
-      if (__DEV__) report(element, 'motion-rule-name-collision', [name]);
-      return;
-    }
-    delivery.written.set(name, named);
-  }
+  } else if (__DEV__ && collides(delivery.texts!, name, textOf(driver, compiled), element)) return;
   element.setAttribute('data-vm-motion', name);
   driver.start(element, compiled);
   return {

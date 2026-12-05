@@ -1057,12 +1057,14 @@ export type MotionDelivery = {
   readonly element: HTMLStyleElement;
   /** Its sheet. */
   readonly sheet: CSSStyleSheet;
+  /** Rule names already written, so equal compilations share one set of rules. */
+  readonly written: Set<string>;
   /**
-   * Rule names already written, each with the text its name hashed, so equal compilations share one set of rules and
-   * two DIFFERENT texts under one name are told apart (the second is refused). A name read back from a server-rendered
-   * sheet maps to `''`: its text is unknown, so the first client text under it is taken as its own.
+   * DEVELOPMENT ONLY: each written name's text, so two DIFFERENT texts under one name are told apart and the second is
+   * refused by name. Absent in production, which trusts the 64-bit name. A name read back from a server-rendered sheet
+   * maps to `''`: its text is unknown, so the first client text under it is taken as its own.
    */
-  readonly written: Map<string, string>;
+  texts?: Map<string, string>;
   /** The `(prefers-reduced-motion: reduce)` block, made on first use. */
   reduced: CSSMediaRule | null;
   /** The `(scripting: none)` block, made on first use. */

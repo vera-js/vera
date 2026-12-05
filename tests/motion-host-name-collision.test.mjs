@@ -1,6 +1,8 @@
 /**
- * **Two different motions under one rule name: the second is refused, never dressed in the first's rules**
- * (`packages/motion/src/host/host.ts`, the lean host's delivery). A rule name is a 64-bit hash of the text it names, so a
+ * **Two different motions under one rule name: in DEVELOPMENT the second is refused and named, never dressed in the
+ * first's rules; production trusts the 64-bit name** (`packages/motion/src/host/host.ts`, `collides`). A collision is a
+ * pure function of the motion texts, so a page that would collide in production collides the same way in development
+ * first. Production's outcome, both elements under the one name, is pinned below as the documented behavior. A rule name is a 64-bit hash of the text it names, so a
  * real collision is about 1 in 370 billion at ten thousand rules and cannot be produced here; instead the built host is
  * copied with its hash planted constant (every text hashes to one name), which makes every different motion a
  * collision. The retired directives motion pack refused this too; the lean host lost it when the pack went (2026-12-05).
@@ -59,18 +61,23 @@ test('CONTROL: the plant took, once, and every motion now hashes to one name', a
   assert.match(marks[0] ?? '', /^vm[0-9a-z]{14}$/, 'the first motion is marked with the planted name');
 });
 
-test('the same motion twice shares its rules; a different motion under the held name is refused', async () => {
+test('the same motion twice shares its rules; a different motion under the held name is refused in development', async () => {
   const { marks, seen } = await page('', `<div id="a" data-vd-motion="${FADE}"></div><div id="b" data-vd-motion="${FADE}"></div><div id="c" data-vd-motion="${RISE}"></div>`);
   assert.equal(marks[1], marks[0], 'CONTROL: an equal text under the held name is no collision');
-  assert.equal(marks[2], null, 'the different text is not dressed in the first one\'s rules');
-  assert.equal(seen.length, isProduction ? 0 : 1, `development names it once, production prints nothing: ${seen}`);
+  if (isProduction) {
+    assert.equal(marks[2], marks[0], 'production trusts the name: the colliding element is marked under it (documented)');
+    assert.equal(seen.length, 0, String(seen));
+  } else {
+    assert.equal(marks[2], null, 'development: the different text is not dressed in the first one\'s rules');
+    assert.equal(seen.length, 1, `development names it once: ${seen}`);
+  }
 });
 
-test('NAMED GAP: a server-rendered name holds no text, so the first client text under it is adopted', async () => {
+test('NAMED GAP (development): a server-rendered name holds no text, so the first client text under it is adopted', { skip: isProduction && 'production does not check (above)' }, async () => {
   const plantedName = (await page('', `<div id="a" data-vd-motion="${FADE}"></div>`)).marks[0];
   const head = `<style data-vm-sheet="motion">[data-vm-motion="${plantedName}"] { opacity: 0.5; }</style>`;
   const { marks, seen } = await page(head, `<div id="a" data-vd-motion="${RISE}"></div><div id="b" data-vd-motion="${FADE}"></div>`);
   assert.equal(marks[0], plantedName, 'the first client text is adopted under the server\'s name (unverifiable: its text is not kept)');
   assert.equal(marks[1], null, 'from then on that text is held, and a different one is refused');
-  assert.equal(seen.length, isProduction ? 0 : 1, String(seen));
+  assert.equal(seen.length, 1, String(seen));
 });

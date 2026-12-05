@@ -97,12 +97,13 @@ export const deliveryFor = (root: Document | ShadowRoot): MotionDelivery | null 
   }
   const sheet = element.sheet;
   if (!sheet) return null;
-  const written = new Map<string, string>();
+  const written = new Set<string>();
   if (existing) for (const rule of sheet.cssRules) {
     const named = NAMED.exec(rule.cssText);
-    if (named) written.set(named[1]!, '');
+    if (named) written.add(named[1]!);
   }
   const made: MotionDelivery = { element, sheet, written, reduced: null, noJs: null };
+  if (__DEV__) made.texts = new Map([...written].map((name) => [name, '']));
   deliveries.set(root, made);
   if (__DEV__) {
     roots.add(new WeakRef(root));
