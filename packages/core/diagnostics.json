@@ -270,7 +270,7 @@
         "attribute"
       ],
       "message": "renders `{attribute}`, but no directives engine is wired, so that attribute does nothing.",
-      "fix": "`@verajs/directives` is NOT PUBLISHED YET — `npm i` will 404 — so if this markup came from a demo, remove the attribute or write the behavior yourself for now. When it ships, it is wired once at your app entry: `import { directives } from '@verajs/directives'; wire([renderer, directives]);`"
+      "fix": "Install `@verajs/directives` and wire it once at your app entry: `import { directives } from '@verajs/directives'; wire([renderer, directives]);` — or, if this markup came from a demo, remove the attribute."
     },
     {
       "code": "unwired-styles",

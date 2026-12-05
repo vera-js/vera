@@ -120,7 +120,7 @@ export const PROSE: Record<string, Prose> = {
   ],
   'unwired-directives': (attribute) => [
     `renders \`${attribute}\`, but no directives engine is wired, so that attribute does nothing.`,
-    "`@verajs/directives` is NOT PUBLISHED YET — `npm i` will 404 — so if this markup came from a demo, remove the attribute or write the behavior yourself for now. When it ships, it is wired once at your app entry: `import { directives } from '@verajs/directives'; wire([renderer, directives]);`",
+    "Install `@verajs/directives` and wire it once at your app entry: `import { directives } from '@verajs/directives'; wire([renderer, directives]);` — or, if this markup came from a demo, remove the attribute.",
   ],
   'nested-flush': () => [
     'flush() inside a running flush (a hook, a render, or an event one of them fired) does nothing: the DOM updates when this flush ends — nothing failed.',
