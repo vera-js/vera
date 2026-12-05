@@ -170,7 +170,9 @@ mean to publish before it has ever shipped.
   both the website and `npm trust github`. So a new package's first version is published manually
   and CI takes over from the second. See *Adding a package* below.
 - **Never bump a version by hand.** `changeset version` also updates the internal dependency ranges
-  between packages; editing a version field alone silently desynchronizes them.
+  between packages; editing a version field alone silently desynchronizes them. The one exception is a
+  brand-new package's first version, set in its own manifest before the manual publish (*Adding a
+  package*): it has no changeset by design, and no other manifest can name it yet, so no range can drift.
 - **`shared-types`, `shared-utils`, `components-utils` and `field-editor` are `private: true`** and inlined into the builds that
   use them. They must never be published.
 - **Before the first publish of a component** (not built yet): a check that compares each published component's
