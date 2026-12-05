@@ -900,7 +900,8 @@ const ctxFor = (el: Element, attr: string, selection: unknown): Ctx => ({
   get: (key) => readPath(el, { kind: 'path', negate: false, global: key.startsWith('@'), segments: (key.startsWith('@') ? key.slice(1) : key).split('.') }),
   set: (key, value) => writeKey(el, key, value),
   run: (obj) => runAssignments(el, obj as ParsedObject),
-  runAttr: (name) => runAttrAssignments(el, name),
+  /** Kept a call (one caller since its export went, 2026-12-05): pasted inline, it added a function site to the engine bundles. */
+  runAttr: (name) => /*@__NOINLINE__*/ runAttrAssignments(el, name),
   eval: (v) => evaluate(el, v as Parsed),
   selection,
   reject: (code, messageOrArgs, fix) => reject(el, attr, code, messageOrArgs, fix),

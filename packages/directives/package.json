@@ -17,8 +17,7 @@
   "author": "Brian Grider <hello@verajs.com>",
   "homepage": "https://verajs.dev",
   "peerDependencies": {
-    "@verajs/core": ">=0.5.2",
-    "@verajs/motion": ">=0.0.0"
+    "@verajs/core": ">=0.5.2"
   },
   "main": "./dist/vera-directives.min.js",
   "types": "./dist/development/vera-directives.d.ts",
@@ -53,11 +52,6 @@
       "types": "./dist/development/vera-directives-expressions.d.ts",
       "development": "./dist/development/vera-directives-expressions.js",
       "default": "./dist/vera-directives-expressions.min.js"
-    },
-    "./motion": {
-      "types": "./dist/development/vera-directives-motion.d.ts",
-      "development": "./dist/development/vera-directives-motion.js",
-      "default": "./dist/vera-directives-motion.min.js"
     },
     "./remote": {
       "types": "./dist/development/vera-directives-remote.d.ts",
@@ -99,7 +93,6 @@
         "src/**/*{.js,.ts}",
         "../inserts/src/**/*{.js,.ts}",
         "../core/src/**/*{.js,.ts}",
-        "../motion/src/**/*{.js,.ts}",
         "../shared-types/src/**/*{.js,.ts}",
         "../shared-utils/src/**/*{.js,.ts}",
         "tsconfig.json",
@@ -122,7 +115,6 @@
         "src/**/*{.js,.ts}",
         "../inserts/src/**/*{.js,.ts}",
         "../core/src/**/*{.js,.ts}",
-        "../motion/src/**/*{.js,.ts}",
         "../shared-types/src/**/*{.js,.ts}",
         "../shared-utils/src/**/*{.js,.ts}",
         "tsconfig.json",
@@ -142,7 +134,6 @@
       },
       "files": [
         "src/**/*{.js,.ts}",
-        "../motion/src/**/*{.js,.ts}",
         "../shared-types/src/**/*{.js,.ts}",
         "../shared-utils/src/**/*{.js,.ts}",
         "tsconfig.json",
@@ -153,9 +144,6 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
-      ],
-      "dependencies": [
-        "../motion:build:types"
       ]
     }
   },

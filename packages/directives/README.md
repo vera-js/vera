@@ -54,20 +54,18 @@ console.assert(stateOf(region).open === true, 'the handler ran with no hydration
 ## Size
 
 Enrolled per ENTRY rather than as one number, because one number would mislead: the root bundle
-re-exports every pack, while a typical app wires the engine plus expressions and interactions, and
-an app using motion pays more than everything else combined.
+re-exports every pack, while a typical app wires the engine plus expressions and interactions.
 
 | entry | gzip | what it is |
 | --- | --- | --- |
-| `@verajs/directives/core` | <!--size:directives.gzip.bytes-->6 667 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 741 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
+| `@verajs/directives/core` | <!--size:directives.gzip.bytes-->6 670 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 727 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
 | `@verajs/directives/kernel` | <!--size:directives-kernel.gzip.bytes-->1 976 B<!--/size:directives-kernel.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 452 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
-| `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 214 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
+| `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 193 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 257 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
 | `@verajs/directives/sensors` | <!--size:directives-sensors.gzip.bytes-->3 203 B<!--/size:directives-sensors.gzip.bytes--> | environment → state |
 | `@verajs/directives/remote` | <!--size:directives-remote.gzip.bytes-->3 916 B<!--/size:directives-remote.gzip.bytes--> | server-driven interactions |
-| `@verajs/directives/motion` | <!--size:directives-motion.gzip.bytes-->27 575 B<!--/size:directives-motion.gzip.bytes--> | presets, paint, path, sequence, split |
 
 Packs you never import cost nothing — pinned by a Rollup tree-shaking test, not asserted.
 
@@ -92,7 +90,7 @@ with `wirePayloads({ 'my:event': { n: (e) => e.detail.n } })`, list the vocabula
 `describePayloads()`, and know that an unknown `$var` refuses the whole handler rather than quietly
 writing `undefined`.
 
-**Two object keys are refused, in every `data-vd-*` value and in motion's attribute.** `__proto__`
+**Two object keys are refused, in every `data-vd-*` value.** `__proto__`
 is refused by name: it is the one key with accessor semantics on assignment, so a carrier that
 copied it would have its prototype replaced rather than gaining a property — reads then resolve
 through the injection while `Object.keys` shows nothing. `constructor` and `prototype` remain legal
@@ -172,115 +170,9 @@ designed page.
   the region morphs old-to-new via `startViewTransition` — the leave animation removed content
   never had — and degrades to the instant swap wherever the door refuses (`on: 'load'` is
   establishment and never animates; no support and reduced-motion fall through).
-- **`motion`** — one `data-vd-motion` attribute taking a preset or an object of two halves:
-  animated properties inside `keyframes`, settings outside it. That is also what makes `%`
-  unambiguous — inside `keyframes` it is progress along the animation, outside it a position on the
-  screen.
 
-  ```html
-  <div data-vd-motion="fade-up">…</div>   <!-- needs wireDirectives([motion, presets]) -->
-
-  <div data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40px, 100% 0px' },
-                         scroll: '70%, 50%' }">…</div>
-
-  <div data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, scroll: '50%', play: 0.6 }">…</div>
-  ```
-
-  Keyframes are `'progress value'` pairs, and three rules cover everything else the grammar does
-  with them. **A lone value is the end**, and a list of lone values is a sequence spread evenly —
-  `'0, 1'` is `'0% 0, 100% 1'`, `'0, 1, 0, 1'` is 0%/33.333%/66.667%/100% — until one explicit
-  position appears anywhere, which turns the spreading off. **A missing `0%` or `100%` frame comes
-  from the element's own value, exactly like CSS `@keyframes`** — which is what makes the lone value
-  work at all: `opacity: '0.2'` is a single frame at 100%, animated to from wherever the element
-  already is. If you want the value held instead, write the stop: `'0% 0, 50% 0, 80% 1'`.
-
-  **One exception applies today and is being reviewed.** Properties that share an easing compile
-  into a single `@keyframes` rule, and every stop in that rule lists all of them — so a property
-  stopping short of an end takes its own first or last value there, rather than the element's,
-  whenever another property in the same group reaches that end. `{ opacity: '0.2' }` animates;
-  `{ opacity: '0.2', scale: '0, 1' }` pins opacity at `0.2` from 0% and it never moves. Two lone
-  values together (`{ opacity: '0.2', scale: '0.5' }`) are fine, because neither reaches an end.
-  **Writing the stop is exact in every case** — `opacity: '0% 1, 100% 0.2'` — and is the form to
-  reach for when a property animates alongside others.
-
-  **One
-  malformed entry refuses that whole property by name** — the element's other properties still
-  animate, and the survivors are never re-timed around the hole, because choosing a re-timing would
-  be the engine guessing at an animation the author never wrote. **A list over 256 stops is refused
-  whole** for the same reason: truncating it would silently animate to the wrong end value.
-
-  **`scroll` names where the animation begins and ends. Scrubbing spreads it across that span;
-  playing runs it at each end.** Without `play` it tracks scroll position; with `play` (in seconds)
-  crossing a threshold runs the keyframes over time — one `scroll` half is a line crossed both ways,
-  two halves are an entrance and an exit, and `run-once` latches after the first play.
-
-  The settings are the half worth knowing about, because three of them — `transform-origin`,
-  `perspective` and `will-change` — are real CSS property names that do NOT animate here. They
-  configure the animation, so they live outside `keyframes` with `scroll`, `pointer`, `play`,
-  `ease`, `anchor`, `inertia`, `stagger`, `when`, `run-once`, `pin` and `progress` —
-  **`anchor` measures against another element**: `anchor: '#section'` finds it with
-  `querySelector`, `anchor: 'closest(.card)'` is `Element.closest` — the element ITSELF if it
-  matches, else its nearest matching ancestor, stopping at a shadow boundary — and
-  `anchor: 'self'` is the element's own transit. Reach for `closest()` in repeated markup — with a
-  plain selector, every copy of a card resolves to whichever one the document puts first. A selector
-  LIST is refused for the plain form and allowed inside `closest()`, because `querySelector('.a, .b')
-  ` silently means "whichever comes first in the document" while `closest('.a, .b')` honestly means
-  "the nearest ancestor matching either" —
-  `pointer: 'x' | 'y' | 'distance'` (chainable, `'x, scroll'`) drives the same timeline by
-  pointer position, resting at the finished pose where no fine pointer exists. Put one in the wrong half and it is refused by
-  name with the move spelled out, in both directions.
-
-  **Presets are a pack, and ours is an example rather than the list.** A preset is a motion value
-  with a name — `keyframes` plus any settings — so a project can encode its whole house style under
-  one word. `presets` is a dual, like `motion`: bare for the shipped ten, called for your own.
-
-  ```js
-  wireDirectives([motion, presets({
-    'hero-in': { keyframes: { opacity: '0% 0, 100% 1' }, ease: 'out-cubic', inertia: 0.4 },
-  })]);
-  ```
-
-  `presets(table)` **merges** over the shipped ten, yours winning key by key — so redefining
-  `fade-up` keeps the other nine — and it builds a safe lookup for you, since a bare `TABLE[name]`
-  answers `Object.prototype.constructor` for `"constructor"` and preset names are attribute text.
-  Wire one or the other, never both: the chain answers from the first resolver, so `presets` beside
-  `presets(table)` means your overrides silently never apply, and it is refused.
-
-  A preset expands before every other key is read, so an explicit key on the element always wins —
-  `{ preset: 'hero-in', inertia: 0.9 }` is `hero-in` with your inertia, whichever order you write
-  the two in.
-
-  To inherit nothing, use `motionExtension` — which is also how a module adds animatable properties,
-  new settings, or hooks a lifecycle point:
-
-  ```js
-  motionExtension({ on: 'preset', fn: (name) => resolve(name) });          // your own resolver
-  motionExtension({ key: 'letter-spacing', category: 'text', /* … */ });   // a new property
-  motionExtension({ key: 'hero-delay', type: 'number', min: 0, max: 10 }); // a new setting
-  motionExtension({ on: 'release', fn: (node) => cache.delete(node) });    // per-element cleanup
-  ```
-
-  Keys **replace** with a `motion-vocabulary-replaced` warning; inserts (`preset`, `easing`,
-  `prepare`, `release`, `teardown`, `forget`) **chain**, first answer winning.
-
-  **Turning motion off and on.** `disableMotion()` stops every region's work and leaves each element at its designed
-  resting state; `enableMotion()` activates every element again exactly as a fresh load would, so its rules and marks
-  come back and whether it rides the browser's own scroll timeline is decided again against the page as it is now. A
-  run-once element that already ran stays latched. The visitor's reduced-motion setting goes through the same two
-  paths when it changes live; once either function is called, the page stops following that setting.
-
-<!-- recipe -->
-```js
-import { wireDirectives, motion, presets, disableMotion, enableMotion, settled } from '@verajs/directives';
-
-wireDirectives([motion, presets]);
-document.body.innerHTML = '<div data-vd-motion="fade-up">Hello</div>';
-await settled();
-
-disableMotion(); // every element rests at its designed state
-enableMotion(); // every element activates again, as on a fresh load
-await settled();
-```
+Motion is its own package, `@verajs/motion`, built on this one: its pieces are wired into the kernel like any
+other directive, and nothing here depends on it.
 
 ## The kernel
 
@@ -306,18 +198,18 @@ read `data-acme-vd-*` instead of `data-vd-*`, so it and the page's kernel never 
 ```js
 import { namespace, wireDirectives } from '@verajs/directives/kernel';
 namespace('acme');                 // before anything is wired
-wireDirectives([motion, transition]);
+wireDirectives([{ name: 'tip', init: (element, value) => { element.title = value; } }]);
 ```
 
 ```html
-<div data-acme-vd-motion="fade-up">…</div>
+<div data-acme-vd-tip="Hello">…</div>
 ```
 
 The name is lowercase letters, digits and inner dashes, with no `vd` segment (`data-vd-vd-x` would read as the default
 kernel's directive `vd-x`); a late call or another name is refused, and development says so
 (`kernel-namespace-refused`). `data-vd-untrusted` is never namespaced: it switches off every kernel's directives under
 it. Two kernels in different namespaces are not reported as two kernels; two in the same one still are.
-A namespace covers the directives wired into that kernel, such as the lean motion host; the full engine's packs
+A namespace covers the directives wired into that kernel, such as your own or `@verajs/motion`'s host; the full engine's packs
 (`/interactions`, `/sensors`, `/remote`, `/query`) still read `data-vd-*` until they move onto the kernel.
 
 ## Actions — the escape hatch
@@ -355,12 +247,10 @@ hand-written list.
 
 ## Tooling surface (no stability promise)
 
-These exports are read by this repository's own tools and tests from the built bundles, where a
-source import cannot reach. They are data and parsers, not a way to wire anything: read by Vera's own tools, they may change
-in any patch: `paintRows`, `pathRows` and `sequenceRows` (the vocabulary tables the diagnostics
-generator reads), `keyframeRegistry`, `writePath`, `parseMeasure`, `EVENTS`, `MOTION_ATTR` and `PRESETS`
-from `/motion`; `SENSOR_SUFFIXES` from `/sensors` (the sensor key grammar); and `parseValue` from the
-root (the attribute value grammar).
+These exports are read by this repository's own tests from the built bundles, where a source import
+cannot reach. They are data and parsers, not a way to wire anything: read by Vera's own tools, they may change in any
+patch: `SENSOR_SUFFIXES` from `/sensors` (the sensor key grammar) and `parseValue` from the root (the attribute value
+grammar).
 
 ## Documentation
 

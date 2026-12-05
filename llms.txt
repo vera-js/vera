@@ -1396,7 +1396,7 @@ vocabulary, and each pack is additive and imports nothing from the engine.
 
 On npm from 0.1.0. Entries: `@verajs/directives` (everything, wires nothing) · `/core` (engine,
 core external) · `/kernel` · `/standalone` (engine + its own store, for pages with no vera) ·
-`/interactions` `/expressions` `/motion` `/query` `/remote` `/sensors` (packs).
+`/interactions` `/expressions` `/query` `/remote` `/sensors` (packs).
 
 ```js
 import { wire } from '@verajs/core';
@@ -1486,155 +1486,14 @@ division by zero render rather than throw, and `!missing` is the absence idiom.
 **State addressing.** A read resolves to the NEAREST ancestor that OWNS the key (crossing shadow
 boundaries host-ward); `@key` is the page-global store. `@route` is published by the query pack.
 
-**Object-key rules, shared by every `data-vd-*` value and by motion's attribute:** a quoted key is a
+**Object-key rules, shared by every `data-vd-*` value:** a quoted key is a
 key (`{ 'a': 1 }` and `{ "a": 1 }`, like JS); `__proto__` is REFUSED as a key (accessor semantics on
 assignment — it would replace a carrier's prototype, not add a property), while `constructor` and
 `prototype` are legal keys and refused as PATH segments; a duplicate key is refused rather than
 last-wins.
 
-**motion pack** — one attribute, `data-vd-motion`, taking a preset name (`fade-up`, `zoom-in`, …
-from a WIRED pack — see below) or an object with **two halves**: properties inside `keyframes`,
-settings outside it. (The engine underneath is `@verajs/motion` — its own package with lean
-embedder entries `./core` `./ssr` `./client` and the `vera-motion-emit` CLI; a vera page never
-installs it directly, the pack carries it.) —
-`data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40px, 100% 0px' },
-scroll: '70%, 50%', inertia: 0.2 }"`. The split is what makes `%` unambiguous: inside `keyframes` it is
-**progress along the animation**, outside it a **position on the screen** (`0%` top, `100%` bottom,
-like CSS `top:`). Progress is how far the element has traveled UP through its range — `0%` just
-arriving at the bottom, `100%` just leaving at the top, which is the direction CSS `view()` runs.
-A property written at the top level, or a setting written inside `keyframes`, is refused by name
-with the move spelled out. Keyframes are `'progress value'` pairs; a lone value is the end. **A list
-of lone values is a sequence spread evenly** — `'0, 1'` is `'0% 0, 100% 1'` and `'0, 1, 0, 1'` is
-0%/33.333%/66.667%/100%; one explicit position anywhere turns that off. **A missing `0%` or `100%`
-frame comes from the ELEMENT'S OWN VALUE, exactly like CSS `@keyframes`** — that is why a lone value
-works at all (`opacity: '0.2'` is one frame at 100%, animated to from wherever the element is).
-Write the stop to hold instead: `'0% 0, 50% 0, 80% 1'`. **One current exception, being reviewed:**
-properties sharing an easing are compiled into one `@keyframes` rule, and a property that stops
-short of an end takes its own first/last value there rather than the element's when another property
-in that group reaches it — so `{ opacity: '0.2', scale: '0, 1' }` pins opacity at `0.2` throughout
-while `{ opacity: '0.2' }` animates. Writing the stop (`opacity: '0% 1, 100% 0.2'`) is exact in
-every case and is the reliable form. **One malformed entry refuses the whole
-property by name** — the other properties on the element still animate, and nothing is re-timed
-around the hole. **Over 256 stops the list is refused** rather than truncated, since a truncated
-list is a different animation nobody wrote.
-Per-property easing uses the nested form `{ frames: '…', ease: '…' }`. Width bands merge over the
-base, by registered name or literal range (`'…; [mobile]: …'`, `'…; [0-560]: …'`); the names come
-from `motion({ breakpoints })`, which is JavaScript, never an attribute. **`scroll` names where the animation begins and ends;
-scrubbing spreads it across that span, playing runs it at each end.** Each half is
-`'<edge> <screen position>'` or ONE token for the leading edge, comma-separated —
-`scroll: '70%, 50%'` is a fixed 40% of the screen whatever the element's height, where the defaults
-(`'start bottom'` → `'end start'`) scale to its own transit. A comma is required: `'70% 50%'` is
-already a legal single alignment. **A lone token is a SCREEN position, exactly like a percentage** —
-`'center'` is `'50%'`, not the element's middle — which is why `'top, bottom'` is not "cover": it
-asks to begin at the top of the screen and end at the bottom, a span that can only run backwards, and
-it is **refused**. Cover is `'top bottom, bottom top'`. The rule: a pair is refused when its second
-half names the same edge or an EARLIER one **and** a screen position at or past the first (a zero
-span included), because that runs backwards whatever the element's size — `'bottom top, top bottom'`
-and `'bottom 50%, top 50%'` go with `'top, bottom'`. Only a pair where the edge moves later while the
-screen position moves earlier, or the reverse, depends on size; those are left to the runtime
-(`'top 20%, bottom 80%'` is backwards on a short element and forward on a tall one). A blank half is
-refused rather than read as `0`, and a range may not change axis halfway (`'top 50%, right 0%'`).
-
-**`play` (SECONDS, like `inertia`) makes it a playthrough instead of a scrub** — crossing a threshold
-runs the keyframes over time. Where transitions can express the value (the common from→to shapes),
-play compiles to CSS TRANSITIONS — the compositor owns the clock, and reversing mid-flight follows
-the platform's reversing algorithm (from the current value, retimed — faster than the forward run,
-and a y>1 curve may reverse-overshoot). Everything else (multi-stop pulses, `progress`/`tick`
-riders, width bands, mixed-shape composites) keeps the linear ramp; the dispatch is compile-time
-and has no authoring surface. One `scroll` half is one line crossed both ways (in going down, out
-coming back up past it); two halves are an entrance and an exit. `run-once` latches after the first
-play. `play` beside `inertia` is refused (same transition); `ease` composes with a play — the clock is
-linear over `play` seconds and the easing reshapes each segment as it is swept, so
-`keyframes: { scale: '0% 0, 100% 1' }, ease: 'ease-in-out', play: 0.6` reads exactly as written. **`when: '.selector'` GATES** — it animates while matching and
-rests at its start otherwise; `when` + `play` is a UI transition. **`anchor` measures against ANOTHER
-element** — `anchor: '#section'` (found with `querySelector`), `anchor: 'closest(.card)'` (the element
-ITSELF or its nearest matching ancestor — `Element.closest`, which is inclusive and stops at a shadow
-boundary), or `anchor: 'self'` (the element's own transit). Use `closest()` in repeated markup: with a
-plain selector every copy resolves to whichever the document puts first. A selector LIST is refused
-for the plain form and allowed inside `closest()` — `querySelector('.a, .b')` silently means
-"whichever is first in the document", `closest('.a, .b')` means "the nearest ancestor matching
-either". **`pointer: 'x' | 'y' |
-'distance'` drives the SAME timeline by pointer position instead of scroll** — `x`/`y` track the
-viewport (or the `anchor`'s box), `distance` is euclidean from the scope's center over its
-half-diagonal, clamped so leaving scope reads exactly 1. A SOURCE CHAIN falls back:
-`pointer: 'x, scroll'` uses x on a fine hover-capable pointer, scroll otherwise, and where
-NOTHING is available the variable holds the first source's rest value (x/y 0.5, distance 1) —
-design keyframes so rest is the finished pose, and the page is complete on touch by default.
-`inertia` composes (the mouse-follow feel), and so does `play` — a pointer-sourced play sweeps
-to each pointer position over `play`-proportional seconds; the `scroll` SETTING and `stagger`
-beside `pointer` are refused by name. The generated CSS is identical to scroll's: the pointer never joins the
-hash, so both drivers share one rule. `stagger` goes on the PARENT, and
-is refused with `play` until a per-sibling time delay exists. `inertia` smooths the value toward its
-target, the one thing CSS scroll-driven animation cannot do — that is a pure function of scroll
-position. **`progress: '--p'`** writes the timeline position to a custom property so CSS can read it
-(opt-in; one write per element per frame), which is how anything outside the animatable-property
-table — gradients, shadows, `clip-path` — gets animated. **`function: 'name'` hands the same number to a
-registered JavaScript function** — `wireFunctions({ name: (el, p) => … })` from page code — for what CSS
-cannot do at all: a canvas, text content, WebGL. The attribute NAMES a function and never contains
-one, `tick` may be the whole animation (no `keyframes` needed), and a throwing tick is disabled for
-its own element and reported, never the page. The escape hatch, not the road — it is a per-frame JS
-call, so prefer `keyframes` or `progress` wherever CSS can express the effect.
-**First frame everywhere** — the page is designed complete and motion derives from it, so the
-first frame can be server-made in ANY stack. `renderMotion(document, { wire })` takes the rendered
-page as a full document: parse vera SSR's output (a string) with jsdom and pass that. The server
-DOM's global `document` is not the page and is refused (`motion-ssr-not-a-page`). That is
-host-agnostic: jsdom at build works for Astro/Next/Eleventy/anything. Static HTML gets
-`npx vera-motion-emit dist/**/*.html` (jsdom as a devDependency), which post-processes built
-files through the same pipeline; buildless pages either load the script as a BLOCKING tag at the
-end of `<body>` (beats first paint on most pages), opt into `data-vd-cloak` (hidden until
-activation), or accept a cosmetic flash — cosmetic because the resting page is complete by
-design. Reduced-motion visitors always get the designed page: emitted `@media
-(prefers-reduced-motion: reduce)` blocks neutralize seek animations and pin transition-mode
-plays to their END state — no driver involvement, so it holds with JavaScript off too.
-**The page switch:** `disableMotion()` stops every region and leaves each element at rest; `enableMotion()`
-activates every element again as a fresh load would (rules, marks, and the native-timeline decision taken again;
-a run-once latch is kept). A live change of the visitor's reduced-motion setting takes the same two paths until
-either function is called, after which the page stops following it.
-**`enableMotion()` also forces motion on under reduced motion**, for an author previewing under their own
-setting: it writes a marker (`data-vm-force`) that every emitted reduced-motion block excludes, on the document element
-and on the host of each shadow root motion writes into. **Never author `data-vm-force` by hand — it is out of
-contract.** CSS cannot tell a JS-set attribute from one you typed, so a marker in static markup switches reduced motion
-off for visitors who asked for it, with no JavaScript running; a `__DEV__` warning fires if it is present before JS sets
-it. The `@media (scripting: none)` neutralizer deliberately carries no exclusion — with no scripting the marker cannot
-exist.
-`data-vd-motion-group` on a container makes a region (own axis, scroller, defaults).
-**Server diagnostics reach the browser, because the author is not at the server's terminal**:
-`renderMotion` returns `problems`, and on an SSR-ONLY page (no hydration, so no client scanner ever
-runs) that array was the only copy — read by a server process, never by the person who wrote the
-value. It now also emits one inline `<script data-vm-diagnostics>` that `console.warn`s every problem —
-one line each, in motion's one format: `[vera] motion: server render — <sentence> (<code>)` from a development
-build, `[vera] <code>: server render (<args>)` from a production one — gated on `diagnostics` (default: `NODE_ENV !== 'production'`; pass `false` to be certain, `true` to
-force it in staging). Pass `nonce` if the page sets a CSP nonce — **without one a strict `script-src`
-blocks the channel silently, which reads exactly like a page with no problems**. A clean page emits
-no script at all.
-**Inline delivery — the cache-escape hatch**: `motion({ inline: true })` client-side and
-`renderMotion(doc, { inline: true })` server-side deliver each element's generated CSS as its own
-`<style data-vm-sheet="inline">` child instead of the shared sheet, so a cached/replayed fragment
-carries its rules. Costs (stated, deliberate): duplicate rules across same-hash elements, a
-`:first-child`/`:nth-child` shift inside the element, and `@property` never rides inline
-(document-global — the wire registers it via JS; no-JS seek is correct untyped). Hydration takes
-matching children over in place.
-Vocabulary modules extend the object's KEYS, never the attribute space: `paint`
-(background/color/border-color/shadow/text-shadow), `path`, `sequence` (a tick consumer:
-`function: 'sequence'` scrubs an image sequence onto a `<canvas>`, configured by `frame-*` settings), plus
-`data-vd-split` (chars/words/lines; pieces inherit the motion minus `stagger`).
-
-**`presets` is one of those modules, not a built-in list.** `wireDirectives([motion, presets])`
-wires the ten shipped names; without it a preset name is refused as unwired rather than misspelled.
-**A preset is a motion value with a name** — the same shape as the attribute, `keyframes` plus any
-settings — so a pack can encode a whole house style under one word. The expansion runs BEFORE every
-other key, so an explicit key always wins whichever order it is written in.
-
-`presets` is a DUAL, like `motion` and `sequence`: bare for the shipped ten, called for your own.
-**`presets(table)` MERGES over the shipped ten**, key by key, yours winning — so overriding one name
-keeps the other nine, and it builds the `hasOwnProperty` lookup for you (a bare `TABLE[name]`
-resolves `"constructor"` to `Object.prototype.constructor`). Wire ONE of them: the insert chain
-answers from the first resolver, so wiring both means the shipped table answers and your overrides
-silently do not apply — refused as `motion-presets-wired-twice`. To inherit nothing, use
-`motionExtension({ on: 'preset', fn })`, which never references the shipped table and drops it from
-the bundle. `motionExtension` is also how a module adds animatable PROPERTIES (`{ key, category,
-… }`), SETTINGS (`{ key, type, … }`) or hooks an insert point (`preset`, `easing`, `prepare`,
-`release`, `teardown`, `forget`) — keys REPLACE with a warning, inserts CHAIN.
+**Motion is its own package**, `@verajs/motion`, built on this kernel: its pieces are wired into the kernel like any
+other directive, and directives carries none of it.
 
 **remote pack** — `data-vd-fetch="{ url, on, into, place, body, method, status, debounce, animate }"`.
 `debounce: 250` holds the request until the trigger is quiet that long (the wire waits; the

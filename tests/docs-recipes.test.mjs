@@ -169,7 +169,6 @@ const PACKAGES = {
   '@verajs/directives/sensors': 'directives/sensors',
   '@verajs/directives/interactions': 'directives/interactions',
   '@verajs/directives/expressions': 'directives/expressions',
-  '@verajs/directives/motion': 'directives/motion',
   '@verajs/directives/query': 'directives/query',
   '@verajs/directives/remote': 'directives/remote',
 };
@@ -444,7 +443,7 @@ const EXPECTED_RECIPES = {
    * quick start is executed rather than merely printed. */
   'packages/autoloader/README.md': 1,
   'packages/core/README.md': 11, // 6 → 7: computed moved into core (2026-10-22); 7 → 8: snapshot (2026-11-10); 8 → 10: a store as a prototype's two workarounds (2026-11-11); 10 → 11: a subclass mutator's workaround (2026-11-11); 11 → 13: the small tiers, lite and static (2026-11-17); 13 → 11: lite's two moved to its own package's README (2026-11-17)
-  'packages/directives/README.md': 2,
+  'packages/directives/README.md': 1,
   'packages/inserts/README.md': 2,
   'packages/jsx/README.md': 2,
   'packages/lite/README.md': 3, // @verajs/lite, its own package (2026-11-17); 2 → 3: svg and mathml (2026-11-18)

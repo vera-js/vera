@@ -9,12 +9,10 @@
 export { wireDirectives, activate, deactivate, settled, rejections, describeDirectives, describePayloads, wirePayloads, wireActions, describeActions, stateOf, directives, renderDirectives, takeDirectiveNames } from './engine.js';
 export { interactions } from './interactions.js';
 export { expressions, compileExpression } from './expressions.js';
-export { motion, presets, motionExtension, paint, path, sequence, split, wireFunctions, enableMotion, disableMotion } from './motion/index.js';
 export { remote } from './remote.js';
 export { query } from './query.js';
 export { sensors } from './sensors.js';
 export type { RemoteOptions } from './remote.js';
-export type { MotionOptions } from './motion/index.js';
 export { parseValue } from './parse.js';
 export type { Payload } from './engine.js';
 export type { Directive, ValueClass, ValueOf, Ctx, Rejection, Teardown, Cleanup } from './types.js';

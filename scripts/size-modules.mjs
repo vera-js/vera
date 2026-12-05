@@ -52,7 +52,6 @@ export const MODULES = [
   { pkg: 'directives-query', dir: 'directives', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },
   { pkg: 'directives-sensors', dir: 'directives', dist: 'packages/directives/dist/vera-directives-sensors.min.js', what: 'the sensors pack — environment to state' },
   { pkg: 'directives-remote', dir: 'directives', dist: 'packages/directives/dist/vera-directives-remote.min.js', what: 'the remote pack — server-driven interactions' },
-  { pkg: 'directives-motion', dir: 'directives', dist: 'packages/directives/dist/vera-directives-motion.min.js', what: 'the motion pack — presets, easings, paint, path, sequence, split' },
   /** The @verajs/motion package (the cut, 2026-09-10) — the three adoption entries. */
   { pkg: 'motion', dist: 'packages/motion/dist/vera-motion.min.js', what: 'the motion engine — compiler + writer, no directives engine, no packs' },
   { pkg: 'motion-ssr', dir: 'motion', dist: 'packages/motion/dist/vera-motion-ssr.min.js', what: 'renderMotion — mark a server document, emit its sheet' },

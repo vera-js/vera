@@ -250,7 +250,8 @@ forward to `.ts`). `dist/` is gitignored; never commit a bundle. `exports` resol
 Layout: `packages/` (published, independent), `examples/` (by hand), `tests/` (self-running), `bench/` (not a workspace
 member: `cd bench && npm install`), `docs/` (public), `internal/` (private, gitignored).
 
-`@verajs/motion` is its own package; `@verajs/directives/motion` is its pack.
+`@verajs/motion` is its own package, built on `@verajs/directives` (wired into its kernel); directives carries no motion
+(Brian, 2026-12-05: every module its own dish).
 
 ## 11. Versioning and release
 

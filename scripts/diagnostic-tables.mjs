@@ -120,7 +120,7 @@ const LISTED = [
   /**
    * Motion raises through routes of its own (`pageProblem`, refusal objects, a settings-type map), which the generic
    * call pattern cannot read — so its manifest is held by the motion-aware scanner in `checkedBy`, beside directives'
-   * (the pack forwards motion's codes into that engine). Listed here so its table is published and joins the one
+   * (one scan reads both packages; motion wires into the directives kernel, never the reverse). Listed here so its table is published and joins the one
    * namespace.
    */
   { name: 'motion', tables: ['src/diagnostics.ts'], sources: [], checkedBy: 'tests/diagnostics-table.test.mjs' },
@@ -149,7 +149,7 @@ export const TABLES = LISTED.map((entry) =>
 /**
  * **Directives' tables** — the engine's and each pack's own (one per pack entry, as the renderer's) — merged into one
  * `packages/directives/diagnostics.json`, which `scripts/sync-diagnostics.mjs` publishes WITH the payload vocabulary,
- * so directives is not in TABLES. Its manifest is `checkedBy` the motion-aware scanner (the pack forwards motion's
- * codes); through-tables reads its tables from here.
+ * so directives is not in TABLES. Its manifest is `checkedBy` the scanner that also reads motion's
+ * sources (directives carries no motion since 2026-12-05); through-tables reads its tables from here.
  */
 export const DIRECTIVES = { name: 'directives', tables: ['src/diagnostics.ts', 'src/remote-diagnostics.ts'], checkedBy: 'tests/diagnostics-table.test.mjs' };

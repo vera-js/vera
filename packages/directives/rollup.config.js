@@ -31,10 +31,6 @@ export default [
    */
   defaultRollupConfig(`${pkg.filename}-kernel`, [], /^_[a-z]/, { input: 'src/kernel.ts' }),
   defaultRollupConfig(`${pkg.filename}-interactions`, [], /^_[a-z]/, { input: 'src/interactions.ts' }),
-  /** The motion PACK — the engine's wiring of `@verajs/motion`, whose lean entries live in
-   *  that package since the cut (2026-09-10). Dev keeps the dependency external; prod inlines
-   *  it, the workspace rule. */
-  defaultRollupConfig(`${pkg.filename}-motion`, ['@verajs/motion/internal'], /^_[a-z]/, { input: 'src/motion/index.ts' }),
   defaultRollupConfig(`${pkg.filename}-remote`, [], /^_[a-z]/, { input: 'src/remote.ts' }),
   defaultRollupConfig(`${pkg.filename}-query`, [], /^_[a-z]/, { input: 'src/query.ts' }),
   defaultRollupConfig(`${pkg.filename}-sensors`, [], /^_[a-z]/, { input: 'src/sensors.ts' }),

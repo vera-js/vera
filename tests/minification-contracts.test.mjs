@@ -50,7 +50,6 @@ const PROD = {
   'directives-query': 'packages/directives/dist/vera-directives-query.min.js',
   'directives-sensors': 'packages/directives/dist/vera-directives-sensors.min.js',
   'directives-remote': 'packages/directives/dist/vera-directives-remote.min.js',
-  'directives-motion': 'packages/directives/dist/vera-directives-motion.min.js',
 };
 
 /**

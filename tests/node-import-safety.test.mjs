@@ -93,7 +93,6 @@ const SAFE = [
   '@verajs/directives/standalone',
   '@verajs/directives/interactions',
   '@verajs/directives/expressions',
-  '@verajs/directives/motion',
   '@verajs/directives/remote',
   '@verajs/directives/query',
   '@verajs/directives/sensors',

@@ -18,6 +18,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
@@ -105,11 +106,25 @@ test('shaking: naming only the engine and interaction drops the expression tier 
   const full = await bundleOf(`import { wireDirectives, interactions, expressions } from '@verajs/directives'; wireDirectives([expressions, interactions]);`);
   assert.ok(full.includes('parseTier'), 'the control: the marker exists when expressions IS imported');
   assert.ok(!lean.includes('parseTier'), 'the claim: unimported packs cost nothing under Rollup');
-  /** Motion is the pack with real stakes — 18KB of the root when it rides along. */
-  const withMotion = await bundleOf(`import { wireDirectives, motion } from '@verajs/directives'; wireDirectives([motion]);`);
-  assert.ok(withMotion.includes('vd:motion'), 'the control: motion marks its bundle when imported');
-  assert.ok(!lean.includes('vd:motion'), 'and costs nothing when it is not');
   assert.ok(lean.includes('data-vd-'), 'and the engine itself was retained');
+});
+
+/**
+ * **Directives carries no motion** (2026-12-05): motion is built on directives and wires into its kernel, never the
+ * reverse, so no directives bundle, in either build, holds motion's code or imports its package. `vd:motion` is a
+ * marker only motion's engine writes. CONTROL: motion's own internal bundle holds it, so the scan can see it.
+ */
+test('no directives bundle carries motion or imports it, in either build', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  assert.ok(read('packages/motion/dist/vera-motion-internal.min.js').includes('vd:motion'), 'CONTROL: the marker is in motion itself');
+  const dir = new URL('../packages/directives/dist/', import.meta.url);
+  const files = [
+    ...readdirSync(dir).filter((f) => f.endsWith('.min.js')),
+    ...readdirSync(new URL('development/', dir)).filter((f) => f.endsWith('.js') || f.endsWith('.d.ts')).map((f) => `development/${f}`),
+  ];
+  assert.ok(files.length >= 20, `CONTROL: only ${files.length} directives files read`);
+  const carrying = files.filter((f) => { const text = readFileSync(new URL(f, dir), 'utf8'); return text.includes('vd:motion') || /from\s*["']@verajs\/motion/.test(text); });
+  assert.deepEqual(carrying, [], 'these directives files carry motion');
 });
 
 test('a core of ANOTHER protocol is declined, with one warning, and the engine keeps its own copy', async () => {
