@@ -65,7 +65,8 @@ test('every gate step also runs in CI', () => {
  */
 const workflows = readdirSync(`${root}.github/workflows`).filter((name) => /\.ya?ml$/.test(name));
 const namedIn = (text) => ({
-  files: [...text.matchAll(/(?:\.\/)?(scripts\/[\w./-]+\.[mc]?js)\b/g)].map(([, path]) => path),
+  /** The whole path, from where it starts (nothing path-like before it), so a nested `bench/scripts/…` is looked up there. */
+  files: [...text.matchAll(/(?<![\w./-])(?:\.\/)?((?:[\w-]+\/)*scripts\/[\w./-]+\.[mc]?js)\b/g)].map(([, path]) => path),
   npm: [...text.matchAll(/npm run ([\w:-]+)/g)].map(([, name]) => name),
 });
 const gone = (text) => {
@@ -90,9 +91,23 @@ test('every script a workflow names exists', () => {
     'node scripts/sub/gone-g.mjs',
     'node scripts/gone-h.js',
     '# the retired scripts/gone-i.mjs, in a comment',
+    /** A nested scripts/ is its own path: the root's scripts/gate.mjs exists, this one does not. */
+    'node bench/scripts/gate.mjs',
   ];
   assert.deepEqual(
     gone(`${forms.map((form) => `      - run: ${form}`).join('\n')}\n      - run: npm run test:retired\n`),
-    ['scripts/gone-a.mjs', 'scripts/gone-b.mjs', 'scripts/gone-c.mjs', 'scripts/gone-d.mjs', 'scripts/gone-e.mjs', 'scripts/gone-f.mjs', 'scripts/sub/gone-g.mjs', 'scripts/gone-h.js', 'scripts/gone-i.mjs', 'npm run test:retired'],
+    [
+      'scripts/gone-a.mjs',
+      'scripts/gone-b.mjs',
+      'scripts/gone-c.mjs',
+      'scripts/gone-d.mjs',
+      'scripts/gone-e.mjs',
+      'scripts/gone-f.mjs',
+      'scripts/sub/gone-g.mjs',
+      'scripts/gone-h.js',
+      'scripts/gone-i.mjs',
+      'bench/scripts/gate.mjs',
+      'npm run test:retired',
+    ],
   );
 });

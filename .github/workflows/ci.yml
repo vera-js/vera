@@ -59,7 +59,9 @@ jobs:
 
   # ONE-TIME, to be removed once a run reads it identical: the Node 26 suites read dist/ built on Node 24, which holds
   # only if Node 26 builds the same bytes. This builds on 26 and compares every file's sha256 with the artifact's. A
-  # diagnostic, so it never fails the run (the release waits on the run): its last step's log is read by hand.
+  # diagnostic, so it never fails the run (the release waits on the run), and a mismatch shows only as this job's own
+  # failure: whoever reads the first run opens this job and quotes its diff's line count. Non-empty means the Node 26
+  # suites read bytes they did not build, and the layout changes before this job is removed.
   same-build-on-26:
     needs: build
     runs-on: ubuntu-latest
