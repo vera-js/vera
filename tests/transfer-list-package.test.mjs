@@ -56,8 +56,8 @@ if (SCENARIO === 'ssr') {
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     flush();
     out.states = { 'at rest': parts() };
-    /** An element around the list that can sort gives each entry a handle; the note and a description are the author's. */
-    element.innerHTML = LIST.replace(' Size', ' Size <small data-vera-part="description">In bytes</small>').replace('<ul data-vera-part="chosen"></ul>', '<x-sort><ul data-vera-part="chosen"></ul></x-sort><p data-vera-part="empty">None yet</p>');
+    /** An element around the list that can sort gives each entry a handle; the note, a description, the search and the two all buttons are the author's. */
+    element.innerHTML = '<input type="search" data-vera-part="search"><button hidden data-vera-part="choose-all">All</button><button hidden data-vera-part="remove-all">None</button>' + LIST.replace(' Size', ' Size <small data-vera-part="description">In bytes</small>').replace('<ul data-vera-part="chosen"></ul>', '<x-sort><ul data-vera-part="chosen"></ul></x-sort><p data-vera-part="empty">None yet</p>');
     await Promise.resolve();
     flush();
     out.states['in a sortable element'] = parts();
