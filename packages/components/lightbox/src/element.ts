@@ -67,8 +67,8 @@ const linksOf = (host: HTMLElement): HTMLAnchorElement[] =>
 const serve = (host: LightboxHost): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  /** Whether the engine says when a scroll has ended; without it, a still pause does. Read once, as a boolean. */
-  const ends = 'onscrollend' in win;
+  /** Whether the engine says when a scroll has ended; without it, a still pause does. Read once, by a call TypeScript does not narrow on (an `in` test, even through a constant, narrows `win` to never after it). */
+  const ends = Reflect.has(win, 'onscrollend');
   let viewer: HTMLDialogElement | null = null;
   let list: HTMLUListElement | null = null;
   let count: HTMLElement | null = null;
