@@ -120,7 +120,7 @@ if (SCENARIO === 'ssr') {
   test('a server imports "." through @verajs/ssr and renders the element around the author\'s chips', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
-    assert.ok(html.includes('role="toolbar"'), html);
     assert.ok(html.includes('Design'), html);
+    assert.equal(/tabindex|role=/.test(html), false, `the server writes no stop and no role: ${html}`);
   });
 }

@@ -40,8 +40,6 @@ export const options = {
 export type CommandDetail = { value: string; item: HTMLElement };
 
 const MARK = 'data-vera-command-palette';
-/** On the list and its groups while their rows stand in an order of ours, by `order`: the sheet lays them out as a column. */
-const ORDERED = `${MARK}-ordered`;
 const COMMAND = 'a[href], button';
 /** Where the values of the commands run last are kept, without `recent-key`. */
 const RECENT_KEY = 'vera-command-palette';
@@ -91,8 +89,6 @@ const serve = (host: PaletteHost) => {
   let count = 0;
   let parts = partsOf(host);
   let commands: Command[] = [];
-  /** The lists inside the list's rows. */
-  let groups = new Set<Element>();
   let found: Command[] = [];
   /** The `order` written on each row of ours. */
   const looks = new Map<Element, ReturnType<typeof borrowStyle>>();
@@ -160,7 +156,6 @@ const serve = (host: PaletteHost) => {
         looks.delete(node);
       }
     commands = [];
-    groups = new Set();
     const { dialog, input, list, empty } = parts;
     /** One around the element has its own look. */
     if (dialog !== null && dialog.parentElement === host) lent.write(dialog, MARK, 'dialog');
@@ -180,6 +175,7 @@ const serve = (host: PaletteHost) => {
       give(input, 'autocomplete', 'off');
       lent.write(input, 'aria-controls', list.id);
 
+      const groups = new Set<Element>();
       for (const node of list.querySelectorAll<HTMLElement>(COMMAND)) {
         const command = commandAt(node, list, groups);
         if (command === null) continue;
@@ -263,7 +259,6 @@ const serve = (host: PaletteHost) => {
    * the arrows follow.
    */
   const arrange = (on: boolean): void => {
-    const { list } = parts;
     const rank = new Map<Element, number>();
     if (on) for (const [at, { boxes }] of found.entries()) for (const box of boxes) if (!rank.has(box)) rank.set(box, at);
     for (const { boxes } of commands)
@@ -276,7 +271,6 @@ const serve = (host: PaletteHost) => {
           look.write('order', String(at));
         }
       }
-    for (const holder of list === null ? groups : [list, ...groups]) lent.write(holder, ORDERED, on ? '' : null);
     /** Shown order: at the first row two commands are not both in, the one whose row comes first. */
     const rankOf = (box: Element | undefined): number => (box === undefined ? -1 : (rank.get(box) ?? 0));
     if (on)

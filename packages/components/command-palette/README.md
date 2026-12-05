@@ -56,13 +56,16 @@ begins with the text, else the first one: with "set", "Settings" is active under
 "Git: push". They are shown best first, and the first is active: the name the text is in full, then a name that starts with it, a word
 that does, a name that holds it, then letters in order, more for letters at a word's start or side by side. A word found in the
 `data-keywords` counts a little less than in the name. Ties keep your order. A group goes where its best command goes. Your nodes stay
-where they are: each row gets an `order` in its `style`, and the list and its groups, marked `data-vera-command-palette-ordered`,
-are laid out as a column, unless your own rule lays them out as a flex or grid box, which reads `order` as well. With no text, your
-order comes back.
+where they are: each row gets an `order` in its `style`, which the list and its groups read as a column (a flex box, with or without
+a text, so the layout does not change when typing starts; your own flex or grid rule wins and reads `order` too). With no text, your
+order comes back. The order is only what is seen and what the arrows follow: a screen reader's own reading of the page goes in your
+order. Meant for hundreds of commands; a page with many thousands filters on its server, with `filter="none"`.
 
 **`recent="5"`** puts the five commands run last first while there is no text, the latest first, by `value`, else name. They are
 kept in `localStorage` under `recent-key` (default `vera-command-palette`), so across the pages of the site, and read at each opening.
 Where the page may not keep anything (a sandboxed frame), they are kept for this page only. Two palettes on one site need two keys.
+With groups, a recent command brings its whole group up, the groups in the order of their latest: there is no "Recent" section,
+since your nodes do not move. For one, render it yourself from `beforecommand`'s `value`.
 
 **Running a command**, in order:
 

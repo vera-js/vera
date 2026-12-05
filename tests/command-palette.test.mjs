@@ -659,9 +659,8 @@ test('filter="fuzzy": the letters in order find, best first, the name the text i
   }
   await type('set');
   assert.deepEqual(orders(), ['1', '0'], 'the rows carry it');
-  assert.equal($('ul').hasAttribute('data-vera-command-palette-ordered'), true);
   await type('');
-  assert.deepEqual([await sequence(), orders(), $('ul').hasAttribute('data-vera-command-palette-ordered')], [['Reset', 'Settings', 'Open file', 'Open'], ['', '', '', ''], false]);
+  assert.deepEqual([await sequence(), orders()], [['Reset', 'Settings', 'Open file', 'Open'], ['', '', '', '']]);
   await fresh(PALETTE('', items));
   $('vera-command-palette').show();
   await type('set');

@@ -120,6 +120,24 @@ test('the chip that had focus goes: focus to the one now in its place, else the 
   drop(el);
 });
 
+test('a disabled chip earlier in the row does not shift where focus goes; a disabled one in its place is passed for the next', async () => {
+  const el = await mount(`<ul role="list">${chip('a', ' disabled')}${chip('b')}${chip('c')}${chip('d')}${chip('e')}</ul>`);
+  doc.getElementById('c').focus();
+  key(doc.activeElement, 'Delete');
+  await settle();
+  assert.equal(focused(), 'd', 'the chip now in its place');
+  doc.getElementById('b').disabled = true;
+  doc.getElementById('e').focus();
+  doc.getElementById('e').closest('li').remove();
+  await settle();
+  assert.equal(focused(), 'd', 'the last went: the one before');
+  doc.getElementById('d').focus();
+  doc.getElementById('d').closest('li').remove();
+  await settle();
+  assert.equal(focused(), 'body', 'only disabled ones are left: none');
+  drop(el);
+});
+
 test('focus that left the row for elsewhere is not brought back when a chip goes later', async () => {
   const el = await mount();
   const outside = doc.body.appendChild(doc.createElement('button'));

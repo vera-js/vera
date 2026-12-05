@@ -9,7 +9,7 @@
  * the author's, by their own listener. When the chip that had focus goes, focus goes to the chip now in its place, else the one
  * before: only the group can tell, since the author's code removes a node and focus falls to the page's start.
  */
-import { effect } from '@verajs/core';
+import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { gridNext, rovingFocus } from '@vera-hooks/roving-focus';
@@ -23,8 +23,8 @@ export const options = { tag: 'vera-chip-group', ownsChildren: true } as const;
 const ITEM = '[data-vera-chip]>button,label[data-vera-chip]>input[type="checkbox"]';
 
 export const setup = (host: HTMLElement) => {
-  if (__DEV__ && !host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby'))
-    console.warn(diagnostic('chip-group', `<${host.localName}>`, 'chip-group-no-label', __DEV__ && PROSE['chip-group-no-label']()));
+  /** A server writes the markup only: keys and focus are the page's. */
+  if (isServer()) return;
 
   /** Read afresh at each key, focus and change: a chip group holds tens of chips, and a query over them is cheap. One in a `hidden` subtree is none. */
   const items = (): Element[] => [...host.querySelectorAll(ITEM)].filter((item) => item.closest('[hidden]') === null);
@@ -39,6 +39,13 @@ export const setup = (host: HTMLElement) => {
       lent.write(host, 'data-vera-chip-group', '');
       if (!host.hasAttribute('role')) lent.write(host, 'role', 'toolbar');
       const roving = rovingFocus(host, { items, orientation: 'horizontal', next: gridNext });
+      /** A task later, so a framework that names the host after it has run. */
+      const naming = __DEV__
+        ? win.setTimeout(() => {
+            if (!host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby'))
+              console.warn(diagnostic('chip-group', `<${host.localName}>`, 'chip-group-no-label', __DEV__ && PROSE['chip-group-no-label']()));
+          }, 0)
+        : 0;
 
       /** The item that has focus, and where it stood: what takes its place when it goes. */
       let held: Element | null = null;
@@ -90,9 +97,12 @@ export const setup = (host: HTMLElement) => {
         /** Focus the page moved itself is the page's. A hidden one may hold it until the engine's next check. */
         const active = doc.activeElement;
         if (active !== null && active !== doc.body && active !== gone) return;
-        const open = list.filter((item) => !(item as HTMLButtonElement).disabled);
-        const next = open[Math.min(at, open.length - 1)];
-        if (next !== undefined) roving.focus(next);
+        /** The one now at its place, else the nearest after it that is enabled, else before. */
+        const enabled = (i: number): boolean => i >= 0 && i < list.length && !(list[i] as HTMLButtonElement).disabled;
+        let to = Math.min(at, list.length - 1);
+        while (to < list.length && !enabled(to)) to++;
+        if (to === list.length) for (to = Math.min(at, list.length) - 1; to >= 0 && !enabled(to); to--);
+        if (enabled(to)) roving.focus(list[to] as Element);
       };
       const observer = new win.MutationObserver(watch);
       observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
@@ -102,6 +112,7 @@ export const setup = (host: HTMLElement) => {
       return () => {
         observer.disconnect();
         win.clearTimeout(letting);
+        win.clearTimeout(naming);
         host.removeEventListener('focusin', onFocusin);
         host.removeEventListener('focusout', onFocusout);
         host.removeEventListener('keydown', onKeydown);
