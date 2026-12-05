@@ -59,13 +59,24 @@ rows that are rendered; as focus moves, more come. Put a way past the list befor
 **How long?** Engines have a highest box: Firefox 159 held 17,000,000 px and gave 20,000,000 no height at all; Chromium 159 and WebKit 27 stop at 33,554,428. That is
 about 400,000 rows of 40 px. Development says so where a list is higher. Show pages, or let a search narrow them.
 
-**Not here:** columns, sideways scrolling, sticky headers, and the window as the scroller.
+**Across:** `orientation="horizontal"` lays the rows in a line that scrolls sideways, right to left too, a strip of cards or a
+timeline. Give the element a width; a row's `estimate` and its measured size are its width. End, and Cmd with the arrow that goes
+forward, go to the last.
+
+**A grid:** `columns="4"` lays the rows in lines of four down the page, each a share of the width, with the list's own `gap` between
+them. `virtualrange` asks for whole lines: `start` is a multiple of four. A line is as high as its first item's top to the next
+line's: give the items of a line one height. `splice` keeps no sizes in a grid, only their number. A grid that scrolls sideways,
+and a number of columns that follows the width, are not here yet.
+
+**Not here:** sticky headers, and the window as the scroller.
 
 | Attribute | |
 | --- | --- |
 | `count` | How many rows there are. |
 | `estimate` | A row's height in pixels until it is measured. Default 40. |
 | `overscan` | Rows more at each side of what is seen; half as many behind a scroll. Default 4. |
+| `orientation` | `horizontal`: the rows go across, and the element scrolls sideways. |
+| `columns` | A grid down the page: how many to a line. Default 1. |
 
 The arithmetic is `@vera-hooks/virtual-range`, for a table or a tree of your own. There is no look: the rows are yours.
 `./element` has `defineAs(tag)` and registers nothing at import.

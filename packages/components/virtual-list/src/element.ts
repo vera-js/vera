@@ -19,7 +19,7 @@ import { RULES, SHEET } from './virtual-list/sheet.js';
 /** The tag, the element's declared attributes and its methods, handed to core's `define` by `register.ts`. The list in it is the author's. */
 export const options = {
   tag: 'vera-virtual-list',
-  attributes: ['count', 'estimate', 'overscan'],
+  attributes: ['count', 'estimate', 'overscan', 'orientation', 'columns'],
   ownsChildren: true,
   methods: {
     /** Brings a row to a place in the view. Its neighbors may not be measured yet: it is put right as they are. */
@@ -59,6 +59,22 @@ const unstyle = (element: HTMLElement, name: string): void => {
 
 const serve = (host: VirtualListHost): Served => {
   const win = host.ownerDocument.defaultView as Window & typeof globalThis;
+  /**
+   * The axis: down the page, or across it, right to left too. And how many items to a line, in a grid down the page: the arithmetic is
+   * of lines, each as high as its first item's top to the next line's first. Read here: a change of either serves the list anew.
+   */
+  const across = host.getAttribute('orientation') === 'horizontal';
+  const back = across && win.getComputedStyle(host).direction === 'rtl';
+  const per = across ? 1 : Math.max(1, Math.trunc(numberOf(host.getAttribute('columns'), 1)));
+  const lineOf = (index: number): number => Math.floor(index / per);
+  const linesOf = (count: number): number => Math.ceil(count / per);
+  /** The view's length along the axis, the rows' whole length, and how far they are scrolled. */
+  const length = (): number => (across ? host.clientWidth : host.clientHeight);
+  const extent = (): number => (across ? host.scrollWidth : host.scrollHeight);
+  const position = (): number => (across ? Math.abs(host.scrollLeft) : host.scrollTop);
+  /** From one box's start to another's, along the axis, and a box's own length. */
+  const between = (from: DOMRect, to: DOMRect): number => (!across ? to.top - from.top : back ? from.right - to.right : to.left - from.left);
+  const along = (box: DOMRect): number => (across ? box.width : box.height);
   const wanted = (): number => Math.trunc(numberOf(host.getAttribute('count'), 0));
   const said = (): { estimate: number; overscan: number } => ({
     estimate: numberOf(host.getAttribute('estimate'), 40) || 40,
@@ -66,11 +82,17 @@ const serve = (host: VirtualListHost): Served => {
   });
 
   let how = said();
-  let rows = createVirtualRange({ count: wanted(), ...how });
+  /** How many items there are; `rows` counts lines of `per` of them. */
+  let items = wanted();
+  let rows = createVirtualRange({ count: linesOf(items), ...how });
   let list: HTMLElement | null = null;
   let now = NONE;
   /** The scroll position last read, and which way it went. */
-  let scrolled = host.scrollTop;
+  let scrolled = position();
+  /** More lines or fewer, at the end: the others keep their sizes. */
+  const relines = (count: number): void => {
+    if (count !== rows.count) rows.splice(Math.min(count, rows.count), Math.max(0, rows.count - count), Math.max(0, count - rows.count));
+  };
   let travel: -1 | 0 | 1 = 0;
   /** How much taller the rows above the view are than the top spacer allows for, until the scroll is still. */
   let debt = 0;
@@ -78,6 +100,8 @@ const serve = (host: VirtualListHost): Served => {
   let started = false;
   /** What it writes on the host and the list, given back where it is still as written. */
   const lent = borrow();
+  /** The sheet keys the axis on this mark of ours, not on what the page wrote: columns across are not taken. */
+  lent.write(host, 'data-vera-virtual-axis', across ? 'across' : per > 1 ? 'grid' : null);
   let spacers: ReturnType<typeof borrowStyle> | null = null;
   /** The page is told at the next turn, whatever the numbers are. */
   let anew = false;
@@ -91,19 +115,22 @@ const serve = (host: VirtualListHost): Served => {
   };
   /** The rows in the document now, in order, and their indexes. */
   const standing = (): { row: HTMLElement; index: number }[] =>
-    ([...(list?.children ?? [])] as HTMLElement[]).map((row) => ({ row, index: numberIn(row) })).filter(({ index }) => index >= 0 && index < rows.count);
+    ([...(list?.children ?? [])] as HTMLElement[]).map((row) => ({ row, index: numberIn(row) })).filter(({ index }) => index >= 0 && index < items);
   /** A transform around the list scales every box read here, and no length written. `offsetHeight` is whole: less than a pixel is its rounding. */
   const scale = (): number => {
     const { height } = host.getBoundingClientRect();
     return Math.abs(height - host.offsetHeight) < 1 || host.offsetHeight === 0 ? 1 : height / host.offsetHeight;
   };
-  /** How far into the rows the view begins. */
-  const viewTop = (): number =>
-    list === null ? 0 : (host.getBoundingClientRect().top - list.getBoundingClientRect().top) / scale() + host.clientTop + debt;
-  /** At once, whatever `scroll-behavior` the page gave it. */
+  /** How far into the rows the view begins, from the host's inner edge: right to left, its right border. */
+  const viewTop = (): number => {
+    if (list === null) return 0;
+    const edge = !across ? host.clientTop : back ? host.offsetWidth - host.clientWidth - host.clientLeft : host.clientLeft;
+    return between(list.getBoundingClientRect(), host.getBoundingClientRect()) / scale() + edge + debt;
+  };
+  /** At once, whatever `scroll-behavior` the page gave it. Right to left, further is less. */
   const go = (by: number): void => {
-    if (by !== 0) host.scrollTo({ top: host.scrollTop + by, behavior: 'instant' });
-    scrolled = host.scrollTop;
+    if (by !== 0) host.scrollBy(across ? { left: back ? -by : by, behavior: 'instant' } : { top: by, behavior: 'instant' });
+    scrolled = position();
   };
 
   /** The scroll is still: the spacer and the scroll are put right together. */
@@ -111,19 +138,20 @@ const serve = (host: VirtualListHost): Served => {
     space(true);
     update();
   };
-  /** The rows' real sizes, each from its top to the next one's, so margins and gaps are in it. */
+  /** The lines' real sizes, each from its first item's start to the next line's, so margins and gaps are in it. */
   const measure = (): void => {
     const by = scale();
     const above = rows.indexAt(viewTop());
-    const inFlow = standing().filter(({ row }) => !row.hasAttribute('data-vera-kept'));
+    const inFlow = standing().filter(({ row, index }) => !row.hasAttribute('data-vera-kept') && index % per === 0);
     const boxes = inFlow.map(({ row }) => row.getBoundingClientRect());
     inFlow.forEach(({ row, index }, i) => {
       let size = 0;
+      const line = lineOf(index);
       /** Beside each other in the page too: one that went may stand between until the page renders. */
-      if (inFlow[i + 1]?.index === index + 1 && row.nextElementSibling === inFlow[i + 1].row) size = (boxes[i + 1].top - boxes[i].top) / by;
-      else if (index === rows.count - 1) size = boxes[i].height / by;
-      const more = rows.measure(index, size);
-      if (index < above) debt += more;
+      if (inFlow[i + 1]?.index === index + per && (per > 1 || row.nextElementSibling === inFlow[i + 1].row)) size = between(boxes[i], boxes[i + 1]) / by;
+      else if (line === rows.count - 1) size = along(boxes[i]) / by;
+      const more = rows.measure(line, size);
+      if (line < above) debt += more;
     });
   };
   /** The spacers and the kept row's place, for the rows that are in the document: a page may render later than it is told. `settle` writes the difference. */
@@ -133,22 +161,23 @@ const serve = (host: VirtualListHost): Served => {
     const outside = (index: number): boolean => index === now.keep && (index < now.start || index >= now.end);
     const inFlow = all.filter(({ index }) => !outside(index));
     const first = inFlow[0]?.index ?? now.start;
-    const top = rows.offsetOf(first);
-    const after = rows.total() - (inFlow.length === 0 ? top : rows.offsetOf(inFlow[inFlow.length - 1].index + 1));
+    const top = rows.offsetOf(lineOf(first));
+    const after = rows.total() - (inFlow.length === 0 ? top : rows.offsetOf(lineOf(inFlow[inFlow.length - 1].index) + 1));
     /** More than the spacer has room for, or a gap above the first row, is written at once. */
     const due = settle || debt > top || (debt < 0 && first === 0) ? debt : 0;
     debt -= due;
     /** Written where it differs: at each scroll event most are the same. */
     spacers?.write('--_vera-virtual-before', `${top - debt}px`);
     spacers?.write('--_vera-virtual-after', `${after}px`);
+    if (per > 1) spacers?.write('--_vera-virtual-columns', String(per));
     for (const { row, index } of all) {
       const kept = outside(index);
       if (kept) {
-        const at = `${rows.offsetOf(index) - debt}px`;
+        const at = `${rows.offsetOf(lineOf(index)) - debt}px`;
         if (row.style.getPropertyValue('--_vera-virtual-at') !== at) row.style.setProperty('--_vera-virtual-at', at);
       } else if (row.hasAttribute('data-vera-kept')) unstyle(row, '--_vera-virtual-at');
       row.toggleAttribute('data-vera-kept', kept);
-      for (const [name, value] of [['aria-setsize', rows.count], ['aria-posinset', index + 1]] as const)
+      for (const [name, value] of [['aria-setsize', items], ['aria-posinset', index + 1]] as const)
         if (row.getAttribute(name) !== String(value)) row.setAttribute(name, String(value));
     }
     go(due);
@@ -159,7 +188,7 @@ const serve = (host: VirtualListHost): Served => {
   };
   /** A scroller a keyboard cannot get into cannot be scrolled by one. It is not taken back from under focus. */
   const reach = (reachable: boolean): void => {
-    if (reachable || rows.count === 0) {
+    if (reachable || items === 0) {
       if (lent.isOurs(host, 'tabindex') && !host.matches(':focus')) unreach();
     } else if (!host.hasAttribute('tabindex')) {
       lent.write(host, 'tabindex', '0');
@@ -180,13 +209,15 @@ const serve = (host: VirtualListHost): Served => {
   };
   /** What to render for the view as it is, or as it is about to be. The page is told when it changed, and what it renders at once is laid out at once. */
   const update = (top?: number): void => {
-    const height = host.clientHeight;
+    const height = length();
     if (!started || list === null || height === 0) return;
     hear();
     measure();
-    const { start, end } = rows.range({ top: top ?? viewTop(), height, travel });
+    const lines = rows.range({ top: top ?? viewTop(), height, travel });
+    const start = lines.start * per;
+    const end = Math.min(lines.end * per, items);
     const held = focused();
-    const keep = held >= 0 && held < rows.count && (held < start || held >= end) ? held : -1;
+    const keep = held >= 0 && held < items && (held < start || held >= end) ? held : -1;
     if (!anew && start === now.start && end === now.end && keep === now.keep) return space();
     anew = false;
     now = { start, end, keep };
@@ -202,7 +233,7 @@ const serve = (host: VirtualListHost): Served => {
 
   /** Sizes and spacers at once, before the paint. The page is told a frame later: a standing row it changes in here would be a loop for the window. */
   const onSizes = () => {
-    if (started && list !== null && host.clientHeight > 0) {
+    if (started && list !== null && length() > 0) {
       hear();
       measure();
       space();
@@ -293,26 +324,29 @@ const serve = (host: VirtualListHost): Served => {
   const numbers = new win.MutationObserver(track);
 
   const onScroll = (): void => {
-    const at = host.scrollTop;
+    const at = position();
     if (at !== scrolled) travel = at > scrolled ? 1 : -1;
     scrolled = at;
-    /** The end is the end, however much higher the rows there turn out: read before they are rendered. */
-    const last = travel === 1 && at + host.clientHeight >= host.scrollHeight - 1;
-    /** The end of the rows there are now: a page that adds more as the end is reached would else be run through. */
+    /** The end is the end, however much longer the rows there turn out: read before they are rendered. */
+    const last = travel === 1 && at + length() >= extent() - 1;
+    /** The end of the lines there are now: a page that adds more as the end is reached would else be run through. */
     const { count } = rows;
     update();
     if (last) toEnd(count);
   };
-  const toEnd = (count: number): void => aim(() => rows.offsetOf(Math.min(count, rows.count)) - host.clientHeight);
+  const toEnd = (lines: number): void => aim(() => rows.offsetOf(Math.min(lines, rows.count)) - length());
   /**
    * The engine scrolls smoothly to the end as it was at the press, and the rows it passes make the list higher: it would stop far from the
    * end. Not a key of a field's, nor of a scroller in a row.
    */
   const onKeyDown = (event: KeyboardEvent): void => {
     const { key, altKey, metaKey, shiftKey, defaultPrevented } = event;
-    if (defaultPrevented || altKey || shiftKey || list === null || !(metaKey ? key === 'ArrowDown' : key === 'End')) return;
-    for (let at = event.composedPath()[0] as HTMLElement; at !== host; at = at.parentElement ?? ((at.getRootNode() as ShadowRoot).host as HTMLElement))
-      if (at.isContentEditable || at.matches('input,textarea,select') || (at.scrollHeight > at.clientHeight && /auto|scroll/.test(win.getComputedStyle(at).overflowY))) return;
+    const forward = !across ? 'ArrowDown' : back ? 'ArrowLeft' : 'ArrowRight';
+    if (defaultPrevented || altKey || shiftKey || list === null || !(metaKey ? key === forward : key === 'End')) return;
+    for (let at = event.composedPath()[0] as HTMLElement; at !== host; at = at.parentElement ?? ((at.getRootNode() as ShadowRoot).host as HTMLElement)) {
+      const scrolls = across ? at.scrollWidth > at.clientWidth : at.scrollHeight > at.clientHeight;
+      if (at.isContentEditable || at.matches('input,textarea,select') || (scrolls && /auto|scroll/.test(win.getComputedStyle(at)[across ? 'overflowX' : 'overflowY']))) return;
+    }
     event.preventDefault();
     travel = 1;
     toEnd(rows.count);
@@ -329,13 +363,13 @@ const serve = (host: VirtualListHost): Served => {
   const aim = (goal: () => number): void => {
     win.cancelAnimationFrame(turning);
     const turn = (left: number): void => {
-      const before = host.scrollTop;
+      const before = position();
       travel = 0;
       space(true);
       update(goal());
       space(true);
       go(goal() - viewTop());
-      if (left > 0 && (left === TURNS || Math.abs(host.scrollTop - before) > 0.5)) turning = win.requestAnimationFrame(() => turn(left - 1));
+      if (left > 0 && (left === TURNS || Math.abs(position() - before) > 0.5)) turning = win.requestAnimationFrame(() => turn(left - 1));
     };
     turn(TURNS);
   };
@@ -353,15 +387,16 @@ const serve = (host: VirtualListHost): Served => {
     update();
   }, 0);
   /** Later than any framework's first render. */
-  const look = __DEV__ ? win.setTimeout(() => warn(host, list, rows.total(), now), 1000) : 0;
+  const look = __DEV__ ? win.setTimeout(() => warn(host, list, rows.total(), now, length() >= extent()), 1000) : 0;
 
   return {
     range: () => ({ ...now }),
     refresh: () => {
       const next = said();
-      const count = wanted();
+      items = wanted();
+      const count = linesOf(items);
       if (next.estimate !== how.estimate || next.overscan !== how.overscan) rows = createVirtualRange({ count, ...(how = next) });
-      else if (count !== rows.count) rows.splice(Math.min(count, rows.count), Math.max(0, rows.count - count), Math.max(0, count - rows.count));
+      else relines(count);
       space();
       update();
     },
@@ -369,13 +404,17 @@ const serve = (host: VirtualListHost): Served => {
       /** Records not told yet are of this very task: the page rendered before it called, and its rows have the new numbers. */
       const rendered = hear();
       const from = viewTop();
-      const seen = rows.indexAt(from);
-      const into = from - rows.offsetOf(seen);
-      const before = rows.count;
+      const line = rows.indexAt(from);
+      const seen = line * per;
+      const into = from - rows.offsetOf(line);
+      const before = items;
       const place = Math.max(0, Math.min(before, Math.trunc(at) || 0));
-      rows.splice(place, removed, added);
       const gone = Math.min(before - place, Math.max(0, removed));
-      const by = rows.count - before;
+      items = before - gone + Math.max(0, added);
+      /** A list keeps each row's size; a grid's lines are of one height, and only their number changes. */
+      if (per === 1) rows.splice(place, removed, added);
+      else relines(linesOf(items));
+      const by = items - before;
       if (!rendered) {
         const earlier = renumber;
         renumber = (old) => {
@@ -387,19 +426,19 @@ const serve = (host: VirtualListHost): Served => {
         late = win.setTimeout(track, LATE);
       }
       anew = true;
-      host.setAttribute('count', String(rows.count));
+      host.setAttribute('count', String(items));
       /** At the very top new rows are seen; further down the row seen first stays where it was, and where it went the one after it. */
-      if (from > 0 && place <= seen && rows.count > 0) {
+      if (from > 0 && place <= seen && items > 0) {
         const held = seen >= place + gone;
-        const index = held ? seen + by : Math.min(place, rows.count - 1);
-        aim(() => rows.offsetOf(index) + (held ? into : 0));
+        const index = held ? seen + by : Math.min(place, items - 1);
+        aim(() => rows.offsetOf(lineOf(index)) + (held ? into : 0));
       } else update();
     },
     scrollToIndex: (index, block) => {
-      if (rows.count === 0 || list === null) return;
-      const target = Math.max(0, Math.min(rows.count - 1, Math.trunc(index) || 0));
+      if (items === 0 || list === null) return;
+      const target = lineOf(Math.max(0, Math.min(items - 1, Math.trunc(index) || 0)));
       aim(() => {
-        const room = host.clientHeight - (rows.offsetOf(target + 1) - rows.offsetOf(target));
+        const room = length() - (rows.offsetOf(target + 1) - rows.offsetOf(target));
         return rows.offsetOf(target) - (block === 'start' ? 0 : block === 'center' ? room / 2 : room);
       });
     },
@@ -415,18 +454,19 @@ const serve = (host: VirtualListHost): Served => {
       for (const type of ['focusin', 'focusout']) host.removeEventListener(type, onFocus);
       for (const type of ['wheel', 'touchmove']) host.removeEventListener(type, onUser);
       unreach();
+      lent.undo(host, 'data-vera-virtual-axis');
       giveBack();
     },
   };
 };
 
 /** Development: what keeps it from working. Each code is named literally at its call. */
-const warn = (host: Element, list: Element | null, total: number, { start, end }: VirtualListRange): void => {
+const warn = (host: Element, list: Element | null, total: number, { start, end }: VirtualListRange, unbounded: boolean): void => {
   const subject = `<${host.localName}>`;
   if (list === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-list', __DEV__ && PROSE['virtual-list-no-list']()));
   else if (end > start && list.querySelector(':scope > [data-index]') === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-rows', __DEV__ && PROSE['virtual-list-no-rows']()));
   if (total > HIGHEST) console.warn(diagnostic('virtual-list', subject, 'virtual-list-too-high', __DEV__ && PROSE['virtual-list-too-high'](String(Math.round(total)))));
-  else if (end - start > 200 && host.clientHeight >= host.scrollHeight) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-height', __DEV__ && PROSE['virtual-list-no-height']()));
+  else if (end - start > 200 && unbounded) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-height', __DEV__ && PROSE['virtual-list-no-height']()));
 };
 
 /** The setup: no render (the rows are the page's). One effect, before paint, adopts the rules and serves the list; another hears the attributes. */
@@ -437,6 +477,9 @@ export const setup = (host: VirtualListHost) => {
   if (!Object.hasOwn(host, 'range')) Object.defineProperty(host, 'range', { get: () => host._$virtualList$?.range() ?? { ...NONE }, configurable: true });
   effect(
     () => {
+      /** Read so that a change of either serves it anew: the axis and the lines are taken once, by `serve`. */
+      void host.orientation;
+      void host.columns;
       if (host.ownerDocument.defaultView === null) return undefined;
       adoptOwnSheet(host, SHEET, RULES);
       const served = serve(host);

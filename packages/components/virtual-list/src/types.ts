@@ -11,6 +11,8 @@ export type VirtualListHost = HTMLElement & {
   count: string | null;
   estimate: string | null;
   overscan: string | null;
+  orientation: string | null;
+  columns: string | null;
   scrollToIndex: (index: number, options?: { block?: VirtualListBlock }) => void;
   splice: (at: number, removed: number, added: number) => void;
   /** What serves it while it is connected. `_$`, so no build mangles it. */

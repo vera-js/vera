@@ -1,6 +1,7 @@
 /**
  * **<vera-virtual-list> in the engines**: which rows are asked for, that real key presses that scroll over rows three times
- * their estimate move what is seen by the step alone, a kept row with focus, splices, `scrollToIndex`, the keyboard, and axe.
+ * their estimate move what is seen by the step alone, a kept row with focus, splices, `scrollToIndex`, the keyboard, axe, and the
+ * two other shapes: across, both ways, and a grid with the page's gap.
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
@@ -43,7 +44,8 @@ const draw = ({ start, end, keep }) => {
       row = document.createElement('li');
       row.dataset.name = name;
       row.innerHTML = host.hasAttribute('data-plain') ? name : `<button type="button">${name}</button>`;
-      row.style.cssText = `block-size:${heightOf(name)}px;box-sizing:border-box;border-block-end:1px solid`;
+      const axis = host.getAttribute('orientation') === 'horizontal' ? 'inline' : 'block';
+      row.style.cssText = `${axis}-size:${heightOf(name)}px;box-sizing:border-box;border-${axis}-end:1px solid`;
     }
     row.setAttribute('data-index', String(index));
     while (at !== null && at !== row && !want.some((each) => names[each] === at.dataset.name)) at = at.nextElementSibling;
@@ -326,6 +328,40 @@ it('scrollToIndex brings a row to the start, the center and the end, over rows n
   }
   host.scrollToIndex(999);
   await until(() => row('r999') !== null && Math.abs(topOf('r999') + row('r999').offsetHeight - 400) <= 1.5, `${ON}: the last stands at the end`, 3000);
+});
+
+for (const dir of ['ltr', 'rtl'])
+  it(`across, ${dir}: the rows in view are asked for, the bar is as long as all of them, and the last one stands at the far edge`, async () => {
+    await mount({ more: `orientation="horizontal" dir="${dir}"`, style: 'block-size:100px' });
+    const box = () => host.getBoundingClientRect();
+    /** From the near edge, as the reader goes. */
+    const startOf = (name) => (dir === 'rtl' ? box().right - row(name).getBoundingClientRect().right : row(name).getBoundingClientRect().left - box().left);
+    expect(asked[0].start, ON).to.equal(0);
+    expect(list.children.length < 30, `${ON}: ${list.children.length} rows`).to.equal(true);
+    expect(startOf('r0'), 'the first at the near edge').to.be.closeTo(0, 1);
+    expect(host.scrollWidth >= 1000 * 40, ON).to.equal(true);
+    expect(host.scrollHeight, 'nothing down').to.equal(host.clientHeight);
+    host.scrollToIndex(500, { block: 'center' });
+    await until(() => row('r500') !== null && Math.abs(startOf('r500') - 90) <= 1.5, `${ON}: the middle row at the center`, 3000);
+    host.scrollToIndex(999);
+    await until(() => row('r999') !== null && Math.abs(startOf('r999') + 120 - 300) <= 1.5, `${ON}: the last stands at the far edge`, 3000);
+    expect(host.range.end).to.equal(1000);
+  });
+
+it('a grid: lines of four, asked for by whole lines, the page\'s gap counted, and the last line at the end', async () => {
+  await mount({ more: 'columns="4"' });
+  list.style.gap = '10px';
+  await frames(3);
+  const box = () => host.getBoundingClientRect();
+  expect([asked[0].start, asked.at(-1).end % 4], ON).to.deep.equal([0, 0]);
+  const tops = ['r0', 'r1', 'r2', 'r3'].map((name) => row(name).getBoundingClientRect().top);
+  expect(new Set(tops).size, 'one line').to.equal(1);
+  expect(row('r4').getBoundingClientRect().top - tops[0], 'the next line, its gap counted').to.be.closeTo(130, 1);
+  expect(row('r1').getBoundingClientRect().width, 'a share of the width each').to.be.closeTo((300 - 30) / 4, 1);
+  expect([row('r5').getAttribute('aria-posinset'), row('r5').getAttribute('aria-setsize')]).to.deep.equal(['6', '1000']);
+  host.scrollToIndex(999, { block: 'end' });
+  await until(() => row('r999') !== null && Math.abs(row('r999').getBoundingClientRect().bottom - box().bottom) <= 1.5, `${ON}: the last line at the end`, 3000);
+  expect(host.range.end).to.equal(1000);
 });
 
 it('plain rows: the element takes the keyboard, and its keys scroll it', async () => {
