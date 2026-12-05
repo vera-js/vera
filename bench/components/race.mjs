@@ -571,7 +571,11 @@ for (const [arm, source] of Object.entries(BUILT)) {
 }
 
 /** Vera's page: the checkout's components-page import map, renderer and styles wired, the arm's components loaded. */
-const veraMap = /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(VERA_ROOT, 'examples/components/index.html'), 'utf8'))[1];
+const mapOf = (root) => /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(root, 'examples/components/index.html'), 'utf8'))[1];
+const veraMap = mapOf(VERA_ROOT);
+/** The candidate's page is served the base's map, rewritten under /cand/: right only while the two maps are the same. */
+if (CANDIDATE !== undefined && mapOf(CANDIDATE) !== veraMap)
+  throw new Error(`the candidate's examples/components import map differs from the base's: ${CANDIDATE} cannot be raced against ${VERA_ROOT}`);
 /** `root` is '' for the base's bundles and '/cand' for the candidate's: every Vera URL on the page moves under it. */
 const veraPage = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, noMap = false }, root = '') =>
   `<!DOCTYPE html>${noMap ? '' : `<script type="importmap">${veraMap.replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
