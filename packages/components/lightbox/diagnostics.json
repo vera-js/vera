@@ -1,0 +1,11 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "lightbox-no-links",
+      "params": [],
+      "message": "holds no links, so it has nothing to open.",
+      "fix": "Write each picture as a link to its full size around its thumbnail: <a href=\"full.jpg\"><img src=\"thumb.jpg\" alt=\"The harbor\"></a>."
+    }
+  ]
+}
