@@ -490,7 +490,7 @@ const DIAGNOSTICS = `
   <h2>Refusals are the interface</h2>
   <p class="lede">Nothing on this page throws at markup. Every mistake below is DELIBERATE, alive
   right now, and explained in the registry — the channel a GUI reads. The panel updates as you
-  create refusals elsewhere (try the sequence canvas, or write junk in an attribute via devtools).</p>
+  create refusals elsewhere (write junk in an attribute via devtools).</p>
   <demo-block caption="A gallery of intentional mistakes, each earning a sentence, none taking the page down.">
     <div data-vd-state="{ n: 1 }">
       <p data-vd-nope="x">an unknown directive</p>

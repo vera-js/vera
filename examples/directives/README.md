@@ -1,9 +1,8 @@
 # The directives showcase
 
-Every directive this system ships — interactions, expressions, the motion pack and its
-vocabulary — live on one routed page, with each demo displaying the exact markup that
-built it (`<demo-block>` renders its children *and* prints them, so the code cannot drift
-from the demo).
+Every directive this system ships — interactions and expressions — lives on one routed page,
+with each demo displaying the exact markup that built it (`<demo-block>` renders its children
+*and* prints them, so the code cannot drift from the demo).
 
 Buildless, on the **production** bundles — which also makes the page a live proof of
 substrate adoption: components and directives share one store registry even though the
