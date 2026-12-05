@@ -1,0 +1,25 @@
+# @vera-components/separator
+
+`[data-vera-separator]`: a line between things on the markup you write: an `<hr>` across, a rule up a line, or a line with
+words in it. Private until launch.
+
+<!-- recipe -->
+```js
+import '@vera-components/separator';
+
+document.body.innerHTML = `
+  <p>Signed in as Ada</p>
+  <hr data-vera-separator>
+  <nav>Docs <span data-vera-separator="vertical" role="none"></span> Blog</nav>
+  <div data-vera-separator role="separator">or</div>`;
+```
+
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+
+- **Across:** `<hr data-vera-separator>`, a 1px line in `--vera-border`, with 1em above and below. An `<hr>` is a separator to
+  a screen reader already. Where it only decorates, use another element with `role="none"` instead.
+- **Up a line:** `data-vera-separator="vertical"` on any element, at least a line tall, and as tall as a flex row it stretches
+  in. Give it `role="separator" aria-orientation="vertical"` where it separates, or `role="none"` where it decorates.
+- **With words:** a marked element that holds text has the line either side of it ("or", "Today"). Give it
+  `role="separator"` when it divides content, or nothing when the words are only a heading.
+- **Forced colors** draw it in the system's color. `data-vera-look="none"` on it, or around it, drops the look.

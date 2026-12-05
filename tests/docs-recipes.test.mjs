@@ -123,6 +123,7 @@ const PACKAGES = {
   '@vera-components/scheduler/week': 'vera-components/scheduler/week',
   '@vera-components/lightbox': 'vera-components/lightbox',
   '@vera-components/badge': 'vera-components/badge',
+  '@vera-components/separator': 'vera-components/separator',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
@@ -343,6 +344,7 @@ const recipes = recipeSources.flatMap((path) => {
  * means both adding and removing a recipe is a deliberate edit here.
  */
 const EXPECTED_RECIPES = {
+  'packages/components/separator/README.md': 1,
   'packages/components/badge/README.md': 1,
   'packages/components/lightbox/README.md': 1,
   'packages/components/scheduler/README.md': 4,

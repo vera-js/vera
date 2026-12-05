@@ -140,6 +140,7 @@ const PACKAGES = {
   '@vera-components/scheduler/week': 'vera-components/scheduler/week',
   '@vera-components/lightbox': 'vera-components/lightbox',
   '@vera-components/badge': 'vera-components/badge',
+  '@vera-components/separator': 'vera-components/separator',
   '@verajs/core': 'core',
   '@verajs/lite': 'lite',
   '@verajs/static': 'static',
