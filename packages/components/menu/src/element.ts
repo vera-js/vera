@@ -250,8 +250,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     let held = false;
     /**
      * A press on the target came before this `contextmenu`: then one with `button` -1 is a touch held, placed at the finger.
-     * A long press on a touch screen comes as -1, being no mouse button: on Chrome for Android (Galaxy S25), read as a key,
-     * every held card opened its menu below the card, not at the finger. One with no press before it, a context key's or an
+     * A long press on a touch screen comes as -1, being no mouse button: in Android's WebView (Chromium 158, by hand on a Galaxy
+     * S25; Chrome itself not yet read), read as a key, every held card opened its menu below the card, not at the finger. One with no press before it, a context key's or an
      * assistive technology's own, is placed at the target with its first item focused. Kept past the press's end, since an
      * engine may cancel a long press before its `contextmenu`; a key or the `contextmenu` itself clears it.
      */
