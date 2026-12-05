@@ -8,7 +8,8 @@ on:
 # job, browsers included, about 50, past its 40-minute cap. Now `build` runs the clean build once and hands every `dist/`
 # to the jobs after it as one artifact; `checks`, the node suites (split by suite, on each Node version) and the browser
 # suite (one job per engine) run side by side on it. The longest path is `build` and then the slowest job after it, and
-# that path's caps are what the release waits for (scripts/wait-for-ci.mjs, tests/ci-timeouts.test.mjs).
+# that path's caps are what the release waits for (scripts/wait-for-ci.mjs, tests/ci-timeouts.test.mjs). Each job pays
+# its own checkout and `npm ci` (1–2 minutes, in eleven jobs, twelve while the one-time Node 26 check stands): CI minutes spent for wall time, which is free on a public repo.
 #
 # A hard cap on every job (2026-11-15): a test file whose process never exits (a server left open) hung the job until it
 # was canceled by hand.
@@ -37,13 +38,51 @@ jobs:
       # wireit/rollup in this tree (none here either). Built once, on Node 24: the bundles are the same JavaScript
       # whichever Node then runs them, so the Node 26 suites below read these bytes.
       - run: node scripts/clean-build.mjs
+      # The jobs after this one get the dist/ directories and nothing else the build wrote, so the build may write
+      # nothing else: any path git does not track, outside a dist/, node_modules or .wireit, is refused here.
+      - name: The build writes nothing outside dist/
+        run: |
+          stray=$(git status --porcelain --ignored | grep -vE '^(!!|\?\?) (.*/)?(dist|node_modules|\.wireit)/' || true)
+          if [ -n "$stray" ]; then
+            echo "::error::The build wrote outside dist/, which the jobs after it would not have:"
+            echo "$stray"
+            exit 1
+          fi
       # Every dist/ outside node_modules, in one archive: many small files upload slowly one by one.
-      - run: find . -path ./node_modules -prune -o -type d -name dist -print | tar -czf dist.tgz -T -
+      - run: find . -name node_modules -prune -o -type d -name dist -print | tar -czf dist.tgz -T -
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist.tgz
           retention-days: 1
+
+  # ONE-TIME, to be removed once a run reads it identical: the Node 26 suites read dist/ built on Node 24, which holds
+  # only if Node 26 builds the same bytes. This builds on 26 and compares every file's sha256 with the artifact's.
+  same-build-on-26:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: node scripts/sync-packages.mjs
+      - run: node scripts/clean-build.mjs
+      - run: find . -name node_modules -prune -o -type f -path '*/dist/*' -print | LC_ALL=C sort | xargs sha256sum > on-26.sha
+      - run: find . -name node_modules -prune -o -type d -name dist -print | xargs rm -rf
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+      - run: tar -xzf dist.tgz && rm dist.tgz
+      - run: find . -name node_modules -prune -o -type f -path '*/dist/*' -print | LC_ALL=C sort | xargs sha256sum > on-24.sha
+      - name: Every built file the same on Node 24 and 26
+        run: |
+          wc -l on-24.sha on-26.sha
+          test -s on-24.sha
+          diff on-24.sha on-26.sha
 
   checks:
     needs: build
@@ -110,12 +149,22 @@ jobs:
       # The components example page is generated from every package's demo.ts and committed; drift means it shows
       # states or components the source no longer has.
       - run: node scripts/build-components-page.mjs --check
-      # Same reason again, for motion's SSR emission: the browser handoff suite paints a committed
-      # snapshot of real renderMotion output, added the same day the fixture was (the house rule).
-      - run: node --conditions development scripts/build-motion-fixture.mjs --check
       # Every component's surface contract: each custom-elements.json must match its declared surfaces, so a
       # component API change without its manifest diff refuses here rather than reaching a user.
       - run: node scripts/generate-cem.mjs --check
+      # @verajs/motion USED TO carry its own gate here — audit rules, generated-reference drift, a
+      # consumer compiled against built declarations, the built-artifact wiring check, doc examples
+      # through the real parser, and its suite under node --test + happy-dom.
+      #
+      # The motion cut (1eb60b6) rewrote that package's package.json and dropped the `check` script
+      # without dropping this line, so every CI run since has died HERE — and this step sat above
+      # the browser-truth layer, which therefore had not run in CI at all. The local
+      # `npm run gate` does run it, so the coverage existed; what was lost was CI's independent
+      # word for it, which is the half that speaks when the machine is not this one.
+      #
+      # Left out rather than stubbed while motion is mid-refactor: a `check` that exists and
+      # asserts nothing is worse than an absent one, because it reads as covered. Restore this
+      # line in the same edit that gives the rebuilt package its gate back.
 
   node:
     needs: build

@@ -15,7 +15,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fsPath } from '../scripts/fs-path.mjs';
 
 const root = fsPath(new URL('..', import.meta.url));
@@ -54,4 +54,29 @@ test('every gate step also runs in CI', () => {
       `${missing.map((s) => s.command).join('\n  ')}\n` +
       `Add them to .github/workflows/ci.yml.`
   );
+});
+
+/**
+ * **And the other way: every script CI runs exists** (2026-12-05). A step CI keeps after its script is retired fails on
+ * CI's first run and nowhere before it, since no gate runs it: the motion fixture's `--check` stayed in a draft of
+ * ci.yml after the script was gone. Each `node scripts/….mjs` it names is a file, and each `npm run …` a script.
+ */
+const ranBy = (text) => ({
+  files: [...text.matchAll(/node (?:--[\w-]+ (?:[\w-]+ )?)*(scripts\/[\w.-]+\.mjs)/g)].map(([, path]) => path),
+  npm: [...text.matchAll(/npm run ([\w:-]+)/g)].map(([, name]) => name),
+});
+const gone = (text) => {
+  const { files, npm } = ranBy(text);
+  return [...files.filter((path) => !existsSync(`${root}${path}`)), ...npm.filter((name) => !(name in scripts)).map((name) => `npm run ${name}`)];
+};
+
+test('every script CI runs exists', () => {
+  const { files, npm } = ranBy(ci);
+  assert.ok(files.length >= 10 && npm.length >= 5, `read ${files.length} scripts and ${npm.length} npm scripts from ci.yml`);
+  assert.deepEqual(gone(ci), [], 'ci.yml runs a script that is not there');
+  /** CONTROL: a retired script, and an npm script no one defines, are both named. */
+  assert.deepEqual(gone(`${ci}\n      - run: node --conditions development scripts/retired-fixture.mjs --check\n      - run: npm run test:retired\n`), [
+    'scripts/retired-fixture.mjs',
+    'npm run test:retired',
+  ]);
 });
