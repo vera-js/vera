@@ -14,8 +14,8 @@ const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 
 if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
-  const { html } = await renderToString(distUrl('vera-components/kbd'), { tag: TAG, attributes: { keys: 'Mod+Shift+K', platform: 'apple' } });
-  process.stdout.write(JSON.stringify({ html }));
+  const { html, styles } = await renderToString(distUrl('vera-components/kbd'), { tag: TAG, attributes: { keys: process.env.VERA_KBD_KEYS ?? 'Mod+Shift+K', platform: 'apple' } });
+  process.stdout.write(JSON.stringify({ html, styles }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -153,6 +153,14 @@ if (SCENARIO === 'ssr') {
     /** The server never renders Apple's symbols, even asked for them: words, which need no rule to be spoken. */
     assert.ok(html.includes('>Ctrl<') && html.includes('>Shift<') && html.includes('>K<'), html);
     assert.ok(!html.includes('⌘') && !html.includes('data-vera-word'), html);
+  });
+
+  /** An arrow is a symbol on every platform, so a served one needs the words rule before any script: the server returns it once. */
+  test('a server returns the words rule once in its styles, and a served arrow carries its word (CONTROL: the words rule is kbd\'s own)', () => {
+    const { html, styles } = run('ssr', { VERA_KBD_KEYS: 'Shift+ArrowUp' });
+    assert.ok(html.includes('data-vera-word="Up Arrow"'), html);
+    assert.equal(styles.split('attr(data-vera-word)').length - 1, 1, styles);
+    assert.ok(styles.includes('[data-vera-kbd]'), 'CONTROL: the rule asks for kbd\'s own mark');
   });
 
   /** The server's words become Apple's symbols on a Mac reader in ONE render, and nothing changes after it. */

@@ -11,6 +11,7 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import '../../packages/components/kbd/dist/development/vera-kbd.js';
 import { defineAs } from '../../packages/components/kbd/dist/development/vera-kbd-element.js';
 import { ENGINE, ON } from './engine.js';
+import { KBD_SSR } from './fixtures/hello-ssr.html.js';
 
 wire([renderer]);
 defineAs('my-kbd');
@@ -294,5 +295,29 @@ describe('vera-kbd: in right-to-left text', () => {
     expect(before.left, 'the first word is rightmost').to.be.above(combo.right);
     expect(after.right, 'the last word is leftmost').to.be.below(combo.left);
     wrap.remove();
+  });
+});
+
+/**
+ * **Served markup before any script**: the real `@verajs/ssr` output (`KBD_SSR` in the hydration fixture), an arrow,
+ * which is a symbol on every platform. Each page is an iframe whose document never defines the tag.
+ */
+describe('vera-kbd: server markup, no script', () => {
+  const page = async (markup) => {
+    const f = document.createElement('iframe');
+    f.srcdoc = `<!doctype html><html><head></head><body>${markup}</body></html>`;
+    document.body.append(f);
+    await new Promise((resolve) => f.addEventListener('load', resolve, { once: true }));
+    return f;
+  };
+
+  it("the server's styles speak a served arrow's word (CONTROL: the same markup without them says nothing)", async () => {
+    const bare = await page(KBD_SSR.html);
+    expect(bare.contentWindow.customElements.get('vera-kbd'), 'CONTROL: no script defined it').to.equal(undefined);
+    expect(spoken(bare.contentDocument.querySelector('vera-kbd')), `${ON}: CONTROL`).to.be.oneOf(['none', 'normal']);
+    bare.remove();
+    const f = await page(`<style>${KBD_SSR.styles}</style>${KBD_SSR.html}`);
+    expect(spoken(f.contentDocument.querySelector('vera-kbd')), ON).to.include('Up Arrow');
+    f.remove();
   });
 });

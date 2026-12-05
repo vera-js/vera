@@ -37,7 +37,9 @@ a page that shows both spellings.
 
 **On the server**, the reader's platform is unknown and Apple's symbols would need a style rule before any script runs,
 so a server always renders the word spelling (`platform="windows"` keeps Win). On an Apple device the client re-spells
-it once, when the element connects.
+it once, when the element connects. An arrow is a symbol on every platform, so the server returns the rule that speaks
+its word, once per page, in `renderToString`'s `styles`: put them in the page and a served arrow is spoken before any
+script runs.
 
 ## What is spoken, and what is copied
 

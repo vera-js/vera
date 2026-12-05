@@ -147,6 +147,13 @@ const contents =
       tag: 'vera-spinner',
       attributes: { label: 'Loading' },
     }).then(({ html, styles }) => ({ html, styles }))
+  )};\n` +
+  /** A SERVER-RENDERED KBD holding an arrow, a symbol on every platform: the browser suite reads its word with no script. */
+  `export const KBD_SSR = ${JSON.stringify(
+    await renderToString(new URL('../packages/components/kbd/dist/vera-kbd.min.js', import.meta.url), {
+      tag: 'vera-kbd',
+      attributes: { keys: 'Shift+ArrowUp' },
+    }).then(({ html, styles }) => ({ html, styles }))
   )};\n`;
 
 if (check) {

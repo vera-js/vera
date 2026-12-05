@@ -6,7 +6,8 @@
  * `+` except in Apple's spelling (⇧⌘K). A symbol key shows its symbol as `aria-hidden` text and speaks its word from
  * CSS alt text on empty generated content, so copying the shortcut copies exactly what is shown (measured on Chromium
  * and Firefox: "⇧⌘K"; A markup with a visually hidden word copied "⇧Shift⌘CommandK"). That rule is adopted by the
- * element itself, never through `@verajs/styles`, so the words are there whether or not the app wired styles.
+ * element itself, never through `@verajs/styles`, so the words are there whether or not the app wired styles. A server
+ * returns the same rule once in its `styles`, so a served arrow is spoken before any script runs.
  *
  * The server never renders the Apple spelling: it cannot know the reader's platform, and its markup would need the
  * rule before any script ran. It renders words (`platform="windows"` spells Meta as Win), and the client re-spells once.
@@ -16,9 +17,6 @@ import { adoptOwnSheet, RADIUS } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { platformOf, spellKeys, type Platform } from './kbd/spell.js';
-
-/** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
-export const options = { tag: 'vera-kbd', attributes: ['keys', 'platform'] } as const;
 
 /** What `define` hands the setup: the element, with its two declared attributes as props. */
 interface KbdHost extends HTMLElement {
@@ -38,6 +36,20 @@ const SHEET = '_$veraKbdWords$';
  * word on another component's `key` part (a browser row).
  */
 const WORDS = ':where([data-vera-part="key"][data-vera-kbd][data-vera-word])::before{content:"" / attr(data-vera-word) " "}';
+
+/**
+ * The tag and the element's declared attributes, handed to core's `define` by `register.ts`, and **on a server only**
+ * the words rule as its `styles`, as spinner's arc ships: a server wires `@verajs/styles`, so it returns the rule once
+ * per page with the markup, and a served symbol key (an arrow, which is a symbol on every platform) is spoken before any
+ * script runs. `@verajs/ssr` sets the server flag when it is imported, before it imports a component, so this is read in
+ * time. A client never sees the key: there the element adopts the rule itself, and a `styles` option no wired module
+ * claims would warn at every connect on a page that never wired styles.
+ */
+export const options = {
+  tag: 'vera-kbd',
+  attributes: ['keys', 'platform'],
+  ...(isServer() ? { styles: WORDS } : {}),
+} as const;
 
 /** One of kbd's own parts, unless it or anything around it opted out of the look (the words rule never opts out). */
 const own = (name: string): string =>
