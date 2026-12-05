@@ -112,8 +112,38 @@ it('a page that adds rows as the end is reached is asked once for each time the 
   expect(row('r99') !== null && topOf('r99') > -120 && topOf('r99') < 400, `${ON}: the last row there was is in view`).to.equal(true);
 });
 
-it('a press of Arrow Up over rows three times their estimate moves what is seen by the step alone', async function () {
+/**
+ * The key that scrolls a plain focused scroller of the list's size up by one step here, and that step: the PIN. Arrow
+ * Up does on Chromium and Firefox; on macOS, Playwright's WebKit 27 scrolls no focused scroller by an arrow (a plain
+ * one and the list alike, measured 2026-12-05), and PageUp does.
+ */
+const stepUp = async () => {
+  const plain = document.body.appendChild(document.createElement('div'));
+  plain.tabIndex = 0;
+  plain.style.cssText = 'inline-size:300px;block-size:400px;overflow:auto';
+  plain.innerHTML = '<div style="block-size:40000px"></div>';
+  plain.scrollTop = 2000;
+  plain.focus();
+  let key = 'ArrowUp';
+  await sendKeys({ press: key });
+  await frames(12);
+  if (plain.scrollTop === 2000) {
+    key = 'PageUp';
+    await sendKeys({ press: key });
+    await frames(12);
+  }
+  const step = 2000 - plain.scrollTop;
+  plain.remove();
+  expect(step > 0, `${ON}: PIN: ${key} scrolls a plain focused scroller up`).to.equal(true);
+  if (!navigator.platform.startsWith('Mac')) expect(key, `${ON}: PIN: off macOS, Arrow Up does`).to.equal('ArrowUp');
+  return { key, step };
+};
+/** The first row whose top is in the view's top quarter: one a page's step still leaves in view. */
+const nearTop = () => [...list.children].map((each) => each.dataset.name).find((name) => topOf(name) >= -1 && topOf(name) < 100) ?? middle();
+
+it("a step up by the key that scrolls a plain scroller (Arrow Up; PageUp on macOS WebKit) over rows three times their estimate moves what is seen by the step alone", async function () {
   this.timeout(20000);
+  const { key, step } = await stepUp();
   await mount({ more: 'data-plain' });
   host.scrollTop = 20000;
   await until(covered, `${ON}: CONTROL, in the middle`, 2000);
@@ -122,9 +152,9 @@ it('a press of Arrow Up over rows three times their estimate moves what is seen 
   const jumps = [];
   let moved = 0;
   for (let i = 0; i < 20; i++) {
-    const name = middle();
+    const name = key === 'ArrowUp' ? middle() : nearTop();
     const before = topOf(name);
-    await sendKeys({ press: 'ArrowUp' });
+    await sendKeys({ press: key });
     await frames(12);
     if (row(name) === null) {
       jumps.push(`${name} is gone`);
@@ -132,8 +162,8 @@ it('a press of Arrow Up over rows three times their estimate moves what is seen 
     }
     const by = topOf(name) - before;
     moved += by;
-    /** The step is the engine's own, 40 to 60 px: what it may not be is the step and a row's difference, 80 px more. */
-    if (by < -1 || by > 75) jumps.push(Math.round(by));
+    /** The step is the engine's own, as the plain scroller took it: what it may not be is the step and a row's difference, 80 px more. */
+    if (by < -1 || by > step + 40) jumps.push(Math.round(by));
   }
   expect(moved > 400, `${ON}: CONTROL, the keys scroll it, ${moved}`).to.equal(true);
   expect(jumps, ON).to.deep.equal([]);

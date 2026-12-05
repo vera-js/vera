@@ -247,10 +247,20 @@ from another machine, or after that is undone, has a variable changed.
 - **On macOS, Home in the toolbar's text field left the caret where it was, in Playwright's Firefox and WebKit.** The
   field reading "abc" with the caret at 2, Home sent as a key: the caret stayed at 2 on Firefox 159 and WebKit 27 on
   macOS 27.2.1, in 4 runs of 4 (the line's start is Cmd+Left on macOS), and went to 0 on Chromium 159 there and on all
-  three engines on Windows 11. Those runs did not yet check that the toolbar left the keydown alone. Consequence:
-  `tests/browser/toolbar.test.js` checks that it does (the keydown is not prevented) and that the caret lands where
-  Home puts it in a plain field outside any toolbar, held at the start off macOS. Safari itself was not measured.
-  (Playwright, headless, the browser suite on macOS and Windows 11, 2026-12-05.)
+  three engines on Windows 11. Those runs did not yet check that the toolbar left the keydown alone; the next did (the
+  keydown reached the window not prevented, on all three), and there the toolbar's field did what Home did in a plain
+  field outside any toolbar (its caret at 1: moved to 0 or stayed, read as one or the other), so Home leaves the caret
+  in a plain single-line field too on macOS Firefox and WebKit. Consequence: `tests/browser/toolbar.test.js` checks
+  that the toolbar leaves Home to its field and that the caret lands where Home puts it in a plain field, held at the
+  start off macOS. Safari itself was not measured. (Playwright, headless, the browser suite on macOS 27.2.1 and
+  Windows 11, 2026-12-05.)
+- **On macOS, Playwright's WebKit scrolls no focused scroller by an arrow key; PageUp and Space do.** A focused
+  `tabindex="0"` `overflow:auto` div at `scrollTop` 2000: Arrow Up and Arrow Down left it at 2000 on WebKit 27
+  (webkit-2388) on macOS 27.2.1, PageUp took it to 1641 and Space to 2358; `<vera-virtual-list>` read the same. Firefox
+  159 there stepped ±48 by an arrow (PageUp 1632, Space 2368) and Chromium 159 ±40 (1640, 2360), the list the same;
+  on Windows 11 all three stepped by an arrow. Consequence: `tests/browser/virtual-list.test.js` steps by the key that
+  scrolls a plain scroller of the list's size (Arrow Up; PageUp on macOS WebKit), and bounds each step by that
+  scroller's own step. Safari itself was not measured. (Playwright, headless, 2026-12-05.)
 - **`selectionchange` reaches the document for an input's caret on all three engines, and a `value` a script writes
   fires none on WebKit.** Keys that move the caret and `setSelectionRange` were heard at the document on all three; at
   focus only Chromium fired it at the input. Consequence: `<vera-otp-input>` listens at the document, and reads the
