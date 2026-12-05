@@ -72,7 +72,22 @@ const boxOf = (css) => {
 const offset = (trigger, popup) => {
   const a = trigger.getBoundingClientRect();
   const b = popup.getBoundingClientRect();
-  return { x: b.left - a.left, y: b.top - a.bottom, width: b.width, trigger: a, again: () => offset(trigger, popup) };
+  return { x: b.left - a.left, y: b.top - a.bottom, width: b.width, trigger: a, popup, again: () => offset(trigger, popup) };
+};
+/** A box as left,top widthxheight, whole pixels. */
+const rectOf = (node) => {
+  const { left, top, width, height } = node.getBoundingClientRect();
+  return `${Math.round(left)},${Math.round(top)} ${Math.round(width)}x${Math.round(height)}`;
+};
+/**
+ * For a miss's message: the name the popup is anchored by, where it and the stand-in (`data-vera-part="point"`) are, and
+ * where the trigger was painted when the offset was read. Whether the popup used the stand-in's name or its trigger's says
+ * which of two causes moved it.
+ */
+const told = (shown, box) => {
+  const point = deep(box).find((node) => node.getAttribute('data-vera-part') === 'point');
+  const { left, top, width, height } = shown.trigger;
+  return `; the popup anchored by ${getComputedStyle(shown.popup).positionAnchor || '(none)'} at ${rectOf(shown.popup)}; the stand-in ${point === undefined ? 'absent' : `${point.matches(':popover-open') ? 'open' : 'closed'} at ${rectOf(point)}`}; the trigger painted at ${Math.round(left)},${Math.round(top)} ${Math.round(width)}x${Math.round(height)}`;
 };
 
 const OPEN = {
@@ -285,8 +300,8 @@ for (const [tag, open] of Object.entries(OPEN))
       const moved = await open(box);
       expect(Math.abs(plain.x) + Math.abs(plain.y), `${ON}: CONTROL, untransformed it is at its trigger (${plain.x}, ${plain.y})`).to.be.lessThan(14);
       reallyMoved(plain.trigger, moved.trigger);
-      expect(Math.abs(moved.x - plain.x), `${ON}: across, ${moved.x} against ${plain.x} untransformed`).to.be.lessThan(3);
-      expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y} untransformed`).to.be.lessThan(3);
+      expect(Math.abs(moved.x - plain.x), `${ON}: across, ${moved.x} against ${plain.x} untransformed${told(moved, box)}`).to.be.lessThan(3);
+      expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y} untransformed${told(moved, box)}`).to.be.lessThan(3);
     });
 
 /**

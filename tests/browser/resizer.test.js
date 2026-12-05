@@ -219,7 +219,21 @@ it('in a shadow root: nothing before adopt, then a key and a drag act once each'
   /** What the bar heard, in the message: a drag that tells nothing says whether the press reached the bar at all. */
   const heard = [];
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'lostpointercapture']) bar.addEventListener(type, ({ buttons }) => heard.push(`${type}:${buttons}`));
-  await drag(bar, 60, 0);
-  expect(sizes.length, `${ON}: ${sizes}; the bar heard ${heard.join(' ') || 'nothing'}; the aside ${root.querySelector('aside').getBoundingClientRect().width}`).to.equal(2);
+  /** And where the press went, with the page's scroll and the bar's box before the drag and at the press: whether the bar moved away or the press went elsewhere. */
+  const at = () => `scroll ${scrollX},${scrollY} bar ${Math.round(bar.getBoundingClientRect().left)},${Math.round(bar.getBoundingClientRect().top)}`;
+  const before = at();
+  const page = [];
+  const onPage = (event) => {
+    const target = event.composedPath()[0];
+    const part = target?.getAttribute?.('data-vera-part') ?? target?.getAttribute?.('part');
+    page.push(`${event.type} on ${target?.localName ?? target?.nodeName}${part ? `[${part}]` : ''}${target === bar ? ' (the bar)' : ''} at ${event.clientX},${event.clientY}${event.type === 'pointerdown' ? `, ${at()}` : ''}`);
+  };
+  for (const type of ['pointerdown', 'pointerup']) addEventListener(type, onPage, true);
+  try {
+    await drag(bar, 60, 0);
+  } finally {
+    for (const type of ['pointerdown', 'pointerup']) removeEventListener(type, onPage, true);
+  }
+  expect(sizes.length, `${ON}: ${sizes}; the bar heard ${heard.join(' ') || 'nothing'}; the aside ${root.querySelector('aside').getBoundingClientRect().width}; before the drag ${before}; the page heard ${page.join('; ') || 'no press'}`).to.equal(2);
   near(sizes[1], 270, 'the drag');
 });
