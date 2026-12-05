@@ -80,3 +80,31 @@ it('a saved stack that none has is there, is chosen, and says so', async () => {
   await until(() => root.querySelector('[part="option"]')?.textContent.includes('Not available here'), 'the added row', 4000);
   expect(root.querySelector('[part="option"]').getAttribute('aria-selected')).to.equal('true');
 });
+
+/**
+ * A list of previews the page drops is collectable: each preview is observed until it is in sight, and one never shown must
+ * not be held by its observer. Chromium alone gives forced gc (`--expose-gc`); the others skip. Most and not all: a
+ * collector may be late with one, and a retention bug holds every one.
+ */
+it('previews of a list the page drops are collected (CONTROL: a dropped plain span is; the kept list lives)', async function () {
+  if (!window.gc) this.skip();
+  const collect = async () => {
+    for (let i = 0; i < 5; i++) {
+      window.gc();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+  };
+  const options = Array.from({ length: 50 }, (_, i) => ({ value: `Font ${i}, serif`, label: `Font ${i}` }));
+  const kept = fontOptions(options);
+  let plain = document.createElement('span');
+  const plainRef = new WeakRef(plain);
+  plain = null;
+  let dropped = fontOptions(options);
+  const refs = dropped.map((option) => new WeakRef(option.iconAfter));
+  dropped = null;
+  await collect();
+  expect(plainRef.deref(), `${ON}: CONTROL, the plain span`).to.equal(undefined);
+  expect(kept.every((option) => option.iconAfter instanceof HTMLElement), 'the kept list').to.equal(true);
+  const held = refs.filter((ref) => ref.deref() !== undefined).length;
+  expect(held, `previews still held, of ${refs.length}`).to.be.below(5);
+});
