@@ -54,6 +54,8 @@
           ? 'transition wired: the element started'
           : 'transition wired, and the element is still waiting (a defect)';
       });
+      /** Wired and listening: the host has seen the element, and the button works from here on. */
+      document.documentElement.dataset.ready = '';
     </script>
   </body>
 </html>

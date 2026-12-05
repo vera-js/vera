@@ -219,8 +219,8 @@ it('motion showcase (development): every route marks n of n with no [vera] line,
 
   /** The no-driver frame: waits unmarked, then starts when `transition` is wired late. */
   const inner = doc.querySelector('iframe.no-driver');
-  const frameDoc = await until(() => inner.contentDocument?.getElementById('wire') && inner.contentDocument, 'the no-driver frame loaded', 3000);
-  await until(() => frameDoc.getElementById('waiting').getAttribute('data-vd-motion') === 'fade-up', 'the waiting element is there', 3000);
+  /** Its `data-ready`, set after the host is wired and the button listens: before it, "unmarked" proves nothing and a click is lost. */
+  const frameDoc = await until(() => inner.contentDocument?.documentElement.hasAttribute('data-ready') && inner.contentDocument, 'the no-driver frame wired its host and listens', 3000);
   expect(frameDoc.getElementById('waiting').hasAttribute('data-vm-motion'), 'CONTROL: with no driver it waits, unmarked').to.equal(false);
   frameDoc.getElementById('wire').click();
   await until(() => frameDoc.getElementById('waiting').hasAttribute('data-vm-motion'), 'transition wired late started the waiting element', 3000);
