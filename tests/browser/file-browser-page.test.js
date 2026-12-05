@@ -19,6 +19,16 @@ const folder = (path) => $$('vera-tree li').find((item) => item.dataset.path ===
 const chosen = () => $$('#rows > [aria-selected="true"]').map((each) => each.children[1].textContent);
 const where = () => $$('#path a').map((step) => step.textContent).join('/');
 const until2 = (what, test) => until(test, `${ON}: ${what}`, 4000);
+/**
+ * Keys go to the focused frame: `focus()` on a node of a frame whose window does not have the focus leaves a key sent
+ * next with the page around it, so the frame's window takes it first (a fresh frame per row; once on Linux WebKit in CI,
+ * F2 opened no dialog). Not held to `document.hasFocus()`: with several pages open at once a runner may not give it.
+ */
+const focusOn = async (node, what) => {
+  frame.contentWindow.focus();
+  node.focus();
+  await until2(`${what} has the focus`, () => doc.activeElement === node);
+};
 
 beforeEach(async () => {
   frame = document.createElement('iframe');
@@ -55,7 +65,7 @@ it('folders first and numbers in order; a folder opens from the tree and the pat
   expect(names(), `${ON}: down`).to.deep.equal(['ideas 10.md', 'ideas 2.md']);
   expect(getComputedStyle($('#none')).display, ON).to.equal('none');
   const top = $('#path a');
-  top.focus();
+  await focusOn(top, 'the path');
   await sendKeys({ press: 'Enter' });
   await until2('the top', () => where() === 'Files');
   expect([doc.activeElement === top, top.getAttribute('aria-current')], `${ON}: the link keeps the focus`).to.deep.equal([true, 'page']);
@@ -82,20 +92,20 @@ it('a press chooses one, Ctrl adds, Shift is the range, and Enter opens a folder
   expect(chosen(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
   click(row('Pictures'));
   expect(chosen(), ON).to.deep.equal(['Pictures']);
-  row('Pictures').focus();
+  await focusOn(row('Pictures'), 'Pictures');
   await sendKeys({ press: 'Enter' });
   await until2('it opened', () => where() === 'Files/Pictures');
 });
 
 it('F2 asks for a name, and a name that is there is refused in words', async () => {
-  row('README.md').focus();
+  await focusOn(row('README.md'), 'README.md');
   await sendKeys({ press: 'F2' });
   await until2('the dialog', () => $('#ask').open);
   expect(doc.activeElement.value.slice(doc.activeElement.selectionStart, doc.activeElement.selectionEnd), `${ON}: without its extension`).to.equal('README');
   await sendKeys({ type: 'ABOUT' });
   await sendKeys({ press: 'Enter' });
   await until2('renamed', () => row('ABOUT.md') !== undefined);
-  row('Notes').focus();
+  await focusOn(row('Notes'), 'Notes');
   await sendKeys({ press: 'F2' });
   await until2('the dialog again', () => $('#ask').open);
   await sendKeys({ type: 'Pictures' });
@@ -127,7 +137,7 @@ it('a real drag takes a file from the contents into a folder of the tree', async
 it('as a grid, Right and Down move among the files', async () => {
   click($('#view'));
   await frameTick();
-  row('Notes').focus();
+  await focusOn(row('Notes'), 'Notes');
   await sendKeys({ press: 'ArrowRight' });
   expect(doc.activeElement === row('Pictures'), ON).to.equal(true);
   expect($('vera-listbox').getAttribute('layout'), ON).to.equal('grid');
@@ -136,7 +146,7 @@ it('as a grid, Right and Down move among the files', async () => {
 it('a folder with no folders in it stops waiting (CONTROL: it waits first)', async () => {
   files.pause.ms = () => 200;
   const notes = folder('Notes/');
-  notes.focus();
+  await focusOn(notes, 'the Notes branch');
   await sendKeys({ press: 'ArrowRight' });
   expect(notes.getAttribute('aria-busy'), `${ON}: CONTROL`).to.equal('true');
   await until2('it ended', () => !notes.hasAttribute('aria-busy'));

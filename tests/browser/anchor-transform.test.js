@@ -28,9 +28,24 @@ const CASES = {
 };
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 /** Every transition and animation of the page has ended, shadow trees' too, and what follows them has been placed. */
+/**
+ * Every finite animation on the page, open shadow roots included: `document.getAnimations()` lists only the document's
+ * own tree, so a popup in a shadow root (select's list) was never waited for, and a read landed inside its slide on a
+ * loaded runner (2 animations on it, translate -1.08px, Linux Firefox and WebKit in CI).
+ */
+const animations = () =>
+  [document, ...deep(document.body).flatMap((node) => (node.shadowRoot ? [node.shadowRoot] : []))]
+    .flatMap((root) => root.getAnimations())
+    .filter((animation) => animation.playState !== 'finished' && animation.effect?.getComputedTiming().endTime !== Infinity);
 const settled = async () => {
   await frame();
-  await Promise.all(document.getAnimations().map(({ finished }) => finished.catch(() => {})));
+  /** A transition can start a frame late: wait until a frame finds none left, not once. */
+  for (let left = 30; left > 0; left--) {
+    const running = animations();
+    if (running.length === 0) break;
+    await Promise.all(running.map(({ finished }) => finished.catch(() => {})));
+    await frame();
+  }
   await frame();
   await frame();
 };
