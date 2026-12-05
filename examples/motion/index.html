@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VeraJS motion — the lean host, live</title>
+
+    <!--
+      BUILDLESS, on the PRODUCTION bundles by default: what a CDN page gets. Add `?dev` to the address to load the
+      development bundles instead, which name every refusal in the console and on the Refusals route (production
+      prints none of them) and carry the developer's reduced-motion override.
+
+      The map is written by the script below, before the module script, because a page has ONE import map and it must
+      exist before the first module resolves. To run the page on a CDN, swap the paths and change nothing else.
+    -->
+    <script>
+      {
+        const dev = new URLSearchParams(location.search).has('dev');
+        const at = (pkg, file) => `/packages/${pkg}/dist/${dev ? `development/${file}.js` : `${file}.min.js`}`;
+        const map = document.createElement('script');
+        map.type = 'importmap';
+        map.textContent = JSON.stringify({
+          imports: {
+            '@verajs/directives/core': at('directives', 'vera-directives-core'),
+            '@verajs/motion/host': at('motion', 'vera-motion-host'),
+            '@verajs/motion/transition': at('motion', 'vera-motion-transition'),
+            '@verajs/motion/presets': at('motion', 'vera-motion-presets'),
+            '@verajs/motion/springs': at('motion', 'vera-motion-springs'),
+            '@verajs/motion/stagger': at('motion', 'vera-motion-stagger'),
+          },
+        });
+        document.currentScript.after(map);
+        document.documentElement.dataset.build = dev ? 'development' : 'production';
+      }
+    </script>
+
+    <style>
+      :root {
+        --ink: #1a1a2e;
+        --paper: #fdfcf8;
+        --accent: #6246ea;
+        --soft: #e6e2f5;
+        --bad: #b3273b;
+        color-scheme: light;
+      }
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, sans-serif; margin: 0; color: var(--ink); background: var(--paper); line-height: 1.55; }
+      header {
+        position: sticky; top: 0; z-index: 10; padding: 0.6rem 1rem;
+        background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--soft);
+      }
+      header nav { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; max-width: 62rem; margin: 0 auto; align-items: center; }
+      header a { color: var(--ink); text-decoration: none; padding: 0.2rem 0.55rem; border-radius: 0.5rem; font-size: 0.92rem; }
+      header a[aria-current] { background: var(--accent); color: #fff; }
+      header .build { margin-left: auto; font-size: 0.8rem; opacity: 0.7; }
+      main { max-width: 62rem; margin: 0 auto; padding: 1.2rem 1rem 6rem; }
+      h1 { font-size: 1.6rem; }
+      .lede { font-size: 1.05rem; max-width: 44rem; }
+
+      demo-block { display: block; margin: 1.4rem 0; border: 1px solid var(--soft); border-radius: 0.75rem; overflow: clip; }
+      demo-block > .demo-live { padding: 1rem; }
+      demo-block > .demo-caption {
+        padding: 0.45rem 1rem; font-size: 0.9rem; background: var(--soft);
+        display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      }
+      demo-block details { border-top: 1px dashed var(--soft); }
+      demo-block summary { cursor: pointer; padding: 0.4rem 1rem; font-size: 0.85rem; opacity: 0.75; }
+      demo-block pre { margin: 0; padding: 0.8rem 1rem; overflow-x: auto; font-size: 0.82rem; background: color-mix(in srgb, var(--soft) 45%, var(--paper)); }
+
+      button { font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--accent); border-radius: 0.5rem; padding: 0.3rem 0.7rem; cursor: pointer; }
+      button:hover { background: var(--soft); }
+      .box {
+        width: 7rem; height: 7rem; border-radius: 1rem; background: var(--accent);
+        display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 0.85rem; text-align: center;
+      }
+      .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); justify-items: center; }
+      .pair { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; justify-items: center; }
+      .list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+      .list li { padding: 0.6rem 1rem; border-radius: 0.6rem; background: var(--soft); }
+      .mono { font: 0.85rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .panel { background: var(--soft); border-radius: 0.6rem; padding: 0.6rem 1rem; margin: 1rem 0; }
+      .panel table { border-collapse: collapse; font-size: 0.85rem; }
+      .panel td, .panel th { padding: 0.15rem 0.8rem 0.15rem 0; text-align: left; }
+      .panel td.n { text-align: right; font-variant-numeric: tabular-nums; }
+      .problems li { margin: 0.3rem 0; font-size: 0.85rem; }
+      .problems code { color: var(--bad); }
+      iframe.no-driver { width: 100%; height: 11rem; border: 1px dashed var(--soft); border-radius: 0.7rem; }
+      .tall { height: 40vh; display: grid; place-items: center; opacity: 0.45; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="#/">Overview</a>
+        <a href="#/presets">Presets</a>
+        <a href="#/keyframes">Keyframes</a>
+        <a href="#/springs">Springs</a>
+        <a href="#/stagger">Stagger</a>
+        <a href="#/reduced">Reduced motion</a>
+        <a href="#/refusals">Refusals</a>
+        <span class="build"></span>
+      </nav>
+    </header>
+    <main id="view"></main>
+
+    <!--
+      One <template> per route. The router swaps a route's content into <main>, and the directives kernel picks up
+      every `data-vd-motion` it inserts, the same as markup the page was served with.
+    -->
+    <template data-route="/">
+      <h1>Motion on the lean host</h1>
+      <p class="lede">
+        <code>@verajs/motion</code> is built on the directives kernel: you wire the host and the modules you use into
+        <code>@verajs/directives/core</code>, and every <code>data-vd-motion</code> on the page compiles into CSS rules
+        named by their content. Nothing runs per frame: an element plays when it crosses the trigger line, by one
+        attribute flip.
+      </p>
+      <demo-block caption="one preset, two lines of wiring">
+        <div class="box" data-vd-motion="fade-up">fade-up</div>
+      </demo-block>
+      <pre class="panel mono">import { wireDirectives } from '@verajs/directives/core';
+import { motion } from '@verajs/motion/host';
+import { transition } from '@verajs/motion/transition';
+import { presets } from '@verajs/motion/presets';
+
+wireDirectives([motion, transition, presets]);</pre>
+      <size-panel modules="directives-core motion-host motion-transition motion-presets"></size-panel>
+    </template>
+
+    <template data-route="/presets">
+      <h1>Presets</h1>
+      <p class="lede">
+        Each preset is an ordinary motion value with a name, so it compiles exactly as its text would. Press
+        <em>replay</em> to put an element back at rest and play it again.
+      </p>
+      <demo-block caption="every preset by name">
+        <div class="grid">
+          <div class="box" data-vd-motion="fade">fade</div>
+          <div class="box" data-vd-motion="fade-up">fade-up</div>
+          <div class="box" data-vd-motion="fade-down">fade-down</div>
+          <div class="box" data-vd-motion="fade-left">fade-left</div>
+          <div class="box" data-vd-motion="fade-right">fade-right</div>
+          <div class="box" data-vd-motion="zoom-in">zoom-in</div>
+          <div class="box" data-vd-motion="zoom-out">zoom-out</div>
+          <div class="box" data-vd-motion="slide-up">slide-up</div>
+          <div class="box" data-vd-motion="slide-down">slide-down</div>
+          <div class="box" data-vd-motion="blur-in">blur-in</div>
+        </div>
+      </demo-block>
+      <size-panel modules="directives-core motion-host motion-transition motion-presets"></size-panel>
+    </template>
+
+    <template data-route="/keyframes">
+      <h1>Keyframes</h1>
+      <p class="lede">
+        The object form: any number of stops per property (positions 0–100, like CSS), an ease, the seconds it plays,
+        and <code>run-once</code> for an element that should never reset.
+      </p>
+      <demo-block caption="three stops, one ease, 0.9 s">
+        <div class="box" data-vd-motion="{ keyframes: { opacity: '0% 0, 60% 1', 'translate-y': '0% 60px, 60% -8px, 100% 0px' }, ease: 'ease-out', play: 0.9 }">three stops</div>
+      </demo-block>
+      <demo-block caption="run-once: plays the first time, and stays played">
+        <div class="box" data-vd-motion="{ keyframes: { opacity: '0, 1', scale: '0.6, 1' }, play: 0.5, 'run-once': true }">once</div>
+      </demo-block>
+      <size-panel modules="directives-core motion-host motion-transition"></size-panel>
+    </template>
+
+    <template data-route="/springs">
+      <h1>Springs</h1>
+      <p class="lede">
+        <code>ease: 'spring(0.3)'</code> is sampled once into a CSS <code>linear()</code> curve, with a cubic-bezier
+        written before it for an engine that cannot read <code>linear()</code>. Still nothing per frame.
+      </p>
+      <demo-block caption="a spring beside its cubic-bezier twin">
+        <div class="pair">
+          <div class="box" data-vd-motion="{ keyframes: { 'translate-x': '-80px, 0px', opacity: '0, 1' }, ease: 'spring(0.3)', play: 0.9 }">spring(0.3)</div>
+          <div class="box" data-vd-motion="{ keyframes: { 'translate-x': '-80px, 0px', opacity: '0, 1' }, ease: 'cubic-bezier(0.34, 1.56, 0.64, 1)', play: 0.9 }">cubic-bezier</div>
+        </div>
+      </demo-block>
+      <size-panel modules="directives-core motion-host motion-transition motion-springs"></size-panel>
+    </template>
+
+    <template data-route="/stagger">
+      <h1>Stagger</h1>
+      <p class="lede">
+        A parent's <code>stagger: 12</code> delays each motion child by 12% of its <code>play</code>, one step per
+        child in document order. The delay rides one inline custom property, so every child shares one rule.
+      </p>
+      <demo-block caption="a list cascading">
+        <ul class="list" data-vd-motion="{ stagger: 12 }">
+          <li data-vd-motion="fade-left">one</li>
+          <li data-vd-motion="fade-left">two</li>
+          <li data-vd-motion="fade-left">three</li>
+          <li data-vd-motion="fade-left">four</li>
+          <li data-vd-motion="fade-left">five</li>
+        </ul>
+      </demo-block>
+      <size-panel modules="directives-core motion-host motion-transition motion-presets motion-stagger"></size-panel>
+    </template>
+
+    <template data-route="/reduced">
+      <h1>Reduced motion</h1>
+      <p class="lede">
+        A reader whose system asks for reduced motion gets every element in its played state at once: the transition's
+        rules sit inside <code>@media (prefers-reduced-motion: reduce)</code>, after every rule they neutralize. The page
+        does nothing to opt in.
+      </p>
+      <demo-block caption="what a reduced-motion reader sees: the end state, without the travel">
+        <div class="box" data-vd-motion="fade-up">fade-up</div>
+      </demo-block>
+      <reduced-status></reduced-status>
+    </template>
+
+    <template data-route="/refusals">
+      <h1>Refusals</h1>
+      <p class="lede">
+        A value the host cannot animate is refused by name and left at rest, unmarked: it is never read as something
+        else. The names print in the development build only (open this page with <code>?dev</code>); production
+        carries none of the prose.
+      </p>
+      <demo-block caption="deliberate mistakes">
+        <div class="grid">
+          <div class="box" id="refuse-twice" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, play: 1 }">a key twice</div>
+          <div class="box" id="refuse-position" data-vd-motion="{ keyframes: { top: '40px, 0px' }, play: 0.6 }">a positioning key</div>
+          <div class="box" id="refuse-url" data-vd-motion="{ keyframes: { 'background-image': 'url(/x.png), none' }, play: 0.6 }">a value that fetches</div>
+          <div class="box" id="refuse-preset" data-vd-motion="fade-sideways">no such preset</div>
+        </div>
+      </demo-block>
+      <problem-list></problem-list>
+      <h2>No driver wired</h2>
+      <p>
+        The frame below wires the host and presets but no driver. Its element waits, unmarked, and the development build
+        names the missing module; wiring <code>transition</code> later starts it.
+      </p>
+      <iframe class="no-driver" src="./no-driver.html" title="a page with no motion driver"></iframe>
+    </template>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

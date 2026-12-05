@@ -175,3 +175,58 @@ it('components: each dialog\'s own form buttons close it, the page letting metho
     await until(() => !dialog.open && !host.hasAttribute('open'), `${label}: its form button closed it, and the host's open went, within ${each} ms`, each);
   }
 });
+
+/**
+ * **The motion showcase, on both builds.** Every route's motion elements are compiled and marked, n of n (a stagger
+ * parent carries only `stagger`, so it is a setting, not an element that moves). The development build prints no
+ * `[vera]` line on any route but Refusals, and there EXACTLY its planted set, one code per deliberate mistake, each
+ * element left unmarked. The no-driver frame waits until `transition` is wired late. The size panel's total is the
+ * snapshot's own numbers summed, so the page cannot show a size the repo did not measure.
+ */
+const MOTION_ROUTES = ['/', '/presets', '/keyframes', '/springs', '/stagger', '/reduced'];
+const REFUSED = ['motion-parse-failed', 'motion-positioning-refused', 'motion-preset-unknown', 'motion-url-refused'];
+
+const motionRoutes = async (doc, win, build) => {
+  for (const route of MOTION_ROUTES) {
+    win.location.hash = `#${route}`;
+    const all = () => [...doc.querySelectorAll('main [data-vd-motion]')].filter((el) => !/^\{\s*stagger:/.test(el.getAttribute('data-vd-motion')));
+    await until(() => doc.querySelector(`header a[aria-current][href="#${route}"]`), `${build} ${route}: the route rendered`, 3000);
+    await until(() => all().length > 0 && all().every((el) => el.hasAttribute('data-vm-motion')) && all(),
+      `${build} ${route}: every motion element marked (${all().filter((el) => el.hasAttribute('data-vm-motion')).length} of ${all().length})`, 3000);
+  }
+};
+
+it('motion showcase (development): every route marks n of n with no [vera] line, and Refusals prints exactly its planted set', async () => {
+  const { doc, win } = await openPage('/examples/motion/index.html?dev');
+  await until(() => doc.documentElement.dataset.build === 'development' && doc.querySelector('main h1'), 'the development page loaded', 3000);
+  await motionRoutes(doc, win, 'development');
+  expect(doc.documentElement.dataset.printed, 'no [vera] line on any working route').to.equal('0');
+
+  /** The size panel: the snapshot's numbers, summed, never typed in. */
+  win.location.hash = '#/';
+  const snapshot = await (await fetch('/bench/size-snapshot.json')).json();
+  const panel = await until(() => doc.querySelector('size-panel [data-total]'), 'the size panel read the snapshot', 3000);
+  const expected = doc.querySelector('size-panel').getAttribute('modules').split(' ').reduce((sum, name) => sum + snapshot.modules[name].gzip, 0);
+  expect(panel.textContent, 'the panel total is the snapshot sum').to.equal(`${expected} B`);
+
+  win.location.hash = '#/refusals';
+  const list = await until(() => doc.querySelector('problem-list[data-codes]'), 'Refusals listed what it printed', 3000);
+  expect(list.dataset.codes.split(' ').sort(), 'exactly the planted refusals').to.deep.equal(REFUSED);
+  for (const id of ['refuse-twice', 'refuse-position', 'refuse-url', 'refuse-preset']) {
+    expect(doc.getElementById(id).hasAttribute('data-vm-motion'), `${id} is left unmarked`).to.equal(false);
+  }
+
+  /** The no-driver frame: waits unmarked, then starts when `transition` is wired late. */
+  const inner = doc.querySelector('iframe.no-driver');
+  const frameDoc = await until(() => inner.contentDocument?.getElementById('wire') && inner.contentDocument, 'the no-driver frame loaded', 3000);
+  await until(() => frameDoc.getElementById('waiting').getAttribute('data-vd-motion') === 'fade-up', 'the waiting element is there', 3000);
+  expect(frameDoc.getElementById('waiting').hasAttribute('data-vm-motion'), 'CONTROL: with no driver it waits, unmarked').to.equal(false);
+  frameDoc.getElementById('wire').click();
+  await until(() => frameDoc.getElementById('waiting').hasAttribute('data-vm-motion'), 'transition wired late started the waiting element', 3000);
+});
+
+it('motion showcase (production): every route marks n of n on the minified bundles', async () => {
+  const { doc, win } = await openPage('/examples/motion/index.html');
+  await until(() => doc.documentElement.dataset.build === 'production' && doc.querySelector('main h1'), 'the production page loaded', 3000);
+  await motionRoutes(doc, win, 'production');
+});
