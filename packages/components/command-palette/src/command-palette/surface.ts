@@ -11,7 +11,13 @@ export const commandPaletteSurface = {
     'Finding and running a command over your own links and buttons, in your own <dialog>: a text field finds them, the arrows and Enter run them by a click of their own, and a shortcut opens it.',
   attributes: [
     { name: 'shortcut', description: 'The keys that open the dialog, and close it again: "mod+k". mod is Command on Apple systems and Control elsewhere. It needs mod, ctrl, meta or alt. Absent: none.' },
-    { name: 'filter', description: '"none": every command is shown, and the page filters, by writing the list again at input. Absent: those that hold the text.' },
+    {
+      name: 'filter',
+      description:
+        '"fuzzy": those that hold the letters of each word in order, best first. "none": every command is shown, and the page filters, by writing the list again at input. Absent: those that hold each word, in your order.',
+    },
+    { name: 'recent', description: 'How many commands run last come first while there is no text, the latest first. Absent: none.' },
+    { name: 'recent-key', description: 'The localStorage key they are kept under, by value. Default "vera-command-palette".' },
     { name: 'count-label', description: 'Said when the count changes. {total} is the count. Default "Results: {total}".' },
     { name: 'empty-label', description: 'Said when nothing holds the text. Default "No results".' },
     { name: 'loading-label', description: 'Said while your list has aria-busy="true". Default "Loading".' },

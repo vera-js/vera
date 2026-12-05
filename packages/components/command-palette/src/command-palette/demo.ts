@@ -23,6 +23,11 @@ export const commandPaletteDemo = {
       markup: palette('demo-palette', ' shortcut="mod+k"', LIST, '<p data-vera-part="empty" hidden>Nothing found.</p>'),
     },
     {
+      title: 'Fuzzy, with the recent first',
+      note: '"stg" finds Settings, and "nf" New file. Run one, open it again: it comes first.',
+      markup: palette('demo-palette-fuzzy', ' filter="fuzzy" recent="3" recent-key="vera-demo-palette"', LIST),
+    },
+    {
       title: 'Many',
       note: 'The active command stays in view.',
       markup: palette('demo-palette-many', '', `<ul>${Array.from({ length: 60 }, (_, at) => `<li><a href="#room-${at + 1}">Room ${at + 1}</a></li>`).join('')}</ul>`),

@@ -10,10 +10,10 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, fold, labelName, languageOf, matching, nextId, ownLabel, platformOf, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, fold, labelName, languageOf, matching, nextId, ownLabel, platformOf, words } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { best, nameOf } from './command-palette/commands.js';
+import { best, nameOf, ranked } from './command-palette/commands.js';
 import type { Command } from './command-palette/commands.js';
 import { LOOK, SHEET } from './command-palette/sheet.js';
 import { parseShortcut } from './command-palette/shortcut.js';
@@ -40,7 +40,11 @@ export const options = {
 export type CommandDetail = { value: string; item: HTMLElement };
 
 const MARK = 'data-vera-command-palette';
+/** On the list and its groups while their rows stand in an order of ours, by `order`: the sheet lays them out as a column. */
+const ORDERED = `${MARK}-ordered`;
 const COMMAND = 'a[href], button';
+/** Where the values of the commands run last are kept, without `recent-key`. */
+const RECENT_KEY = 'vera-command-palette';
 /** How long typing rests before the count is said: a message in the middle of it talks over the typed letters. */
 const SAY_MS = 1000;
 
@@ -87,7 +91,13 @@ const serve = (host: PaletteHost) => {
   let count = 0;
   let parts = partsOf(host);
   let commands: Command[] = [];
+  /** The lists inside the list's rows. */
+  let groups = new Set<Element>();
   let found: Command[] = [];
+  /** The `order` written on each row of ours. */
+  const looks = new Map<Element, ReturnType<typeof borrowStyle>>();
+  /** The values of the commands run last, the latest first, as read at the opening. */
+  let recent: string[] = [];
   let active: Command | null = null;
   let language: string | undefined;
   /** The dialog is open, and what follows from that is done. */
@@ -144,7 +154,13 @@ const serve = (host: PaletteHost) => {
   const read = (): void => {
     parts = partsOf(host);
     lent.giveBack((node) => !host.contains(node));
+    for (const [node, look] of looks)
+      if (!host.contains(node)) {
+        look.giveBack();
+        looks.delete(node);
+      }
     commands = [];
+    groups = new Set();
     const { dialog, input, list, empty } = parts;
     /** One around the element has its own look. */
     if (dialog !== null && dialog.parentElement === host) lent.write(dialog, MARK, 'dialog');
@@ -164,7 +180,6 @@ const serve = (host: PaletteHost) => {
       give(input, 'autocomplete', 'off');
       lent.write(input, 'aria-controls', list.id);
 
-      const groups = new Set<Element>();
       for (const node of list.querySelectorAll<HTMLElement>(COMMAND)) {
         const command = commandAt(node, list, groups);
         if (command === null) continue;
@@ -206,12 +221,90 @@ const serve = (host: PaletteHost) => {
   /** Those that keys move over: a disabled button can hold no click. */
   const reachable = (): Command[] => found.filter(({ node }) => !node.matches(':disabled'));
 
-  /** What the text finds, shown: the rest is hidden, with each group that has none. The order is the author's. */
+  /** How many commands run are kept: `recent`, a whole number. */
+  const recentLimit = (): number => Math.max(0, Math.trunc(Number(host.getAttribute('recent'))) || 0);
+  /** `localStorage` throws where the page may not keep anything (a sandboxed frame, storage turned off); then nothing is kept. */
+  const store = (): Storage | null => {
+    try {
+      return win.localStorage;
+    } catch {
+      return null;
+    }
+  };
+  const recentKey = (): string => host.getAttribute('recent-key') || RECENT_KEY;
+  /** What is kept is the page's data, whoever wrote it: only strings, and only as many as asked. With no storage, this page's own. */
+  const readRecent = (): string[] => {
+    const limit = recentLimit();
+    const storage = store();
+    let kept: unknown = storage === null ? recent : null;
+    if (limit > 0 && storage !== null)
+      try {
+        kept = JSON.parse(storage.getItem(recentKey()) ?? 'null');
+      } catch {
+        /** Not ours, or broken: as if nothing were kept. */
+      }
+    return Array.isArray(kept) ? kept.filter((value): value is string => typeof value === 'string').slice(0, limit) : [];
+  };
+  const remember = (value: string): void => {
+    const limit = recentLimit();
+    if (limit === 0) return;
+    recent = [value, ...readRecent().filter((each) => each !== value)].slice(0, limit);
+    try {
+      store()?.setItem(recentKey(), JSON.stringify(recent));
+    } catch {
+      /** Full: kept for this page only. */
+    }
+  };
+
+  /**
+   * Rows in the order of `found`, by `order` on each row a command is in: a row goes where its first command goes, so a group
+   * moves with its best command and its own commands follow theirs. The nodes stay where the author put them, so a renderer
+   * that owns them finds them there. Off, every `order` of ours is given back. Then `found` is put in the order shown, which
+   * the arrows follow.
+   */
+  const arrange = (on: boolean): void => {
+    const { list } = parts;
+    const rank = new Map<Element, number>();
+    if (on) for (const [at, { boxes }] of found.entries()) for (const box of boxes) if (!rank.has(box)) rank.set(box, at);
+    for (const { boxes } of commands)
+      for (const box of boxes) {
+        const at = rank.get(box);
+        if (at === undefined) looks.get(box)?.giveBack();
+        else {
+          let look = looks.get(box);
+          if (look === undefined) looks.set(box, (look = borrowStyle(box as HTMLElement)));
+          look.write('order', String(at));
+        }
+      }
+    for (const holder of list === null ? groups : [list, ...groups]) lent.write(holder, ORDERED, on ? '' : null);
+    /** Shown order: at the first row two commands are not both in, the one whose row comes first. */
+    const rankOf = (box: Element | undefined): number => (box === undefined ? -1 : (rank.get(box) ?? 0));
+    if (on)
+      found.sort((a, b) => {
+        for (let i = 1; ; i++) {
+          const x = a.boxes.at(-i);
+          const y = b.boxes.at(-i);
+          if (x !== y || x === undefined) return rankOf(x) - rankOf(y);
+        }
+      });
+  };
+
+  /**
+   * What the text finds, shown: the rest is hidden, with each group that has none. The order is the author's, but with
+   * `filter="fuzzy"` and a text, best first, and with `recent` and no text, the commands run last first.
+   */
   const draw = (): void => {
     const { input, empty } = parts;
     if (input === null) return;
-    const own = host.getAttribute('filter') === 'none';
-    found = own ? commands : matching(commands, input.value, language);
+    const filter = host.getAttribute('filter');
+    const own = filter === 'none';
+    const query = fold(input.value.trim(), language);
+    const fuzzy = filter === 'fuzzy' && query !== '';
+    found = own ? commands : fuzzy ? ranked(commands, query) : matching(commands, input.value, language);
+    /** By value, so a command a renderer wrote anew is still the one run. */
+    const firsts = own || query !== '' ? [] : recent.flatMap((value) => found.find((command) => command.value === value) ?? []);
+    if (firsts.length > 0) found = [...firsts, ...found.filter((command) => !firsts.includes(command))];
+    arrange(fuzzy || firsts.length > 0);
     const kept = new Set(found.flatMap(({ boxes }) => boxes));
     for (const { boxes } of commands)
       for (const box of boxes)
@@ -222,7 +315,8 @@ const serve = (host: PaletteHost) => {
     const reach = reachable();
     /** A renderer may have written the same command anew. */
     const same = moved && active !== null ? (reach.find(({ node }) => node === active?.node) ?? reach.find(({ value }) => value === active?.value)) : undefined;
-    point(same ?? best(reach, own ? '' : fold(input.value.trim(), language)));
+    /** Ranked, the first shown is the best. */
+    point(same ?? best(reach, own || fuzzy ? '' : query));
     watch.takeRecords();
   };
 
@@ -243,6 +337,8 @@ const serve = (host: PaletteHost) => {
     const before = active?.node;
     if (opened) {
       moved = false;
+      /** Read at each opening: another page of the site may have run one since. */
+      recent = readRecent();
       if (input !== null && input.value !== '') {
         /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
         Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!.call(input, '');
@@ -305,6 +401,7 @@ const serve = (host: PaletteHost) => {
     if (item.getAttribute('aria-disabled') === 'true' || item.matches(':disabled')) return false;
     const detail: CommandDetail = { value, item };
     if (!host.dispatchEvent(new win.CustomEvent('beforecommand', { detail, bubbles: true, cancelable: true }))) return false;
+    remember(value);
     if (!item.hasAttribute('data-stay')) {
       parts.dialog?.close();
       refresh();
@@ -413,6 +510,8 @@ const serve = (host: PaletteHost) => {
     host.removeEventListener('mousedown', onMouseDown);
     /** Taken out while open it would come back open and not modal. */
     if (parts.dialog !== null && parts.dialog.parentElement === host && parts.dialog.open) parts.dialog.close();
+    for (const look of looks.values()) look.giveBack();
+    looks.clear();
     lent.giveBack(() => true);
   };
 };

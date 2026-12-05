@@ -50,7 +50,19 @@ plain list. Elsewhere use a link to a page that lists the commands.
 
 **What is found**: commands whose name or `data-keywords` hold each word of the text, anywhere and in any order, case and marks
 aside, in the language of the nearest `lang`. The text in a `<kbd>` is not searched. The order stays yours. The active command is the first one with a word that
-begins with the text, else the first one: with "set", "Settings" is active under a "Reset" above it. "stg" finds nothing: there is no fuzzy match.
+begins with the text, else the first one: with "set", "Settings" is active under a "Reset" above it. "stg" finds nothing.
+
+**`filter="fuzzy"`** finds commands that hold the letters of each word in order, with gaps: "stg" finds "Settings", and "gp"
+"Git: push". They are shown best first, and the first is active: the name the text is in full, then a name that starts with it, a word
+that does, a name that holds it, then letters in order, more for letters at a word's start or side by side. A word found in the
+`data-keywords` counts a little less than in the name. Ties keep your order. A group goes where its best command goes. Your nodes stay
+where they are: each row gets an `order` in its `style`, and the list and its groups, marked `data-vera-command-palette-ordered`,
+are laid out as a column, unless your own rule lays them out as a flex or grid box, which reads `order` as well. With no text, your
+order comes back.
+
+**`recent="5"`** puts the five commands run last first while there is no text, the latest first, by `value`, else name. They are
+kept in `localStorage` under `recent-key` (default `vera-command-palette`), so across the pages of the site, and read at each opening.
+Where the page may not keep anything (a sandboxed frame), they are kept for this page only. Two palettes on one site need two keys.
 
 **Running a command**, in order:
 
@@ -93,5 +105,5 @@ itself. A dialog around the element keeps its own look. `--vera-command-palette-
 
 **`./element`** registers nothing: `defineAs('my-palette')` registers it under your tag.
 
-**Not here:** fuzzy match, recent commands, a preview. **Not tested:** any screen reader, an IME, a phone, Safari itself. The rows
+**Not here:** a preview. **Not tested:** any screen reader, an IME, a phone, Safari itself. The rows
 for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

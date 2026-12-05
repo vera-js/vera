@@ -628,3 +628,80 @@ test('development says what the markup lacks, and production nothing', async () 
     assert.deepEqual(codes(), isProduction ? [] : expected, markup);
   }
 });
+
+/** The commands in the order the arrows reach them, from the active one: the order shown, where `order` places the rows. */
+const sequence = async () => {
+  const seen = [active()];
+  for (let i = 1; i < shown().length; i++) {
+    await press('ArrowDown');
+    seen.push(active());
+  }
+  return seen;
+};
+/** Each row's `order`, for the rows shown, in the author's order. */
+const orders = () => [...document.querySelectorAll('vera-command-palette li')].filter((row) => row.closest('[hidden]') === null).map((row) => row.style.order);
+
+test('filter="fuzzy": the letters in order find, best first, the name the text is first of all; no text, the author\'s order', async () => {
+  const items = '<li><button type="button">Reset</button></li><li><a href="#settings" data-keywords="preferences">Settings</a></li><li><button type="button">Open file</button></li><li><button type="button">Open</button></li>';
+  const host = await fresh(PALETTE(' filter="fuzzy"', items));
+  host.show();
+  await settle();
+  for (const [text, order] of [
+    ['set', ['Settings', 'Reset']],
+    ['stg', ['Settings']],
+    ['open', ['Open', 'Open file']],
+    ['pref', ['Settings']],
+    ['of', ['Open file']],
+    ['zq', []],
+  ]) {
+    await type(text);
+    assert.deepEqual(await sequence(), order.length === 0 ? [null] : order, text);
+  }
+  await type('set');
+  assert.deepEqual(orders(), ['1', '0'], 'the rows carry it');
+  assert.equal($('ul').hasAttribute('data-vera-command-palette-ordered'), true);
+  await type('');
+  assert.deepEqual([await sequence(), orders(), $('ul').hasAttribute('data-vera-command-palette-ordered')], [['Reset', 'Settings', 'Open file', 'Open'], ['', '', '', ''], false]);
+  await fresh(PALETTE('', items));
+  $('vera-command-palette').show();
+  await type('set');
+  assert.deepEqual([await sequence(), orders()], [['Reset', 'Settings'], ['', '']], 'CONTROL: without it, the author\'s order and every word whole');
+});
+
+test('filter="fuzzy" in groups: a group goes where its best command goes, and its own follow theirs', async () => {
+  const host = await fresh(
+    PALETTE(' filter="fuzzy"', '<li><b>A</b><ul><li><button type="button">Reset</button></li><li><button type="button">Settings</button></li></ul></li><li><b>B</b><ul><li><button type="button">Set up</button></li></ul></li>'),
+  );
+  host.show();
+  await type('set');
+  assert.deepEqual([await sequence(), orders()], [['Settings', 'Reset', 'Set up'], ['0', '2', '0', '1', '1']]);
+  host.remove();
+  await settle();
+  assert.equal(host.querySelector('[style]'), null, 'every order given back');
+});
+
+test('recent="2": with no text, the commands run last come first, by value, kept under recent-key; what is kept and is not a list of strings is nothing', async () => {
+  win.localStorage.setItem('palette-test', '{"not":"a list"}');
+  const host = await fresh(PALETTE(' recent="2" recent-key="palette-test"'));
+  host.show();
+  await settle();
+  assert.equal(active(), 'Reset', 'nothing kept yet');
+  await press('ArrowDown');
+  await press('ArrowDown');
+  await press('Enter');
+  host.show();
+  await settle();
+  assert.deepEqual(await sequence(), ['New file Ctrl+N', 'Reset', 'Settings']);
+  await type('sett');
+  await press('Enter');
+  host.show();
+  await settle();
+  assert.deepEqual(await sequence(), ['Settings', 'New file Ctrl+N', 'Reset']);
+  assert.equal(win.localStorage.getItem('palette-test'), '["Settings","new"]');
+  await type('e');
+  assert.deepEqual(await sequence(), ['Reset', 'Settings', 'New file Ctrl+N'], 'a text: the author\'s order');
+  await fresh(PALETTE(' recent-key="palette-test"'));
+  $('vera-command-palette').show();
+  await settle();
+  assert.equal(active(), 'Reset', 'CONTROL: no recent, none first');
+});

@@ -20,6 +20,8 @@ const HIDDEN = '[hidden]:not([hidden="until-found"])';
 
 export const LOOK =
   ':where([data-vera-command-palette="list"]){box-sizing:border-box;max-block-size:min(24em,60vh);overflow:auto;overscroll-behavior:contain}' +
+  /** Rows in an order of the element's take it from `order`, which only a flex or grid box reads; a page's own flex or grid wins and keeps it. */
+  ':where([data-vera-command-palette-ordered]){display:flex;flex-direction:column}' +
   `${part('dialog')}{box-sizing:border-box;inline-size:min(40rem,calc(100vw - 32px));margin-block-start:min(15vh,8rem);padding:0;border:1px solid ${BORDER};border-radius:calc(${RADIUS} + 4px);background:${SURFACE};color:${FG};box-shadow:${SHADOW}}` +
   `${part('dialog')}::backdrop{background:var(--vera-command-palette-backdrop,rgb(0 0 0/.45))}` +
   `${part('input')}{box-sizing:border-box;inline-size:100%;margin:0;padding:14px 16px;border:0;border-block-end:1px solid ${BORDER};background:transparent;color:inherit;font:inherit;font-size:max(1.1em,16px)}` +
