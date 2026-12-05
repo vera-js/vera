@@ -1078,9 +1078,15 @@ export type MotionWrite = (parent: CSSStyleSheet | CSSMediaRule, selector: strin
 /**
  * A DRIVER: what makes a compiled motion move. The host compiles, delivers and marks; the driver writes the rules
  * that are its own (a transition's timing, a trigger's selector) and starts and stops each element. Contributed as
- * the kernel seam `'motion-driver'`.
+ * the kernel seam `'motion-driver'` (a play driver) or `'motion-driver-scroll'` (a scroll driver).
  */
 export type MotionDriver = {
+  /**
+   * Which values it drives: `'play'` (played once on a trigger: `transition`) or `'scroll'` (`play: 'scroll'`, scrubbed by
+   * scroll). The host picks the driver by the value's `play` and asks the seam for that kind, `'motion-driver'` or
+   * `'motion-driver-scroll'`; a late driver starts only the elements that waited for its kind.
+   */
+  readonly kind: 'play' | 'scroll';
   /** The shape of the rules this driver writes, as a short token bumped whenever that shape changes: it is part of
    *  every rule's name, so two versions of a driver on one page never share a name for different rules. */
   readonly shape: string;

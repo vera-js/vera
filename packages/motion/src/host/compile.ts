@@ -13,7 +13,7 @@
  * `refusesUrl` runs on the authored value here and on the serialized value where the rule is written.
  */
 import { refusesUrl } from '../refusesUrl.js';
-import type { MotionCompiled, MotionDeclaration, MotionHostOptions, MotionVocabulary } from '../types.js';
+import type { MotionCompiled, MotionDeclaration, MotionDriver, MotionHostOptions, MotionVocabulary } from '../types.js';
 
 declare const __DEV__: boolean;
 
@@ -183,18 +183,12 @@ const POSITIONING = /^(position|z-index|inset.*|top|right|bottom|left)$/i;
 const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective']);
 
 /**
- * Compile one `data-vd-motion` value, or null when it cannot animate (and `problem` has said why).
- *
- * `step` is the element's stagger step from the stagger module, or null: whether an element is staggered is part of
- * its compiled SHAPE, so staggered and plain elements never share a rule and a page with no stagger carries no delay.
+ * **Read one `data-vd-motion` value into its top-level keys**, a preset name resolved to its text first; null when it
+ * cannot be read (and `problem` has said why). The first of three steps, read → pick → compile (2026-12-05): the
+ * host reads `play` from what this answers to pick the driver, and only then compiles, so one value is parsed once and
+ * a driver's own keys never reach a driver that does not carry them.
  */
-export const compile = (
-  source: string,
-  settings: MotionHostOptions,
-  vocabulary: MotionVocabulary,
-  step: number | null,
-  problem: Problem,
-): MotionCompiled | null => {
+export const read = (source: string, vocabulary: MotionVocabulary, problem: Problem): Record<string, string> | null => {
   const text = source.trim();
   let attr = text;
   if (text[0] !== '{') {
@@ -217,6 +211,30 @@ export const compile = (
     if (__DEV__) problem('motion-parse-failed', ['a key appears twice']);
     return null;
   }
+  return parsed;
+};
+
+/**
+ * **Which driver a read value asks for**: `play: 'scroll'` asks the scroll driver, anything else the play driver. A string
+ * comparison, not a grammar, by design: a value naming a driver that is not wired waits for it by name and is
+ * never reinterpreted as the other kind.
+ */
+export const kindOf = (parsed: Record<string, string>): MotionDriver['kind'] =>
+  parsed['play'] !== undefined && unquote(parsed['play']) === 'scroll' ? 'scroll' : 'play';
+
+/**
+ * Compile one read value (`read` above), or null when it cannot animate (and `problem` has said why).
+ *
+ * `step` is the element's stagger step from the stagger module, or null: whether an element is staggered is part of
+ * its compiled SHAPE, so staggered and plain elements never share a rule and a page with no stagger carries no delay.
+ */
+export const compile = (
+  parsed: Record<string, string>,
+  settings: MotionHostOptions,
+  vocabulary: MotionVocabulary,
+  step: number | null,
+  problem: Problem,
+): MotionCompiled | null => {
   if (__DEV__) {
     for (const key of Object.keys(parsed)) if (!CARRIED.has(key)) problem('motion-no-such-key', [key, '']);
     if (parsed['stagger'] !== undefined && !vocabulary.stagger) problem('motion-pack-unwired', ['', 'stagger', 'stagger']);
