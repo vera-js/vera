@@ -20,7 +20,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox|dialog> [samples per arm] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox|dialog|dialog-open> [samples per arm] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
@@ -1039,6 +1039,212 @@ window.ready = true;`,
       ),
     },
     floor: `<button data-race-trigger>Edit profile</button><dialog>${DIALOG_BODY}</dialog>`,
+  },
+  /**
+   * Opening one dialog, centered, thirty times a sample: each open timed to the dialog drawn AND its first focus placed
+   * inside it (the name field, `autofocus` in every arm), then laid out; each close, to the dialog gone, off the clock, so
+   * the libraries' different exit animations are not timed. Each page builds its closed dialog before the clock. The
+   * drawer (placement `end`) is its own race, so placements compare like with like. The floor: `showModal()` on a plain
+   * `<dialog>` with the same form, named by its heading.
+   */
+  'dialog-open': {
+    n: 1,
+    role: 'dialog',
+    atStop: '[role="dialog"], dialog[open]',
+    visible: true,
+    name: 'Edit profile',
+    vera: {
+      'vera dialog (open)': {
+        load: ['dialog'],
+        ran: [],
+        mountOwn: true,
+        define: `document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(`<vera-dialog><button slot="trigger">Edit profile</button><dialog>${DIALOG_BODY}</dialog></vera-dialog>`)});
+flush();
+const host = document.querySelector('vera-dialog');
+const dialog = host.querySelector('dialog');
+${"/**\n * Checked in each frame and once a task after it (a tight task poll starves the frames a library draws from: BROWSER-LEDGER).\n * Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads the dialog missing.\n */\nconst until = (ready) => new Promise((done) => {\n  const channel = new MessageChannel();\n  const end = performance.now() + 5000;\n  const over = () => ready() || performance.now() > end;\n  const frame = () => (over() ? done() : channel.port2.postMessage(0));\n  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));\n  if (over()) done(); else requestAnimationFrame(frame);\n});\n/** OPENS opens summed, each to its panel drawn and its first focus placed inside, then laid out; the closes off the clock. */\nconst OPENS = 30;\nconst opened = (panel) => () => panel()?.checkVisibility() === true && panel().contains(document.activeElement);\nconst closed = (panel) => () => panel()?.checkVisibility() !== true;\nconst timedOpens = async (open, close, panel) => {\n  let sum = 0;\n  for (let i = 0; i < OPENS; i++) {\n    if (i > 0) {\n      await close();\n      await until(closed(panel));\n    }\n    const t = performance.now();\n    await open();\n    await until(opened(panel));\n    void document.body.offsetHeight;\n    sum += performance.now() - t;\n  }\n  return sum;\n};"}
+window.mount = () => timedOpens(() => { host.setAttribute('open', ''); flush(); }, () => { host.removeAttribute('open'); flush(); }, () => dialog);`,
+        markup: '',
+      },
+      /** The A/A: the same arm on its own pages. */
+      'vera dialog (open, A/A)': {
+        load: ['dialog'],
+        ran: [],
+        mountOwn: true,
+        define: `document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(`<vera-dialog><button slot="trigger">Edit profile</button><dialog>${DIALOG_BODY}</dialog></vera-dialog>`)});
+flush();
+const host = document.querySelector('vera-dialog');
+const dialog = host.querySelector('dialog');
+${"/**\n * Checked in each frame and once a task after it (a tight task poll starves the frames a library draws from: BROWSER-LEDGER).\n * Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads the dialog missing.\n */\nconst until = (ready) => new Promise((done) => {\n  const channel = new MessageChannel();\n  const end = performance.now() + 5000;\n  const over = () => ready() || performance.now() > end;\n  const frame = () => (over() ? done() : channel.port2.postMessage(0));\n  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));\n  if (over()) done(); else requestAnimationFrame(frame);\n});\n/** OPENS opens summed, each to its panel drawn and its first focus placed inside, then laid out; the closes off the clock. */\nconst OPENS = 30;\nconst opened = (panel) => () => panel()?.checkVisibility() === true && panel().contains(document.activeElement);\nconst closed = (panel) => () => panel()?.checkVisibility() !== true;\nconst timedOpens = async (open, close, panel) => {\n  let sum = 0;\n  for (let i = 0; i < OPENS; i++) {\n    if (i > 0) {\n      await close();\n      await until(closed(panel));\n    }\n    const t = performance.now();\n    await open();\n    await until(opened(panel));\n    void document.body.offsetHeight;\n    sum += performance.now() - t;\n  }\n  return sum;\n};"}
+window.mount = () => timedOpens(() => { host.setAttribute('open', ''); flush(); }, () => { host.removeAttribute('open'); flush(); }, () => dialog);`,
+        markup: '',
+      },
+    },
+    competitors: {
+      'mui Dialog (open)': `import { createElement as h, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import TextField from '@mui/material/TextField';
+import Button from '@mui/material/Button';
+let setOpen;
+const App = () => {
+  const [open, set] = useState(false);
+  setOpen = set;
+  return h(Dialog, { open, onClose: () => set(false), 'aria-labelledby': 'edit-title' }, h(DialogTitle, { id: 'edit-title' }, 'Edit profile'), h('form', null, h(DialogContent, null, h(TextField, { autoFocus: true, name: 'name', label: 'Name' })), h(DialogActions, null, h(Button, null, 'Cancel'), h(Button, { type: 'submit' }, 'Save'))));
+};
+const box = document.createElement('div');
+document.body.append(box);
+flushSync(() => createRoot(box).render(h(App)));
+/**
+ * Checked in each frame and once a task after it (a tight task poll starves the frames a library draws from: BROWSER-LEDGER).
+ * Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads the dialog missing.
+ */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
+});
+/** OPENS opens summed, each to its panel drawn and its first focus placed inside, then laid out; the closes off the clock. */
+const OPENS = 30;
+const opened = (panel) => () => panel()?.checkVisibility() === true && panel().contains(document.activeElement);
+const closed = (panel) => () => panel()?.checkVisibility() !== true;
+const timedOpens = async (open, close, panel) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(closed(panel));
+    }
+    const t = performance.now();
+    await open();
+    await until(opened(panel));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+window.mount = () => timedOpens(() => flushSync(() => setOpen(true)), () => flushSync(() => setOpen(false)), () => document.querySelector('[role="dialog"]'));
+window.ready = true;`,
+      'chakra Dialog (open)': `import { createElement as h, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { ChakraProvider, defaultSystem, Button, CloseButton, Dialog, Field, Input, Portal } from '@chakra-ui/react';
+let setOpen;
+const App = () => {
+  const [open, set] = useState(false);
+  setOpen = set;
+  return h(ChakraProvider, { value: defaultSystem }, h(Dialog.Root, { open, onOpenChange: (e) => set(e.open) }, h(Portal, null, h(Dialog.Backdrop), h(Dialog.Positioner, null, h(Dialog.Content, null, h(Dialog.Header, null, h(Dialog.Title, null, 'Edit profile')), h(Dialog.Body, null, h(Field.Root, null, h(Field.Label, null, 'Name'), h(Input, { name: 'name', autoFocus: true }))), h(Dialog.Footer, null, h(Dialog.ActionTrigger, { asChild: true }, h(Button, { variant: 'outline' }, 'Cancel')), h(Button, null, 'Save')), h(Dialog.CloseTrigger, { asChild: true }, h(CloseButton, { size: 'sm' })))))));
+};
+const box = document.createElement('div');
+document.body.append(box);
+flushSync(() => createRoot(box).render(h(App)));
+/**
+ * Checked in each frame and once a task after it (a tight task poll starves the frames a library draws from: BROWSER-LEDGER).
+ * Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads the dialog missing.
+ */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
+});
+/** OPENS opens summed, each to its panel drawn and its first focus placed inside, then laid out; the closes off the clock. */
+const OPENS = 30;
+const opened = (panel) => () => panel()?.checkVisibility() === true && panel().contains(document.activeElement);
+const closed = (panel) => () => panel()?.checkVisibility() !== true;
+const timedOpens = async (open, close, panel) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(closed(panel));
+    }
+    const t = performance.now();
+    await open();
+    await until(opened(panel));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+window.mount = () => timedOpens(() => flushSync(() => setOpen(true)), () => flushSync(() => setOpen(false)), () => document.querySelector('[role="dialog"]'));
+window.ready = true;`,
+      'rac Modal (open)': `import { createElement as h, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { Button, Dialog, Heading, Input, Label, Modal, TextField } from 'react-aria-components';
+let setOpen;
+const App = () => {
+  const [open, set] = useState(false);
+  setOpen = set;
+  return h(Modal, { isOpen: open, onOpenChange: set }, h(Dialog, null, h('form', null, h(Heading, { slot: 'title' }, 'Edit profile'), h(TextField, { autoFocus: true, name: 'name' }, h(Label, null, 'Name'), h(Input)), h(Button, { slot: 'close' }, 'Cancel'), h(Button, { type: 'submit' }, 'Save'))));
+};
+const box = document.createElement('div');
+document.body.append(box);
+flushSync(() => createRoot(box).render(h(App)));
+/**
+ * Checked in each frame and once a task after it (a tight task poll starves the frames a library draws from: BROWSER-LEDGER).
+ * Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads the dialog missing.
+ */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
+});
+/** OPENS opens summed, each to its panel drawn and its first focus placed inside, then laid out; the closes off the clock. */
+const OPENS = 30;
+const opened = (panel) => () => panel()?.checkVisibility() === true && panel().contains(document.activeElement);
+const closed = (panel) => () => panel()?.checkVisibility() !== true;
+const timedOpens = async (open, close, panel) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(closed(panel));
+    }
+    const t = performance.now();
+    await open();
+    await until(opened(panel));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+window.mount = () => timedOpens(() => flushSync(() => setOpen(true)), () => flushSync(() => setOpen(false)), () => document.querySelector('[role="dialog"]'));
+window.ready = true;`,
+      'shoelace sl-dialog (open)': `import '@shoelace-style/shoelace/dist/components/dialog/dialog.js';
+import '@shoelace-style/shoelace/dist/components/input/input.js';
+import '@shoelace-style/shoelace/dist/components/button/button.js';
+await customElements.whenDefined('sl-dialog');
+document.body.insertAdjacentHTML('beforeend', '<sl-dialog label="Edit profile"><sl-input name="name" label="Name" autofocus></sl-input><sl-button slot="footer">Cancel</sl-button><sl-button slot="footer" variant="primary">Save</sl-button></sl-dialog>');
+const dialog = document.querySelector('sl-dialog');
+await Promise.all([dialog, ...dialog.querySelectorAll('sl-input, sl-button')].map((el) => el.updateComplete));
+${"/**\n * Checked in each frame and once a task after it (a tight task poll starves the frames a library draws from: BROWSER-LEDGER).\n * Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads the dialog missing.\n */\nconst until = (ready) => new Promise((done) => {\n  const channel = new MessageChannel();\n  const end = performance.now() + 5000;\n  const over = () => ready() || performance.now() > end;\n  const frame = () => (over() ? done() : channel.port2.postMessage(0));\n  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));\n  if (over()) done(); else requestAnimationFrame(frame);\n});\n/** OPENS opens summed, each to its panel drawn and its first focus placed inside, then laid out; the closes off the clock. */\nconst OPENS = 30;\nconst opened = (panel) => () => panel()?.checkVisibility() === true && panel().contains(document.activeElement);\nconst closed = (panel) => () => panel()?.checkVisibility() !== true;\nconst timedOpens = async (open, close, panel) => {\n  let sum = 0;\n  for (let i = 0; i < OPENS; i++) {\n    if (i > 0) {\n      await close();\n      await until(closed(panel));\n    }\n    const t = performance.now();\n    await open();\n    await until(opened(panel));\n    void document.body.offsetHeight;\n    sum += performance.now() - t;\n  }\n  return sum;\n};"}
+/** The panel in its shadow root, which the focused sl-input (light DOM) sits in through its slot: the host contains it. */
+const panel = () => dialog.shadowRoot.querySelector('[part~="panel"]');
+const opened2 = () => panel()?.checkVisibility() === true && dialog.contains(document.activeElement);
+/** Opening: drawn and focused inside. Closing: the panel itself gone, so the next open never lands mid-hide. */
+window.mount = () => timedOpens(() => { dialog.open = true; }, () => { dialog.open = false; }, () => ({ checkVisibility: () => (dialog.open ? opened2() : panel()?.checkVisibility() === true), contains: () => true }));
+window.ready = true;`,
+    },
+    floor: '',
+    floorPage: `document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(`<dialog aria-labelledby="edit-title">${DIALOG_BODY.replace('<h2>', '<h2 id="edit-title">')}</dialog>`)});
+const dialog = document.querySelector('dialog');
+${"/**\n * Checked in each frame and once a task after it (a tight task poll starves the frames a library draws from: BROWSER-LEDGER).\n * Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads the dialog missing.\n */\nconst until = (ready) => new Promise((done) => {\n  const channel = new MessageChannel();\n  const end = performance.now() + 5000;\n  const over = () => ready() || performance.now() > end;\n  const frame = () => (over() ? done() : channel.port2.postMessage(0));\n  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));\n  if (over()) done(); else requestAnimationFrame(frame);\n});\n/** OPENS opens summed, each to its panel drawn and its first focus placed inside, then laid out; the closes off the clock. */\nconst OPENS = 30;\nconst opened = (panel) => () => panel()?.checkVisibility() === true && panel().contains(document.activeElement);\nconst closed = (panel) => () => panel()?.checkVisibility() !== true;\nconst timedOpens = async (open, close, panel) => {\n  let sum = 0;\n  for (let i = 0; i < OPENS; i++) {\n    if (i > 0) {\n      await close();\n      await until(closed(panel));\n    }\n    const t = performance.now();\n    await open();\n    await until(opened(panel));\n    void document.body.offsetHeight;\n    sum += performance.now() - t;\n  }\n  return sum;\n};"}
+window.mount = () => timedOpens(() => dialog.showModal(), () => dialog.close(), () => dialog);
+window.ready = true;`,
   },
 };
 const race = RACES[RACE];
