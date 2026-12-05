@@ -62,12 +62,13 @@ type Start = Point & { far: number; scale: number; px: number; py: number; two: 
 
 /**
  * A link's caption, as text: the `<figcaption>` of the figure it is in, inside the host (one around the whole element is
- * the gallery's, not a picture's), else its `title`.
+ * the gallery's, not a picture's), else its `title`: an empty figcaption is none.
  */
+const flat = (text: string | null | undefined): string => (text ?? '').trim().replace(/\s+/g, ' ');
 const captionOf = (link: HTMLAnchorElement): string => {
   const figure = link.closest('figure');
   const own = figure !== null && !figure.contains(link.closest(`[${MARK}]`));
-  return ((own ? figure.querySelector(':scope>figcaption')?.textContent : null) ?? link.title).trim().replace(/\s+/g, ' ');
+  return (own ? flat(figure.querySelector(':scope>figcaption')?.textContent) : '') || flat(link.title);
 };
 
 /** The host's own links: not a nested lightbox's, and not the viewer's own (a failed picture's link). */

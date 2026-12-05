@@ -60,6 +60,7 @@ describe('vera-lightbox', () => {
       <a href="${svg(2)}" title="A boat"><img alt="Two" src="${svg(2)}"></a>
       <a href="${svg(3)}" title="Three"><img alt="Three" src="${svg(3)}"></a>
       <a href="${svg(4)}"><img alt="Four" src="${svg(4)}"></a>
+      <figure><a href="${svg(5)}" title="A fifth"><img alt="Five" src="${svg(5)}"></a><figcaption> </figcaption></figure>
     </vera-lightbox><figcaption>The whole gallery</figcaption></figure>`;
     host = box.querySelector('vera-lightbox');
     await until(() => host.hasAttribute('data-vera-lightbox'), 'the host to be served', 4000);
@@ -68,6 +69,7 @@ describe('vera-lightbox', () => {
     expect(caption(0)?.textContent, `${ON}: the figcaption, as text`).to.equal('The harbor at dawn');
     expect(caption(1)?.textContent, 'the title').to.equal('A boat');
     expect(caption(3), 'CONTROL: none, and not the gallery\'s').to.equal(null);
+    expect(caption(4)?.textContent, 'an empty figcaption leaves the title').to.equal('A fifth');
     const img = slides()[1].querySelector('img');
     expect(document.getElementById(img.getAttribute('aria-describedby'))).to.equal(caption(1));
     expect(slides()[2].querySelector('img').hasAttribute('aria-describedby'), 'a caption that says what the alt says describes nothing').to.equal(false);
