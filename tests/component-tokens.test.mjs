@@ -117,7 +117,7 @@ const NOT_YET = [];
 
 /**
  * Files whose raw colors are values and no theme: what a color is compared with, a ramp that shows every hue, the squares
- * under what has opacity, and a handle's white and black edges, which must show on any color. The exact count, so one more is asked about.
+ * under what has opacity, a handle's white and black edges, which must show on any color, and a signature file's ink, drawn into a file that leaves the page, where no token reaches. The exact count, so one more is asked about.
  */
 const DATA = new Map([
   ['packages/components/color-picker/src/color-picker/color.ts', 2],
@@ -125,6 +125,7 @@ const DATA = new Map([
   ['packages/components/color-picker/src/color-picker/sheet.ts', 16],
   ['packages/components/gradient-editor/src/gradient-editor/color.ts', 4],
   ['packages/components/gradient-editor/src/gradient-editor/sheet.ts', 4],
+  ['packages/components/signature-pad/src/export.ts', 1],
 ]);
 
 /** Another component's token a look must read: the group's overlap follows its avatars' size. */
