@@ -1,5 +1,5 @@
 /**
- * **THE LEAN MOTION HOST ON THE KERNEL** (`@verajs/motion/host` + `/transition`, wired into `@verajs/directives/kernel`).
+ * **THE LEAN MOTION HOST ON THE KERNEL** (`@verajs/motion/host` + `/transition`, wired into `@verajs/directives/core`).
  *
  * jsdom is the regression net here, not the oracle: it has a CSSOM to write rules into but no layout, no transitions
  * and no `IntersectionObserver`. So the trigger is a stub that records what it observes and lets a test deliver
@@ -32,7 +32,7 @@ const page = async (body = '') => {
     unobserve(el) { io.watched.delete(el); }
   };
   const key = `?host-${++count}`;
-  const kernel = await load('directives/kernel', key);
+  const kernel = await load('directives/core', key);
   const { motion } = await load('motion/host', key);
   const { transition } = await load('motion/transition', key);
   const { presets } = await load('motion/presets', key);
@@ -316,7 +316,7 @@ test('TWO COPIES ON ONE PAGE: a namespaced widget copy beside the page\'s share 
   /** The widget's own copy of every bundle, as its bundle would carry them, and its own observer stand-in. */
   const key = '?widget-copy';
   const widget = {
-    kernel: await load('directives/kernel', key),
+    kernel: await load('directives/core', key),
     motion: (await load('motion/host', key)).motion,
     transition: (await load('motion/transition', key)).transition,
   };

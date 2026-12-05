@@ -1,5 +1,5 @@
 /**
- * **The lean motion host in real engines** (`@verajs/motion/host` + `/transition` on `@verajs/directives/kernel`): what
+ * **The lean motion host in real engines** (`@verajs/motion/host` + `/transition` on `@verajs/directives/core`): what
  * jsdom cannot show. A real `IntersectionObserver` plays an element that scrolls in and resets it when it leaves
  * through the bottom; a shadow root gets its own sheet and its element's resting state from it; reduced motion shows
  * the played state; and, in development, `enableMotion()` steps the neutralizer aside.
@@ -9,7 +9,7 @@
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
 import { until, ever } from './until.js';
-import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-kernel.js';
+import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion, enableMotion } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { transition } from '../../packages/motion/dist/development/vera-motion-transition.js';
 

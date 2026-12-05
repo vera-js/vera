@@ -2,7 +2,7 @@
  * **`@verajs/motion/host` — the lean motion host**, for the directives kernel: `data-vd-motion` compiled into
  * content-named rules in each element's own root. It moves nothing on its own; wire a driver beside it.
  *
- *     import { wireDirectives } from '@verajs/directives/kernel';
+ *     import { wireDirectives } from '@verajs/directives/core';
  *     import { motion } from '@verajs/motion/host';
  *     import { transition } from '@verajs/motion/transition';
  *     wireDirectives([motion({ play: 0.6 }), transition]);

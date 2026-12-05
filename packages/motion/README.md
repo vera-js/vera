@@ -21,7 +21,7 @@ their own runtime, or emit first frames at build time.
 | `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->13 239 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 188 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
-| `./host` | <!--size:motion-host.gzip.bytes-->2 809 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/kernel`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./host` | <!--size:motion-host.gzip.bytes-->2 809 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./transition` | <!--size:motion-transition.gzip.bytes-->832 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->376 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
@@ -32,12 +32,12 @@ third-party embedder belongs on `./core`.
 
 ## The lean host
 
-`./host` is the play-once path on its own: it runs on the directives kernel (`@verajs/directives/kernel`), never contains
+`./host` is the play-once path on its own: it runs on the directives kernel (`@verajs/directives/core`), never contains
 it, and moves nothing until a driver is wired beside it. A page that fades things in as they scroll into view loads the
 kernel, the host and `./transition`:
 
 ```js
-import { wireDirectives } from '@verajs/directives/kernel';
+import { wireDirectives } from '@verajs/directives/core';
 import { motion } from '@verajs/motion/host';
 import { transition } from '@verajs/motion/transition';
 

@@ -5,7 +5,7 @@
  * `'motion-driver'`), and a host with no driver refuses by name rather than reading the element as something else.
  *
  * ```js
- * import { wireDirectives } from '@verajs/directives/kernel';
+ * import { wireDirectives } from '@verajs/directives/core';
  * import { motion } from '@verajs/motion/host';
  * import { transition } from '@verajs/motion/transition';
  * wireDirectives([motion({ play: 0.6 }), transition]);

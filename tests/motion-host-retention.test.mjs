@@ -25,7 +25,7 @@ const child = () => JSON.parse(execFileSync(process.execPath, [...(isProduction 
     globalThis[k] = main.window[k];
   globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
   const { load } = await import('./tests/dist.mjs');
-  const kernel = await load('directives/kernel');
+  const kernel = await load('directives/core');
   const { motion, enableMotion } = await load('motion/host');
   const { transition } = await load('motion/transition');
   const warn = console.warn; console.warn = () => {};

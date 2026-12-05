@@ -32,7 +32,7 @@ const leanWrites = async (value) => {
   const warn = console.warn;
   console.warn = () => {};
   try {
-    const kernel = await load('directives/kernel', key);
+    const kernel = await load('directives/core', key);
     const { motion } = await load('motion/host', key);
     const { transition } = await load('motion/transition', key);
     const el = dom.window.document.createElement('div');
