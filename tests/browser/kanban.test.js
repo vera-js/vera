@@ -235,9 +235,25 @@ describe('vera-kanban', () => {
     await mount(column('a', 'A') + column('b', 'BCD'));
     cardOf('A').style.blockSize = '140px';
     handle('A').focus();
-    for (const press of ['Space', 'ArrowRight', 'End']) await sendKeys({ press });
+    /**
+     * For a miss's message: the board's scroll read right after each key (the read lays out, so it shows which key's
+     * work moved it), whether the card was held then and what had the focus; and each scroll event, after which key: a
+     * key's own action or a focus shows at that key, the engine's anchoring may show only later.
+     */
+    const focused = () => (root.activeElement ?? document.activeElement)?.getAttribute?.('data-vera-part') ?? 'none';
+    const steps = [];
+    const scrolls = [];
+    let last = 'no key';
+    const onScroll = () => scrolls.push(`${Math.round(host.scrollTop * 100) / 100} after ${last}`);
+    host.addEventListener('scroll', onScroll);
+    for (const press of ['Space', 'ArrowRight', 'End']) {
+      last = press;
+      await sendKeys({ press });
+      steps.push(`${press}: ${Math.round(host.scrollTop * 100) / 100}, held ${host.hasAttribute('data-vera-sorting')}, focus on ${focused()}`);
+    }
     await frame();
-    expect(host.scrollTop, `${ON}: held`).to.equal(0);
+    host.removeEventListener('scroll', onScroll);
+    expect(host.scrollTop, `${ON}: held; after each key ${steps.join('; ')}; scroll events ${scrolls.join('; ') || 'none'}`).to.equal(0);
     await sendKeys({ press: 'Space' });
     await frame();
     expect(board(), `${ON}: CONTROL`).to.equal('|B C D A');
