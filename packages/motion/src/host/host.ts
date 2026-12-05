@@ -75,11 +75,26 @@ const run = (element: Element, value: string, seams: MotionKernelSeams, driver: 
    * write time, on what the sheet serialized. The positioning setting is not: it refuses at compile, so it already
    * changes the compiled object.
    */
-  const name = `vm${contentHash(driver.shape + (settings.allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;
-  if (!delivery.written.has(name)) {
-    delivery.written.add(name);
+  const named = driver.shape + (settings.allowUrls ? 1 : 0) + JSON.stringify(compiled);
+  const name = `vm${contentHash(named)}`;
+  const held = delivery.written.get(name);
+  if (held === undefined) {
+    delivery.written.set(name, named);
     driver.rules(delivery, name, compiled, (parent, selector, declarations) =>
       writeRule(parent, selector, declarations, settings.allowUrls === true));
+  } else if (held !== named) {
+    /**
+     * **Two different texts, one 64-bit name: the second is refused, not marked** (in both builds). Marking it would
+     * dress the element in the first text's rules, a wrong animation nobody would ever trace. Refused rather than
+     * renamed because the name must stay a pure function of its text (server and client derive it apart). The odds are
+     * about 1 in 370 billion at ten thousand rules (contentHash.ts), so this is insurance; the check is one string
+     * comparison on the shared-rule path. A name read back from a server sheet holds `''` and adopts the first text.
+     */
+    if (held !== '') {
+      report(element, 'motion-rule-name-collision', [name]);
+      return;
+    }
+    delivery.written.set(name, named);
   }
   element.setAttribute('data-vm-motion', name);
   driver.start(element, compiled);
