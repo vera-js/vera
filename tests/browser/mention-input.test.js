@@ -8,6 +8,7 @@ import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/mention-input';
 import { ON } from './engine.js';
+import { expectUndoneAsOwnDeletion, pinOwnDeletionUndo } from './undo.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -113,14 +114,17 @@ it('right to left by the style property alone: the list is in the window and und
   expect(box.left >= -0.5 && box.right <= document.documentElement.clientWidth + 0.5 && at().y > 0, `${ON}: ${box.left} to ${box.right}, ${at().y}`).to.equal(true);
 });
 
-it('Enter takes the row and a press takes one, focus stays, and one undo brings the typed text back', async () => {
+it("Enter takes the row and a press takes one, focus stays, and one undo brings the typed text back as the user's own deletion does (on macOS WebKit: membership only)", async () => {
+  await pinOwnDeletionUndo('Hi @an');
   await mount();
   await sendKeys({ type: 'Hi @an' });
   await opened();
   await sendKeys({ press: 'Enter' });
   expect(field.value, ON).to.equal('Hi @ann ');
   await sendKeys({ press: UNDO });
-  expect(field.value, `${ON}: undone`).to.equal('Hi @an');
+  expectUndoneAsOwnDeletion(field.value, 'Hi @an', `${ON}: undone`);
+  /** Where the undo emptied the field (macOS WebKit), the press half starts from the same text. */
+  if (field.value === '') fill('Hi @an');
   /** An undo may select what it brought back. */
   field.setSelectionRange(6, 6);
   await sendKeys({ press: 'Backspace' });

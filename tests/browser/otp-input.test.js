@@ -9,6 +9,7 @@ import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/otp-input';
 import { ON } from './engine.js';
+import { expectUndoneAsOwnDeletion, pinOwnDeletionUndo } from './undo.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -79,7 +80,17 @@ it('typing completes the code once; the arrows and a script move the lit box; af
   expect(log, ON).to.deep.equal(['123456']);
 });
 
-it('a pasted "123-456" keeps its six digits and undo brings back what was there (CONTROL: one with nothing to clean is left to the browser)', async () => {
+it('a whole code pasted over a served one replaces it, and one undo brings the served one back (on every engine)', async () => {
+  const { input } = await mount('', `${CODE} value="111111"`);
+  input.focus();
+  input.select();
+  expect([paste(input, '222-222'), input.value], `${ON}: CONTROL, cleaned and pasted`).to.deep.equal([true, '222222']);
+  await sendKeys({ press: 'ControlOrMeta+z' });
+  expect(input.value, `${ON}: undone`).to.equal('111111');
+});
+
+it(`a pasted "123-456" keeps its six digits and undo brings back what was there as the user's own deletion does (on macOS WebKit: membership only) (CONTROL: one with nothing to clean is left to the browser)`, async () => {
+  await pinOwnDeletionUndo('9');
   const { el, input } = await mount();
   const log = codes(el);
   input.focus();
@@ -91,10 +102,11 @@ it('a pasted "123-456" keeps its six digits and undo brings back what was there 
   expect(paste(input, '123-456'), ON).to.equal(true);
   expect([input.value, inputs, log], `${ON}: pasted`).to.deep.equal(['123456', 1, ['123456']]);
   await sendKeys({ press: 'ControlOrMeta+z' });
-  expect(input.value, `${ON}: undone`).to.equal('9');
+  expectUndoneAsOwnDeletion(input.value, '9', `${ON}: undone`);
 });
 
-it('a whole code pasted over a full one replaces it, and one undo brings the old one back (CONTROL: part of one is left to the browser)', async () => {
+it(`a whole code pasted over a typed one replaces it, and one undo brings the old one back as the user's own deletion does (on macOS WebKit: membership only) (CONTROL: part of one is left to the browser)`, async () => {
+  await pinOwnDeletionUndo('111111');
   const { el, input } = await mount();
   const log = codes(el);
   input.focus();
@@ -102,7 +114,7 @@ it('a whole code pasted over a full one replaces it, and one undo brings the old
   expect([paste(input, '22'), input.value], `${ON}: CONTROL`).to.deep.equal([false, '111111']);
   expect([paste(input, '222222'), input.value], ON).to.deep.equal([true, '222222']);
   await sendKeys({ press: 'ControlOrMeta+z' });
-  expect(input.value, `${ON}: undone`).to.equal('111111');
+  expectUndoneAsOwnDeletion(input.value, '111111', `${ON}: undone`);
   expect(paste(input, '333-333'), ON).to.equal(true);
   expect(input.value, `${ON}: cleaned too`).to.equal('333333');
   expect(log[0], `${ON}: the first was told`).to.equal('111111');

@@ -12,6 +12,7 @@ import { renderer } from '@verajs/renderer';
 import '@vera-components/combobox';
 import '@vera-components/input';
 import { ON } from './engine.js';
+import { expectUndoneAsOwnDeletion, pinOwnDeletionUndo } from './undo.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -72,7 +73,19 @@ const log = (node, names) => {
 };
 
 describe('vera-combobox', () => {
-  it('typing opens it, Down and Enter take a row, and one undo brings the typed text back', async () => {
+  it('a served value, a row taken over it: one undo brings the served value back (on every engine)', async () => {
+    const c = await mount(COMBOBOX(' value="Os"'));
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    await sendKeys({ press: 'Enter' });
+    expect(c.input.value, `${ON}: CONTROL, chosen`).to.not.equal('Os');
+    document.execCommand('undo');
+    expect(c.input.value, `${ON}: undone`).to.equal('Os');
+  });
+
+  it("typing opens it, Down and Enter take a row, and one undo brings the typed text back as the user's own deletion does (on macOS WebKit: membership only)", async () => {
+    await pinOwnDeletionUndo('fr');
     const c = await mount(COMBOBOX());
     c.input.focus();
     expect(c.isOpen(), `${ON}: CONTROL, closed at first`).to.equal(false);
@@ -84,10 +97,11 @@ describe('vera-combobox', () => {
     expect(c.isOpen(), ON).to.equal(false);
     expect(c.focused(), ON).to.equal(true);
     document.execCommand('undo');
-    expect(c.input.value, `${ON}: undone`).to.equal('fr');
+    expectUndoneAsOwnDeletion(c.input.value, 'fr', `${ON}: undone`);
   });
 
-  it('type="email": one undo after a choice brings the typed text back', async () => {
+  it(`type="email": one undo after a choice brings the typed text back as the user's own deletion does (on macOS WebKit: membership only)`, async () => {
+    await pinOwnDeletionUndo('bo');
     const c = await mount(COMBOBOX(' type="email"', '', '<option>ada@example.com</option><option>bob@example.com</option>'));
     c.input.focus();
     await sendKeys({ type: 'bo' });
@@ -96,7 +110,7 @@ describe('vera-combobox', () => {
     await sendKeys({ press: 'Enter' });
     expect(c.input.value, `${ON}: CONTROL, chosen`).to.equal('bob@example.com');
     document.execCommand('undo');
-    expect(c.input.value, ON).to.equal('bo');
+    expectUndoneAsOwnDeletion(c.input.value, 'bo', ON);
   });
 
   it('CONTROL: a value written by the setter is not undone to the typed text', async () => {

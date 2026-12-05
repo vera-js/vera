@@ -13,6 +13,7 @@ import '../../packages/components/input/dist/development/vera-input.js';
 import { defineAs } from '../../packages/components/input/dist/development/vera-input-element.js';
 import { ON } from './engine.js';
 import { until } from './until.js';
+import { expectUndoneAsOwnDeletion, pinOwnDeletionUndo } from './undo.js';
 
 wire([renderer]);
 defineAs('my-input');
@@ -28,45 +29,6 @@ const mount = async (inner) => {
 };
 /** Undo, as the platform spells it: Meta on Apple engines, Control elsewhere. */
 const undo = () => sendKeys({ press: 'ControlOrMeta+z' });
-
-/**
- * Playwright's WebKit on a Mac platform: the one place the user's own deletion was measured to undo to empty, and
- * not every time (1 run in 10 alone, and one in a full suite, brought "hello" back). Its UA also says macOS on
- * Windows, so the checks below are loose there too (never falsely red); Chromium and Firefox stay strict.
- */
-const ua = navigator.userAgent;
-const macWebKit = /AppleWebKit/.test(ua) && !/Chrome/.test(ua) && navigator.platform.startsWith('Mac');
-
-/**
- * What undo brings back after clearing text just typed: "hello", as after the user's own deletion, except on macOS
- * WebKit, where a delete that follows typing joins the typing's undo step at some runs and not at others, for the
- * user's own Backspace as for clear, so either answer is the platform's there.
- */
-const expectUndoneAsOwnDeletion = (value) => {
-  expect(['hello', '']).to.include(value);
-  if (!macWebKit) expect(value).to.equal('hello');
-};
-
-/**
- * The user's OWN deletion of text they just typed (select all, then Backspace, sent as keys), undone: the behavior
- * clear promises to match. The pin makes Chromium and Firefox bring "hello" back, so the clear rows' strictness there
- * rests on a measured platform answer, not on an assumption.
- */
-const ownDeletionUndo = async () => {
-  const wrap = await mount('<label>n <input></label>');
-  const input = wrap.querySelector('input');
-  input.focus();
-  await sendKeys({ type: 'hello' });
-  await sendKeys({ press: 'ControlOrMeta+a' });
-  await sendKeys({ press: 'Backspace' });
-  expect(input.value).to.equal('');
-  await undo();
-  const restored = input.value;
-  wrap.remove();
-  expect(['hello', '']).to.include(restored);
-  const pin = 'PIN: off macOS WebKit, the user\'s own deletion undoes back to "hello"';
-  if (!macWebKit) expect(restored, pin).to.equal('hello');
-};
 
 describe('vera-input', () => {
   it('CONTROL: a served value cleared through the value setter does not come back with undo (the instrument can tell)', async () => {
@@ -92,7 +54,7 @@ describe('vera-input', () => {
   });
 
   it("clear of typed text undoes as the user's own deletion does (on macOS WebKit: membership only)", async () => {
-    await ownDeletionUndo();
+    await pinOwnDeletionUndo('hello');
     const wrap = await mount('<label>q <vera-input clearable><input></vera-input></label>');
     const input = wrap.querySelector('input');
     input.focus();
@@ -100,7 +62,7 @@ describe('vera-input', () => {
     wrap.querySelector('[data-vera-part="clear"]').click();
     expect(input.value).to.equal('');
     await undo();
-    expectUndoneAsOwnDeletion(input.value);
+    expectUndoneAsOwnDeletion(input.value, 'hello');
     wrap.remove();
   });
 
@@ -206,7 +168,7 @@ describe('vera-input', () => {
   });
 
   it("Escape on typed search text undoes as the user's own deletion does (on macOS WebKit: membership only)", async () => {
-    await ownDeletionUndo();
+    await pinOwnDeletionUndo('hello');
     const wrap = await mount('<label>q <vera-input clearable><input type="search"></vera-input></label>');
     const input = wrap.querySelector('input');
     input.focus();
@@ -214,7 +176,7 @@ describe('vera-input', () => {
     await sendKeys({ press: 'Escape' });
     expect(input.value).to.equal('');
     await undo();
-    expectUndoneAsOwnDeletion(input.value);
+    expectUndoneAsOwnDeletion(input.value, 'hello');
     wrap.remove();
   });
 
