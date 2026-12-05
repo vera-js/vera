@@ -897,7 +897,7 @@ from another machine, or after that is undone, has a variable changed.
   400 and 400 on Chromium 159 and Playwright's WebKit 27, as in a grid. With a padding of 20 on one: 420 and 380 on those and on Firefox 159. Firefox showed no scrollbar
   of any width in the probe, so it is not measured there. (One run each, headless, Windows 11, 2026-12-03.)
 - **Firefox's first layout costs ~100 ms more on a page that loaded several separate ES modules, whatever they hold.**
-  Playwright Firefox 159 (Playwright 1.65.1), headless, Windows 11, 2026-12-05, a fresh browser per page; the same 100
+  Playwright Firefox 159 (Playwright 1.65.1), headed, Windows 11, 2026-12-05, a fresh browser per page; the same 100
   toolbars of five buttons appended, then one forced layout, timed alone (`bench/components/race.mjs`, `VERA_RACE_STEPS=1`,
   5 pages each). The layout step: an import map and no import, 18.5 ms; the map and ~60 KB of other module code, 10.5;
   VeraJS's core, renderer and styles bundled into one file and wired, fast (12.9 ms the whole sample); the same three as
@@ -908,7 +908,7 @@ from another machine, or after that is undone, has a variable changed.
   import-map arm (the CDN mode), and the bar is read on both rows; the CDN row's Firefox cost is reported, not hidden.
   Not measured on macOS Firefox. (2026-12-05)
 - **A wait that keeps the task queue full starves the frames a page draws from (Chromium).** Playwright Chromium 159,
-  headless, Windows 11, 2026-12-05: ten opens of a 200-option select, each waited on until its options were drawn,
+  headed, Windows 11, 2026-12-05: ten opens of a 200-option select, each waited on until its options were drawn,
   checked in a back-to-back `MessageChannel` poll, read the libraries that place their list in `requestAnimationFrame`
   11% to 55% slower than a check in each frame and once a task after it (Chakra 4554 to 2034 ms, react-aria 306 to 245,
   MUI 259 to 215, Shoelace 275 to 245); VeraJS, which draws without a frame, read the same (72.6 and 71.1). The engine
