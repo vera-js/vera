@@ -40,6 +40,8 @@ const PROD = {
   spread: 'packages/renderer/dist/vera-renderer-spread.min.js',
   tag: 'packages/renderer/dist/vera-renderer-tag.min.js',
   'light-dismiss': 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js',
+  /** Plain functions over options: it takes only a type from listbox, so nothing of core's is in it. */
+  'select-fonts': 'packages/components/select/dist/vera-select-fonts.min.js',
 };
 
 /**

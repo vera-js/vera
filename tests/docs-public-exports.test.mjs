@@ -58,6 +58,7 @@ const PACKAGES = {
   '@verajs/jsx': 'jsx',
   '@vera-components/select': 'vera-components/select',
   '@vera-components/select/elements': 'vera-components/select/elements',
+  '@vera-components/select/fonts': 'vera-components/select/fonts',
   '@vera-hooks/listbox': 'vera-hooks/listbox',
   '@vera-hooks/light-dismiss': 'vera-hooks/light-dismiss',
 };

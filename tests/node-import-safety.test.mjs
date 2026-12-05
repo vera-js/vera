@@ -85,6 +85,8 @@ const SAFE = [
   /** The published hooks read the document of the element they are handed, at each call. */
   '@vera-hooks/light-dismiss',
   '@vera-hooks/listbox',
+  /** Its previews are built when `fontOptions` is called, in the window of the document it is handed. */
+  '@vera-components/select/fonts',
 ];
 
 /**

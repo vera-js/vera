@@ -347,6 +347,7 @@ defineStatic('static-text', () => () => staticHtml`<p>${'text'}</p>`);
 import { VeraSelect } from '@vera-components/select';
 import { VeraSelect as SelectClass } from '@vera-components/select/elements';
 import type { SelectOption } from '@vera-components/select';
+import { fontOptions, quoteFamily, firstFamily, type FontOptions } from '@vera-components/select/fonts';
 import { listbox, type SelectConfig, type SelectController } from '@vera-hooks/listbox';
 import { lightDismiss, type DismissController, type LifecycleElement } from '@vera-hooks/light-dismiss';
 
@@ -359,6 +360,12 @@ void chosenFlavors;
 // @ts-expect-error an option needs a value
 selectElement.options = [{ label: 'Vanilla' }];
 class OwnSelect extends SelectClass {}
+const fontConfig: FontOptions = { sample: 'Aa', value: quoteFamily('Micro 5'), preview: (option) => (option.value === 'serif' ? null : option.value) };
+const fontRows: SelectOption[] = fontOptions([{ label: 'Serif', value: 'serif' }], fontConfig);
+const firstName: string = firstFamily(fontRows[0]?.value ?? '');
+void firstName;
+// @ts-expect-error a preview is a stack or null, never a number
+fontOptions(fontRows, { preview: () => 1 });
 customElements.define('own-select', OwnSelect);
 
 const listboxConfig: SelectConfig = { multi: () => true, onChange: (value) => void value[0]?.label };
