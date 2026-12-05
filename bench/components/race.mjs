@@ -246,6 +246,8 @@ const node = ({ node, nodeState }) => nodeState.isBranch
     items: { role: 'button', each: TOOL_NAMES.length },
     atStop: '[role="toolbar"]',
     name: 'Formatting',
+    /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['orientation', 'toggles'], ownsChildren: true }, () => {});", markup: `<x-vera-empty role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-vera-empty>` },
     vera: {
       'vera toolbar': { load: ['toolbar'], ran: ['[data-vera-toolbar]'], markup: `<vera-toolbar aria-label="Formatting">${TOOL_BUTTONS}</vera-toolbar>` },
       'vera toolbar (A/A)': { load: ['toolbar'], ran: ['[data-vera-toolbar]'], markup: `<vera-toolbar aria-label="Formatting">${TOOL_BUTTONS}</vera-toolbar>` },
@@ -254,7 +256,7 @@ const node = ({ node, nodeState }) => nodeState.isBranch
             /** The template shell: Vera's own page (import map, core, renderer, styles, flush) around an empty custom element, so the runtime is paid and cancels. */
             'shell (vera page)': {
               load: [],
-              ran: ['x-toolbar-shell'],
+              ran: ['x-toolbar-shell:defined'],
               define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
               markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
             },
@@ -262,7 +264,7 @@ const node = ({ node, nodeState }) => nodeState.isBranch
             'shell (vera page, warm)': {
               warm: true,
               load: [],
-              ran: ['x-toolbar-shell'],
+              ran: ['x-toolbar-shell:defined'],
               define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
               markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
             },
@@ -270,7 +272,7 @@ const node = ({ node, nodeState }) => nodeState.isBranch
             'shell (vera imports only)': {
               importsOnly: true,
               load: [],
-              ran: ['x-toolbar-shell'],
+              ran: ['x-toolbar-shell:defined'],
               define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
               markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
             },
@@ -279,7 +281,7 @@ const node = ({ node, nodeState }) => nodeState.isBranch
               bare: true,
               foreign: true,
               load: [],
-              ran: ['x-toolbar-shell'],
+              ran: ['x-toolbar-shell:defined'],
               define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
               markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
             },
@@ -288,7 +290,7 @@ const node = ({ node, nodeState }) => nodeState.isBranch
               direct: true,
               noMap: true,
               load: [],
-              ran: ['x-toolbar-shell'],
+              ran: ['x-toolbar-shell:defined'],
               define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
               markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
             },
@@ -298,7 +300,7 @@ const node = ({ node, nodeState }) => nodeState.isBranch
               foreign: true,
               noMap: true,
               load: [],
-              ran: ['x-toolbar-shell'],
+              ran: ['x-toolbar-shell:defined'],
               define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
               markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
             },
@@ -306,16 +308,9 @@ const node = ({ node, nodeState }) => nodeState.isBranch
             'shell (bare page)': {
               bare: true,
               load: [],
-              ran: ['x-toolbar-shell'],
+              ran: ['x-toolbar-shell:defined'],
               define: "customElements.define('x-toolbar-shell', class extends HTMLElement {});",
               markup: `<x-toolbar-shell role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-toolbar-shell>`,
-            },
-            /** A Vera element with the toolbar's options and a setup that does nothing: core's per-element cost alone. */
-            'vera empty element': {
-              load: [],
-              ran: ['x-vera-empty'],
-              define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['orientation', 'toggles'], ownsChildren: true }, () => {});",
-              markup: `<x-vera-empty role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</x-vera-empty>`,
             },
             'vera toolbar (look none)': { load: ['toolbar'], ran: ['[data-vera-toolbar]'], markup: `<vera-toolbar aria-label="Formatting" data-vera-look="none">${TOOL_BUTTONS}</vera-toolbar>` },
           }
@@ -377,6 +372,8 @@ window.ready = true;`,
     role: 'button',
     atStop: 'button',
     name: 'Save changes',
+    /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['variant', 'appearance', 'scale', 'shape', 'pending', 'pending-label', 'done-label', 'data-vera-look'], foreignNodes: 'preserve', ownsChildren: true }, () => {});", markup: `<x-vera-empty variant="brand" appearance="filled"><button type="button">Save changes</button></x-vera-empty>` },
     vera: {
       'vera button': {
         load: ['button'],
@@ -394,16 +391,9 @@ window.ready = true;`,
             /** The template shell: Vera's own page around an empty custom element, so the runtime is paid and cancels. */
             'shell (vera page)': {
               load: [],
-              ran: ['x-button-shell'],
+              ran: ['x-button-shell:defined'],
               define: "customElements.define('x-button-shell', class extends HTMLElement {});",
               markup: `<x-button-shell><button type="button">Save changes</button></x-button-shell>`,
-            },
-            /** A Vera element with button's declared attributes and a setup that does nothing: core's cost per element. */
-            'vera empty element': {
-              load: [],
-              ran: ['x-vera-empty'],
-              define: `const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['variant', 'appearance', 'scale', 'pending', 'pending-label', 'done-label', 'data-vera-look'], foreignNodes: 'preserve', ownsChildren: true }, () => {});`,
-              markup: `<x-vera-empty variant="brand" appearance="filled"><button type="button">Save changes</button></x-vera-empty>`,
             },
           }
         : {}),
@@ -438,6 +428,8 @@ window.ready = true;`,
     /** Every arm draws one visible `<svg>` per icon (the sprite is `hidden`), in light DOM or a shadow root. */
     atStop: 'svg:not([hidden])',
     name: 'Saved',
+    /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['label', 'src'], ownsChildren: true }, () => {});", markup: `<x-vera-empty role="img" aria-label="Saved"><svg viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg></x-vera-empty>` },
     vera: {
       'vera icon (child svg)': {
         load: ['icon'],
@@ -461,16 +453,9 @@ window.ready = true;`,
             /** The template shell on Vera's own page, so the runtime is paid and cancels. */
             'shell (vera page)': {
               load: [],
-              ran: ['x-icon-shell'],
+              ran: ['x-icon-shell:defined'],
               define: "customElements.define('x-icon-shell', class extends HTMLElement {});",
               markup: `<x-icon-shell role="img" aria-label="Saved">${`<svg viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`}</x-icon-shell>`,
-            },
-            /** A Vera element with icon's declared attributes and a setup that does nothing: core's cost per element. */
-            'vera empty element': {
-              load: [],
-              ran: ['x-vera-empty'],
-              define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['label', 'src'], ownsChildren: true }, () => {});",
-              markup: `<x-vera-empty role="img" aria-label="Saved">${`<svg viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`}</x-vera-empty>`,
             },
           }
         : {}),
@@ -525,6 +510,8 @@ window.ready = true;`,
     role: null,
     atStop: '[data-vera-part="arc"], svg, [data-race-arc]',
     name: null,
+    /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['label', 'done-label', 'show-label'], ownsChildren: true }, () => {});", markup: '<x-vera-empty label="Loading"><span data-race-arc aria-hidden="true"></span></x-vera-empty>' },
     vera: {
       'vera spinner': {
         load: ['spinner'],
@@ -542,19 +529,9 @@ window.ready = true;`,
             /** The template shell on Vera's own page, so the runtime is paid and cancels. */
             'shell (vera page)': {
               load: [],
-              ran: ['x-spinner-shell'],
+              ran: ['x-spinner-shell:defined'],
               define: "customElements.define('x-spinner-shell', class extends HTMLElement {});",
               markup: '<x-spinner-shell><span data-race-arc aria-hidden="true"></span></x-spinner-shell>',
-            },
-            /**
-             * A Vera element with spinner's declared attributes and a setup that does nothing: core's cost per element.
-             * It draws nothing, so the markup carries the arc the clock's stop counts, as the shell's does.
-             */
-            'vera empty element': {
-              load: [],
-              ran: ['x-vera-empty'],
-              define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['label', 'done-label', 'show-label'], ownsChildren: true }, () => {});",
-              markup: '<x-vera-empty label="Loading"><span data-race-arc aria-hidden="true"></span></x-vera-empty>',
             },
           }
         : {}),
@@ -588,16 +565,18 @@ window.ready = true;`,
     role: null,
     atStop: '[role="combobox"], button[aria-haspopup="listbox"], select:not([aria-hidden="true"]):not([aria-hidden="true"] *)',
     name: null,
+    /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['multi','placeholder','disabled','searchable','creatable','remote','loading','required','name','required-message','search-placeholder','empty-message','overflow-message','results-message','results-message-zero','results-message-one','results-message-two','results-message-few','results-message-many','results-message-other','loading-message','create-message','remove-message','clearable','clear-message','aria-label','aria-labelledby'], ownsChildren: true }, () => {});", markup: `<x-vera-empty aria-label="Flavor"><select aria-label="Flavor">${NATIVE_OPTIONS}</select></x-vera-empty>` },
     vera: {
       'vera select': {
         load: ['select'],
-        ran: ['vera-select'],
+        ran: ['vera-select:defined'],
         markup: `<vera-select aria-label="Flavor">${NATIVE_OPTIONS}</vera-select>`,
       },
       /** The A/A: the same arm on its own pages. */
       'vera select (A/A)': {
         load: ['select'],
-        ran: ['vera-select'],
+        ran: ['vera-select:defined'],
         markup: `<vera-select aria-label="Flavor">${NATIVE_OPTIONS}</vera-select>`,
       },
     },
@@ -985,6 +964,8 @@ window.ready = true;`,
     role: 'button',
     atStop: '[data-race-trigger]',
     name: 'Edit profile',
+    /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['open'], ownsChildren: true }, () => {});", markup: `<x-vera-empty><button data-race-trigger>Edit profile</button><dialog>${DIALOG_BODY}</dialog></x-vera-empty>` },
     vera: {
       'vera dialog': {
         load: ['dialog'],
@@ -1358,6 +1339,9 @@ for (const [arm, spec] of Object.entries(race.vera)) {
   });
   VERA[name] = { spec, root: '', bundled: true };
 }
+/** The empty Vera element (bar (a)'s base, Brian 2026-12-05), raced in every race that names one. */
+const EMPTY_ARM = 'vera empty element';
+if (race.empty) VERA[EMPTY_ARM] = { spec: { load: [], ran: ['x-vera-empty:defined'], ...race.empty }, root: '' };
 const PAGES = {
   ...Object.fromEntries(Object.entries(VERA).map(([arm, { spec, root, bundled }]) => [arm, bundled ? competitorPage(arm) : veraPage(spec, root)])),
   ...Object.fromEntries(Object.keys(BUILT).map((arm) => [arm, competitorPage(arm)])),
@@ -1529,10 +1513,16 @@ for (const arm of Object.keys(VERA))
   console.log(
     `BAR ${arm} <= fastest competitor (${fastest.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : m[arm] <= fastest ? 'BEATS' : 'LOSES'} (${(fastest / m[arm]).toFixed(1)}x)`,
   );
-if (race.shell)
+/**
+ * Bar (a), Brian 2026-12-05: the Vera arm minus the EMPTY VERA ELEMENT (the component's declared attributes, a setup that
+ * does nothing) <= 10% of the floor; a race without one reads against its plain shell, and says so.
+ */
+const BASE = race.empty ? EMPTY_ARM : race.shell ? SHELL : null;
+if (BASE)
   for (const arm of Object.keys(VERA)) {
-    const own = m[arm] - m[SHELL];
+    if (arm === EMPTY_ARM || arm.startsWith('shell')) continue;
+    const own = m[arm] - m[BASE];
     const limit = 0.1 * m['html floor'];
-    console.log(`BAR(a) ${arm} - shell = ${own.toFixed(2)} <= 10% of the floor (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
+    console.log(`BAR(a) ${arm} - ${BASE === EMPTY_ARM ? 'empty Vera element' : 'shell'} = ${own.toFixed(2)} <= 10% of the floor (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
   }
 console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${N} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
