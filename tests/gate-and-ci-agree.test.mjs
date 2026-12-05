@@ -81,7 +81,8 @@ const gone = (text) => {
  */
 const shallowSuites = (workflow) => {
   const jobs = workflow.slice(workflow.indexOf('\njobs:\n')).split(/^ {2}(?=[\w-]+:\s*$)/m).slice(1);
-  const running = jobs.filter((job) => /^\s+- run: npm (?:test|run test:prod)\s*$/m.test(job));
+  /** Any spelling: arguments after it, an env prefix, a line of a `run: |` block. */
+  const running = jobs.filter((job) => /\bnpm (?:test|run test:prod)\b/.test(job));
   return { running: running.length, shallow: running.filter((job) => !/^\s+fetch-depth: 0\s*$/m.test(job)).map((job) => job.slice(0, job.indexOf(':'))) };
 };
 
@@ -91,6 +92,9 @@ test('every job that runs the node suites checks out the tags', () => {
   assert.deepEqual(shallow, [], 'a job runs the node suites from a checkout with no tags');
   /** CONTROL: the same workflow with every full checkout made shallow names each job that runs them. */
   assert.ok(shallowSuites(ci.replace(/^\s+fetch-depth: 0\s*$/gm, '')).shallow.includes('node'), 'CONTROL: the node job without fetch-depth 0 is named');
+  /** CONTROLS: each other spelling of the suites, in a shallow job, is named too. */
+  for (const run of ['- run: npm test -- --test-reporter=dot', '- run: VERA_DIST=production npm run test:prod', '- run: |\n          npm ci\n          npm test'])
+    assert.deepEqual(shallowSuites(`\njobs:\n  suite:\n    steps:\n      - uses: actions/checkout@v4\n      ${run}\n`).shallow, ['suite'], `CONTROL: ${run}`);
 });
 
 test('every script a workflow names exists', () => {
