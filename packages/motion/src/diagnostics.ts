@@ -72,7 +72,7 @@ export const PROSE: Record<string, Prose> = {
     'motion: no play and no page default, so nothing says how long this plays.',
     'Give it play: 0.6, or set the page default with motion({ play: 0.6 }).',
   ],
-  'motion-no-driver': (module = 'transition') => [
+  'motion-no-driver': (module: string) => [
     `motion: no ${module} driver is wired, so this element waits.`,
     `Wire it beside the host: wireDirectives([motion, ${module}]).`,
   ],

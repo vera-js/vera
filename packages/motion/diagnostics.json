@@ -170,9 +170,11 @@
     },
     {
       "code": "motion-no-driver",
-      "params": [],
-      "message": "motion: no driver is wired, so this element waits.",
-      "fix": "Wire one beside the host: wireDirectives([motion, transition])."
+      "params": [
+        "module"
+      ],
+      "message": "motion: no {module} driver is wired, so this element waits.",
+      "fix": "Wire it beside the host: wireDirectives([motion, {module}])."
     },
     {
       "code": "motion-no-keyframes",
