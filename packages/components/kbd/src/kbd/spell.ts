@@ -14,7 +14,7 @@ import { platformOf as sharedPlatformOf, type Platform as SharedPlatform } from 
 export type Platform = SharedPlatform;
 
 /**
- * The reader's platform, by the one check every component shares (components-utils' `platformOf`): `userAgentData.platform`
+ * The reader's platform, by the one check every Vera component shares: `userAgentData.platform`
  * where it exists, else `navigator.platform`; iOS and iPadOS count as Apple. kbd's own binding, so its public API stays its own.
  *
  * @param nav The navigator to read (the element passes its window's)
