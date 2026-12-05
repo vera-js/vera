@@ -12,7 +12,7 @@
 import { expect } from '@esm-bundle/chai';
 import { until } from './until.js';
 
-const KERNEL = '../../packages/directives/dist/development/vera-directives-kernel.js';
+const KERNEL = '../../packages/directives/dist/development/vera-directives-core.js';
 
 let count = 0;
 const fresh = async () => {

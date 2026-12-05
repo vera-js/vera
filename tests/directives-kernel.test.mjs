@@ -43,7 +43,7 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { observe, deactivate, wireDirectives, strict, trust } = await load('directives/kernel');
+const { observe, deactivate, wireDirectives, strict, trust } = await load('directives/core');
 
 /** The kernel delivers through MutationObserver, so every assertion waits for the checkpoint. */
 const settle = () => new Promise((r) => setTimeout(r, 30));
@@ -362,7 +362,7 @@ test('ONE KERNEL BY CONSTRUCTION: a second module instance is its own kernel, an
   let second;
   let read = 'unread';
   try {
-    second = await load('directives/kernel', '?second-kernel');
+    second = await load('directives/core', '?second-kernel');
     /** Said at the later kernel's first wiring, when its namespace is known (the default one, like the first's). */
     assert.equal(said.filter((line) => line.includes('kernel-twice')).length, 0, 'nothing is said on load alone');
     /** The hazard the warning names, shown rather than asserted in prose: a seam given to one kernel is not
@@ -387,8 +387,8 @@ test('THE TWO-KERNELS CHECK costs production nothing', () => {
   /** Read both builds from disk: the production min must not hold the check's event name or its code, and the
    *  development bundle must, which is the control that this search can hit at all. */
   const dir = new URL('../packages/directives/dist/', import.meta.url);
-  const min = readFileSync(new URL('vera-directives-kernel.min.js', dir), 'utf8');
-  const dev = readFileSync(new URL('development/vera-directives-kernel.js', dir), 'utf8');
+  const min = readFileSync(new URL('vera-directives-core.min.js', dir), 'utf8');
+  const dev = readFileSync(new URL('development/vera-directives-core.js', dir), 'utf8');
   assert.equal(dev.includes('vera-kernel') && dev.includes('kernel-twice'), true, 'CONTROL: the development build carries it');
   assert.equal(min.includes('vera-kernel'), false, 'no event name in production');
   assert.equal(min.includes('kernel-twice'), false, 'no code in production');

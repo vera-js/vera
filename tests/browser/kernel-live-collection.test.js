@@ -14,7 +14,7 @@
  * The first assertion is the PLATFORM, so a failure names the engine rather than the kernel.
  */
 import { expect } from '@esm-bundle/chai';
-import { wireDirectives, trust } from '../../packages/directives/dist/development/vera-directives-kernel.js';
+import { wireDirectives, trust } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { until } from './until.js';
 
 let n = 0;

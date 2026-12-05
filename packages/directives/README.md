@@ -58,9 +58,9 @@ re-exports every pack, while a typical app wires the engine plus expressions and
 
 | entry | gzip | what it is |
 | --- | --- | --- |
-| `@verajs/directives/core` | <!--size:directives.gzip.bytes-->6 670 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/reactivity` | <!--size:directives.gzip.bytes-->6 670 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
 | `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 727 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
-| `@verajs/directives/kernel` | <!--size:directives-kernel.gzip.bytes-->1 976 B<!--/size:directives-kernel.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
+| `@verajs/directives/core` | <!--size:directives-core.gzip.bytes-->1 976 B<!--/size:directives-core.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 452 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 193 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 257 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
@@ -176,7 +176,7 @@ other directive, and nothing here depends on it.
 
 ## The kernel
 
-`@verajs/directives/kernel` is the smallest host for directives: it finds `data-vd-*` attributes, wires each to the
+`@verajs/directives/core` is the smallest host for directives: it finds `data-vd-*` attributes, wires each to the
 directive that claims it, watches for changes, rebuilds an instance when its attribute is edited, and tears it down when
 the element leaves, across shadow roots. It carries no grammar, expressions, actions or packs. A directive is `{ name,
 init(element, value) }`, and `init` may return `{ destroy() }`; a function wired instead is a connector and receives the
@@ -196,7 +196,7 @@ later kernel's first wiring (`kernel-twice`), and production carries none of tha
 read `data-acme-vd-*` instead of `data-vd-*`, so it and the page's kernel never activate each other's elements:
 
 ```js
-import { namespace, wireDirectives } from '@verajs/directives/kernel';
+import { namespace, wireDirectives } from '@verajs/directives/core';
 namespace('acme');                 // before anything is wired
 wireDirectives([{ name: 'tip', init: (element, value) => { element.title = value; } }]);
 ```

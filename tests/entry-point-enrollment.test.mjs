@@ -150,8 +150,8 @@ test('the README names exactly the size rows whose file imports others', () => {
 test('every size row names the export that resolves to its own file', () => {
   const names = MODULES.map(rowName);
   assert.ok(names.length >= 40, `CONTROL: only ${names.length} rows named`);
-  assert.ok(names.includes('@verajs/directives/kernel') && names.includes('@verajs/motion') && names.includes('@vera-components/select/elements'), 'CONTROL: a subpath, a root preferred over its alias, and another scope');
-  assert.equal(names.filter((name) => /\/(?:directives|motion)-/.test(name)).length, 0, 'no directory-derived name like `@verajs/directives/directives-kernel`');
+  assert.ok(names.includes('@verajs/directives/core') && names.includes('@verajs/motion') && names.includes('@vera-components/select/elements'), 'CONTROL: a subpath, a root preferred over its alias, and another scope');
+  assert.equal(names.filter((name) => /\/(?:directives|motion)-/.test(name)).length, 0, 'no directory-derived name like `@verajs/directives/directives-core`');
   assert.throws(() => rowName({ pkg: 'core', dist: 'packages/core/dist/not-exported.min.js' }), /no subpath of @verajs\/core's exports/, 'CONTROL: a file no subpath exports is refused');
   const table = /<!--size:table\.modules-->([\s\S]*?)<!--\/size:table\.modules-->/.exec(read('README.md'))?.[1] ?? '';
   assert.deepEqual([...table.matchAll(/^\| `([^`]+)`/gm)].map(([, name]) => name), names, "the README's table prints every row by its export");

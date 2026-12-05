@@ -50,7 +50,7 @@ const parseFailure: Prose = (raw, detail) => [
 ];
 
 export const PROSE: Record<string, Prose> = {
-  /* ── the kernel (`@verajs/directives/kernel`) ── */
+  /* ── the kernel (`@verajs/directives/core`) ── */
   'kernel-twice': () => [
     'a second kernel is on this page. Each holds its own registry, so a directive wired into one never activates through the other.',
     'Load the kernel once: a one-tag standalone OR the modular files, not both, and one copy of @verajs/directives.',

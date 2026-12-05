@@ -28,15 +28,15 @@
       "development": "./dist/development/vera-directives.js",
       "default": "./dist/vera-directives.min.js"
     },
+    "./reactivity": {
+      "types": "./dist/development/vera-directives-reactivity.d.ts",
+      "development": "./dist/development/vera-directives-reactivity.js",
+      "default": "./dist/vera-directives-reactivity.min.js"
+    },
     "./core": {
       "types": "./dist/development/vera-directives-core.d.ts",
       "development": "./dist/development/vera-directives-core.js",
       "default": "./dist/vera-directives-core.min.js"
-    },
-    "./kernel": {
-      "types": "./dist/development/vera-directives-kernel.d.ts",
-      "development": "./dist/development/vera-directives-kernel.js",
-      "default": "./dist/vera-directives-kernel.min.js"
     },
     "./standalone": {
       "types": "./dist/development/vera-directives-standalone.d.ts",

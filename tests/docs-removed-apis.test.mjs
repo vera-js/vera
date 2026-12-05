@@ -47,6 +47,8 @@ const REMOVED = {
    *  bundle name; the bare word is ordinary prose. */
   /** The September motion pack inside directives, retired before directives' first publish (2026-12-05): directives carries no motion. */
   '@verajs/directives/motion': '@verajs/motion, wired into the directives kernel',
+  /** Renamed before directives' first publish (2026-12-05), to the ruled names: the kernel is `/core`, the engine `/reactivity`. */
+  '@verajs/directives/kernel': '@verajs/directives/core (the kernel)',
   '@verajs/core/static': '@verajs/lite',
   /** Lite's specifier before it became its own package, also before any release (2026-11-17). */
   '@verajs/core/lite': '@verajs/lite',

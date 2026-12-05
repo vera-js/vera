@@ -33,9 +33,9 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/hydration` | 8.25 KB | 3.50 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
-| `@verajs/directives/core` | 16.78 KB | 6.51 KB |
+| `@verajs/directives/reactivity` | 16.78 KB | 6.51 KB |
 | `@verajs/directives/standalone` | 33.61 KB | 12.43 KB |
-| `@verajs/directives/kernel` | 4.23 KB | 1.93 KB |
+| `@verajs/directives/core` | 4.23 KB | 1.93 KB |
 | `@verajs/directives/expressions` | 5.77 KB | 2.39 KB |
 | `@verajs/directives/interactions` | 11.17 KB | 4.09 KB |
 | `@verajs/directives/query` | 7.55 KB | 3.18 KB |
@@ -56,7 +56,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@vera-hooks/light-dismiss` | 717 B | 438 B |
 <!--/size:table.modules-->
 
-Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/core`, `@vera-components/select`, `@vera-components/select/elements` and `@vera-hooks/listbox`.
+Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements` and `@vera-hooks/listbox`.
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->12.9 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.

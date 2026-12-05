@@ -229,10 +229,10 @@ export const ENTRY = {
   'renderer/tag': ['renderer', 'vera-renderer-tag'],
   styles: ['styles', 'vera-styles'],
   directives: ['directives', 'vera-directives'],
-  'directives/core': ['directives', 'vera-directives-core'],
+  'directives/reactivity': ['directives', 'vera-directives-reactivity'],
   'directives/standalone': ['directives', 'vera-directives-standalone'],
   /** The directive kernel alone: find, wire, watch, rebuild, tear down. */
-  'directives/kernel': ['directives', 'vera-directives-kernel'],
+  'directives/core': ['directives', 'vera-directives-core'],
   'directives/interactions': ['directives', 'vera-directives-interactions'],
   motion: ['motion', 'vera-motion'],
   'motion/internal': ['motion', 'vera-motion-internal'],

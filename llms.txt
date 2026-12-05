@@ -1394,8 +1394,9 @@ Attribute-activated behavior for markup nobody writes JavaScript for: the adject
 component system's nouns. Prefix `data-vd-`. **Nothing is wired by default** — the engine ships no
 vocabulary, and each pack is additive and imports nothing from the engine.
 
-On npm from 0.1.0. Entries: `@verajs/directives` (everything, wires nothing) · `/core` (engine,
-core external) · `/kernel` · `/standalone` (engine + its own store, for pages with no vera) ·
+On npm from 0.1.0. Entries: `@verajs/directives` (everything, wires nothing) · `/core` (the kernel: finds,
+wires, watches and tears down directives) · `/reactivity` (the engine: state, context, actions; core external) ·
+`/standalone` (the engine + its own store, for pages with no vera) ·
 `/interactions` `/expressions` `/query` `/remote` `/sensors` (packs).
 
 ```js

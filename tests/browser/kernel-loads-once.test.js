@@ -10,7 +10,7 @@
 import { expect } from '@esm-bundle/chai';
 import { until } from './until.js';
 
-const KERNEL = '../../packages/directives/dist/development/vera-directives-kernel.js';
+const KERNEL = '../../packages/directives/dist/development/vera-directives-core.js';
 
 describe('the kernel module on a modular page', () => {
   it('two packs and the page import one URL: one evaluation, one registry', async () => {

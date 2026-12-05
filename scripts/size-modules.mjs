@@ -44,9 +44,9 @@ export const MODULES = [
    * engine plus expressions and interaction ships a third of that and one wiring motion pays more
    * than the rest combined. A single figure would be true of a bundle almost nobody builds.
    */
-  { pkg: 'directives', dist: 'packages/directives/dist/vera-directives-core.min.js', what: 'the engine — registry, activation, context, delegation (core external)' },
+  { pkg: 'directives', dist: 'packages/directives/dist/vera-directives-reactivity.min.js', what: 'the engine — registry, activation, context, delegation (core external)' },
   { pkg: 'directives-standalone', dir: 'directives', dist: 'packages/directives/dist/vera-directives-standalone.min.js', what: 'the engine with its own store, for a page running no vera' },
-  { pkg: 'directives-kernel', dir: 'directives', dist: 'packages/directives/dist/vera-directives-kernel.min.js', what: 'the kernel alone: find, wire, watch, rebuild, tear down' },
+  { pkg: 'directives-core', dir: 'directives', dist: 'packages/directives/dist/vera-directives-core.min.js', what: 'the kernel alone: find, wire, watch, rebuild, tear down' },
   { pkg: 'directives-expressions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-expressions.min.js', what: 'the expression tier — arithmetic, comparisons, calls' },
   { pkg: 'directives-interactions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-interactions.min.js', what: 'the interaction pack — events, reflections, state' },
   { pkg: 'directives-query', dir: 'directives', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },
@@ -72,7 +72,7 @@ export const MODULES = [
 
 /**
  * **The name a reader writes to import a row's file**: its package's name and the `exports` subpath whose target is that
- * file, the root first. Derived, never written by hand: the README's table printed `@verajs/directives/directives-kernel`
+ * file, the root first. Derived, never written by hand: the README's table printed `@verajs/directives/directives-core`
  * and the rest, names no `exports` map holds, while a second table used hand labels that the first one ignored. A row
  * whose file no subpath exports throws, because a size claimed under a name nobody can import is no claim.
  *

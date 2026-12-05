@@ -9,7 +9,7 @@
  * finding the registry empty before it, activated nothing either.
  *
  * Each row needs a FRESH kernel whose first wire registers nothing, so each loads its own copy over its own document
- * (`directives-kernel.test.mjs` shares one kernel that has long since wired directives). The two-kernels check asks
+ * (`directives-core.test.mjs` shares one kernel that has long since wired directives). The two-kernels check asks
  * on the document, so a copy per document is not two kernels on one page.
  */
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ const page = async (html) => {
   for (const k of GLOBALS) globalThis[k] = dom.window[k];
   globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
   globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
-  const kernel = await load('directives/kernel', `?first-wire-${++copies}`);
+  const kernel = await load('directives/core', `?first-wire-${++copies}`);
   await settle();
   /** Loaded, so the first wire boots and walks NOW: the case is the late wire, not the deferred boot walk. */
   assert.equal(dom.window.document.readyState, 'complete', 'CONTROL: the page finished loading before the first wire');

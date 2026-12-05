@@ -104,7 +104,7 @@ const blocks = {
     '| --- | ---: | ---: |',
     /**
      * Each name is `specifier`'s: the package's `exports` subpath for the row's own file. Built from directory names, this
-     * table once printed `@verajs/computed`, `@verajs/keyed` and `@verajs/tag`, then `@verajs/directives/directives-kernel`
+     * table once printed `@verajs/computed`, `@verajs/keyed` and `@verajs/tag`, then `@verajs/directives/directives-core`
      * and the rest: names that do not exist and cannot be installed, in the table a reader is most likely to copy from.
      */
     ...MODULES.map(

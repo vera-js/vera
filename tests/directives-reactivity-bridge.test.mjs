@@ -31,7 +31,7 @@ const page = async (html) => {
   globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
   globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
   const q = `?bridge-${++copies}`;
-  const kernel = await load('directives/kernel', q);
+  const kernel = await load('directives/core', q);
   const engine = await load('directives/standalone', q);
   const { interactions } = await load('directives/interactions', q);
   return { dom, kernel, engine, interactions, $: (sel) => dom.window.document.querySelector(sel) };

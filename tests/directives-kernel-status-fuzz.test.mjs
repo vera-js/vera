@@ -27,7 +27,7 @@ const freshKernel = async (key) => {
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
   for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'DocumentFragment', 'ShadowRoot',
     'MutationObserver', 'Event', 'CustomEvent']) globalThis[k] = dom.window[k];
-  const kernel = await load('directives/kernel', `?status-fuzz-${key}`);
+  const kernel = await load('directives/core', `?status-fuzz-${key}`);
   const on = new Set();
   const directive = { name: 'k', init(el) { on.add(el); return { destroy() { on.delete(el); } }; } };
   return { document: dom.window.document, kernel, on, directive };

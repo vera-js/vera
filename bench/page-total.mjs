@@ -2,7 +2,7 @@
  * THE HONEST PLAY-ONCE PAGE TOTAL — what one page pays for one animation, in one bundle.
  *
  * The number the play-once page's size target is about: kernel, motion core and transition, one bundle.
- * Each part is its own lean entry (`@verajs/directives/kernel`, `@verajs/motion/host`, `@verajs/motion/transition`),
+ * Each part is its own lean entry (`@verajs/directives/core`, `@verajs/motion/host`, `@verajs/motion/transition`),
  * and **a page total is not their sum**. Bundling kernel +
  * motion core + transition together dedupes whatever they share, so adding the entries up overstates
  * the page, while quoting any one of them understates it. This measures the bundle a page actually
@@ -53,12 +53,12 @@ const PARTS = [
    */
   ...(process.env.PAGE_TOTAL_NO_KERNEL ? [] : [{
     name: 'kernel',
-    from: '@verajs/directives/kernel',
-    row: 'directives-kernel',
+    from: '@verajs/directives/core',
+    row: 'directives-core',
     provides: ['kernel'],
     standsIn: null,
     use: `
-      import { wireDirectives } from '@verajs/directives/kernel';
+      import { wireDirectives } from '@verajs/directives/core';
       globalThis.__wire = wireDirectives;
     `,
   }]),

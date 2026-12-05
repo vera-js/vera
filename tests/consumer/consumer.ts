@@ -389,9 +389,9 @@ lightDismiss(region);
  * as the README writes them, and the kernel's own calls. An entry's types are compiled here or nowhere.
  */
 import { directives, wireDirectives, settled, stateOf, activate as activateDirectives, compileExpression } from '@verajs/directives';
-import { directives as directivesEngine, deactivate as deactivateDirectives } from '@verajs/directives/core';
+import { directives as directivesEngine, deactivate as deactivateDirectives } from '@verajs/directives/reactivity';
 import { directives as standaloneEngine } from '@verajs/directives/standalone';
-import { namespace, observe, strict, trust, wireDirectives as wireKernel } from '@verajs/directives/kernel';
+import { namespace, observe, strict, trust, wireDirectives as wireKernel } from '@verajs/directives/core';
 import { interactions } from '@verajs/directives/interactions';
 import { expressions } from '@verajs/directives/expressions';
 import { remote } from '@verajs/directives/remote';

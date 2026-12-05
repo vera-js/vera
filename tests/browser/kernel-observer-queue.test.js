@@ -18,7 +18,7 @@
  * then the kernel's own path over it.
  */
 import { expect } from '@esm-bundle/chai';
-import { observe, deactivate, wireDirectives } from '../../packages/directives/dist/development/vera-directives-kernel.js';
+import { observe, deactivate, wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { until } from './until.js';
 
 let n = 0;

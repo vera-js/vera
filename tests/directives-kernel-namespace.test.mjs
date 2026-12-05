@@ -24,7 +24,7 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 const settle = () => new Promise((r) => setTimeout(r, 30));
 let copies = 0;
 /** A separate kernel copy, its console output captured from load to the end of `fn`. */
-const kernelCopy = async () => load('directives/kernel', `?ns-copy-${++copies}`);
+const kernelCopy = async () => load('directives/core', `?ns-copy-${++copies}`);
 const capture = async (fn) => {
   const said = [];
   const warn = console.warn;
@@ -141,8 +141,8 @@ test('the two-kernels warning: quiet between namespaces, still said for a second
 
 test('the namespace refusal\'s words cost production nothing', () => {
   const dir = new URL('../packages/directives/dist/', import.meta.url);
-  const min = readFileSync(new URL('vera-directives-kernel.min.js', dir), 'utf8');
-  const dev = readFileSync(new URL('development/vera-directives-kernel.js', dir), 'utf8');
+  const min = readFileSync(new URL('vera-directives-core.min.js', dir), 'utf8');
+  const dev = readFileSync(new URL('development/vera-directives-core.js', dir), 'utf8');
   assert.equal(dev.includes('kernel-namespace-refused'), true, 'CONTROL: the development build carries it');
   assert.equal(min.includes('kernel-namespace-refused'), false, 'no code in production');
   assert.equal(min.includes('data-vd-untrusted'), true, 'CONTROL: the shared marker is in production');
