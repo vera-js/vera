@@ -20,7 +20,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select> [samples per arm] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox> [samples per arm] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
@@ -85,6 +85,8 @@ const CHECK_PATH = 'M4 10l4 4 8-8';
 /** The select race's five options, as every arm writes them. */
 const FLAVORS = ['Vanilla', 'Chocolate', 'Strawberry', 'Pistachio', 'Mango'];
 const NATIVE_OPTIONS = FLAVORS.map((f) => `<option value="${f.toLowerCase()}">${f}</option>`).join('');
+/** The listbox race's 200 rows. */
+const ROWS = Array.from({ length: 200 }, (_, i) => `Row ${i + 1}`);
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
 writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
@@ -637,6 +639,297 @@ const FLAVORS = ${JSON.stringify(FLAVORS)};`,
     },
     floor: `<select aria-label="Flavor">${NATIVE_OPTIONS}</select>`,
   },
+  /**
+   * Opening one select of 200 options: each page builds and settles its select before the clock, and the timed mount
+   * opens it. The clock stops once the 200 options are drawn (`visible`: a closed list may hold its options in the DOM,
+   * hidden), whatever the library animates after: Shoelace's `show()` resolves only after its open animation, so its arm
+   * waits for its list to be shown and its popup updated instead. The floor is the opened list written by hand (a native
+   * select draws no options in the DOM). One open a sample.
+   */
+  listbox: {
+    n: 200,
+    role: 'option',
+    atStop: '[role="option"]',
+    visible: true,
+    name: null,
+    vera: {
+      'vera select (open)': {
+        load: ['select'],
+        ran: [],
+        mountOwn: true,
+        define: `document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(`<vera-select aria-label="Rows">${ROWS.map((r, i) => `<option value="r${i}">${r}</option>`).join('')}</vera-select>`)});
+flush();
+const select = document.querySelector('vera-select');
+/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
+const OPENS = 10;
+/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = check;
+  check();
+});
+const shown = (at) => at()?.checkVisibility() === true;
+const timedOpens = async (open, close, first, last) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(() => !shown(first) && !shown(last));
+    }
+    const t = performance.now();
+    await open();
+    await until(() => shown(first) && shown(last));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+const option = (at) => () => select.shadowRoot.querySelectorAll('[role="option"]')[at];
+window.mount = () => timedOpens(() => { select.open(); flush(); }, () => { select.close(); flush(); }, option(0), option(199));`,
+        markup: '',
+      },
+      /** The A/A: the same arm on its own pages. */
+      'vera select (open, A/A)': {
+        load: ['select'],
+        ran: [],
+        mountOwn: true,
+        define: `document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(`<vera-select aria-label="Rows">${ROWS.map((r, i) => `<option value="r${i}">${r}</option>`).join('')}</vera-select>`)});
+flush();
+const select = document.querySelector('vera-select');
+/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
+const OPENS = 10;
+/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = check;
+  check();
+});
+const shown = (at) => at()?.checkVisibility() === true;
+const timedOpens = async (open, close, first, last) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(() => !shown(first) && !shown(last));
+    }
+    const t = performance.now();
+    await open();
+    await until(() => shown(first) && shown(last));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+const option = (at) => () => select.shadowRoot.querySelectorAll('[role="option"]')[at];
+window.mount = () => timedOpens(() => { select.open(); flush(); }, () => { select.close(); flush(); }, option(0), option(199));`,
+        markup: '',
+      },
+    },
+    competitors: {
+      'mui Select (open)': `import { createElement as h, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+const ROWS = ${JSON.stringify(ROWS)};
+let setOpen;
+const App = () => {
+  const [open, set] = useState(false);
+  setOpen = set;
+  return h(Select, { open, onOpen: () => set(true), onClose: () => set(false), value: '', inputProps: { 'aria-label': 'Rows' } }, ROWS.map((r, i) => h(MenuItem, { key: i, value: 'r' + i }, r)));
+};
+const box = document.createElement('div');
+document.body.append(box);
+flushSync(() => createRoot(box).render(h(App)));
+/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
+const OPENS = 10;
+/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = check;
+  check();
+});
+const shown = (at) => at()?.checkVisibility() === true;
+const timedOpens = async (open, close, first, last) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(() => !shown(first) && !shown(last));
+    }
+    const t = performance.now();
+    await open();
+    await until(() => shown(first) && shown(last));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+const option = (at) => () => document.querySelectorAll('[role="option"]')[at];
+window.mount = () => timedOpens(() => flushSync(() => setOpen(true)), () => flushSync(() => setOpen(false)), option(0), option(199));
+window.ready = true;`,
+      'chakra Select (open)': `import { createElement as h, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { ChakraProvider, defaultSystem, Portal, Select, createListCollection } from '@chakra-ui/react';
+const rows = createListCollection({ items: ${JSON.stringify(ROWS)}.map((r, i) => ({ label: r, value: 'r' + i })) });
+let setOpen;
+const App = () => {
+  const [open, set] = useState(false);
+  setOpen = set;
+  return h(ChakraProvider, { value: defaultSystem }, h(Select.Root, { collection: rows, open, onOpenChange: (e) => set(e.open) }, h(Select.HiddenSelect), h(Select.Label, null, 'Rows'), h(Select.Control, null, h(Select.Trigger, null, h(Select.ValueText, { placeholder: 'Select…' })), h(Select.IndicatorGroup, null, h(Select.Indicator))), h(Portal, null, h(Select.Positioner, null, h(Select.Content, null, rows.items.map((item) => h(Select.Item, { item, key: item.value }, item.label, h(Select.ItemIndicator))))))));
+};
+const box = document.createElement('div');
+document.body.append(box);
+flushSync(() => createRoot(box).render(h(App)));
+/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
+const OPENS = 10;
+/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = check;
+  check();
+});
+const shown = (at) => at()?.checkVisibility() === true;
+const timedOpens = async (open, close, first, last) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(() => !shown(first) && !shown(last));
+    }
+    const t = performance.now();
+    await open();
+    await until(() => shown(first) && shown(last));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+/** Chakra draws its list's content a task after the open commits: the loop waits for it. */
+const option = (at) => () => document.querySelectorAll('[role="option"]')[at];
+window.mount = () => timedOpens(() => flushSync(() => setOpen(true)), () => flushSync(() => setOpen(false)), option(0), option(199));
+window.ready = true;`,
+      'rac Select (open)': `import { createElement as h, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { Select, Label, Button, SelectValue, Popover, ListBox, ListBoxItem } from 'react-aria-components';
+const ROWS = ${JSON.stringify(ROWS)};
+let setOpen;
+const App = () => {
+  const [open, set] = useState(false);
+  setOpen = set;
+  return h(Select, { isOpen: open, onOpenChange: set }, h(Label, null, 'Rows'), h(Button, null, h(SelectValue)), h(Popover, null, h(ListBox, null, ROWS.map((r, i) => h(ListBoxItem, { key: i, id: 'r' + i }, r)))));
+};
+const box = document.createElement('div');
+document.body.append(box);
+flushSync(() => createRoot(box).render(h(App)));
+/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
+const OPENS = 10;
+/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = check;
+  check();
+});
+const shown = (at) => at()?.checkVisibility() === true;
+const timedOpens = async (open, close, first, last) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(() => !shown(first) && !shown(last));
+    }
+    const t = performance.now();
+    await open();
+    await until(() => shown(first) && shown(last));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+const option = (at) => () => document.querySelectorAll('[role="option"]')[at];
+window.mount = () => timedOpens(() => flushSync(() => setOpen(true)), () => flushSync(() => setOpen(false)), option(0), option(199));
+window.ready = true;`,
+      'shoelace sl-select (open)': `import '@shoelace-style/shoelace/dist/components/select/select.js';
+import '@shoelace-style/shoelace/dist/components/option/option.js';
+await customElements.whenDefined('sl-select');
+document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(`<sl-select label="Rows">${ROWS.map((r, i) => `<sl-option value="r${i}">${r}</sl-option>`).join('')}</sl-select>`)});
+const select = document.querySelector('sl-select');
+await Promise.all([select, ...select.querySelectorAll('sl-option')].map((el) => el.updateComplete));
+/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
+const OPENS = 10;
+/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = check;
+  check();
+});
+const shown = (at) => at()?.checkVisibility() === true;
+const timedOpens = async (open, close, first, last) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(() => !shown(first) && !shown(last));
+    }
+    const t = performance.now();
+    await open();
+    await until(() => shown(first) && shown(last));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+/** Drawn, not animated: show() resolves only after its open animation. */
+const options = select.querySelectorAll('sl-option');
+window.mount = () => timedOpens(() => { select.open = true; }, () => { select.open = false; }, () => options[0], () => options[options.length - 1]);
+window.ready = true;`,
+    },
+    floor: '',
+    floorPage: `/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
+const OPENS = 10;
+/** Bounded: an open that never draws gives up after 5 s, and the CONTROL then reads its options missing. */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const check = () => (ready() || performance.now() > end ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = check;
+  check();
+});
+const shown = (at) => at()?.checkVisibility() === true;
+const timedOpens = async (open, close, first, last) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(() => !shown(first) && !shown(last));
+    }
+    const t = performance.now();
+    await open();
+    await until(() => shown(first) && shown(last));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+let box = null;
+const option = (at) => () => box?.querySelectorAll('[role="option"]')[at];
+window.mount = (n) => timedOpens(() => { let s = '<ul role="listbox" aria-label="Rows">'; for (let i = 0; i < n; i++) s += '<li role="option">Row ' + (i + 1) + '</li>'; box = document.createElement('div'); box.innerHTML = s + '</ul>'; document.body.append(box); }, () => { box.remove(); }, option(0), option(199));
+window.ready = true;`,
+  },
 };
 const race = RACES[RACE];
 if (race === undefined) throw new Error(`usage: node components/race.mjs <${Object.keys(RACES).join('|')}> [samples] [engine] [n]`);
@@ -683,7 +976,7 @@ const veraMap = mapOf(VERA_ROOT);
 if (CANDIDATE !== undefined && mapOf(CANDIDATE) !== veraMap)
   throw new Error(`the candidate's examples/components import map differs from the base's: ${CANDIDATE} cannot be raced against ${VERA_ROOT}`);
 /** `root` is '' for the base's bundles and '/cand' for the candidate's: every Vera URL on the page moves under it. */
-const veraPage = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, noMap = false }, root = '') =>
+const veraPage = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, noMap = false, mountOwn = false }, root = '') =>
   `<!DOCTYPE html>${noMap ? '' : `<script type="importmap">${veraMap.replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
 ${direct ? `const { wire, flush } = await import('${root}/packages/core/dist/vera.min.js');
 const { renderer } = await import('${root}/packages/renderer/dist/vera-renderer.min.js');
@@ -699,7 +992,7 @@ ${load.map((name) => `await import('@vera-components/${name}');`).join('\n')}
 ${define}
 const ONE = ${JSON.stringify(markup)};
 ${warm ? "{ const b = document.createElement('div'); b.innerHTML = ONE; document.body.append(b); flush(); b.remove(); }" : ''}
-window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = ONE.repeat(n); s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); s.push(performance.now()); window.steps = s; };
+${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = ONE.repeat(n); s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); s.push(performance.now()); window.steps = s; };"}
 window.ready = true;
 </script>`;
 const competitorPage = (arm) =>
@@ -720,7 +1013,7 @@ const VERA = Object.fromEntries(
 const PAGES = {
   ...Object.fromEntries(Object.entries(VERA).map(([arm, { spec, root }]) => [arm, veraPage(spec, root)])),
   ...Object.fromEntries(Object.keys(BUILT).map((arm) => [arm, competitorPage(arm)])),
-  'html floor': `<!DOCTYPE html><body><script type="module">
+  'html floor': race.floorPage ? `<!DOCTYPE html><body><script type="module">\n${race.floorPage}\n</script>` : `<!DOCTYPE html><body><script type="module">
 window.mount = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ${JSON.stringify(race.floor)}.replaceAll('§', i); const box = document.createElement('div'); box.innerHTML = s; document.body.append(box); };
 window.ready = true;
 </script>`,
@@ -787,14 +1080,15 @@ try {
     page.on('pageerror', (e) => said.push(e.message));
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-    const { ms, seen, isolated, tick, steps, sheets, second } = await page.evaluate(async ([n, selector, ramp, settle, again]) => {
+    const { ms, seen, isolated, tick, steps, sheets, second } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
       await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settled, settle))));
       const ramped = performance.now() + ramp;
       while (performance.now() < ramped);
       const rules = (sheet) => { try { return [...sheet.cssRules].map((rule) => rule.cssText).join(' '); } catch { return '(unreadable)'; } };
       const sheets = `adopted ${document.adoptedStyleSheets?.length ?? 0} [${[...(document.adoptedStyleSheets ?? [])].map(rules).join(' | ').slice(0, 400)}] styleSheets ${document.styleSheets.length} [${[...document.styleSheets].map(rules).join(' | ').slice(0, 400)}]`;
       const t0 = performance.now();
-      await window.mount(n);
+      /** A mount that times its own work (opens summed, closes off the clock) returns the sum, which is then the sample. */
+      const own = await window.mount(n);
       void document.body.offsetHeight;
       const t1 = performance.now();
       /** Read before a second mount, which would record its own steps over these. */
@@ -814,7 +1108,7 @@ try {
        * fails here rather than reading fast.
        */
       const deep = (root) => {
-        let found = root.querySelectorAll(selector).length;
+        let found = visible ? [...root.querySelectorAll(selector)].filter((el) => el.checkVisibility()).length : root.querySelectorAll(selector).length;
         for (const el of root.querySelectorAll('*')) if (el.shadowRoot) found += deep(el.shadowRoot);
         return found;
       };
@@ -828,8 +1122,8 @@ try {
       }
       /** The mount's own steps where the page records them (Vera's page): innerHTML, append, flush, then the forced layout. */
       const steps = Array.isArray(s) ? [s[1] - s[0], s[2] - s[1], s[3] - s[2], t1 - s[3]] : null;
-      return { ms: t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second };
-    }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1']);
+      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second };
+    }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1', race.visible === true]);
     if (!isolated) failed.push(`${arm}: the page is not cross-origin isolated`);
     ticks.push(tick);
     if (seen !== N) failed.push(`${arm}: ${seen} of ${race.atStop} rendered when the clock stopped`);
