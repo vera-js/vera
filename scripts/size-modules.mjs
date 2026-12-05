@@ -10,6 +10,8 @@
  * rebuild can clear it. That is what enrolling `@verajs/directives` walked into, with the list
  * written out twice and eight entries added to one copy.
  */
+import { readFileSync } from 'node:fs';
+
 export const MODULES = [
   { pkg: 'core', dist: 'packages/core/dist/vera.min.js', what: 'state (incl. Map and Set), hooks, lifecycle, render' },
   { pkg: 'lite', dist: 'packages/lite/dist/vera-lite.min.js', what: 'the lite tier: `define`, `signal`, `html`, a renderer that patches in place' },
@@ -42,23 +44,51 @@ export const MODULES = [
    * engine plus expressions and interaction ships a third of that and one wiring motion pays more
    * than the rest combined. A single figure would be true of a bundle almost nobody builds.
    */
-  { pkg: 'directives', label: 'directives/core', dist: 'packages/directives/dist/vera-directives-core.min.js', what: 'the engine — registry, activation, context, delegation (core external)' },
-  { pkg: 'directives-standalone', dir: 'directives', label: 'directives/standalone', dist: 'packages/directives/dist/vera-directives-standalone.min.js', what: 'the engine with its own store, for a page running no vera' },
-  { pkg: 'directives-kernel', dir: 'directives', label: 'directives/kernel', dist: 'packages/directives/dist/vera-directives-kernel.min.js', what: 'the kernel alone: find, wire, watch, rebuild, tear down' },
-  { pkg: 'directives-expressions', dir: 'directives', label: 'directives/expressions', dist: 'packages/directives/dist/vera-directives-expressions.min.js', what: 'the expression tier — arithmetic, comparisons, calls' },
-  { pkg: 'directives-interactions', dir: 'directives', label: 'directives/interactions', dist: 'packages/directives/dist/vera-directives-interactions.min.js', what: 'the interaction pack — events, reflections, state' },
-  { pkg: 'directives-query', dir: 'directives', label: 'directives/query', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },
-  { pkg: 'directives-sensors', dir: 'directives', label: 'directives/sensors', dist: 'packages/directives/dist/vera-directives-sensors.min.js', what: 'the sensors pack — environment to state' },
-  { pkg: 'directives-remote', dir: 'directives', label: 'directives/remote', dist: 'packages/directives/dist/vera-directives-remote.min.js', what: 'the remote pack — server-driven interactions' },
-  { pkg: 'directives-motion', dir: 'directives', label: 'directives/motion', dist: 'packages/directives/dist/vera-directives-motion.min.js', what: 'the motion pack — presets, easings, paint, path, sequence, split' },
+  { pkg: 'directives', dist: 'packages/directives/dist/vera-directives-core.min.js', what: 'the engine — registry, activation, context, delegation (core external)' },
+  { pkg: 'directives-standalone', dir: 'directives', dist: 'packages/directives/dist/vera-directives-standalone.min.js', what: 'the engine with its own store, for a page running no vera' },
+  { pkg: 'directives-kernel', dir: 'directives', dist: 'packages/directives/dist/vera-directives-kernel.min.js', what: 'the kernel alone: find, wire, watch, rebuild, tear down' },
+  { pkg: 'directives-expressions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-expressions.min.js', what: 'the expression tier — arithmetic, comparisons, calls' },
+  { pkg: 'directives-interactions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-interactions.min.js', what: 'the interaction pack — events, reflections, state' },
+  { pkg: 'directives-query', dir: 'directives', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },
+  { pkg: 'directives-sensors', dir: 'directives', dist: 'packages/directives/dist/vera-directives-sensors.min.js', what: 'the sensors pack — environment to state' },
+  { pkg: 'directives-remote', dir: 'directives', dist: 'packages/directives/dist/vera-directives-remote.min.js', what: 'the remote pack — server-driven interactions' },
+  { pkg: 'directives-motion', dir: 'directives', dist: 'packages/directives/dist/vera-directives-motion.min.js', what: 'the motion pack — presets, easings, paint, path, sequence, split' },
   /** The @verajs/motion package (the cut, 2026-09-10) — the three adoption entries. */
-  { pkg: 'motion', label: 'motion/core', dist: 'packages/motion/dist/vera-motion.min.js', what: 'the motion engine — compiler + writer, no directives engine, no packs' },
-  { pkg: 'motion-ssr', dir: 'motion', label: 'motion/ssr', dist: 'packages/motion/dist/vera-motion-ssr.min.js', what: 'renderMotion — mark a server document, emit its sheet' },
-  { pkg: 'motion-client', dir: 'motion', label: 'motion/client', dist: 'packages/motion/dist/vera-motion-client.min.js', what: 'the reader — delivery, drive and functions, no compiler' },
+  { pkg: 'motion', dist: 'packages/motion/dist/vera-motion.min.js', what: 'the motion engine — compiler + writer, no directives engine, no packs' },
+  { pkg: 'motion-ssr', dir: 'motion', dist: 'packages/motion/dist/vera-motion-ssr.min.js', what: 'renderMotion — mark a server document, emit its sheet' },
+  { pkg: 'motion-client', dir: 'motion', dist: 'packages/motion/dist/vera-motion-client.min.js', what: 'the reader — delivery, drive and functions, no compiler' },
   /** The lean host on the directives kernel, its play-once driver and its opt-in modules. */
-  { pkg: 'motion-host', dir: 'motion', label: 'motion/host', dist: 'packages/motion/dist/vera-motion-host.min.js', what: 'the lean host — data-vd-motion compiled into content-named rules, on the kernel' },
-  { pkg: 'motion-transition', dir: 'motion', label: 'motion/transition', dist: 'packages/motion/dist/vera-motion-transition.min.js', what: 'the play-once driver — the trigger and the transition rules' },
-  { pkg: 'motion-presets', dir: 'motion', label: 'motion/presets', dist: 'packages/motion/dist/vera-motion-presets.min.js', what: 'named motions for the lean host' },
-  { pkg: 'motion-springs', dir: 'motion', label: 'motion/springs', dist: 'packages/motion/dist/vera-motion-springs.min.js', what: 'spring easings for the lean host' },
-  { pkg: 'motion-stagger', dir: 'motion', label: 'motion/stagger', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },
+  { pkg: 'motion-host', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host.min.js', what: 'the lean host — data-vd-motion compiled into content-named rules, on the kernel' },
+  { pkg: 'motion-transition', dir: 'motion', dist: 'packages/motion/dist/vera-motion-transition.min.js', what: 'the play-once driver — the trigger and the transition rules' },
+  { pkg: 'motion-presets', dir: 'motion', dist: 'packages/motion/dist/vera-motion-presets.min.js', what: 'named motions for the lean host' },
+  { pkg: 'motion-springs', dir: 'motion', dist: 'packages/motion/dist/vera-motion-springs.min.js', what: 'spring easings for the lean host' },
+  { pkg: 'motion-stagger', dir: 'motion', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },
+  /** The components and hooks that are public, by directory; a package joins when it is published (`tests/package-structure.test.mjs`). */
+  { pkg: 'components/select', dist: 'packages/components/select/dist/vera-select.min.js', what: '`<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox' },
+  { pkg: 'select-elements', dir: 'components/select', dist: 'packages/components/select/dist/vera-select-elements.min.js', what: 'the select class without registering it — for a page that defines its own tag; its own file, which imports what select\'s does' },
+  { pkg: 'hooks/listbox', dist: 'packages/hooks/listbox/dist/vera-listbox.min.js', what: 'the select behavior, headless; its own file, which imports core and @vera-hooks/light-dismiss' },
+  { pkg: 'hooks/light-dismiss', dist: 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js', what: 'outside-press and Escape dismissal, headless' },
 ];
+
+/**
+ * **The name a reader writes to import a row's file**: its package's name and the `exports` subpath whose target is that
+ * file, the root first. Derived, never written by hand: the README's table printed `@verajs/directives/directives-kernel`
+ * and the rest, names no `exports` map holds, while a second table used hand labels that the first one ignored. A row
+ * whose file no subpath exports throws, because a size claimed under a name nobody can import is no claim.
+ *
+ * @param {{ pkg: string, dir?: string, dist: string }} m
+ * @returns {string}
+ */
+export const specifier = (m) => {
+  const dir = `packages/${m.dir ?? m.pkg}/`;
+  const manifest = JSON.parse(readFileSync(new URL(`../${dir}package.json`, import.meta.url), 'utf8'));
+  if (!m.dist.startsWith(dir)) throw new Error(`${m.pkg}: its file ${m.dist} is not in ${dir}`);
+  const file = `./${m.dist.slice(dir.length)}`;
+  /** Every path a condition object can resolve to, at any depth. */
+  const targets = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(targets) : []);
+  const subpaths = Object.keys(manifest.exports ?? {}).filter((key) => targets(manifest.exports[key]).includes(file));
+  if (subpaths.length === 0) throw new Error(`${m.pkg}: no subpath of ${manifest.name}'s exports resolves to ${file}`);
+  /** The root when it is one of them, else the first listed: the manifest's own order, the one a reader sees. */
+  const subpath = subpaths.includes('.') ? '.' : subpaths[0];
+  return subpath === '.' ? manifest.name : `${manifest.name}${subpath.slice(1)}`;
+};

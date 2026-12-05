@@ -3,18 +3,18 @@
 A tiny, modular reactive framework built on native web components — intended to replace React and
 heavier libraries on most builds.
 
-No virtual DOM. No framework runtime shipped to the client. No runtime dependencies.
+No virtual DOM. No framework runtime shipped to the client. No third-party runtime dependencies.
 
 <!--size:table.modules-->
 | Module | Standalone | gzipped |
 | --- | ---: | ---: |
-| `@verajs/core` | 21.37 KB | **8.21 KB** |
+| `@verajs/core` | 21.39 KB | **8.22 KB** |
 | `@verajs/lite` | 9.68 KB | 4.21 KB |
 | `@verajs/static` | 3.50 KB | 1.74 KB |
 | `@verajs/renderer` | 15.07 KB | 6.30 KB |
 | `@verajs/router` | 10.99 KB | 4.53 KB |
 | `@verajs/autoloader` | 4.29 KB | 1.87 KB |
-| `@verajs/styles` | 2.83 KB | 1.39 KB |
+| `@verajs/styles` | 3.20 KB | 1.53 KB |
 | `@verajs/renderer/spread` | 3.36 KB | 1.66 KB |
 | `@verajs/renderer/tag` | 4.96 KB | 2.41 KB |
 | `@verajs/store` | 1.80 KB | 925 B |
@@ -33,24 +33,30 @@ No virtual DOM. No framework runtime shipped to the client. No runtime dependenc
 | `@verajs/renderer/hydration` | 8.25 KB | 3.50 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
-| `@verajs/directives` | 15.93 KB | 6.23 KB |
-| `@verajs/directives/directives-standalone` | 32.74 KB | 12.15 KB |
-| `@verajs/directives/directives-kernel` | 4.16 KB | 1.91 KB |
-| `@verajs/directives/directives-expressions` | 5.68 KB | 2.35 KB |
-| `@verajs/directives/directives-interactions` | 10.64 KB | 3.85 KB |
-| `@verajs/directives/directives-query` | 7.47 KB | 3.14 KB |
-| `@verajs/directives/directives-sensors` | 7.77 KB | 3.09 KB |
-| `@verajs/directives/directives-remote` | 9.30 KB | 3.77 KB |
-| `@verajs/directives/directives-motion` | 80.76 KB | 26.53 KB |
-| `@verajs/motion` | 38.07 KB | 12.69 KB |
-| `@verajs/motion/motion-ssr` | 38.61 KB | 12.57 KB |
-| `@verajs/motion/motion-client` | 8.91 KB | 3.32 KB |
-| `@verajs/motion/motion-host` | 5.82 KB | 2.74 KB |
-| `@verajs/motion/motion-transition` | 1.59 KB | 832 B |
-| `@verajs/motion/motion-presets` | 1.09 KB | 376 B |
-| `@verajs/motion/motion-springs` | 523 B | 389 B |
-| `@verajs/motion/motion-stagger` | 552 B | 366 B |
+| `@verajs/directives/core` | 16.81 KB | 6.51 KB |
+| `@verajs/directives/standalone` | 33.64 KB | 12.44 KB |
+| `@verajs/directives/kernel` | 4.23 KB | 1.93 KB |
+| `@verajs/directives/expressions` | 5.77 KB | 2.39 KB |
+| `@verajs/directives/interactions` | 11.20 KB | 4.12 KB |
+| `@verajs/directives/query` | 7.55 KB | 3.18 KB |
+| `@verajs/directives/sensors` | 7.86 KB | 3.13 KB |
+| `@verajs/directives/remote` | 9.39 KB | 3.82 KB |
+| `@verajs/directives/motion` | 81.57 KB | 26.93 KB |
+| `@verajs/motion` | 38.61 KB | 12.93 KB |
+| `@verajs/motion/ssr` | 39.30 KB | 12.88 KB |
+| `@verajs/motion/client` | 8.91 KB | 3.32 KB |
+| `@verajs/motion/host` | 5.82 KB | 2.74 KB |
+| `@verajs/motion/transition` | 1.59 KB | 832 B |
+| `@verajs/motion/presets` | 1.09 KB | 376 B |
+| `@verajs/motion/springs` | 523 B | 389 B |
+| `@verajs/motion/stagger` | 552 B | 366 B |
+| `@vera-components/select` | 28.55 KB | 8.75 KB |
+| `@vera-components/select/elements` | 28.36 KB | 8.67 KB |
+| `@vera-hooks/listbox` | 4.75 KB | 2.09 KB |
+| `@vera-hooks/light-dismiss` | 717 B | 438 B |
 <!--/size:table.modules-->
+
+Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/core`, `@vera-components/select`, `@vera-components/select/elements` and `@vera-hooks/listbox`.
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->12.9 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.
@@ -62,8 +68,9 @@ Reproduce it with `cd bench && npm install`, then `npm run build && node bench/s
 repository root.
 
 > **Status: early, pre-1.0.** Published to npm since 2026-08-21 — `core`, `renderer`, `router`,
-> `autoloader`, `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` are live, each with a
-> provenance attestation.
+> `autoloader`, `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` are live.
+> `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss` are on npm too. The first versions were
+> published by hand and have no provenance attestation; the rest come from CI, each with one.
 > Versions are per-package and move independently; npm is the source of truth for current numbers.
 > The structure and tooling are still being reworked, after which the project gets an honest
 > viability evaluation.

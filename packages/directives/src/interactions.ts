@@ -5,6 +5,7 @@
  * reflections are one engine-owned hook each; `state`/`every`/`sync`/`persist`/focus are
  * setup-only or setup+apply. Nothing here touches the renderer — adjectives, never nouns.
  */
+import { bridge } from './bridge.js';
 import { isObject, sameValue } from './parse.js';
 import type { Ctx, Directive } from './types.js';
 
@@ -76,13 +77,34 @@ const style: Directive = {
   },
 };
 
-/** `text` writes textContent — never markup, and it REPLACES all children (design §20, minor). */
+/**
+ * The elements a bound text may not be written into, by local name: a script's text is code and a style's is the page's
+ * CSS, and the never-shown ones the renderer lists as `NEVER_SHOWN` (`packages/renderer/src/renderer.ts`) are read raw by a
+ * browser and written raw by a serializer, so a value there can end its element and put markup in the page. Held equal to
+ * the renderer's by `tests/directives-sinks.test.mjs`. By `localName`, since a prefixed `svg:script` is a script too;
+ * without case, since an element made as `SCRIPT` is one again when its saved markup is parsed.
+ */
+const RAW_TEXT = /^(?:script|style|iframe|noscript|xmp|noembed|noframes|plaintext)$/i;
+
+/**
+ * `text` writes textContent — never markup, and it REPLACES all children (design §20, minor).
+ *
+ * **Refused on `RAW_TEXT`'s elements, whatever the value**: a component's template writes those, by the renderer's rules.
+ * Decided once, at setup: an ordinary element's write pays nothing for it.
+ */
 const text: Directive = {
   name: 'text',
   value: 'expression',
   docs: { summary: 'Sets the element text from the expression. textContent, never markup.', example: 'data-vd-text="total"' },
   /** Declarative: the server writes this reflection, so it is right before any JS runs. */
   ssr: true,
+  setup(el, ctx) {
+    /** Every name `RAW_TEXT` holds is 3 to 9 letters long: an ordinary `b` or `span` is answered by its length alone. */
+    const name = el.localName;
+    if (name.length < 3 || name.length > 9 || !RAW_TEXT.test(name)) return;
+    ctx.reject('text-refused-target', [el.localName]);
+    return { apply() {} };
+  },
   apply(el, value) {
     const next = value === null || value === undefined ? '' : String(value);
     /** Compare before writing (the list/counts rule, applied to the DOM): an identical write
@@ -102,18 +124,36 @@ const text: Directive = {
  */
 const FORM_PROPS = new Set(['value', 'checked', 'selected', 'open']);
 /**
- * Sinks a bound expression may never reach. Three groups, and the middle one was MISSING:
- * navigation and script (`href`, `src`, `srcdoc`, `on*`); **the submit and fetch sinks a form
- * can carry** — `formaction`/`action` redirect a POST, `srcset`/`poster`/`data`/`background`
- * fetch, `ping` beacons — which an attribute an author or a CMS writes must not be able to aim;
- * and the two that simply have their own door (`style`, `class`). `hidden` joins them for the
- * same one-door reason: it is `show` with inverted polarity.
+ * Sinks a bound expression may never reach. Navigation and script: `href`, `src`, `srcdoc`, `xlink:href`, every `on*`;
+ * **the submit and fetch sinks** — `formaction`/`action` redirect a POST,
+ * `srcset`/`imagesrcset`/`poster`/`data`/`background` fetch, `ping` beacons — which an attribute an author or a CMS writes
+ * must not be able to aim; an SVG animation's values (`to`, `from`, `by`, `values`), which put a `javascript:` URL on the
+ * link they animate (a click runs it in Chromium 159, Firefox 159 and WebKit 27.2); `http-equiv`, which makes a `<meta>` an
+ * instruction to the browser; `sandbox`, where a value can only loosen what the author set; and the two that simply have
+ * their own door (`style`, `class`). `hidden` joins them for the same one-door reason: it is `show` with inverted polarity. Every name
+ * of the renderer's `URL_SINK` is here (`tests/directives-sinks.test.mjs`).
+ *
+ * Then every directive's own attribute: written by a bind, data would be a directive's configuration (a request, a swap,
+ * another key's value), since a directive restarts when its attribute changes. `data-vd-untrusted` is one of them. Any
+ * namespace (`data-acme-vd-x`): a page can hold several kernels, and this pack knows no prefix but its own.
+ *
+ * **By name, whatever the element and the value, and without case.** Parsed HTML is lower case already, but an SVG
+ * attribute set by `setAttributeNS` or an XML import keeps its capitals, and the markup it is saved as is lower-cased when
+ * it is parsed again. Only the judging ignores case: the attribute is written as the author spelled it (`viewBox`).
+ * Judged as a Set on the lower-cased name and two prefix tests, not one case-blind regular expression: 13 to 19 ns a
+ * call faster at setup in Chromium 159, Firefox 159 and WebKit 27.2 (in Node the regular expression read faster; the
+ * engines decide).
+ *
+ * An iframe's `allow` is not here: by name it would be refused on a custom element too, it is bound for real uses, and the
+ * browser asks the user for what it names. The rules read the element at setup: an `http-equiv` a script adds later is that
+ * script's own.
  */
 const REFUSED_BIND = new Set([
-  'href', 'src', 'srcdoc', 'style', 'class',
-  'action', 'formaction', 'srcset', 'ping', 'poster', 'data', 'background',
-  'hidden',
+  'href', 'src', 'xlink:href', 'action', 'formaction', 'data', 'to', 'from', 'by', 'values', 'srcdoc', 'style', 'class',
+  'srcset', 'imagesrcset', 'ping', 'poster', 'background', 'hidden', 'http-equiv', 'sandbox',
 ]);
+/** A directive's own attribute in any namespace (`data-vd-x`, `data-acme-vd-x`), tested on the lower-cased name. */
+const DIRECTIVE_ATTR = /^data-(?:.+-)?vd-/;
 const bind: Directive = {
   name: {
     match: (suffix: string) => (suffix.startsWith('bind-') ? { target: suffix.slice(5) } : null),
@@ -122,9 +162,22 @@ const bind: Directive = {
   docs: { summary: 'Binds one attribute (or form property) to an expression.', example: 'data-vd-bind-aria-expanded="open"' },
   /** Declarative: the server writes this reflection, so it is right before any JS runs. */
   ssr: true,
-  setup(_el, ctx) {
+  setup(el, ctx) {
     const target = (ctx.selection as { target: string }).target;
-    if (REFUSED_BIND.has(target) || target.startsWith('on')) {
+    /** Judged without case (see `REFUSED_BIND`); written as spelled. */
+    const name = target.toLowerCase();
+    /**
+     * A script's `type` decides whether its text is code, so a bound one is always refused, whatever the script holds. A
+     * `<meta http-equiv>`'s `content` is an instruction: a refresh navigates with no click (written by script, in Chromium 159
+     * and WebKit 27.2; in served markup, in Firefox 159 too). A `<meta name="description">`'s `content` binds.
+     */
+    if (
+      REFUSED_BIND.has(name) ||
+      name.startsWith('on') ||
+      (name.startsWith('data-') && DIRECTIVE_ATTR.test(name)) ||
+      (name === 'type' && el.localName.toLowerCase() === 'script') ||
+      (name === 'content' && el.getAttributeNames().some((n) => n.toLowerCase() === 'http-equiv'))
+    ) {
       ctx.reject('bind-refused-target', [target]);
       return;
     }
@@ -752,7 +805,10 @@ export { onFamilyFull as onFamily };
  * the engine's, not a pack's). That absence is also what keeps this module importing nothing
  * from the engine, which is what makes the additive single-file build possible at all.
  */
-export const interactions: Directive[] = [
+const interactionDirectives: Directive[] = [
   show, classDirective, style, text, bind, init, every, watch, sync, persist,
   focusOn, focusTrap, focusReturn, docClass, scrollLock, copy, scrollTo, on,
 ];
+
+/** The interactions pack, callable by either host (`bridge.ts`). */
+export const interactions = bridge('interactions', interactionDirectives);

@@ -18,8 +18,8 @@ their own runtime, or emit first frames at build time.
 
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
-| `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->12 996 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
-| `./ssr` | <!--size:motion-ssr.gzip.bytes-->12 876 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
+| `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->13 239 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
+| `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 188 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
 | `./host` | <!--size:motion-host.gzip.bytes-->2 809 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/kernel`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./transition` | <!--size:motion-transition.gzip.bytes-->832 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
@@ -86,6 +86,12 @@ produces on a live server. Any toolchain that ends in HTML files can run it as a
 `renderMotion(document, { wire })` takes the rendered page as a full document: parse vera SSR's
 output (a string) with jsdom and pass that. The server DOM's global `document` is not the page and
 is refused (`motion-ssr-not-a-page`).
+
+A text value (a color, a gradient, a shadow) and a `when` selector must close what they open and stay inside their own
+declaration; one that does not is refused on both sides and named in `problems`. An unquoted `url(a.png)` in a text row
+of your own vocabulary is refused too, as is a space before the quote: write `url("a.png")` (CSS reads strings and comments inside an unquoted one as
+part of the address). Every `<` in an emitted rule is written
+as a CSS escape, so a string that holds one is the same string to CSS and never markup to HTML.
 
 ### Seeing what the server refused
 

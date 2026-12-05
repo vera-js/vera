@@ -23,6 +23,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { packageDirs } from '../scripts/packages.mjs';
+import { MODULES, specifier as rowName } from '../scripts/size-modules.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -41,7 +42,7 @@ const entryPoints = () => {
       const production = typeof target === 'object' ? (target.default ?? target.import ?? null) : target;
       const bundle =
         typeof production === 'string' && production.endsWith('.min.js')
-          ? `packages/${directory}/${production.replace(/^\.\//, '')}`
+          ? `${directory}/${production.replace(/^\.\//, '')}`
           : null;
       found.push({
         specifier: json.name + (subpath === '.' ? '' : subpath.slice(1)),
@@ -54,14 +55,17 @@ const entryPoints = () => {
 
 /** Quoted `packages/…/*.min.js` paths named anywhere in a file — what its list actually covers. */
 const bundlePathsIn = (path, atLeast) => {
-  const found = new Set(read(path).match(/packages\/[\w-]+\/dist\/[\w.-]+\.min\.js/g) ?? []);
+  const found = new Set(read(path).match(/packages\/[\w-]+(?:\/[\w-]+)?\/dist\/[\w.-]+\.min\.js/g) ?? []);
   assert.ok(found.size >= atLeast, `${path}: found only ${found.size} bundle paths — the scan is broken, not the list`);
   return found;
 };
 
-/** Quoted `@verajs/…` specifiers named anywhere in a file. */
+/** The three scopes a public package is named in; the test below holds every public name to it. */
+const SPECIFIER = /@(?:verajs|vera-components|vera-hooks)\/[\w-]+(?:\/[\w-]+)?/g;
+
+/** Specifiers in those scopes named anywhere in a file. */
 const specifiersIn = (path, atLeast) => {
-  const found = new Set(read(path).match(/@verajs\/[\w-]+(?:\/[\w-]+)?/g) ?? []);
+  const found = new Set(read(path).match(SPECIFIER) ?? []);
   assert.ok(found.size >= atLeast, `${path}: found only ${found.size} specifiers — the scan is broken, not the list`);
   return found;
 };
@@ -112,6 +116,9 @@ const NOT_IMPORTABLE = {
 test('every entry that ships a bundle has its size tracked and claimed', () => {
   const claimed = bundlePathsIn('scripts/size-modules.mjs', 10);
   const missing = [];
+  /** THE CONTROL: a wrong path reads every bundle as absent, and then this row has nothing to check (it did, 2026-12-03). */
+  const shipped = entryPoints().filter(({ bundle }) => bundle !== null);
+  assert.ok(shipped.length >= 25, `only ${shipped.length} entries resolved to a built bundle: the path is wrong, or nothing is built`);
   for (const { specifier, bundle } of entryPoints()) {
     if (bundle === null || specifier in NO_SIZE_CLAIM) continue;
     if (!claimed.has(bundle)) missing.push(`${specifier} — not in scripts/size-modules.mjs`);
@@ -119,6 +126,39 @@ test('every entry that ships a bundle has its size tracked and claimed', () => {
   assert.deepEqual(missing, [], 'a shipped bundle whose size nothing generates will drift, and silently');
   /** THE CONTROL: a scan that matched nothing would report every entry, or none. */
   assert.ok(claimed.size >= 12, `the scan found only ${claimed.size} bundles — it is broken, not the list`);
+});
+
+/**
+ * **The README names the rows whose file imports other packages**, because such a row's number leaves those imports out.
+ * The names are read from the built files, so a row that starts importing, or stops, is red until the sentence agrees.
+ */
+test('the README names exactly the size rows whose file imports others', () => {
+  const importing = MODULES.filter((m) => /(?:from|import)\s*["']@(?:verajs|vera-components|vera-hooks)\//.test(read(m.dist)));
+  const sentence = /Some rows are one file that imports others[^\n]*/.exec(read('README.md'))?.[0] ?? '';
+  const named = [...sentence.matchAll(/`([^`]+)`/g)].map(([, quoted]) => quoted);
+  assert.ok(importing.some((m) => m.pkg === 'store') && !importing.some((m) => m.pkg === 'core'), 'CONTROL: store imports core, core imports nothing');
+  assert.deepEqual(named.sort(), importing.map(rowName).sort(), 'the sentence under the size table and the built files disagree');
+});
+
+/**
+ * **Every size row is printed under a name its package exports for that row's own file**, so a reader can install what
+ * the table weighs. The README and the per-module table both print `rowName`.
+ */
+test('every size row names the export that resolves to its own file', () => {
+  const names = MODULES.map(rowName);
+  assert.ok(names.length >= 40, `CONTROL: only ${names.length} rows named`);
+  assert.ok(names.includes('@verajs/directives/kernel') && names.includes('@verajs/motion') && names.includes('@vera-components/select/elements'), 'CONTROL: a subpath, a root preferred over its alias, and another scope');
+  assert.equal(names.filter((name) => /\/(?:directives|motion)-/.test(name)).length, 0, 'no directory-derived name like `@verajs/directives/directives-kernel`');
+  assert.throws(() => rowName({ pkg: 'core', dist: 'packages/core/dist/not-exported.min.js' }), /no subpath of @verajs\/core's exports/, 'CONTROL: a file no subpath exports is refused');
+  const table = /<!--size:table\.modules-->([\s\S]*?)<!--\/size:table\.modules-->/.exec(read('README.md'))?.[1] ?? '';
+  assert.deepEqual([...table.matchAll(/^\| `([^`]+)`/gm)].map(([, name]) => name), names, "the README's table prints every row by its export");
+});
+
+test('every public entry is named in a scope these scans read', () => {
+  const unread = entryPoints().map(({ specifier }) => specifier).filter((specifier) => specifier.match(SPECIFIER)?.[0] !== specifier);
+  assert.deepEqual(unread, [], 'a public name the specifier scan cannot match would read as missing from every list, or be missed');
+  assert.ok('@vera-hooks/light-dismiss'.match(SPECIFIER), 'CONTROL: the scan reads the hooks scope');
+  assert.equal('@someone-else/light-dismiss'.match(SPECIFIER), null, 'CONTROL: and not any scope at all');
 });
 
 test('every entry point is on exactly one side of the Node-safety list', () => {
@@ -185,7 +225,7 @@ test('every document that carries a size claim is one the sync script reads', ()
    * every package README as unchecked, which is the loud direction, but wrong.
    */
   const targets = new Set(script.match(/'[\w./-]+\.(?:md|txt)'/g)?.map((quoted) => quoted.slice(1, -1)) ?? []);
-  for (const [, key] of script.matchAll(/\b(?:dir|pkg): '([\w-]+)'/g)) targets.add(`packages/${key}/README.md`);
+  for (const [, key] of script.matchAll(/\b(?:dir|pkg): '([\w/-]+)'/g)) targets.add(`packages/${key}/README.md`);
   assert.ok(targets.size >= 8, `found only ${targets.size} target files — the scan is broken, not the list`);
 
   /** Every markdown file in the repository's own docs that carries a marker. */

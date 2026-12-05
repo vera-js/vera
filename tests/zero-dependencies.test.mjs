@@ -26,6 +26,25 @@ const packages = packageFiles('package.json')
   .filter((manifest) => !manifest.private)
   .sort((a, b) => a.name.localeCompare(b.name));
 
+/**
+ * **First-party is a package this repository publishes, by its exact name.** A scope prefix would pass a typo, and a name
+ * anyone else could hold in one of our scopes; a package here that is still private would pass too, and an install of the
+ * package that names it would fail.
+ */
+const PUBLIC_NAMES = new Set(packages.map((manifest) => manifest.name));
+const thirdParty = (names) => names.filter((name) => !PUBLIC_NAMES.has(String(name)));
+
+test('a dependency counts as ours only by the exact name of a package published here', () => {
+  const unpublished = packageFiles('package.json')
+    .map((file) => JSON.parse(readFileSync(join(root, file), 'utf8')))
+    .filter((manifest) => manifest.private)
+    .map((manifest) => manifest.name);
+  assert.ok(unpublished.includes('@verajs/shared-utils'), 'CONTROL: a private package of this repository to plant');
+  assert.deepEqual(thirdParty(['@vera-hooks/listbox', '@verajs/core']), [], 'CONTROL: two of ours pass');
+  const planted = ['lit-html', '@vera-hooks/listbx', '@vera-hooks/someone-elses', ...unpublished];
+  assert.deepEqual(thirdParty(planted), planted, 'a third party, a typo, an unknown name in our scope, and a package not published');
+});
+
 test('every published package declares zero third-party dependencies', () => {
   assert.ok(packages.length >= 7, `only found ${packages.length} published packages`);
   const offenders = [];
@@ -52,7 +71,7 @@ test('every published package declares zero third-party dependencies', () => {
       ...(Array.isArray(manifest.bundledDependencies) ? manifest.bundledDependencies : Object.keys(manifest.bundledDependencies ?? {})),
       ...(Array.isArray(manifest.bundleDependencies) ? manifest.bundleDependencies : Object.keys(manifest.bundleDependencies ?? {})),
     ];
-    const third = declared.filter((name) => !String(name).startsWith('@verajs/'));
+    const third = thirdParty(declared);
     if (third.length) offenders.push(`${manifest.name}: ${[...new Set(third)].join(', ')}`);
   }
   assert.deepEqual(offenders, [], `these published packages depend on third-party code:\n  ${offenders.join('\n  ')}`);
@@ -62,13 +81,13 @@ test('the document names every published package, and counts them right', () => 
   const doc = readFileSync(new URL('../docs/features/zero-dependencies.md', import.meta.url), 'utf8');
 
   const missing = packages
-    .map((manifest) => manifest.name.replace('@verajs/', ''))
+    .map((manifest) => manifest.name.replace('@verajs/', '')) // the other scopes are written whole in the document
     .filter((short) => !doc.includes(`\`${short}\``));
   assert.deepEqual(missing, [], `published packages the document does not name: ${missing.join(', ')}`);
 
   /** The written-out number, so "eleven" cannot drift from eleven. */
   const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
   const claimed = /All (\w+) published packages/.exec(doc);
   assert.ok(claimed, 'the document no longer states how many published packages there are');
   assert.equal(

@@ -1026,7 +1026,7 @@ export class VeraSelect extends HTMLElement {
                         part="pill-remove"
                         type="button"
                         aria-label=${(words(this, 'remove-message', 'Remove {label}', { label: option.label }))}
-                        @click=${(event: Event) => removePill(event, option)}
+                        @click=${(event: Event) => /*@__NOINLINE__*/ removePill(event, option)}
                       >
                         ✕
                       </button>`}

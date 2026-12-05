@@ -7,10 +7,9 @@
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { join, extname, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { extname } from 'node:path';
+import { HOST, servedFile } from '../served-file.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(process.env.PORT) || 5178;
 
 const TYPES = {
@@ -23,10 +22,7 @@ const TYPES = {
 };
 
 createServer(async (request, response) => {
-  let path = normalize(new URL(request.url, 'http://x').pathname).replace(/^\/+/, '');
-  if (path === '' || path.endsWith('/')) path += 'index.html';
-  const file = join(ROOT, path);
-  if (!file.startsWith(ROOT)) return response.writeHead(403).end();
+  const file = await servedFile(request.url);
   try {
     const body = await readFile(file);
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
@@ -34,4 +30,4 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end('not found');
   }
-}).listen(PORT, () => console.log(`light-DOM slots: http://localhost:${PORT}/examples/light-slots/`));
+}).listen(PORT, HOST, () => console.log(`light-DOM slots: http://localhost:${PORT}/examples/light-slots/`));

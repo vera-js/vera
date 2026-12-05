@@ -64,8 +64,12 @@ const walk = (dir) => {
 };
 walk(root);
 
-/** A URL ends at whitespace, a quote, `)` — or a backtick, since prose writes one in inline code (`` `https://…` ``). */
-const URL_PATTERN = /cdn\.jsdelivr\.net\/npm\/(@verajs\/[a-z][a-z-]*)(?:@([^/\s"')`]+))?\/([^\s"')`]+)/g;
+/**
+ * A URL ends at whitespace, a quote, `)` — or a backtick, since prose writes one in inline code (`` `https://…` ``).
+ * Every scope this repository publishes is matched: a pattern for `@verajs/` alone read a component's CDN page, whose
+ * `@vera-components/` and `@vera-hooks/` URLs are half its import map, as nothing to check.
+ */
+const URL_PATTERN = /cdn\.jsdelivr\.net\/npm\/(@vera(?:js|-components|-hooks)\/[a-z][a-z-]*)(?:@([^/\s"')`]+))?\/([^\s"')`]+)/g;
 
 const references = [];
 for (const file of files)
@@ -78,6 +82,9 @@ test('the CDN references are where this expects them', () => {
     references.length >= 15,
     `only ${references.length} jsdelivr references found — the pattern has probably stopped matching`
   );
+  /** CONTROL: each published scope is read, so a component's or a hook's URL is checked like core's. */
+  for (const scope of ['@verajs/', '@vera-components/', '@vera-hooks/'])
+    assert.ok(references.some((reference) => reference.name.startsWith(scope)), `no ${scope} URL was read`);
 });
 
 test('every CDN url names a package that exists', () => {

@@ -17,6 +17,10 @@ import { iifes } from './iife-count.mjs';
 import { packageDirs } from '../scripts/packages.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+/**
+ * "own sheet" below (2026-12-02): adoptOwnSheet has a second caller in every bundle that inlines it (a kept move into
+ * another root adopts the sheet again), so it is a kept function, no longer pasted into its one caller.
+ */
 const PINS = {
   'packages/autoloader/dist/vera-autoloader.min.js': 0,
   'packages/cms/dist/vera-cms-cli.min.js': 12,
@@ -34,14 +38,14 @@ const PINS = {
    * is seen. 1: `renderInto`, `connectedCallback`'s one call, pasted in (run once per element).
    */
   'packages/static/dist/vera-static.min.js': 1,
-  'packages/directives/dist/vera-directives-core.min.js': 13,
+  'packages/directives/dist/vera-directives-core.min.js': 11, // 13 → 11 (2026-12-01): the engine layer on the kernel adopts the base sheet and adds the delegated listener from toKernel too, so adopt and listen have two callers each and are no longer pasted in
   'packages/directives/dist/vera-directives-expressions.min.js': 0,
   'packages/directives/dist/vera-directives-interactions.min.js': 1,
   'packages/directives/dist/vera-directives-motion.min.js': 45, // 46 → 45 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
   'packages/directives/dist/vera-directives-query.min.js': 6,
   'packages/directives/dist/vera-directives-remote.min.js': 3,
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
-  'packages/directives/dist/vera-directives-standalone.min.js': 25, // 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
+  'packages/directives/dist/vera-directives-standalone.min.js': 23, // 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
   'packages/directives/dist/vera-directives-kernel.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
   'packages/directives/dist/vera-directives.min.js': 81, // 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
   'packages/components/field/dist/vera-field-element.min.js': 11,
@@ -77,7 +81,7 @@ const PINS = {
   'packages/components/checkbox/dist/vera-checkbox-element.min.js': 6,
   'packages/components/checkbox/dist/vera-checkbox.min.js': 6,
   /**
-   * 2 each (2026-12-01, new): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
+   * 2 each (2026-12-01, new; 1 since 2026-12-02, "own sheet"): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
    * floor and against Shoelace and Chakra.
    */
@@ -231,7 +235,7 @@ const PINS = {
   'packages/hooks/labeled/dist/vera-labeled.min.js': 4,
   'packages/hooks/roving-focus/dist/vera-roving-focus-internal.min.js': 1,
   'packages/hooks/roving-focus/dist/vera-roving-focus.min.js': 2,
-  'packages/hooks/listbox/dist/vera-listbox.min.js': 2,
+  'packages/hooks/listbox/dist/vera-listbox.min.js': 2, // 3 → 2 with 0.1.1's listbox changes: one fewer single-use function is pasted
   'packages/hot/dist/vera-hot-vite.min.js': 0,
   'packages/hot/dist/vera-hot.min.js': 2,
   'packages/inserts/dist/vera-inserts.min.js': 0,

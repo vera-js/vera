@@ -116,7 +116,8 @@ are pre-1.0. Reaching `1.0.0` is what removes the footgun.
 
 A new package cannot be published by CI on its first release, because npm will not let a trusted
 publisher be configured for a package that does not exist yet, and CI has no other credential by
-design. The first version goes up by hand; every version after that is an ordinary release.
+design. The first version goes up by hand; every version after that is an ordinary release, once the binding is
+entered in `scripts/confirmed-publishers.json` (below).
 
 ```sh
 npx changeset version                       # bump everything that has a changeset
@@ -128,8 +129,16 @@ cd packages/<name> && npm publish && cd ../..
 
 # Attach the trusted publisher, so CI owns it from here on. Needs no 2FA approval.
 npm trust github @verajs/<name> --file release.yml --repo vera-js/vera --allow-publish -y
-npm trust list @verajs/<name>               # confirm before pushing
+npm trust list @verajs/<name>               # confirm before pushing (needs the second factor)
+```
 
+Then enter what `npm trust list` printed in `scripts/confirmed-publishers.json`, under `bindings`:
+`"@verajs/<name>": { "workflow": "release.yml", "read": "<the day>", "line": "<its line, as printed>" }`. The release
+gate and CI read the registry, which shows only who published the latest version; for a package whose only version was
+published by hand that is never the trusted publisher, so without the entry `check-publishers` is red and nothing
+publishes. The entry turns red itself once CI has published the package: remove it in the next commit.
+
+```sh
 node scripts/tag-release.mjs
 git push --atomic origin HEAD:main $(git tag --points-at HEAD)   # CI publishes everything else
 ```

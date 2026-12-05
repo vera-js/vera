@@ -52,7 +52,12 @@ it('frame 0 paints from server CSS alone, and the client takes over the same ide
    *  server, sharing rules with any twin (the offset is a var, not a rule fork). */
   expect(host.querySelector('#member').getAttribute('data-vm-motion'),
     'the stagger member paints server-side since 8a').to.equal(MOTION_MARKERS.member);
-  expect(MOTION_REPORT.rendered, 'the fixture really covered the page').to.equal(6);
+  expect(MOTION_REPORT.rendered, 'the fixture really covered the page').to.equal(7);
+
+  /** A `when` whose string holds a `<` is written as a CSS escape: the sheet stays whole and the rule still matches. */
+  expect(MOTION_CSS, 'CONTROL: the escape is in the sheet').to.contain('\\3c ');
+  const gated = host.querySelector('#gated');
+  expect(getComputedStyle(gated).filter, "the escaped selector matches: the element is at its played state").to.match(/opacity\(0\.7/);
 
   /** Transition-mode play arrives PRE-ARMED: base paints with the longhands already legal
    *  (first paint IS base, so nothing fires), and no seek variable exists for it. */

@@ -1,8 +1,10 @@
 export * from './adopt-property.js';
+export * from './after-move.js';
 export * from './diagnostic.js';
 export * as SHARED from './diagnostics.js';
 export * from './markup-grammar.js';
 export * from './namespaces.js';
+export * from './tag-shape.js';
 export * from './define-checks.js';
 export * from './dev-values.js';
 export * from './utils.js';

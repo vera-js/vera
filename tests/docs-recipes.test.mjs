@@ -35,6 +35,7 @@ const blocks = [...README.matchAll(/```(\w+)\n([\s\S]*?)```/g)].map(([, lang, bo
 const PACKAGES = {
   '@vera-components/select': 'vera-components/select',
   '@vera-components/select/fonts': 'vera-components/select/fonts',
+  '@vera-components/select/elements': 'vera-components/select/elements',
   '@vera-hooks/light-dismiss': 'vera-hooks/light-dismiss',
   '@vera-hooks/listbox': 'vera-hooks/listbox',
   '@vera-hooks/labeled': 'vera-hooks/labeled',
@@ -434,6 +435,8 @@ const EXPECTED_RECIPES = {
   'packages/components/field/README.md': 1,
   'packages/components/icon/README.md': 1,
   'packages/components/select/README.md': 2, // the move into packages/components (2026-11-21) gave select its first recipe; 1 → 2: a select of fonts (2026-12-02)
+  'packages/hooks/light-dismiss/README.md': 1,
+  'packages/hooks/listbox/README.md': 1,
   /** Newly runnable: the runner had no `MutationObserver` and executed recipes as `data:` URLs, so
    * `import.meta.url` was a base64 blob and the autoloader refused it. Both fixed, so the package's
    * quick start is executed rather than merely printed. */
@@ -535,3 +538,86 @@ for (const { path, body, index } of recipes) {
     );
   });
 }
+
+/* ── A component's CDN page ───────────────────────────────────────────────────────────────────────
+ *
+ * Select's README shows a whole buildless page: an import map, the select in the page's own markup, and a module that
+ * wires before it loads the component. Three things about it are decided here, offline, against this tree:
+ *
+ * 1. **The map is complete.** Every bare specifier a mapped bundle imports is itself mapped: an unmapped one is a page
+ *    that throws on load in every browser, and the map is the only place a reader learns the five a select needs.
+ * 2. **Each URL is the file the package resolves its specifier to** (`exports[subpath].default`), so the CDN page runs
+ *    the same bundle an npm build does.
+ * 3. **The page draws, warning-free; the wrong order draws nothing.** The markup is in the page before the select is
+ *    defined, as a static page has it. CONTROL: the same page with the select imported statically (hoisted above
+ *    `wire()`) prints core's `no-renderer` and draws an empty shadow root, so the run can tell the two apart.
+ */
+
+const SELECT_README = readFileSync(new URL('../packages/components/select/README.md', import.meta.url), 'utf8');
+const selectPage = [...SELECT_README.matchAll(/```html\n([\s\S]*?)```/g)].map(([, body]) => body).find((body) => body.includes('importmap'));
+const manifests = new Map(packageFiles('package.json').map((file) => {
+  const json = JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
+  return [json.name, { json, dir: file.replace(/package\.json$/, '') }];
+}));
+/** A bare specifier: a scoped name, imported statically, for its side effect, or dynamically. */
+const BARE = /(?:\bfrom|\bimport)\s*\(?\s*["'](@[a-z0-9-]+\/[a-z0-9/-]+)["']/g;
+
+/** Runs the page's module in its own process, the select's markup already in the body; says what it drew. */
+const runPage = (script, markup) => {
+  const tail = `
+await new Promise((resolve) => setTimeout(resolve, 80));
+const select = document.querySelector('vera-select');
+if (!select.shadowRoot?.innerHTML) console.error('[docs-recipes] the select drew nothing');
+else if (select.value !== 'vanilla') console.error('[docs-recipes] the select reads ' + select.value);`;
+  /** The dynamic `import('…')` is resolved like a static one: the runner's file has no import map. */
+  const source = `document.body.innerHTML = ${JSON.stringify(markup)};\n${script}\n${tail}`.replace(
+    /\bimport\(\s*['"](@[a-z0-9-]+\/[a-z0-9/-]+)['"]\s*\)/g,
+    (whole, spec) => `import('${distUrl(PACKAGES[spec])}')`
+  );
+  const result = spawnSync('node', [...(isProduction ? [] : ['--conditions', 'development']), RUNNER, Buffer.from(resolveImports(source, null)).toString('base64')], {
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, `select's CDN page threw:\n${result.stderr}`);
+  return JSON.parse(result.stdout || '[]');
+};
+
+test("select's CDN page: its import map names every bare import, each at the file its package resolves", () => {
+  assert.ok(selectPage, "select's README has a CDN page (an html block with an import map)");
+  const map = JSON.parse(selectPage.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+  const keys = Object.keys(map);
+  /** CONTROL: the page maps what it imports itself, and the scan below reads a known bare import. */
+  assert.ok(keys.includes('@vera-components/select') && keys.includes('@verajs/core'), 'the map names the select and core');
+  const missing = [];
+  const wrongFile = [];
+  let read = 0;
+  for (const key of keys) {
+    const name = key.split('/').slice(0, 2).join('/');
+    const subpath = `.${key.slice(name.length)}`;
+    const url = map[key].match(/^https:\/\/cdn\.jsdelivr\.net\/npm\/(@[a-z0-9-]+\/[a-z0-9-]+)@[^/]+\/(.+)$/);
+    const manifest = manifests.get(name);
+    const target = manifest?.json.exports?.[subpath]?.default;
+    if (!url || url[1] !== name || `./${url[2]}` !== target) { wrongFile.push(`${key}: ${map[key]} (resolves to ${target})`); continue; }
+    /** The file the URL serves, the minified bundle, in both runs: the development build keeps workspace packages external. */
+    for (const [, spec] of readFileSync(new URL(`../${manifest.dir}${target.slice(2)}`, import.meta.url), 'utf8').matchAll(BARE)) {
+      read++;
+      if (!keys.includes(spec)) missing.push(`${key} imports ${spec}`);
+    }
+  }
+  assert.deepEqual(wrongFile, [], 'each URL is the file its package resolves the specifier to');
+  assert.ok(read >= 7, `only ${read} bare imports read across the mapped bundles: select's five and listbox's two at least`);
+  assert.deepEqual(missing, [], 'every bare import of a mapped bundle is mapped');
+});
+
+test("select's CDN page draws the select in its markup, warning-free; imported before wire() it draws nothing", () => {
+  const script = selectPage.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  const markup = selectPage.replace(/<script[\s\S]*?<\/script>/g, '').trim();
+  assert.match(markup, /^<form>[\s\S]*<vera-select name="flavor">[\s\S]*<\/form>$/, 'the page markup is the form alone');
+  assert.deepEqual(runPage(script, markup), [], 'the page draws the select, reads vanilla, and says nothing');
+
+  /** CONTROL: hoisted above wire(), the select is defined with no renderer: one no-renderer warning, nothing drawn. */
+  const wrongOrder = `import '@vera-components/select';\n${script.replace(/^.*await import\('@vera-components\/select'\).*$/m, '')}`;
+  assert.notEqual(wrongOrder, `import '@vera-components/select';\n${script}`, 'CONTROL: the dynamic import was taken out');
+  const noise = runPage(wrongOrder, markup);
+  assert.equal(noise.filter((line) => line.includes('no-renderer')).length, 1, `CONTROL: one no-renderer warning, got ${JSON.stringify(noise)}`);
+  assert.ok(noise.includes('error: [docs-recipes] the select drew nothing'), `CONTROL: nothing drawn, got ${JSON.stringify(noise)}`);
+});

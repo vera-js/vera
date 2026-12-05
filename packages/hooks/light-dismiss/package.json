@@ -1,7 +1,9 @@
 {
   "name": "@vera-hooks/light-dismiss",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.1.1",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "light-dismiss: a headless Vera hook.",
   "license": "MIT",
   "engines": {

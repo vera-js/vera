@@ -70,7 +70,8 @@ export const tagged = (strings) => Object.freeze(Object.assign([...strings], { r
 
 /** The codes a small tier refuses a template with. Anything else a tier throws is a defect, never a refusal. */
 /** `template-in-text` (2026-11-18): a template in a text-only element, refused on every tier and the server. */
-export const TIER_REFUSALS = new Set(['static-hole', 'tier-hole-position', 'static-binding', 'static-partial-value', 'unfinished-tag', 'tier-inert-element', 'template-in-text']);
+/** `foreign-raw-text` (2026-12-05): lite refuses in development what core's renderer refuses there (shared `tagShape`). */
+export const TIER_REFUSALS = new Set(['static-hole', 'tier-hole-position', 'static-binding', 'static-partial-value', 'unfinished-tag', 'tier-inert-element', 'template-in-text', 'foreign-raw-text']);
 
 /** The code an error names, in either build: `(code)` ending a development sentence, `…/e/code` in production. */
 export const codeOf = (error) => /(?:\(|\/e\/)([a-z][a-z0-9-]*)\)?$/.exec(String(error?.message ?? ''))?.[1];

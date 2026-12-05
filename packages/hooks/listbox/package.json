@@ -1,7 +1,9 @@
 {
   "name": "@vera-hooks/listbox",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.1.1",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "listbox: a headless Vera hook.",
   "license": "MIT",
   "engines": {
@@ -29,7 +31,7 @@
     "@verajs/core": "^0.5.2"
   },
   "dependencies": {
-    "@vera-hooks/light-dismiss": "^0.1.0"
+    "@vera-hooks/light-dismiss": "^0.1.1"
   },
   "files": [
     "dist"

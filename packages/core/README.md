@@ -1,7 +1,7 @@
 # @verajs/core
 
 The heart of VeraJS: reactive state, an effect system, template tags, and the lifecycle glue that
-ties them to a custom element. <!--size:core.gzip-->8.21 KB<!--/size:core.gzip--> gzipped, no base
+ties them to a custom element. <!--size:core.gzip-->8.22 KB<!--/size:core.gzip--> gzipped, no base
 class, no build step required, and one dependency — [`@verajs/inserts`](../inserts), the
 extension registry, which the production bundle inlines.
 
@@ -709,7 +709,8 @@ after a re-attach, and what it shows stays as it was.
 element that is already in the page, which is how a keyed list reorders and how light-DOM slots
 place a slotted component — keeps everything: neither its own
 `disconnectedCallback` nor its `connectedCallback` runs, its effects stay live, and nothing is set up
-twice. Core tells a move from a removal the way the platform lets it: a moved element is still
+twice. Moved into another shadow root, or out of one, it keeps its look too: light-DOM styles from
+`@verajs/styles` and the sheets Vera's own components adopt are adopted where it now is. Core tells a move from a removal the way the platform lets it: a moved element is still
 connected when its `disconnectedCallback` runs. Taking the element out first (`remove()` then
 `append()`, or a hop through a `DocumentFragment`) is a removal followed by a connection, and gets
 both. This applies to components — elements that have called `init()`; any other custom element

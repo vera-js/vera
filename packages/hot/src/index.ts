@@ -147,8 +147,11 @@ const swap = (tag: Tag, name: string, Registered: CustomElementConstructor, Next
   const accessors = (proto: Record<PropertyKey, unknown>) =>
     Reflect.ownKeys(proto).filter((key) => Reflect.getOwnPropertyDescriptor(proto, key)!.get !== undefined).sort().join('\0');
   const fresh = accessors(from) !== accessors(to);
-  /** Members the new version dropped go; its own (methods, prop accessors) are copied as they are, descriptors and all. */
-  for (const key of Reflect.ownKeys(from)) if (!CALLBACKS.includes(key as string) && !Object.hasOwn(to, key)) Reflect.deleteProperty(from, key);
+  /**
+   * Members the new version dropped go; its own (methods, prop accessors) are copied as they are, descriptors and all. A
+   * sigiled one (`_$…`) is Vera's, not the author's, and stays: `afterMove`'s call, registered once per class.
+   */
+  for (const key of Reflect.ownKeys(from)) if (!CALLBACKS.includes(key as string) && !String(key).startsWith('_$') && !Object.hasOwn(to, key)) Reflect.deleteProperty(from, key);
   for (const key of Reflect.ownKeys(to)) if (!CALLBACKS.includes(key as string)) Reflect.defineProperty(from, key, Reflect.getOwnPropertyDescriptor(to, key)!);
   tag.c = to.connectedCallback as Callback;
   tag.d = to.disconnectedCallback as Callback;

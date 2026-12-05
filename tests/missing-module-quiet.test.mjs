@@ -27,7 +27,7 @@ const { wire, init, html } = await load('core');
 const { renderer } = await load('renderer');
 const { directives, wireDirectives, expressions, interactions } = await load('directives');
 wire([renderer, directives]);
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 
 test('a wired engine is never told its markup does nothing', async (t) => {
   if (isProduction) return t.skip('the whole check is a __DEV__ branch — production has neither it nor its message');

@@ -61,7 +61,7 @@ const server = createServer((q, r) => {
   r.writeHead(200, { 'content-type': extname(p) === '.mjs' || extname(p) === '.js' ? 'text/javascript' : 'text/plain' });
   r.end(readFileSync(p));
 });
-await new Promise((res) => server.listen(8277, res));
+await new Promise((res) => server.listen(8277, '127.0.0.1', res));
 /** `chrome` is the INSTALLED Chrome (CLAUDE.md: time in the browsers people use), through Playwright's chromium with its channel. */
 const type = { chromium, chrome: chromium, firefox, webkit }[engine];
 const launchOpts = { headless: !headed, ...(engine === 'chrome' ? { channel: 'chrome' } : {}) };
@@ -108,7 +108,7 @@ const visit = async (bundle, query = '') => {
   const br = await type.launch(launchOpts);
   const page = await br.newPage();
   /** `commit`, not `load`: the bench runs in the module script, which holds `load` past goto's own timeout (WebKit, 2026-10-26). */
-  await page.goto(`http://localhost:8277/page/${bundle}${query}`, { waitUntil: 'commit', timeout: 60000 });
+  await page.goto(`http://127.0.0.1:8277/page/${bundle}${query}`, { waitUntil: 'commit', timeout: 60000 });
   const res = await page.waitForFunction(() => window.__result, null, { timeout: 600000 }).then((h) => h.jsonValue());
   await br.close();
   return res.rows;

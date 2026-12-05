@@ -42,7 +42,7 @@ const intersect = (el, isIntersecting, extra = {}) => {
 
 const { wireDirectives, interactions, expressions, sensors, settled, rejections, stateOf } =
   await load('directives');
-wireDirectives([expressions, ...interactions, sensors]);
+wireDirectives([expressions, interactions, sensors]);
 
 const doc = dom.window.document;
 const frame = () => new Promise((r) => dom.window.requestAnimationFrame(() => r()));

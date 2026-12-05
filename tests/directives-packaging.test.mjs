@@ -35,7 +35,7 @@ const { wire } = await load('core');
 const createHook = (await load('core')).inserts.$s[2];
 const { directives, wireDirectives, interactions, expressions, settled, stateOf } = await load('directives');
 wire([directives]);
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 
 const doc = dom.window.document;
 
@@ -102,7 +102,7 @@ test('shaking: naming only the engine and interaction drops the expression tier 
    * true. A code is now shared vocabulary; only the implementation is exclusive.
    */
   const lean = await bundleOf(`import { wireDirectives, interactions } from '@verajs/directives'; wireDirectives(interaction);`);
-  const full = await bundleOf(`import { wireDirectives, interactions, expressions } from '@verajs/directives'; wireDirectives([expressions, ...interactions]);`);
+  const full = await bundleOf(`import { wireDirectives, interactions, expressions } from '@verajs/directives'; wireDirectives([expressions, interactions]);`);
   assert.ok(full.includes('parseTier'), 'the control: the marker exists when expressions IS imported');
   assert.ok(!lean.includes('parseTier'), 'the claim: unimported packs cost nothing under Rollup');
   /** Motion is the pack with real stakes — 18KB of the root when it rides along. */

@@ -3,9 +3,13 @@
 VeraJS components: styled, accessible, form-associated custom elements over `@vera-hooks/listbox`.
 Shadow DOM by default, light DOM by attribute, restylable without a fight.
 
-> **Private while the API settles.** The surface contract ships as `custom-elements.json`,
+> **0.x: the API is still settling.** The surface contract ships as `custom-elements.json`,
 > generated from each component's declared surface and enforced by the gate — an API change
 > without its manifest diff refuses to land.
+
+```sh
+npm install @vera-components/select @verajs/core @verajs/renderer @verajs/styles
+```
 
 ```js
 import '@vera-components/select';          // registers <vera-select>
@@ -47,6 +51,46 @@ document.body.innerHTML = `
     </vera-select>
   </form>`;
 ```
+
+The same page from a CDN, no build. Select imports five packages by name (core, three of the
+renderer's modules, `@vera-hooks/listbox`) and listbox imports `@vera-hooks/light-dismiss`, so the
+import map names every one of them, plus the renderer and styles the page wires:
+
+```html
+<script type="importmap">
+{ "imports": {
+    "@verajs/core":              "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.2/dist/vera.min.js",
+    "@verajs/renderer":          "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer.min.js",
+    "@verajs/renderer/spread":   "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer-spread.min.js",
+    "@verajs/renderer/keyed":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer-keyed.min.js",
+    "@verajs/renderer/slots":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer-slots.min.js",
+    "@verajs/styles":            "https://cdn.jsdelivr.net/npm/@verajs/styles@0.2.0/dist/vera-styles.min.js",
+    "@vera-hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@vera-hooks/light-dismiss@0.1.1/dist/vera-light-dismiss.min.js",
+    "@vera-hooks/listbox":       "https://cdn.jsdelivr.net/npm/@vera-hooks/listbox@0.1.1/dist/vera-listbox.min.js",
+    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.1.1/dist/vera-select.min.js"
+} }
+</script>
+
+<form>
+  <vera-select name="flavor">
+    <option value="vanilla" selected>Vanilla</option>
+    <option value="pistachio">Pistachio</option>
+  </vera-select>
+</form>
+
+<script type="module">
+  import { wire } from '@verajs/core';
+  import { renderer } from '@verajs/renderer';
+  import { styles } from '@verajs/styles';
+
+  wire([renderer, styles]);
+  await import('@vera-components/select'); // after wire(): a static import is hoisted above it
+</script>
+```
+
+The select is loaded by `await import()` because importing it defines `<vera-select>`, and a
+component defined before `wire([renderer])` draws nothing (core warns once, `no-renderer`). A static
+`import` runs before every line of its module, `wire()` included.
 
 **A light select (`<vera-select light>`) on a page with cascade layers** (Tailwind v4 has them): say where `vera` goes,
 in your CSS, before the framework's import. Without it development warns (`layer-order`), and the component's defaults

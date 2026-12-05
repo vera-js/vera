@@ -87,5 +87,5 @@ send pump transmits it, and the server's echo comes back as an ordinary state pa
   import { wireDirectives, directives, interactions, expressions, remote }
     from '/packages/directives/dist/vera-directives.min.js';
   wire([renderer, directives]);
-  wireDirectives([expressions, ...interactions, remote]);
+  wireDirectives([expressions, interactions, remote]);
 </script>

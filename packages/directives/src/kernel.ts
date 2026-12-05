@@ -242,19 +242,34 @@ let askLoader: ((name: string) => void) | null = null;
 /** Names already offered, so a repeated miss costs a Set lookup rather than a request. */
 const asked = new Set<string>();
 
-const miss = (name: string): void => {
+const miss = (name: string, found: Array<{ name: string; directive: KernelDirective }>): void => {
   /**
-   * **Recorded even when NO loader is wired**, which is the whole point of the backlog: the common
-   * shape is markup already on the page and an autoloader imported afterwards, so the misses that
-   * matter most happen before anything can answer them. Guarding on `askLoader` here left the set
-   * permanently empty and the replay with nothing to replay — measured, the late-loader case saw
-   * none of the names the first scan had already walked past.
+   * **A family member (`on-click`, `bind-value`) becomes an exact name the first time it is seen.** The engine layer
+   * contributes one `family` seam that answers a name no exact directive holds; what it returns is registered like any
+   * wired name, so the strict sweep and attribute records treat it as one from then on, and it joins the element's
+   * sorted pass now. Offering it to the loader instead costs no kernel bytes but starts the first carrier of each member
+   * outside that pass, out of priority order.
    *
-   * The set is bounded by the number of DISTINCT unknown names in the markup, not by elements.
+   * Here, not in `activateOwn`: inline there it added about 0.25% to Firefox's instructions for a cold activation of 100
+   * elements whose names all matched (it never ran); a matched name now runs what it did without a family.
    */
-  if (asked.has(name)) return;
-  asked.add(name);
-  askLoader?.(name);
+  const directive = (seamsByName.get('family') as ((name: string) => KernelDirective | undefined) | undefined)?.(name);
+  if (directive) {
+    register(directive);
+    found.push({ name, directive });
+  } else if (!asked.has(name)) {
+    /**
+     * **Recorded even when NO loader is wired**, which is the whole point of the backlog: the common
+     * shape is markup already on the page and an autoloader imported afterwards, so the misses that
+     * matter most happen before anything can answer them. Guarding on `askLoader` here left the set
+     * permanently empty and the replay with nothing to replay — measured, the late-loader case saw
+     * none of the names the first scan had already walked past.
+     *
+     * The set is bounded by the number of DISTINCT unknown names in the markup, not by elements.
+     */
+    asked.add(name);
+    askLoader?.(name);
+  }
 };
 
 /* ── the seam object, which layers contribute to ──────────────────────────────────────────── */
@@ -335,7 +350,7 @@ const seams = (): KernelSeams => ({
  *
  * This is a deliberate divergence from the old engine, toward correctness. There, a late wire
  * activates nothing: the loader path queues waiting elements and replays them when a pack resolves
- * (engine.ts:84-126), but that path exists ONLY when a loader chain is wired. With no autoloader —
+ * (the engine's `discover` and its `loadingNames` queue), but that path exists ONLY when a loader chain is wired. With no autoloader —
  * `import('@verajs/motion').then((m) => wireDirectives([m.motion]))`, an ordinary code-split page
  * doing what the docs teach — the name lands in `undiscoverable` and every element already in the
  * markup stays permanently inert.
@@ -420,7 +435,7 @@ const NONE: KernelInstance = Object.freeze({});
  *
  * Only the attribute path rebuilds. Everything else — the initial scan, an added subtree, late
  * activation — skips a name the element already holds a live instance for, which is the old engine's
- * rule (`engine.ts:841`, *"already live — attribute changes come through deactivate first"*).
+ * rule (`activateDirective` in `engine.ts`, *"already live — attribute changes come through deactivate first"*).
  *
  * Two things were wrong without it, and the second is a parity break that predates the kernel:
  *
@@ -540,7 +555,7 @@ const scan = (node: Element, state: 0 | 1 | 2): void => {
     return;
   }
   /**
-   * **COLLECT, SORT, THEN START — parity with the old engine (`engine.ts:1090`), and the reason is
+   * **COLLECT, SORT, THEN START — parity with the old engine (`activateElement` in `engine.ts`), and the reason is
    * correctness rather than tidiness.** Walking `getAttributeNames()` straight through activates in
    * the order the AUTHOR typed the attributes, which is not an order at all: the same two directives
    * on the same element run in whichever sequence the markup happened to spell them.
@@ -575,8 +590,7 @@ const activateOwn = (node: Element): void => {
     if (name === null || name === 'untrusted') continue;
     const directive = wired.get(name);
     if (directive) found.push({ name, directive });
-    /** Nothing claims it. Offer the name; a page with no loader ignores this entirely. */
-    else miss(name);
+    else miss(name, found);
   }
   /** One match is the common case and needs no sort — the guard is the whole optimization. */
   if (found.length > 1) found.sort((a, b) => (a.directive.priority ?? 50) - (b.directive.priority ?? 50));
@@ -887,8 +901,9 @@ const wire = (item: KernelWirable): void => {
   /**
    * **Booted, not "something wired", decides whether this wire activates late.** Before the first boot, `boot()` below
    * walks the page with everything wired; after it, only late activation reaches the markup. A first wire that
-   * registers nothing (`strict`, a connector contributing only a seam) still boots, and reading an empty registry as
-   * "not booted" left the next wire's directives off every element already on the page.
+   * registers nothing (`strict`, a connector contributing only a seam, a bridged pack waiting for its engine layer) still
+   * boots, and reading an empty registry as "not booted" left the next wire's directives off every element already on
+   * the page.
    */
   const before = booted ? new Set(wired.keys()) : null;
   for (const d of (Array.isArray(item) ? item : [item]) as ReadonlyArray<KernelDirective | KernelConnector>) {

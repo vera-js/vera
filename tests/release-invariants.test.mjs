@@ -183,6 +183,41 @@ const ON_NPM_CLAIMS = [
   ['README.md', /Published to npm since[\s\S]*?—([\s\S]*?)are live/],
 ];
 
+/**
+ * The other scopes have their own sentence, because a first publish is made by hand and npm attests only what CI
+ * publishes. Same rule as above, by whole name: every name in it carries a release tag and is publishable here.
+ */
+const BY_HAND_CLAIMS = [
+  ['llms.txt', /> - (`@vera-components\/[\s\S]*?) are on npm too/],
+  ['README.md', /are live\.\n> (`@vera-components\/[\s\S]*?) are on npm too/],
+];
+
+const problemsIn = (listed, released, publishable) => [
+  ...listed.filter((name) => !released.has(name)).map((name) => `${name}: no release tag, so never published`),
+  ...listed.filter((name) => !publishable.has(name)).map((name) => `${name}: not a publishable package here any more`),
+];
+
+test('llms.txt and README.md name only published packages of the components and hooks scopes', () => {
+  const tags = execFileSync('git', ['tag', '--list', '@vera-components/*', '@vera-hooks/*'], { cwd: root, encoding: 'utf8' });
+  const released = new Set([...tags.matchAll(/^(@[a-z-]+\/[a-z-]+)@/gm)].map((m) => m[1]));
+  const publishable = new Set(
+    packageDirs()
+      .map((dir) => JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')))
+      .filter((json) => json.private !== true)
+      .map((json) => json.name)
+  );
+  assert.ok(released.has('@vera-hooks/light-dismiss'), `CONTROL: the tags were read (found ${released.size})`);
+  for (const planted of ['@vera-hooks/not-there', '@vera-components/not-there', '@vera-components/field'])
+    assert.ok(problemsIn([planted], released, publishable).length >= 1, `PLANT: ${planted} is refused`);
+  for (const [file, pattern] of BY_HAND_CLAIMS) {
+    const claim = pattern.exec(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
+    assert.ok(claim, `the components and hooks sentence in ${file} has changed shape`);
+    const listed = [...claim[1].matchAll(/`(@[a-z-]+\/[a-z-]+)`/g)].map((m) => m[1]);
+    assert.ok(listed.length >= 3, `only found ${listed.length} package names in ${file}'s sentence`);
+    assert.deepEqual(problemsIn(listed, released, publishable), [], `${file} says these are on npm`);
+  }
+});
+
 test('neither llms.txt nor README.md claims a package is on npm when it is not', () => {
   const tags = execFileSync('git', ['tag', '--list', '@verajs/*'], { cwd: root, encoding: 'utf8' });
   const released = new Set([...tags.matchAll(/@verajs\/([a-z-]+)@/g)].map((m) => m[1]));

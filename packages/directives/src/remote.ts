@@ -694,4 +694,4 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
   seams.directive(streamDirective);
 };
 
-export const remote = dual<RemoteOptions>(connect);
+export const remote = dual<RemoteOptions>('remote', connect);

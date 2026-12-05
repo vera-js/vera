@@ -82,18 +82,26 @@ const SAFE = [
   '@verajs/ssr',
   /** The named-reference table: a string and a Map, no DOM at all. */
   '@verajs/ssr/named-references',
+  /** The published hooks read the document of the element they are handed, at each call. */
+  '@vera-hooks/light-dismiss',
+  '@vera-hooks/listbox',
 ];
 
 /**
  * Needs a DOM at import time. The renderer captures `document` and builds two `TreeWalker`s at
  * module scope — deliberately, since sharing them saves an allocation per instance — and the three
- * entries that contain a renderer inherit it.
+ * entries that contain a renderer inherit it. A component's class extends `HTMLElement` at module scope, so a component
+ * needs that global first; `@verajs/ssr` provides it (`tests/fixtures/ssr/select-ssr.js` imports select under it).
+ *
+ * Each entry names the global it misses, so an entry that starts failing for another reason is red.
  */
-const NEEDS_A_DOM = [
-  '@verajs/renderer',
-  '@verajs/renderer/profiler',
-  '@verajs/jsx/standalone',
-];
+const NEEDS_A_DOM = {
+  '@verajs/renderer': 'document',
+  '@verajs/renderer/profiler': 'document',
+  '@verajs/jsx/standalone': 'document',
+  '@vera-components/select': 'HTMLElement',
+  '@vera-components/select/elements': 'HTMLElement',
+};
 
 test('every Node-safe entry point imports where there is no DOM', () => {
   const broken = SAFE.map((specifier) => [specifier, importInNode(specifier)]).filter(([, error]) => error);
@@ -105,17 +113,17 @@ test('every Node-safe entry point imports where there is no DOM', () => {
 });
 
 test('the entries that need a DOM still say so, rather than failing later', () => {
-  const quiet = NEEDS_A_DOM.filter((specifier) => importInNode(specifier) === null);
+  const quiet = Object.keys(NEEDS_A_DOM).filter((specifier) => importInNode(specifier) === null);
   assert.deepEqual(
     quiet,
     [],
     'an entry point that needed a DOM now imports cleanly — the docs understate what works, and the table above should move'
   );
   /** And the failure names the missing global rather than something internal. */
-  for (const specifier of NEEDS_A_DOM)
+  for (const [specifier, missing] of Object.entries(NEEDS_A_DOM))
     assert.match(
       importInNode(specifier),
-      /document is not defined/,
+      new RegExp(`\\b${missing} is not defined`),
       `${specifier} fails for a reason other than the missing DOM`
     );
 });

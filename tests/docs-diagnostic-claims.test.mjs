@@ -131,7 +131,7 @@ const CLAIMS = new Map([
   ['llms.txt#e6ce0bc198', 'wrong-namespace'], // It stays silent where the content is correct: inside `<foreignObject>`, `<desc>` and `<tit
   ['llms.txt#18c739df33', 'wrong-namespace'], // A HAND-WRITTEN template without the module wired is the same story: ``Frame(html`<path/>`)
   ['llms.txt#44ed44511d', 'wrong-namespace'], // lite's svg/mathml bullet (2026-11-18): lite says it too, tests/lite-namespaces.test.mjs
-  ['llms.txt#fa23bae4d2', 'no-scope'], // **Light DOM:** hoisted to the element's root (its document, or the shadow root it renders in) once per class per root (server-rendered too) … inside `@scope (tag-name) { … }` (and `@layer vera` around it in the document) … unscoped (and warned about in development) where `@scope` is unsupported
+  ['llms.txt#7225915698', 'no-scope'], // **Light DOM:** hoisted to the element's root (its document, or the shadow root it renders in) once per class per root (server-rendered too … a custom element moved in one step to another root is hoisted there too) … inside `@scope (tag-name) { … }` (and `@layer vera` around it in the document) … unscoped (and warned about in development) where `@scope` is unsupported
   ['llms.txt#c2ab01db54', 'layer-order'], // A page using a layered framework states the order FIRST … without it `vera` is declared last … and development warns (`layer-order`)
   ['packages/styles/README.md#9f5c89ca86', 'layer-order'], // Without it, `vera` is declared by the component's adopted sheet … development warns (`layer-order`) when a page holds layers and states no place for `vera`
   ['packages/hot/README.md#cb82b8fe0b', 'pinned by tests/hot.test.mjs: the class hot registers carries the mark and an unregistered one does not'], // a registration guard reads Symbol.for('vera.hot') to tell a swap from a second copy
@@ -367,6 +367,7 @@ const CLAIMS = new Map([
   ['packages/components/tree/README.md#2c228a1f40', 'pinned by tests/tree-verbs.test.mjs: leaving keeps a valid, changed name, and puts an invalid one back and says so'], // leaving it | keeps a name that is valid …
   ['packages/components/tree/README.md#2a9f7d8e18', 'tree-rename-label'], // A label with text in two places, or none, is not renamed: …
   ['llms.txt#c5ee82cf78', 'pinned by tests/renderer-until.test.mjs: a rejection is the platform\'s unhandled rejection, with the fallback kept (the child-process row)'], // A rejection keeps the fallback and the BROWSER reports it (unhandled: console + `unhandledrejection`); …
+  ['packages/components/select/README.md#07690d6ba3', 'pinned by tests/docs-recipes.test.mjs: the page with the select imported before wire() prints one no-renderer and draws nothing (the CONTROL row of select\'s CDN page)'], // The select is loaded by `await import()` because … draws nothing (core warns once, `no-renderer`).
   ['packages/renderer/README.md#4f2635a426', 'pinned by tests/renderer-until.test.mjs: continuity, a dropped late answer, removal, a non-promise, and a rejection reported by the platform — each its own row'], // Make the promise in the setup, as above; … - **A rejection** keeps the fallback, and the browser reports it …
 ]);
 

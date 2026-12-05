@@ -162,6 +162,14 @@
       "fix": "A custom event by this name is fine, and this is said only in development."
     },
     {
+      "code": "foreign-raw-text",
+      "params": [
+        "tag"
+      ],
+      "message": "a binding inside <{tag}> in SVG or MathML cannot sit beside an element there — the renderer reads <{tag}> as text and rebuilds it around its bindings, which destroys the elements in it (lite refuses it too, so a component behaves the same on both).",
+      "fix": "Bind text directly in the <{tag}> (no elements), or move the element out of it."
+    },
+    {
       "code": "forged-template",
       "params": [],
       "message": "is shaped like a template but was not made by html`` — rendered as text.",

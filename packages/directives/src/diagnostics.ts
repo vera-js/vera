@@ -55,6 +55,10 @@ export const PROSE: Record<string, Prose> = {
     'a second kernel is on this page. Each holds its own registry, so a directive wired into one never activates through the other.',
     'Load the kernel once: a one-tag standalone OR the modular files, not both, and one copy of @verajs/directives.',
   ],
+  'pack-needs-reactivity': (pack) => [
+    `${pack} was wired into the kernel with no engine layer to run it, so its markup does nothing.`,
+    `Wire it beside the engine layer: wireDirectives([reactivity, ${pack}]).`,
+  ],
   'kernel-namespace-refused': (name) => [
     `namespace('${name}') was refused: it must be called before anything is wired, with lowercase letters, digits and inner dashes, and no 'vd' segment.`,
     'Call namespace() first, then wireDirectives().',
@@ -113,7 +117,7 @@ export const PROSE: Record<string, Prose> = {
   'name-forbidden': parseFailure,
   'strict-spelling': parseFailure,
   'ternary-missing-colon': parseFailure,
-  'bind-refused-target': (target: string) => [`"${target}" is not bindable — it is a navigation/script sink or has its own directive.`, `Use the class/style directives, or a real link written in markup.`],
+  'bind-refused-target': (target: string) => [`"${target}" is not bindable — it is a navigation/script sink, an instruction to the browser, an animation's value, a directive's attribute, or has its own directive.`, `Use the class/style directives, write it in markup, or bind it in a component's template.`],
   'class-not-object': () => [`data-vd-class takes a braced object of name: expression.`],
   'copy-refused': () => [`the clipboard write was refused.`],
   'copy-unavailable': () => [`the Clipboard API is unavailable here.`],
@@ -170,6 +174,7 @@ export const PROSE: Record<string, Prose> = {
   'swipe-bad-direction': (name: string) => [`"${name}" is not a direction — use left, right, up or down.`],
   'swipe-entry-not-object': (name: string) => [`the value for "${name}" must be a braced assignments object.`],
   'swipe-not-object': () => [`data-vd-swipe takes { left: { … }, right: { … } }.`],
+  'text-refused-target': (name: string) => [`data-vd-text on a <${name}> is refused: its text is code or is read raw.`, `Write it in markup, or in a component's template.`],
   'sync-not-a-control': () => [`data-vd-sync needs a form control with a value.`, `Put it on an input, select or textarea.`],
   'teardown-threw': (detail: string) => [`a teardown threw: ${detail}`, 'The element was still released; a teardown should only undo what its directive set up.'],
   'undeclared-write': (key: string) => [`"${key}" was not declared by the state it landed in.`, `Declare it in data-vd-state.`],

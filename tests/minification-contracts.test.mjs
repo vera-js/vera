@@ -39,6 +39,7 @@ const PROD = {
   until: 'packages/renderer/dist/vera-renderer-until.min.js',
   spread: 'packages/renderer/dist/vera-renderer-spread.min.js',
   tag: 'packages/renderer/dist/vera-renderer-tag.min.js',
+  'light-dismiss': 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js',
 };
 
 /**
@@ -60,6 +61,10 @@ const EXTERNAL_CORE = {
   resource: 'packages/store/dist/vera-store-resource.min.js',
   /** `portal` draws through one of core's effects, owned by the component being set up — it must be core's own. */
   portal: 'packages/renderer/dist/vera-renderer-portal.min.js',
+  /** A controller's state is a `createStore` store its host's template reads, so both must be in one core. */
+  listbox: 'packages/hooks/listbox/dist/vera-listbox.min.js',
+  select: 'packages/components/select/dist/vera-select.min.js',
+  'select-elements': 'packages/components/select/dist/vera-select-elements.min.js',
 };
 
 // ── cross-bundle contracts ──────────────────────────────────────────────────
@@ -159,7 +164,7 @@ test('production bundles are standalone — no bare workspace imports', () => {
   }
 });
 
-test('@verajs/store imports core in production rather than inlining it', () => {
+test('the bundles built on core import it in production rather than inlining it', () => {
   for (const [name, path] of Object.entries(EXTERNAL_CORE)) {
     assert.match(
       read(path),

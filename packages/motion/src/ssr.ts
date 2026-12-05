@@ -32,16 +32,25 @@ import type { DroppedElement, Generated, RenderMotionOptions, RenderMotionReport
 
 
 /** The seams a connector needs to register vocabulary, with everything engine-shaped inert. */
-const ssrSeams = (problems: { code: string; args: readonly string[] }[]): object => ({
-  _$seams$: true,
-  setParse: (): void => {},
-  setEvalExpr: (): void => {},
-  directive: (): void => {},
-  action: (): undefined => undefined,
-  reject: (_el: unknown, _directive: string, code: string, args?: readonly unknown[]): void => {
-    problems.push({ code, args: (args ?? []).map(String) });
-  },
-});
+const ssrSeams = (problems: { code: string; args: readonly string[] }[]): object => {
+  const seams = {
+    _$seams$: true,
+    /**
+     * Answers as the engine layer does: a bridged pack (`presets`, `interactions`) asks `seam('reactivity')` and hands
+     * its item to what it gets. A connector runs with these seams; a descriptor is dropped, as `directive` drops it.
+     */
+    seam: (name: string) =>
+      name === 'reactivity' ? { push: (item: unknown): void => void (typeof item === 'function' && item(seams)) } : undefined,
+    setParse: (): void => {},
+    setEvalExpr: (): void => {},
+    directive: (): void => {},
+    action: (): undefined => undefined,
+    reject: (_el: unknown, _directive: string, code: string, args?: readonly unknown[]): void => {
+      problems.push({ code, args: (args ?? []).map(String) });
+    },
+  };
+  return seams;
+};
 
 /** One root's collected sheet: insertion-ordered, deduped by the client's own registry keys. */
 type Sheet = Map<string, string>;
@@ -123,6 +132,15 @@ const styleIn = (root: Document | ShadowRoot, doc: Document): HTMLStyleElement =
   parent.appendChild(style);
   return style;
 };
+
+/**
+ * **A rule's text as it may stand in a page: every `<` written as the CSS escape for it.** The HTML parser ends a
+ * `<style>` at its end tag whether or not CSS is inside a string, so a string's `<` has to be text to HTML too. `\<` is a
+ * `<` already and becomes the same escape; any other escape is stepped over, so `\\<` is a backslash and then a `<`.
+ * Inside a string the escape is the same character to CSS; outside one no rule this pass writes has a `<`, and the
+ * `@property` text, which does, is this module's own and is not passed through here.
+ */
+const inert = (css: string): string => css.replace(/\\[^]|</g, (m) => (m === '<' || m === '\\<' ? '\\3c ' : m));
 
 /**
  * Carries this pass's problems to the browser console, for the author who is looking at a page
@@ -285,7 +303,7 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
         }
         if (style.getAttribute('data-vm-for') !== generated.hash) {
           style.setAttribute('data-vm-for', generated.hash);
-          style.textContent = inlineCssFor(generated);
+          style.textContent = inert(inlineCssFor(generated));
         }
       } else {
         let sheet = sheets.get(root);
@@ -329,7 +347,7 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
       : [];
     rules += parts.length;
     styleIn(root, doc).textContent =
-      [...declarations, ...parts, NEUTRALIZERS].join('\n');
+      [...declarations, ...parts.map(inert), NEUTRALIZERS].join('\n');
   }
   /** Shadow trees rendered but the document tree did not: the `@property` block still needs a
    *  home in `<head>`, or timed modes degrade to midpoint-flips everywhere. */

@@ -3,7 +3,7 @@
  * root, then open http://localhost:5179/examples/directives/stream-lab.html
  *
  * Three endpoints, zero dependencies:
- * - static files from the repo root (the lab page and the built packages)
+ * - static files: the lab page and the built packages (../served-file.mjs)
  * - `/live` — server-sent events: a JSON price tick every second, and a `story` markup push
  *   every five, on the same connection (named events are the demo)
  * - `/ws`   — a WebSocket that echoes every message back as a state patch, hand-rolled on
@@ -12,10 +12,9 @@
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { extname } from 'node:path';
+import { HOST, servedFile } from '../served-file.mjs';
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 let viewers = 0;
@@ -26,9 +25,7 @@ const STORIES = [
 let storyIndex = 0;
 
 const server = createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
-
-  if (url.pathname === '/live') {
+  if (req.url.split('?')[0] === '/live') {
     viewers++;
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
     const tick = setInterval(() => {
@@ -43,11 +40,10 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  /** Static: repo files, path-safe. */
-  const safe = normalize(url.pathname).replace(/^(\.\.[/\\])+/, '');
+  const file = await servedFile(req.url);
   try {
-    const body = await readFile(join(ROOT, safe));
-    res.writeHead(200, { 'content-type': TYPES[extname(safe)] ?? 'application/octet-stream' });
+    const body = await readFile(file);
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
     res.end(body);
   } catch {
     res.writeHead(404);
@@ -57,7 +53,7 @@ const server = createServer(async (req, res) => {
 
 /** The WebSocket handshake + minimal text frames — enough for an echo lab. */
 server.on('upgrade', (req, socket) => {
-  if (new URL(req.url, 'http://x').pathname !== '/ws') return socket.destroy();
+  if (req.url.split('?')[0] !== '/ws') return socket.destroy();
   const accept = createHash('sha1')
     .update(`${req.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
     .digest('base64');
@@ -92,4 +88,4 @@ server.on('upgrade', (req, socket) => {
   socket.on('error', () => {});
 });
 
-server.listen(5179, () => console.log('stream lab: http://localhost:5179/examples/directives/stream-lab.html'));
+server.listen(Number(process.env.PORT) || 5179, HOST, () => console.log('stream lab: http://localhost:5179/examples/directives/stream-lab.html'));

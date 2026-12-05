@@ -17,10 +17,11 @@ lit's own output rather than asserting it. VeraJS ships its own renderer and nee
 > code. **When it disagrees with the source, the source wins.** Verify against
 > `packages/*/dist/development/*.d.ts`, which is generated from the actual build.
 >
-> **Current facts (2026-08-31; the npm list checked 2026-12-02):**
-> - All eleven runtime packages are on npm: `@verajs/core`, `renderer`, `router`, `autoloader`,
->   `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` — each release with a GitHub Actions
->   provenance attestation (`npm audit signatures`).
+> **Current facts (2026-08-31; the npm list checked 2026-12-03):**
+> - The eleven `@verajs/*` runtime packages are on npm: `@verajs/core`, `renderer`, `router`, `autoloader`,
+>   `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite` and `static` — every release CI made has a GitHub
+>   Actions provenance attestation (`npm audit signatures`); the first versions, published by hand, have none.
+> - `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss` are on npm too, by the same rule.
 > - `@verajs/renderer` is browser-confirmed fastest-or-tied against lit-html on the benchmark's
 >   eight operations; prefer it.
 > - Render scheduling: every queued render and effect runs in ONE flush, a microtask (Lit/Vue
@@ -438,7 +439,8 @@ document.body.append(document.createElement('lite-counter'));
   server sent: the page looks the same, but input typed, boxes ticked, options chosen, `<details>` opened or containers
   scrolled before lite's module ran are lost). Load the module early; serve `@verajs/core` for forms used before scripts.
   On the server, keep HTML out of SVG/MathML content (use `<foreignObject>` / `<mtext>`): a browser moves it out, which
-  the server's DOM does not reproduce, so a hole in such a subtree is refused there (`tier-hole-position`). JSX for lite: `veraJsx({ html: ['html', '@verajs/lite'], namespaces: false })`.
+  the server's DOM does not reproduce, so a hole in such a subtree is refused there (`tier-hole-position`). In development, lite
+  refuses a binding in an SVG/MathML `<title>`/`<style>` beside an element there, as core does (`foreign-raw-text`). JSX for lite: `veraJsx({ html: ['html', '@verajs/lite'], namespaces: false })`.
 
 ## Static tier — `@verajs/static` (its own package)
 
@@ -514,7 +516,7 @@ wire([renderer, styles]);
 (`[base, compact && compactSheet]`). **Shadow DOM:** sheets adopted by the shadow root, strings as one
 `<style data-vm-sheet="styles">`, closed roots included; re-`init` safe, and a server-rendered `<style>`
 copy is dropped once every style is an adopted sheet. **Light DOM:** hoisted to the element's root (its document, or the shadow root it renders in) once per
-class per root (server-rendered too: the block is served inside each declarative shadow root it renders in), inside `@scope (tag-name) { … }` (and `@layer vera` around it in the document), with `:host` → `:scope` translated so one sheet works in both
+class per root (server-rendered too: the block is served inside each declarative shadow root it renders in; a custom element moved in one step to another root is hoisted there too), inside `@scope (tag-name) { … }` (and `@layer vera` around it in the document), with `:host` → `:scope` translated so one sheet works in both
 modes; `::slotted()` has no light-DOM equivalent (use a descendant selector); unscoped (and warned about
 in development) where `@scope` is unsupported. **Windows:** styles go into the element's OWN document
 with its own window's constructor — a component in a popped-out window or iframe is styled there; a
@@ -1402,7 +1404,7 @@ import { renderer } from '@verajs/renderer';
 import { wireDirectives, directives, interactions, expressions } from '@verajs/directives';
 
 wire([renderer, directives]);          // `directives` is core's connector — activation per component
-wireDirectives([expressions, ...interactions]);
+wireDirectives([expressions, interactions]);
 ```
 
 `wire([directives])` is correct in a browser AND under `@verajs/ssr`: the connector chooses its
@@ -1451,8 +1453,10 @@ name one.
 
 **interaction pack.** `state` (engine-owned; seeds a subtree store, initials are expressions in
 declaration order) · `show` · `class` · `style` · `text` · `bind-*` (false/null/undefined removes,
-true is present-empty; `value`/`checked`/`selected`/`open` write the live property; `href`/`src`/
-`srcdoc`/`style`/`class`/`on*` are refused) · `on-*` (delegated: one root listener per event type,
+true is present-empty; `value`/`checked`/`selected`/`open` write the live property; `href`/`src`/`xlink:href`/`data`/
+`action`/`formaction`/`srcdoc`/`srcset`/`imagesrcset`/`poster`/`ping`/`background`/`hidden`/`style`/`class`/`on*` are refused, in upper or lower case, as is another
+directive's attribute, `data-vd-*` in any namespace (so `data-foo-vd-bar` too, whether or not such a kernel is on the page), `to`/`from`/`by`/`values`/`http-equiv`/`sandbox` by name on any element, `type` on a `<script>`, and `content` on an element with an `http-equiv`; `text` is refused on a `<script>`, a `<style>`, `iframe`, `noscript`, `xmp`, `noembed`,
+`noframes` and `plaintext`; write those in markup or a component's template) · `on-*` (delegated: one root listener per event type,
 so swapped-in markup works from its first event; members `on-keydown-enter`, `on-outside-click`,
 `on-escape`, `on-window-*`, `on-document-*`, `init`, `on-submit`, `on-submit-native`) · `sync` ·
 `persist` · `every` · `focus-on` / `focus-trap` / `focus-return` · `doc-class` · `scroll-lock` ·
@@ -1638,7 +1642,8 @@ local state write stays instant). **The response
 decides**: JSON is a state patch (existing reflections update themselves), anything else is markup
 swapped into `into` — and swapped markup is live immediately, because directives are never
 hydrated. Same-origin by default (`remote({ allowedOrigins, headers })` is the only way to widen,
-and it is JavaScript, never an attribute); **markup is swapped same-origin ONLY, always**. A later
+and it is JavaScript, never an attribute); **markup is swapped same-origin ONLY, always, and it runs with your page's
+authority: serve only markup you would put in the page yourself**. A later
 request aborts an earlier one. `place: 'append' | 'prepend'` accumulates into the target instead
 of replacing it (existing DOM is parsed around, never rewritten — state and handlers survive);
 omit it for replace. `animate: true` morphs the swap old-to-new through
@@ -1717,7 +1722,7 @@ import { wire } from '@verajs/core';
 import { wireDirectives, directives, interactions, expressions, query, settled } from '@verajs/directives';
 
 wire([directives]);
-wireDirectives([expressions, ...interactions, query]);
+wireDirectives([expressions, interactions, query]);
 
 /**
  * A filterable, paginated, SHAREABLE list — and the markup is complete without JavaScript:

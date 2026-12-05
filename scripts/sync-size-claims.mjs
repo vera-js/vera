@@ -30,7 +30,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const CHECK = process.argv.includes('--check');
 
 /** Shipped standalone bundles, in the order they are presented publicly. */
-import { MODULES } from './size-modules.mjs';
+import { MODULES, specifier } from './size-modules.mjs';
 
 
 /** Files whose claims this script owns. */
@@ -103,14 +103,13 @@ const blocks = {
     '| Module | Standalone | gzipped |',
     '| --- | ---: | ---: |',
     /**
-     * `dir` is what makes a subpath entry render as one. Without it the table previously printed
-     * `@verajs/computed`, `@verajs/collections`, `@verajs/keyed`, `@verajs/spread` and
-     * `@verajs/tag` — five package names that do not exist and cannot be installed, in the table a
-     * reader is most likely to copy from.
+     * Each name is `specifier`'s: the package's `exports` subpath for the row's own file. Built from directory names, this
+     * table once printed `@verajs/computed`, `@verajs/keyed` and `@verajs/tag`, then `@verajs/directives/directives-kernel`
+     * and the rest: names that do not exist and cannot be installed, in the table a reader is most likely to copy from.
      */
     ...MODULES.map(
       (m) =>
-        `| \`@verajs/${m.dir ? `${m.dir}/${m.pkg}` : m.pkg}\` | ${size(modules[m.pkg].raw)} | ${
+        `| \`${specifier(m)}\` | ${size(modules[m.pkg].raw)} | ${
           m.pkg === 'core' ? `**${size(modules[m.pkg].gzip)}**` : size(modules[m.pkg].gzip)
         } |`
     ),
@@ -120,9 +119,7 @@ const blocks = {
     '| Module | gzip | |',
     '| --- | ---: | --- |',
     ...MODULES.map(
-      /** `label` when the PUBLISHED name is not the claim key — several entries of one package
-       *  share a directory, so `dir/pkg` would read `directives/directives-motion`. */
-      (m) => `| \`@verajs/${m.label ?? (m.dir ? `${m.dir}/${m.pkg}` : m.pkg)}\` | ${bytes(modules[m.pkg].gzip)} | ${m.what} |`
+      (m) => `| \`${specifier(m)}\` | ${bytes(modules[m.pkg].gzip)} | ${m.what} |`
     ),
   ].join('\n'),
 };

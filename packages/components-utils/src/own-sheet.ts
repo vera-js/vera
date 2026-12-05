@@ -8,8 +8,12 @@
  *   package agree and there is no module-level state: the root holds its sheet.
  * - **Built by the root's own window's `CSSStyleSheet`.** A constructed sheet may be adopted only by the document that
  *   constructed it, so a root that moved into another document (its adopted sheets are emptied) gets a new one.
- * - **Re-appended when missing**, so a page that replaced the root's `adoptedStyleSheets` gets it back at the next
- *   connect.
+ * - **Re-appended when missing**, at the component's next SETUP, so a page that replaced the root's `adoptedStyleSheets`
+ *   gets it back there. Not at a kept move back into such a root: that trusts the root's mark (see `adoptAgain`).
+ * - **Adopted again after a move to another root of the same document** (`afterMove`), registered once per
+ *   class and sheet. An instance whose class adopts a sheet only for some of its elements gets it on a move too: a
+ *   text `<vera-input>` takes the stepper's sheet once a number one was served, so such a sheet's rules match only what
+ *   it was adopted for (the stepper's need its marked box or its own parts).
  * - **Marked light in a shadow root** with `@verajs/styles`' string key, so that root's own component, writing its list
  *   again (a theme switch, a re-init), keeps this sheet as it keeps every light child's.
  *
@@ -18,6 +22,8 @@
  * `replaceSync` nor `adoptedStyleSheets`). Never a `<style>` element instead: that would add a node to a shadow root
  * the user's own code may own.
  */
+
+import { afterMove } from '@verajs/shared-utils';
 
 /** `@verajs/styles`' mark for a light child's sheet in a shadow root, and for the root holding one (a protocol, by string). */
 const LIGHT = '_$veraLight$';
@@ -54,4 +60,15 @@ export const adoptOwnSheet = (element: Node, key: string, css: string): void => 
   }
   if (!adopting.adoptedStyleSheets.includes(sheet)) adopting.adoptedStyleSheets = [...adopting.adoptedStyleSheets, sheet];
   if (shadow) sheet[LIGHT] = holder[LIGHT] = true;
+  /** Kept a call: pasted in, it would be a new function for every component created. */
+  /*@__NOINLINE__*/ afterMove(element, key, adoptAgain, css);
+};
+
+/**
+ * After a kept move. A root that holds the sheet is left alone by two reads, because most moves are a reorder inside one
+ * root, and `adoptedStyleSheets` builds a new array on every read in Chrome.
+ */
+const adoptAgain = (element: Node, key: string, css: string): void => {
+  const sheet = (element.getRootNode() as unknown as Holder)[key] as Holder | undefined;
+  if (sheet?.[key] !== element.ownerDocument) adoptOwnSheet(element, key, css);
 };

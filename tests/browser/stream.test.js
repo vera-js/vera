@@ -7,7 +7,7 @@ import { until } from './until.js';
 import { wireDirectives, interactions, expressions, remote, settled }
   from '../../packages/directives/dist/development/vera-directives.js';
 
-wireDirectives([expressions, ...interactions, remote]);
+wireDirectives([expressions, interactions, remote]);
 
 
 it('a real SSE push patches state and delivers live markup on a shared wire', async () => {

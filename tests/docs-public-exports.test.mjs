@@ -56,6 +56,10 @@ const PACKAGES = {
   '@verajs/store/resource': 'store/resource',
   '@verajs/inserts': 'inserts',
   '@verajs/jsx': 'jsx',
+  '@vera-components/select': 'vera-components/select',
+  '@vera-components/select/elements': 'vera-components/select/elements',
+  '@vera-hooks/listbox': 'vera-hooks/listbox',
+  '@vera-hooks/light-dismiss': 'vera-hooks/light-dismiss',
 };
 
 /**

@@ -39,8 +39,8 @@
       "params": [
         "target"
       ],
-      "message": "\"{target}\" is not bindable — it is a navigation/script sink or has its own directive.",
-      "fix": "Use the class/style directives, or a real link written in markup."
+      "message": "\"{target}\" is not bindable — it is a navigation/script sink, an instruction to the browser, an animation's value, a directive's attribute, or has its own directive.",
+      "fix": "Use the class/style directives, write it in markup, or bind it in a component's template."
     },
     {
       "code": "call-unterminated",
@@ -527,6 +527,14 @@
       "fix": "Write the full origin, for example \"https://api.example\"."
     },
     {
+      "code": "pack-needs-reactivity",
+      "params": [
+        "pack"
+      ],
+      "message": "{pack} was wired into the kernel with no engine layer to run it, so its markup does nothing.",
+      "fix": "Wire it beside the engine layer: wireDirectives([reactivity, {pack}])."
+    },
+    {
       "code": "path-bad",
       "params": [
         "raw",
@@ -798,6 +806,14 @@
       ],
       "message": "could not parse \"{raw}\": {detail}.",
       "fix": "Check the attribute value against the syntax for this directive."
+    },
+    {
+      "code": "text-refused-target",
+      "params": [
+        "name"
+      ],
+      "message": "data-vd-text on a <{name}> is refused: its text is code or is read raw.",
+      "fix": "Write it in markup, or in a component's template."
     },
     {
       "code": "undeclared-write",

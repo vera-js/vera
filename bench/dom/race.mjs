@@ -67,7 +67,7 @@ const server = createServer((request, response) => {
   response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', ...ISOLATION });
   response.end(readFileSync(path));
 });
-await new Promise((resolve) => server.listen(8098, resolve));
+await new Promise((resolve) => server.listen(8098, '127.0.0.1', resolve));
 
 /**
  * **What counts as load, and as a foreign browser, is decided in `guards.mjs`** (pure functions over `ps` snapshots, driven
@@ -250,7 +250,7 @@ const runPage = async (engine, label, file, impl, query) => {
   const page = await browser.newPage();
   const launched = Date.now();
   await page.route('**/bundle.js', (route) => route.fulfill({ body: readFileSync(join(directory, file)), contentType: 'text/javascript', headers: ISOLATION }));
-  await page.goto(`http://localhost:8098/?only=${encodeURIComponent(impl)}${ops ? `&ops=${ops}` : ''}${query ? `&${query}` : ''}&n10=${N10[engine]}`);
+  await page.goto(`http://127.0.0.1:8098/?only=${encodeURIComponent(impl)}${ops ? `&ops=${ops}` : ''}${query ? `&${query}` : ''}&n10=${N10[engine]}`);
   await page.waitForFunction(() => document.getElementById('status')?.textContent === 'Ready.', null, { timeout: 60000 });
   const loaded = Date.now();
   await page.click('#run');

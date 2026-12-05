@@ -4,17 +4,29 @@
  * `npm`) and the gate's npm steps all failed before doing any work. These rows run on whichever platform runs them,
  * so CI holds the POSIX half and the Windows machine the other.
  */
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { npmCommand } from '../scripts/npm.mjs';
 import { buildProcesses } from '../scripts/build-processes.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+/**
+ * **The runner this file starts reads a cool machine.** `heavyBatch` waits a minute at a time while macOS's thermal pressure
+ * is above 0, and each row here allows 60 s, so on a warm Mac a row ended red for the heat and not for what it checks.
+ * A `notifyutil` that answers 0 stands first on the child's PATH.
+ */
+const coolBin = mkdtempSync(join(tmpdir(), 'vera-cool-'));
+const notifyutil = join(coolBin, 'notifyutil');
+writeFileSync(notifyutil, '#!/bin/sh\necho "com.apple.system.thermalpressurelevel 0"\n');
+chmodSync(notifyutil, 0o755);
+after(() => rmSync(coolBin, { recursive: true, force: true }));
+const COOL = { ...process.env, PATH: `${coolBin}${delimiter}${process.env.PATH}` };
 
 test('npm starts through npmCommand on this platform', () => {
   const run = spawnSync(...npmCommand('npm', ['--version']), { encoding: 'utf8' });
@@ -48,12 +60,12 @@ test('buildProcesses finds a build in this tree and ignores one in another (plan
 });
 
 test('test-batch sets leading NAME=value arguments in the command environment, in any shell', () => {
-  const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', 'VERA_PROBE=yes', 'node', '-e', "process.exit(process.env.VERA_PROBE === 'yes' ? 0 : 3)"], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', 'VERA_PROBE=yes', 'node', '-e', "process.exit(process.env.VERA_PROBE === 'yes' ? 0 : 3)"], { cwd: ROOT, encoding: 'utf8', env: COOL, timeout: 60000 });
   assert.equal(run.status, 0, `the variable did not arrive (exit ${run.status}) ${run.stderr}`);
 });
 
 test("test-batch hands its batch to the command, so a command running its own heavy batch inherits it instead of waiting on its parent's lock", () => {
-  const env = { ...process.env, VERA_HEAVY_LOCK: join(tmpdir(), `vera-heavy-row-${process.pid}.lock`) };
+  const env = { ...COOL, VERA_HEAVY_LOCK: join(tmpdir(), `vera-heavy-row-${process.pid}.lock`) };
   delete env.VERA_HEAVY_BATCH;
   const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', 'node', '-e', "process.stdout.write(process.env.VERA_HEAVY_BATCH ?? 'unset')"], { cwd: ROOT, encoding: 'utf8', env, timeout: 60000 });
   assert.equal(run.status, 0, run.stderr);
@@ -61,7 +73,7 @@ test("test-batch hands its batch to the command, so a command running its own he
 });
 
 test('test-batch starts a project tool from node_modules/.bin', () => {
-  const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', 'tsc', '--version'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', 'tsc', '--version'], { cwd: ROOT, encoding: 'utf8', env: COOL, timeout: 60000 });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /Version \d+\./);
 });
@@ -90,7 +102,7 @@ test('test-batch --light refuses a command that runs a heavy batch of its own, b
     },
   }));
   const batch = fileURLToPath(new URL('../scripts/test-batch.mjs', import.meta.url));
-  const env = { ...process.env, VERA_HEAVY_LOCK: join(dir, 'heavy.lock') };
+  const env = { ...COOL, VERA_HEAVY_LOCK: join(dir, 'heavy.lock') };
   delete env.VERA_HEAVY_BATCH;
   const light = (...command) => spawnSync(process.execPath, [batch, '--light', ...command], { cwd: dir, encoding: 'utf8', env, timeout: 60000 });
   for (const [command, why] of [
@@ -109,5 +121,41 @@ test('test-batch --light refuses a command that runs a heavy batch of its own, b
   for (const command of [['node', 'light.mjs'], ['npm', 'run', 'plain'], ['npm', 'run', 'plains']]) {
     const run = light(...command);
     assert.equal(run.status, 0, `CONTROL: the light --light ${command.join(' ')} was refused or failed: ${run.stderr}`);
+  }
+});
+
+/**
+ * **A `node --test` with no file is refused, and `--light` takes one file** (2026-12-04): an unmatched shell glob left a
+ * list empty and node discovered the whole tree. Planted in a temporary directory whose only test exits 0, so a refusal
+ * that stopped working runs that, not the repository's suites. CONTROL: one named file runs light, and two run paused.
+ */
+test('test-batch refuses a node --test that names no file, and --light with several files or a glob', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'vera-files-row-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'a.test.mjs'), 'process.exit(0);\n');
+  writeFileSync(join(dir, 'b.test.mjs'), 'process.exit(0);\n');
+  writeFileSync(join(dir, 'setup.mjs'), '');
+  const batch = fileURLToPath(new URL('../scripts/test-batch.mjs', import.meta.url));
+  /** `BATCH_PAUSE_S=0`: the paused CONTROL would otherwise wait two minutes, past this row's timeout. */
+  const env = { ...COOL, VERA_HEAVY_LOCK: join(dir, 'heavy.lock'), BATCH_PAUSE_S: '0' };
+  delete env.VERA_HEAVY_BATCH;
+  const run = (...args) => spawnSync(process.execPath, [batch, ...args], { cwd: dir, encoding: 'utf8', env, timeout: 60000 });
+  for (const [args, why] of [
+    [['--light', 'node', '--conditions', 'development', '--test'], 'names its files: with none'],
+    [['node', '--conditions', 'development', '--test'], 'names its files: with none'],
+    [['VERA_DIST=production', 'node', '--test'], 'names its files: with none'],
+    /** A flag's value in its space form is not a path: `./setup.mjs` has a `/` and an extension, and is not a test. */
+    [['node', '--conditions', 'development', '--import', './setup.mjs', '--test'], 'names its files: with none'],
+    [['node', '--conditions', 'development', '-r', './setup.cjs', '--test-name-pattern', 'a/b', '--test'], 'names its files: with none'],
+    [['--light', 'node', '--conditions', 'development', '--test', 'a.test.mjs', 'b.test.mjs'], 'this names 2 files'],
+    [['--light', 'node', '--conditions', 'development', '--test', '*.test.mjs'], 'this names the glob *.test.mjs'],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 1, `${args.join(' ')} ran (exit ${result.status})`);
+    assert.ok(result.stderr.includes(why), `${args.join(' ')}: ${result.stderr}`);
+  }
+  for (const args of [['--light', 'node', '--conditions', 'development', '--test', 'a.test.mjs'], ['node', '--conditions', 'development', '--test', './a.test.mjs', 'b.test.mjs'], ['--light', 'node', '--conditions', 'development', '--import', './setup.mjs', '--test', 'a.test.mjs']]) {
+    const result = run(...args);
+    assert.equal(result.status, 0, `CONTROL: ${args.join(' ')} was refused or failed: ${result.stderr}`);
   }
 });

@@ -695,6 +695,20 @@ from another machine, or after that is undone, has a variable changed.
   hover-card, date-picker, time-picker and notification-center keep `position-area` where the directions agree, and `crossedRules` places the popup `markCrossed` marks where they differ;
   a tooltip or a card above or below then starts where its target starts. (Playwright's builds, headless, Windows 11, 2026-12-02.)
 
+- **What a check on authored CSS text can and cannot rest on, in three engines.** `CSS.supports('background', v)` is true
+  for a value that does not close what it opens: `red /*` and `rgb(1 2 3`; written into one sheet text, each swallows the
+  rule after it. `querySelector` likewise closes an open attribute string, an open `:is(` and an open comment and accepts
+  them, and a trailing backslash too. **An unquoted `url(` has no strings and no comments inside**, its name may be spelled
+  with escapes (`u\72l(`), and it ends at the first `)`: a quote inside it is no string, so what a scanner takes for a
+  string's inside is live text. The HTML parser ends a `<style>` at `</style` inside a CSS string as well; the CSS escape
+  `\3c ` is the same character to CSS and no tag to HTML. `red !important` is not a supported value for `CSS.supports`.
+  Consequence: text that reaches a rule on the server, or a sheet written as one text, is checked by a token walk that
+  refuses an unquoted `url(` and a function name with an escape in it, and every `<` is written as an escape. A walk
+  that read a quote inside an unquoted `url(` as a string passed every list of examples, and in random texts built from
+  brackets, strings and comments about 2,300 to 2,500 of 200,000 broke the sheet in each engine; with that state known, 0
+  did. So a change to the walk is compared with the engines again, and a comparison whose control finds nothing says nothing.
+  (Chromium 159, Firefox 159, WebKit 27.2, headless, macOS, 2026-12-03.)
+
 ## Rendering, frames and timing
 
 - **Headless browsers are not real compositors.** Playwright's `firefox.launch()` / `webkit.launch()` are headless by
@@ -1739,6 +1753,28 @@ from another machine, or after that is undone, has a variable changed.
   run each). Chromium 159 and Firefox 159 gave the link the focus. It is the default macOS has too (links are left out of Tab unless a setting says
   otherwise); Safari itself was not measured. Consequence: a row that needs a link focused as a keyboard would focus it presses a key and then
   calls `focus()`, and asks `:focus-visible` as its control.
+- **A page at `http://127.0.0.1` is the same clock as one at `http://localhost`.** With `cross-origin-opener-policy:
+  same-origin` and `cross-origin-embedder-policy: require-corp` both are a secure context and `crossOriginIsolated`, and
+  the smallest step of `performance.now()` is equal: 0.005 ms in Chromium 159, 0.02 ms in Firefox 159 and WebKit 27.2.
+  Without the headers neither is isolated and the step is 0.1, 1 and 1 ms, again equal. Consequence: the benchmark
+  pages' servers listen on 127.0.0.1 and the pages open it by number, so the address does not change the clock a
+  reading is taken with. (Playwright 1.65.1, headless, macOS, 2026-12-02; Firefox with its default timer precision.)
+- **A short attribute name is judged faster by a Set on its lower-cased name than by one long case-blind regular
+  expression, in all three engines; Node reads the reverse.** The same refusals (21 names, an `on` prefix, a directive's
+  `data-…vd-` name) judged at a bind directive's setup: the Set, `startsWith('on')` and a `data-`-gated regular
+  expression read 13 to 19 ns a call faster than one `/…/i` alternation in Chromium 159, Firefox 159 and WebKit 27.2
+  (page timings, ten samples an arm, an A/A copy each side, spreads 0.0 to 0.5 ns), while in Node 24, DOM-free, the
+  alternation read faster (for `title`: 14 ns against 17 with the `data-` gate and 28 without; over ordinary names 16,
+  21 and 30). Consequence: the bind directive judges by the Set, and a Node screen of an engine-facing choice is a
+  hypothesis only, measured in the browsers before it decides. (Playwright 1.65.1, headless, macOS, 2026-12-03.)
+- **A fragment navigation is slow in headed WebKit, and the cost is the history entry, not the scroll.** Thirty
+  navigations in a row on a page with no framework: `location.hash = …` took 196 and 203 ms synchronously in headed
+  WebKit 27.2 (two runs), a link click 164 and 185 ms, so about 5.5 to 6.8 ms each, against 14 ms (hash) and 17 ms
+  (click) for all thirty in one headless run. Thirty `history.pushState` calls returned in 2 ms but left about 140 ms of
+  work before two frames had passed (21 ms headless). `scrollIntoView` alone took 1 ms. Chromium 159 took 1.4 to 3.2 ms
+  for the thirty headed and 2.5 to 4.4 ms headless. Why headed WebKit pays this is not known. Consequence: a headed
+  benchmark cell that times fragment navigation in WebKit mostly times the engine; a router's own work there is timed
+  apart from the navigation, or the cell says it cannot resolve it. (Playwright 1.65.1, macOS, 2026-12-03.)
 
 ## Competitors, as their own benchmark entries write them
 

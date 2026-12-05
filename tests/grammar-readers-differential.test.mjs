@@ -40,7 +40,7 @@ globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.windo
 
 const { parseValue } = await import('../packages/shared-utils/src/value-grammar.ts');
 const directives = await load('directives');
-directives.wireDirectives([directives.expressions, ...directives.interactions]);
+directives.wireDirectives([directives.expressions, directives.interactions]);
 const doc = dom.window.document;
 
 /**

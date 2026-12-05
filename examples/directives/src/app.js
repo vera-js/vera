@@ -25,7 +25,7 @@ setBasePath('/examples/directives');
 wire([renderer, router, directives, directiveLoader(import.meta.url, '../directives')]);
 wireDirectives([
   expressions,
-  ...interactions,
+  interactions,
   sensors,
   motion({ inertia: 0.12, breakpoints: { phone: [0, 560], wide: [1100, null] } }),
   presets, paint, path, split, sequence,
@@ -227,7 +227,7 @@ import {
 wire([renderer, router, directives, directiveLoader(import.meta.url, '../directives')]);
 wireDirectives([
   expressions,
-  ...interactions,
+  interactions,
   motion({ inertia: 0.12, breakpoints: { phone: [0, 560], wide: [1100, null] } }),
   presets, paint, path, split, sequence,
 ]);</code></pre>

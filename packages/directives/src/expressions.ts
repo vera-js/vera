@@ -20,6 +20,7 @@
  * shape (values here may be `{ kind: 'expr', thunk }` nodes the engine's evaluate hands back to
  * `evalExpr`). Change one grammar's surface and visit the other.
  */
+import { bridge } from './bridge.js';
 import type { Parsed, ParsedObject } from './parse.js';
 import { startsCustomProperty, FORBIDDEN_KEYS } from './parse.js';
 import type { EngineConnector, EngineSeams } from './types.js';
@@ -433,7 +434,7 @@ const runAction = (name: string, args: unknown[]): unknown => {
   return resolve(name, args, evaluatingFor);
 };
 
-export const expressions: EngineConnector = (seams) => {
+const connectExpressions: EngineConnector = (seams) => {
   seams.setParse(parseTier);
   resolve = seams.action;
   seams.setEvalExpr((node, read, el) => {
@@ -446,6 +447,9 @@ export const expressions: EngineConnector = (seams) => {
     }
   });
 };
+
+/** The expressions tier, callable by either host (`bridge.ts`). */
+export const expressions = bridge('expressions', connectExpressions);
 
 /** Exported for the corpus and for anyone building tooling on the grammar. */
 export const compileExpression = (source: string): ((read: Read) => unknown) => compile(source, 0, null).thunk;

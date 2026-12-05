@@ -1,10 +1,10 @@
 {
-  "taken": "2026-12-05",
+  "taken": "2026-12-03",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
-      "raw": 21884,
-      "gzip": 8405
+      "raw": 21907,
+      "gzip": 8413
     },
     "lite": {
       "raw": 9913,
@@ -27,8 +27,8 @@
       "gzip": 1911
     },
     "styles": {
-      "raw": 2899,
-      "gzip": 1419
+      "raw": 3281,
+      "gzip": 1570
     },
     "spread": {
       "raw": 3443,
@@ -103,48 +103,48 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 16316,
-      "gzip": 6376
+      "raw": 17211,
+      "gzip": 6667
     },
     "directives-standalone": {
-      "raw": 33523,
-      "gzip": 12442
+      "raw": 34445,
+      "gzip": 12741
     },
     "directives-kernel": {
-      "raw": 4256,
-      "gzip": 1955
+      "raw": 4329,
+      "gzip": 1976
     },
     "directives-expressions": {
-      "raw": 5818,
-      "gzip": 2405
+      "raw": 5911,
+      "gzip": 2452
     },
     "directives-interactions": {
-      "raw": 10896,
-      "gzip": 3942
+      "raw": 11472,
+      "gzip": 4214
     },
     "directives-query": {
-      "raw": 7646,
-      "gzip": 3216
+      "raw": 7733,
+      "gzip": 3257
     },
     "directives-sensors": {
-      "raw": 7952,
-      "gzip": 3165
+      "raw": 8048,
+      "gzip": 3203
     },
     "directives-remote": {
-      "raw": 9520,
-      "gzip": 3865
+      "raw": 9616,
+      "gzip": 3916
     },
     "directives-motion": {
-      "raw": 82694,
-      "gzip": 27165
+      "raw": 83529,
+      "gzip": 27575
     },
     "motion": {
-      "raw": 38982,
-      "gzip": 12996
+      "raw": 39534,
+      "gzip": 13239
     },
     "motion-ssr": {
-      "raw": 39532,
-      "gzip": 12876
+      "raw": 40245,
+      "gzip": 13188
     },
     "motion-client": {
       "raw": 9122,
@@ -169,6 +169,22 @@
     "motion-stagger": {
       "raw": 552,
       "gzip": 366
+    },
+    "components/select": {
+      "raw": 29234,
+      "gzip": 8955
+    },
+    "select-elements": {
+      "raw": 29043,
+      "gzip": 8875
+    },
+    "hooks/listbox": {
+      "raw": 4868,
+      "gzip": 2144
+    },
+    "hooks/light-dismiss": {
+      "raw": 717,
+      "gzip": 438
     }
   },
   "apps": [
@@ -235,8 +251,8 @@
     {
       "name": "VeraJS + lit-html",
       "note": "core + lit-html",
-      "raw": 24905,
-      "gzip": 10099,
+      "raw": 24928,
+      "gzip": 10108,
       "deps": 2,
       "depsThirdParty": 1,
       "depsThirdPartyNames": [
@@ -247,8 +263,8 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer",
-      "raw": 32935,
-      "gzip": 13236,
+      "raw": 32958,
+      "gzip": 13247,
       "deps": 1,
       "depsThirdParty": 0,
       "depsThirdPartyNames": [],
@@ -323,16 +339,16 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer + /keyed",
-      "raw": 34335,
-      "gzip": 13837
+      "raw": 34358,
+      "gzip": 13847
     }
   ],
   "variants": [
     {
       "name": "VeraJS, no reactive state",
       "note": "core + @verajs/renderer, tree-shaken — renders once, updates nothing",
-      "raw": 32938,
-      "gzip": 13241
+      "raw": 32961,
+      "gzip": 13251
     }
   ]
 }
