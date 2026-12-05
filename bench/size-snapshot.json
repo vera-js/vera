@@ -178,6 +178,10 @@
       "raw": 33948,
       "gzip": 10766
     },
+    "select-fonts": {
+      "raw": 1894,
+      "gzip": 1084
+    },
     "hooks/listbox": {
       "raw": 4868,
       "gzip": 2144
