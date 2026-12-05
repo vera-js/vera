@@ -211,6 +211,7 @@ it('motion showcase (development): every route marks n of n with no [vera] line,
 
   win.location.hash = '#/refusals';
   const list = await until(() => doc.querySelector('problem-list[data-codes]'), 'Refusals listed what it printed', 3000);
+  expect(doc.getElementById('refuse-none').hasAttribute('data-vm-motion'), 'CONTROL: the valid element beside them is marked').to.equal(true);
   expect(list.dataset.codes.split(' ').sort(), 'exactly the planted refusals').to.deep.equal(REFUSED);
   for (const id of ['refuse-twice', 'refuse-position', 'refuse-url', 'refuse-preset']) {
     expect(doc.getElementById(id).hasAttribute('data-vm-motion'), `${id} is left unmarked`).to.equal(false);
@@ -229,4 +230,11 @@ it('motion showcase (production): every route marks n of n on the minified bundl
   const { doc, win } = await openPage('/examples/motion/index.html');
   await until(() => doc.documentElement.dataset.build === 'production' && doc.querySelector('main h1'), 'the production page loaded', 3000);
   await motionRoutes(doc, win, 'production');
+  /** Production prints nothing, so a refusal's only trace is the mark it never gets: each one stays unmarked. */
+  win.location.hash = '#/refusals';
+  /** CONTROL: the route's one valid element is marked, so the kernel has compiled this route's elements. */
+  await until(() => doc.getElementById('refuse-none')?.hasAttribute('data-vm-motion'), 'production: the valid element on Refusals is marked', 3000);
+  for (const id of ['refuse-twice', 'refuse-position', 'refuse-url', 'refuse-preset']) {
+    expect(doc.getElementById(id).hasAttribute('data-vm-motion'), `production: ${id} is left unmarked`).to.equal(false);
+  }
 });

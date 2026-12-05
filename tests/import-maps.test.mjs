@@ -31,18 +31,53 @@ walk(join(root, 'tests/browser/fixtures'));
 
 const MAP = /<script type=["']importmap["']>([\s\S]*?)<\/script>/;
 
+/**
+ * **A map a page writes at runtime is read too** (2026-12-05). The motion showcase chooses its bundles before any module
+ * resolves (production by default, `?dev` for development), so its map is built by a script, not written as a literal
+ * `<script type="importmap">`, and this file skipped such a page without a word: a renamed bundle passed the node layer.
+ * Such a page names each entry as `'<specifier>': at('<package>', '<file>')`, and `at` is the one formula below, checked
+ * against the page's own text so the two cannot drift. Both of its maps are read, the development one and the minified one.
+ */
+const AT = "const at = (pkg, file) => `/packages/${pkg}/dist/${dev ? `development/${file}.js` : `${file}.min.js`}`;";
+const RUNTIME = /map\.type = 'importmap'/;
+const ENTRY = /'(@[a-z-]+\/[a-z/-]+)':\s*at\('([a-z/-]+)',\s*'([a-z0-9-]+)'\)/g;
+
+/** Every import map a page resolves through, as JSON text: the literal one, or the two a runtime page can write. */
+const mapsOf = (text) => {
+  const found = MAP.exec(text);
+  if (found) return [found[1]];
+  if (!RUNTIME.test(text)) return [];
+  const entries = [...text.matchAll(ENTRY)];
+  return [false, true].map((dev) => JSON.stringify({
+    imports: Object.fromEntries(entries.map(([, specifier, pkg, file]) =>
+      [specifier, `/packages/${pkg}/dist/${dev ? `development/${file}.js` : `${file}.min.js`}`])),
+  }));
+};
+
+test('a page that writes its map at runtime is read, by the one formula, with every entry', () => {
+  const runtime = pages.filter((page) => RUNTIME.test(readFileSync(page, 'utf8')));
+  /** A floor, so this check cannot pass by finding none: the motion showcase and its no-driver frame. */
+  assert.ok(runtime.length >= 2, `expected the runtime-map pages, found ${runtime.length}`);
+  for (const page of runtime) {
+    const text = readFileSync(page, 'utf8');
+    assert.ok(text.includes(AT), `${relative(root, page)}: its at() is not the formula this guard reads`);
+    const entries = [...text.matchAll(ENTRY)].length;
+    const written = (text.match(/'@[a-z-]+\/[a-z/-]+':/g) ?? []).length;
+    assert.ok(entries > 0 && entries === written, `${relative(root, page)}: ${entries} entries read of ${written} written`);
+  }
+});
+
 test('every import map is valid JSON', () => {
   assert.ok(pages.length > 4, `expected to find the pages, found ${pages.length}`);
   const problems = [];
-  for (const page of pages) {
-    const found = MAP.exec(readFileSync(page, 'utf8'));
-    if (!found) continue;
-    try {
-      JSON.parse(found[1]);
-    } catch (error) {
-      problems.push(`${relative(root, page)}: ${error.message.slice(0, 70)}`);
+  for (const page of pages)
+    for (const map of mapsOf(readFileSync(page, 'utf8'))) {
+      try {
+        JSON.parse(map);
+      } catch (error) {
+        problems.push(`${relative(root, page)}: ${error.message.slice(0, 70)}`);
+      }
     }
-  }
   assert.deepEqual(problems, [], `\n  ${problems.join('\n  ')}`);
 });
 
@@ -111,20 +146,20 @@ test('every @verajs specifier a page loads has an entry', () => {
   let checked = 0;
   for (const page of pages) {
     const text = readFileSync(page, 'utf8');
-    const found = MAP.exec(text);
-    if (!found) continue;
-    let declared;
-    let imports;
-    try {
-      imports = JSON.parse(found[1]).imports ?? {};
-      declared = new Set(Object.keys(imports));
-    } catch {
-      continue; // the parse test above owns this failure
-    }
-    for (const specifier of specifiersReachableFrom(page, text, imports)) {
-      checked++;
-      if (!declared.has(specifier))
-        problems.push(`${relative(root, page)}: loads ${specifier}, which its import map does not declare`);
+    for (const map of mapsOf(text)) {
+      let declared;
+      let imports;
+      try {
+        imports = JSON.parse(map).imports ?? {};
+        declared = new Set(Object.keys(imports));
+      } catch {
+        continue; // the parse test above owns this failure
+      }
+      for (const specifier of specifiersReachableFrom(page, text, imports)) {
+        checked++;
+        if (!declared.has(specifier))
+          problems.push(`${relative(root, page)}: loads ${specifier}, which its import map does not declare`);
+      }
     }
   }
   assert.deepEqual(problems, [], `\n  ${problems.join('\n  ')}`);
@@ -144,23 +179,22 @@ test('every @verajs specifier a page loads has an entry', () => {
 /** And an entry must point at a file this repo builds, when it points into this repo at all. */
 test('local import-map targets exist', () => {
   const problems = [];
-  for (const page of pages) {
-    const found = MAP.exec(readFileSync(page, 'utf8'));
-    if (!found) continue;
-    let imports;
-    try {
-      imports = JSON.parse(found[1]).imports ?? {};
-    } catch {
-      continue;
-    }
-    for (const [specifier, target] of Object.entries(imports)) {
-      if (!target.startsWith('/packages/')) continue;
+  for (const page of pages)
+    for (const map of mapsOf(readFileSync(page, 'utf8'))) {
+      let imports;
       try {
-        statSync(join(root, target.slice(1)));
+        imports = JSON.parse(map).imports ?? {};
       } catch {
-        problems.push(`${relative(root, page)}: ${specifier} -> ${target} does not exist`);
+        continue;
+      }
+      for (const [specifier, target] of Object.entries(imports)) {
+        if (!target.startsWith('/packages/')) continue;
+        try {
+          statSync(join(root, target.slice(1)));
+        } catch {
+          problems.push(`${relative(root, page)}: ${specifier} -> ${target} does not exist`);
+        }
       }
     }
-  }
   assert.deepEqual(problems, [], `\n  ${problems.join('\n  ')}\n  (run \`npm run build\` first)`);
 });
