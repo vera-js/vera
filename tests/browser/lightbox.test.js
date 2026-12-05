@@ -90,6 +90,30 @@ describe('vera-lightbox', () => {
     expect(await wheel(-16, 0), 'its pixels').to.equal('true');
   });
 
+  it("the page's actions: cloned into the bar, told with the picture, a download link follows it (CONTROL: a disabled one tells nothing)", async () => {
+    box.innerHTML = `<vera-lightbox>${[1, 2].map((n) => `<a href="${svg(n)}"><img alt="P${n}" src="${svg(n)}"></a>`).join('')}
+      <template data-vera-part="actions"><a data-vera-href="picture" download value="save">Save</a><button type="button">Share</button><button type="button" value="off" aria-disabled="true">Off</button></template>
+    </vera-lightbox>`;
+    host = box.firstElementChild;
+    await until(() => host.hasAttribute('data-vera-lightbox'), 'the host to be served', 4000);
+    expect(host.index, `${ON}: closed`).to.equal(-1);
+    const told = [];
+    host.addEventListener('lightboxaction', (event) => told.push([event.detail.value, event.detail.index, event.detail.item === links()[event.detail.index]]));
+    await open(1);
+    expect(host.index).to.equal(1);
+    const [save, share, off] = part('bar').querySelectorAll('[data-vera-part="action"]');
+    expect(save.getAttribute('href'), 'the shown picture\'s').to.equal(links()[1].getAttribute('href'));
+    save.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    save.click();
+    share.click();
+    off.click();
+    expect(told).to.deep.equal([['save', 1, true], ['Share', 1, true]]);
+    await sendKeys({ press: 'ArrowLeft' });
+    await until(() => host.index === 0, 'the first picture', 4000);
+    expect(save.getAttribute('href'), 'follows the picture').to.equal(links()[0].getAttribute('href'));
+    expect(host.querySelector(':scope > template').content.children.length, 'the template is left as written').to.equal(3);
+  });
+
   it('only the picture shown and its neighbors load', async () => {
     await place([svg(1), svg(2), svg(3), svg(4)]);
     await open(0);

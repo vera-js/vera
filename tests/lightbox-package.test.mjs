@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { distUrl, isProduction, load } from './dist.mjs';
 
 const TAG = 'vera-lightbox';
-const LINKS = '<a href="one.png"><img alt="One" src="one-small.png"></a><a href="two.png"><img alt="Two" src="two-small.png"></a>';
+const LINKS = '<a href="one.png"><img alt="One" src="one-small.png"></a><a href="two.png"><img alt="Two" src="two-small.png"></a><template data-vera-part="actions"><a data-vera-href="picture" download>Download</a></template>';
 const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 
 if (SCENARIO === 'ssr') {

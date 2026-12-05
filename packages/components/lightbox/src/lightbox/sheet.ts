@@ -37,10 +37,10 @@ export const LOOK =
   `${LOOKED} :where([data-vera-part="caption"]){box-sizing:border-box;inline-size:100%;padding:10px 16px 84px;background:linear-gradient(transparent,color-mix(in srgb,${BG} 75%,transparent) 40%);text-align:center}` +
   `${LOOKED} :where([data-vera-part="bar"]){position:absolute;inset:auto 12px 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}` +
   `${LOOKED} :where([data-vera-part="bar"]>*){pointer-events:auto}` +
-  `${LOOKED} :where([data-vera-part="bar"]>button){min-inline-size:44px;min-block-size:44px;padding:0 12px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${BG};color:inherit;font:inherit;cursor:pointer}` +
-  `${LOOKED} :where([data-vera-part="bar"]>button[aria-disabled="true"]){opacity:.5}` +
-  `${LOOKED} :where([data-vera-part="bar"]>button:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
+  `${LOOKED} :where([data-vera-part="bar"]>:is(button,a)){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-inline-size:44px;min-block-size:44px;padding:0 12px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${BG};color:inherit;font:inherit;text-decoration:none;cursor:pointer}` +
+  `${LOOKED} :where([data-vera-part="bar"]>:is(button,a)[aria-disabled="true"]){opacity:.5}` +
+  `${LOOKED} :where([data-vera-part="bar"]>:is(button,a):focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${LOOKED} :where([data-vera-part="count"]){margin-inline-start:auto;padding:6px 10px}` +
-  `@media (forced-colors:active){${LOOKED} :where([data-vera-part="bar"]>button){border-color:ButtonText;background:ButtonFace;color:ButtonText}}` +
+  `@media (forced-colors:active){${LOOKED} :where([data-vera-part="bar"]>:is(button,a)){border-color:ButtonText;background:ButtonFace;color:ButtonText}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-lightbox-viewer] [hidden]){display:none}';

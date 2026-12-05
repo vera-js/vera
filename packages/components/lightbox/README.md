@@ -33,11 +33,17 @@ With no script each link opens its picture, a new tab works, and the page prints
 - **Captions:** a link in a `<figure>` inside the element has its `<figcaption>`, as text, under the picture; else the link's
   `title`. The picture is described by it (`aria-describedby`), unless it says what the `alt` says.
 - **Only the picture shown and its neighbors load.** One that does not load says so, with a link to it and a button to try again.
+- **Actions of the page's own** go in the bar from a `<template data-vera-part="actions">` in the element, cloned at the first
+  opening (inert in the page, whole in server markup). A click on one fires `lightboxaction`, bubbling, with `detail: { value,
+  index, item }` (`value` is its `value` attribute, else its text; `item` the shown picture's link); a link's own default runs.
+  An `<a data-vera-href="picture">` takes the shown picture's `href`, so `download` saves it. Being cloned, an action keeps no
+  listener of its own: listen on the element. `aria-disabled="true"` turns one off. The element's `index` is the picture shown,
+  -1 while closed.
 - **Words** are attributes, read at each opening: `label` (the viewer's name), `count-text` (`{n}` and `{count}`, in the page's
   numerals), `close-text`, `previous-text`, `next-text`, `zoom-text`, `failed-text`, `failed-link-text`, `retry-text`.
 - **The look** is dark whatever the page's scheme: `--vera-lightbox-bg` and `--vera-lightbox-fg`. `data-vera-look="none"` drops the
   colors and the bar's look; the viewer still fills the screen, swipes and zooms.
-- **Not yet:** an event before a change that a page can cancel, and buttons of the page's own in the bar.
+- **Not yet:** an event before a change that a page can cancel: a swipe is the browser's own scroll.
 
 **Measured by hand** on a Galaxy S25 Ultra, in an Android WebView (Chromium 158). Chrome for Android itself, Safari on iOS and iPadOS,
 and Firefox for Android are not measured yet.

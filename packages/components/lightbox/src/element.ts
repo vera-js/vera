@@ -25,10 +25,12 @@ import { PROSE } from './diagnostics.js';
 
 /** `lightboxchange`'s detail: the picture now shown, from 0, of how many, once the list is still. */
 export type LightboxChangeDetail = { index: number; count: number };
+/** `lightboxaction`'s detail: the action's `value` (else its text), the picture shown, from 0, and that picture's link. */
+export type LightboxActionDetail = { value: string; index: number; item: HTMLAnchorElement };
 
 /** Where a served host keeps its opener: a `_$…$` name the minifier leaves alone. */
 const OPEN = '_$veraLightboxOpen$';
-export type LightboxHost = HTMLElement & { [OPEN]?: (index: number) => void };
+export type LightboxHost = HTMLElement & { [OPEN]?: (index: number) => void; readonly index?: number };
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {
@@ -43,6 +45,10 @@ export const options = {
 } as const;
 
 const MARK = 'data-vera-lightbox';
+/** The page's own actions for the bar: a template, so they are inert and whole in server markup, cloned at the first opening. */
+const ACTIONS = ':scope>template[data-vera-part="actions"]';
+/** On an action link: its `href` is the shown picture's, a Download link most often. */
+const FOLLOWS = '[data-vera-href="picture"]';
 /** A scroll this long still has ended, where the engine has no `scrollend`. */
 const STILL_MS = 150;
 /** A tap: down and up within this long, and this near. Two of them this close in time and place are a double tap. */
@@ -86,6 +92,7 @@ const serve = (host: LightboxHost): (() => void) => {
   let previous: HTMLButtonElement | null = null;
   let next: HTMLButtonElement | null = null;
   let zoom: HTMLButtonElement | null = null;
+  let follows: HTMLAnchorElement[] = [];
   let links: HTMLAnchorElement[] = [];
 
   /** The picture shown, how far it is zoomed, and where it was moved. */
@@ -131,6 +138,8 @@ const serve = (host: LightboxHost): (() => void) => {
     if (count === null || n === counted) return;
     counted = n;
     count.textContent = countText(n);
+    const href = links[n]?.getAttribute('href');
+    if (href != null) for (const link of follows) if (link.getAttribute('href') !== href) link.setAttribute('href', href);
   };
 
   const place = (ease: boolean): void => {
@@ -395,12 +404,20 @@ const serve = (host: LightboxHost): (() => void) => {
     next = bar.appendChild(button('next', words(host, 'next-text', 'Next')));
     zoom = bar.appendChild(button('zoom', words(host, 'zoom-text', 'Zoom')));
     zoom.setAttribute('aria-pressed', 'false');
+    const actions = host.querySelector<HTMLTemplateElement>(ACTIONS);
+    if (actions !== null) {
+      const made = actions.content.cloneNode(true) as DocumentFragment;
+      for (const node of made.children) node.setAttribute('data-vera-part', 'action');
+      follows = [...made.querySelectorAll<HTMLAnchorElement>(`a${FOLLOWS}`)];
+      bar.append(made);
+    }
     count = bar.appendChild(doc.createElement('span'));
     count.setAttribute('data-vera-part', 'count');
     close.addEventListener('click', onClose);
     previous.addEventListener('click', onPrevious);
     next.addEventListener('click', onNext);
     zoom.addEventListener('click', onZoom);
+    bar.addEventListener('click', onAction);
     list.addEventListener('scroll', onScroll, { passive: true });
     list.addEventListener('scrollend', over);
     list.addEventListener('pointerdown', onDown);
@@ -467,6 +484,17 @@ const serve = (host: LightboxHost): (() => void) => {
     load();
     draw();
   };
+  /** A click on one of the page's actions: its own default runs (a Download link downloads), and the page is told which, on which picture. */
+  const onAction = (event: MouseEvent): void => {
+    const action = (event.target as Element).closest?.('[data-vera-part="action"]');
+    const item = links[index];
+    if (action == null || item === undefined) return;
+    /** A disabled one does nothing: a link's own default is refused too. */
+    if (action.getAttribute('aria-disabled') === 'true') return event.preventDefault();
+    const value = action.getAttribute('value') ?? action.textContent?.trim() ?? '';
+    const detail: LightboxActionDetail = { value, index, item };
+    host.dispatchEvent(new win.CustomEvent('lightboxaction', { detail, bubbles: true }));
+  };
   /** A plain click on one of the links opens it here; a modified one, or one the page took, is the browser's. */
   const onClick = (event: MouseEvent): void => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -479,6 +507,8 @@ const serve = (host: LightboxHost): (() => void) => {
   };
 
   host[OPEN] = openAt;
+  /** The picture shown, from 0; -1 while the viewer is closed. Read-only, on the host (`define` copies methods, not getters). */
+  Object.defineProperty(host, 'index', { get: () => (viewer?.open === true ? index : -1), configurable: true });
   host.addEventListener('click', onClick);
   win.addEventListener('resize', onResize);
   return () => {
@@ -486,6 +516,7 @@ const serve = (host: LightboxHost): (() => void) => {
     host.removeEventListener('click', onClick);
     win.removeEventListener('resize', onResize);
     host[OPEN] = undefined;
+    delete (host as { index?: number }).index;
     if (viewer?.open) viewer.close();
     viewer?.remove();
   };

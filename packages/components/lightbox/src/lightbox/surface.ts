@@ -21,12 +21,17 @@ export const lightboxSurface = {
     { name: 'retry-text', description: 'Its button that loads it again. Default: Try again.' },
     { name: 'data-vera-look', description: '"none" drops the colors and the bar\'s look; the viewer still fills the screen, swipes and zooms. Read by the sheet.' },
   ],
-  properties: [],
+  properties: [{ name: 'index', type: 'number', description: 'Read-only: the picture shown, from 0; -1 while the viewer is closed.' }],
   events: [
     {
       name: 'lightboxchange',
       detail: '{ index: number; count: number }',
       description: 'Bubbling, once the list has settled on another picture. index is from 0. Not fired at the opening.',
+    },
+    {
+      name: 'lightboxaction',
+      detail: '{ value: string; index: number; item: HTMLAnchorElement }',
+      description: 'Bubbling, at a click on one of the page\'s actions: its value attribute, else its text; the picture shown, from 0; and its link.',
     },
   ],
   methods: [{ name: 'open', description: 'open(index) opens the viewer on a picture, from 0; out of range is the nearest one.' }],
@@ -39,6 +44,7 @@ export const lightboxSurface = {
     { name: 'previous', description: 'The button to the picture before; hidden with one picture, aria-disabled at the first.' },
     { name: 'next', description: 'The button to the picture after, as previous.' },
     { name: 'zoom', description: 'The button that zooms in and out, aria-pressed while zoomed.' },
+    { name: 'action', description: 'Each of the page\'s own actions, cloned into the bar from a <template data-vera-part="actions"> in the element. An <a data-vera-href="picture"> takes the shown picture\'s href.' },
     { name: 'count', description: 'Which picture is shown, of how many; it turns as the list passes halfway.' },
     { name: 'caption', description: 'Under a picture: the text of the <figcaption> of a <figure> its link is in, else the link\'s title. The picture is described by it.' },
     { name: 'failed', description: 'In place of a picture that did not load: the words, a link to it, and a button to try again.' },
