@@ -6,7 +6,7 @@
  * `area` names the emitter in the error: `renderer` or `html`.
  */
 import { misuse } from './diagnostic.js';
-import { foreignRawText } from './diagnostics.js';
+import * as SHARED from './diagnostics.js';
 
 /**
  * The elements whose content the parser reads as TEXT — the renderer's list (its copy says why each is there). The
@@ -87,7 +87,7 @@ export const tagShape = (area: string, strings: TemplateStringsArray, type: numb
        * text around its bindings — destroying any element inside it.
        */
       if (foreign > 0 && RAW_TEXT_TAGS.test(tag) && bound(SHAPE.lastIndex, stop) && /<[a-zA-Z]/.test(markup.slice(SHAPE.lastIndex, stop)))
-        throw new Error(misuse(area, 'foreign-raw-text', __DEV__ && foreignRawText(tag)));
+        throw new Error(misuse(area, 'foreign-raw-text', __DEV__ && SHARED.foreignRawText(tag)));
       SHAPE.lastIndex = stop;
     }
     if (foreign > 0) continue;

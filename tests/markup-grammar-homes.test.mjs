@@ -94,7 +94,8 @@ test("@verajs/ssr's copies agree — it cannot import, so this is what keeps the
 
 test("the renderer's regexes agree, read from its source", () => {
   const source = read('packages/renderer/src/renderer.ts');
-  const voidTags = /const VOID_TAGS = \/\^\(\?:([a-z|]+)\)\$\/i;/.exec(source);
+  /** VOID_TAGS lives with the development shape scan the renderer and lite share (shared-utils since 2026-12-05). */
+  const voidTags = /const VOID_TAGS = \/\^\(\?:([a-z|]+)\)\$\/i;/.exec(read('packages/shared-utils/src/tag-shape.ts'));
   assert.ok(voidTags, 'VOID_TAGS is still a single anchored alternation this suite can read');
   assert.deepEqual(voidTags[1].split('|').sort(), [...VOID].sort(), 'VOID_TAGS');
 

@@ -25,6 +25,7 @@ const FILES = [
   'lite/src/patch.ts',
   'static/src/render.ts',
   'shared-utils/src/markup-grammar.ts',
+  'shared-utils/src/tag-shape.ts',
 ];
 const JS_SPACE = /\\s|\\S|\.trim(?:Start|End)?\(/;
 /** Every JS-whitespace test on a code line (comment lines skipped), as `file: line`. */
@@ -44,8 +45,11 @@ const EXCEPTIONS = [
   "renderer/src/namespaces.ts: const tag = /<([a-zA-Z][^\\t\\n\\f\\r />]*)/.exec(result.strings.join('').replace(/<!--(?:-?>|[\\s\\S]*?--!?>)/g, ''))?.[1] ?? 'x';",
   'shared-utils/src/markup-grammar.ts: export const JSON_BLOCK = /json\\s*$/i;',
 ];
-/** `[\s\S]` in the renderer's development shape scan: the line is long, so it is matched by its start. */
-const SHAPE_LINE = 'renderer/src/renderer.ts: const SHAPE = /<!--(?:-?>|[\\s\\S]*?(?:--!?>|$))|<(\\/?)([a-zA-Z][^\\t\\n\\f\\r />]*)';
+/**
+ * `[\s\S]` in the development shape scan the renderer and lite share (shared-utils since 2026-12-05): the line is long,
+ * so it is matched by its start.
+ */
+const SHAPE_LINE = 'shared-utils/src/tag-shape.ts: const SHAPE = /<!--(?:-?>|[\\s\\S]*?(?:--!?>|$))|<(\\/?)([a-zA-Z][^\\t\\n\\f\\r />]*)';
 
 test('the matcher finds `\\s`, `\\S` and trim on a code line and skips a comment (CONTROL)', () => {
   assert.deepEqual(jsSpaceIn('a.ts', 'const a = /\\s+/;\nconst b = x.trim();\n * a comment with \\s\nconst c = /[^\\S]/;\nconst d = y.trimEnd();'), [
