@@ -74,6 +74,25 @@ const gone = (text) => {
   return [...files.filter((path) => !existsSync(`${root}${path}`)), ...npm.filter((name) => !(name in scripts)).map((name) => `npm run ${name}`)];
 };
 
+/**
+ * The jobs of a workflow that run the node suites (`npm test`, `npm run test:prod`) from a shallow checkout. Those suites
+ * read the release tags (`tests/release-invariants.test.mjs`), and `actions/checkout` fetches one commit and no tags
+ * unless `fetch-depth: 0`: there every package reads as untagged. A local tree always has its tags, so no gate sees it.
+ */
+const shallowSuites = (workflow) => {
+  const jobs = workflow.slice(workflow.indexOf('\njobs:\n')).split(/^ {2}(?=[\w-]+:\s*$)/m).slice(1);
+  const running = jobs.filter((job) => /^\s+- run: npm (?:test|run test:prod)\s*$/m.test(job));
+  return { running: running.length, shallow: running.filter((job) => !/^\s+fetch-depth: 0\s*$/m.test(job)).map((job) => job.slice(0, job.indexOf(':'))) };
+};
+
+test('every job that runs the node suites checks out the tags', () => {
+  const { running, shallow } = shallowSuites(ci);
+  assert.ok(running >= 1, `found ${running} jobs running the node suites`);
+  assert.deepEqual(shallow, [], 'a job runs the node suites from a checkout with no tags');
+  /** CONTROL: the same workflow with every full checkout made shallow names each job that runs them. */
+  assert.ok(shallowSuites(ci.replace(/^\s+fetch-depth: 0\s*$/gm, '')).shallow.includes('node'), 'CONTROL: the node job without fetch-depth 0 is named');
+});
+
 test('every script a workflow names exists', () => {
   assert.ok(workflows.includes('ci.yml') && workflows.includes('release.yml'), `read ${workflows.join(', ')}`);
   const all = workflows.map((name) => readFileSync(`${root}.github/workflows/${name}`, 'utf8')).join('\n');

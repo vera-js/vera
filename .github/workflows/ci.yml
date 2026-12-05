@@ -205,6 +205,9 @@ jobs:
       VERA_FUZZ_KEY: ${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Tags: the suites read them (tests/release-invariants.test.mjs), and a shallow checkout has none.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
