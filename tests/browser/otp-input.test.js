@@ -191,8 +191,10 @@ for (const size of [10, 16, 32])
     for (const name of ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric', 'letterSpacing']) span.style[name] = style[name];
     const pitch = span.getBoundingClientRect().width / 10;
     expect(pitch, `${ON}: CONTROL, the spacing is on`).to.be.greaterThan(24);
-    expect(parseFloat(style.width) / 6, `${ON}: a step is the digits' pitch`).to.be.closeTo(pitch, 0.25);
+    /** The content box is six steps and the 2px the look keeps for WebKit's caret on macOS. */
+    expect((parseFloat(style.width) - 2) / 6, `${ON}: a step is the digits' pitch`).to.be.closeTo(pitch, 0.25);
     expect(input.scrollLeft, `${ON}: not scrolled`).to.equal(0);
+    expect(input.scrollWidth - input.clientWidth, `${ON}: nothing overflows the content box, the caret's room included`).to.equal(0);
     /** A step less the gap the look draws between two boxes. */
     expect(pitch - size * 0.375, `${ON}: wide`).to.be.at.least(24);
     expect(input.getBoundingClientRect().height, `${ON}: tall`).to.be.at.least(24);

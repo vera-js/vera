@@ -243,7 +243,12 @@ from another machine, or after that is undone, has a variable changed.
   27 (Playwright's webkit-2388) on macOS 27.2.1 (headless, marked 2026-12-05), measured on Windows only:** after the paste's undo a typed "9" did
   not come back in 4 runs of 4, and a typed full code pasted over did not in 3 of 4 (the entry above: the edit joins
   the typing's undo step); and with six digits typed, `scrollLeft` read 1, not 0, at each of 10, 16 and 32px, in 4
-  runs of 4.
+  runs of 4. **The cause, measured there: WebKit on macOS keeps 2px for its caret past the text, inside the content
+  box.** At 16px the look's field read `scrollWidth` 257 against `clientWidth` 255 and scrolled 1 while focused (0 once
+  blurred); a plain field of six `ch` in 16px monospace, no padding, no spacing, read 60 against 58. With the content
+  box 1px wider, `scrollLeft` read 0; with 2px, the two widths were equal. Chromium 159 and Firefox 159 there read equal
+  widths at every width tried. Consequence: `<vera-otp-input>`'s look keeps 2px of the end's room inside the content
+  box (taken out of the end padding, so the outer width is unchanged), and its browser row asserts no overflow at all.
 - **On macOS, Home in the toolbar's text field left the caret where it was, in Playwright's Firefox and WebKit.** The
   field reading "abc" with the caret at 2, Home sent as a key: the caret stayed at 2 on Firefox 159 and WebKit 27 on
   macOS 27.2.1, in 4 runs of 4 (the line's start is Cmd+Left on macOS), and went to 0 on Chromium 159 there and on all

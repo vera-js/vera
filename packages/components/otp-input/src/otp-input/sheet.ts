@@ -6,8 +6,12 @@
  *   digit stay the platform's. Every length comes from the text: a step is `1ch` plus the letter-spacing, equal to the
  *   digits' pitch on Chromium, Firefox and WebKit. A width read by script was not.
  * - **Half the letter-spacing leads the text**, which puts each character in the middle of its step. The inline end
- *   holds the spacing after the last character, so the caret there scrolls nothing, and leaves room for a password
- *   manager's badge, less of it in a narrow window: eight boxes still fit 320px.
+ *   holds the spacing after the last character, and leaves room for a password manager's badge, less of it in a narrow
+ *   window: eight boxes still fit 320px.
+ * - **2px of the end's room is inside the content box**, so the caret after the last character scrolls nothing: WebKit
+ *   on macOS reserves 2px for its caret past the text, inside the content box (a plain field of six `ch` overflowed by
+ *   2px there, and by none on Chromium and Firefox), and scrolled the digits 1px off their boxes while focused. The
+ *   box's outer width is unchanged: the 2px come out of the end padding.
  * - The spacing is at least 24px, so a box is at least 24px wide at any text size.
  * - **The lit box is the focus mark**, 2px on its four sides. The outline goes only while a box is lit.
  * - **Forced colors** drop a gradient, so there the input opts out and every color is a system color. An
@@ -27,6 +31,8 @@ const input = (more = ''): string => `:where(input[data-vera-otp-input]${LOOKED}
 const lit = (more = ''): string => `:where([data-vera-otp-input-host="lit"]) ${input(more)}`;
 
 const SPACING = 'max(1.5em,24px)';
+/** The room WebKit on macOS keeps for its caret past the text: see the list above. */
+const CARET = '2px';
 const STEP = 'var(--_vera-otp-step)';
 const ALL = `calc(var(${LENGTH}) * ${STEP})`;
 const AT = `calc(var(${LIT}) * ${STEP})`;
@@ -43,8 +49,8 @@ const BOXES = boxes('line', 'var(--_vera-otp-edge)', '0', ALL);
 export const LOOK =
   `:where([data-vera-otp-input-host]${LOOKED}){display:inline-block}` +
   `${input()}{--_vera-otp-step:calc(1ch + ${SPACING});--_vera-otp-edge:1px;--_vera-otp-line:${BORDER_CONTROL};--_vera-otp-fill:${SURFACE};--_vera-otp-ring:${FOCUS};` +
-  `appearance:none;box-sizing:content-box;inline-size:${ALL};block-size:max(2.5em,24px);margin:0;border:0;border-radius:0;` +
-  `padding-block:0;padding-inline:calc(${SPACING} / 2) min(2.5em,8vi);background:${BOXES};color:${FG};` +
+  `appearance:none;box-sizing:content-box;inline-size:calc(${ALL} + ${CARET});block-size:max(2.5em,24px);margin:0;border:0;border-radius:0;` +
+  `padding-block:0;padding-inline:calc(${SPACING} / 2) calc(min(2.5em,8vi) - ${CARET});background:${BOXES};color:${FG};` +
   `font:inherit;font-family:${MONO};font-variant-numeric:tabular-nums;letter-spacing:${SPACING};` +
   /** A code reads left to right on every page. */
   'direction:ltr;text-align:left;text-indent:0}' +
