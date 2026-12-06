@@ -147,12 +147,12 @@
       "gzip": 3401
     },
     "motion-host": {
-      "raw": 5955,
-      "gzip": 2809
+      "raw": 6155,
+      "gzip": 2916
     },
     "motion-transition": {
-      "raw": 1631,
-      "gzip": 832
+      "raw": 1643,
+      "gzip": 837
     },
     "motion-presets": {
       "raw": 1116,

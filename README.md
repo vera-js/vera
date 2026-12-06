@@ -44,8 +44,8 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion` | 38.61 KB | 12.93 KB |
 | `@verajs/motion/ssr` | 39.30 KB | 12.88 KB |
 | `@verajs/motion/client` | 8.91 KB | 3.32 KB |
-| `@verajs/motion/host` | 5.82 KB | 2.74 KB |
-| `@verajs/motion/transition` | 1.59 KB | 832 B |
+| `@verajs/motion/host` | 6.01 KB | 2.85 KB |
+| `@verajs/motion/transition` | 1.60 KB | 837 B |
 | `@verajs/motion/presets` | 1.09 KB | 376 B |
 | `@verajs/motion/springs` | 523 B | 389 B |
 | `@verajs/motion/stagger` | 552 B | 366 B |
