@@ -23,7 +23,13 @@ doc.documentElement.dataset.printed = '0';
  */
 const printed = [];
 const warn = console.warn;
-console.warn = (...args) => {
+/**
+ * Replaced through `Object.assign`, not `console.warn = …`: in a JS file TypeScript binds that assignment as a
+ * declaration on the global `console`, and the root type-check (`tsconfig.json` includes `examples/**`) then fails
+ * inside `@types/node`'s console types (TS2694, "no exported member 'Console'"). Measured on TypeScript 6.0.3 with
+ * `@types/node` 26.2.0: this file with the assignment reads red, with `Object.assign` green.
+ */
+Object.assign(console, { warn: (...args) => {
   const text = args.map(String).join(' ');
   if (text.includes('[vera]')) {
     printed.push(text);
@@ -31,7 +37,7 @@ console.warn = (...args) => {
     doc.documentElement.dataset.printed = String(printed.length);
   }
   warn.apply(console, args);
-};
+} });
 
 /* ────────────────────────────────────────────────────────────────────────────
  * <demo-block caption="…">: children are the demo, their serialized form the displayed source.
