@@ -399,16 +399,22 @@ describe('vera-notification-center', () => {
 
   it('axe finds nothing, closed, open or empty (CONTROL: it reports the trigger with no name)', async () => {
     const p = await mount(`<main>${INBOX()}</main>`);
-    const faults = async () => (await globalThis.axe.run(p.$('main'), { resultTypes: ['violations'] })).violations.map((found) => found.id);
-    expect(await faults(), ON).to.deep.equal([]);
+    /** What axe found, with each node it found it on and why, so a red says which element and by how much. */
+    let said = '';
+    const faults = async () => {
+      const { violations } = await globalThis.axe.run(p.$('main'), { resultTypes: ['violations'] });
+      said = violations.map((found) => `${found.id}: ${found.nodes.map((node) => `${node.target.join(' ')} (${node.any.map((check) => check.message).join('; ')})`).join(', ')}`).join(' | ');
+      return violations.map((found) => found.id);
+    };
+    expect(await faults(), `${ON}: ${said}`).to.deep.equal([]);
     await press(p.trigger);
     await opened(p);
     /** Its computed opacity, not its animations: before the fade starts the list is empty and every() of it is true. */
     await until(() => getComputedStyle(p.popup).opacity === '1', `${ON}: faded in`, 2000);
-    expect(await faults(), `${ON}: open`).to.deep.equal([]);
+    expect(await faults(), `${ON}: open: ${said}`).to.deep.equal([]);
     p.$('ul').replaceChildren();
     await until(() => display(p.part('empty')) !== 'none', `${ON}: the empty part shows`, 2000);
-    expect(await faults(), `${ON}: empty`).to.deep.equal([]);
+    expect(await faults(), `${ON}: empty: ${said}`).to.deep.equal([]);
     p.trigger.replaceChildren();
     expect(await faults(), `${ON}: CONTROL`).to.include('button-name');
   });
