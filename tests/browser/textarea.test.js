@@ -6,7 +6,10 @@
  * floor row first asserts the engine has `field-sizing`, so an engine without it reads as a finding, never a pass.
  */
 import { expect } from '@esm-bundle/chai';
+import { sendKeys } from '@web/test-runner-commands';
 import { adopt } from '../../packages/components/textarea/dist/development/vera-textarea.js';
+import { ON } from './engine.js';
+import { until } from './until.js';
 
 const KEY = '_$veraTextareaLook$';
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
@@ -90,6 +93,57 @@ describe('textarea: the sheet', () => {
     await frame();
     expect(getComputedStyle(textarea).resize).to.equal('vertical');
     expect(root.adoptedStyleSheets.length, 'one sheet for two calls').to.equal(1);
+  });
+});
+
+/**
+ * **Input's family**, as the README promises: the shared tokens, the danger edge on `aria-invalid="true"` and on
+ * `:user-invalid`, the focus ring and the disabled fade. Each token is set to a color no default has, so a rule that
+ * stopped reading it cannot pass by chance. The border color transitions (150 ms), so a color is read once it has
+ * arrived.
+ */
+describe("textarea: input's family", () => {
+  const style = (element) => getComputedStyle(element);
+  const TOKENS = '--vera-border-control: rgb(1, 2, 3); --vera-surface: rgb(4, 5, 6); --vera-fg: rgb(7, 8, 9); --vera-radius: 5px; --vera-danger: rgb(10, 11, 12); --vera-focus: rgb(13, 14, 15)';
+
+  it('takes the shared tokens: border, surface, text and radius (CONTROL: an unmarked textarea takes none)', async () => {
+    box.style.cssText += `;${TOKENS}`;
+    const [marked, plain] = await place('<textarea data-vera-textarea></textarea><textarea></textarea>');
+    expect(style(plain).borderTopColor, 'CONTROL: the unmarked one is the engine\'s').to.not.equal('rgb(1, 2, 3)');
+    expect(style(marked).borderTopColor, `${ON}: --vera-border-control`).to.equal('rgb(1, 2, 3)');
+    expect(style(marked).backgroundColor, `${ON}: --vera-surface`).to.equal('rgb(4, 5, 6)');
+    expect(style(marked).color, `${ON}: --vera-fg`).to.equal('rgb(7, 8, 9)');
+    expect(style(marked).borderTopLeftRadius, `${ON}: --vera-radius`).to.equal('5px');
+  });
+
+  it('the border is --vera-danger on aria-invalid="true" and once the user has left an invalid value (CONTROL: before, and valid, it is not)', async () => {
+    box.style.cssText += `;${TOKENS}`;
+    const [marked, short, valid] = await place('<textarea data-vera-textarea aria-invalid="true"></textarea><textarea data-vera-textarea minlength="3"></textarea><textarea data-vera-textarea></textarea><button>after</button>');
+    await until(() => style(marked).borderTopColor === 'rgb(10, 11, 12)', `${ON}: aria-invalid turns the border`, 2000);
+    expect(style(valid).borderTopColor, 'CONTROL: a valid textarea is the border token').to.equal('rgb(1, 2, 3)');
+    expect(style(short).borderTopColor, 'CONTROL: untouched, it is not yet invalid to the user').to.equal('rgb(1, 2, 3)');
+    short.focus();
+    await sendKeys({ type: 'x' });
+    expect(short.validity.tooShort, 'CONTROL: one letter the user typed is too short').to.equal(true);
+    box.querySelector('button').focus();
+    await until(() => style(short).borderTopColor === 'rgb(10, 11, 12)', `${ON}: an invalid value the user left (:user-invalid) turns the border`, 2000);
+  });
+
+  it('a focused textarea draws a 2px ring in --vera-focus, offset 2px (CONTROL: no ring before focus)', async () => {
+    box.style.cssText += `;${TOKENS}`;
+    const [textarea] = await place('<textarea data-vera-textarea></textarea>');
+    expect(style(textarea).outlineStyle, 'CONTROL: no ring before focus').to.equal('none');
+    textarea.focus();
+    await until(() => style(textarea).outlineColor === 'rgb(13, 14, 15)', `${ON}: the ring is --vera-focus`, 2000);
+    expect(style(textarea).outlineStyle, `${ON}: a solid ring`).to.equal('solid');
+    expect(parseFloat(style(textarea).outlineWidth), `${ON}: 2px`).to.equal(2);
+    expect(parseFloat(style(textarea).outlineOffset), `${ON}: offset 2px`).to.equal(2);
+  });
+
+  it('a disabled textarea fades to half, as a disabled input does (CONTROL: enabled, it does not)', async () => {
+    const [enabled, disabled] = await place('<textarea data-vera-textarea></textarea><textarea data-vera-textarea disabled></textarea>');
+    expect(style(enabled).opacity, 'CONTROL: enabled').to.equal('1');
+    expect(style(disabled).opacity, `${ON}: disabled`).to.equal('0.5');
   });
 });
 
