@@ -201,6 +201,43 @@ const RACES = {
     floor: `<label><input type="checkbox" name="news"> Email me the newsletter</label>`,
   },
   /**
+   * A labelled switch, as each library writes one. Vera's wraps the author's own checkbox and writes the platform's
+   * `switch` attribute where the engine has it, else `role="switch"`; MUI's Switch renders a plain checkbox, so its arm
+   * passes the role its documentation gives for a switch. The control counts N switches named "Wi-Fi".
+   */
+  switch: {
+    n: 200,
+    role: 'switch',
+    atStop: 'input[type="checkbox"]',
+    name: 'Wi-Fi',
+    /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty><label><input type="checkbox" role="switch" name="wifi"> Wi-Fi</label></x-vera-empty>` },
+    vera: {
+      'vera switch': { load: ['checkbox'], ran: ['input[data-vera-switch]'], markup: `<vera-switch><label><input type="checkbox" name="wifi"> Wi-Fi</label></vera-switch>` },
+      'vera switch (A/A)': { load: ['checkbox'], ran: ['input[data-vera-switch]'], markup: `<vera-switch><label><input type="checkbox" name="wifi"> Wi-Fi</label></vera-switch>` },
+    },
+    shell: `customElements.define('x-switch-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = '<x-switch-shell><label><input type="checkbox" role="switch" name="wifi"> Wi-Fi</label></x-switch-shell>'.repeat(n);
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      'mui Switch': reactEntry(
+        `import Switch from '@mui/material/Switch';\nimport FormControlLabel from '@mui/material/FormControlLabel';`,
+        `h(FormControlLabel, { key: i, control: h(Switch, { name: 'wifi', slotProps: { input: { role: 'switch' } } }), label: 'Wi-Fi' })`,
+      ),
+      'chakra Switch': reactEntry(
+        `import { ChakraProvider, defaultSystem, Switch } from '@chakra-ui/react';`,
+        `h(Switch.Root, { key: i, name: 'wifi' }, h(Switch.HiddenInput), h(Switch.Control, null, h(Switch.Thumb)), h(Switch.Label, null, 'Wi-Fi'))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-switch': shoelaceEntry('switch/switch.js', 'sl-switch', `el.name = 'wifi'; el.textContent = 'Wi-Fi';`),
+    },
+    floor: `<label><input type="checkbox" role="switch" name="wifi"> Wi-Fi</label>`,
+  },
+  /**
    * A file tree of 17 items (three folders of four files, then two files), every folder open, so each library renders
    * the same nodes. N counts trees; the control asks for N named trees.
    */
