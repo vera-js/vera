@@ -56,6 +56,8 @@ const SHAPES = [
   '<!-- <scan-kid></scan-kid> -->', '<!x <scan-kid></scan-kid> >', '<textarea><scan-kid></scan-kid></textarea>',
   '<textarea></textareax><scan-kid></scan-kid></textarea>', '<script type="text/x"></scripts><scan-kid></scan-kid></script>',
   '<template><scan-kid></scan-kid></template>', '<b x"><scan-kid></scan-kid>', '<b title="<scan-kid>"></b>',
+  /** A `<template>` in SVG or MathML is a foreign element its end tag walks through (2026-12-05, a rotated-seed find). */
+  '<svg><template></svg><scan-kid></scan-kid>', '<math><template></math><scan-kid></scan-kid>', '<svg><g><template></svg><scan-kid></scan-kid>',
 ];
 
 test('every shape: rendered where the browser upgrades, and nowhere else', async () => {

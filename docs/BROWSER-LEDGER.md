@@ -64,6 +64,15 @@ from another machine, or after that is undone, has a variable changed.
   unescaped. A planted stack that kept one extra entry made all four shapes write a value as markup on every engine.
   The row `a breakout pops every foreign element it leaves, so a later end tag for one of them closes nothing` in
   `tests/ssr-tokenizer-states.test.mjs` pins it.
+- **A `<template>` inside `<svg>` or `<math>` is a foreign element, and the foreign element's end tag closes through
+  it.** DOMParser, parse-only, Playwright's Chromium 159.0.8154.6, Firefox 159.0 and WebKit 27.2 (headless),
+  2026-12-06: after `<svg><template></svg>`, `<math><template></math>` and `<svg><g><template></svg>` a following
+  `<x-kid>` is an HTML element in the live tree, and after `<svg><template></svg>` a `<style>` is HTML. Controls in the
+  same run: an HTML `<template>`'s `<x-kid>` is inert (not in the tree), and inside `<svg><template>…</template></svg>`
+  the `<x-kid>` is an SVG element. parse5 and jsdom agree. Consequence: the server's scan stops an end tag's search
+  only at an HTML template; stopped at the SVG one, it kept the `<svg>` open and left a component every engine upgrades
+  unrendered (found by a rotated fuzz seed). `tests/ssr-component-scan.test.mjs` (three shapes) and the row `an end tag
+  walks through a template in SVG or MathML, and stops at an HTML one` in `tests/ssr-tokenizer-states.test.mjs` pin it.
 - **A `<style>`'s or `<script>`'s text is serialized verbatim, so a value written into one as text becomes markup after
   a round trip.** Chromium 151, Firefox 153 and WebKit 26.5 (Playwright, headless), and jsdom: an element's text set to
   `</style><img src=x onerror=…>` is inert in the live DOM, and `outerHTML` writes it back unescaped (the HTML

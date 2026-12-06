@@ -601,6 +601,27 @@ test('a breakout tag leaves foreign content exactly where the parser does', () =
 });
 
 /**
+ * **A `<template>` in SVG or MathML is a foreign element an end tag walks through** (2026-12-05, a rotated-seed find):
+ * `</svg>` after `<svg><template>` closes both, so a `<style>` after it is an HTML style, raw text. The scan stopped at
+ * the template and stayed in SVG, which only over-escaped a style there but missed a component every engine upgrades
+ * (`ssr-component-scan`). Each row read by both oracles: no injection, and raw exactly where the parser builds an HTML
+ * `<style>`. CONTROLS: inside the foreign template the style is SVG (escaped), and an HTML template still stops a close.
+ */
+test('an end tag walks through a template in SVG or MathML, and stops at an HTML one', () => {
+  const RAW = ['<svg><template></svg>', '<math><template></math>', '<svg><g><template></svg>', '<svg><template><g></svg>'];
+  const ESCAPED = ['<svg><template>', '<math><template>', '<svg><template></template>'];
+  for (const [lead, raw] of [...RAW.map((l) => [l, true]), ...ESCAPED.map((l) => [l, false])]) {
+    const served = serializeTemplate(template([`${lead}<style>`, '</style>'], PAYLOAD));
+    assert.ok(!injected(served), `${lead}: ${served}`);
+    assert.equal(styleParent(served) === 'html', raw, `the oracle agrees about ${lead}`);
+    assert.equal(served.includes(PAYLOAD), raw, `${lead}: ${served}`);
+  }
+  /** CONTROL: in an HTML template's content, `</svg>` closes nothing outside it; the svg opened inside stays open. */
+  const inert = serializeTemplate(template(['<svg><foreignObject><template></svg><style>', '</style>'], PAYLOAD));
+  assert.ok(!injected(inert), inert);
+});
+
+/**
  * **A breakout pops EVERY foreign element it leaves**, the outermost `<svg>` or `<math>` included. One left on the scan's
  * open elements is invisible until its own end tag: inside the `<math>` opened after the breakout, `</svg>` closes
  * nothing for the parser, but the scan would find the stale `<svg>`, pop the `<math>` with it, and read the next

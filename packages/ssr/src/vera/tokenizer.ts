@@ -157,10 +157,16 @@ const EDIT_SHADOW_ROOT = 1;
  * parser closes only what is actually open: inside `<math>` a `</svg>` is ignored, so `<math></svg><style>${v}` read
  * the style as HTML raw text while the browser parsed MathML markup, and a value's `<img onerror>` ran. Keeping the
  * depth only ever over-escapes.
+ *
+ * **Only an HTML `<template>` stops it** (2026-12-05, a rotated-seed find). Inside `<svg>`/`<math>` a `<template>` is
+ * an SVG or MathML element (tracked with that space, see `structural`), and the parser's end tag walks up through it
+ * as through any foreign element: in `<svg><template></svg><x-kid>` the `</svg>` closes both, and `<x-kid>` is an HTML
+ * element every engine upgrades (parse5 and jsdom; BROWSER-LEDGER). Stopped at it, the scan kept the `<svg>` open,
+ * the component was not rendered, and the served page closed a `</template></svg>` the parser never had open.
  */
 const closeTo = (opens: Open[], name: string): number => {
   let at = opens.length - 1;
-  while (at >= 0 && opens[at].name !== name && opens[at].name !== 'template' && !holdsText(opens[at])) at--;
+  while (at >= 0 && opens[at].name !== name && (opens[at].name !== 'template' || opens[at].space === 'svg' || opens[at].space === 'math') && !holdsText(opens[at])) at--;
   return at >= 0 && opens[at].name === name ? at : -1;
 };
 
