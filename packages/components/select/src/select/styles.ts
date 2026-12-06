@@ -431,10 +431,12 @@ export const SELECT_STYLES = /* css */ `
  * is none to adopt (the server's `<style>`, jsdom). Handed over as text, each select's root got its own `<style>` and
  * parsed the rules again. Built here, never with `@verajs/styles`' `css`: that constructs its sheet unguarded, so a server
  * with no `CSSStyleSheet` would throw at this import, and it would add a runtime dependency a CDN page's import map must name.
+ * Asked by `replaceSync` on the prototype, as `adoptOwnSheet` asks: Safari before 16.4 has a `CSSStyleSheet` whose
+ * constructor throws, and `replaceSync` came with constructable sheets on every engine.
  */
 export const SELECT_SHEET: { cssText: string; styleSheet?: CSSStyleSheet } = { cssText: SELECT_STYLES };
-if (typeof CSSStyleSheet === 'function') {
+if (typeof CSSStyleSheet === 'function' && typeof CSSStyleSheet.prototype.replaceSync === 'function') {
   const styleSheet = new CSSStyleSheet();
-  styleSheet.replaceSync?.(SELECT_STYLES);
+  styleSheet.replaceSync(SELECT_STYLES);
   SELECT_SHEET.styleSheet = styleSheet;
 }
