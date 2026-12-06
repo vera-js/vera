@@ -203,7 +203,7 @@ const RACES = {
     floor: `<label><input type="checkbox" name="news"> Email me the newsletter</label>`,
   },
   /**
-   * A labelled switch, as each library writes one. Vera's wraps the author's own checkbox and writes the platform's
+   * A labeled switch, as each library writes one. Vera's wraps the author's own checkbox and writes the platform's
    * `switch` attribute where the engine has it, else `role="switch"`; MUI's Switch and Chakra's hidden input render a
    * plain checkbox (Chakra's read as 0 switches on all three engines), so those arms pass `role="switch"`, as MUI's
    * documentation writes a switch. The control counts N switches named "Wi-Fi".
@@ -1376,9 +1376,9 @@ if (CANDIDATE !== undefined && mapOf(CANDIDATE) !== veraMap)
   throw new Error(`the candidate's examples/components import map differs from the base's: ${CANDIDATE} cannot be raced against ${VERA_ROOT}`);
 /** `root` is '' for the base's bundles and '/cand' for the candidate's: every Vera URL on the page moves under it. */
 const veraScript = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, mountOwn = false }, root = '') =>
-  `${direct ? `const { wire, flush } = await import('${root}/packages/core/dist/vera.min.js');
-const { renderer } = await import('${root}/packages/renderer/dist/vera-renderer.min.js');
-const { styles } = await import('${root}/packages/styles/dist/vera-styles.min.js');
+  `${direct ? `const { wire, flush } = await import(new URL('${root}/packages/core/dist/vera.min.js', import.meta.url).href);
+const { renderer } = await import(new URL('${root}/packages/renderer/dist/vera-renderer.min.js', import.meta.url).href);
+const { styles } = await import(new URL('${root}/packages/styles/dist/vera-styles.min.js', import.meta.url).href);
 wire([renderer, styles]);` : bare ? `const flush = () => {};${foreign ? "\nawait import('/out/foreign.js');" : ''}` : importsOnly ? `await import('@verajs/core');
 await import('@verajs/renderer');
 await import('@verajs/styles');
