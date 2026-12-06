@@ -268,6 +268,48 @@ describe('vera-kanban', () => {
     expect(host.scrollTop, `${ON}: dropped`).to.equal(0);
   });
 
+  it('the same at a person\'s pace, each shift over before the next key: End leaves the board where it was', async () => {
+    await mount(column('a', 'A') + column('b', 'BCD'));
+    cardOf('A').style.blockSize = '140px';
+    handle('A').focus();
+    /** A key after the rows of the second column have stood aside for the card, as a person's next key comes. */
+    const shifted = async () => {
+      const moving = [...list('b').children].flatMap((each) => each.getAnimations());
+      await Promise.all(moving.map((each) => each.finished.catch(() => {})));
+    };
+    await sendKeys({ press: 'Space' });
+    await sendKeys({ press: 'ArrowRight' });
+    expect(getComputedStyle(cardOf('D')).translate !== 'none', `${ON}: CONTROL, the column made room at its start`).to.equal(true);
+    await shifted();
+    await sendKeys({ press: 'End' });
+    await shifted();
+    await frame();
+    expect(host.scrollTop, `${ON}: held at the end`).to.equal(0);
+    await sendKeys({ press: 'Space' });
+    await frame();
+    expect(board(), `${ON}: CONTROL`).to.equal('|B C D A');
+  });
+
+  it('a place below the page is still brought into view when the cards there have animations of the page\'s own that never end', async () => {
+    const many = 'BCDEFGHIJKLMNOPQRSTUVW';
+    await mount(column('a', 'A') + column('b', many), { before: '<style>@keyframes vera-test-pulse{to{outline-color:red}}[data-column="b"] li{outline:1px solid transparent;animation:vera-test-pulse 1s infinite}</style>' });
+    handle('A').focus();
+    const last = () => cardOf(many.at(-1));
+    expect(last().getBoundingClientRect().top > innerHeight, `${ON}: CONTROL, the column ends below the page`).to.equal(true);
+    expect(last().getAnimations().length > 0, `${ON}: CONTROL, its cards run the page's animation`).to.equal(true);
+    await sendKeys({ press: 'Space' });
+    await sendKeys({ press: 'ArrowRight' });
+    await sendKeys({ press: 'End' });
+    const shifts = [...list('b').children].flatMap((each) => each.getAnimations().filter((one) => one.transitionProperty === 'translate'));
+    await Promise.all(shifts.map((each) => each.finished.catch(() => {})));
+    await frame();
+    await frame();
+    const { top, bottom } = last().getBoundingClientRect();
+    expect(top < innerHeight && bottom > 0, `${ON}: its end is in view (top ${Math.round(top)}, window ${innerHeight}, scrolled ${Math.round(scrollY)})`).to.equal(true);
+    await sendKeys({ press: 'Escape' });
+    await frame();
+  });
+
   it('a card held over the end of the highest column brings no bar up, and its own closed column is not dimmed', async () => {
     await mount(column('a', 'A', 'data-closed') + column('b', 'BCD'));
     const { clientWidth, clientHeight, offsetHeight } = host;

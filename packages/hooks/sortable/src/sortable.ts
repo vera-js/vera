@@ -222,6 +222,8 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     if (was === null) move.handle.removeAttribute('aria-pressed');
     else move.handle.setAttribute('aria-pressed', was);
     for (const { rows } of move.zones) for (const row of rows) if (row.aside !== 0 || row.item === move.item) setTranslate(row, 0, 0);
+    /** A reveal still waiting on a shift is for a place that is gone. */
+    revealed++;
     move = null;
     win.cancelAnimationFrame(frame);
     frame = 0;
@@ -231,6 +233,29 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
   const settle = (item: HTMLElement, x: number, y: number): void => {
     if (Math.hypot(x, y) < 1 || typeof item.animate !== 'function' || win.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     item.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: SETTLE, easing: 'ease' });
+  };
+
+  /** Counts the keys' reveals: one waiting on a shift is stale once a later key or the end has come. */
+  let revealed = 0;
+  /**
+   * The place a key moved to, brought into view where it will rest. A row standing aside is read where its shift has
+   * carried it so far, and scrolling to that scrolled every scroller around it, the board too, for a place that ends in
+   * view: a tall card taken by the keys to the end of another column, at a person's pace, scrolled the board its whole
+   * overflow (83 px in its browser row, on all three engines). So the reveal waits for the row's own shift to end: its
+   * transition of `translate`, and no other animation of the row's, since the page's own may never end (a card that pulses).
+   */
+  const reveal = (node: Element): void => {
+    const ticket = ++revealed;
+    const now = (): void => {
+      if (ticket === revealed) node.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    };
+    /** Read by its property, so an engine without the `CSSTransition` global still finds it. */
+    const shifting = (typeof node.getAnimations === 'function' ? node.getAnimations() : []).filter(
+      (each) => (each as CSSTransition).transitionProperty === 'translate',
+    );
+    if (shifting.length === 0) return now();
+    /** A shift a later key replaces is canceled, and that key has its own reveal. */
+    void Promise.all(shifting.map((each) => each.finished)).then(now, now);
   };
 
   const cancel = (keepFocus: boolean): void => {
@@ -536,7 +561,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     /** In another list its own list would scroll for it: the place there is what should be seen. */
     const { rows, list } = move.zones[at];
     const seen = at === move.home ? move.item : (rows[Math.min(to, rows.length - 1)]?.item ?? list);
-    seen.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    /*@__NOINLINE__*/ reveal(seen);
     say('moved', move.item, move.handle, to, last + 1, list);
   };
 
