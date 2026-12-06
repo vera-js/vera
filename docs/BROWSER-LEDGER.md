@@ -874,7 +874,9 @@ from another machine, or after that is undone, has a variable changed.
   iOS were not measured. (Playwright's WebKit 27 on macOS 27.2.1, headless, 2026-12-05.) On Linux it differs again: in
   CI (Playwright's WebKit 27, ubuntu-latest, headless, 1 run, 2026-12-05) the plain painted scroller jumped and the popup,
   in the top layer, kept the place (moved 0px). So the row holds the popup to keeping the place everywhere but macOS
-  WebKit, and only prints the plain list's answer on WebKit; Windows WebKit was not measured for this row.
+  WebKit, and only prints the plain list's answer on WebKit; Windows WebKit was not measured for this row. **Wrong for
+  Windows, marked 2026-12-05:** Playwright's WebKit 27 on Windows 11, headless, 3 runs of 3, the popup jumped 41px and a
+  plain painted 300px scroller 25px (its rows are shorter). The row now holds WebKit to jumping everywhere but Linux.
 - **Firefox lays a pane of much text out for about a third less where its own style was not written and only its neighbor's was; Chromium and Playwright's
   WebKit do not care.** The real split view, two panes, 5,000 nodes of wrapping text in the second, each move of its bar followed by a read, median of 5 fresh
   browsers. Only the first pane written and the second `flex: 1 1 0%`: Firefox 159 8.7 ms, Chromium 159 3.4, WebKit 27 9.0. Both panes' `flex` written: 12.1 and 12.2 (A/A),

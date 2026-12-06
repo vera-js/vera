@@ -12,7 +12,6 @@ import { renderer } from '@verajs/renderer';
 import '@vera-components/notification-center';
 import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
-import { MAC_WEBKIT } from './undo.js';
 
 wire([renderer]);
 
@@ -305,11 +304,12 @@ describe('vera-notification-center', () => {
   };
 
   /**
-   * Held to what was measured. macOS WebKit: the popup jumps as a plain painted list does. Elsewhere it keeps the place:
-   * Chromium and Firefox, whose plain list keeps it too (the pin asserts it), and Linux WebKit 27, where a plain list
-   * jumped but the popup kept it (1 run, CI); there the pin is only printed.
+   * Held to what was measured. WebKit 27 on macOS and on Windows: the popup jumps as a plain painted list does (Windows,
+   * 3 runs of 3: the popup 41px, the plain list 25px). On Linux, in CI, a plain list jumped but the popup kept the place
+   * (1 run). Chromium and Firefox keep it, as their plain list does (the pin asserts it); on WebKit the pin is printed.
    */
-  it("a row put first moves what is being read as it does in a plain list, once the popup is painted (on macOS WebKit it jumps; elsewhere it keeps the place)", async () => {
+  const JUMPS = ENGINE.name === 'WebKit' && !navigator.platform.startsWith('Linux');
+  it("a row put first moves what is being read as it does in a plain list, once the popup is painted (WebKit jumps, but on Linux; elsewhere it keeps the place)", async () => {
     const plain = await plainMoves();
     const p = await mount(INBOX(Array.from({ length: 60 }, (_, at) => ROW(`n${at}`)).join('')));
     await press(p.trigger);
@@ -326,7 +326,7 @@ describe('vera-notification-center', () => {
     await frame();
     const moved = p.$('#n20').getBoundingClientRect().top - before;
     /** Kept: within 2px. Not kept (the README says the list jumps there): moved by the new row, more than 2px down. */
-    if (MAC_WEBKIT) expect(moved > 2, `${ON}: moved ${moved}px, where a plain list moved ${plain}px`).to.equal(true);
+    if (JUMPS) expect(moved > 2, `${ON}: moved ${moved}px, where a plain list moved ${plain}px`).to.equal(true);
     else expect(Math.abs(moved) < 2, `${ON}: moved ${moved}px, where a plain list moved ${plain}px`).to.equal(true);
   });
 

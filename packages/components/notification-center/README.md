@@ -78,8 +78,9 @@ several unread rows come in that second, only "3 new notifications" is said. Not
 Keep the rows on the page while the popover is closed. Without them the count is 0, and each opening would bring them as new.
 
 **Nothing is moved where the engine anchors scrolling.** Put new rows first and the engine's scroll anchoring keeps the reader's
-place. Where it does not, the list jumps by the new row: in Playwright's WebKit 27 on macOS, which reports `overflow-anchor`, the
-place was kept only before the list was painted. Desktop Safari and iOS were not measured. That is not worked around.
+place. Where it does not, the list jumps by the new row: in Playwright's WebKit 27 on macOS and on Windows, which report
+`overflow-anchor`, the place was kept only before the list was painted (on Linux it was kept). Desktop Safari and iOS were not
+measured. That is not worked around.
 
 **Words:** `count-message`, `unread-label`, `arrival-message` and `arrivals-message`. `count-message` and `arrivals-message` take plural forms
 (`count-message-few`), chosen by the closest `lang`, and say `{count}` in its numerals. A change of `lang`, or of a plural form alone, is seen at the next change of the rows.
