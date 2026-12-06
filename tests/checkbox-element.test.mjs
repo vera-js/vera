@@ -63,6 +63,21 @@ if (SCENARIO) {
     document.getElementById('b').querySelector('label').append(fresh);
     await settle();
     out.fresh = attrs(fresh);
+    /**
+     * The page changes the opt-out on the input, as the README says to, after the host's was copied there; then the
+     * host turns mixed, which serves the input again (the effect re-runs). The page's value is the page's.
+     */
+    const host = document.createElement('vera-checkbox');
+    host.setAttribute('data-vera-look', 'none');
+    host.innerHTML = '<label><input type="checkbox"> D</label>';
+    document.body.append(host);
+    await settle();
+    const d = host.querySelector('input');
+    out.copied = d.getAttribute('data-vera-look');
+    d.setAttribute('data-vera-look', 'plain');
+    host.setAttribute('indeterminate', '');
+    await settle();
+    out.pageKept = attrs(d);
   } else if (SCENARIO === 'switch' || SCENARIO === 'native-switch') {
     document.body.innerHTML =
       '<vera-switch><label><input type="checkbox"> A</label></vera-switch>' +
@@ -152,7 +167,9 @@ if (SCENARIO) {
   };
 
   test("the input carries the mark while served, the host's look opt-out reaches it unless it has its own, and it is released to what the author wrote", () => {
-    const { served, later, released, fresh, said } = run('marks');
+    const { served, later, released, fresh, copied, pageKept, said } = run('marks');
+    assert.equal(copied, 'none', "CONTROL: the host's opt-out was copied onto the input");
+    assert.deepEqual(pageKept, { type: 'checkbox', 'data-vera-look': 'plain', 'data-vera-checkbox': '' }, "the page's own opt-out written on the input afterwards survives the input being served again");
     assert.deepEqual(served[0], { type: 'checkbox', 'data-vera-checkbox': '' });
     assert.deepEqual(served[1], { type: 'checkbox', 'data-vera-checkbox': '', 'data-vera-look': 'none' });
     assert.deepEqual(served[2], { type: 'checkbox', 'data-vera-look': 'mine', 'data-vera-checkbox': '' }, "the author's own opt-out stays");

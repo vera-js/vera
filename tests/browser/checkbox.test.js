@@ -241,6 +241,9 @@ describe('the look', () => {
       if (CSS.supports('forced-color-adjust', 'none')) expect(first.getPropertyValue('forced-color-adjust'), `${ON}: ${mark} keeps its own drawing`).to.equal('none');
       else expect(ENGINE?.name, `${ON}: only WebKit lacks forced-color-adjust`).to.equal('WebKit');
       expect(first.getPropertyValue('box-shadow').toLowerCase(), `${ON}: ${mark}'s edge`).to.include('buttontext');
+      /** Disabled takes the track back to Canvas, so a disabled switch that is on does not keep `:checked`'s Highlight. */
+      const disabled = [...forced[0].cssRules].find((inner) => inner.selectorText.includes(':disabled'));
+      expect(disabled?.style.getPropertyValue('background-color').toLowerCase(), `${ON}: ${mark} disabled, its background`).to.equal(mark === 'data-vera-switch' ? 'canvas' : '');
     }
     wrap.remove();
   });

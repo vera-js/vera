@@ -89,5 +89,6 @@ export const SWITCH_LOOK =
   `${on(S)}{forced-color-adjust:none;background-color:Canvas;box-shadow:inset 0 0 0 1px ButtonText;color:ButtonText}` +
   `${on(S, ':checked')}{background-color:Highlight;box-shadow:none;color:HighlightText}` +
   `${on(S, WRONG)}{box-shadow:inset 0 0 0 2px CanvasText}` +
-  `${on(S, ':disabled')}{opacity:1;box-shadow:inset 0 0 0 1px GrayText;color:GrayText}` +
+  /** Canvas here too: a disabled switch that is on would keep `:checked`'s Highlight track and read as enabled. */
+  `${on(S, ':disabled')}{opacity:1;background-color:Canvas;box-shadow:inset 0 0 0 1px GrayText;color:GrayText}` +
   `${on(S, ':focus-visible')}{outline-color:Highlight}}`;

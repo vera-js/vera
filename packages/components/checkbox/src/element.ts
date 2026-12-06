@@ -9,7 +9,7 @@
  * the input, and the look is drawn on the input itself; a switch is the same input with the switch semantics added.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, labelName } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { CHECKBOX_LOOK, CHECKBOX_SHEET, SWITCH_LOOK, SWITCH_SHEET } from './checkbox/sheet.js';
@@ -109,33 +109,23 @@ const tracking = (host: CheckboxHost, served: Served, serve: (input: HTMLInputEl
   };
 };
 
-/** An attribute written onto the author's input for as long as it is served, then put back to what it was. */
-const writes = (input: HTMLInputElement, name: string, value: string): (() => void) => {
-  const before = input.getAttribute(name);
-  input.setAttribute(name, value);
-  return () => {
-    if (before === null) input.removeAttribute(name);
-    else input.setAttribute(name, before);
-  };
-};
-
 /**
  * **The marks, on the served input; released to what the author wrote.** The look keys on the mark (`data-vera-checkbox`
  * or `data-vera-switch`), and the host's look opt-out reaches the input, so every rule keys on the input alone; an
  * opt-out the author wrote on the input is theirs. A switch takes the platform's `switch` where the engine has it
  * (feature-detected on the input, never assumed) and `role="switch"` only where it does not, so it is never both; a
- * `role` the author wrote is left as theirs.
+ * `role` the author wrote is left as theirs. Written through `borrow()`: given back only where still as written, so
+ * an opt-out the page sets on the input afterwards (as the README says to) outlasts a release.
  */
 const marking = (input: HTMLInputElement, kind: Kind, look: string | null): (() => void) => {
-  const releases = [writes(input, `data-vera-${kind}`, '')];
-  if (look !== null && !input.hasAttribute('data-vera-look')) releases.push(writes(input, 'data-vera-look', look));
+  const marks = borrow();
+  marks.write(input, `data-vera-${kind}`, '');
+  if (look !== null && !input.hasAttribute('data-vera-look')) marks.write(input, 'data-vera-look', look);
   if (kind === 'switch')
     if ('switch' in input) {
-      if (!input.hasAttribute('switch')) releases.push(writes(input, 'switch', ''));
-    } else if (!input.hasAttribute('role')) releases.push(writes(input, 'role', 'switch'));
-  return () => {
-    for (const release of releases) release();
-  };
+      if (!input.hasAttribute('switch')) marks.write(input, 'switch', '');
+    } else if (!input.hasAttribute('role')) marks.write(input, 'role', 'switch');
+  return () => marks.giveBack();
 };
 
 /**
