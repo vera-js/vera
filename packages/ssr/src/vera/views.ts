@@ -236,6 +236,14 @@ const refusedValue = (value: string): boolean => {
   return quote !== '' || depth !== 0;
 };
 
+/**
+ * **A property name that can be written into the attribute**: a custom property (`--` then name characters) or a
+ * standard one, dashed (letters, digits and `-`, an optional leading `-` for a vendor prefix). Anything else, a `:`,
+ * `;`, space, quote or brace among them, is no property a browser would set, and written as `${name}: …` it would add
+ * declarations through the name (2026-12-06, with `refusedValue`).
+ */
+const settableName = (name: string): boolean => /^--[\w\u00A0-\uFFFF-]+$/u.test(name) || /^-?[a-z][a-z0-9-]*$/.test(name);
+
 export const styleView = (element: ElementShim): StyleView => {
   /** `[name, value, priority]` per declaration, in source order. */
   const read = (): Map<string, Declaration> => {
@@ -280,14 +288,16 @@ export const styleView = (element: ElementShim): StyleView => {
   const cssName = (key: string): string => (key.startsWith('--') ? key : dashed(key));
   const methods = {
     /**
-     * A refused value (`refusedValue`) or a priority other than `important` sets nothing, as in a browser. An empty
+     * A name that is no property (`settableName`), a refused value (`refusedValue`) or a priority other than
+     * `important` sets nothing, as in a browser. An empty
      * value removes the property, as there.
      */
     setProperty: (name: unknown, value: unknown, priority: unknown = ''): void => {
       const text = String(value);
       const marked = String(priority ?? '').toLowerCase();
-      if (refusedValue(text) || (marked !== '' && marked !== 'important')) return;
-      write(read().set(cssName(String(name)), { value: text, priority: marked ? 'important' : '' }));
+      const key = cssName(String(name));
+      if (!settableName(key) || refusedValue(text) || (marked !== '' && marked !== 'important')) return;
+      write(read().set(key, { value: text, priority: marked ? 'important' : '' }));
     },
     removeProperty: (name: unknown): string => {
       const rules = read();
@@ -318,7 +328,7 @@ export const styleView = (element: ElementShim): StyleView => {
           element.setAttribute('style', String(value));
           write(read());
         } else if (value === '' || value == null) methods.removeProperty(String(key));
-        else if (!refusedValue(String(value))) write(read().set(cssName(String(key)), { value: String(value), priority: '' }));
+        else if (settableName(cssName(String(key))) && !refusedValue(String(value))) write(read().set(cssName(String(key)), { value: String(value), priority: '' }));
         return true;
       },
       has: (_, key) => key === 'cssText' || key === 'length' || key in methods || read().has(cssName(String(key))),

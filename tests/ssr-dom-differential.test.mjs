@@ -51,6 +51,9 @@ const OPS = [
   ['style setProperty: a priority in the value', "el.style.setProperty('color','blue'); el.style.setProperty('color','red !important'); return JSON.stringify([el.getAttribute('style'), el.style.getPropertyPriority('color')]);"],
   ['style setProperty: a brace in the value', "el.style.setProperty('color','blue'); el.style.setProperty('color','red}'); return JSON.stringify(el.getAttribute('style'));"],
   ['style setProperty: a priority that is not important', "el.style.setProperty('color','blue'); el.style.setProperty('color','red','bogus'); return JSON.stringify(el.getAttribute('style'));"],
+  ['style setProperty: a declaration in the name', "el.style.setProperty('color','blue'); el.style.setProperty('color: red; background-image','url(https://x.test/a)'); return JSON.stringify(el.getAttribute('style'));"],
+  /** CONTROL: a custom property and a vendor-prefixed one are names, and stand. */
+  ['style setProperty: custom and vendor names stand', "el.style.setProperty('--gap','2px'); el.style.setProperty('-webkit-line-clamp','2'); return JSON.stringify([el.style.getPropertyValue('--gap'), el.style.getPropertyValue('-webkit-line-clamp')]);"],
   /** CONTROL: a `;` inside quotes is part of the value, and stands. */
   ['style setProperty: a quoted semicolon stands', "el.style.setProperty('content','\"a;b\"'); return JSON.stringify(el.style.getPropertyValue('content'));"],
   ['getAttribute missing', "return el.getAttribute('nope');"],
