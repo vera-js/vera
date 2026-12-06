@@ -53,8 +53,11 @@ const UNTIL_FOUND =
 
 export const setup = (host: TabsHost) => {
   host.setAttribute('data-vera-tabs', '');
-  /** The host's own window, for its events and observer: one adopted into another document fires and observes there. */
-  const win = host.ownerDocument.defaultView ?? globalThis;
+  /**
+   * The host's own window, for its events and observer: one adopted into another document fires and observes there.
+   * Read again by the wiring effect, which core runs again on a move; the setup itself is kept.
+   */
+  let win = host.ownerDocument.defaultView ?? globalThis;
   effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
 
   const list = host.querySelector(':scope > [slot="tabs"]');
@@ -120,8 +123,16 @@ export const setup = (host: TabsHost) => {
   /** The panels this element gave `tabindex="0"`, so it takes back only its own. */
   const focusable = new WeakSet<Element>();
 
+  /** `findable` as the last `apply` read it: the wiring effect reads it too, and applies again when it has changed. */
+  let findable: string | null = null;
+  /** An attribute written only where it differs: `apply` runs at every change to the tabs, and most of what it writes is already so. */
+  const put = (node: Element, name: string, value: string): void => {
+    if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+  };
+
   /** The roles, ids and wiring, and which panel shows: run at setup, on every change to the tabs, and on a selection. */
   const apply = () => {
+    findable = host.findable;
     const all = tabs();
     const paired = panels(all);
     const live = (tab: Element | undefined): boolean => tab !== undefined && (tab as HTMLButtonElement).disabled !== true;
@@ -142,8 +153,8 @@ export const setup = (host: TabsHost) => {
         console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-not-button', __DEV__ && PROSE['tabs-not-button']()));
       const panel = paired[i];
       if (!tab.id) tab.id = `${id}-tab-${minted++}`;
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', String(i === index));
+      put(tab, 'role', 'tab');
+      put(tab, 'aria-selected', String(i === index));
       if (panel === null) {
         if (tab.getAttribute('aria-controls') === controls.get(tab)) tab.removeAttribute('aria-controls');
         continue;
@@ -153,8 +164,8 @@ export const setup = (host: TabsHost) => {
         tab.setAttribute('aria-controls', panel.id);
         controls.set(tab, panel.id);
       }
-      panel.setAttribute('role', 'tabpanel');
-      panel.setAttribute('aria-labelledby', tab.id);
+      put(panel, 'role', 'tabpanel');
+      put(panel, 'aria-labelledby', tab.id);
       /**
        * APG: the shown panel takes focus itself when it holds nothing focusable (read when it is shown; the README says
        * so). Only the shown one: a panel hidden "until-found" keeps its box, so a tabindex left on it keeps it in the
@@ -168,8 +179,9 @@ export const setup = (host: TabsHost) => {
         panel.removeAttribute('tabindex');
         focusable.delete(panel);
       }
-      if (i === index) panel.removeAttribute('hidden');
-      else panel.setAttribute('hidden', UNTIL_FOUND && host.findable !== 'false' ? 'until-found' : '');
+      if (i === index) {
+        if (panel.hasAttribute('hidden')) panel.removeAttribute('hidden');
+      } else put(panel, 'hidden', UNTIL_FOUND && findable !== 'false' ? 'until-found' : '');
     }
     if (showing !== null && showing.parentNode === host && !paired.includes(showing)) showing.setAttribute('hidden', '');
     showing = paired[index] ?? null;
@@ -220,6 +232,9 @@ export const setup = (host: TabsHost) => {
 
   /** The listeners, the observer and the tab stop, undone on removal and set again on a move (core's effect rule). */
   effect(() => {
+    win = host.ownerDocument.defaultView ?? globalThis;
+    /** `findable` changed since the panels were hidden: hidden again, the new way. */
+    if (host.findable !== findable) apply();
     const vertical = host.orientation === 'vertical';
     if (vertical) list.setAttribute('aria-orientation', 'vertical');
     else list.removeAttribute('aria-orientation');
@@ -254,8 +269,15 @@ export const setup = (host: TabsHost) => {
       const index = panels(all).findIndex((panel) => panel !== null && panel.contains(event.target as Node));
       if (index >= 0) choose(keyOf(all[index], index), 'find');
     };
-    /** Tabs added, removed, renamed or disabled later: the wiring is applied again; a disabled selected tab hands over. */
-    const observer = new win.MutationObserver(() => {
+    /**
+     * Tabs added, removed, renamed or disabled later: the wiring is applied again; a disabled selected tab hands over.
+     * What changes inside a tab (a count in its label, a disabled control in it) is not the tabs' change: only children
+     * added to or taken from the list or the host, and a tab's own attributes, apply.
+     */
+    const observer = new win.MutationObserver((records) => {
+      const counts = ({ type, target }: MutationRecord): boolean =>
+        type === 'childList' ? target === list || target === host : (target as Node).parentNode === list;
+      if (!records.some(counts)) return;
       const [before, node, waiting] = [current, selected, asked];
       apply();
       /** Not where the selected tab only has another place, nor where a `value` written before has found its tab. */

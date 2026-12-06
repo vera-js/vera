@@ -99,6 +99,20 @@ it('inactive panels are hidden="until-found" where the engine has it, plain hidd
   expect(plain.querySelector('[data-value="c"]').getAttribute('hidden'), 'findable="false"').to.equal('');
 });
 
+it('findable written after the tabs are set up hides the inactive panels the new way, and taken off, the old way again', async () => {
+  const el = await mount();
+  const panel = el.querySelector('[data-value="c"]');
+  const findable = UNTIL_FOUND ? 'until-found' : '';
+  expect(panel.getAttribute('hidden'), `CONTROL, ${ON}: as served`).to.equal(findable);
+  el.setAttribute('findable', 'false');
+  await frame();
+  expect(panel.getAttribute('hidden'), 'findable="false" written later').to.equal('');
+  expect(el.querySelector('[data-value="a"]').hasAttribute('hidden'), 'the shown panel stays shown').to.equal(false);
+  el.removeAttribute('findable');
+  await frame();
+  expect(panel.getAttribute('hidden'), `${ON}: findable taken off`).to.equal(findable);
+});
+
 it('a beforematch in a hidden panel chooses its tab, with reason "find" and not cancelable', async () => {
   const el = await mount();
   const heard = [];

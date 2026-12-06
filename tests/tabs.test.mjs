@@ -315,6 +315,51 @@ test('removed, its listeners are gone: a press on a kept tab changes nothing (CO
   assert.equal(tabs[2].getAttribute('aria-selected'), 'false', 'nothing selected');
 });
 
+/** Every attribute write under `el` until `act` has settled, as `name on node` (a write of the same value is a record too). */
+const writesDuring = async (el, act) => {
+  const records = [];
+  const observer = new dom.window.MutationObserver((list) => records.push(...list));
+  observer.observe(el, { attributes: true, subtree: true });
+  await act();
+  await settle();
+  records.push(...observer.takeRecords());
+  observer.disconnect();
+  return records.map(({ target, attributeName }) => `${attributeName} on ${target === el ? 'host' : target.getAttribute('value') ?? target.getAttribute('data-value')}`).sort();
+};
+
+test('a change inside a tab writes nothing, and a press writes only what changed (CONTROL: the press does write)', async () => {
+  const el = await mount();
+  const tabs = tabsOf(el);
+  assert.deepEqual(await writesDuring(el, () => (tabs[2].textContent = 'C (3)')), [], 'a count in a label is not the tabs\' change');
+  const pressed = await writesDuring(el, () => tabs[1].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })));
+  assert.ok(pressed.includes('aria-selected on b'), `CONTROL: the press wrote: ${pressed.join(', ')}`);
+  assert.deepEqual(
+    pressed.filter((write) => !write.startsWith('tabindex ')),
+    ['aria-selected on a', 'aria-selected on b', 'hidden on a', 'hidden on b', 'value on host'],
+    'only the two tabs, their two panels and the host',
+  );
+  drop(el);
+});
+
+test('moved into another document, its events are that window\'s (CONTROL: before the move, this window\'s)', async () => {
+  const frame = doc.createElement('iframe');
+  doc.body.append(frame);
+  const other = frame.contentWindow;
+  const el = await mount();
+  const events = [];
+  el.addEventListener('tabchange', (event) => events.push(event));
+  tabsOf(el)[1].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 }));
+  await settle();
+  assert.equal(events.length === 1 && events[0] instanceof dom.window.CustomEvent, true, 'CONTROL: this window\'s CustomEvent before the move');
+  other.document.body.append(other.document.adoptNode(el.parentElement));
+  await settle();
+  tabsOf(el)[2].dispatchEvent(new other.MouseEvent('click', { bubbles: true, detail: 1 }));
+  await settle();
+  assert.equal(events.length === 2 && events[1] instanceof other.CustomEvent, true, 'the other window\'s CustomEvent after it');
+  el.parentElement.remove();
+  frame.remove();
+});
+
 test('nothing said by any row above that did not mean to', () => {
   assert.deepEqual(said, []);
 });

@@ -39,7 +39,7 @@ is skipped by the arrows; an `aria-disabled="true"` tab stays reachable and cann
 
 **Find in page.** Inactive panels are `hidden="until-found"` where the engine has it, so the browser's find reaches
 their text, reveals the panel, and the element selects its tab (`reason: 'find'`, not cancelable: the browser has
-already shown it). `findable="false"` hides them fully. A page rule giving hidden elements `display: none` blocks
+already shown it). `findable="false"` hides them fully, written with the markup or later. A page rule giving hidden elements `display: none` blocks
 this, and development says so.
 
 **A panel takes focus** when it holds nothing focusable (`tabindex="0"`, read when it is shown), so a keyboard user
