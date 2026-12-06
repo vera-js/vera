@@ -75,10 +75,11 @@ const PINS = {
   /**
    * 6 each (2026-11-25, new): checkbox's one-caller helpers (the input lookup, the tracking, the marks and their writes,
    * the serving, the mixed listener) run once per input served, never per frame; these bytes were raced headed on
-   * three engines, against core's floor and against Shoelace, MUI and Chakra.
+   * three engines, against core's floor and against Shoelace, MUI and Chakra. 6 → 7 (2026-12-06): the marks go through
+   * components-utils' borrow(), whose one caller here is pasted in; raced headed on three engines against the bytes before it.
    */
-  'packages/components/checkbox/dist/vera-checkbox-element.min.js': 6,
-  'packages/components/checkbox/dist/vera-checkbox.min.js': 6,
+  'packages/components/checkbox/dist/vera-checkbox-element.min.js': 7,
+  'packages/components/checkbox/dist/vera-checkbox.min.js': 7,
   /**
    * 2 each (2026-12-01, new; 1 since 2026-12-02, "own sheet"): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
@@ -142,8 +143,8 @@ const PINS = {
   'packages/components/color-swatch/dist/vera-color-swatch.min.js': 0,
   'packages/components/combobox/dist/vera-combobox-element.min.js': 14,
   'packages/components/combobox/dist/vera-combobox.min.js': 14,
-  'packages/components/command-palette/dist/vera-command-palette-element.min.js': 15,
-  'packages/components/command-palette/dist/vera-command-palette.min.js': 15,
+  'packages/components/command-palette/dist/vera-command-palette-element.min.js': 14, // 15 → 14 (2026-12-06): the modifier words moved to components-utils' shortcutModifier, shared with kbd and menu
+  'packages/components/command-palette/dist/vera-command-palette.min.js': 14, // 15 → 14 (2026-12-06): the modifier words moved to components-utils' shortcutModifier, shared with kbd and menu
   'packages/components/data-grid/dist/vera-data-grid-element.min.js': 13,
   'packages/components/data-grid/dist/vera-data-grid.min.js': 13,
   'packages/components/date-picker/dist/vera-date-picker-element.min.js': 8,
