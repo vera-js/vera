@@ -414,7 +414,15 @@ describe('vera-notification-center', () => {
     expect(await faults(), `${ON}: open: ${said}`).to.deep.equal([]);
     p.$('ul').replaceChildren();
     await until(() => display(p.part('empty')) !== 'none', `${ON}: the empty part shows`, 2000);
-    expect(await faults(), `${ON}: empty: ${said}`).to.deep.equal([]);
+    /**
+     * What the popup was doing when axe read it: Firefox under a full suite once measured the empty text at #8e8e97, which
+     * is the muted token (#5f5f6b) at 0.71 opacity over white, though the fade had read 1 before the list was emptied.
+     */
+    const fading = () =>
+      `opacity ${getComputedStyle(p.popup).opacity}, running ${p.popup.getAnimations({ subtree: true }).map((each) => `${each.constructor.name}:${each.transitionProperty ?? each.animationName}:${each.playState}`).join(',') || 'none'}, open ${p.popup.matches(':popover-open')}`;
+    const before = fading();
+    const empty = await faults();
+    expect(empty, `${ON}: empty: ${said} (the popup before axe: ${before}; after: ${fading()})`).to.deep.equal([]);
     p.trigger.replaceChildren();
     expect(await faults(), `${ON}: CONTROL`).to.include('button-name');
   });
