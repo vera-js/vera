@@ -198,14 +198,28 @@ for (const [tag, open] of Object.entries(OPEN))
 it('vera-select under transform: translate(): while it closes, its list stays where it was (CONTROL: the list was seen still open)', async () => {
   const box = boxOf(CASES['transform: translate()']);
   const before = await OPEN['vera-select'](box);
-  await sendKeys({ press: 'Escape' });
+  /**
+   * The frame chain starts BEFORE the key is sent and counts from the Escape's own keydown: `sendKeys` returns after a
+   * round trip to the runner, which on a loaded CI machine outlasted the list's 180 ms (Firefox read 0 frames,
+   * 2026-12-06), so sampling only after it returned measured nothing.
+   */
   const seen = [];
-  const start = performance.now();
-  while (performance.now() - start < 150) {
-    const now = before.again();
-    if (now.width > 0) seen.push(now.x);
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  }
+  let pressed = null;
+  let sampling = true;
+  const note = (event) => { if (event.key === 'Escape' && pressed === null) pressed = event.timeStamp; };
+  document.addEventListener('keydown', note, true);
+  const sample = () => {
+    if (pressed !== null) {
+      const now = before.again();
+      if (now.width > 0) seen.push(now.x);
+      if (performance.now() - pressed >= 150) sampling = false;
+    }
+    if (sampling) requestAnimationFrame(sample);
+  };
+  requestAnimationFrame(sample);
+  await sendKeys({ press: 'Escape' });
+  await until(() => !sampling, 'the 150 ms after the Escape to be sampled', 5000);
+  document.removeEventListener('keydown', note, true);
   expect(seen.length, `${ON}: CONTROL, the list was read while closing`).to.be.greaterThan(2);
   for (const x of seen) expect(Math.abs(x - before.x), `${ON}: ${x} against ${before.x} when open`).to.be.lessThan(3);
 });

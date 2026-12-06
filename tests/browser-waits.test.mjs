@@ -130,7 +130,7 @@ const files = execFileSync('git', ['ls-files', '--', 'tests/browser/*.js'], { en
 const ALLOWED = [
   [
     'tests/browser/anchor-transform.test.js',
-    227,
+    241,
     'await new Promise((resolve) => setTimeout(resolve, 400));',
     "the claim is that time passed: the list's old close is due 180 ms after the key, and must not hide the list that was reopened inside it",
   ],
