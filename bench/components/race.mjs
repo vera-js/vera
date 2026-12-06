@@ -1407,7 +1407,13 @@ wire([renderer, styles]);
 ${race.shell.replace('document.body.append(box);', 'document.body.append(box); flush();')}`,
       }
     : {};
-const BUILT = { ...race.competitors, ...(race.shell ? { [SHELL]: race.shell } : {}), ...VERA_BUNDLE };
+/**
+ * VERA_RACE_VERA_ONLY=1: no competitor arms, for a diagnosis run that reads a candidate against its base (the shell, the
+ * floor, the empty element and every Vera arm stay). Bar (b) has nothing to read then, and says so.
+ */
+const VERA_ONLY = process.env.VERA_RACE_VERA_ONLY === '1';
+const RIVALS = VERA_ONLY ? {} : race.competitors;
+const BUILT = { ...RIVALS, ...(race.shell ? { [SHELL]: race.shell } : {}), ...VERA_BUNDLE };
 for (const [arm, source] of Object.entries(BUILT)) {
   writeFileSync(join(OUT, `${fileOf(arm)}.entry.js`), source);
   await esbuild.build({
@@ -1526,7 +1532,7 @@ window.mount = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ${JSON.stri
 window.ready = true;
 </script>`,
 };
-const COMPETITORS = Object.keys(race.competitors);
+const COMPETITORS = Object.keys(RIVALS);
 
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
 const server = createServer((req, res) => {
@@ -1685,8 +1691,10 @@ if (process.env.VERA_RACE_STEPS === '1')
     console.log(`  steps ${arm.padEnd(22)} innerHTML ${mid(0).toFixed(2)}  append ${mid(1).toFixed(2)}  flush ${mid(2).toFixed(2)}  layout ${mid(3).toFixed(2)}`);
   }
 const fastest = Math.min(...COMPETITORS.map((arm) => m[arm]));
+if (VERA_ONLY) console.log('BAR (b): not read (VERA_RACE_VERA_ONLY=1, no competitor arms)');
 /** A failed control voids the verdict: an arm that rendered nothing in time reads fast (a plant read 35x "BEATS"). */
-for (const arm of Object.keys(VERA))
+if (!VERA_ONLY)
+  for (const arm of Object.keys(VERA))
   console.log(
     `BAR ${arm} <= fastest competitor (${fastest.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : m[arm] <= fastest ? 'BEATS' : 'LOSES'} (${(fastest / m[arm]).toFixed(1)}x)`,
   );
