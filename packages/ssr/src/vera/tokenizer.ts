@@ -364,15 +364,6 @@ const INTO_TEMPLATE = -1;
 const INTO_SCRIPT = -2;
 const INTO_TEXTAREA = -3;
 /**
- * **A tag that changes how what follows it parses**, read where `scanTag` cannot skip it: the namespace it is read in,
- * a breakout, and for a start tag the element it opens. Out of the per-character loop (2026-11-21): this is the code a
- * typical template's tags never reach, and in the loop its bytecode was carried by every character scanned. Answers
- * the foreign depth after the tag (an end tag's, after any breakout: what it closes stays in `scanTag`), or one of the
- * `INTO_` answers above, which `scanTag` turns into its own state. The raw-text and text-only elements at depth 0 are
- * settled in `scanTag` before this is called: there the namespace is HTML, no breakout applies, and no branch here can
- * take those names (none is in `BREAKOUT`, and a `<select>` raises the depth), so nothing else could have claimed them.
- */
-/**
  * **An end tag in SVG or MathML that closes nothing this scan opened, said once per component** (2026-12-06, a
  * rotated-seed find). Where the parser hands it to an HTML element of that name around it (`<div><math></div>`), the
  * `<math>` closes and what follows is HTML, where the browser upgrades a component the server, at the unknown
@@ -387,6 +378,15 @@ const foreignEnd = (name: string): void => {
   if (once('ssr-markup-foreign-end', tag)) console.warn(ssrWarning(tag ? `<${tag}>` : 'the page', 'ssr-markup-foreign-end', PROSE['ssr-markup-foreign-end']!(name)));
 };
 
+/**
+ * **A tag that changes how what follows it parses**, read where `scanTag` cannot skip it: the namespace it is read in,
+ * a breakout, and for a start tag the element it opens. Out of the per-character loop (2026-11-21): this is the code a
+ * typical template's tags never reach, and in the loop its bytecode was carried by every character scanned. Answers
+ * the foreign depth after the tag (an end tag's, after any breakout: what it closes stays in `scanTag`), or one of the
+ * `INTO_` answers above, which `scanTag` turns into its own state. The raw-text and text-only elements at depth 0 are
+ * settled in `scanTag` before this is called: there the namespace is HTML, no breakout applies, and no branch here can
+ * take those names (none is in `BREAKOUT`, and a `<select>` raises the depth), so nothing else could have claimed them.
+ */
 const structural = (opens: Open[], tagName: string, closing: boolean, selfClosing: boolean, encoding: string, font: number, foreign: number, inert: number): number => {
   /** The innermost element this scan opened that changes parsing, and the namespace this tag is read in. */
   let top = opens.length === 0 ? undefined : opens[opens.length - 1];

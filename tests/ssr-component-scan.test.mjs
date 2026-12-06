@@ -21,6 +21,7 @@ import { parse } from 'parse5';
 import { renderToString } from '@verajs/ssr';
 import { extendSeeds } from './fuzz-seeds.mjs';
 import { execFileSync } from 'node:child_process';
+import { fsPath } from '../scripts/fs-path.mjs';
 
 const PAGE = new URL('./fixtures/ssr/scan-ssr.js', import.meta.url);
 const serve = async (markup) => {
@@ -29,7 +30,7 @@ const serve = async (markup) => {
 };
 
 /** What the server says serving `markup`, in a fresh process (`fixtures/ssr/scan-said.mjs`: ssr says a warning once per process). */
-const SAID = new URL('./fixtures/ssr/scan-said.mjs', import.meta.url).pathname;
+const SAID = fsPath(new URL('./fixtures/ssr/scan-said.mjs', import.meta.url));
 const fresh = (markup) => JSON.parse(execFileSync(process.execPath, [...process.execArgv, SAID, markup], { encoding: 'utf8', timeout: 60000 }));
 const MISSED = 'a live <scan-kid> not rendered';
 /** The second exemption: every disagreement is a miss, and the server said `ssr-markup-foreign-end` serving this markup. */
