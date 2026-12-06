@@ -6,7 +6,7 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/carousel/dist/development/vera-carousel.js';
 import { ON } from './engine.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
@@ -303,10 +303,20 @@ it('a scroll by hand is told when a slide is put at the end meanwhile; a hand th
     list.append(document.createElement('li'));
     await until(() => part('pages').childElementCount === 5, `${ON}: the fifth page`, 4000);
     /**
-     * The hand's change is told when its scroll comes to rest, which under a full run's load can land after the fifth
-     * page does (WebKit read [] once, 2026-12-06): so the scroll row waits for the change itself, still exact.
+     * The hand's change is told once its scroll has been still for the component's own stillness time, which under a full
+     * run's load can land after the fifth page does (WebKit read [] once, then timed out at 4 s waiting for it, both
+     * 2026-12-06): a loaded smooth scroll can itself outlast a fixed wait. So the row waits for the scroll to come to
+     * REST first (the same position over three frames, an event, not a time), and only then gives the change its 4 s.
      */
-    if (scrolls) await until(() => changes.length > 0, `${ON}: the hand's change`, 4000);
+    if (scrolls) {
+      for (let last = list.scrollLeft, same = 0, seen = 0; same < 3; seen++) {
+        if (seen > 600) throw new Error(`${ON}: the hand's scroll never came to rest in 600 frames`);
+        await frames(1);
+        same = list.scrollLeft === last ? same + 1 : 0;
+        last = list.scrollLeft;
+      }
+      await until(() => changes.length > 0, `${ON}: the hand's change, after its scroll came to rest`, 4000);
+    }
     expect(changes, `${ON}: ${scrolls ? 'scrolled' : 'CONTROL'}`).to.deep.equal(scrolls ? [[1, 5, 'scroll']] : []);
   }
 });
