@@ -20,6 +20,7 @@
 import { execFileSync } from 'node:child_process';
 import { npmCommand } from './npm.mjs';
 import { packageFiles } from './packages.mjs';
+import { clearTypecheckCaches } from './typecheck-caches.mjs';
 
 /**
  * `tests/consumer` is last and is **not** a duplicate of the root pass. The root config aliases every
@@ -39,6 +40,8 @@ const configs = [
    */
   'tests/consumer/tsconfig.tsx.json',
 ];
+/** Every pass reads from nothing: a cache under the root `dist/` carries the last run's verdicts (`typecheck-caches.mjs`). */
+console.log(`cleared ${clearTypecheckCaches().length} cached type-check results`);
 let failed = 0;
 
 for (const config of configs) {
