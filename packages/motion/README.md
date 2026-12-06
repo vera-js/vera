@@ -52,7 +52,9 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   load a URL, and whether it may position its element. Wired bare
   (`wireDirectives([motion, transition])`), an element must name its own `play`.
 - **The value** takes `keyframes`, `play`, `ease`, `run-once`, `will-change`, `when` and `perspective`. A key outside
-  the vocabulary table passes through as real CSS (`color`, `--my-var`, …).
+  the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A scroll driver's key (`scroll`, `anchor`,
+  `pin`, `progress`, the inertia keys) on an element without `play: 'scroll'` is named in development
+  (`motion-key-other-driver`) instead of read as an unknown key.
 - **A value that can load a URL is refused** (`url()`, `image-set()`, `image()`, `cross-fade()`, `element()`, `src()`,
   and any backslash escape), checked on what you wrote and again on what the stylesheet serialized. Pass
   `allowUrls: true` only for markup that is yours: an attribute that fetches can report that a page was viewed.

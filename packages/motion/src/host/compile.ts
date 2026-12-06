@@ -190,7 +190,7 @@ const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'wi
  * lands, its driver's `keys` must equal this table**, and a test holds the two equal both ways; until then a test pins
  * these eight names.
  */
-export const SCROLL_KEYS: ReadonlySet<string> = /*@__PURE__*/ new Set(['scroll', 'anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress']);
+const SCROLL_KEYS: ReadonlySet<string> = /*@__PURE__*/ new Set(['scroll', 'anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress']);
 
 /**
  * **Read one `data-vd-motion` value into its top-level keys**, a preset name resolved to its text first; null when it

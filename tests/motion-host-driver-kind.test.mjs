@@ -89,7 +89,7 @@ const codes = (seen) => seen.map((w) => w.match(/\((motion-[a-z-]+)\)/)?.[1]).fi
 test('the scroll table is exactly the eight names, in the source (a silent edit reads red)', async () => {
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../packages/motion/src/host/compile.ts', import.meta.url), 'utf8');
-  const literal = source.match(/export const SCROLL_KEYS[^=]*=[^[]*\[([^\]]*)\]/);
+  const literal = source.match(/const SCROLL_KEYS[^=]*=[^[]*\[([^\]]*)\]/);
   assert.ok(literal, 'CONTROL: the table was found in compile.ts');
   assert.deepEqual([...literal[1].matchAll(/'([^']+)'/g)].map((m) => m[1]), SCROLL_KEYS);
 });
