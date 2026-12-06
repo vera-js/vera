@@ -744,6 +744,14 @@ from another machine, or after that is undone, has a variable changed.
   brackets, strings and comments about 2,300 to 2,500 of 200,000 broke the sheet in each engine; with that state known, 0
   did. So a change to the walk is compared with the engines again, and a comparison whose control finds nothing says nothing.
   (Chromium 159, Firefox 159, WebKit 27.2, headless, macOS, 2026-12-03.)
+- **On Windows, Playwright's WebKit never matches `:user-invalid` for a textarea that is only too short (`minlength`).** After one letter typed
+  into a `<textarea minlength="3">` and focus moved to a button, `validity.tooShort` was true but `:user-invalid` stayed
+  false for 60 frames; an `<input minlength="3">`, an `<input type="email">` holding "x", and a required textarea or
+  input typed into and then emptied all matched. Consequence: `<textarea data-vera-textarea>`'s red edge is tested
+  through a required textarea the user empties, the README tells a page to set `aria-invalid` for a too-short
+  textarea, and `tests/browser/textarea.test.js` pins the gap (false on WebKit on Windows, true on Chromium and Firefox) so it is
+  noticed when it closes; off Windows it takes either answer until measured there. (Playwright's WebKit 27, Windows,
+  headless, 2026-12-06; macOS, Linux and Safari not measured.)
 
 ## Rendering, frames and timing
 

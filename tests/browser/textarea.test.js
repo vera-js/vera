@@ -8,7 +8,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import { adopt } from '../../packages/components/textarea/dist/development/vera-textarea.js';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 
 const KEY = '_$veraTextareaLook$';
@@ -118,15 +118,37 @@ describe("textarea: input's family", () => {
 
   it('the border is --vera-danger on aria-invalid="true" and once the user has left an invalid value (CONTROL: before, and valid, it is not)', async () => {
     box.style.cssText += `;${TOKENS}`;
-    const [marked, short, valid] = await place('<textarea data-vera-textarea aria-invalid="true"></textarea><textarea data-vera-textarea minlength="3"></textarea><textarea data-vera-textarea></textarea><button>after</button>');
+    const [marked, emptied, valid] = await place('<textarea data-vera-textarea aria-invalid="true"></textarea><textarea data-vera-textarea required></textarea><textarea data-vera-textarea></textarea><button>after</button>');
     await until(() => style(marked).borderTopColor === 'rgb(10, 11, 12)', `${ON}: aria-invalid turns the border`, 2000);
     expect(style(valid).borderTopColor, 'CONTROL: a valid textarea is the border token').to.equal('rgb(1, 2, 3)');
-    expect(style(short).borderTopColor, 'CONTROL: untouched, it is not yet invalid to the user').to.equal('rgb(1, 2, 3)');
-    short.focus();
+    expect(style(emptied).borderTopColor, 'CONTROL: untouched, it is not yet invalid to the user').to.equal('rgb(1, 2, 3)');
+    // Required and emptied by the user, not minlength: WebKit never matches :user-invalid for a too-short textarea
+    // (input's is matched), measured on Windows Playwright WebKit 27; see docs/BROWSER-LEDGER.md.
+    emptied.focus();
     await sendKeys({ type: 'x' });
-    expect(short.validity.tooShort, 'CONTROL: one letter the user typed is too short').to.equal(true);
+    await sendKeys({ press: 'Backspace' });
+    expect(emptied.validity.valueMissing, 'CONTROL: the user typed and then emptied a required textarea').to.equal(true);
     box.querySelector('button').focus();
-    await until(() => style(short).borderTopColor === 'rgb(10, 11, 12)', `${ON}: an invalid value the user left (:user-invalid) turns the border`, 2000);
+    await until(() => style(emptied).borderTopColor === 'rgb(10, 11, 12)', `${ON}: an invalid value the user left (:user-invalid) turns the border`, 2000);
+  });
+
+  // A pin on the engines, not on our rule: the README tells WebKit users to set aria-invalid for a too-short textarea.
+  // The day WebKit matches it, this row goes red and that sentence and the ledger entry are retired.
+  it('engine pin: a too-short textarea the user left matches :user-invalid on Chromium and Firefox, not on WebKit on Windows, and either answer on WebKit elsewhere, not measured (CONTROL: an input left too short matches on all three)', async () => {
+    const [area] = await place('<textarea minlength="3"></textarea><input minlength="3"><button>after</button>');
+    const line = box.querySelector('input');
+    for (const control of [area, line]) {
+      control.focus();
+      await sendKeys({ type: 'x' });
+      box.querySelector('button').focus();
+    }
+    await until(() => line.matches(':user-invalid'), `CONTROL on ${ON}: the input left too short matches`, 2000);
+    expect(area.validity.tooShort, 'CONTROL: the textarea is too short').to.equal(true);
+    /** The OS from `navigator.platform`: Playwright's WebKit says "Macintosh" in its user agent on Windows too. */
+    if (ENGINE?.name === 'WebKit') {
+      if (navigator.platform === 'Win32')
+        expect(area.matches(':user-invalid'), `${ON} on Windows (navigator.platform ${navigator.platform}) now matches a too-short textarea: retire the README sentence and the ledger entry`).to.equal(false);
+    } else await until(() => area.matches(':user-invalid'), `${ON}: the textarea left too short matches`, 2000);
   });
 
   it('a focused textarea draws a 2px ring in --vera-focus, offset 2px (CONTROL: no ring before focus)', async () => {
