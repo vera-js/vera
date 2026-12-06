@@ -544,14 +544,40 @@ test('the spoken count takes the language\'s plural form: count-message-<categor
   host.remove();
 });
 
+test('a field in a shadow root speaks in the language around its host, and {left} in that language\'s digits (CONTROL: the digits differ)', async () => {
+  const words = async (lang, attributes) => {
+    const outer = document.createElement('div');
+    outer.setAttribute('lang', lang);
+    const root = outer.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+    root.innerHTML = `<vera-field ${attributes}><label>Opis</label><textarea maxlength="20"></textarea><span data-vera-part="count"></span></vera-field>`;
+    document.body.append(outer);
+    await flush();
+    const said = [];
+    const observer = new dom.window.MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) if (node.nodeType === 1 && node.parentElement?.hasAttribute('data-vera-announce')) said.push(node.textContent);
+    });
+    for (const at of [document.body, root]) observer.observe(at, { childList: true, subtree: true });
+    await typed(root.querySelector('textarea'), 16);
+    observer.disconnect();
+    outer.remove();
+    return said;
+  };
+  /** Polish: 4 is "few", which the reader's own language (English, "other") would not pick. */
+  assert.deepEqual(await words('pl', 'count-message-few="zostały {left} znaki" count-message="pozostało: {left}"'), ['zostały 4 znaki'], 'the host\'s lang, through the shadow root');
+  const four = new Intl.NumberFormat('ar-EG').format(4);
+  assert.notEqual(four, '4', 'CONTROL: Arabic (Egypt) writes 4 in its own digits here');
+  assert.deepEqual(await words('ar-EG', 'count-message="{left}"'), [four], '{left} in the language\'s digits');
+});
+
 /**
  * **The surface stays true**, as the scaffolded drift row asks, for a component that renders nothing: every part
  * name and field attribute the source reads is declared, and every declared one is found read (a scan of the source,
  * both ways, with a floor), every declared part acts when written, and no attribute is observed that is not declared
  * (none is: all are read when used). Its blind spot: the scan sees only literal names read on the field, so a read
  * moved behind a helper turns its declared attribute "never read" (red, never silent), and a name built at run time
- * is invisible to it: the one the field builds, `count-message-<category>`, is required to be in the source as a
- * computed read whenever one is declared, and then every plural category is required.
+ * is invisible to it: `count-message-<category>`, built by `words()`, is required to be in the source as a
+ * `words(field, 'count-message'` read whenever one is declared, and then every plural category is required.
  */
 test('the declared surface is the one the field reads: parts and attributes, both ways', async () => {
   const { fieldSurface } = await import('../packages/components/field/src/field/surface.ts');
@@ -564,14 +590,15 @@ test('the declared surface is the one the field reads: parts and attributes, bot
   assert.ok(readParts.length >= 4, `CONTROL: the scan found the parts the source reads: ${readParts.join(', ')}`);
   assert.deepEqual(readParts, declaredParts, 'a part read and not declared, or declared and never read: change surface.ts with the element');
   const declaredAttributes = fieldSurface.attributes.map((attribute) => attribute.name);
-  const readAttributes = [...new Set([...source.matchAll(/(?:field|found\[0\])\.(?:get|has)Attribute\('([a-z-]+)'\)/g)].map((m) => m[1]))];
+  /** `words(field, 'name', …)` (components-utils) reads `name` and `name-<category>`: the one helper read the scan knows. */
+  const readAttributes = [...new Set([...source.matchAll(/(?:field|found\[0\])\.(?:get|has)Attribute\('([a-z-]+)'\)|\bwords\(field, '([a-z-]+)'/g)].map((m) => m[1] ?? m[2]))];
   assert.ok(readAttributes.length >= 2, `CONTROL: the scan found the field's attribute reads: ${readAttributes.join(', ')}`);
   for (const name of readAttributes) assert.ok(declaredAttributes.includes(name), `${name} is read and not declared`);
   const categories = ['zero', 'one', 'two', 'few', 'many', 'other'];
   const computed = new Set(categories.map((category) => `count-message-${category}`));
   for (const name of declaredAttributes.filter((name) => !computed.has(name)))
     assert.ok(readAttributes.includes(name), `${name} is declared and never read: the read moved where the scan cannot see it, or the attribute is gone`);
-  const computedRead = /`count-message-\$\{/.test(source);
+  const computedRead = /\bwords\(field, 'count-message'/.test(source);
   assert.equal(computedRead, declaredAttributes.some((name) => computed.has(name)), 'count-message-<category> declared exactly when the source reads it by a computed name');
   if (computedRead) for (const name of computed) assert.ok(declaredAttributes.includes(name), `${name} is read and not declared`);
   const observed = customElements.get('vera-field').observedAttributes ?? [];

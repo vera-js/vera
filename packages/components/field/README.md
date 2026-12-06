@@ -40,7 +40,8 @@ tried. `checkValidity()` from script moves no focus.
 **The count speaks** through a polite live region once per crossing: from 80% of the limit, and at the limit, re-armed
 only after the length falls back well below the line. The words are yours: `limit-message`, and `count-message` with
 `{left}`, or `count-message-<category>` for the plural form of `{left}` in the field's language (the closest `lang`,
-through `Intl.PluralRules`: `count-message-one`, `-few`, `-many`, `-other`, …). The English defaults are
+through a shadow root's host too, by `Intl.PluralRules`: `count-message-one`, `-few`, `-many`, `-other`, …), and
+`{left}` is written in that language's numerals. The English defaults are
 "8 characters left", "1 character left" and "Limit reached".
 
 **On a page that wires light-DOM slots** (`@verajs/renderer/slots`, for another component), `<vera-field>` keeps its children where you wrote them: they are its own, not content for a `<slot>`.

@@ -9,7 +9,7 @@
  * this library, so a page of a thousand fields has one set of listeners per root, not per field.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, words } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { announce } from '@verajs/hooks/announce';
 import { labeled } from '@verajs/hooks/labeled';
@@ -114,21 +114,6 @@ const render = (wired: Wired): void => {
   wired.wiring.show(choice === null ? null : wired.errors[choice.index]);
 };
 
-/**
- * The plural category of `n` in the field's language: the closest `lang`, else the browser's default. A `lang` that
- * is no valid language tag (`Intl` throws a RangeError) is read as the default, as an unknown language is.
- */
-const plural = (field: Element, n: number): string => {
-  const lang = field.closest('[lang]')?.getAttribute('lang') || undefined;
-  let rules: Intl.PluralRules;
-  try {
-    rules = new Intl.PluralRules(lang);
-  } catch {
-    rules = new Intl.PluralRules();
-  }
-  return rules.select(n);
-};
-
 /** The count's text, and its announcement at a crossing: only for the user's committed input. */
 const counted = (field: Element, wired: Wired, committed: boolean): void => {
   const max = Number((wired.control as Element & { maxLength?: number }).maxLength ?? -1);
@@ -140,16 +125,16 @@ const counted = (field: Element, wired: Wired, committed: boolean): void => {
   wired.spoken = next.spoken;
   if (next.say === null) return;
   /**
-   * The words are the consumer's, `{left}` interpolated: `limit-message` at the limit; otherwise
+   * The words are the consumer's, `{left}` interpolated: `limit-message` at the limit; otherwise `words()`:
    * `count-message-<category>` for the plural category of `left` in the field's language (the closest `lang`, through
-   * `Intl.PluralRules`: one, two, few, many, other, zero, so every language's forms fit), then `count-message`, then
-   * English ("1 character left", "8 characters left").
+   * shadow hosts: one, two, few, many, other, zero, so every language's forms fit), then `count-message`, then English
+   * ("1 character left", "8 characters left"), with `{left}` written in the language's digits.
    */
   const left = next.say.left;
   const text =
     left === 0
       ? (field.getAttribute('limit-message') ?? 'Limit reached')
-      : (field.getAttribute(`count-message-${plural(field, left)}`) ?? field.getAttribute('count-message') ?? (left === 1 ? '{left} character left' : '{left} characters left')).replaceAll('{left}', String(left));
+      : words(field, 'count-message', ['{left} character left', '{left} characters left'], { count: left, left });
   /** Keyed by the count part's own id (labeled gives it one to reference), so two fields never collapse into one. */
   announce(field, text, { key: wired.count.id });
 };
