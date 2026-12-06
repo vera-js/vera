@@ -86,6 +86,9 @@ const CHECK_PATH = 'M4 10l4 4 8-8';
 /** The select race's five options, as every arm writes them. */
 const FLAVORS = ['Vanilla', 'Chocolate', 'Strawberry', 'Pistachio', 'Mango'];
 const NATIVE_OPTIONS = FLAVORS.map((f) => `<option value="${f.toLowerCase()}">${f}</option>`).join('');
+/** The radio-group race's three choices, the first checked, as every arm writes them. */
+const VIEWS = ['List', 'Grid', 'Board'];
+const RADIOS = VIEWS.map((v, j) => `<label><input type="radio" name="view§" value="${v.toLowerCase()}"${j ? '' : ' checked'}> ${v}</label>`).join('');
 /** The listbox race's 200 rows. */
 const ROWS = Array.from({ length: 200 }, (_, i) => `Row ${i + 1}`);
 /** The dialog race's form, inside every closed dialog. */
@@ -239,6 +242,57 @@ window.ready = true;`,
       'shoelace sl-switch': shoelaceEntry('switch/switch.js', 'sl-switch', `el.name = 'wifi'; el.textContent = 'Wi-Fi';`),
     },
     floor: `<label><input type="checkbox" role="switch" name="wifi"> Wi-Fi</label>`,
+  },
+  /**
+   * A fieldset of three radios named "View", the first checked, as each library writes one. Vera's wraps the author's
+   * own fieldset and writes role="radiogroup" on it; MUI's RadioGroup, Chakra's RadioGroup.Root and Shoelace's
+   * sl-radio-group each render a radiogroup. Each group's radios share a name of their own (`§`), so the N groups are N
+   * groups to the form, as on a page. The control counts N radiogroups named View.
+   */
+  'radio-group': {
+    n: 200,
+    role: 'radiogroup',
+    atStop: '[role="radiogroup"]',
+    name: 'View',
+    /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
+    empty: {
+      define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});",
+      markup: `<x-vera-empty><fieldset role="radiogroup"><legend>View</legend>${RADIOS}</fieldset></x-vera-empty>`,
+    },
+    vera: {
+      'vera radio-group': { load: ['radio-group'], ran: ['vera-radio-group[data-vera-radio-group]'], markup: `<vera-radio-group><fieldset><legend>View</legend>${RADIOS}</fieldset></vera-radio-group>` },
+      'vera radio-group (A/A)': { load: ['radio-group'], ran: ['vera-radio-group[data-vera-radio-group]'], markup: `<vera-radio-group><fieldset><legend>View</legend>${RADIOS}</fieldset></vera-radio-group>` },
+    },
+    shell: `customElements.define('x-radio-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  let html = '';
+  for (let i = 0; i < n; i++) html += ${JSON.stringify(`<x-radio-shell><fieldset role="radiogroup"><legend>View</legend>${RADIOS}</fieldset></x-radio-shell>`)}.replaceAll('§', i);
+  box.innerHTML = html;
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      'mui RadioGroup': reactEntry(
+        `import FormControl from '@mui/material/FormControl';
+import FormLabel from '@mui/material/FormLabel';
+import RadioGroup from '@mui/material/RadioGroup';
+import Radio from '@mui/material/Radio';
+import FormControlLabel from '@mui/material/FormControlLabel';
+const VIEWS = ${JSON.stringify(VIEWS)};`,
+        `h(FormControl, { key: i }, h(FormLabel, { id: 'view-' + i }, 'View'), h(RadioGroup, { 'aria-labelledby': 'view-' + i, name: 'view' + i, defaultValue: 'list' }, VIEWS.map((v) => h(FormControlLabel, { key: v, value: v.toLowerCase(), control: h(Radio), label: v }))))`,
+      ),
+      'chakra RadioGroup': reactEntry(
+        `import { ChakraProvider, defaultSystem, RadioGroup } from '@chakra-ui/react';
+const VIEWS = ${JSON.stringify(VIEWS)};`,
+        `h(RadioGroup.Root, { key: i, name: 'view' + i, defaultValue: 'list' }, h(RadioGroup.Label, null, 'View'), VIEWS.map((v) => h(RadioGroup.Item, { key: v, value: v.toLowerCase() }, h(RadioGroup.ItemHiddenInput), h(RadioGroup.ItemIndicator), h(RadioGroup.ItemText, null, v))))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      // Shoelace: the group and the radio are two cherry-picked modules; shoelaceEntry imports one, so the radio's goes first.
+      'shoelace sl-radio-group': `import '@shoelace-style/shoelace/dist/components/radio/radio.js';
+${shoelaceEntry('radio-group/radio-group.js', 'sl-radio-group', `el.label = 'View'; el.name = 'view' + i; el.value = 'list'; el.innerHTML = ${JSON.stringify(VIEWS.map((v) => `<sl-radio value="${v.toLowerCase()}">${v}</sl-radio>`).join(''))};`)}`,
+    },
+    floor: `<fieldset role="radiogroup"><legend>View</legend>${RADIOS}</fieldset>`,
   },
   /**
    * A file tree of 17 items (three folders of four files, then two files), every folder open, so each library renders
