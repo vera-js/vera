@@ -217,9 +217,13 @@ it('vera-select under transform: translate(): while it closes, its list stays wh
     if (sampling) requestAnimationFrame(sample);
   };
   requestAnimationFrame(sample);
-  await sendKeys({ press: 'Escape' });
-  await until(() => !sampling, 'the 150 ms after the Escape to be sampled', 5000);
-  document.removeEventListener('keydown', note, true);
+  try {
+    await sendKeys({ press: 'Escape' });
+    await until(() => !sampling, 'the 150 ms after the Escape to be sampled', 5000);
+  } finally {
+    sampling = false;
+    document.removeEventListener('keydown', note, true);
+  }
   expect(seen.length, `${ON}: CONTROL, the list was read while closing`).to.be.greaterThan(2);
   for (const x of seen) expect(Math.abs(x - before.x), `${ON}: ${x} against ${before.x} when open`).to.be.lessThan(3);
 });
