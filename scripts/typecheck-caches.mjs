@@ -6,9 +6,13 @@
  * package config inherits unresolved against its own directory): `dist/tsconfig.tsbuildinfo` for the root pass and
  * `dist/<package>/tsconfig.tsbuildinfo` for each package. The next pass reuses the diagnostics stored there for files
  * it thinks unchanged. A clean build clears each package's `dist/` and `.wireit`, never the root `dist/`, so in a
- * reused tree the gate's type-check read the last run's verdicts. Measured 2026-12-06 on TypeScript 6.0.3: with a cache
- * left by an earlier run, the root pass read red on a file that reads green from nothing and green on one that reads red
- * from nothing, in the same tree.
+ * reused tree the gate's type-check read the last run's verdicts. Measured 2026-12-06 on TypeScript 6.0.3 with
+ * `@types/node` 26.2.0, in one built tree: with a cache left by an earlier run, the root pass read red on a file that
+ * reads green from nothing, and green on one that reads red from nothing; this script, clearing first, read both right.
+ *
+ * **Cost: every pass runs cold.** The whole type-check took 62 and 64 s on warm caches and 173 and 171 s cleared (the
+ * fanless MacBook Air, thermal pressure 0 before each run, alternating). A warm reading is not a reading, so the time is
+ * the price of a type-check that can fail.
  */
 import { globSync, rmSync } from 'node:fs';
 import { ROOT } from './packages.mjs';
