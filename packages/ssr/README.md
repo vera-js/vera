@@ -206,7 +206,10 @@ reads, so `<my-comp.x>` is another, unregistered element and is left exactly as 
 client: after a *bound* one (`<font color=${c}>`) the server renders the component, as the browser reads the served
 page, while the client's template never sees the attribute and leaves it a foreign element. The server says so
 (`ssr-font-in-foreign`), once per template: SVG's `<font>` is obsolete, so style the text with `fill` and
-`font-family` instead.
+`font-family` instead. And one case the server cannot read: an end tag inside `<svg>` or `<math>` that closes
+nothing opened there (`<div><math></div><my-comp>`) may close an HTML element around it, the `<math>` with it, and
+the server, which does not track HTML elements, cannot tell. It leaves a component after it for the client to render,
+and says so (`ssr-markup-foreign-end`), once per component and once for the page.
 
 - **A component can build another component.** `document.createElement('my-comp')` constructs the
   registered class — field initializers run, `instanceof` answers — and appending it renders **that

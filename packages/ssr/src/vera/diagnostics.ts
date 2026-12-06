@@ -58,6 +58,10 @@ export const PROSE: Record<string, Prose> = {
     `binds \`${name}\` on a <font> inside <svg> or <math>: the client builds that <font> as SVG or MathML, while the browser's parse of the served page leaves the <svg> or <math> at it (HTML's rule for a <font> with \`color\`, \`face\` or \`size\`), so the two pages' trees differ.`,
     "SVG's <font> is obsolete: style text with `fill` and `font-family`, or close the <svg> before an HTML <font>. Said once per template.",
   ],
+  'ssr-markup-foreign-end': (name) => [
+    `an end tag </${name}> inside <svg> or <math> closes nothing opened there. The browser closes an HTML <${name}> outside them if one is open, and leaves the <svg> or <math> with it; the server does not track HTML elements, so it cannot tell which, and a component after the tag may be left for the client to render.`,
+    'Close the <svg> or <math> before the end tag, or remove the stray end tag. Said once per component.',
+  ],
   'ssr-select-no-match': (binding, count) => [
     `a bound <select> ${binding} matched none of its ${count} options: the client shows none selected, and the served page shows its first.`,
     'Markup cannot say "none selected". Give every value the select can be bound to an option (`<option value="">` for no choice yet), or mark one `selected` yourself. Said once per template.',

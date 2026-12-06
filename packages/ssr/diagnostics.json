@@ -54,6 +54,14 @@
       "fix": "This DOM parses markup it can reproduce exactly and declines the rest, rather than building a tree the browser would not — a mismatched or stray closing tag is the usual cause. Make the markup well-formed, or build the children with createElement/appendChild if a component needs to read them back."
     },
     {
+      "code": "ssr-markup-foreign-end",
+      "params": [
+        "name"
+      ],
+      "message": "an end tag </{name}> inside <svg> or <math> closes nothing opened there. The browser closes an HTML <{name}> outside them if one is open, and leaves the <svg> or <math> with it; the server does not track HTML elements, so it cannot tell which, and a component after the tag may be left for the client to render.",
+      "fix": "Close the <svg> or <math> before the end tag, or remove the stray end tag. Said once per component."
+    },
+    {
       "code": "ssr-named-reference-unwired",
       "params": [
         "written"

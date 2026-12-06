@@ -9,7 +9,8 @@
 import type { Open, ScanResult, ScanStart, ScanState, ScannedTag } from './types.js';
 import { VOID_ELEMENTS, asciiLower, opensDataBlock } from './escaping.js';
 import { PROSE } from './diagnostics.js';
-import { own, ssrMisuse } from './report.js';
+import { once, own, ssrMisuse, ssrWarning } from './report.js';
+import { currentRenderingTag } from './stylesheets.js';
 
 /**
  * Where a static leaves us: inside a tag, and if so, inside an attribute **value**.
@@ -371,6 +372,21 @@ const INTO_TEXTAREA = -3;
  * settled in `scanTag` before this is called: there the namespace is HTML, no breakout applies, and no branch here can
  * take those names (none is in `BREAKOUT`, and a `<select>` raises the depth), so nothing else could have claimed them.
  */
+/**
+ * **An end tag in SVG or MathML that closes nothing this scan opened, said once per component** (2026-12-06, a
+ * rotated-seed find). Where the parser hands it to an HTML element of that name around it (`<div><math></div>`), the
+ * `<math>` closes and what follows is HTML, where the browser upgrades a component the server, at the unknown
+ * namespace this leaves, does not render: the client renders it instead, a hydration difference, never markup in the
+ * wrong place. Matching it means tracking every HTML element, priced on the scan's own workloads at +17% to +70%
+ * instructions and +10% to +21% time (content cold and steady), so it is said instead. Keyed by the component, never by
+ * the name: a name comes from markup, so a key holding it would grow with traffic. The branch that calls this runs only
+ * on such a tag, so well-formed markup pays nothing.
+ */
+const foreignEnd = (name: string): void => {
+  const tag = currentRenderingTag();
+  if (once('ssr-markup-foreign-end', tag)) console.warn(ssrWarning(tag ? `<${tag}>` : 'the page', 'ssr-markup-foreign-end', PROSE['ssr-markup-foreign-end']!(name)));
+};
+
 const structural = (opens: Open[], tagName: string, closing: boolean, selfClosing: boolean, encoding: string, font: number, foreign: number, inert: number): number => {
   /** The innermost element this scan opened that changes parsing, and the namespace this tag is read in. */
   let top = opens.length === 0 ? undefined : opens[opens.length - 1];
@@ -467,7 +483,9 @@ const structural = (opens: Open[], tagName: string, closing: boolean, selfClosin
      * of one the template opened (`<svg><g></g>`) closes it and keeps the namespace known. `</svg>` and `</math>` are
      * the two names no HTML element has (their start tags always make SVG and MathML elements), so the HTML rules close
      * nothing for them and they stay ignored, as `closeTo` says.
+     * **The one case the server cannot match, so it says so** (`foreignEnd`, 2026-12-06).
      */
+    foreignEnd(tagName);
     opens.push({ name: '', foreign, inert, space: '?' });
     return foreign;
   }
