@@ -11,9 +11,10 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { comments } from './source-comments.mjs';
-import { pointers } from './private-pointers.mjs';
+import { POINTER, pointers } from './private-pointers.mjs';
+import { fsPath } from '../scripts/fs-path.mjs';
 import { packageFiles } from '../scripts/packages.mjs';
 
 /**
@@ -83,4 +84,47 @@ test('no package source comment holds a private pointer, and every allowance is 
 test('CONTROL: an allowance for a line that does not exist is reported stale', () => {
   const planted = 'packages/core/src/index.ts| * a line no file holds (S9)';
   assert.deepEqual(scan(new Set([...ALLOWED, planted])).stale, [planted]);
+});
+
+/**
+ * **The workflows are public too** (2026-12-06): a comment in `.github/workflows/*.yml` named a private document, and
+ * the scan above reads only package sources. A YAML comment is a `#` at a line's start or after a space, to the line's
+ * end (a `run:` script's comments included). Allowed by exact line, as above.
+ */
+const WORKFLOW_ALLOWED = new Set([
+  // the private clone named as a directory the linter once read, not a document: the layout, not a pointer
+  'ci.yml|      # Clean since it stopped linting dist/ and the private internal/ clone, which buried the real',
+]);
+const workflowComments = (text) => text.split('\n').flatMap((line, i) => {
+  const m = line.match(/(?:^|\s)#.*$/);
+  return m ? [{ line: i + 1, text: line, comment: m[0] }] : [];
+});
+const scanWorkflows = (allowed, extra = []) => {
+  const dir = `${fsPath(new URL('../.github/workflows/', import.meta.url))}/`;
+  const files = [...readdirSync(dir).filter((f) => f.endsWith('.yml')).map((f) => [f, readFileSync(dir + f, 'utf8')]), ...extra];
+  const hits = [];
+  const used = new Set();
+  let read = 0;
+  for (const [file, text] of files)
+    for (const c of workflowComments(text)) {
+      read++;
+      for (const m of c.comment.matchAll(POINTER)) {
+        const key = `${file}|${c.text}`;
+        if (allowed.has(key)) used.add(key);
+        else hits.push(`${file}:${c.line} [${m[0]}] ${c.text.trim().slice(0, 110)}`);
+      }
+    }
+  return { hits, stale: [...allowed].filter((key) => !used.has(key)), files: files.length, read };
+};
+
+test('no workflow comment holds a private pointer, and every allowance is still needed', () => {
+  const { hits, stale, files, read } = scanWorkflows(WORKFLOW_ALLOWED);
+  assert.ok(files >= 2 && read > 50, `the scan read ${files} workflows and ${read} comment lines: the walk is broken`);
+  assert.deepEqual(hits, [], `state the fact instead of the pointer:\n  ${hits.join('\n  ')}`);
+  assert.deepEqual(stale, [], 'an allowance whose line is gone: remove it');
+});
+
+test('CONTROL: a planted workflow pointer is found, a URL fragment and a quoted # are not', () => {
+  const planted = ['planted.yml', 'on: push\n# see internal/docs/X.md\nrun: echo "a#b" # ok here\nurl: https://x.dev/#internal\n'];
+  assert.deepEqual(scanWorkflows(new Set(), [planted]).hits.filter((h) => h.startsWith('planted.yml')), ['planted.yml:2 [internal/] # see internal/docs/X.md']);
 });

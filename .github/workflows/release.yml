@@ -9,9 +9,11 @@ concurrency: release-${{ github.ref }}
 # whatever is on main and not yet on npm. `changeset publish` skips anything
 # already published, so an ordinary push is a green no-op.
 #
-# Deliberately no Version PR. See internal/docs/RELEASE-DESIGN.md for the full
-# reasoning and for how to move to a PR-based flow if this repo ever gets more
-# than one maintainer.
+# Deliberately no Version PR: running `changeset version` yourself shows the
+# same bump diff in your editor before it exists anywhere (a Version PR shows a
+# bot's bumps after the fact), and a plain `npx changeset publish` keeps a
+# third-party action out of the job that holds `id-token: write`. A PR-based
+# flow fits once the repo has more than one maintainer.
 jobs:
   release:
     runs-on: ubuntu-latest
