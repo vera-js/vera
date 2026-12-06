@@ -26,7 +26,8 @@
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
  *   a change is read against the spread between two arms loading the same bytes, interleaved, never against a run minutes
  *   apart. Each plain arm also runs as `/aa`, the base's bytes on a prefixed route as the candidate's are, and the
- *   verdict reads `CAND <arm>: cand - /aa <= |A/A - base|` (bundled arms: `cand - base`, every bundle loading from /out/).
+ *   verdict reads `CAND <arm>: cand - /aa = point [95% lo, hi], cap: PASSES | UNCLEAR | FAILS` from a seeded bootstrap of that
+ *   difference (bundled arms: `cand - base`, every bundle loading from /out/); the A/A pair is printed as the instrument's check.
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -51,6 +52,8 @@ const ENGINE = process.argv[4] ?? 'chromium';
  * work after idle. `RAMP_MS=0` times the settled page as before.
  */
 const RAMP_MS = Number(process.env.RAMP_MS ?? 100);
+/** A control for the candidate's bar: a busy-wait of this many ms added to the candidate's timed mount only (0: none). */
+const PLANT_MS = Number(process.env.VERA_RACE_PLANT_MS ?? 0);
 /**
  * **Every page is cross-origin isolated** (COOP same-origin + COEP require-corp, 2026-11-27), and Firefox is launched with
  * `privacy.reduceTimerPrecision` off: isolated, an engine gives `performance.now()` its fine resolution instead of whole
@@ -1450,7 +1453,7 @@ ${load.map((name) => `await import('@vera-components/${name}');`).join('\n')}
 ${define}
 const ONE = ${JSON.stringify(markup)};
 ${warm ? "{ const b = document.createElement('div'); b.innerHTML = ONE; document.body.append(b); flush(); b.remove(); }" : ''}
-${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = " + (markup.includes('§') ? "Array.from({ length: n }, (_, i) => ONE.replaceAll('§', i)).join('')" : 'ONE.repeat(n)') + "; s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); s.push(performance.now()); window.steps = s; };"}
+${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = " + (markup.includes('§') ? "Array.from({ length: n }, (_, i) => ONE.replaceAll('§', i)).join('')" : 'ONE.repeat(n)') + "; s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); " + (root === '/cand' && PLANT_MS > 0 ? `{ const e = performance.now() + ${PLANT_MS}; while (performance.now() < e); } ` : '') + "s.push(performance.now()); window.steps = s; };"}
 window.ready = true;
 `;
 const veraPage = (spec, root = '') =>
@@ -1532,6 +1535,13 @@ window.mount = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ${JSON.stri
 window.ready = true;
 </script>`,
 };
+if (PLANT_MS > 0) {
+  if (Object.values(race.vera).some((spec) => spec.mountOwn)) throw new Error(`VERA_RACE_PLANT_MS: ${RACE} has an arm with its own mount, which the plant does not reach`);
+  const plain = Object.keys(VERA).filter((arm) => arm.endsWith(' cand') && !VERA[arm].bundled);
+  const missing = plain.filter((arm) => !PAGES[arm].includes('while (performance.now() < e);'));
+  if (plain.length === 0 || missing.length) throw new Error(`VERA_RACE_PLANT_MS: the busy-wait is not on ${missing.length ? missing.join(', ') : 'any cand page'}`);
+  console.log(`PLANT: +${PLANT_MS} ms busy-wait on ${plain.length} plain cand page(s): ${plain.join(', ')}`);
+}
 const COMPETITORS = Object.keys(RIVALS);
 
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
@@ -1715,15 +1725,31 @@ if (BASE)
  * (`/aa`), the noise being the two unprefixed copies (`A/A` against the base); a bundled arm's against the base itself,
  * since every bundle loads from /out/. The route's own cost is printed, so an offset between routes is on record.
  */
+/** Brian's number: a measured cost up to this many ms may land. 0 until he rules (CLAUDE.md §2). */
+const CAP_MS = 0;
+/** A seeded bootstrap of median(a) − median(b): its point and 95% interval over 2,000 resamples of each. */
+const bootstrap = (a, b) => {
+  let s = 0x5eed1;
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const draw = (xs) => median(Array.from(xs, () => xs[Math.floor(rnd() * xs.length)]));
+  const diffs = Array.from({ length: 2000 }, () => draw(a) - draw(b)).sort((p, q) => p - q);
+  return { point: median(a) - median(b), lo: diffs[49], hi: diffs[1949] };
+};
 if (CANDIDATE !== undefined)
   for (const arm of Object.keys(VERA)) {
     if (!arm.endsWith(' cand')) continue;
     const base = arm.slice(0, -' cand'.length);
-    const noise = Math.abs(m[`${base} A/A`] - m[base]);
-    const against = VERA[base].bundled ? base : `${base} /aa`;
-    const delta = m[arm] - m[against];
-    const verdict = failed.length ? 'VOID (a control failed)' : delta <= noise ? 'PASSES' : 'FAILS';
-    const route = VERA[base].bundled ? '' : `; the route's own cost (/aa - base) ${(m[against] - m[base]).toFixed(2)}`;
-    console.log(`CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${delta.toFixed(2)} <= |A/A - base| = ${noise.toFixed(2)}: ${verdict}${route}`);
+    const ref = VERA[base].bundled ? base : `${base} /aa`;
+    const { point, lo, hi } = bootstrap(times[arm], times[ref]);
+    const verdict = failed.length ? 'VOID (a control failed)' : lo > CAP_MS ? 'FAILS' : point <= CAP_MS ? 'PASSES' : 'UNCLEAR (repeat)';
+    const aa = m[`${base} A/A`] - m[base];
+    console.log(
+      `CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${point.toFixed(2)} [95% ${lo.toFixed(2)}, ${hi.toFixed(2)}], cap ${CAP_MS}: ${verdict}; A/A - base ${aa.toFixed(2)}${VERA[base].bundled ? '' : `; route (/aa - base) ${(m[ref] - m[base]).toFixed(2)}`}${PLANT_MS > 0 ? (VERA[base].bundled ? '; (no plant: the bundle is built without it)' : `; PLANTED +${PLANT_MS} ms on cand`) : ''}`,
+    );
   }
 console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${N} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
