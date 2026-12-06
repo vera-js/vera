@@ -25,7 +25,8 @@
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
  *   a change is read against the spread between two arms loading the same bytes, interleaved, never against a run minutes
- *   apart.
+ *   apart. Each plain arm also runs as `/aa`, the base's bytes on a prefixed route as the candidate's are, and the
+ *   verdict reads `CAND <arm>: cand - /aa <= |A/A - base|` (bundled arms: `cand - base`, every bundle loading from /out/).
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -150,7 +151,8 @@ const TOOL_BUTTONS = TOOL_NAMES.map((name) => `<button type="button">${name}</bu
 /**
  * Each race: N, the control (role and name every sample must hold N of), Vera's arms (markup, the components they
  * load, and `ran`: the marks each element's setup writes, N of each, so an arm whose script never ran fails, since its
- * plain inputs alone hold the role and name), the competitors' entries, and the floor's markup (`§` is the sample's index, for ids).
+ * plain inputs alone hold the role and name), the competitors' entries, and the floor's markup (`§` is the element's index, for ids
+ * and names, in the floor and in a Vera arm's markup alike: 200 radio groups sharing one name would be one group).
  */
 const RACES = {
   field: {
@@ -1388,7 +1390,7 @@ ${load.map((name) => `await import('@vera-components/${name}');`).join('\n')}
 ${define}
 const ONE = ${JSON.stringify(markup)};
 ${warm ? "{ const b = document.createElement('div'); b.innerHTML = ONE; document.body.append(b); flush(); b.remove(); }" : ''}
-${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = ONE.repeat(n); s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); s.push(performance.now()); window.steps = s; };"}
+${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = " + (markup.includes('§') ? "Array.from({ length: n }, (_, i) => ONE.replaceAll('§', i)).join('')" : 'ONE.repeat(n)') + "; s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); s.push(performance.now()); window.steps = s; };"}
 window.ready = true;
 `;
 const veraPage = (spec, root = '') =>
@@ -1406,7 +1408,7 @@ const VERA = Object.fromEntries(
   Object.entries(race.vera).flatMap(([arm, spec]) =>
     CANDIDATE === undefined || arm.includes('A/A')
       ? [[arm, { spec, root: '' }]]
-      : [[arm, { spec, root: '' }], [`${arm} A/A`, { spec, root: '' }], [`${arm} cand`, { spec, root: '/cand' }]],
+      : [[arm, { spec, root: '' }], [`${arm} A/A`, { spec, root: '' }], [`${arm} /aa`, { spec, root: '/aa' }], [`${arm} cand`, { spec, root: '/cand' }]],
   ),
 );
 /**
@@ -1489,6 +1491,7 @@ const server = createServer((req, res) => {
   if (url.startsWith('/out/')) return send(join(OUT, url.slice(5)));
   if (url.startsWith('/sl/')) return send(join(BENCH, 'node_modules/@shoelace-style/shoelace/dist/themes', url.slice(4)));
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
+  if (CANDIDATE !== undefined && url.startsWith('/aa/packages/')) return send(join(VERA_ROOT, url.slice(3)));
   if (CANDIDATE !== undefined && url.startsWith('/cand/packages/')) return send(join(CANDIDATE, url.slice(5)));
   res.writeHead(404).end();
 });
@@ -1644,5 +1647,21 @@ if (BASE)
     const own = m[arm] - m[BASE];
     const limit = 0.1 * m['html floor'];
     console.log(`BAR(a) ${arm} - ${BASE === EMPTY_ARM ? 'empty Vera element' : 'shell'} = ${own.toFixed(2)} <= 10% of the floor (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
+  }
+/**
+ * The candidate's bar (2026-12-06): a plain arm's candidate against the base's own bytes on a prefixed route
+ * (`/aa`), the noise being the two unprefixed copies (`A/A` against the base); a bundled arm's against the base itself,
+ * since every bundle loads from /out/. The route's own cost is printed, so an offset between routes is on record.
+ */
+if (CANDIDATE !== undefined)
+  for (const arm of Object.keys(VERA)) {
+    if (!arm.endsWith(' cand')) continue;
+    const base = arm.slice(0, -' cand'.length);
+    const noise = Math.abs(m[`${base} A/A`] - m[base]);
+    const against = VERA[base].bundled ? base : `${base} /aa`;
+    const delta = m[arm] - m[against];
+    const verdict = failed.length ? 'VOID (a control failed)' : delta <= noise ? 'PASSES' : 'FAILS';
+    const route = VERA[base].bundled ? '' : `; the route's own cost (/aa - base) ${(m[against] - m[base]).toFixed(2)}`;
+    console.log(`CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${delta.toFixed(2)} <= |A/A - base| = ${noise.toFixed(2)}: ${verdict}${route}`);
   }
 console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${N} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
