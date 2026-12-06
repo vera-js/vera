@@ -15,6 +15,7 @@
  * the price of a type-check that can fail.
  */
 import { globSync, rmSync } from 'node:fs';
+import { posix } from './fs-path.mjs';
 import { ROOT } from './packages.mjs';
 
 /**
@@ -25,7 +26,7 @@ import { ROOT } from './packages.mjs';
  */
 export const typecheckCaches = (root = ROOT) =>
   globSync('dist/**/*.tsbuildinfo', { cwd: root })
-    .map((path) => path.split('\\').join('/'))
+    .map(posix)
     .sort();
 
 /**
