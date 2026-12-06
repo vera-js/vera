@@ -132,9 +132,8 @@ if (COMPONENT) {
      * it is: what its loaded editor draws (a table's part) came after the 300 ms above in a busy run, and the row was red
      * there only. A lazy host is read as the page shows it before any use, so it is not asked to load.
      */
-    await Promise.all([...document.querySelectorAll(surface.tag)].filter((host) => host.getAttribute('load') === 'eager' && typeof host.ready === 'function').map((host) => host.ready()));
-    flush();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const eager = [...document.querySelectorAll(surface.tag)].filter((host) => host.getAttribute('load') === 'eager' && typeof host.ready === 'function');
+    await Promise.all(eager.map((host) => host.ready()));
     /**
      * Parts by either spelling: `data-vera-part` in light DOM, and `part` inside a component's own shadow root (a
      * shadow-mode component, select today, names its parts for `::part()`). Both read from what rendered.
@@ -144,9 +143,25 @@ if (COMPONENT) {
       for (const node of root.querySelectorAll('[part]')) for (const name of node.getAttribute('part').split(/\s+/)) if (name) parts.add(name);
       for (const node of root.querySelectorAll('*')) if (node.shadowRoot) read(node.shadowRoot);
     };
-    for (const host of document.querySelectorAll(surface.tag)) for (const { name } of host.attributes) attributes.add(name);
-    read(document);
-    out.seen = { attributes: [...attributes].sort(), parts: [...parts].sort() };
+    /**
+     * Read each frame until nothing declared is missing, or 3 s have passed: loaded is not drawn. markdown-editor's
+     * `ready()` says the editor is in place, and its parser parses in slices (20 ms at first, the rest on later timers),
+     * so a cold, busy run drew the table after it (red once in a gate's production suite, the same bytes green twice).
+     * The deadline only ends a wait for what is missing; the row then names it, so it can still fail, and a pass never
+     * depends on the time.
+     */
+    const deadline = Date.now() + 3000;
+    for (;;) {
+      flush();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      attributes.clear();
+      parts.clear();
+      for (const host of document.querySelectorAll(surface.tag)) for (const { name } of host.attributes) attributes.add(name);
+      read(document);
+      out.seen = { attributes: [...attributes].sort(), parts: [...parts].sort() };
+      const missing = gaps(surface, demo, out.seen);
+      if ((missing.attributes.length === 0 && missing.parts.length === 0) || Date.now() > deadline) break;
+    }
     out.hosts = document.querySelectorAll(surface.tag).length;
     /**
      * CONTROL, and the page's condition: a light element with children and no `ownsChildren` that renders a template
