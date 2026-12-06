@@ -22,6 +22,7 @@ test('Win is Meta, as menu and command-palette read it: Command on Apple, Win on
   assert.deepEqual(text('Win+K', 'windows'), ['Win', 'K']);
   assert.deepEqual(text('Hyper+K', 'apple'), ['Hyper', 'K'], 'CONTROL');
   assert.deepEqual(text('Constructor+K', 'apple'), ['Constructor', 'K'], 'a prototype name is a key, not a modifier');
+  assert.deepEqual(text('toString+valueOf', 'other'), ['toString', 'valueOf'], 'nor a named key');
 });
 
 test('the modifiers are ordered Control, Option, Shift, Command whatever order they were written in; other keys keep theirs', () => {

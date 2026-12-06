@@ -108,7 +108,8 @@ export const spellKeys = (keys: string, platform: Platform): readonly SpelledKey
       modifiers.add(modifier);
       continue;
     }
-    const named = NAMED[lower];
+    /** Own keys only: "constructor" or "toString" is a key someone named, not one of these. */
+    const named = Object.hasOwn(NAMED, lower) ? NAMED[lower] : undefined;
     if (named !== undefined) rest.push(named[platform === 'apple' ? 0 : 1]);
     else if (FUNCTION_KEY.test(name)) rest.push({ text: name.toUpperCase(), word: null });
     else rest.push(plain(name));
