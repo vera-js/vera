@@ -9,8 +9,10 @@
  *
  * It answers how many times the document saw the key, and asserts nothing: a caller expects exactly 1, so a key that
  * never arrived fails as that, not as the page's fault, and a key that arrived twice (one round's key landing after its
- * one-second wait, as the next round's resend lands too) fails loudly instead of acting twice unnoticed. A caller that has another way out (a
- * popped-out window the launcher cannot type into) reads 0 and takes it.
+ * one-second wait, as the next round's resend lands too) fails loudly instead of acting twice unnoticed. The count
+ * covers only the window: the listener goes when the loop ends, so a resend that lands after that is not counted, and a
+ * caller's next claim must still be one a second key would break (focus moved two places, a second call). A caller that
+ * has another way out (a popped-out window the launcher cannot type into) reads 0 and takes it.
  */
 import { sendKeys } from '@web/test-runner-commands';
 import { ever } from './until.js';
