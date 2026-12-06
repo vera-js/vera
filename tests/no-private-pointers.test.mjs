@@ -48,12 +48,13 @@ test('CONTROL: every form the pattern gained is found, and its near-misses are n
     ["an attribution with 's", "/** the guard (d7's find) */", ["(d7's find)"]],
     ['an attribution wrapped across lines', '/**\n * the guard (d7,\n * 2026-11-20).\n */', ['(d7,\n * 2026-11-20)']],
     ["a long session name with 's", "/** the guard (vera-js-73's find) */", ["(vera-js-73's find)"]],
+    ['a private document by name', '/** as MODULAR-X rules, and BATCH-X-4 and PLAN-X-9 say */', ['MODULAR-X', 'BATCH-X', 'PLAN-X']],
     ['an audit run, wrapped', '/**\n * server-side only (arc-2 run 3), found by the run-26 probe (run 25)\n */', ['arc-2 run 3', 'run-26', '(run 25)']],
   ];
   for (const [what, comment, tokens] of planted)
     assert.deepEqual(pointers(`${comment}\nconst a = 1;\n`).map((p) => p.token), tokens, what);
-  const near = "/** vera-js/vera, F12-2, S4.1, (be's way), (ab, 2026-11-20), (Brian, 2026-11-20), run 2 renders, a dry-run, an arc, L1, W3C, L10n, a BARE word */\nconst a = 1;\n";
-  assert.deepEqual(pointers(near).map((p) => p.token), [], 'the repository slug, a range, a decimal, a word, no digit, a person, the verb run, the word arc, one digit, a standard body, i18n shorthand, a word starting BAR');
+  const near = "/** vera-js/vera, F12-2, S4.1, (be's way), (ab, 2026-11-20), (Brian, 2026-11-20), run 2 renders, a dry-run, an arc, L1, W3C, L10n, a BARE word, a PLAN of record, CODE-PRINCIPLES */\nconst a = 1;\n";
+  assert.deepEqual(pointers(near).map((p) => p.token), [], 'the repository slug, a range, a decimal, a word, no digit, a person, the verb run, the word arc, one digit, a standard body, i18n shorthand, a word starting BAR, a plain word plan, a public doc');
 });
 
 /** Every package source file's pointers against `allowed`: what is not allowed, and what is allowed but no longer there. */

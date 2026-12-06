@@ -36,6 +36,8 @@ export const POINTER = new RegExp(
     String.raw`-DESIGN\b`,
     String.raw`\bBAR-[A-Z]`,
     String.raw`\bWORK-LEDGER\b`,
+    /** A private document by its name's stem (`MODULAR-X`, `BATCH-X-4`, `PLAN-X-9`): its substance is stated instead. */
+    String.raw`\b(?:MODULAR|BATCH|PACKET|PLAN|HANDOFF)-[A-Z0-9]`,
     String.raw`\bOption \([a-z]\)`,
     String.raw`\bPROBE \(`,
     String.raw`\bStep \d+ \(`,
