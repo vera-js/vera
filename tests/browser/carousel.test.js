@@ -302,6 +302,11 @@ it('a scroll by hand is told when a slide is put at the end meanwhile; a hand th
     }
     list.append(document.createElement('li'));
     await until(() => part('pages').childElementCount === 5, `${ON}: the fifth page`, 4000);
+    /**
+     * The hand's change is told when its scroll comes to rest, which under a full run's load can land after the fifth
+     * page does (WebKit read [] once, 2026-12-06): so the scroll row waits for the change itself, still exact.
+     */
+    if (scrolls) await until(() => changes.length > 0, `${ON}: the hand's change`, 4000);
     expect(changes, `${ON}: ${scrolls ? 'scrolled' : 'CONTROL'}`).to.deep.equal(scrolls ? [[1, 5, 'scroll']] : []);
   }
 });
