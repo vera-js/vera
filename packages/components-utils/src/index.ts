@@ -24,6 +24,7 @@ export * from './own-sheet.js';
 export * from './own-validity.js';
 export * from './picker.js';
 export * from './platform.js';
+export * from './shortcut-words.js';
 export * from './ranging.js';
 export * from './rims.js';
 export * from './serve-found.js';

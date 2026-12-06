@@ -22,7 +22,7 @@ keycap look below.
 `keys` is `+`-separated names, in any case:
 
 - **Modifiers:** `Mod` (Command on Apple, Ctrl elsewhere), `Ctrl`, `Alt`, `Shift`, `Meta`, and the aliases `Cmd` and
-  `Command` (Meta), `Option` (Alt) and `Control` (Ctrl). They are shown in one order whatever order you write them in:
+  `Command` and `Win` (Meta), `Option` (Alt) and `Control` (Ctrl), the words menu and command-palette read too. They are shown in one order whatever order you write them in:
   Control, Option, Shift, Command, which is Apple's (⇧⌘Z) and the usual order elsewhere (Ctrl+Shift+Z).
 - **Named keys:** `Enter`, `Escape`, `Tab`, `Space`, `Backspace`, `Delete`, `ArrowUp`, `ArrowDown`, `ArrowLeft`,
   `ArrowRight`, `Home`, `End`, `PageUp`, `PageDown`, the function keys, and `Plus` for the + key itself.

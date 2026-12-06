@@ -8,7 +8,7 @@
  * list serves both. Other keys keep the order written.
  */
 
-import { platformOf as sharedPlatformOf, type Platform as SharedPlatform } from '@verajs/components-utils';
+import { platformOf as sharedPlatformOf, shortcutModifier, type Platform as SharedPlatform, type ShortcutModifier } from '@verajs/components-utils';
 
 /** Which spelling: Apple's symbols, Windows' words, or everyone else's words. */
 export type Platform = SharedPlatform;
@@ -25,22 +25,11 @@ export const platformOf = (nav: Parameters<typeof sharedPlatformOf>[0]): Platfor
 /** One key as shown: its visible text, and the word to speak when that text is a symbol (`null` when it is a word). */
 export type SpelledKey = { readonly text: string; readonly word: string | null };
 
-type Modifier = 'ctrl' | 'alt' | 'shift' | 'meta';
+/** What an author may write for each modifier is components-utils' (`shortcutModifier`), the words menu and command-palette read too. */
+type Modifier = ShortcutModifier;
 
 /** The display order of the modifiers, on every platform. */
 const ORDER: readonly Modifier[] = ['ctrl', 'alt', 'shift', 'meta'];
-
-/** What an author may write for each modifier, lower-cased. `mod` is resolved per platform before this is read. */
-const MODIFIERS: Readonly<Record<string, Modifier>> = {
-  ctrl: 'ctrl',
-  control: 'ctrl',
-  alt: 'alt',
-  option: 'alt',
-  shift: 'shift',
-  meta: 'meta',
-  cmd: 'meta',
-  command: 'meta',
-};
 
 /** Each modifier on Apple: its symbol and its word. */
 const APPLE_MODIFIER: Readonly<Record<Modifier, SpelledKey>> = {
@@ -114,7 +103,7 @@ export const spellKeys = (keys: string, platform: Platform): readonly SpelledKey
     const name = raw.trim();
     if (name === '') continue;
     const lower = name.toLowerCase();
-    const modifier = lower === 'mod' ? (platform === 'apple' ? 'meta' : 'ctrl') : MODIFIERS[lower];
+    const modifier = shortcutModifier(name, platform === 'apple');
     if (modifier !== undefined) {
       modifiers.add(modifier);
       continue;

@@ -86,7 +86,7 @@ group's name is what tells. The element hides rows with `hidden`, and a rule of 
 that is no `<li>` (a `<div>` around some buttons) stays where it is, so its commands are shown together, not each in its rank.
 
 **`shortcut`** is heard on the document. `mod` is Command on Apple systems and Control elsewhere. It needs `mod`, `ctrl`,
-`meta` or `alt`: a letter alone is typed into fields and spoken by accident. `mod+space` is the space bar. Pressed again it closes the dialog. It is left alone where the page canceled the key,
+`meta` or `alt` (also written `control`, `cmd`, `command`, `win` or `option`, as kbd and menu read them): a letter alone is typed into fields and spoken by accident. `mod+space` is the space bar. Pressed again it closes the dialog. It is left alone where the page canceled the key,
 during a composition, and while another modal dialog is open. It takes the key from the browser: Ctrl+K goes to the address or search
 bar in some, and your visitors lose that. With no `shortcut` there is none.
 

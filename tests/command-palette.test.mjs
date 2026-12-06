@@ -560,6 +560,11 @@ test('parseShortcut: modifiers by any name, the place of the key where its lette
   assert.equal(parseShortcut('mod+space', false)(event(' ', { ...ctrl, code: 'Space' })), true);
   assert.equal(parseShortcut('mod+space', false)(event(' ', { ...ctrl, shiftKey: true, code: 'Space' })), false, 'CONTROL: Shift makes it another');
   assert.equal(parseShortcut('alt+n', true)(event('Dead', { altKey: true, code: 'KeyN' })), true);
+  /** The words kbd and menu read: Win is Meta, and an unknown word, or a name on Object's prototype, is no modifier. */
+  assert.equal(parseShortcut('win+k', false)(event('k', meta)), true, 'Win is Meta');
+  assert.equal(parseShortcut('option+n', true)(event('n', { altKey: true })), true);
+  assert.equal(parseShortcut('hyper+k', false), null, 'CONTROL: an unknown word is refused');
+  assert.equal(parseShortcut('constructor+k', false), null, 'a prototype name is no modifier');
   assert.equal(parseShortcut('ctrl+/', false)(event('/', { ...ctrl, shiftKey: true })), true, 'a German keyboard');
   assert.equal(parseShortcut('ctrl+/', false)(event('7', ctrl)), false, 'CONTROL');
   assert.deepEqual(['k', 'shift+k', 'mod+', '', 'hyper+k', 'constructor+k'].map((text) => parseShortcut(text, false)), Array(6).fill(null));

@@ -17,6 +17,13 @@ test('Mod is Command on Apple and Ctrl elsewhere, in Apple\'s order ⇧⌘', () 
   assert.deepEqual(text('Mod+Shift+K', 'other'), ['Ctrl', 'Shift', 'K']);
 });
 
+test('Win is Meta, as menu and command-palette read it: Command on Apple, Win on Windows (CONTROL: an unknown word is a plain key)', () => {
+  assert.deepEqual(text('Win+K', 'apple'), ['⌘', 'K']);
+  assert.deepEqual(text('Win+K', 'windows'), ['Win', 'K']);
+  assert.deepEqual(text('Hyper+K', 'apple'), ['Hyper', 'K'], 'CONTROL');
+  assert.deepEqual(text('Constructor+K', 'apple'), ['Constructor', 'K'], 'a prototype name is a key, not a modifier');
+});
+
 test('the modifiers are ordered Control, Option, Shift, Command whatever order they were written in; other keys keep theirs', () => {
   for (const platform of ['apple', 'windows', 'other'])
     assert.deepEqual(text('Shift+Mod+K', platform), text('Mod+Shift+K', platform), platform);

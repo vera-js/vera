@@ -17,7 +17,7 @@
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound, shortcutModifier, type ShortcutModifier } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@vera-hooks/roving-focus';
 import { createTypeahead } from '@vera-hooks/typeahead';
@@ -59,8 +59,8 @@ const CHECKABLE = /^menuitem(checkbox|radio)$/;
 const WRITABLE = 'textarea,input:not([type="button"],[type="checkbox"],[type="color"],[type="file"],[type="image"],[type="radio"],[type="range"],[type="reset"],[type="submit"]),[contenteditable]:not([contenteditable="false"])';
 const inert = (item: Element): boolean => item.getAttribute('aria-disabled') === 'true';
 
-/** Modifier words, in any case, to ARIA's names; `Mod` is Meta on Apple platforms and Control elsewhere. */
-const MODIFIERS: Record<string, string> = { ctrl: 'Control', control: 'Control', alt: 'Alt', option: 'Alt', shift: 'Shift', meta: 'Meta', cmd: 'Meta', command: 'Meta', win: 'Meta' };
+/** Each modifier by ARIA's name. The words an author may write for one are components-utils' (`Mod` is Meta on Apple platforms, Control elsewhere). */
+const ARIA_MODIFIER: Readonly<Record<ShortcutModifier, string>> = { ctrl: 'Control', alt: 'Alt', shift: 'Shift', meta: 'Meta' };
 /**
  * A shown shortcut in `aria-keyshortcuts`' form ("Control+Shift+K"), or null when it does not parse as words: glyphs
  * such as ⌘ are not guessed. The last part is one character (upper-cased), a function key, or a key name of one word.
@@ -70,10 +70,9 @@ const shortcut = (text: string, mac: boolean): string | null => {
   const key = parts.pop() ?? '';
   const said: string[] = [];
   for (const part of parts) {
-    const word = part.toLowerCase();
-    const name = word === 'mod' ? (mac ? 'Meta' : 'Control') : MODIFIERS[word];
-    if (name === undefined) return null;
-    said.push(name);
+    const modifier = shortcutModifier(part, mac);
+    if (modifier === undefined) return null;
+    said.push(ARIA_MODIFIER[modifier]);
   }
   if (/^[!-~]$/.test(key)) said.push(key.toUpperCase());
   else if (/^(F([1-9]|1\d|2[0-4])|[A-Z][a-z]+([A-Z][a-z]+)*)$/.test(key)) said.push(key);
