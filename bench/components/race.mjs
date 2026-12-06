@@ -202,8 +202,9 @@ const RACES = {
   },
   /**
    * A labelled switch, as each library writes one. Vera's wraps the author's own checkbox and writes the platform's
-   * `switch` attribute where the engine has it, else `role="switch"`; MUI's Switch renders a plain checkbox, so its arm
-   * passes the role its documentation gives for a switch. The control counts N switches named "Wi-Fi".
+   * `switch` attribute where the engine has it, else `role="switch"`; MUI's Switch and Chakra's hidden input render a
+   * plain checkbox (Chakra's read as 0 switches on all three engines), so those arms pass `role="switch"`, as MUI's
+   * documentation writes a switch. The control counts N switches named "Wi-Fi".
    */
   switch: {
     n: 200,
@@ -230,7 +231,7 @@ window.ready = true;`,
       ),
       'chakra Switch': reactEntry(
         `import { ChakraProvider, defaultSystem, Switch } from '@chakra-ui/react';`,
-        `h(Switch.Root, { key: i, name: 'wifi' }, h(Switch.HiddenInput), h(Switch.Control, null, h(Switch.Thumb)), h(Switch.Label, null, 'Wi-Fi'))`,
+        `h(Switch.Root, { key: i, name: 'wifi' }, h(Switch.HiddenInput, { role: 'switch' }), h(Switch.Control, null, h(Switch.Thumb)), h(Switch.Label, null, 'Wi-Fi'))`,
         'h(ChakraProvider, { value: defaultSystem }, items)',
       ),
       'shoelace sl-switch': shoelaceEntry('switch/switch.js', 'sl-switch', `el.name = 'wifi'; el.textContent = 'Wi-Fi';`),
