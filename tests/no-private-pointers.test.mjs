@@ -12,6 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { comments } from './source-comments.mjs';
 import { POINTER, pointers } from './private-pointers.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
@@ -127,4 +128,123 @@ test('no workflow comment holds a private pointer, and every allowance is still 
 test('CONTROL: a planted workflow pointer is found, a URL fragment and a quoted # are not', () => {
   const planted = ['planted.yml', 'on: push\n# see internal/docs/X.md\nrun: echo "a#b" # ok here\nurl: https://x.dev/#internal\n'];
   assert.deepEqual(scanWorkflows(new Set(), [planted]).hits.filter((h) => h.startsWith('planted.yml')), ['planted.yml:2 [internal/] # see internal/docs/X.md']);
+});
+
+/**
+ * **The suites are public too, held by a ratchet** (2026-12-06). A test's comment is read by anyone who opens the repo, and
+ * the source scan above never read tests/: a survey found 100 pointers in 67 test files (register ids, run codes, a
+ * session name, private paths; a few are real words the pattern also matches, as `F2` the key). Clearing them is its own
+ * work, file by file, so each file's count is pinned and can only go DOWN: a new pointer fails, and a cleaned file fails
+ * until its pin is lowered (as the IIFE and detached-comment pins do). The two pointer-test files hold planted pointers
+ * by design and are not read.
+ */
+const TEST_SKIP = new Set(['tests/private-pointers.mjs', 'tests/no-private-pointers.test.mjs']);
+const TEST_PINS = {
+  'tests/autoloader.test.mjs': 1,
+  'tests/browser/file-browser-page.test.js': 3,
+  'tests/browser/hydration-bindings.test.js': 1,
+  'tests/browser/r4-cross-window.test.js': 1,
+  'tests/browser/static.test.js': 2,
+  'tests/cdn-references.test.mjs': 1,
+  'tests/cms-dom-fuzz.test.mjs': 1,
+  'tests/component-tokens.test.mjs': 2,
+  'tests/computed.test.mjs': 1,
+  'tests/core-computed-lifetime.test.mjs': 2,
+  'tests/core-hold-fanin.test.mjs': 2,
+  'tests/core-lists-no-renderer.test.mjs': 1,
+  'tests/core-namespaced-tags.test.mjs': 1,
+  'tests/core-store-array-own-accessor.test.mjs': 1,
+  'tests/core-store-nonextensible-children.test.mjs': 1,
+  'tests/core-store-refused-both.test.mjs': 1,
+  'tests/core-store-refused-same.test.mjs': 2,
+  'tests/core-store-unwired-collections.test.mjs': 1,
+  'tests/core-store-wired-late.test.mjs': 1,
+  'tests/core-subscription-sweep.test.mjs': 1,
+  'tests/dangerous-binding-matrix.test.mjs': 2,
+  'tests/diagnostics-convention.test.mjs': 4,
+  'tests/diagnostics-table.test.mjs': 1,
+  'tests/diagnostics-tables.test.mjs': 1,
+  'tests/doc-comments-attached.test.mjs': 1,
+  'tests/docs-diagnostic-claims.test.mjs': 2,
+  'tests/docs-imports.test.mjs': 1,
+  'tests/docs-public-exports.test.mjs': 1,
+  'tests/docs-removed-apis.test.mjs': 2,
+  'tests/fixtures/ssr/automatic-list-ssr-counted.js': 1,
+  'tests/fixtures/ssr/automatic-list-ssr.js': 1,
+  'tests/fuzz-seeds.mjs': 2,
+  'tests/hot-vite.test.mjs': 1,
+  'tests/hydrate-automatic-lists.test.mjs': 2,
+  'tests/hydrate-namespaces.test.mjs': 1,
+  'tests/hydrate-slots.test.mjs': 1,
+  'tests/hydrate.test.mjs': 1,
+  'tests/insert-failure-contract.test.mjs': 1,
+  'tests/jsx-line.mjs': 1,
+  'tests/jsx.test.mjs': 1,
+  'tests/keyed-duplicate-key.test.mjs': 1,
+  'tests/lite-placement-fuzz.test.mjs': 1,
+  'tests/minifier-iife-sites.test.mjs': 1,
+  'tests/module-descriptors.test.mjs': 1,
+  'tests/multi-window.test.mjs': 1,
+  'tests/new-package-output.test.mjs': 3,
+  'tests/package-structure.test.mjs': 13,
+  'tests/reactivity-graph.test.mjs': 1,
+  'tests/renderer-slots.test.mjs': 2,
+  'tests/renderer-two-cores.test.mjs': 1,
+  'tests/router-base-path.test.mjs': 1,
+  'tests/router-battery.test.mjs': 2,
+  'tests/router-guards.test.mjs': 1,
+  'tests/router-route-data.test.mjs': 1,
+  'tests/spread-ssr.test.mjs': 1,
+  'tests/spread.test.mjs': 1,
+  'tests/ssr-coded-diagnostics.test.mjs': 1,
+  'tests/ssr-collections-roundtrip.test.mjs': 1,
+  'tests/ssr-concurrency-stress.test.mjs': 1,
+  'tests/ssr-dom-differential.test.mjs': 2,
+  'tests/ssr-dom-name-controls.test.mjs': 1,
+  'tests/ssr-nested-attribute-names.test.mjs': 1,
+  'tests/ssr-parse-differential.test.mjs': 2,
+  'tests/ssr-slot-assignment-parity.test.mjs': 1,
+  'tests/ssr-tree-sequence-fuzz.test.mjs': 1,
+  'tests/tier-parity-fixes.test.mjs': 1,
+  'tests/url-sinks.test.mjs': 1,
+};
+const TEST_TOTAL = 100;
+const testCounts = () => {
+  const root = fsPath(new URL('..', import.meta.url));
+  const files = execFileSync('git', ['ls-files', 'tests'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => /\.m?js$/.test(f) && !TEST_SKIP.has(f));
+  const counts = {};
+  for (const f of files) {
+    const n = pointers(readFileSync(`${root}/${f}`, 'utf8')).length;
+    if (n > 0) counts[f] = n;
+  }
+  return { counts, files: files.length };
+};
+const ratchet = (counts, pins) => {
+  const rose = [];
+  const fell = [];
+  for (const f of new Set([...Object.keys(pins), ...Object.keys(counts)])) {
+    const now = counts[f] ?? 0;
+    const pin = pins[f] ?? 0;
+    if (now > pin) rose.push(`${f}: ${now} now, pinned ${pin}`);
+    else if (now < pin) fell.push(`${f}: ${now} now, pinned ${pin}`);
+  }
+  return { rose, fell };
+};
+
+test('no test file holds more private pointers than its pin, none holds fewer, and the pins total as pinned', () => {
+  const { counts, files } = testCounts();
+  assert.ok(files > 1000, `the scan read ${files} test files: the listing is broken`);
+  const { rose, fell } = ratchet(counts, TEST_PINS);
+  assert.deepEqual(rose, [], `a pin can only go down: state the fact instead of the label\n  ${rose.join('\n  ')}`);
+  assert.deepEqual(fell, [], `lower the pin in TEST_PINS to the new count\n  ${fell.join('\n  ')}`);
+  assert.equal(Object.values(TEST_PINS).reduce((a, b) => a + b, 0), TEST_TOTAL, 'the pins total TEST_TOTAL: lower it with them');
+});
+
+test('CONTROL: the ratchet reads a new pointer as risen and a cleaned file as fallen, and the new names are found', () => {
+  assert.deepEqual(ratchet({ 'a.mjs': 2, 'b.mjs': 1 }, { 'a.mjs': 1, 'b.mjs': 2 }), { rose: ['a.mjs: 2 now, pinned 1'], fell: ['b.mjs: 1 now, pinned 2'] });
+  assert.deepEqual(ratchet({ 'c.mjs': 1 }, {}).rose, ['c.mjs: 1 now, pinned 0'], 'a file with no pin is pinned at 0');
+  const named = '/** NOTES-X-2001-01-01, X-DESIGN, BAR-X and the WORK-LEDGER */\nconst a = 1;\n';
+  assert.deepEqual(pointers(named).map((p) => p.token), ['NOTES-X-2001-01-01', '-DESIGN', 'BAR-X', 'WORK-LEDGER']);
+  const near = '/** docs/BROWSER-LEDGER.md, 2001-01-01, DESIGNS, a BARE word, a bar-x */\nconst a = 1;\n';
+  assert.deepEqual(pointers(near).map((p) => p.token), [], 'the public ledger, a bare date, a word, a lowercase bar');
 });

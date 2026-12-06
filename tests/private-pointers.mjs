@@ -28,6 +28,14 @@ export const POINTER = new RegExp(
     String.raw`\.probe\/`,
     String.raw`\binternal\/`,
     String.raw`\bDESIGN-[A-Z]`,
+    /**
+     * A private document by its own naming: a dated name (`NOTES-X-2001-01-01`), a design record named last (`X-DESIGN`), a
+     * bar (`BAR-X`), a work ledger. `docs/BROWSER-LEDGER.md` is public, so the ledger rule names the private kind in full.
+     */
+    String.raw`\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-20\d\d-\d\d-\d\d\b`,
+    String.raw`-DESIGN\b`,
+    String.raw`\bBAR-[A-Z]`,
+    String.raw`\bWORK-LEDGER\b`,
     String.raw`\bOption \([a-z]\)`,
     String.raw`\bPROBE \(`,
     String.raw`\bStep \d+ \(`,
