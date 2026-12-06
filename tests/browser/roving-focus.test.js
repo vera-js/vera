@@ -9,7 +9,7 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
-import { ever } from './until.js';
+import { pressIn } from './press-in.js';
 import { rovingFocus } from '../../packages/hooks/roving-focus/dist/development/vera-roving-focus.js';
 
 await new Promise((resolve, reject) => {
@@ -115,28 +115,19 @@ describe('rovingFocus in a real engine', () => {
      * runner left it on the top document, and the key never reached the group).
      */
     /**
-     * And the key is sent until the frame's document saw it (up to three focus-and-send rounds): with the focus held as
-     * the control asserts, WebKit in CI still sent a key to the page around a frame (2026-12-05 and 2026-12-06, the file
+     * And the key is pressed until the frame's document saw it, exactly once (`press-in.js`): with the focus held as the
+     * control asserts, WebKit in CI still sent a key to the page around a frame (2026-12-05 and 2026-12-06, the file
      * browser's rows). A key that never arrives fails as that, not as the group's fault.
      */
-    let seen = false;
-    const note = (event) => { if (event.key === 'ArrowRight') seen = true; };
-    doc.addEventListener('keydown', note, true);
-    try {
-      for (let attempt = 0; attempt < 3 && !seen; attempt++) {
-        frame.contentWindow.focus();
-        group.children[0].focus();
-        expect(document.activeElement === frame && doc.activeElement === group.children[0]).to.equal(
-          true,
-          'CONTROL: the iframe holds the page focus and its first item the frame focus'
-        );
-        await sendKeys({ press: 'ArrowRight' });
-        await ever(() => seen, 1000);
-      }
-    } finally {
-      doc.removeEventListener('keydown', note, true);
-    }
-    expect(seen, 'ArrowRight never reached the frame, so this row would measure nothing').to.equal(true);
+    const seen = await pressIn(doc, 'ArrowRight', () => {
+      frame.contentWindow.focus();
+      group.children[0].focus();
+      expect(document.activeElement === frame && doc.activeElement === group.children[0]).to.equal(
+        true,
+        'CONTROL: the iframe holds the page focus and its first item the frame focus'
+      );
+    });
+    expect(seen, `ArrowRight reached the frame ${seen} times, so this row would measure nothing (or act twice)`).to.equal(1);
     expect(doc.activeElement === group.children[1]).to.equal(true);
   });
 

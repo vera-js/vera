@@ -9,8 +9,7 @@
  * window itself runs where the launcher lets `window.open` return one, and says so where it does not.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys } from '@web/test-runner-commands';
-import { ever } from './until.js';
+import { pressIn } from './press-in.js';
 import { lightDismiss } from '../../packages/hooks/light-dismiss/dist/development/vera-light-dismiss.js';
 
 /** A same-origin realm: an `about:blank` iframe's document is ready as soon as it is connected. */
@@ -92,29 +91,24 @@ for (const [name, open] of [['an iframe', frameRealm], ['a popped-out window', p
        * window is a page of its own, so its Escape can land in the opener instead, where the old hook listened, and
        * read as a pass (it did, on all three engines, 2026-11-21).
        */
-      const seen = [];
-      const note = (event) => seen.push(event.key);
-      realm.doc.addEventListener('keydown', note, true);
       wired.controller.activate();
       /**
        * In an iframe the key goes where focus IS when it is typed: on WebKit in CI the Escape once reached the outer page
        * because the frame had not taken focus yet (2026-12-06). So the frame row focuses and sends again, up to three
-       * times, until its own document SAW the key; it is not held to `document.hasFocus()`, which a runner with several
+       * times (`press-in.js`), until its own document SAW the key; it is not held to `document.hasFocus()`, which a runner with several
        * pages open may never grant (the file-browser page row says the same). A popped-out window gets one send and the
        * skip below, as before. The row's claim is unchanged: once the key arrives, it dismisses once.
        */
       const inFrame = realm.win.parent === window && realm.win !== window;
-      for (let attempt = 0; attempt < (inFrame ? 3 : 1) && !seen.includes('Escape'); attempt++) {
+      const seen = await pressIn(realm.doc, 'Escape', () => {
         realm.win.focus();
         wired.inside.focus();
-        await sendKeys({ press: 'Escape' });
-        await ever(() => seen.includes('Escape'), 1000);
-      }
-      realm.doc.removeEventListener('keydown', note, true);
-      if (!seen.includes('Escape')) {
+      }, inFrame ? 3 : 1);
+      if (seen === 0) {
         if (realm.win !== window && realm.win.parent !== window) this.skip(); // the launcher cannot type into a popped-out window: the iframe row holds Escape
         expect.fail("the Escape never reached the iframe's document, so this row would measure nothing");
       }
+      expect(seen, `the Escape reached that window ${seen} times`).to.equal(1);
       expect(wired.calls).to.deep.equal(['Escape']);
     });
 
