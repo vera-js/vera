@@ -183,6 +183,16 @@ const POSITIONING = /^(position|z-index|inset.*|top|right|bottom|left)$/i;
 const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective']);
 
 /**
+ * **The scroll driver's own keys, by name** (2026-12-06): a key belonging to a driver that is not the element's own
+ * is refused BY NAME, never reinterpreted: a string comparison, not a grammar. The names are the
+ * retired motion pack's, ported unchanged; `bands` waits for the driver itself. Development only (a Set the
+ * minifier may drop, read only under `__DEV__`, so production carries none of it). **When `@verajs/motion/scroll`
+ * lands, its driver's `keys` must equal this table**, and a test holds the two equal both ways; until then a test pins
+ * these eight names.
+ */
+export const SCROLL_KEYS: ReadonlySet<string> = /*@__PURE__*/ new Set(['scroll', 'anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress']);
+
+/**
  * **Read one `data-vd-motion` value into its top-level keys**, a preset name resolved to its text first; null when it
  * cannot be read (and `problem` has said why). The first of three steps, read → pick → compile (2026-12-05): the
  * host reads `play` from what this answers to pick the driver, and only then compiles, so one value is parsed once and
@@ -236,7 +246,15 @@ export const compile = (
   problem: Problem,
 ): MotionCompiled | null => {
   if (__DEV__) {
-    for (const key of Object.keys(parsed)) if (!CARRIED.has(key)) problem('motion-no-such-key', [key, '']);
+    for (const key of Object.keys(parsed)) {
+      if (CARRIED.has(key)) continue;
+      /** A scroll key on an element the play driver runs: named, with the module and the setting that would take it. */
+      if (SCROLL_KEYS.has(key)) {
+        if (kindOf(parsed) === 'play') problem('motion-key-other-driver', [key, 'scroll']);
+        continue;
+      }
+      problem('motion-no-such-key', [key, '']);
+    }
     if (parsed['stagger'] !== undefined && !vocabulary.stagger) problem('motion-pack-unwired', ['', 'stagger', 'stagger']);
   }
   const keyframes = parsed['keyframes'];
