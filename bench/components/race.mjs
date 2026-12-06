@@ -29,7 +29,7 @@
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
@@ -1414,30 +1414,50 @@ const VERA = Object.fromEntries(
  * file, production, minified, as every rival is, and as an npm build ships it. Every name the components page's import map
  * knows resolves to this tree's file, so the bytes are the import-map arm's. The import-map arm is Vera's CDN mode; on
  * Firefox a page that loads several separate modules pays ~100+ ms at its first layout whatever they hold (BROWSER-LEDGER),
- * a cost no bundled rival pays, so the bar is read on both rows. Not for the shells, the A/A copies or a candidate's arms.
+ * a cost no bundled rival pays, so the bar is read on both rows. Not for the shells or the A/A copies. Under a candidate
+ * the bundled arm runs three times too: `(bundle) A/A` is the same file under another name, and `(bundle) cand` is the
+ * same entry bundled against the candidate's checkout, so a change can be read off the import-map page (on Firefox that
+ * page can sit in a slow first-layout mode that buries a small effect).
  */
 const MAPPED = Object.fromEntries(Object.entries(JSON.parse(veraMap).imports).map(([name, url]) => [name, join(VERA_ROOT, url)]));
-const fromMap = {
+const mapPlugin = (mapped) => ({
   name: 'vera-import-map',
   setup(build) {
-    build.onResolve({ filter: /^@vera/ }, (args) => (MAPPED[args.path] === undefined ? undefined : { path: MAPPED[args.path] }));
+    build.onResolve({ filter: /^@vera/ }, (args) => (mapped[args.path] === undefined ? undefined : { path: mapped[args.path] }));
   },
-};
-for (const [arm, spec] of Object.entries(race.vera)) {
-  if (!spec.load.length || spec.bare || spec.importsOnly || spec.direct || spec.noMap || arm.includes('A/A')) continue;
-  const name = `${arm} (bundle)`;
-  writeFileSync(join(OUT, `${fileOf(name)}.entry.js`), veraScript(spec));
-  await esbuild.build({
+});
+const fromMap = mapPlugin(MAPPED);
+/** The candidate's checkout behind the same import map (the maps are asserted equal above). */
+const fromCandidate =
+  CANDIDATE === undefined ? null : mapPlugin(Object.fromEntries(Object.entries(JSON.parse(veraMap).imports).map(([name, url]) => [name, join(CANDIDATE, url)])));
+const bundleArm = (name, plugin) =>
+  esbuild.build({
     entryPoints: [join(OUT, `${fileOf(name)}.entry.js`)],
     outfile: join(OUT, `${fileOf(name)}.js`),
     bundle: true,
     format: 'esm',
     minify: true,
     define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [fromMap],
+    plugins: [plugin],
     logLevel: 'error',
   });
+for (const [arm, spec] of Object.entries(race.vera)) {
+  if (!spec.load.length || spec.bare || spec.importsOnly || spec.direct || spec.noMap || arm.includes('A/A')) continue;
+  const name = `${arm} (bundle)`;
+  writeFileSync(join(OUT, `${fileOf(name)}.entry.js`), veraScript(spec));
+  await bundleArm(name, fromMap);
   VERA[name] = { spec, root: '', bundled: true };
+  if (CANDIDATE === undefined) continue;
+  const copy = `${name} A/A`;
+  copyFileSync(join(OUT, `${fileOf(name)}.js`), join(OUT, `${fileOf(copy)}.js`));
+  VERA[copy] = { spec, root: '', bundled: true };
+  const cand = `${name} cand`;
+  writeFileSync(join(OUT, `${fileOf(cand)}.entry.js`), veraScript(spec));
+  await bundleArm(cand, fromCandidate);
+  /** A candidate bundle the same as the base's raced nothing: its checkout did not reach the bundle. */
+  if (readFileSync(join(OUT, `${fileOf(cand)}.js`), 'utf8') === readFileSync(join(OUT, `${fileOf(name)}.js`), 'utf8'))
+    throw new Error(`${cand}: the same bytes as ${name}; the candidate's bundles did not reach it`);
+  VERA[cand] = { spec, root: '', bundled: true };
 }
 /** The empty Vera element (bar (a)'s base, Brian 2026-12-05), raced in every race that names one. */
 const EMPTY_ARM = 'vera empty element';
