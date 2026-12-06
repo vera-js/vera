@@ -340,8 +340,12 @@ describe('vera-date-picker', () => {
     expect(await faults(), ON).to.deep.equal([]);
     await press(p.trigger);
     await opened(p);
-    /** Its computed opacity, not its animations: before the fade starts the list is empty and every() of it is true. */
-    await until(() => getComputedStyle(p.popup).opacity === '1', `${ON}: faded in`, 2000);
+    /**
+     * Faded in: no animation left and the opacity at 1, both. The opacity alone passes at once in Firefox, where an
+     * anchored popover with position-try fallbacks reads 1 all through its fade (BROWSER-LEDGER); getAnimations()
+     * flushes style first, so the fade is listed from its start.
+     */
+    await until(() => p.popup.getAnimations().length === 0 && getComputedStyle(p.popup).opacity === '1', `${ON}: faded in`, 2000);
     expect(await faults(), `${ON}: open`).to.deep.equal([]);
     p.trigger.removeAttribute('aria-label');
     expect(await faults(), `${ON}: CONTROL`).to.include('button-name');

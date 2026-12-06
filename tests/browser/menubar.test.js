@@ -240,6 +240,9 @@ it('axe finds nothing, closed and open (CONTROL: it reports a bar item with no n
   expect(await violations(), ON).to.deep.equal([]);
   $('File').click();
   await until(() => open().join() === 'File', 'the menu', 4000);
+  /** Its fade ended: axe computes contrast through the opacity, which is part way during the fade (BROWSER-LEDGER). */
+  const menu = box.querySelector('[slot="menu"]:popover-open');
+  await until(() => menu.getAnimations().length === 0, `${ON}: the menu faded in`, 2000);
   expect(await violations(), `${ON}: open`).to.deep.equal([]);
   $('Help').textContent = '';
   expect((await violations()).length > 0, `${ON}: CONTROL`).to.equal(true);
