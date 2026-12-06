@@ -10,7 +10,7 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
-import { until } from './until.js';
+import { ever } from './until.js';
 import { lightDismiss } from '../../packages/hooks/light-dismiss/dist/development/vera-light-dismiss.js';
 
 /** A same-origin realm: an `about:blank` iframe's document is ready as soon as it is connected. */
@@ -96,16 +96,20 @@ for (const [name, open] of [['an iframe', frameRealm], ['a popped-out window', p
       const note = (event) => seen.push(event.key);
       realm.doc.addEventListener('keydown', note, true);
       wired.controller.activate();
-      realm.win.focus();
-      wired.inside.focus();
       /**
-       * In an iframe, the key goes where focus IS when it is typed: on WebKit in CI the Escape once reached the outer page
-       * because the frame had not taken focus yet (2026-12-06). So the frame must hold it first; a popped-out window is
-       * left to the skip below, as before.
+       * In an iframe the key goes where focus IS when it is typed: on WebKit in CI the Escape once reached the outer page
+       * because the frame had not taken focus yet (2026-12-06). So the frame row focuses and sends again, up to three
+       * times, until its own document SAW the key; it is not held to `document.hasFocus()`, which a runner with several
+       * pages open may never grant (the file-browser page row says the same). A popped-out window gets one send and the
+       * skip below, as before. The row's claim is unchanged: once the key arrives, it dismisses once.
        */
-      if (realm.win.parent === window && realm.win !== window)
-        await until(() => realm.doc.hasFocus() && realm.doc.activeElement === wired.inside, "the iframe's document to hold focus", 2000);
-      await sendKeys({ press: 'Escape' });
+      const inFrame = realm.win.parent === window && realm.win !== window;
+      for (let attempt = 0; attempt < (inFrame ? 3 : 1) && !seen.includes('Escape'); attempt++) {
+        realm.win.focus();
+        wired.inside.focus();
+        await sendKeys({ press: 'Escape' });
+        await ever(() => seen.includes('Escape'), 1000);
+      }
       realm.doc.removeEventListener('keydown', note, true);
       if (!seen.includes('Escape')) {
         if (realm.win !== window && realm.win.parent !== window) this.skip(); // the launcher cannot type into a popped-out window: the iframe row holds Escape

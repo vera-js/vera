@@ -5,7 +5,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { ON } from './engine.js';
-import { until } from './until.js';
+import { ever, until } from './until.js';
 
 let frame;
 let doc;
@@ -28,6 +28,26 @@ const focusOn = async (node, what) => {
   frame.contentWindow.focus();
   node.focus();
   await until2(`${what} has the focus`, () => doc.activeElement === node);
+};
+/**
+ * A key the row's claim depends on, sent until the frame's document SAW it (up to three focus-and-send rounds): F2 once
+ * opened no dialog on WebKit in CI because it went to the page around the frame (twice: 2026-12-05 and 2026-12-06), so
+ * the row measured nothing. A key that never arrives fails as that, not as the page's fault.
+ */
+const pressIn = async (node, what, key) => {
+  let seen = false;
+  const note = (event) => { if (event.key === key) seen = true; };
+  doc.addEventListener('keydown', note, true);
+  try {
+    for (let attempt = 0; attempt < 3 && !seen; attempt++) {
+      await focusOn(node, what);
+      await sendKeys({ press: key });
+      await ever(() => seen, 1000);
+    }
+  } finally {
+    doc.removeEventListener('keydown', note, true);
+  }
+  expect(seen, `${ON}: ${key} never reached the page's frame, so this row would measure nothing`).to.equal(true);
 };
 
 beforeEach(async () => {
@@ -98,15 +118,13 @@ it('a press chooses one, Ctrl adds, Shift is the range, and Enter opens a folder
 });
 
 it('F2 asks for a name, and a name that is there is refused in words', async () => {
-  await focusOn(row('README.md'), 'README.md');
-  await sendKeys({ press: 'F2' });
+  await pressIn(row('README.md'), 'README.md', 'F2');
   await until2('the dialog', () => $('#ask').open);
   expect(doc.activeElement.value.slice(doc.activeElement.selectionStart, doc.activeElement.selectionEnd), `${ON}: without its extension`).to.equal('README');
   await sendKeys({ type: 'ABOUT' });
   await sendKeys({ press: 'Enter' });
   await until2('renamed', () => row('ABOUT.md') !== undefined);
-  await focusOn(row('Notes'), 'Notes');
-  await sendKeys({ press: 'F2' });
+  await pressIn(row('Notes'), 'Notes', 'F2');
   await until2('the dialog again', () => $('#ask').open);
   await sendKeys({ type: 'Pictures' });
   await sendKeys({ press: 'Enter' });
