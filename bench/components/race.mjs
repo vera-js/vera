@@ -1725,8 +1725,12 @@ if (BASE)
  * (`/aa`), the noise being the two unprefixed copies (`A/A` against the base); a bundled arm's against the base itself,
  * since every bundle loads from /out/. The route's own cost is printed, so an offset between routes is on record.
  */
-/** Brian's number: a measured cost up to this many ms may land. 0 until he rules (CLAUDE.md §2). */
-const CAP_MS = 0;
+/**
+ * Brian's number (CLAUDE.md §2), ruled 2026-12-06: a measured cost up to this many ms may land. 0.5 is the bar's resolution
+ * at 15 samples a side (checkbox on Chromium: the interval's low end sat 0.45 to 0.64 ms under the point), so nothing the
+ * bar could tell from noise passes unseen; a real cost under it can, and several add up, which only more samples narrow.
+ */
+const CAP_MS = 0.5;
 /** A seeded bootstrap of median(a) − median(b): its point and 95% interval over 2,000 resamples of each. */
 const bootstrap = (a, b) => {
   let s = 0x5eed1;
