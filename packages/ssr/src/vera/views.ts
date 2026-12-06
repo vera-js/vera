@@ -205,6 +205,37 @@ const declarations = (text: string): string[] => {
   return out;
 };
 
+/**
+ * **A value a browser refuses whole when it is set as ONE property** (`setProperty`, `style.color = …`): the server then
+ * sets nothing, as the browser does. Stored unchecked, `setProperty('color', 'red; background-image: url(…)')` was
+ * written into the attribute as two declarations, so state that reached a style value could add properties the author
+ * never named (a fetching `url()` among them) on the server only, where every browser had refused it.
+ *
+ * Refused, outside quotes: a `;` or `!` not inside parentheses (a second declaration, or a priority, which is its own
+ * argument), any `{` or `}`, a `)` or `]` with nothing open; and a value that ends inside a quote or an open bracket.
+ * A browser closes an unterminated quote or bracket at the end of a value and keeps it, so the server is stricter there
+ * than an engine, on purpose: written into the attribute, the open quote would run into the next declaration. A `{}`
+ * block in a custom property, which engines accept, is refused here too (the same reason).
+ */
+const refusedValue = (value: string): boolean => {
+  let depth = 0;
+  let quote = '';
+  for (let at = 0; at < value.length; at++) {
+    const ch = value[at];
+    if (quote) {
+      if (ch === '\\') at++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '\\') at++;
+    else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') {
+      if (depth === 0) return true;
+      depth--;
+    } else if (ch === '{' || ch === '}' || (depth === 0 && (ch === ';' || ch === '!'))) return true;
+  }
+  return quote !== '' || depth !== 0;
+};
+
 export const styleView = (element: ElementShim): StyleView => {
   /** `[name, value, priority]` per declaration, in source order. */
   const read = (): Map<string, Declaration> => {
@@ -248,8 +279,16 @@ export const styleView = (element: ElementShim): StyleView => {
   /** A custom property keeps its name verbatim; everything else is camel-cased in JS and dashed in CSS. */
   const cssName = (key: string): string => (key.startsWith('--') ? key : dashed(key));
   const methods = {
-    setProperty: (name: unknown, value: unknown, priority: unknown = ''): void =>
-      write(read().set(cssName(String(name)), { value: String(value), priority: priority ? 'important' : '' })),
+    /**
+     * A refused value (`refusedValue`) or a priority other than `important` sets nothing, as in a browser. An empty
+     * value removes the property, as there.
+     */
+    setProperty: (name: unknown, value: unknown, priority: unknown = ''): void => {
+      const text = String(value);
+      const marked = String(priority ?? '').toLowerCase();
+      if (refusedValue(text) || (marked !== '' && marked !== 'important')) return;
+      write(read().set(cssName(String(name)), { value: text, priority: marked ? 'important' : '' }));
+    },
     removeProperty: (name: unknown): string => {
       const rules = read();
       const key = cssName(String(name));
@@ -279,7 +318,7 @@ export const styleView = (element: ElementShim): StyleView => {
           element.setAttribute('style', String(value));
           write(read());
         } else if (value === '' || value == null) methods.removeProperty(String(key));
-        else write(read().set(cssName(String(key)), { value: String(value), priority: '' }));
+        else if (!refusedValue(String(value))) write(read().set(cssName(String(key)), { value: String(value), priority: '' }));
         return true;
       },
       has: (_, key) => key === 'cssText' || key === 'length' || key in methods || read().has(cssName(String(key))),

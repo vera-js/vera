@@ -42,6 +42,17 @@ const OPS = [
   ['style assignment', "el.style = 'color: red'; return el.getAttribute('style');"],
   /** `[LegacyNullToEmptyString]` rides the same IDL attribute. */
   ['style null assignment', "el.style = 'color: red'; el.style = null; return JSON.stringify(el.getAttribute('style'));"],
+  /**
+   * A value a browser refuses whole sets nothing (2026-12-06): stored unchecked, a `;` in a value became a second
+   * declaration on the server only, a fetching `url()` among them. Each row keeps the property set before it.
+   */
+  ['style setProperty: a second declaration in the value', "el.style.setProperty('color','blue'); el.style.setProperty('color','red; background-image: url(https://x.test/a)'); return JSON.stringify(el.getAttribute('style'));"],
+  ['style property: a second declaration in the value', "el.style.color = 'blue'; el.style.color = 'red; background-image: url(https://x.test/a)'; return JSON.stringify(el.getAttribute('style'));"],
+  ['style setProperty: a priority in the value', "el.style.setProperty('color','blue'); el.style.setProperty('color','red !important'); return JSON.stringify([el.getAttribute('style'), el.style.getPropertyPriority('color')]);"],
+  ['style setProperty: a brace in the value', "el.style.setProperty('color','blue'); el.style.setProperty('color','red}'); return JSON.stringify(el.getAttribute('style'));"],
+  ['style setProperty: a priority that is not important', "el.style.setProperty('color','blue'); el.style.setProperty('color','red','bogus'); return JSON.stringify(el.getAttribute('style'));"],
+  /** CONTROL: a `;` inside quotes is part of the value, and stands. */
+  ['style setProperty: a quoted semicolon stands', "el.style.setProperty('content','\"a;b\"'); return JSON.stringify(el.style.getPropertyValue('content'));"],
   ['getAttribute missing', "return el.getAttribute('nope');"],
   ['hasAttribute', "el.setAttribute('x','');  return [el.hasAttribute('x'), el.hasAttribute('y')].join(',');"],
   ['removeAttribute', "el.setAttribute('x','1'); el.removeAttribute('x'); return String(el.getAttribute('x'));"],
