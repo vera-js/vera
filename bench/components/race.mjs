@@ -121,6 +121,11 @@ window.mount = async (n) => {
 };
 window.ready = true;`;
 
+/** The tabs race's sample: three tabs, each over a short panel; only the first panel shows. */
+const TAB_NAMES = ['Overview', 'Specs', 'Reviews'];
+const TAB_TEXT = ['A light frame and a long battery.', 'Weight 1.2 kg, 14 hours.', 'Four and a half stars from 210 buyers.'];
+const TAB_PANELS = TAB_NAMES.map((t, j) => `<section data-value="${t.toLowerCase()}"${j ? ' hidden' : ''}>${TAB_TEXT[j]}</section>`).join('');
+
 /** The tree race's sample: three folders of four files, then two files; ids unique within one tree. */
 const FILE_TREE = [
   ...['src', 'tests', 'docs'].map((folder) => ({
@@ -362,6 +367,63 @@ window.mount = async (n) => {
 window.ready = true;`,
     },
     floor: `<div role="toolbar" aria-label="Formatting">${TOOL_BUTTONS}</div>`,
+  },
+  /**
+   * Three tabs over three short panels, the first selected, as each library writes a tab set. Vera's is the author's
+   * buttons and sections; the floor is the same markup with the roles and wiring written by hand and no script. The
+   * tablist is not named: Shoelace's sits in its shadow root, where no attribute reaches it, so the control counts N
+   * tablists and 3N tabs.
+   */
+  tabs: {
+    n: 100,
+    role: 'tablist',
+    name: null,
+    items: { role: 'tab', each: 3 },
+    atStop: '[role="tablist"]',
+    /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['value', 'activation', 'orientation', 'findable'], ownsChildren: true }, () => {});", markup: `<x-vera-empty><div slot="tabs" role="tablist">${TAB_NAMES.map((t, i) => `<button type="button" role="tab" value="${t.toLowerCase()}" aria-selected="${i === 0}">${t}</button>`).join('')}</div>${TAB_PANELS}</x-vera-empty>` },
+    vera: {
+      'vera tabs': {
+        load: ['tabs'],
+        ran: ['[role="tablist"][data-vera-part="tablist"]'],
+        markup: `<vera-tabs><div slot="tabs">${TAB_NAMES.map((t) => `<button type="button" value="${t.toLowerCase()}">${t}</button>`).join('')}</div>${TAB_PANELS}</vera-tabs>`,
+      },
+    },
+    shell: `customElements.define('x-tabs-shell', class extends HTMLElement {});
+window.mount = (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify(`<x-tabs-shell><div slot="tabs" role="tablist">${TAB_NAMES.map((t, i) => `<button type="button" role="tab" aria-selected="${i === 0}">${t}</button>`).join('')}</div>${TAB_PANELS}</x-tabs-shell>`)}.repeat(n);
+  document.body.append(box);
+};
+window.ready = true;`,
+    competitors: {
+      'mui Tabs': reactEntry(
+        `import Tabs from '@mui/material/Tabs';\nimport Tab from '@mui/material/Tab';`,
+        `h('div', { key: i }, h(Tabs, { value: 0 }, ${JSON.stringify(TAB_NAMES)}.map((t) => h(Tab, { key: t, label: t }))), ${JSON.stringify(TAB_TEXT)}.map((p, j) => h('div', { key: j, role: 'tabpanel', hidden: j !== 0 }, p)))`,
+      ),
+      'chakra Tabs': reactEntry(
+        `import { ChakraProvider, defaultSystem, Tabs } from '@chakra-ui/react';`,
+        `h(Tabs.Root, { key: i, defaultValue: 'overview' }, h(Tabs.List, null, ${JSON.stringify(TAB_NAMES)}.map((t) => h(Tabs.Trigger, { key: t, value: t.toLowerCase() }, t))), ${JSON.stringify(TAB_NAMES)}.map((t, j) => h(Tabs.Content, { key: t, value: t.toLowerCase() }, ${JSON.stringify(TAB_TEXT)}[j])))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'shoelace sl-tab-group': `import '@shoelace-style/shoelace/dist/components/tab-group/tab-group.js';
+import '@shoelace-style/shoelace/dist/components/tab/tab.js';
+import '@shoelace-style/shoelace/dist/components/tab-panel/tab-panel.js';
+await Promise.all(['sl-tab-group', 'sl-tab', 'sl-tab-panel'].map((t) => customElements.whenDefined(t)));
+const ONE = ${JSON.stringify(`${TAB_NAMES.map((t) => `<sl-tab slot="nav" panel="${t.toLowerCase()}">${t}</sl-tab>`).join('')}${TAB_NAMES.map((t, j) => `<sl-tab-panel name="${t.toLowerCase()}">${TAB_TEXT[j]}</sl-tab-panel>`).join('')}`)};
+window.mount = async (n) => {
+  const box = document.createElement('div');
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('sl-tab-group');
+    el.innerHTML = ONE;
+    box.append(el);
+  }
+  document.body.append(box);
+  await Promise.all([...box.querySelectorAll('sl-tab-group, sl-tab, sl-tab-panel')].map((el) => el.updateComplete));
+};
+window.ready = true;`,
+    },
+    floor: `<div><div role="tablist">${TAB_NAMES.map((t, i) => `<button type="button" role="tab" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''}>${t}</button>`).join('')}</div>${TAB_TEXT.map((p, j) => `<section role="tabpanel"${j ? ' hidden' : ''}>${p}</section>`).join('')}</div>`,
   },
   /**
    * A filled brand button, as each library writes its primary action. Vera's wraps the author's own `<button>`; the
