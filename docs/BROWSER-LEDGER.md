@@ -1855,6 +1855,17 @@ from another machine, or after that is undone, has a variable changed.
   for the thirty headed and 2.5 to 4.4 ms headless. Why headed WebKit pays this is not known. Consequence: a headed
   benchmark cell that times fragment navigation in WebKit mostly times the engine; a router's own work there is timed
   apart from the navigation, or the cell says it cannot resolve it. (Playwright 1.65.1, macOS, 2026-12-03.)
+- **Firefox's computed opacity does not follow a fade on an anchored popover with `position-try-fallbacks`, and a size
+  change in the fade leaves the value it reports stuck while the popover is painted whole.** notification-center's popup
+  (a 120 ms opacity transition from `@starting-style` opacity 0): in Firefox 159, `getComputedStyle(popup).opacity` read 1
+  through the whole transition (`getAnimations()` showed it running 0 to 117 ms); with the list emptied 0, 30 or 60 ms
+  after opening it still read 0.08, 0.17 or 0.15 half a second later, and a gate run read 0.71 with the transition still
+  listed as running after axe had finished; a screenshot of the popup's corner was its full color each time. With
+  `position-try-fallbacks:none` the same reads gave the real curve (0.16, 0.47, 0.71 …) and 1 after the size change;
+  Chromium 159 read 1 after it in both arms. A plain popover without anchoring, in a `<style>` or an adopted sheet, kept
+  1. Consequence: axe, which computes contrast through the reported opacity, finds a false contrast fault on text in such
+  a popover changed during its fade; a browser row waits for no running animation, not for the opacity, before changing
+  or auditing an open popover. (Playwright 1.65.1, headless, Windows 11, 2026-12-06.)
 
 ## Competitors, as their own benchmark entries write them
 

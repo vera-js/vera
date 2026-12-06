@@ -409,14 +409,19 @@ describe('vera-notification-center', () => {
     expect(await faults(), `${ON}: ${said}`).to.deep.equal([]);
     await press(p.trigger);
     await opened(p);
-    /** Its computed opacity, not its animations: before the fade starts the list is empty and every() of it is true. */
-    await until(() => getComputedStyle(p.popup).opacity === '1', `${ON}: faded in`, 2000);
+    /**
+     * Faded in: no animation left and the opacity at 1, both. The opacity alone is not enough in Firefox, where a popover with
+     * position-try fallbacks reads 1 all through its fade, and a size change in the fade (the list emptied below) leaves the
+     * value it reports stuck partway (0.08 to 0.17 half a second later) while the popup is painted whole; axe then measures
+     * the text through that opacity. Open has flushed the style, so the fade is among the animations by now.
+     */
+    await until(() => p.popup.getAnimations().length === 0 && getComputedStyle(p.popup).opacity === '1', `${ON}: faded in`, 2000);
     expect(await faults(), `${ON}: open: ${said}`).to.deep.equal([]);
     p.$('ul').replaceChildren();
     await until(() => display(p.part('empty')) !== 'none', `${ON}: the empty part shows`, 2000);
     /**
-     * What the popup was doing when axe read it: Firefox under a full suite once measured the empty text at #8e8e97, which
-     * is the muted token (#5f5f6b) at 0.71 opacity over white, though the fade had read 1 before the list was emptied.
+     * What the popup was doing when axe read it, so a red says whether a reported opacity was stuck: Firefox once measured
+     * the empty text at #8e8e97, the muted token (#5f5f6b) at 0.71 opacity over white, with the list emptied in the fade.
      */
     const fading = () =>
       `opacity ${getComputedStyle(p.popup).opacity}, running ${p.popup.getAnimations({ subtree: true }).map((each) => `${each.constructor.name}:${each.transitionProperty ?? each.animationName}:${each.playState}`).join(',') || 'none'}, open ${p.popup.matches(':popover-open')}`;
