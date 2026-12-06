@@ -128,7 +128,8 @@ const directive = (seams: MotionKernelSeams) => ({
     const words = vocabulary(seams);
     const parsed = read(value, words, (code, args) => report(element, code, args));
     if (!parsed) return;
-    const kind = kindOf(parsed);
+    /** One call, kept a call: pasted into init as an IIFE it built a function object per element (Chromium n1000 +4.9%, 2026-12-06). */
+    const kind = /*@__NOINLINE__*/ kindOf(parsed);
     const driver = seams.seam(SEAM[kind]) as MotionDriver | undefined;
     if (driver) return run(element, parsed, words, driver);
     /** The kernel holds THIS teardown for the element's life, so a late start puts its own teardown in the slot. */
