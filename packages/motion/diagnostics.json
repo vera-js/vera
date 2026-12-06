@@ -132,6 +132,15 @@
       "fix": "Give each property its own ease (or align the stops), and CSS carries it."
     },
     {
+      "code": "motion-key-other-driver",
+      "params": [
+        "key",
+        "module"
+      ],
+      "message": "\"{key}\" belongs to the {module} driver, and this element is not scrubbed by scroll.",
+      "fix": "To scrub it with scroll, give it play: 'scroll' and wire @verajs/motion/{module}; otherwise remove \"{key}\"."
+    },
+    {
       "code": "motion-keyframes-not-object",
       "params": [],
       "message": "motion: keyframes takes an object of properties.",
