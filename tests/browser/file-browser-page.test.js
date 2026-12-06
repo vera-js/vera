@@ -32,7 +32,8 @@ const focusOn = async (node, what) => {
 /**
  * A key the row's claim depends on, sent until the frame's document SAW it (up to three focus-and-send rounds): F2 once
  * opened no dialog on WebKit in CI because it went to the page around the frame (twice: 2026-12-05 and 2026-12-06), so
- * the row measured nothing. A key that never arrives fails as that, not as the page's fault.
+ * the row measured nothing, and the grid row's ArrowRight did the same (2026-12-06). Every key this file PRESSES into the
+ * frame goes through here; text is typed only after a press has reached the frame. A key that never arrives fails as that, not as the page's fault.
  */
 const pressIn = async (node, what, key) => {
   let seen = false;
@@ -85,8 +86,7 @@ it('folders first and numbers in order; a folder opens from the tree and the pat
   expect(names(), `${ON}: down`).to.deep.equal(['ideas 10.md', 'ideas 2.md']);
   expect(getComputedStyle($('#none')).display, ON).to.equal('none');
   const top = $('#path a');
-  await focusOn(top, 'the path');
-  await sendKeys({ press: 'Enter' });
+  await pressIn(top, 'the path', 'Enter');
   await until2('the top', () => where() === 'Files');
   expect([doc.activeElement === top, top.getAttribute('aria-current')], `${ON}: the link keeps the focus`).to.deep.equal([true, 'page']);
 });
@@ -112,8 +112,7 @@ it('a press chooses one, Ctrl adds, Shift is the range, and Enter opens a folder
   expect(chosen(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
   click(row('Pictures'));
   expect(chosen(), ON).to.deep.equal(['Pictures']);
-  await focusOn(row('Pictures'), 'Pictures');
-  await sendKeys({ press: 'Enter' });
+  await pressIn(row('Pictures'), 'Pictures', 'Enter');
   await until2('it opened', () => where() === 'Files/Pictures');
 });
 
@@ -122,12 +121,12 @@ it('F2 asks for a name, and a name that is there is refused in words', async () 
   await until2('the dialog', () => $('#ask').open);
   expect(doc.activeElement.value.slice(doc.activeElement.selectionStart, doc.activeElement.selectionEnd), `${ON}: without its extension`).to.equal('README');
   await sendKeys({ type: 'ABOUT' });
-  await sendKeys({ press: 'Enter' });
+  await pressIn(doc.activeElement, 'the name field', 'Enter');
   await until2('renamed', () => row('ABOUT.md') !== undefined);
   await pressIn(row('Notes'), 'Notes', 'F2');
   await until2('the dialog again', () => $('#ask').open);
   await sendKeys({ type: 'Pictures' });
-  await sendKeys({ press: 'Enter' });
+  await pressIn(doc.activeElement, 'the name field', 'Enter');
   await until2('refused', () => $('#said').textContent.includes('already there'));
   expect(names(), ON).to.deep.equal(['Notes', 'Pictures', 'ABOUT.md']);
 });
@@ -155,8 +154,7 @@ it('a real drag takes a file from the contents into a folder of the tree', async
 it('as a grid, Right and Down move among the files', async () => {
   click($('#view'));
   await frameTick();
-  await focusOn(row('Notes'), 'Notes');
-  await sendKeys({ press: 'ArrowRight' });
+  await pressIn(row('Notes'), 'Notes', 'ArrowRight');
   expect(doc.activeElement === row('Pictures'), ON).to.equal(true);
   expect($('vera-listbox').getAttribute('layout'), ON).to.equal('grid');
 });
@@ -164,8 +162,7 @@ it('as a grid, Right and Down move among the files', async () => {
 it('a folder with no folders in it stops waiting (CONTROL: it waits first)', async () => {
   files.pause.ms = () => 200;
   const notes = folder('Notes/');
-  await focusOn(notes, 'the Notes branch');
-  await sendKeys({ press: 'ArrowRight' });
+  await pressIn(notes, 'the Notes branch', 'ArrowRight');
   expect(notes.getAttribute('aria-busy'), `${ON}: CONTROL`).to.equal('true');
   await until2('it ended', () => !notes.hasAttribute('aria-busy'));
 });
