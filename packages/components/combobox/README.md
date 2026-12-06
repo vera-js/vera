@@ -91,4 +91,8 @@ page's digits.
 **Look.** Zero specificity, so your rules win, and `data-vera-look="none"` on the element drops them all. The input has
 your own look, or put it in a `<vera-input>`.
 
-**Not yet:** groups, completion inside the text, several values. No screen reader and no IME has been tried.
+**The matched letters are not marked** in a row, as MUI and React Aria leave them to you too. With rows of your own, wrap
+them in `<mark>` as you write each row, on the input's `input` event.
+
+**Not yet:** groups, completion inside the text. Several values are a tag input's (`<vera-tag-input>`), which suggests
+nothing yet. No screen reader and no IME has been tried.

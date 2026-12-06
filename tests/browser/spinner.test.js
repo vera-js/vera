@@ -117,6 +117,24 @@ describe('vera-spinner: the arc, unwired styles', () => {
     holder.remove();
   });
 
+  it('--vera-spinner-speed times the turn, and the reduced-motion pulse keeps its 2s (CONTROL: without it, one turn is .8s)', async () => {
+    const holder = await mount('<vera-spinner label="A"></vera-spinner><vera-spinner label="B" style="--vera-spinner-speed:1.5s"></vera-spinner>');
+    const [plain, timed] = [...holder.querySelectorAll('vera-spinner')].map(arcOf);
+    try {
+      await emulateMedia({ reducedMotion: 'no-preference' });
+      expect(reduced(), `CONTROL on ${ON}: no preference is emulated`).to.equal(false);
+      expect(style(plain).animationDuration, 'CONTROL: the default turn').to.equal('0.8s');
+      expect(style(timed).animationDuration, `${ON}: the token times the turn`).to.equal('1.5s');
+      await emulateMedia({ reducedMotion: 'reduce' });
+      expect(reduced(), `CONTROL on ${ON}: reduced motion is emulated`).to.equal(true);
+      expect(style(timed).animationName, 'CONTROL: it pulses').to.equal('vera-spinner-pulse');
+      expect(style(timed).animationDuration, `${ON}: the pulse keeps its own pace`).to.equal('2s');
+    } finally {
+      await emulateMedia({ reducedMotion: 'no-preference' });
+    }
+    holder.remove();
+  });
+
   it('forced colors: the turning segment is drawn in the system text color', async () => {
     const holder = await mount('<vera-spinner label="A"></vera-spinner>');
     const arc = arcOf(holder.querySelector('vera-spinner'));

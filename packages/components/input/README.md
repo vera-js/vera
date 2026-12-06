@@ -125,6 +125,12 @@ the parts, so a value or a limit set by a script shows at the next of those. Eac
 1.5em square, 24px on a 16px page. With `data-vera-look="none"` on the host the parts are unstyled and the browser's
 spinner stays.
 
+**Not served: a number written in the reader's language** (grouping as in 1,234.5, a currency, a percent). A
+`type="number"` input holds a plain number, and the engine decides how it is shown. For a formatted figure the user
+edits, use a text input with `inputmode="decimal"` (the phone shows a number pad), format it on `change` with
+`Intl.NumberFormat`, and parse it back yourself; the stepper serves `type="number"` only. A figure that is only read is
+`<vera-format-number>`'s.
+
 ## Look
 
 - **The box is the element**: a hairline border, rounded corners, the surface and text colors, 2.25em tall (36px on a

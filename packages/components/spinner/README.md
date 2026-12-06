@@ -42,7 +42,8 @@ On the server, and before script runs, nothing is announced: the busy state is v
 - The arc is `1em` square and takes `currentColor`, so it fits beside text and inside a button. Its rule is adopted
   by the element itself, so it draws whether or not the app wired `@verajs/styles`.
 - Tokens: `--vera-spinner-size`, `--vera-spinner-width` (the stroke), `--vera-spinner-color` (the turning segment),
-  `--vera-spinner-track` (the rest of the ring).
+  `--vera-spinner-track` (the rest of the ring), `--vera-spinner-speed` (one turn, `.8s` by default; the reduced-motion
+  pulse keeps its own slow pace).
 - `show-label` also shows the label, as plain text after the arc.
 - Under `prefers-reduced-motion: reduce` the arc pulses slowly instead of turning, so "busy" stays visible. In forced
   colors it keeps two system colors, so it is still seen to move.

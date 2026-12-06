@@ -29,5 +29,5 @@ export const spinnerSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: ['--vera-spinner-size', '--vera-spinner-width', '--vera-spinner-color', '--vera-spinner-track'],
+  tokens: ['--vera-spinner-size', '--vera-spinner-width', '--vera-spinner-color', '--vera-spinner-track', '--vera-spinner-speed'],
 } as const satisfies ComponentSurface;

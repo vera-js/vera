@@ -119,5 +119,8 @@ next change, at a form reset, or when it takes focus.
 
 ## Not here
 
+Shift and a press on a row's box to check a run of rows (as in Gmail and MUI's data grid) is the page's: each box fires its
+own `click`, so a listener of yours can check the run and call `syncSelection(table)`.
+
 Virtual rows, editing in cells, filtering, column resizing and reordering, arrow keys between cells: those belong to a data grid,
 whose `role="grid"` changes how a screen reader works in it. This stays a table.

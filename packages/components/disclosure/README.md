@@ -24,7 +24,12 @@ root.innerHTML = `
 
 **There is no element and no script after the sheet.** The browser opens and closes it, tells a screen reader whether it is open,
 submits nothing, and opens a closed one when find-in-page or a link's target is inside (where the engine does that). Listen to the
-`toggle` event on the `<details>`; set `open` to open it.
+`toggle` event on the `<details>`; set `open` to open it. That is the whole state: there is no value of the accordion's
+own (Radix's `value` and `onValueChange`); which are open is which `<details>` have `open`.
+
+**Not served: a disabled item** (Radix's `disabled`). A `<details>` has no such state, and one closed again by script
+after the user opened it would say "expanded" and then go back. Write an item that cannot open as plain text, not as a
+`<details>`.
 
 **An accordion** is `data-vera-accordion` on what holds the `<details>`, which are its direct children. **One open at a time** is the
 platform's `name`: give them the same one. Without a name any number can be open. An engine with no `name` support leaves several

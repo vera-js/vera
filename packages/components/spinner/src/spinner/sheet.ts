@@ -15,6 +15,8 @@
  * - **Forced colors:** the system would paint the track and the turning segment one color, so nothing would be seen to
  *   move; the arc keeps its own two system colors there instead.
  * - Sized by the font (1em) unless `--vera-spinner-size` says otherwise, so it fits beside text and inside a button.
+ * - **`--vera-spinner-speed` times the turn only** (one turn, `.8s`): the reduced-motion pulse keeps its own slow 2s,
+ *   which a page rule on the arc's `animation-duration` would not (it would set both).
  */
 
 /** The root's key for the arc's rule (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
@@ -34,7 +36,7 @@ const ring = (selector: string): string =>
   `${selector}{display:inline-block;box-sizing:border-box;inline-size:var(--vera-spinner-size,1em);block-size:var(--vera-spinner-size,1em);` +
   'border:var(--vera-spinner-width,.125em) solid var(--vera-spinner-track,color-mix(in srgb,currentColor 25%,transparent));' +
   'border-block-start-color:var(--vera-spinner-color,currentColor);border-radius:50%;vertical-align:-.125em;' +
-  'animation:vera-spinner-turn .8s linear infinite}' +
+  'animation:vera-spinner-turn var(--vera-spinner-speed,.8s) linear infinite}' +
   `@media (prefers-reduced-motion:reduce){${selector}{animation:vera-spinner-pulse 2s ease-in-out infinite}}` +
   `@media (forced-colors:active){${selector}{forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}}`;
 

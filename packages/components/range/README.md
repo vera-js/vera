@@ -76,7 +76,12 @@ of the slider's name (`range-value-in-label`).
 | `origin` | a number on the slider's scale where the fill starts, such as `0` on -50 to 50; absent, `min` |
 
 Ticks are the `<option>`s of the input's own `<datalist>` (`list="…"`): one per option that is a number on the scale. Their
-labels are not shown.
+labels are not shown: the ticks are one gradient on the input, with no element per tick to hold a word. For a few named
+stops (Low, High), write them in your own markup under the slider.
+
+**Not served: a value bubble that follows the thumb** (Shoelace's tooltip, MUI's value label). The value part stays where
+you write it. Under a finger a bubble over the thumb is hidden by the finger itself, and the thumb's place is held in
+private properties that may change. A value part beside the slider shows the same text and is never covered.
 
 The slider fills its container; a vertical one is `10em` tall. Set `inline-size` on the input for another length, which
 is its length either way. `--vera-range-size` is the thumb's diameter, and the track is three tenths of it. The colors are

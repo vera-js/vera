@@ -51,6 +51,9 @@
             },
             {
               "name": "--vera-spinner-track"
+            },
+            {
+              "name": "--vera-spinner-speed"
             }
           ],
           "vera-states": [],

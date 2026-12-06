@@ -30,6 +30,9 @@ keycap look below.
 
 `Meta` is Command on Apple, Win on Windows and Meta elsewhere (Linux calls it Super, ChromeOS Search).
 
+**A sequence** (G, then I, as GitHub's shortcuts are) is one element per step, with your own word between:
+`<vera-kbd keys="G"></vera-kbd> then <vera-kbd keys="I"></vera-kbd>`. `+` always means pressed together.
+
 ## Platform
 
 The reader's platform is read when the element renders. `platform="apple"`, `"windows"` or `"other"` forces one, for

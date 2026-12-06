@@ -29,4 +29,8 @@ content: in a flex row or anything else that shrinks to fit, give it a width.
 **Write `role="list"`**: Safari is said to stop announcing a list drawn without its own markers (not tested with a screen reader).
 
 **Look.** Every rule has zero specificity, so yours win; a marker (`li::before`) and a line (`li::after`) weigh one pseudo-element.
-`data-vera-look="none"` on the list drops it. A list inside an event is yours and is not touched.
+`data-vera-look="none"` on the list drops it. A list inside an event is yours and is not touched. A marker of your own
+(an icon, a number) is one rule of yours on the `li::before`, which wins over ours.
+
+**Not served:** a timeline laid across the page (PrimeReact's horizontal layout), and a sign of its own for an event still
+to come (Ant's pending). An event still to come is an event whose words say so.

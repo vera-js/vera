@@ -64,5 +64,8 @@ too; hide one of the two with a rule of yours.
 **What is not followed.** A script's `checkbox.checked = …` fires no event: it is read at the next change, or at once if you dispatch
 `input`. Tags added before a reload are not restored by the browser, since their checkboxes are not in the page's markup.
 
+**Not served:** suggestions while typing (Mantine's data, MUI's options), editing a tag in place (Ark's editable) and
+reordering by drag. A tag is removed and typed again, and the tags keep the order they were added in.
+
 **Look.** Shared tokens only, zero specificity, and `data-vera-look="none"` drops it all. The text input is not styled: put it in a
 `<vera-input>` with `data-vera-part="input"` on it if you want that look. Every string is an attribute (`remove-label`, `added-message`, …).

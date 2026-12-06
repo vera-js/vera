@@ -43,6 +43,8 @@ and when the element leaves. A page with a Content-Security-Policy needs `img-sr
 **Events.** `fileinputchange` after any change (`added`, `removed`, each `{ file, row }`, and `reason`); `beforefileinputdrop` and
 `beforefileinputremove` before one, cancelable. One announcement per pick, drop or removal, and none for a reset or a script.
 
+**Not served: a file pasted from the clipboard** (FilePond takes one). Files come by the picker or a drop.
+
 **Progress is yours.** The row is a list item you may add to, kept while its file is chosen:
 
 ```js
