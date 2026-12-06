@@ -131,8 +131,8 @@ describe('vera-spinner: the arc, unwired styles', () => {
       expect(style(timed).animationDuration, `${ON}: the pulse keeps its own pace`).to.equal('2s');
     } finally {
       await emulateMedia({ reducedMotion: 'no-preference' });
+      holder.remove();
     }
-    holder.remove();
   });
 
   it('forced colors: the turning segment is drawn in the system text color', async () => {

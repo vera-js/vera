@@ -65,7 +65,8 @@ too; hide one of the two with a rule of yours.
 `input`. Tags added before a reload are not restored by the browser, since their checkboxes are not in the page's markup.
 
 **Not served:** suggestions while typing (Mantine's data, MUI's options), editing a tag in place (Ark's editable) and
-reordering by drag. A tag is removed and typed again, and the tags keep the order they were added in.
+reordering by drag. A tag is removed and typed again: a new one goes at the end, and a served one comes back in its own
+place.
 
 **Look.** Shared tokens only, zero specificity, and `data-vera-look="none"` drops it all. The text input is not styled: put it in a
 `<vera-input>` with `data-vera-part="input"` on it if you want that look. Every string is an attribute (`remove-label`, `added-message`, …).

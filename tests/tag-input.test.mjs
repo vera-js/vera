@@ -337,6 +337,17 @@ test('a page that takes the element out inside our own events leaves a plain lis
   }
 });
 
+test('a new tag goes at the end; a served one removed and typed again comes back in its own place, as the README says', async () => {
+  const el = await mount();
+  buttons(el)[0].click();
+  assert.deepEqual(held(el), ['html'], 'CONTROL: css removed');
+  enter(el, 'js');
+  assert.deepEqual(held(el), ['html', 'js'], 'a new tag at the end');
+  enter(el, 'css');
+  assert.deepEqual(held(el), ['css', 'html', 'js'], 'the served one in its own place');
+  done(el);
+});
+
 test('development says what is missing; production says nothing', async () => {
   for (const [markup, code] of [
     ['<vera-tag-input></vera-tag-input>', 'tag-input-no-input'],
