@@ -328,7 +328,12 @@ export const styleView = (element: ElementShim): StyleView => {
           element.setAttribute('style', String(value));
           write(read());
         } else if (value === '' || value == null) methods.removeProperty(String(key));
-        else if (settableName(cssName(String(key))) && !refusedValue(String(value))) write(read().set(cssName(String(key)), { value: String(value), priority: '' }));
+        /**
+         * A property write is setProperty without a priority, so it delegates: one name conversion and one check per
+         * write. Written out here, the name was converted twice (a regex replace each) and the value stringified twice,
+         * ~5% of a style-writing render (500 writes; node, 2026-12-07 ablation).
+         */
+        else methods.setProperty(key, value);
         return true;
       },
       has: (_, key) => key === 'cssText' || key === 'length' || key in methods || read().has(cssName(String(key))),

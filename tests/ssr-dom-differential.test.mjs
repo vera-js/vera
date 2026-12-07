@@ -224,3 +224,61 @@ test('the one deliberate difference: a leading line feed is serialized so that i
     assert.equal(back.firstChild.textContent, '\nabc', `${tag}: and it parses back to the content`);
   }
 });
+
+/**
+ * **The style writer sets a property exactly when its name and value checks accept** (2026-12-06's `settableName` and
+ * `refusedValue`, pinned 2026-12-07 when a property write began delegating to `setProperty`). The ORACLE is those two
+ * checks as written in views.ts, copied; the subject is the shim itself: `setProperty(name, value)` on a fresh element
+ * writes the attribute exactly when the oracle accepts both. A rewrite of either check (for speed, say) must keep this
+ * green. Hand-picked edges (quotes, escapes, brackets, astral and lone surrogates) plus a seeded corpus.
+ */
+const ORACLE_NAME = (name) => /^--[\w\u00A0-\uFFFF-]+$/u.test(name) || /^-?[a-z][a-z0-9-]*$/.test(name);
+const ORACLE_VALUE = (value) => {
+  let depth = 0;
+  let quote = '';
+  for (let at = 0; at < value.length; at++) {
+    const ch = value[at];
+    if (quote) {
+      if (ch === '\\') at++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '\\') at++;
+    else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') {
+      if (depth === 0) return true;
+      depth--;
+    } else if (ch === '{' || ch === '}' || (depth === 0 && (ch === ';' || ch === '!'))) return true;
+  }
+  return quote !== '' || depth !== 0;
+};
+const NAME_EDGES = ['color', '-webkit-x', '--v', '--', '-', '--a b', '--é', '--\u{1F600}', '--\uD800', '--\uDC00x', '--a\uD83D', 'a:b',
+  'a;b', '1a', '-1a', 'a_b', '--A_b-1', 'z9-', '--\u00A0', '--\u009F', ''];
+const VALUE_EDGES = ['red', 'red; x: y', 'a!b', '"a;b"', "'a!b'", 'url(a;b)', '(', ')', '[a]', ']', '{', '}', '"open', "a\\;b",
+  '"a\\"b"', 'rgb(1 2 3 / .5)', 'a"b\'c"', '\\', 'x(\\))', '"\\', '((;))', '(!)'];
+test('setProperty writes exactly when the replaced name and value patterns accept', () => {
+  let seed = 11;
+  const rand = (n) => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) % n);
+  const pick = (alphabet, n) => Array.from({ length: n }, () => alphabet[rand(alphabet.length)]).join('');
+  const NAME_CHARS = ['a', 'z', '0', '9', '-', '_', ':', ' ', 'é', '\u00A0', '\uD83D', '\uDE00', '\uD800', 'Q'];
+  const VALUE_CHARS = ['a', ' ', ';', '!', '(', ')', '[', ']', '{', '}', '"', "'", '\\', '1'];
+  const names = [...NAME_EDGES];
+  const values = [...VALUE_EDGES];
+  for (let i = 0; i < 400; i++) names.push((rand(2) ? '--' : '') + pick(rand(2) ? NAME_CHARS : NAME_CHARS.filter((c) => c !== 'Q'), 1 + rand(5)));
+  for (let i = 0; i < 400; i++) values.push(pick(VALUE_CHARS, 1 + rand(7)));
+  const outcomes = { set: 0, refused: 0 };
+  const check = (name, value) => {
+    /** Standard names are given dashed and lower-case, so the shim's camel-to-dash step leaves them as written. */
+    if (!name.startsWith('--') && /[A-Z]/.test(name)) return;
+    const el = shim.createElement('div');
+    el.style.setProperty(name, value);
+    const written = el.getAttribute('style') !== null;
+    const expected = ORACLE_NAME(name) && !ORACLE_VALUE(value);
+    assert.equal(written, expected, `setProperty(${JSON.stringify(name)}, ${JSON.stringify(value)})`);
+    outcomes[written ? 'set' : 'refused']++;
+  };
+  for (const name of names) check(name, 'red');
+  for (const value of values) check('color', value);
+  for (const value of values) check('--v', value);
+  /** CONTROL: both outcomes, every case read. */
+  assert.ok(outcomes.set >= 100 && outcomes.refused >= 100, JSON.stringify(outcomes));
+});
