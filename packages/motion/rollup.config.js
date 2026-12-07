@@ -32,6 +32,7 @@ export default [
   defaultRollupConfig(`${pkg.filename}-paint`, [], /^_[a-z]/, { input: 'src/paint-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-path`, [], /^_[a-z]/, { input: 'src/path-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-sequence`, [], /^_[a-z]/, { input: 'src/sequence-entry.ts' }),
+  defaultRollupConfig(`${pkg.filename}-split`, [], /^_[a-z]/, { input: 'src/split-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-presets`, [], /^_[a-z]/, { input: 'src/presets-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-springs`, [], /^_[a-z]/, { input: 'src/springs-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-stagger`, [], /^_[a-z]/, { input: 'src/stagger-entry.ts' }),

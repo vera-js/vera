@@ -190,6 +190,7 @@ const PACKAGES = {
   '@verajs/motion/paint': 'motion/paint',
   '@verajs/motion/path': 'motion/path',
   '@verajs/motion/sequence': 'motion/sequence',
+  '@verajs/motion/split': 'motion/split',
   '@verajs/motion/presets': 'motion/presets',
   '@verajs/motion/springs': 'motion/springs',
   '@verajs/motion/stagger': 'motion/stagger',

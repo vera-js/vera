@@ -751,6 +751,51 @@
       ],
       "message": "when: \"{when}\" uses {blind}, which this library cannot be told about — it re-reads a selector when an attribute changes, and that state is not an attribute.",
       "fix": "Use CSS for it. This element animates on scroll instead."
+    },
+    {
+      "code": "split-bad-mode",
+      "params": [
+        "mode"
+      ],
+      "message": "split takes chars, words or lines — not \"{mode}\"."
+    },
+    {
+      "code": "split-bidi-opposed",
+      "params": [],
+      "message": "split: this text runs against the paragraph's direction, and split pieces keep source order — the bidi reordering that makes it read correctly is lost.",
+      "fix": "Split an element whose direction matches the text instead."
+    },
+    {
+      "code": "split-has-comments",
+      "params": [],
+      "message": "split needs plain text, not comments.",
+      "fix": "A comment is how other libraries anchor themselves in a page, so splitting would destroy it."
+    },
+    {
+      "code": "split-has-markup",
+      "params": [],
+      "message": "split needs plain text, not nested markup."
+    },
+    {
+      "code": "split-no-animation",
+      "params": [],
+      "message": "split needs an animation to give the pieces.",
+      "fix": "Put a data-vd-motion on this element."
+    },
+    {
+      "code": "split-pin-dropped",
+      "params": [],
+      "message": "pin would move to each piece when the text is split, and a piece cannot hold the container.",
+      "fix": "Put it on a wrapper around this element instead. It is dropped here."
+    },
+    {
+      "code": "split-too-many",
+      "params": [
+        "mode",
+        "count",
+        "cap"
+      ],
+      "message": "split=\"{mode}\" would make {count} pieces, over the {cap} limit."
     }
   ]
 }

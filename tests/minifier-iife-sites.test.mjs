@@ -253,6 +253,7 @@ const PINS = {
   'packages/motion/dist/vera-motion-paint.min.js': 0, // a pack: rows handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-path.min.js': 1, // a pack: rows handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-sequence.min.js': 16, // a pack: its rows and classic's frame drawer (frames.ts), handed to the scroll driver (2026-12-07)
+  'packages/motion/dist/vera-motion-split.min.js': 13, // the retired split as a kernel directive, carried as is: classic's parse + schema reporting it reads (2026-12-07)
   'packages/motion/dist/vera-motion.min.js': 16,
   'packages/renderer/dist/vera-renderer-elements.min.js': 4,
   'packages/renderer/dist/vera-renderer-hydrate-slots.min.js': 0,

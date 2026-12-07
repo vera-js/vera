@@ -244,6 +244,7 @@ export const ENTRY = {
   'motion/paint': ['motion', 'vera-motion-paint'],
   'motion/path': ['motion', 'vera-motion-path'],
   'motion/sequence': ['motion', 'vera-motion-sequence'],
+  'motion/split': ['motion', 'vera-motion-split'],
   'motion/presets': ['motion', 'vera-motion-presets'],
   'motion/springs': ['motion', 'vera-motion-springs'],
   'motion/stagger': ['motion', 'vera-motion-stagger'],

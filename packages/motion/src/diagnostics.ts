@@ -112,6 +112,29 @@ export const PROSE: Record<string, Prose> = {
   ],
   'motion-onprogress-not-fn': () => ['onProgress is not a function; ignoring it.'],
   'motion-onprogress-threw': () => ['onProgress threw, so it is being ignored from here on.'],
+  /* `@verajs/motion/split`'s refusals, carried from the retired September motion pack. */
+  'split-no-animation': () => [
+    'split needs an animation to give the pieces.',
+    'Put a data-vd-motion on this element.',
+  ],
+  'split-pin-dropped': () => [
+    'pin would move to each piece when the text is split, and a piece cannot hold the container.',
+    'Put it on a wrapper around this element instead. It is dropped here.',
+  ],
+  'split-bad-mode': (mode) => [`split takes chars, words or lines — not "${mode}".`],
+  'split-has-comments': () => [
+    'split needs plain text, not comments.',
+    'A comment is how other libraries anchor themselves in a page, so splitting would destroy it.',
+  ],
+  'split-has-markup': () => ['split needs plain text, not nested markup.'],
+  'split-bidi-opposed': () => [
+    "split: this text runs against the paragraph's direction, and split pieces keep source order — " +
+    'the bidi reordering that makes it read correctly is lost.',
+    'Split an element whose direction matches the text instead.',
+  ],
+  'split-too-many': (mode, count, cap) => [
+    `split="${mode}" would make ${count} pieces, over the ${cap} limit.`,
+  ],
   'motion-key-other-driver': (key, module) => [
     `"${key}" belongs to the ${module} driver, and this element is not scrubbed by scroll.`,
     `To scrub it with scroll, give it play: 'scroll' and wire @verajs/motion/${module}; otherwise remove "${key}".`,
