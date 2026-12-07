@@ -1072,8 +1072,10 @@ export type MotionDelivery = {
 };
 
 /** What a driver needs from the host to write one compiled motion's rules into a sheet. */
-export type MotionWrite = (parent: CSSStyleSheet | CSSMediaRule, selector: string,
+export type MotionWrite = (parent: CSSStyleSheet | CSSGroupingRule, selector: string,
   declarations: readonly MotionDeclaration[]) => void;
+
+
 
 /**
  * A DRIVER: what makes a compiled motion move. The host compiles, delivers and marks; the driver writes the rules
@@ -1090,8 +1092,22 @@ export type MotionDriver = {
   /** The shape of the rules this driver writes, as a short token bumped whenever that shape changes: it is part of
    *  every rule's name, so two versions of a driver on one page never share a name for different rules. */
   readonly shape: string;
-  /** Write the rules for a motion named `name`, once per sheet. */
-  readonly rules: (delivery: MotionDelivery, name: string, compiled: MotionCompiled, write: MotionWrite) => void;
+  /**
+   * Write the rules for a motion named `name`, once per sheet. `allowUrls` is the page's setting, for a driver that
+   * writes rules of a kind `write` does not (the scroll driver's `@keyframes`), so the URL refusal holds there too.
+   */
+  readonly rules: (delivery: MotionDelivery, name: string, compiled: MotionCompiled, write: MotionWrite,
+    allowUrls: boolean) => void;
+  /**
+   * The top-level keys this driver owns (`scroll`'s range, `pin`, …), by name. The host's development check names a
+   * key owned by a driver that is not the element's; a test holds the host's table equal to each driver's list.
+   */
+  readonly keys?: readonly string[];
+  /**
+   * Vet the keys this driver owns on one read value, before the host compiles it: false refuses the element (the host
+   * then holds it, unmarked), after `problem` has said why in development.
+   */
+  readonly accepts?: (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void) => boolean;
   /** Start driving an element whose rules are written and whose name is set. */
   readonly start: (element: Element, compiled: MotionCompiled) => void;
   /** Stop driving an element; its rules stay, shared by others. */

@@ -63,13 +63,36 @@ export const unforced = (selector: string): string =>
  * checked before compiling; this checks what the stylesheet will actually load from, which is the value that matters
  * and the one an escape or a property's own expansion could have changed.
  */
-export const writeRule = (parent: CSSStyleSheet | CSSMediaRule, selector: string,
+export const writeRule = (parent: CSSStyleSheet | CSSGroupingRule, selector: string,
   declarations: readonly MotionDeclaration[], allowUrls: boolean): void => {
   const at = parent.insertRule(`${selector}{}`, parent.cssRules.length);
   const { style } = parent.cssRules[at] as CSSStyleRule;
   for (const [property, value] of declarations) {
     style.setProperty(property, value);
     if (!allowUrls && refusesUrl(style.getPropertyValue(property))) style.removeProperty(property);
+  }
+};
+
+/**
+ * Write one `@keyframes name { … }` block, appended to `parent`: inserted with its stops EMPTY (the stop keys are the
+ * driver's own, `from` and `to`, never authored text), then each stop's declarations set one by one, the same way
+ * `writeRule` sets a rule's, so no authored value is ever parsed as rule text. One insert rather than `appendRule` per
+ * stop, which jsdom's CSSOM does not implement.
+ *
+ * **The URL refusal reads each KEYFRAME's own serialized style**, not the authored value and not the outer rule's text:
+ * an engine may normalize a value inside a keyframe block (an escape, an `image-set` spelling) differently from a style
+ * rule, and what that keyframe holds is what the engine will load from.
+ */
+export const writeKeyframes = (parent: CSSStyleSheet | CSSGroupingRule, name: string,
+  frames: readonly (readonly [string, readonly MotionDeclaration[]])[], allowUrls: boolean): void => {
+  const at = parent.insertRule(`@keyframes ${name}{${frames.map(([key]) => `${key}{}`).join('')}}`, parent.cssRules.length);
+  const block = parent.cssRules[at] as CSSKeyframesRule;
+  for (let i = 0; i < frames.length; i++) {
+    const { style } = block.cssRules[i] as CSSKeyframeRule;
+    for (const [property, value] of frames[i]![1]) {
+      style.setProperty(property, value);
+      if (!allowUrls && refusesUrl(style.getPropertyValue(property))) style.removeProperty(property);
+    }
   }
 };
 

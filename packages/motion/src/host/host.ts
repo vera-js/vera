@@ -91,6 +91,8 @@ const collides = (texts: Map<string, string>, name: string, text: string, elemen
  * element cannot animate (the kernel then holds it, and runs this again only when the attribute is edited).
  */
 const run = (element: Element, parsed: Record<string, string>, words: MotionVocabulary, driver: MotionDriver) => {
+  /** The driver vets the keys it owns first (the scroll driver refuses the settings whose tier has not landed). */
+  if (driver.accepts && !driver.accepts(parsed, (code, args) => report(element, code, args))) return;
   const compiled: MotionCompiled | null = compile(parsed, settings, words, words.stagger?.(element) ?? null,
     (code, args) => report(element, code, args));
   if (!compiled) return;
@@ -108,7 +110,7 @@ const run = (element: Element, parsed: Record<string, string>, words: MotionVoca
     delivery.written.add(name);
     if (__DEV__) delivery.texts!.set(name, textOf(driver, compiled));
     driver.rules(delivery, name, compiled, (parent, selector, declarations) =>
-      writeRule(parent, selector, declarations, settings.allowUrls === true));
+      writeRule(parent, selector, declarations, settings.allowUrls === true), settings.allowUrls === true);
   } else if (__DEV__ && collides(delivery.texts!, name, textOf(driver, compiled), element)) return;
   element.setAttribute('data-vm-motion', name);
   driver.start(element, compiled);

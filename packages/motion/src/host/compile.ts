@@ -246,11 +246,12 @@ export const compile = (
   problem: Problem,
 ): MotionCompiled | null => {
   if (__DEV__) {
+    const playing = kindOf(parsed) === 'play';
     for (const key of Object.keys(parsed)) {
       if (CARRIED.has(key)) continue;
       /** A scroll key on an element the play driver runs: named, with the module and the setting that would take it. */
       if (SCROLL_KEYS.has(key)) {
-        if (kindOf(parsed) === 'play') problem('motion-key-other-driver', [key, 'scroll']);
+        if (playing) problem('motion-key-other-driver', [key, 'scroll']);
         continue;
       }
       problem('motion-no-such-key', [key, '']);
@@ -267,8 +268,15 @@ export const compile = (
     if (__DEV__ && parsed['stagger'] === undefined) problem('motion-no-keyframes', ['']);
     return null;
   }
-  const authoredPlay = parsed['play'] !== undefined ? strictNumber(unquote(parsed['play'])) : null;
-  const play = authoredPlay ?? settings.play;
+  const rawPlay = parsed['play'];
+  const authoredPlay = rawPlay !== undefined ? strictNumber(unquote(rawPlay)) : null;
+  /**
+   * **A scrub (`play: 'scroll'`) has no duration, and runs linear unless it names an ease**, as the full engine's scroll
+   * always has: scroll position IS its time, so an ease-out would distort where the element is for where the page is.
+   * Read from `play` itself, so an element with a numeric `play` stops at the first comparison.
+   */
+  const scrub = authoredPlay === null && rawPlay !== undefined && unquote(rawPlay) === 'scroll';
+  const play = scrub ? 0 : authoredPlay ?? settings.play;
   if (play === undefined || play === null) {
     if (__DEV__) problem('motion-no-play', []);
     return null;
@@ -282,7 +290,7 @@ export const compile = (
     if (__DEV__) problem('motion-setting-selector', ['when']);
     return null;
   }
-  const authoredEase = parsed['ease'] !== undefined ? unquote(parsed['ease']) : DEFAULT_EASE;
+  const authoredEase = parsed['ease'] !== undefined ? unquote(parsed['ease']) : scrub ? 'linear' : DEFAULT_EASE;
   const resolved = vocabulary.ease?.(authoredEase) ?? null;
   if (__DEV__ && !resolved && !vocabulary.ease && authoredEase.startsWith('spring')) {
     problem('motion-pack-unwired', ['ease', 'spring', 'springs']);
