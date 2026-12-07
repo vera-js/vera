@@ -21,7 +21,7 @@
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { contentHash } from '../contentHash.js';
-import { compile, kindOf, object, read } from './compile.js';
+import { compile, kindOf, lineOf, object, read } from './compile.js';
 import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
 import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionVocabulary } from '../types.js';
 
@@ -113,7 +113,7 @@ const run = (element: Element, parsed: Record<string, string>, words: MotionVoca
       writeRule(parent, selector, declarations, settings.allowUrls === true), settings.allowUrls === true);
   } else if (__DEV__ && collides(delivery.texts!, name, textOf(driver, compiled), element)) return;
   element.setAttribute('data-vm-motion', name);
-  driver.start(element, compiled);
+  driver.start(element, compiled, lineOf(parsed) ?? 100);
   return {
     destroy() {
       driver.stop(element);

@@ -1055,8 +1055,6 @@ export type MotionCompiled = {
   readonly promote: boolean;
   /** A selector that decides the played state instead of the viewport trigger, or null. */
   readonly when: string | null;
-  /** The trigger line: the element plays once its top crosses this percentage of the viewport (100: it enters). */
-  readonly line: number;
 };
 
 /** A stylesheet the host writes one root's rules into, and what it has already written there. */
@@ -1128,8 +1126,12 @@ export type MotionDriver = {
    * DEVELOPMENT only. A driver whose elements the host's own rules cover needs none.
    */
   readonly force?: () => void;
-  /** Start driving an element whose rules are written and whose name is set. */
-  readonly start: (element: Element, compiled: MotionCompiled) => void;
+  /**
+   * Start driving an element whose rules are written and whose name is set. `line` is its trigger line (the element
+   * plays once its top crosses this percentage of the viewport; 100: it enters). It rides beside `compiled`, not in it:
+   * the line writes no rule, so elements that differ only by line share one name and one rule set.
+   */
+  readonly start: (element: Element, compiled: MotionCompiled, line: number) => void;
   /** Stop driving an element; its rules stay, shared by others. */
   readonly stop: (element: Element) => void;
 };

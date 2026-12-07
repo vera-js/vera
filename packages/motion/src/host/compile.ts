@@ -406,6 +406,5 @@ export const compile = (
     once,
     promote,
     when,
-    line: lineOf(parsed) ?? 100,
   };
 };

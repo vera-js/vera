@@ -359,6 +359,11 @@ test('the trigger lines are classic\'s: entering by default, 85% for a preset, a
   p.kernel.wireDirectives([p.motion, p.transition, p.presets]);
   for (const id of ['a', 'b', 'c']) assert.equal(p.io.watched.has(p.doc.getElementById(id)), true, `CONTROL: #${id} is watched`);
   assert.deepEqual([...p.io.margins].sort(), ['0px 0px -15% 0px', '0px 0px -40% 0px', '0px 0px 0% 0px'], 'one observer per line');
+  /** The line writes no rule, so it is not in the name: #a and #c differ only by line and share one name (one rule set). */
+  const nameOf = (id) => p.doc.getElementById(id).getAttribute('data-vm-motion');
+  assert.match(nameOf('a') ?? '', /^vm[0-9a-z]{14}$/, 'CONTROL: #a is named');
+  assert.equal(nameOf('c'), nameOf('a'), 'one name for one rule set, whatever the line');
+  assert.notEqual(nameOf('b'), nameOf('a'), 'CONTROL: a different rule set (the preset) has its own name');
   const d = p.doc.getElementById('d');
   assert.equal(p.io.watched.has(d), false, 'two halves are the classic runtime\'s, not this driver\'s');
   assert.equal(d.hasAttribute('data-vm-motion'), false, 'and wait for the scroll driver unnamed, not refused');

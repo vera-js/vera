@@ -79,15 +79,15 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
   write(delivery.reduced, unforced(`${self}${self}`), [...compiled.on, ['transition-duration', '1ms']]);
 };
 
-const start = (element: Element, compiled: MotionCompiled): void => {
+const start = (element: Element, compiled: MotionCompiled, line: number): void => {
   if (arming.push(element) === 1) {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(arm);
     else arm();
   }
   if (compiled.when) return;
   if (compiled.once) latched.add(element);
-  let observer = observers.get(compiled.line);
-  if (!observer) observers.set(compiled.line, (observer = new IntersectionObserver(changed, { rootMargin: `0px 0px ${compiled.line - 100}% 0px` })));
+  let observer = observers.get(line);
+  if (!observer) observers.set(line, (observer = new IntersectionObserver(changed, { rootMargin: `0px 0px ${line - 100}% 0px` })));
   observer.observe(element);
 };
 
