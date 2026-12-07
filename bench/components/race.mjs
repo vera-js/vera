@@ -595,6 +595,33 @@ window.ready = true;`,
    * label, Shoelace's `sl-icon` by URL (its docs' way: it fetches the file, so its mount waits for `sl-load`). The floor
    * is the `<svg>` named by hand; the shell an empty custom element around it, named the same way.
    */
+  /**
+   * **Core's cost of one effect per element** (a diagnosis race, never a bar against rivals): the empty element's own
+   * button with N effects in its setup, each reading the host's `variant` signal and writing nothing. Each arm's time
+   * over N = 0's, divided by N, is what one standing effect costs an element at creation. A floor, not a ceiling: a
+   * component's effects track more signals and register cleanups. Run with VERA_RACE_VERA_ONLY=1.
+   */
+  effects: {
+    n: 300,
+    role: 'button',
+    atStop: 'button',
+    name: 'Save changes',
+    look: false,
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['variant'], ownsChildren: true }, () => {});", markup: '<x-vera-empty variant="brand"><button type="button">Save changes</button></x-vera-empty>' },
+    vera: Object.fromEntries(
+      [0, 1, 2, 4, 8].map((count) => [
+        `vera effects ${count}`,
+        {
+          load: [],
+          define: `const { define, effect } = await import('@verajs/core'); define({ tag: 'x-vera-e${count}', attributes: ['variant'], ownsChildren: true }, (host) => {${'effect(() => { host.variant; });'.repeat(count)}});`,
+          ran: [`x-vera-e${count}:defined`],
+          markup: `<x-vera-e${count} variant="brand"><button type="button">Save changes</button></x-vera-e${count}>`,
+        },
+      ]),
+    ),
+    competitors: {},
+    floor: '<button type="button">Save changes</button>',
+  },
   icon: {
     /** No look sheet: bar (a)'s floor stays as written (the looked floor, Q24, has nothing to carry). */
     look: false,
