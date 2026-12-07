@@ -17,9 +17,10 @@
  * neither is a build in ANOTHER tree (a worktree, the main checkout): wireit's lock is per tree, so only a process whose
  * working directory is inside this one counts (2026-10-09).
  */
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { globSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { buildJobs, freeCommitBytes } from './build-jobs.mjs';
 import { buildProcesses } from './build-processes.mjs';
 import { npmCommand } from './npm.mjs';
 import { orphanOutputs, packageFiles } from './packages.mjs';
@@ -53,7 +54,32 @@ console.log(
   `cleared ${cleared.length} build directories${orphans.length ? ` (${orphans.length} left where no package is: ${orphans.join(', ')})` : ''}${scratch.length ? ` (${scratch.length} scratch left by a killed suite: ${scratch.join(', ')})` : ''}`
 );
 
+/**
+ * The job count (`build-jobs.mjs`: 16 on Windows, wireit's default elsewhere), and on Windows the free commit at the
+ * start and the lowest seen, read every 15 s by a short PowerShell child (this script waits for each read, up to 20 s;
+ * the build, its own process tree with inherited output, does not): a job that still cannot start then arrives with
+ * the memory reading beside it.
+ */
+const jobs = buildJobs();
+const atStart = freeCommitBytes();
+const gb = (bytes) => (bytes === null ? 'unread' : `${(bytes / 2 ** 30).toFixed(1)} GB`);
+console.log(`clean build: ${jobs === undefined ? 'wireit default jobs' : `${jobs} jobs`}${atStart === null ? '' : `, free commit ${gb(atStart)} at the start`}`);
+let lowest = atStart;
+const sampler =
+  atStart === null
+    ? null
+    : setInterval(() => {
+        const free = freeCommitBytes();
+        if (free !== null && (lowest === null || free < lowest)) lowest = free;
+      }, 15000);
 const started = Date.now();
-const build = spawnSync(...npmCommand('npm', ['run', 'build']), { cwd: root, stdio: 'inherit' });
-console.log(`clean build: exit ${build.status}, ${((Date.now() - started) / 1000).toFixed(0)} s`);
-process.exit(build.status ?? 1);
+const env = jobs === undefined ? process.env : { ...process.env, WIREIT_PARALLEL: jobs };
+/** How the build ended: its code, the signal that killed it (a killed build is not a red one), or a spawn that failed. */
+const end = await new Promise((done) => {
+  const child = spawn(...npmCommand('npm', ['run', 'build']), { cwd: root, stdio: 'inherit', env });
+  child.on('error', (error) => done({ code: 1, how: `could not start: ${error.message}` }));
+  child.on('exit', (code, signal) => done(signal === null ? { code: code ?? 1, how: `exit ${code}` } : { code: 1, how: `killed by ${signal}` }));
+});
+if (sampler !== null) clearInterval(sampler);
+console.log(`clean build: ${end.how}, ${((Date.now() - started) / 1000).toFixed(0)} s${atStart === null ? '' : `, lowest free commit ${gb(lowest)}`}`);
+process.exit(end.code);
