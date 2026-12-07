@@ -139,8 +139,8 @@
       "gzip": 13248
     },
     "motion-ssr": {
-      "raw": 40638,
-      "gzip": 13359
+      "raw": 40714,
+      "gzip": 13390
     },
     "motion-client": {
       "raw": 9122,
@@ -155,8 +155,8 @@
       "gzip": 876
     },
     "motion-scroll": {
-      "raw": 68590,
-      "gzip": 22561
+      "raw": 68666,
+      "gzip": 22591
     },
     "motion-paint": {
       "raw": 668,
