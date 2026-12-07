@@ -37,7 +37,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/directives/standalone` | 33.59 KB | 12.42 KB |
 | `@verajs/directives/core` | 4.23 KB | 1.93 KB |
 | `@verajs/directives/expressions` | 5.77 KB | 2.39 KB |
-| `@verajs/directives/interactions` | 11.17 KB | 4.09 KB |
+| `@verajs/directives/interactions` | 11.47 KB | 4.26 KB |
 | `@verajs/directives/query` | 7.55 KB | 3.18 KB |
 | `@verajs/directives/sensors` | 7.86 KB | 3.13 KB |
 | `@verajs/directives/remote` | 9.39 KB | 3.82 KB |
@@ -46,13 +46,13 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/client` | 8.91 KB | 3.32 KB |
 | `@verajs/motion/host` | 6.82 KB | 3.16 KB |
 | `@verajs/motion/transition` | 1.68 KB | 876 B |
-| `@verajs/motion/scroll` | 66.80 KB | 21.96 KB |
+| `@verajs/motion/scroll` | 66.92 KB | 22.02 KB |
 | `@verajs/motion/paint` | 668 B | 452 B |
 | `@verajs/motion/path` | 1.44 KB | 777 B |
 | `@verajs/motion/sequence` | 12.22 KB | 4.54 KB |
 | `@verajs/motion/split` | 11.26 KB | 4.13 KB |
 | `@verajs/motion/host-ssr` | 13.10 KB | 4.77 KB |
-| `@verajs/motion/presets` | 1.10 KB | 386 B |
+| `@verajs/motion/presets` | 1.21 KB | 457 B |
 | `@verajs/motion/springs` | 523 B | 389 B |
 | `@verajs/motion/stagger` | 552 B | 366 B |
 | `@vera-components/select` | 33.51 KB | 10.64 KB |

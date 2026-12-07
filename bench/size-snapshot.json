@@ -119,8 +119,8 @@
       "gzip": 2452
     },
     "directives-interactions": {
-      "raw": 11436,
-      "gzip": 4193
+      "raw": 11749,
+      "gzip": 4366
     },
     "directives-query": {
       "raw": 7733,
@@ -155,8 +155,8 @@
       "gzip": 876
     },
     "motion-scroll": {
-      "raw": 68406,
-      "gzip": 22487
+      "raw": 68522,
+      "gzip": 22544
     },
     "motion-paint": {
       "raw": 668,
@@ -176,11 +176,11 @@
     },
     "motion-host-ssr": {
       "raw": 13412,
-      "gzip": 4884
+      "gzip": 4886
     },
     "motion-presets": {
-      "raw": 1131,
-      "gzip": 386
+      "raw": 1241,
+      "gzip": 457
     },
     "motion-springs": {
       "raw": 523,
