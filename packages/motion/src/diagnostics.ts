@@ -92,10 +92,26 @@ export const PROSE: Record<string, Prose> = {
     `${where}: no such key.`,
     meant ? `Did you mean ${meant}?` : 'Check the spelling, or wire the module that provides it.',
   ],
-  'motion-scroll-not-yet': (key) => [
-    `"${key}" is not supported on a scroll-driven element yet, so this element is not animated.`,
-    `Remove "${key}", or drive this element with the full motion engine until the scroll driver carries it.`,
+  /* The scroll driver's own refusals (`@verajs/motion/scroll`), carried from the retired September motion pack. */
+  'motion-sensor-self-feed': (when) => [
+    `this element senses its own position (in-view) while "when: '${when}'" gates an animation that MOVES it; if the sensor feeds that gate, the trigger line can sit inside the element's own travel and it wiggles at frame rate.`,
+    'Put data-vd-in-view on an untransformed wrapper; the box then animates without ever crossing its own line.',
   ],
+  'motion-group-on-member': () => [
+    'motion-group configures a REGION for descendants; the element carrying it animates in the region above.',
+  ],
+  'motion-group-not-object': () => ['motion-group takes a braced object.'],
+  'motion-group-parse-failed': (detail) => [`motion-group could not parse: ${detail}`],
+  'motion-group-axis': (key) => [`motion-group ${key}: is 'vertical' or 'horizontal'.`],
+  'motion-group-scroller': (key) => [`motion-group ${key}: is a selector matching one element on the page.`],
+  'motion-group-duration': (key) => [`motion-group ${key}: must be a number from 0 to 3600.`],
+  'motion-breakpoint-unusable': (name) => [`breakpoint ${name} is not a usable [min, max]; ignoring it.`],
+  'motion-option-not-boolean': (key, given) => [`${key} must be true or false, not ${given}; using the default.`],
+  'motion-option-unusable': (name, given, fallback) => [
+    `${name} ${given} is not usable; ${fallback ? `using ${fallback}.` : 'ignoring it.'}`,
+  ],
+  'motion-onprogress-not-fn': () => ['onProgress is not a function; ignoring it.'],
+  'motion-onprogress-threw': () => ['onProgress threw, so it is being ignored from here on.'],
   'motion-key-other-driver': (key, module) => [
     `"${key}" belongs to the ${module} driver, and this element is not scrubbed by scroll.`,
     `To scrub it with scroll, give it play: 'scroll' and wire @verajs/motion/${module}; otherwise remove "${key}".`,

@@ -1,5 +1,5 @@
 /**
- * **Where the lean host's rules go: one `<style data-vm-sheet>` per root**, the document's head or the shadow root
+ * **Where the lean host's rules go: one `<style data-vm-sheet="host">` per root**, the document's head or the shadow root
  * itself, so an element's rules live in the root that styles it (CSSOM containment: a rule is written through
  * `insertRule` and `setProperty`, never as text a value could break out of).
  *
@@ -112,10 +112,15 @@ export const deliveryFor = (root: Document | ShadowRoot): MotionDelivery | null 
   if (found) return found;
   const isDocument = root.nodeType === 9;
   const parent: ParentNode = isDocument ? (root as Document).head : root;
-  const existing = parent.querySelector<HTMLStyleElement>('style[data-vm-sheet]');
+  /**
+   * **Its own marker value, `host`, read exactly**: the classic runtime (the scroll driver's) marks its fallback and
+   * server sheets `data-vm-sheet="motion"` and rewrites that element's text whole, so the two must never find each
+   * other's sheet.
+   */
+  const existing = parent.querySelector<HTMLStyleElement>('style[data-vm-sheet="host"]');
   const element = existing ?? (isDocument ? (root as Document) : root.ownerDocument!).createElement('style');
   if (!existing) {
-    element.setAttribute('data-vm-sheet', 'motion');
+    element.setAttribute('data-vm-sheet', 'host');
     parent.appendChild(element);
   }
   const sheet = element.sheet;

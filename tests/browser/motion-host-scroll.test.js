@@ -1,119 +1,136 @@
 /**
- * **The scroll driver in real engines** (`@verajs/motion/scroll` on the lean host): what jsdom cannot show. An element
- * the page can scroll past runs on the engine's own `view()` timeline; one behind an `overflow: hidden` wrapper (where
- * `view()` would bind to the wrapper and freeze at mid-range) is left on the cascade tier and still follows the page;
- * reduced motion removes the animation; and no keyframe the driver writes holds a value that fetches.
+ * **The scroll driver under REAL geometry** (`@verajs/motion/scroll`, the classic runtime behind the lean host): the half
+ * jsdom cannot answer. The retired September motion pack's scrub rows (`directives-motion`), carried over with their
+ * claims unchanged; each value says `play: 'scroll'`, how the lean host picks this driver. Values are asserted as ORDER
+ * and BOUNDS, never exact numbers: viewport size differs per engine and per runner config.
  *
- * The node suite (`tests/motion-host-scroll.test.mjs`) covers the driver's rules and refusals; this file is the platform half.
+ * `inertia: 0` throughout, so values track scroll exactly and no assertion waits on a transition it cannot see finish.
+ * The pack's threshold-`play` and `paint` rows are not here: a numeric `play` is the play driver's under the lean host,
+ * and the paint vocabulary's wiring is its own piece.
  */
 import { expect } from '@esm-bundle/chai';
-import { emulateMedia } from '@web/test-runner-commands';
-import { until } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
+import { until } from './until.js';
 
-const FADE = "{ keyframes: { opacity: '0, 1' }, play: 'scroll' }";
-const filterOf = (el) => getComputedStyle(el).filter;
-const frames = (n = 2) => new Promise((resolve) => {
-  const step = () => (--n <= 0 ? resolve() : requestAnimationFrame(step));
-  requestAnimationFrame(step);
-});
+wireDirectives([motion, scroll]);
 
-let host;
-before(() => { wireDirectives([motion, scroll]); });
-beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); window.scrollTo(0, 0); });
+const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const settle = async () => {
+  await new Promise((r) => setTimeout(r, 0));
+  await frame();
+  await frame();
+};
+
+/** Scroll, then let the rAF-aligned listener run its pass. */
+const scrollTo = async (y) => {
+  window.scrollTo(0, y);
+  await frame();
+  await frame();
+};
+
+/** COMPUTED style, the one place every write path must agree. Filter carries opacity(); transform's m42 is translateY. */
+const opacityOf = (el) => {
+  const match = /opacity\(([\d.]+)\)/.exec(getComputedStyle(el).filter);
+  return match ? Number(match[1]) : NaN;
+};
+const translateOf = (el) => {
+  const match = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform);
+  return match ? Number(match[1].split(',')[5]) : NaN;
+};
+
+const page = (inner) => {
+  const host = document.createElement('div');
+  host.innerHTML = `<div style="height:${window.innerHeight * 3}px"></div>${inner}<div style="height:${window.innerHeight * 3}px"></div>`;
+  document.body.appendChild(host);
+  return host;
+};
+
+/** The element is taken by the classic runtime once its content hash is set. */
+const started = (el) => until(() => /^[0-9a-z]{14}$/.test(el.getAttribute('data-vm-motion') ?? ''), 'the element to start', 3000);
+
 afterEach(async () => {
-  host.remove();
   window.scrollTo(0, 0);
-  await emulateMedia({ reducedMotion: 'no-preference' });
+  document.querySelectorAll('body > div').forEach((n) => n.remove());
+  await settle();
 });
-
-/** An element two viewports down a page with two viewports after it, optionally inside a wrapper with `overflow`. */
-const mount = (overflow = null) => {
-  const before = document.createElement('div');
-  before.style.height = '200vh';
-  const el = document.createElement('div');
-  el.textContent = 'x';
-  el.style.height = '100px';
-  el.setAttribute('data-vd-motion', FADE);
-  const after = document.createElement('div');
-  after.style.height = '200vh';
-  let parent = el;
-  if (overflow) {
-    parent = document.createElement('div');
-    parent.style.overflow = overflow;
-    parent.append(el);
-  }
-  host.append(before, parent, after);
-  return el;
-};
-
-/** The element's filter with its top at `fraction` of the viewport's height, once two frames have passed. */
-const at = async (el, fraction) => {
-  window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - innerHeight * fraction);
-  await frames(3);
-  return filterOf(el);
-};
 
 describe('the scroll driver in a real engine', () => {
-  it('an element the page scrolls past runs on the native view() timeline and follows the scroll', async () => {
-    const el = mount();
-    await until(() => el.hasAttribute('data-vm-native'), 'the element to be opted into the native tier', 3000);
-    const [animation] = el.getAnimations();
-    expect(typeof ViewTimeline === 'function' && animation?.timeline instanceof ViewTimeline, 'on a view timeline').to.equal(true);
-    const entering = await at(el, 0.9);
-    const inside = await at(el, 0.3);
-    expect(entering, 'CONTROL: the two positions differ').to.not.equal(inside);
-    expect(inside, 'further in, further along').to.not.equal('opacity(0)');
+  it('the timeline follows scroll: clamped start below the fold, mid-flight between, clamped end above', async () => {
+    const host = page(`<div id="t" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40px, 100% 0px' }, play: 'scroll', inertia: 0 }" style="height:100px">x</div>`);
+    const el = host.querySelector('#t');
+    await started(el);
+    await settle();
+
+    expect(opacityOf(el), 'start: opacity clamps to the first keyframe').to.equal(0);
+    expect(translateOf(el), 'start: translate clamps too').to.equal(40);
+
+    const mid = el.offsetTop - window.innerHeight / 2;
+    await scrollTo(mid);
+    const opacity = opacityOf(el);
+    const translate = translateOf(el);
+    expect(opacity, 'mid: strictly between the keyframes').to.be.greaterThan(0).and.lessThan(1);
+    expect(translate, 'mid: moving toward rest').to.be.greaterThan(0).and.lessThan(40);
+
+    await scrollTo(mid + window.innerHeight / 2);
+    expect(opacityOf(el), 'more scroll, more progress').to.be.greaterThan(opacity);
+    expect(translateOf(el), 'and less remaining travel').to.be.lessThan(translate);
+
+    await scrollTo(el.offsetTop + window.innerHeight * 2.5);
+    expect(opacityOf(el), 'end: opacity clamps to the last keyframe').to.equal(1);
+    expect(translateOf(el), 'end: translate rests').to.equal(0);
   });
 
-  it('an element behind overflow: hidden stays on the cascade tier, and still follows the scroll', async () => {
-    const el = mount('hidden');
-    await until(() => el.style.getPropertyValue('--vm-r0') !== '', 'the element to be measured for the cascade', 3000);
-    expect(el.hasAttribute('data-vm-native'), 'never opted into view(), which would freeze it at mid-range').to.equal(false);
-    const entering = await at(el, 0.9);
-    const inside = await at(el, 0.3);
-    expect(entering, 'it moves with the page').to.not.equal(inside);
+  it('the stagger cascade is real offsets: siblings at one scroll position sit at descending progress', async () => {
+    const host = page(`
+      <div data-vd-motion="{ stagger: '15%', play: 'scroll' }">
+        <div class="s" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', inertia: 0 }" style="height:40px">a</div>
+        <div class="s" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', inertia: 0 }" style="height:40px">b</div>
+        <div class="s" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', inertia: 0 }" style="height:40px">c</div>
+      </div>`);
+    const items = [...host.querySelectorAll('.s')];
+    for (const item of items) await started(item);
+    await settle();
+    await scrollTo(items[0].offsetTop - window.innerHeight / 2);
+    const values = items.map(opacityOf);
+    for (const v of values) expect(v, 'every member is animating').to.be.greaterThan(0).and.lessThan(1);
+    expect(values[0], 'first leads second').to.be.greaterThan(values[1]);
+    expect(values[1], 'second leads third').to.be.greaterThan(values[2]);
   });
 
-  it('an element inside a box that scrolls on its own follows the PAGE scroll (the stated limit, as the full engine)', async () => {
-    const el = mount('auto');
-    await until(() => el.style.getPropertyValue('--vm-r0') !== '', 'the element to be measured for the cascade', 3000);
-    expect(el.hasAttribute('data-vm-native'), 'a scroll container in between keeps it off view()').to.equal(false);
-    const entering = await at(el, 0.9);
-    const inside = await at(el, 0.3);
-    expect(entering, 'the page scroll moves it').to.not.equal(inside);
+  it('when GATES a scrub: closed it rests at the start, open it tracks scroll', async () => {
+    const host = page(`<div id="w" data-vd-motion="{ keyframes: { opacity: '0% 0.2, 100% 0.8' }, play: 'scroll', when: '.go', inertia: 0 }" style="height:50px">x</div>`);
+    const el = host.querySelector('#w');
+    await started(el);
+    await settle();
+    expect(opacityOf(el), 'unmatched: the authored start').to.equal(0.2);
+    await scrollTo(el.offsetTop);
+    expect(opacityOf(el), 'and still, wherever the page is scrolled').to.equal(0.2);
+
+    el.classList.add('go');
+    await settle();
+    /** A matching element resumes the ordinary scrub, so here it sits BETWEEN the ends: "not 0.2" would pass a jump too. */
+    const live = opacityOf(el);
+    expect(live, 'matched: scrubbing with the page').to.be.greaterThan(0.2);
+    expect(live, 'matched: and not jumped to the end').to.be.lessThan(0.8);
+
+    el.classList.remove('go');
+    await settle();
+    expect(opacityOf(el), 'closed again: back to the start').to.equal(0.2);
   });
 
-  it('reduced motion removes the animation and shows the element as authored', async () => {
-    await emulateMedia({ reducedMotion: 'reduce' });
-    const el = mount();
-    await until(() => el.hasAttribute('data-vm-motion'), 'the element to be marked', 3000);
-    await frames(2);
-    expect(el.getAnimations().length, 'no animation runs').to.equal(0);
-    expect(filterOf(el), 'the authored style, not the first frame').to.equal('none');
-  });
-
-  it('no keyframe the driver writes holds a value that fetches (each keyframe\'s own serialized style)', async () => {
-    const values = ['url(x.png)', 'u\\72l(x.png)', '\\75 rl(x.png)', 'image-set("a.png" 1x)', 'src(x.png)'];
-    for (const value of values) {
-      const el = document.createElement('div');
-      el.setAttribute('data-vd-motion', `{ keyframes: { '--k': "0% none, 100% ${value.replace(/"/g, "'")}" }, play: 'scroll' }`);
-      host.append(el);
-    }
-    const control = document.createElement('div');
-    control.setAttribute('data-vd-motion', "{ keyframes: { '--k': '0% red, 100% blue' }, play: 'scroll' }");
-    host.append(control);
-    await until(() => control.hasAttribute('data-vm-motion'), 'CONTROL: a plain value is written', 3000);
-    const held = [];
-    for (const sheet of [...document.querySelectorAll('style[data-vm-sheet]')].map((s) => s.sheet)) {
-      for (const rule of sheet.cssRules) {
-        if (rule.type !== CSSRule.KEYFRAMES_RULE) continue;
-        for (const frame of rule.cssRules) held.push(frame.style.getPropertyValue('--k'));
-      }
-    }
-    expect(held.some((v) => v.includes('blue')), `CONTROL: the plain value reached its keyframe: ${held}`).to.equal(true);
-    expect(held.filter((v) => /url|src\(|image-set|\\/i.test(v)), 'no fetching value in any keyframe').to.deep.equal([]);
+  it('teardown returns the element to its natural state with the page scrolled anywhere', async () => {
+    const host = page(`<div id="d" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40px, 100% 0px' }, play: 'scroll', inertia: 0 }" style="height:100px">x</div>`);
+    const el = host.querySelector('#d');
+    await started(el);
+    await settle();
+    await scrollTo(el.offsetTop - window.innerHeight / 2);
+    expect(translateOf(el), 'animating mid-page').to.be.greaterThan(0);
+    el.removeAttribute('data-vd-motion');
+    await settle();
+    expect(el.style.transform, 'nothing of the driver left behind').to.equal('');
+    expect(el.style.filter).to.equal('');
+    expect(getComputedStyle(el).transform, 'and nothing computed from it').to.equal('none');
   });
 });

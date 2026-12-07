@@ -122,6 +122,15 @@ const run = (element: Element, parsed: Record<string, string>, words: MotionVoca
   };
 };
 
+/**
+ * Hand an element to a driver that owns it whole (`MotionDriver.attach`): the driver parses the raw value itself, so
+ * the host neither compiles it nor checks its keys, and every problem is reported once, by the driver.
+ */
+const attach = (element: Element, value: string, driver: MotionDriver) => {
+  const off = driver.attach!(element, value);
+  return off && { destroy: off };
+};
+
 /** The directive: `data-vd-motion`, after state and split (45, the engine's own order). */
 const directive = (seams: MotionKernelSeams) => ({
   name: 'motion',
@@ -133,7 +142,7 @@ const directive = (seams: MotionKernelSeams) => ({
     /** One call, kept a call: pasted into init as an IIFE it built a function object per element (Chromium n1000 +4.9%, 2026-12-06). */
     const kind = /*@__NOINLINE__*/ kindOf(parsed);
     const driver = seams.seam(SEAM[kind]) as MotionDriver | undefined;
-    if (driver) return run(element, parsed, words, driver);
+    if (driver) return driver.attach ? attach(element, value, driver) : run(element, parsed, words, driver);
     /** The kernel holds THIS teardown for the element's life, so a late start puts its own teardown in the slot. */
     const slot: Waiting = { value, kind };
     waiting.set(element, slot);
@@ -178,7 +187,7 @@ const started = (driver: MotionDriver): void => {
     waiting.delete(element);
     const words = vocabulary(wired);
     const parsed = read(slot.value, words, (code, args) => report(element, code, args));
-    if (parsed) slot.stop = run(element, parsed, words, driver)?.destroy;
+    if (parsed) slot.stop = (driver.attach ? attach(element, slot.value, driver) : run(element, parsed, words, driver))?.destroy;
   }
 };
 

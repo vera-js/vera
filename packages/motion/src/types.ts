@@ -1108,6 +1108,13 @@ export type MotionDriver = {
    * then holds it, unmarked), after `problem` has said why in development.
    */
   readonly accepts?: (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void) => boolean;
+  /**
+   * **Own the element whole**: parse, deliver and drive it with the driver's own code, from the raw attribute value.
+   * Answers its teardown, or nothing when the element cannot animate. A driver that has this is handed the element
+   * INSTEAD of the host's compile, naming and key checks, so the element's problems are reported once, in the driver's
+   * words. The scroll driver has it: it runs the classic runtime, whose parser, delivery and diagnostics are its own.
+   */
+  readonly attach?: (element: Element, value: string) => (() => void) | undefined;
   /** Start driving an element whose rules are written and whose name is set. */
   readonly start: (element: Element, compiled: MotionCompiled) => void;
   /** Stop driving an element; its rules stay, shared by others. */

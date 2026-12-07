@@ -249,7 +249,7 @@ const PINS = {
   'packages/motion/dist/vera-motion-ssr.min.js': 15,
   'packages/motion/dist/vera-motion-stagger.min.js': 0,
   'packages/motion/dist/vera-motion-transition.min.js': 0,
-  'packages/motion/dist/vera-motion-scroll.min.js': 2, // the scrub driver, new: raced with its page (kernel, host, scroll)
+  'packages/motion/dist/vera-motion-scroll.min.js': 36, // 2 → 36 (2026-12-07): the scrub driver IS the classic runtime now (internal's 33 + the retired pack's single-use glue); raced with the whole at the end
   'packages/motion/dist/vera-motion.min.js': 16,
   'packages/renderer/dist/vera-renderer-elements.min.js': 4,
   'packages/renderer/dist/vera-renderer-hydrate-slots.min.js': 0,

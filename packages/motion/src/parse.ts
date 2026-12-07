@@ -207,6 +207,11 @@ const readSetting = (
   no: (why: string, args?: readonly string[]) => void,
   out: Record<string, string | number | boolean>
 ): void => {
+  /**
+   * **`play: 'scroll'` is the lean host's name for this runtime's default**, scrubbing by scroll: the host reads it to
+   * pick the scroll driver, and the driver hands the same value here. Read as no `play` at all, which is what it means.
+   */
+  if (key === 'play' && value === 'scroll') return;
   /** A module validates its own settings; the built-in types follow. */
   if (def.parse) {
     /** A throw is the same answer as `null` — see `parseMeasure`. */
