@@ -9,7 +9,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { load } from './dist.mjs';
+import { isProduction, load } from './dist.mjs';
 
 let count = 0;
 const page = async (body) => {
@@ -116,6 +116,31 @@ test('a pack wired BEFORE the scroll driver waits on the kernel and reaches it; 
     await tick();
   });
   assert.ok(unwired.length > 0, `CONTROL: with no paint wired, the paint key is refused: ${unwired}`);
+});
+
+test('the host\'s enableMotion() forces scroll elements too, in development only; production has no override', async () => {
+  const p = await page(`<div id="s" data-vd-motion="${SCROLLED}"></div>`);
+  /** The visitor asks for less motion: classic's preference read answers through matchMedia. */
+  const reduce = (query) => ({ matches: /reduce/.test(query), media: query, onchange: null,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  p.dom.window.matchMedia = reduce;
+  globalThis.matchMedia = reduce;
+  const { enableMotion } = await load('motion/host', `?seam-${count}`);
+  await quiet(async () => {
+    p.kernel.wireDirectives([p.motion, p.scroll]);
+    await tick();
+  });
+  const still = p.el('s').style.getPropertyValue('--vm-p');
+  enableMotion();
+  await tick();
+  const after = p.el('s').style.getPropertyValue('--vm-p');
+  delete globalThis.matchMedia;
+  if (isProduction) {
+    assert.equal(after, still, 'production: the visitor\'s setting holds');
+    return;
+  }
+  assert.equal(still, '', `CONTROL: reduced, the scroll element is not driven (${JSON.stringify(still)})`);
+  assert.notEqual(after, '', 'forced in development: the scroll element is driven');
 });
 
 test('the host\'s scroll-key table equals the scroll driver\'s own keys, both ways (read from source)', () => {

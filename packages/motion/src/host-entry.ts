@@ -9,5 +9,5 @@
  */
 export { motion } from './host/host.js';
 /** Show motion while the system asks for less, in development only; a no-op in production. */
-export { enableMotion } from './host/deliver.js';
+export { enableMotion } from './host/host.js';
 export type { MotionHostOptions, MotionDriver, MotionCompiled, MotionDelivery, MotionDeclaration, MotionWrite, MotionVocabulary, MotionKernelSeams } from './types.js';

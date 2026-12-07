@@ -1115,6 +1115,11 @@ export type MotionDriver = {
    * words. The scroll driver has it: it runs the classic runtime, whose parser, delivery and diagnostics are its own.
    */
   readonly attach?: (element: Element, value: string) => (() => void) | undefined;
+  /**
+   * Show this driver's motion even while the system asks for less: the host's `enableMotion()` calls it, in
+   * DEVELOPMENT only. A driver whose elements the host's own rules cover needs none.
+   */
+  readonly force?: () => void;
   /** Start driving an element whose rules are written and whose name is set. */
   readonly start: (element: Element, compiled: MotionCompiled) => void;
   /** Stop driving an element; its rules stay, shared by others. */

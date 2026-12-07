@@ -19,7 +19,7 @@
  */
 import { SHARED, diagnostic, parseValue, isObject } from '@verajs/shared-utils';
 import type { Parsed, ParsedObject } from '@verajs/shared-utils';
-import { createRegion, configurePreferences } from '../group.js';
+import { createRegion, configurePreferences, enableMotion as forceClassic } from '../group.js';
 import { parseMotion, forgetStagger, staggerHost, MOTION_ATTR } from '../parse.js';
 import { parseEasing, parseSelector, parseOrigin, pageProblem, elementProblem, registerVocabulary } from '../schema.js';
 import { wireFunctions } from '../functions.js';
@@ -384,6 +384,8 @@ const driver: MotionDriver = {
   shape: 'c',
   keys: KEYS,
   attach,
+  /** The classic runtime's own override, reached only through the host's development-only `enableMotion()`. */
+  force: __DEV__ ? forceClassic : undefined,
   rules() {},
   start() {},
   stop() {},
@@ -437,6 +439,8 @@ const takePacks = (seams: MotionKernelSeams): void => {
 const connect = (options: ScrollOptions) => (seams: MotionKernelSeams): void => {
   resolveOptions(options);
   takePacks(seams);
+  /** `enableMotion()` called before this driver was wired: honor it now (development only). */
+  if (__DEV__ && (seams.seam('motion') as { forced?: () => boolean } | undefined)?.forced?.()) forceClassic();
   seams.directive(group);
   seams.contribute('motion-driver-scroll', driver);
   (seams.seam('motion') as { started?: (d: MotionDriver) => void } | undefined)?.started?.(driver);

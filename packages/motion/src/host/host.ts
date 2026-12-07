@@ -22,7 +22,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { contentHash } from '../contentHash.js';
 import { compile, kindOf, object, read } from './compile.js';
-import { deliveryFor, writeRule } from './deliver.js';
+import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
 import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionVocabulary } from '../types.js';
 
 declare const __DEV__: boolean;
@@ -172,7 +172,7 @@ const connect = (seams: MotionKernelSeams): void => {
   }
   wired = seams;
   seams.directive(directive(seams));
-  seams.contribute('motion', { started, object });
+  seams.contribute('motion', { started, object, forced: __DEV__ ? forced : undefined });
 };
 
 /**
@@ -200,4 +200,17 @@ export const motion = (options: MotionHostOptions | MotionKernelSeams = {}): ((s
   if ((options as MotionKernelSeams)._$seams$) return connect(options as MotionKernelSeams);
   settings = options as MotionHostOptions;
   return connect;
+};
+
+/**
+ * **Show motion even while the system asks for less — in DEVELOPMENT only** (the force override is development-only,
+ * 2026-11-30): the host's roots, and the scroll driver's elements through its `force` (the classic runtime's own
+ * override, reached only from here, so production carries none of it). A scroll driver wired later asks the host's
+ * `forced()` when it connects.
+ */
+export const enableMotion = (): void => {
+  if (__DEV__) {
+    forceRoots();
+    (wired?.seam(SEAM.scroll) as MotionDriver | undefined)?.force?.();
+  }
 };

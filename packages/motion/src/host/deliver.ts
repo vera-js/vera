@@ -49,6 +49,9 @@ export const enableMotion = (): void => {
   }
 };
 
+/** Whether `enableMotion()` has been called. Development only: production never forces, so this is always false there. */
+export const forced = (): boolean => forcing;
+
 /**
  * The reduced-motion rule's selector. In development it steps aside for a root the force override marked; in
  * production it is the selector itself, so nothing can unset it.
