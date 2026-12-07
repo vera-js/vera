@@ -186,6 +186,7 @@ const PACKAGES = {
   '@verajs/directives/sensors': 'directives/sensors',
   '@verajs/motion/host': 'motion/host',
   '@verajs/motion/transition': 'motion/transition',
+  '@verajs/motion/scroll': 'motion/scroll',
   '@verajs/motion/presets': 'motion/presets',
   '@verajs/motion/springs': 'motion/springs',
   '@verajs/motion/stagger': 'motion/stagger',

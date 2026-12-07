@@ -240,6 +240,7 @@ export const ENTRY = {
   'motion/client': ['motion', 'vera-motion-client'],
   'motion/host': ['motion', 'vera-motion-host'],
   'motion/transition': ['motion', 'vera-motion-transition'],
+  'motion/scroll': ['motion', 'vera-motion-scroll'],
   'motion/presets': ['motion', 'vera-motion-presets'],
   'motion/springs': ['motion', 'vera-motion-springs'],
   'motion/stagger': ['motion', 'vera-motion-stagger'],

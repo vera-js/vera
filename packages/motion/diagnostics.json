@@ -132,6 +132,14 @@
       "fix": "Give each property its own ease (or align the stops), and CSS carries it."
     },
     {
+      "code": "motion-scroll-not-yet",
+      "params": [
+        "key"
+      ],
+      "message": "\"{key}\" is not supported on a scroll-driven element yet, so this element is not animated.",
+      "fix": "Remove \"{key}\", or drive this element with the full motion engine until the scroll driver carries it."
+    },
+    {
       "code": "motion-key-other-driver",
       "params": [
         "key",

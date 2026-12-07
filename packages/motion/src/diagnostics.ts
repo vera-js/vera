@@ -92,6 +92,10 @@ export const PROSE: Record<string, Prose> = {
     `${where}: no such key.`,
     meant ? `Did you mean ${meant}?` : 'Check the spelling, or wire the module that provides it.',
   ],
+  'motion-scroll-not-yet': (key) => [
+    `"${key}" is not supported on a scroll-driven element yet, so this element is not animated.`,
+    `Remove "${key}", or drive this element with the full motion engine until the scroll driver carries it.`,
+  ],
   'motion-key-other-driver': (key, module) => [
     `"${key}" belongs to the ${module} driver, and this element is not scrubbed by scroll.`,
     `To scrub it with scroll, give it play: 'scroll' and wire @verajs/motion/${module}; otherwise remove "${key}".`,

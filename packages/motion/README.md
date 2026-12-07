@@ -21,8 +21,9 @@ their own runtime, or emit first frames at build time.
 | `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->13 239 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 188 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
-| `./host` | <!--size:motion-host.gzip.bytes-->2 916 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./host` | <!--size:motion-host.gzip.bytes-->2 964 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./transition` | <!--size:motion-transition.gzip.bytes-->837 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
+| `./scroll` | <!--size:motion-scroll.gzip.bytes-->1 891 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` follows the element through the viewport, on the engine's own `view()` timeline where it can |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->376 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
@@ -55,6 +56,15 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A scroll driver's key (`scroll`, `anchor`,
   `pin`, `progress`, the inertia keys) on an element without `play: 'scroll'` is named in development
   (`motion-key-other-driver`) instead of read as an unknown key.
+- **`play: 'scroll'` scrubs instead of playing**, with `./scroll` wired beside the host
+  (`wireDirectives([motion, scroll])`): the element's keyframes follow it from the moment it enters at the bottom of the
+  viewport to the moment it leaves at the top, linear unless the value names an `ease`. Where the engine has
+  `animation-timeline: view()` and nothing between the element and the page is a scroll container, it runs on the
+  engine's own timeline with no script per scroll; anywhere else the driver writes one scroll variable the element
+  seeks by. Both follow the page's scroll: an element inside a box that scrolls on its own moves with the page, not
+  with the box. The custom range (`scroll`), `anchor`, `pin`, the inertia keys, `progress`, and `stagger`, `when` and
+  `run-once` on a scroll element are not carried yet: such an element is held, and development names the key
+  (`motion-scroll-not-yet`).
 - **A value that can load a URL is refused** (`url()`, `image-set()`, `image()`, `cross-fade()`, `element()`, `src()`,
   and any backslash escape), checked on what you wrote and again on what the stylesheet serialized. Pass
   `allowUrls: true` only for markup that is yours: an attribute that fetches can report that a page was viewed.
