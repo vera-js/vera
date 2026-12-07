@@ -773,6 +773,13 @@ from another machine, or after that is undone, has a variable changed.
   textarea, and `tests/browser/textarea.test.js` pins the gap (false on WebKit on Windows, true on Chromium and Firefox) so it is
   noticed when it closes; off Windows it takes either answer until measured there. (Playwright's WebKit 27, Windows,
   headless, 2026-12-06; macOS, Linux and Safari not measured.)
+- **`style.setProperty` sets nothing unless the priority is empty or `important` (ASCII case-insensitive); jsdom writes
+  the value under any priority** (2026-12-07). After `setProperty('color', 'blue')`, a `setProperty('color', 'red', p)`
+  leaves `blue` for `bogus`, ` important` and `!important`, and sets `red` for `''`, `important` and `IMPORTANT` (with
+  priority `important` for the last two), on Chromium (build 1255), Firefox 159 (build 1572) and WebKit 27.2 (build 2388)
+  under Playwright 1.65.1, headless; jsdom 25.0.1 (cssstyle 4.1.0) writes `red` under `bogus`. Consequence: the server
+  shim follows the engines, and that row is judged against them (`tests/browser/ssr-element-names.test.js`), not in the
+  jsdom differential.
 
 ## Rendering, frames and timing
 
