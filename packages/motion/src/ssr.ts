@@ -28,6 +28,8 @@ import { STAGGER_PROPERTY } from './registry.js';
 
 import { pageProblem, problemLine, registerVocabulary, setProblemReporter } from './schema.js';
 import type { DroppedElement, Generated, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
+import { accept } from './host/register.js';
+import type { VocabularyItem } from './host/vocabulary.js';
 
 
 
@@ -244,7 +246,7 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
    * registrar is contributed before the wire runs, so the scroll driver finds it and leaves it alone, and every pack,
    * before or after the driver, lands here. Tick functions run only in a browser, so they are not taken.
    */
-  seams.contribute('motion-vocabulary', { push: (item: { rows: never }): number => (registerVocabulary(item.rows), 0) });
+  seams.contribute('motion-vocabulary', { push: (item: VocabularyItem): number => accept(item) });
   for (const entry of options.wire ?? []) {
     if (typeof entry === 'function') (entry as (s: object) => void)(seams);
     else registerVocabulary(entry as never);

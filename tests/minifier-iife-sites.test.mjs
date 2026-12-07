@@ -244,13 +244,13 @@ const PINS = {
   'packages/motion/dist/vera-motion-client.min.js': 5,
   'packages/motion/dist/vera-motion-host.min.js': 9, // the lean host, new: raced with its page (kernel, host, transition)
   'packages/motion/dist/vera-motion-host-ssr.min.js': 6, // the lean host on a server, new: runs once per rendered page, never in a browser
-  'packages/motion/dist/vera-motion-internal.min.js': 33, // 34 → 33 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
+  'packages/motion/dist/vera-motion-internal.min.js': 34, // 33 → 34 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, its one caller here, run once per render; 34 → 33 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
   'packages/motion/dist/vera-motion-presets.min.js': 0,
   'packages/motion/dist/vera-motion-springs.min.js': 0,
-  'packages/motion/dist/vera-motion-ssr.min.js': 15,
+  'packages/motion/dist/vera-motion-ssr.min.js': 16, // 15 → 16 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, run once per render
   'packages/motion/dist/vera-motion-stagger.min.js': 0,
   'packages/motion/dist/vera-motion-transition.min.js': 0,
-  'packages/motion/dist/vera-motion-scroll.min.js': 37, // 2 → 36 → 37 (2026-12-07): the scrub driver IS the classic runtime now (internal's 33 + the retired pack's single-use glue, + taking the packs off the kernel); raced with the whole at the end
+  'packages/motion/dist/vera-motion-scroll.min.js': 38, // 37 → 38 (2026-12-07): the driver's pack registrar pastes register.ts's accept, run once per pack; 2 → 36 → 37 (2026-12-07): the scrub driver IS the classic runtime now (internal's 33 + the retired pack's single-use glue, + taking the packs off the kernel); raced with the whole at the end
   'packages/motion/dist/vera-motion-paint.min.js': 0, // a pack: rows handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-path.min.js': 1, // a pack: rows handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-sequence.min.js': 16, // a pack: its rows and classic's frame drawer (frames.ts), handed to the scroll driver (2026-12-07)

@@ -21,9 +21,10 @@ import { SHARED, diagnostic, parseValue, isObject } from '@verajs/shared-utils';
 import type { Parsed, ParsedObject } from '@verajs/shared-utils';
 import { createRegion, configurePreferences, enableMotion as forceClassic } from '../group.js';
 import { parseMotion, forgetStagger, staggerHost, MOTION_ATTR } from '../parse.js';
-import { parseEasing, parseSelector, parseOrigin, pageProblem, elementProblem, registerVocabulary } from '../schema.js';
+import { parseEasing, parseSelector, parseOrigin, pageProblem, elementProblem } from '../schema.js';
 import { wireFunctions } from '../functions.js';
 import { VOCABULARY } from './vocabulary.js';
+import { accept } from './register.js';
 import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
 import type { RegionOptions } from '../group.js';
 import type { MotionDriver, MotionKernelSeams, ParsedElement, Range, Region } from '../types.js';
@@ -414,22 +415,8 @@ const group = {
   },
 };
 
-/**
- * Classic's preset lookup answered from the lean table: a name's row is the same motion text the host compiles, parsed
- * into the record classic's merge expects (`parseValue`: a null-prototype object, numbers as numbers, as classic's own
- * rows were). Registered only when a preset table arrives, so with no `presets` wired classic still says
- * `motion-presets-unwired`, and with one wired an unknown name still says `motion-preset-unknown`.
- */
-const presetLookup = (table: Readonly<Record<string, string>>) => (name: string): Readonly<Record<string, unknown>> | null =>
-  Object.prototype.hasOwnProperty.call(table, name) ? (parseValue(table[name]!) as Readonly<Record<string, unknown>>) : null;
-
-/** One pack's rows, functions and preset table, into the runtime this bundle carries. */
-const accept = (item: VocabularyItem): number => {
-  registerVocabulary(item.rows);
-  if (item.functions) wireFunctions(item.functions);
-  if (item.presets) registerVocabulary({ on: 'preset', fn: presetLookup(item.presets) });
-  return 0;
-};
+/** One pack's rows, functions and preset table, into the runtime this bundle carries (`register.ts`). */
+const take = (item: VocabularyItem): number => accept(item, wireFunctions);
 
 /**
  * Take the packs wired before this driver off the kernel's list and point its `push` here, or contribute the registrar
@@ -438,12 +425,12 @@ const accept = (item: VocabularyItem): number => {
 const takePacks = (seams: MotionKernelSeams): void => {
   const list = seams.seam(VOCABULARY) as VocabularyItem[] | VocabularyRegistrar | undefined;
   if (!list) {
-    seams.contribute(VOCABULARY, { push: accept });
+    seams.contribute(VOCABULARY, { push: take });
     return;
   }
   if (!Array.isArray(list)) return;
-  for (const item of list.splice(0)) accept(item);
-  list.push = accept;
+  for (const item of list.splice(0)) take(item);
+  list.push = take;
 };
 
 const connect = (options: ScrollOptions) => (seams: MotionKernelSeams): void => {
@@ -453,6 +440,8 @@ const connect = (options: ScrollOptions) => (seams: MotionKernelSeams): void => 
   if (__DEV__ && (seams.seam('motion') as { forced?: () => boolean } | undefined)?.forced?.()) forceClassic();
   seams.directive(group);
   seams.contribute('motion-driver-scroll', driver);
+  /** The page's breakpoints, for a server pass in another bundle (`renderMotion`), which cannot read this module's. */
+  seams.contribute('motion-scroll-breakpoints', () => breakpoints);
   (seams.seam('motion') as { started?: (d: MotionDriver) => void } | undefined)?.started?.(driver);
 };
 

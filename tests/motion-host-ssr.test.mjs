@@ -193,3 +193,12 @@ test('a scroll pack wired on the page reaches the server\'s parse (paint\'s colo
   const without = await serveBoth(painted, (b) => [b.motion({}), b.transition, b.scroll]);
   assert.ok(without.classic.problems.length > 0 || without.classic.rendered === 0, 'CONTROL: without paint, color is no key of the scroll runtime\'s');
 });
+
+test('a preset on a scroll element is served by renderMotion from the page\'s preset table', async () => {
+  const preset = `<div id="s" data-vd-motion="{ preset: 'fade-up', play: 'scroll' }"></div>`;
+  const withPresets = await serveBoth(preset, (b) => [b.motion({}), b.transition, b.scroll, b.presets]);
+  assert.equal(withPresets.classic.rendered, 1, `served: ${JSON.stringify(withPresets.classic.problems)}`);
+  assert.match(withPresets.text, /translate/, 'the preset\'s keyframes are in the served sheet');
+  const without = await serveBoth(preset, (b) => [b.motion({}), b.transition, b.scroll]);
+  assert.ok(without.classic.problems.some((p) => p.code === 'motion-presets-unwired'), `CONTROL: no presets wired: ${JSON.stringify(without.classic.problems)}`);
+});
