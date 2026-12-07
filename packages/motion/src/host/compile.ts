@@ -221,7 +221,12 @@ export const read = (source: string, vocabulary: MotionVocabulary, problem: Prob
     if (__DEV__) problem('motion-parse-failed', ['a key appears twice']);
     return null;
   }
-  return parsed['preset'] === undefined ? parsed : withPreset(parsed, vocabulary, problem);
+  /**
+   * `problem` reaches withPreset in development only: every report in read and withPreset is a `__DEV__` branch, so in
+   * production the minifier drops the parameter and the callers' per-element arrow with it, as before the preset key
+   * (passed unconditionally, the arrow was built for every element: Chromium n1000, 2026-12-07).
+   */
+  return parsed['preset'] === undefined ? parsed : withPreset(parsed, vocabulary, __DEV__ ? problem : undefined);
 };
 
 /**
@@ -231,14 +236,14 @@ export const read = (source: string, vocabulary: MotionVocabulary, problem: Prob
  * value is then the same text as writing it out in full, so it compiles to the same rules under the same name. A name
  * that is no preset is refused and the rest of the value still reads, as classic does.
  */
-const withPreset = (parsed: Record<string, string>, vocabulary: MotionVocabulary, problem: Problem): Record<string, string> | null => {
+const withPreset = (parsed: Record<string, string>, vocabulary: MotionVocabulary, problem: Problem | undefined): Record<string, string> | null => {
   const { preset: raw, ...own } = parsed;
   const name = unquote(raw!);
   const text = vocabulary.presets?.[name];
   if (text === undefined) {
     if (__DEV__) {
-      if (vocabulary.presets) problem('motion-preset-unknown', ['', name]);
-      else problem('motion-pack-unwired', ['', name, 'presets']);
+      if (vocabulary.presets) problem!('motion-preset-unknown', ['', name]);
+      else problem!('motion-pack-unwired', ['', name, 'presets']);
     }
     return own;
   }
