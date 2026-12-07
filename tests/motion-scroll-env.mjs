@@ -11,7 +11,7 @@ import { JSDOM } from 'jsdom';
 import { load } from './dist.mjs';
 
 const dom = new JSDOM('<!doctype html><head></head><body></body>', { pretendToBeVisual: true, url: 'http://localhost/' });
-for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element', 'DocumentFragment', 'Text',
+for (const k of ['window', 'document', 'HTMLElement', 'HTMLCanvasElement', 'KeyboardEvent', 'customElements', 'Node', 'Element', 'DocumentFragment', 'Text',
   'Comment', 'Event', 'CustomEvent', 'MouseEvent', 'MutationObserver', 'CSSStyleSheet', 'getComputedStyle']) {
   globalThis[k] = dom.window[k];
 }

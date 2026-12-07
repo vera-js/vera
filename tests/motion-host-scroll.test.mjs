@@ -99,6 +99,25 @@ test('a scroll element waits for the scroll driver by name, and starts when it i
   assert.match(p.el('s').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'started by the late driver');
 });
 
+test('a pack wired BEFORE the scroll driver waits on the kernel and reaches it; without the pack its key is refused (control)', async () => {
+  const PAINTED = `{ keyframes: { background: '0% red, 100% blue' }, play: 'scroll' }`;
+  const p = await page(`<div id="s" data-vd-motion="${PAINTED}"></div>`);
+  const { paint } = await load('motion/paint', `?seam-${count}`);
+  const seen = await quiet(async () => {
+    p.kernel.wireDirectives([paint, p.motion, p.scroll]);
+    await tick();
+  });
+  assert.deepEqual(seen, [], `paint first, then the driver: nothing refused: ${seen}`);
+  assert.match(p.el('s').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'and the element runs');
+
+  const q = await page(`<div id="s" data-vd-motion="${PAINTED}"></div>`);
+  const unwired = await quiet(async () => {
+    q.kernel.wireDirectives([q.motion, q.scroll]);
+    await tick();
+  });
+  assert.ok(unwired.length > 0, `CONTROL: with no paint wired, the paint key is refused: ${unwired}`);
+});
+
 test('the host\'s scroll-key table equals the scroll driver\'s own keys, both ways (read from source)', () => {
   const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
   const list = (text, pattern) => {

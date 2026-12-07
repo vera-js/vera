@@ -21,7 +21,10 @@ import { SHARED, diagnostic, parseValue, isObject } from '@verajs/shared-utils';
 import type { Parsed, ParsedObject } from '@verajs/shared-utils';
 import { createRegion, configurePreferences } from '../group.js';
 import { parseMotion, forgetStagger, staggerHost, MOTION_ATTR } from '../parse.js';
-import { parseEasing, parseSelector, parseOrigin, pageProblem, elementProblem } from '../schema.js';
+import { parseEasing, parseSelector, parseOrigin, pageProblem, elementProblem, registerVocabulary } from '../schema.js';
+import { wireFunctions } from '../functions.js';
+import { VOCABULARY } from './vocabulary.js';
+import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
 import type { RegionOptions } from '../group.js';
 import type { MotionDriver, MotionKernelSeams, ParsedElement, Range, Region } from '../types.js';
 
@@ -409,8 +412,31 @@ const group = {
   },
 };
 
+/** One pack's rows and functions, into the runtime this bundle carries. */
+const accept = (item: VocabularyItem): number => {
+  registerVocabulary(item.rows);
+  if (item.functions) wireFunctions(item.functions);
+  return 0;
+};
+
+/**
+ * Take the packs wired before this driver off the kernel's list and point its `push` here, or contribute the registrar
+ * for packs wired after (`host/vocabulary.ts` has the shape).
+ */
+const takePacks = (seams: MotionKernelSeams): void => {
+  const list = seams.seam(VOCABULARY) as VocabularyItem[] | VocabularyRegistrar | undefined;
+  if (!list) {
+    seams.contribute(VOCABULARY, { push: accept });
+    return;
+  }
+  if (!Array.isArray(list)) return;
+  for (const item of list.splice(0)) accept(item);
+  list.push = accept;
+};
+
 const connect = (options: ScrollOptions) => (seams: MotionKernelSeams): void => {
   resolveOptions(options);
+  takePacks(seams);
   seams.directive(group);
   seams.contribute('motion-driver-scroll', driver);
   (seams.seam('motion') as { started?: (d: MotionDriver) => void } | undefined)?.started?.(driver);
