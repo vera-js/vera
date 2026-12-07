@@ -369,7 +369,8 @@ test('the trigger lines are classic\'s: entering by default, 85% for a preset, a
  * the host passes is a development reporter: in production `report` is empty and the minifier drops the parameter and the
  * arrow with it, unless the parameter is used outside a `__DEV__` branch. Once it was (the preset key's merge), the arrow
  * stayed, as a no-op built for every element (Chromium n1000). Neither the source closure guard nor the IIFE counter sees
- * that, so this reads the production min: the directive's `init` and the late-start loop hold no `=>`.
+ * that, so this reads the production min: the directive's `init` and the late-start loop hold no `=>`. SCOPE: those
+ * two per-element entries only, not "no closure anywhere in the host" (run, compile and the drivers are not read here).
  */
 const bodyAt = (text, at) => {
   let depth = 0;
