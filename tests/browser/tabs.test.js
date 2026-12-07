@@ -64,6 +64,47 @@ it('real keys: with value="b" served, Tab reaches B, and the next arrow goes on 
   await until(() => selected(el) === 'c', 'ArrowRight selected C', 2000);
 });
 
+it('findable written while focus is on a tab keeps the tab stop there, so Shift+Tab leaves the tabs', async () => {
+  const el = await mount('activation="manual"');
+  const before = document.createElement('button');
+  before.textContent = 'before';
+  el.parentElement.prepend(before);
+  before.focus();
+  await sendKeys({ press: 'Tab' });
+  await sendKeys({ press: 'ArrowRight' });
+  await sendKeys({ press: 'ArrowRight' });
+  const [a, , c] = tabs(el);
+  expect(document.activeElement === c, `CONTROL, ${ON}: the arrows reached C`).to.equal(true);
+  expect(selected(el), 'CONTROL: manual activation left A selected').to.equal('a');
+  expect([a.getAttribute('tabindex'), c.getAttribute('tabindex')], 'CONTROL: the stop followed focus to C').to.deep.equal(['-1', '0']);
+  el.setAttribute('findable', 'false');
+  await frame();
+  expect(el.querySelector('[data-value="c"]').getAttribute('hidden'), 'CONTROL: the findable change applied').to.equal('');
+  expect([a.getAttribute('tabindex'), c.getAttribute('tabindex')], 'the focused tab kept the stop').to.deep.equal(['-1', '0']);
+  await sendKeys({ press: 'Shift+Tab' });
+  expect(document.activeElement === before, `${ON}: Shift+Tab left the tabs`).to.equal(true);
+});
+
+it('findable written while focus is on a close button inside a tab keeps the tab stop on the selected tab', async () => {
+  const holder = document.createElement('div');
+  holder.innerHTML =
+    '<vera-tabs value="b"><div slot="tabs"><div value="a">Alpha</div><div value="b">Beta</div><div value="c">Gamma <button type="button">close</button></div></div>' +
+    '<section data-value="a"><span>Panel A</span></section><section data-value="b"><span>Panel B</span></section><section data-value="c"><span>Panel C</span></section></vera-tabs>';
+  document.body.append(holder);
+  made.push(holder);
+  await frame();
+  const el = holder.firstElementChild;
+  const [a, b, c] = tabs(el);
+  const close = c.querySelector('button');
+  close.focus();
+  expect(document.activeElement === close, `CONTROL, ${ON}: focus is on the close button in C`).to.equal(true);
+  expect([a, b, c].map((tab) => tab.getAttribute('tabindex')), 'CONTROL: the stop is on the selected tab').to.deep.equal(['-1', '0', '-1']);
+  el.setAttribute('findable', 'false');
+  await frame();
+  expect(el.querySelector('[data-value="c"]').getAttribute('hidden'), 'CONTROL: the findable change applied').to.equal('');
+  expect([a, b, c].map((tab) => tab.getAttribute('tabindex')), 'the selected tab kept the stop').to.deep.equal(['-1', '0', '-1']);
+});
+
 it('a value written by code scrolls its tab into the row of tabs, and not the page (CONTROL: it was out of sight)', async () => {
   const el = await mount();
   el.style.cssText = 'display:block;inline-size:90px;margin-block-start:200vh';

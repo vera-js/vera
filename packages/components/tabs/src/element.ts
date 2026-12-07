@@ -116,8 +116,12 @@ export const setup = (host: TabsHost) => {
   let asked: string | null = null;
   /** The panel id this element wrote on a tab: another `aria-controls` is the author's key, its panel perhaps still to come. */
   const controls = new WeakMap<Element, string>();
-  /** Puts the tab stop on the selected tab while focus is elsewhere; none while disconnected. */
-  let home: (() => void) | undefined;
+  /**
+   * Puts the tab stop on the selected tab while focus is elsewhere; none while disconnected. With `keep` (wiring set up
+   * again, as a `findable` change does) and focus on a tab, that tab keeps the stop, so Shift+Tab leaves the list; with
+   * focus inside a tab (a close button in it), the selected tab keeps it.
+   */
+  let home: ((keep?: boolean) => void) | undefined;
   /** The panel shown, hidden where its tab is taken out before it. */
   let showing: Element | null = null;
   /** The panels this element gave `tabindex="0"`, so it takes back only its own. */
@@ -248,11 +252,15 @@ export const setup = (host: TabsHost) => {
         choose(keyOf(tab, tabs().indexOf(tab)), 'keyboard');
       },
     });
-    home = () => {
-      const tab = tabs().find((each) => each.getAttribute('aria-selected') === 'true');
-      if (tab !== undefined && !list.contains((list.getRootNode() as Document | ShadowRoot).activeElement)) roving.refresh(tab);
+    home = (keep = false) => {
+      const focused = (list.getRootNode() as Document | ShadowRoot).activeElement;
+      const inside = focused !== null && list.contains(focused);
+      if (inside && !keep) return;
+      const all = tabs();
+      const tab = inside && all.includes(focused) ? focused : all.find((each) => each.getAttribute('aria-selected') === 'true');
+      if (tab !== undefined) roving.refresh(tab);
     };
-    home();
+    home(true);
     /** With manual activation focus may leave from another tab. */
     const onFocusOut = (event: Event) => {
       if (!list.contains((event as FocusEvent).relatedTarget as Node | null)) home?.();
