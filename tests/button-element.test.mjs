@@ -221,6 +221,22 @@ test('look none on the host is written onto the control; one the author wrote on
   assert.equal(own.querySelector('button').getAttribute('data-vera-look'), 'custom');
 });
 
+test("the release puts back what the author wrote on the control, and keeps a value the page wrote since", async () => {
+  const element = await mount('<vera-button variant="brand" appearance="filled"><button type="button" data-vera-variant="mine">Go</button></vera-button>');
+  const control = element.querySelector('button');
+  assert.equal(control.getAttribute('data-vera-variant'), 'brand', 'written over the author');
+  control.setAttribute('data-vera-appearance', 'page');
+  const swapped = document.createElement('button');
+  swapped.textContent = 'Next';
+  control.replaceWith(swapped);
+  await settle();
+  await settle();
+  assert.equal(control.getAttribute('data-vera-variant'), 'mine', "the author's value is back");
+  assert.equal(control.getAttribute('data-vera-appearance'), 'page', "the page's value since is kept");
+  assert.equal(control.hasAttribute('data-vera-button'), false, 'a mark that was absent is taken off');
+  assert.equal(swapped.getAttribute('data-vera-variant'), 'brand', 'the new control is marked');
+});
+
 test("a control inside another custom element is that component's, never served", async () => {
   const element = await mount('<vera-button><x-menu><button type="button">Theirs</button></x-menu><button type="button">Mine</button></vera-button>');
   assert.equal(element.querySelector('x-menu button').hasAttribute('data-vera-button'), false);

@@ -63,33 +63,45 @@ const controlOf = (host: Element): Control | null => {
   return null;
 };
 
+/** Nothing was written: the release leaves the attribute alone. */
+const SKIP = 0;
+/** Writes one mark and returns what was there (null for absent), or SKIP when the value is null. */
+const mark = (control: Control, name: string, value: string | null): string | null | typeof SKIP => {
+  if (value === null) return SKIP;
+  const was = control.getAttribute(name);
+  control.setAttribute(name, value);
+  return was;
+};
+/** Puts back what was there, only where the page has not written since. */
+const unmark = (control: Control, name: string, value: string | null, was: string | null | typeof SKIP): void => {
+  if (was === SKIP || value === null || control.getAttribute(name) !== value) return;
+  if (was === null) control.removeAttribute(name);
+  else control.setAttribute(name, was);
+};
+
 /**
  * **The marks the look keys on, written onto the control and taken off by the release**, so a swapped control carries
  * them and the old one is left as the author wrote it. The mark's value is the scale (`data-vera-button="sm"`), empty
  * without one; variant and appearance are written only for a known word.
  */
 const marking = (host: ButtonHost, control: Control): (() => void) => {
-  const marks: [string, string | null][] = [
-    ['data-vera-button', pick(SCALES, host.scale) ?? ''],
-    ['data-vera-variant', pick(VARIANTS, host.variant)],
-    ['data-vera-appearance', pick(APPEARANCES, host.appearance)],
-    ['data-vera-shape', pick(SHAPES, host.shape)],
-  ];
+  const scale = pick(SCALES, host.scale) ?? '';
+  const variant = pick(VARIANTS, host.variant);
+  const appearance = pick(APPEARANCES, host.appearance);
+  const shape = pick(SHAPES, host.shape);
   /** The host's look opt-out reaches the control, so every rule keys on the control alone. An author's own is theirs. */
-  if (host.dataVeraLook !== null && !control.hasAttribute('data-vera-look')) marks.push(['data-vera-look', host.dataVeraLook]);
-  /** Each with what was there. Not `borrow()`: this runs at every button's creation. */
-  const written: [string, string, string | null][] = [];
-  for (const [name, value] of marks)
-    if (value !== null) {
-      written.push([name, value, control.getAttribute(name)]);
-      control.setAttribute(name, value);
-    }
+  const look = host.dataVeraLook !== null && !control.hasAttribute('data-vera-look') ? host.dataVeraLook : null;
+  const a = mark(control, 'data-vera-button', scale);
+  const b = mark(control, 'data-vera-variant', variant);
+  const c = mark(control, 'data-vera-appearance', appearance);
+  const d = mark(control, 'data-vera-shape', shape);
+  const e = mark(control, 'data-vera-look', look);
   return () => {
-    /** Only what is still ours: a value the page wrote since is the page's. */
-    for (const [name, value, was] of written)
-      if (control.getAttribute(name) !== value) continue;
-      else if (was === null) control.removeAttribute(name);
-      else control.setAttribute(name, was);
+    unmark(control, 'data-vera-button', scale, a);
+    unmark(control, 'data-vera-variant', variant, b);
+    unmark(control, 'data-vera-appearance', appearance, c);
+    unmark(control, 'data-vera-shape', shape, d);
+    unmark(control, 'data-vera-look', look, e);
   };
 };
 
