@@ -635,6 +635,14 @@
       "message": "data-vd-style takes a braced object of prop: expression."
     },
     {
+      "code": "style-url-refused",
+      "params": [
+        "prop"
+      ],
+      "message": "data-vd-style refused {prop}: its value can load a URL.",
+      "fix": "If these values are yours, wire interactions({ allowUrls: true })."
+    },
+    {
       "code": "swipe-bad-direction",
       "params": [
         "name"

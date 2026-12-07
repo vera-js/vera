@@ -102,7 +102,7 @@ const style: Directive = {
 };
 const styleOpen: Directive = {
   ...style,
-  apply(el, value, ctx) {
+  apply(el: Element, value: unknown, ctx: Ctx) {
     writeStyles(el, value, ctx, false);
   },
 };
