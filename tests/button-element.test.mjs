@@ -159,13 +159,19 @@ test('pending through a move: into a shadow root, and taken out and put back lat
   holder.remove();
 });
 
-test("pending keeps an aria-disabled the author set as theirs", async () => {
+test("pending keeps an aria-disabled the author set as theirs, through pending's end and through removal while pending", async () => {
   const element = await mount('<vera-button pending><button type="button" aria-disabled="false">Save</button></vera-button>');
   const button = element.querySelector('button');
   assert.equal(button.getAttribute('aria-disabled'), 'false');
   element.removeAttribute('pending');
   await settle();
   assert.equal(button.getAttribute('aria-disabled'), 'false');
+  const removed = await mount('<vera-button pending><button type="button" aria-disabled="false">Save</button></vera-button>');
+  const own = removed.querySelector('button');
+  assert.ok(mark(own), 'CONTROL: pending shows its mark');
+  removed.remove();
+  await settle();
+  assert.equal(own.getAttribute('aria-disabled'), 'false', 'removed while pending, still the author\'s');
 });
 
 test('pending: a submit whose submitter is the control is refused, type never flips, and another submitter still submits', async () => {
@@ -235,6 +241,39 @@ test("the release puts back what the author wrote on the control, and keeps a va
   assert.equal(control.getAttribute('data-vera-appearance'), 'page', "the page's value since is kept");
   assert.equal(control.hasAttribute('data-vera-button'), false, 'a mark that was absent is taken off');
   assert.equal(swapped.getAttribute('data-vera-variant'), 'brand', 'the new control is marked');
+});
+
+test('while pending, a label change writes no mark again, and a variant change writes the new one and keeps the wait (CONTROL: the variant is written)', async () => {
+  const element = await mount('<vera-button variant="brand" pending pending-label="Saving"><button type="button">Save</button></vera-button>');
+  const button = element.querySelector('button');
+  const writes = [];
+  const own = button.setAttribute.bind(button);
+  button.setAttribute = (name, value) => {
+    if (name === 'data-vera-variant') writes.push(value);
+    own(name, value);
+  };
+  const waiting = mark(button);
+  assert.ok(waiting, 'CONTROL: pending shows its mark');
+  element.setAttribute('pending-label', 'Still saving');
+  await settle();
+  assert.deepEqual(writes, [], 'a label change rewrites no mark');
+  element.setAttribute('variant', 'danger');
+  await settle();
+  assert.deepEqual(writes, ['danger'], 'the new variant, written once');
+  assert.equal(button.getAttribute('data-vera-variant'), 'danger');
+  assert.equal(mark(button) === waiting, true, 'the same wait: its mark is not made again');
+});
+
+test('removed while pending, the control is left as the author wrote it: no marks, no pending mark, no aria-disabled', async () => {
+  const element = await mount('<vera-button variant="brand" pending><button type="button">Save</button></vera-button>');
+  const button = element.querySelector('button');
+  assert.equal(button.getAttribute('aria-disabled'), 'true', 'CONTROL: pending refuses');
+  assert.ok(mark(button), 'CONTROL: pending shows its mark');
+  element.remove();
+  await settle();
+  for (const name of ['data-vera-button', 'data-vera-variant', 'data-vera-pending']) assert.equal(button.hasAttribute(name), false, name);
+  assert.equal(mark(button), null, 'no pending mark');
+  assert.equal(button.hasAttribute('aria-disabled'), false, 'aria-disabled taken off');
 });
 
 test("a control inside another custom element is that component's, never served", async () => {

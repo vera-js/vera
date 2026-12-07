@@ -74,7 +74,7 @@ const mark = (control: Control, name: string, value: string | null): string | nu
 };
 /** Puts back what was there, only where the page has not written since. */
 const unmark = (control: Control, name: string, value: string | null, was: string | null | typeof SKIP): void => {
-  if (was === SKIP || value === null || control.getAttribute(name) !== value) return;
+  if (was === SKIP || control.getAttribute(name) !== value) return;
   if (was === null) control.removeAttribute(name);
   else control.setAttribute(name, was);
 };
