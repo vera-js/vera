@@ -622,6 +622,34 @@ window.ready = true;`,
     competitors: {},
     floor: '<button type="button">Save changes</button>',
   },
+  /**
+   * **<vera-date-picker> creation**: a labelled `<input type="date">`, served with its button and its closed popover
+   * (the calendar is made at the first opening, so none is here). Bar (a) only for now: the rivals (react-aria's
+   * DatePicker, Chakra's DatePicker) wait for their markup to be checked in a browser. Run with VERA_RACE_VERA_ONLY=1.
+   */
+  'date-picker': {
+    n: 200,
+    role: null,
+    /** The author's input, which every arm holds: the bare floor has no button of ours to count. */
+    atStop: 'input[type="date"]',
+    name: null,
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: '<x-vera-empty><label>Departure <input type="date" name="departure"></label></x-vera-empty>' },
+    vera: {
+      'vera date-picker': {
+        load: ['date-picker'],
+        ran: ['vera-date-picker[data-vera-date-picker-host]', 'button[data-vera-part="trigger"]'],
+        markup: '<vera-date-picker><label>Departure <input type="date" name="departure"></label></vera-date-picker>',
+      },
+      /** The A/A: the same arm on its own pages. */
+      'vera date-picker (A/A)': {
+        load: ['date-picker'],
+        ran: ['vera-date-picker[data-vera-date-picker-host]', 'button[data-vera-part="trigger"]'],
+        markup: '<vera-date-picker><label>Departure <input type="date" name="departure"></label></vera-date-picker>',
+      },
+    },
+    competitors: {},
+    floor: '<label>Departure <input type="date" name="departure"></label>',
+  },
   icon: {
     /** No look sheet: bar (a)'s floor stays as written (the looked floor, Q24, has nothing to carry). */
     look: false,
@@ -1461,6 +1489,8 @@ ${race.shell.replace('document.body.append(box);', 'document.body.append(box); f
  */
 const VERA_ONLY = process.env.VERA_RACE_VERA_ONLY === '1';
 const RIVALS = VERA_ONLY ? {} : race.competitors;
+/** A race with no rivals yet would read bar (b) against nothing ("BEATS" at Infinity): it runs Vera-only or not at all. */
+if (!VERA_ONLY && Object.keys(RIVALS).length === 0) throw new Error(`${RACE} has no rivals: run it with VERA_RACE_VERA_ONLY=1`);
 const BUILT = { ...RIVALS, ...(race.shell ? { [SHELL]: race.shell } : {}), ...VERA_BUNDLE };
 for (const [arm, source] of Object.entries(BUILT)) {
   writeFileSync(join(OUT, `${fileOf(arm)}.entry.js`), source);
