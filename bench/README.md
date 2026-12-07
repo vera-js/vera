@@ -139,7 +139,9 @@ its own mount, or a look in each element's shadow root, which static HTML cannot
 the floor or the empty element draws differently from the component (every element's and its `::before`/`::after`'s
 computed style, every animation read at its start and at half its duration), or matches the look's rules on a
 different number of elements. The floor and empty element without the look run beside, as `(bare)`, with their own
-reading under each bar (a) line.
+reading under each bar (a) line. Under `VERA_RACE_CANDIDATE`, the candidate's instance is read the same way (`LOOK
+cand:`), and a candidate that draws differently from the base reads `VOID` on its `CAND` lines: a cut that drops part
+of the look saves the look's own work, which the floor and the empty element pay on both sides, not the component's.
 
 Measured 2026-11-26, Windows 11, Playwright's engines, 15 settled pages per arm, every control held, medians in ms
 (React 19.2.8, MUI 9.6.0, Chakra 3.38.0, Shoelace 2.20.1; Firefox and WebKit report whole milliseconds):

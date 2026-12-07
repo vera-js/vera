@@ -33,6 +33,9 @@
  *   start (`LOOK:` says from what, or why a race keeps its floor); the floor and empty element without it run beside, as
  *   `(bare)`, and each BAR(a) line is followed by its `bare:` reading. VERA_RACE_BARE=1 races the old floor alone;
  *   VERA_RACE_LOOK_PLANT=1 has the floor and the empty element adopt nothing, which the LOOK controls must void.
+ *   Under a candidate its instance is read the same way and must draw as the base's (`LOOK cand:`), else the CAND
+ *   lines read VOID: a cut that drops part of the look saves the look's work, not the component's.
+ *   VERA_RACE_CAND_LOOK_PLANT=1 outlines the candidate's instance, which that control must void.
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -1605,6 +1608,8 @@ let blankTexts = [];
 const lookFailed = [];
 /** What the look's controls saw that is not a failure (a re-serialization that draws the same). */
 const lookNotes = [];
+/** The candidate's look control: where the candidate draws differently from the base, which voids the CAND lines alone. */
+const candLookFailed = [];
 const LOOK_BLANK = 'look blank (capture only)';
 const lookArm = Object.keys(race.vera).find((arm) => !arm.includes('A/A') && !arm.startsWith('shell'));
 const lookWhyNot =
@@ -1655,6 +1660,23 @@ const lookProbe = (box) => {
   at(0.5);
   const styles = [...start, ...read('half')];
   return { counts, animated, text, styles };
+};
+/** What `arm`'s probe shows drawn apart from the Vera arm's: computed style, rule matches, animated parts (none: []). */
+const drawnApart = (arm, got, vera) => {
+  const out = [];
+  /** The same computed style on every element of the instance as the Vera arm's. */
+  const drawn = () => {
+    if (got.styles.length !== vera.styles.length) return `${got.styles.length} elements, ${lookArm} ${vera.styles.length}`;
+    for (let e = 0; e < vera.styles.length; e++)
+      for (let k = 0; k < vera.styles[e].length; k++)
+        if (got.styles[e][k] !== vera.styles[e][k]) return `element ${e + 1}: ${vera.styles[e][k]} on ${lookArm}, ${got.styles[e][k] ?? '(none)'} here`;
+    return null;
+  };
+  const differs = drawn();
+  if (differs !== null) out.push(`LOOK: ${arm} draws differently from ${lookArm}: ${differs}`);
+  if (got.counts.join('\n') !== vera.counts.join('\n')) out.push(`LOOK: ${arm}'s rule matches differ from ${lookArm}'s (${got.counts.length} rules read, against ${vera.counts.length}): ${vera.counts.filter((c, i) => c !== got.counts[i]).slice(0, 3).map((c) => `${c}, here ${got.counts[vera.counts.indexOf(c)] ?? 'unread'}`).join('; ')}`);
+  if (got.animated.join(',') !== vera.animated.join(',')) out.push(`LOOK: ${arm} animates [${got.animated.join(',')}], ${lookArm} [${vera.animated.join(',')}]`);
+  return out;
 };
 if (lookWhyNot === null) {
   const capture = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
@@ -1720,11 +1742,11 @@ window.ready = true;
   /** The controls: on one mounted instance of each, the same look text, the same rule matches, the same animated parts. */
   const check = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
   try {
-    const read = async (arm) => {
+    const read = async (arm, plant = false) => {
       const page = await check.newPage({ viewport: { width: 1280, height: 900 } });
       await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
       await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-      const probe = await page.evaluate(async ([probeSource, blank]) => {
+      const probe = await page.evaluate(async ([probeSource, blank, plant]) => {
         if (window.raceLook === undefined) {
           /** The Vera arm adopts through its own module; read back what it holds, in the captured order. */
           await window.mount(1);
@@ -1735,9 +1757,10 @@ window.ready = true;
           /** A planted floor holds the sheets without adopting them: read what the document actually adopted. */
           window.raceLook = window.raceLook.filter((sheet) => document.adoptedStyleSheets.includes(sheet));
         }
+        if (plant) document.body.lastElementChild.firstElementChild.style.outline = '1px solid red';
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         return (0, eval)(`(${probeSource})`)(document.body.lastElementChild);
-      }, [lookProbe.toString(), blankTexts]);
+      }, [lookProbe.toString(), blankTexts, plant]);
       await page.close();
       return probe;
     };
@@ -1761,18 +1784,17 @@ window.ready = true;
         const first = at === -1 ? `captured ${a.length} lines, adopted ${b.length}` : `line ${at + 1} column ${col + 1}: captured …${JSON.stringify(was)}, adopted …${JSON.stringify(now)}`;
         lookNotes.push(`LOOK note: ${arm}'s sheet text, re-parsed by ${ENGINE}, differs from the captured; ${first}`);
       }
-      /** The control: the same computed style on every element of the instance as the Vera arm's. */
-      const drawn = () => {
-        if (got.styles.length !== vera.styles.length) return `${got.styles.length} elements, ${lookArm} ${vera.styles.length}`;
-        for (let e = 0; e < vera.styles.length; e++)
-          for (let k = 0; k < vera.styles[e].length; k++)
-            if (got.styles[e][k] !== vera.styles[e][k]) return `element ${e + 1}: ${vera.styles[e][k]} on ${lookArm}, ${got.styles[e][k] ?? '(none)'} here`;
-        return null;
-      };
-      const differs = drawn();
-      if (differs !== null) lookFailed.push(`LOOK: ${arm} draws differently from ${lookArm}: ${differs}`);
-      if (got.counts.join('\n') !== vera.counts.join('\n')) lookFailed.push(`LOOK: ${arm}'s rule matches differ from ${lookArm}'s (${got.counts.length} rules read, against ${vera.counts.length}): ${vera.counts.filter((c, i) => c !== got.counts[i]).slice(0, 3).map((c) => `${c}, here ${got.counts[vera.counts.indexOf(c)] ?? 'unread'}`).join('; ')}`);
-      if (got.animated.join(',') !== vera.animated.join(',')) lookFailed.push(`LOOK: ${arm} animates [${got.animated.join(',')}], ${lookArm} [${vera.animated.join(',')}]`);
+      lookFailed.push(...drawnApart(arm, got, vera));
+    }
+    /**
+     * The candidate draws what the base draws, read the same way: a cut that drops part of the look (a sheet, a mark a
+     * rule keys on) would otherwise read as the component's own cost saved, since the floor and the empty element pay
+     * for the look on both sides. VERA_RACE_CAND_LOOK_PLANT=1 outlines the candidate's instance, which this must void.
+     */
+    if (VERA[`${lookArm} cand`] !== undefined) {
+      const cand = await read(`${lookArm} cand`, process.env.VERA_RACE_CAND_LOOK_PLANT === '1');
+      candLookFailed.push(...drawnApart(`${lookArm} cand`, cand, vera));
+      console.log(`LOOK cand: ${candLookFailed.length ? `${candLookFailed.length} difference(s), the CAND lines are void` : `${lookArm} cand draws as ${lookArm} (${vera.styles.length} parts, ${vera.counts.length} rules)`}${process.env.VERA_RACE_CAND_LOOK_PLANT === '1' ? '; PLANTED: the candidate is outlined' : ''}`);
     }
     const matched = vera.counts.filter((c) => !c.startsWith('0 ')).length;
     if (matched === 0) lookFailed.push(`LOOK: no rule of the look matches ${lookArm}'s own instance, so the control proves nothing`);
@@ -1972,10 +1994,11 @@ if (CANDIDATE !== undefined)
     const base = arm.slice(0, -' cand'.length);
     const ref = VERA[base].bundled ? base : `${base} /aa`;
     const { point, lo, hi } = bootstrap(times[arm], times[ref]);
-    const verdict = failed.length ? 'VOID (a control failed)' : lo > CAP_MS ? 'FAILS' : point <= CAP_MS ? 'PASSES' : 'UNCLEAR (repeat)';
+    const verdict = failed.length ? 'VOID (a control failed)' : candLookFailed.length ? 'VOID (the candidate draws differently)' : lo > CAP_MS ? 'FAILS' : point <= CAP_MS ? 'PASSES' : 'UNCLEAR (repeat)';
     const aa = m[`${base} A/A`] - m[base];
     console.log(
       `CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${point.toFixed(2)} [95% ${lo.toFixed(2)}, ${hi.toFixed(2)}], cap ${CAP_MS}: ${verdict}; A/A - base ${aa.toFixed(2)}${VERA[base].bundled ? '' : `; route (/aa - base) ${(m[ref] - m[base]).toFixed(2)}`}${PLANT_MS > 0 ? (VERA[base].bundled ? '; (no plant: the bundle is built without it)' : `; PLANTED +${PLANT_MS} ms on cand`) : ''}`,
     );
   }
+if (candLookFailed.length) console.log(`CAND LOOK FAILED:\n  ${candLookFailed.join('\n  ')}`);
 console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${N} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
