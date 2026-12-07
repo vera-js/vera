@@ -17,6 +17,12 @@ import type { MotionFunction, MotionFunctionModule, MotionKernelSeams, WirableTr
 export type VocabularyItem = {
   readonly rows: WirableTree;
   readonly functions?: Readonly<Record<string, MotionFunction | MotionFunctionModule>>;
+  /**
+   * A preset table (`presets`): each name's motion value as TEXT, the lean host's own rows. The scroll driver answers
+   * classic's preset lookups from it, so an element the classic runtime takes (`{ preset: 'fade-up', play: 'scroll' }`)
+   * resolves the same names the host does: one table, read where it was wired.
+   */
+  readonly presets?: Readonly<Record<string, string>>;
 };
 
 /** What `seam('motion-vocabulary')` answers: the driver's registrar, or the list of packs waiting for one. */

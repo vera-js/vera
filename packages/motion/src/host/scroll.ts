@@ -414,10 +414,20 @@ const group = {
   },
 };
 
-/** One pack's rows and functions, into the runtime this bundle carries. */
+/**
+ * Classic's preset lookup answered from the lean table: a name's row is the same motion text the host compiles, parsed
+ * into the record classic's merge expects (`parseValue`: a null-prototype object, numbers as numbers, as classic's own
+ * rows were). Registered only when a preset table arrives, so with no `presets` wired classic still says
+ * `motion-presets-unwired`, and with one wired an unknown name still says `motion-preset-unknown`.
+ */
+const presetLookup = (table: Readonly<Record<string, string>>) => (name: string): Readonly<Record<string, unknown>> | null =>
+  Object.prototype.hasOwnProperty.call(table, name) ? (parseValue(table[name]!) as Readonly<Record<string, unknown>>) : null;
+
+/** One pack's rows, functions and preset table, into the runtime this bundle carries. */
 const accept = (item: VocabularyItem): number => {
   registerVocabulary(item.rows);
   if (item.functions) wireFunctions(item.functions);
+  if (item.presets) registerVocabulary({ on: 'preset', fn: presetLookup(item.presets) });
   return 0;
 };
 

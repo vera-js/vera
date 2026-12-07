@@ -118,6 +118,44 @@ test('a pack wired BEFORE the scroll driver waits on the kernel and reaches it; 
   assert.ok(unwired.length > 0, `CONTROL: with no paint wired, the paint key is refused: ${unwired}`);
 });
 
+test('a preset named on a scroll element resolves from the lean table under classic; with no presets wired classic says so (control)', async () => {
+  const PRESET = `{ preset: 'fade-up', play: 'scroll' }`;
+  const p = await page(`<div id="s" data-vd-motion="${PRESET}"></div>`);
+  const { presets } = await load('motion/presets', `?seam-${count}`);
+  const seen = await quiet(async () => {
+    p.kernel.wireDirectives([p.motion, p.scroll, presets]);
+    await tick();
+  });
+  assert.deepEqual(seen, [], `presets wired after the driver: nothing refused: ${seen}`);
+  const name = p.el('s').getAttribute('data-vm-motion') ?? '';
+  assert.match(name, /^[0-9a-z]{14}$/, 'classic took the element (its hash)');
+  const classic = [...p.doc.querySelectorAll('style[data-vm-sheet="motion"]')].map((n) => n.textContent).join('\n');
+  assert.match(classic, new RegExp(name), 'its rule is in classic\'s sheet');
+  assert.match(classic, /translate/, 'with the preset\'s keyframes (fade-up moves on y)');
+
+  const q = await page(`<div id="s" data-vd-motion="${PRESET}"></div>`);
+  const unwired = await quiet(async () => {
+    q.kernel.wireDirectives([q.motion, q.scroll]);
+    await tick();
+  });
+  assert.ok(unwired.some((w) => w.includes('motion-presets-unwired')), `CONTROL: no presets wired reads motion-presets-unwired: ${unwired}`);
+
+  /** Stated, as classic behaved: a table wired in a LATER call reaches elements added after it, not one already refused. */
+  const { presets: late } = await load('motion/presets', `?seam-${count}`);
+  await quiet(async () => {
+    q.kernel.wireDirectives([late]);
+    await tick();
+  });
+  const added = q.doc.createElement('div');
+  added.setAttribute('data-vd-motion', PRESET);
+  const after = await quiet(async () => {
+    q.doc.body.append(added);
+    await tick();
+  });
+  assert.deepEqual(after, [], `an element added after the late table resolves: ${after}`);
+  assert.match(added.getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'and classic takes it');
+});
+
 test('the host\'s enableMotion() forces scroll elements too, in development only; production has no override', async () => {
   const p = await page(`<div id="s" data-vd-motion="${SCROLLED}"></div>`);
   /** The visitor asks for less motion: classic's preference read answers through matchMedia. */

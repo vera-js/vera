@@ -4,6 +4,7 @@
  * writes its motions out in full never carries this table.
  */
 import type { MotionKernelSeams } from '../types.js';
+import { pack } from './vocabulary.js';
 
 /** What every reveal shares, classic's own: played over 0.6 s once the element's top is 85% down the viewport. */
 const REVEAL = "scroll: '85%', play: 0.6";
@@ -28,4 +29,6 @@ const PRESETS: Readonly<Record<string, string>> = Object.assign(Object.create(nu
 /** **`presets` — wire it with the host: `wireDirectives([motion, transition, presets])`.** */
 export const presets = (seams: MotionKernelSeams): void => {
   seams.contribute('motion-presets', PRESETS);
+  /** The same rows to the scroll driver, for the elements the classic runtime takes (`host/vocabulary.ts`). */
+  pack({ rows: [], presets: PRESETS })(seams);
 };
