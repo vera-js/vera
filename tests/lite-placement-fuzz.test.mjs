@@ -17,6 +17,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { load } from './dist.mjs';
 import { extendSeeds } from './fuzz-seeds.mjs';
 import { CASE_LIMIT_MS, CONTEXTS, TIER_REFUSALS, codeOf, quietConsole, random, soup, tagged, tidy, within } from './lite-soup.mjs';
+import { isScriptUrl, SCRIPT_URL_CASES } from './script-url.mjs';
 
 const { virtualConsole, unexpected } = quietConsole(VirtualConsole);
 /** The forged values warn in development (`forged-template`, by design) thousands of times: counted, not printed. */
@@ -31,7 +32,12 @@ const lite = await load('lite');
 /** `@verajs/static` (2026-11-18): the same property, held over the same corpus — it renders by string, so it is the riskier tier. */
 const staticTier = await load('static');
 
-const SEEDS = extendSeeds([1, 2, 3, 4, 5, 6, 7, 8]);
+/**
+ * 1245783575 (2026-12-07, a rotated seed): its #138 wrote a no-break space (U+00A0) and `javascript:zqurl` into an
+ * href, a relative path the old regex oracle read as a script URL (tests/script-url.mjs). Pinned so its corpus stays in
+ * the run; which value meets which hole follows the file's element count, so the oracle's own control pins the case.
+ */
+const SEEDS = extendSeeds([1, 2, 3, 4, 5, 6, 7, 8, 1245783575]);
 const PER_SEED = 400;
 /** The share of templates rendered, in percent: a fuzz that refuses everything has a perfect safety record. */
 const share = (rendered, refused) => Math.round((100 * rendered) / (rendered + refused));
@@ -86,7 +92,7 @@ const injected = (root) => {
     for (const attribute of node.attributes) {
       if (attribute.name.includes('zq')) return `attribute ${attribute.name}`;
       if (/^on/i.test(attribute.name) && attribute.value.includes('zq')) return `handler ${attribute.name}`;
-      if (/^(?:href|src|action|formaction|xlink:href|data)$/i.test(attribute.name) && /^\s*javascript:/i.test(attribute.value))
+      if (/^(?:href|src|action|formaction|xlink:href|data)$/i.test(attribute.name) && isScriptUrl(attribute.value))
         return `script URL in ${attribute.name}`;
     }
     /** An HTML `<template>`'s content is a fragment of its own (inside `<svg>`, a `template` element has none). */
@@ -385,3 +391,27 @@ test('CONTROL: the pairing tells two different renders apart — the same templa
   }
   assert.ok(compared > 50 && different > compared / 2, `${different} of ${compared} differ: the shape cannot tell renders apart`);
 });
+
+/** CONTROL: the oracle is the URL parser, both ways (a leading U+00A0 is a relative path; a control below U+0020 or a tab is not). */
+test('CONTROL: the script-URL oracle answers as the URL parser does', () => {
+  for (const [value, expected] of SCRIPT_URL_CASES) assert.equal(isScriptUrl(value), expected, JSON.stringify(value));
+});
+
+/**
+ * The tiers refuse a URL attribute EXACTLY when the URL parser reads a script URL: a control, a tab or a newline inside
+ * the scheme is refused, and a no-break space in front is written, since it makes the value a relative path.
+ */
+for (const [name, tier] of [['lite', lite], ['static', staticTier]])
+  test(`${name}: a URL attribute is refused exactly when the URL parser reads a script URL`, () => {
+    for (const [value, script] of SCRIPT_URL_CASES) {
+      const tag = `zz-url-${tags++}`;
+      tier.define(tag, () => () => tier.html(tagged(['<a href=', '>a</a>']), value));
+      const host = document.createElement('div');
+      document.body.append(host);
+      host.append(document.createElement(tag));
+      const a = host.querySelector('a');
+      host.remove();
+      assert.ok(a !== null, `CONTROL: the anchor rendered for ${JSON.stringify(value)}`);
+      assert.equal(a.hasAttribute('href'), !script, `${JSON.stringify(value)}: ${a.getAttribute('href')}`);
+    }
+  });

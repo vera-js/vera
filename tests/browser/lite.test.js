@@ -4,6 +4,7 @@ import * as liteMin from '../../packages/lite/dist/vera-lite.min.js';
 import * as core from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import { failedLoad } from './until.js';
+import { SCRIPT_URL_CASES } from '../script-url.mjs';
 
 core.wire([renderer]);
 
@@ -95,6 +96,30 @@ for (const [name, { define, html, mathml, signal, svg }] of Object.entries(TIERS
     await failedLoad();
     expect(window.zqRan).to.equal(0);
     el.remove();
+  });
+
+  /**
+   * **A script URL is what the ENGINE's URL parser reads as one** (2026-12-07): a control, a tab or a newline inside the
+   * scheme still makes one, and a no-break space in front does not (the value is then a relative path). The node tests
+   * judge by Node's URL parser (tests/script-url.mjs); this holds each engine to the same cases, and lite to them.
+   */
+  it(`${name}: a URL attribute is refused exactly when the engine reads a script URL`, async () => {
+    const engine = SCRIPT_URL_CASES.map(([value]) => {
+      const a = document.createElement('a');
+      a.setAttribute('href', value);
+      return a.protocol === 'javascript:';
+    });
+    expect(engine.filter(Boolean).length, 'CONTROL: the engine reads some as script URLs').to.be.above(0);
+    expect(JSON.stringify(engine), "the engine's parser reads each case as the cases say").to.equal(JSON.stringify(SCRIPT_URL_CASES.map(([, script]) => script)));
+    for (const [value, script] of SCRIPT_URL_CASES) {
+      const t = tag('urlcase');
+      define(t, () => () => html`<a href=${value}>a</a>`);
+      const el = document.body.appendChild(document.createElement(t));
+      const a = el.querySelector('a');
+      expect(a, `CONTROL: rendered for ${JSON.stringify(value)}`).to.not.equal(null);
+      expect(a.hasAttribute('href'), JSON.stringify(value)).to.equal(!script);
+      el.remove();
+    }
   });
 
   /**

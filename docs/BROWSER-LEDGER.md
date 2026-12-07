@@ -565,6 +565,15 @@ from another machine, or after that is undone, has a variable changed.
   (Windows, headless, 2026-12-03): an item 10 px behind a sticky strip of two or of five items came clear of it, one that was clear did not move, and without the
   padding it stayed behind (the control). It moves nothing for an item that reaches over both edges of what is shown, so scheduler scrolls the event and then
   the control in it.
+- **A URL attribute is a script URL only when the URL parser reads one: a C0 control or a space in front, and a tab or
+  newline anywhere in the scheme, still make one; a no-break space in front makes a relative path** (2026-12-07). An
+  `<a>` whose `href` is set to each of `javascript:x`, ` JavaScript:x`, `\u0001javascript:x`, `java\tscript:x`,
+  `\u00a0javascript:x`, `\ufeffjavascript:x` and `https://ok.test/` reads `protocol === 'javascript:'` for the first four
+  only, on Chromium (build 1255), Firefox 159 (build 1572) and WebKit 27.2 (build 2388) under Playwright 1.65.1,
+  headless, and in Node's `URL` and jsdom alike (the parser trims only U+0000 to U+0020 and removes every tab and newline;
+  `\u00a0javascript:x` resolves to `…/%C2%A0javascript:x`). Consequence: a test judges a URL attribute by the parser
+  (`tests/script-url.mjs`), never by `/^\s*javascript:/`, which reads U+00A0 as space and misses a control or a tab;
+  the tiers' refusal already matched the parser (`tests/browser/lite.test.js`).
 
 ## CSS and the cascade
 

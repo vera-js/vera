@@ -15,6 +15,7 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { load, isProduction } from './dist.mjs';
+import { isScriptUrl, SCRIPT_URL_CASES } from './script-url.mjs';
 
 const serverScript = `
 import { serializeTemplate } from '@verajs/ssr';
@@ -81,7 +82,7 @@ const injected = (markup, options) => {
   for (const element of document.querySelectorAll('*'))
     for (const { name, value } of element.attributes) {
       if (/^on/i.test(name)) found.push(`${element.localName}[${name}]`);
-      if (['href', 'src', 'xlink:href'].includes(name) && /^\s*javascript:/i.test(value)) found.push(`${element.localName}[${name}]`);
+      if (['href', 'src', 'xlink:href'].includes(name) && isScriptUrl(value)) found.push(`${element.localName}[${name}]`);
     }
   return found;
 };
@@ -146,4 +147,9 @@ test('the client refuses a template ending inside a tag, in development — one 
   }
   for (const template of [html`<p>${'a'} < b</p>`, html`<p>${'x'}</p><!--`, html`<style>${'.a{}'}`, html`<b>${'x'}`])
     assert.equal(render(template), 'rendered', 'a bare <, an open comment, raw text, an open element: not refused');
+});
+
+/** CONTROL: the oracle is the URL parser, both ways (a leading U+00A0 is a relative path; a control below U+0020 or a tab is not). */
+test('CONTROL: the script-URL oracle answers as the URL parser does', () => {
+  for (const [value, expected] of SCRIPT_URL_CASES) assert.equal(isScriptUrl(value), expected, JSON.stringify(value));
 });

@@ -19,6 +19,7 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { ROWS, EXACT, TAGS, CONTEXTS, HOLES } from './fixtures/ssr-foreign-raw-text.mjs';
+import { isScriptUrl, SCRIPT_URL_CASES } from './script-url.mjs';
 
 const serverScript = `
 import { serializeTemplate } from '@verajs/ssr';
@@ -59,7 +60,7 @@ const injected = (markup, options) => {
   for (const element of document.querySelectorAll('*'))
     for (const { name, value } of element.attributes) {
       if (/^on/i.test(name)) found.push(`${element.localName}[${name}]`);
-      if (URL_ATTRIBUTES.includes(name) && /^\s*javascript:/i.test(value)) found.push(`${element.localName}[${name}=${value}]`);
+      if (URL_ATTRIBUTES.includes(name) && isScriptUrl(value)) found.push(`${element.localName}[${name}=${value}]`);
     }
   return found;
 };
@@ -112,4 +113,9 @@ test('foreign depth comes back down: raw text after the foreign element is raw a
     if (!out?.includes(EXACT[i].expect)) wrong.push(`${EXACT[i].label}: ${out ?? error}`);
   }
   assert.deepEqual(wrong, [], `\n  ${wrong.join('\n  ')}`);
+});
+
+/** CONTROL: the oracle is the URL parser, both ways (a leading U+00A0 is a relative path; a control below U+0020 or a tab is not). */
+test('CONTROL: the script-URL oracle answers as the URL parser does', () => {
+  for (const [value, expected] of SCRIPT_URL_CASES) assert.equal(isScriptUrl(value), expected, JSON.stringify(value));
 });
