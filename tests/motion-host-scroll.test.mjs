@@ -155,3 +155,25 @@ test('the host\'s scroll-key table equals the scroll driver\'s own keys, both wa
   assert.equal(host.length, 8, `CONTROL: the host's table holds its eight names: ${host}`);
   assert.deepEqual(driver, host);
 });
+
+/**
+ * **A played value with classic's own trigger grammar goes to classic** (2026-12-07): two `scroll` halves (an enter and an
+ * exit line), an alignment or an `anchor` beside a numeric `play` is the classic runtime's play block, run as written. With
+ * only the play driver wired it waits for the scroll driver by name, never refused; once wired, classic starts it.
+ */
+test('a played value with two scroll halves waits for the scroll driver, then starts under classic', async () => {
+  const p = await page(`<div id="t" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, scroll: '70%, 20%' }"></div>`
+    + `<div id="c" data-vd-motion="${PLAYED}"></div>`);
+  const seen = await quiet(async () => {
+    p.kernel.wireDirectives([p.motion, p.transition]);
+    await tick();
+  });
+  assert.match(p.el('c').getAttribute('data-vm-motion') ?? '', /^vm[0-9a-z]{14}$/, 'CONTROL: a plain played element is the host\'s');
+  assert.equal(p.el('t').hasAttribute('data-vm-motion'), false, 'held while no scroll driver is wired');
+  assert.equal(seen.some((w) => /motion-key-other-driver|motion-no-such-key/.test(w)), false, `not refused: ${seen}`);
+  await quiet(async () => {
+    p.kernel.wireDirectives([p.scroll]);
+    await tick();
+  });
+  assert.match(p.el('t').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'started by classic once the driver is wired');
+});

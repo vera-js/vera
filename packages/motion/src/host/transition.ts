@@ -10,11 +10,11 @@ import { mediaBlock, unforced } from './deliver.js';
 import { STAGGER_PROPERTY } from './properties.js';
 import type { MotionCompiled, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
 
-/** The trigger line: an element plays once its top crosses 25% above the viewport's bottom. */
-const MARGIN = '0px 0px -25% 0px';
-
-/** The one observer, made on first use. Module-level: every element on the page shares it. */
-let observer: IntersectionObserver | null = null;
+/**
+ * One observer per trigger line (`MotionCompiled.line`), made on first use: classic's default is the top ENTERING (100),
+ * a preset's is 85. Module-level: every element on a line shares that line's observer; a page has one or two.
+ */
+const observers = new Map<number, IntersectionObserver>();
 
 /** Elements that play once and never reverse, held off the element; their attribute already says `run-once`. */
 const latched = new WeakSet<Element>();
@@ -32,13 +32,13 @@ const arming: Element[] = [];
 const below = (entry: IntersectionObserverEntry): boolean =>
   entry.rootBounds !== null && entry.boundingClientRect.top >= entry.rootBounds.bottom;
 
-const changed = (entries: IntersectionObserverEntry[]): void => {
+const changed = (entries: IntersectionObserverEntry[], observer: IntersectionObserver): void => {
   for (const entry of entries) {
     const element = entry.target;
     if (entry.isIntersecting) {
       element.setAttribute('data-vm-on', '');
       /** `run-once` costs nothing after it plays: the latch is the absence of an observer, not a flag read forever. */
-      if (latched.has(element)) observer!.unobserve(element);
+      if (latched.has(element)) observer.unobserve(element);
     } else if (below(entry) && !latched.has(element)) element.removeAttribute('data-vm-on');
   }
 };
@@ -85,11 +85,14 @@ const start = (element: Element, compiled: MotionCompiled): void => {
   }
   if (compiled.when) return;
   if (compiled.once) latched.add(element);
-  (observer ??= new IntersectionObserver(changed, { rootMargin: MARGIN })).observe(element);
+  let observer = observers.get(compiled.line);
+  if (!observer) observers.set(compiled.line, (observer = new IntersectionObserver(changed, { rootMargin: `0px 0px ${compiled.line - 100}% 0px` })));
+  observer.observe(element);
 };
 
 const stop = (element: Element): void => {
-  observer?.unobserve(element);
+  /** Unobserved on every line's observer (one or two): an element not on one is a no-op there, and no map is kept. */
+  for (const observer of observers.values()) observer.unobserve(element);
   latched.delete(element);
   element.removeAttribute('data-vm-armed');
   element.removeAttribute('data-vm-on');

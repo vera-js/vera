@@ -5,8 +5,8 @@
  */
 import type { MotionKernelSeams } from '../types.js';
 
-/** What every reveal shares: played over 0.6 s, from transparent. */
-const REVEAL = 'play: 0.6';
+/** What every reveal shares, classic's own: played over 0.6 s once the element's top is 85% down the viewport. */
+const REVEAL = "scroll: '85%', play: 0.6";
 const FADE = "opacity: '0% 0, 100% 1'";
 /** The overshooting ease the zoom presets use. */
 const BACK = "ease: 'cubic-bezier(0.34, 1.56, 0.64, 1)'";

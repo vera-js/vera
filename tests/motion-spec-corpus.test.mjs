@@ -26,7 +26,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { load } from './dist.mjs';
+import { load, isProduction } from './dist.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'http://localhost/' });
 for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element',
@@ -138,4 +138,38 @@ test('the divergence count is pinned, so a NEW one cannot arrive quietly', () =>
   const diverging = corpus.cases.filter((c) => diffOf(c) !== '').map((c) => c.name);
   assert.deepEqual(diverging.sort(), [...KNOWN.keys()].sort(),
     'the set of divergent cases must equal the pin list exactly');
+});
+
+/**
+ * **THE LEAN HOST ON THE SAME CORPUS** (2026-12-07, the motion-whole port): a case with a numeric `play` is a PLAYED
+ * element, which the lean host compiles itself (every other case scrubs, and the host hands those to this same runtime
+ * through the scroll driver, so they agree by construction). Each played case is served through `renderHostMotion` with
+ * the whole wire, and must agree with this engine on whether the element is usable and on the set of codes it says.
+ * The codes are development-only on the host (its prose folds out of production), so production checks usability only.
+ */
+const host = {
+  ...(await load('motion/host')), ...(await load('motion/transition')), ...(await load('motion/presets')),
+  ...(await load('motion/springs')), ...(await load('motion/stagger')), ...(await load('motion/scroll')),
+  ...(await load('motion/host-ssr')),
+};
+const hostWire = [host.motion({}), host.transition, host.presets, host.springs, host.stagger, host.scroll];
+const hostRun = (raw) => {
+  const kids = /stagger/.test(raw) ? `<span data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6 }"></span>`.repeat(2) : '';
+  const page = new JSDOM(`<!doctype html><head></head><body><div id="t">${kids}</div></body>`).window.document;
+  page.getElementById('t').setAttribute(MOTION_ATTR, raw);
+  const report = host.renderHostMotion(page, { wire: hostWire });
+  return { usable: page.getElementById('t').hasAttribute('data-vm-motion'), codes: [...new Set(report.problems.map((p) => p.code))].sort() };
+};
+
+test('the lean host agrees with this engine on every played case: usable, and the codes it says', () => {
+  const played = corpus.cases.filter((c) => typeof expected(c).settings?.play === 'number');
+  assert.ok(played.length >= 10, `CONTROL: ${played.length} played cases, under the 10 the corpus held when this was written`);
+  assert.equal(hostRun('fade-up').usable, true, 'CONTROL: a preset is served by the host');
+  assert.equal(hostRun("{ keyframes: { opacity: '0, 1' } }").usable, false, 'CONTROL: a value with no play is refused by the host');
+  for (const c of played) {
+    const want = expected(c);
+    const got = hostRun(c.raw);
+    assert.equal(got.usable, want.usable, `${c.name}: usable — ${c.raw}`);
+    if (!isProduction) assert.deepEqual(got.codes, [...new Set((want.rejected ?? []).map((r) => r.code))].sort(), `${c.name}: codes — ${c.raw}`);
+  }
 });

@@ -1055,6 +1055,8 @@ export type MotionCompiled = {
   readonly promote: boolean;
   /** A selector that decides the played state instead of the viewport trigger, or null. */
   readonly when: string | null;
+  /** The trigger line: the element plays once its top crosses this percentage of the viewport (100: it enters). */
+  readonly line: number;
 };
 
 /** A stylesheet the host writes one root's rules into, and what it has already written there. */

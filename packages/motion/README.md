@@ -62,6 +62,12 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A scroll driver's key (`scroll`, `anchor`,
   `pin`, `progress`, the inertia keys) on an element without `play: 'scroll'` is named in development
   (`motion-key-other-driver`) instead of read as an unknown key.
+- **A played element starts as its top enters the viewport**, and reverses when it goes back below that line;
+  `scroll: '60%'` beside `play` moves the line to 60% down the viewport, and a preset plays at 85%, as the classic
+  runtime does. Any other trigger the classic runtime reads (an exit line as a second half, `scroll: '70%, 20%'`, an
+  alignment, an `anchor`) is that runtime's, so the element is handed to it, which needs `./scroll` wired.
+- **A preset is also a key:** `{ preset: 'fade-up', keyframes: { opacity: '0% 0.5, 100% 1' } }` is the preset with
+  what you wrote laid over it, keyframes property by property, so it compiles exactly as the value written out in full.
 - **`play: 'scroll'` scrubs instead of playing**, with `./scroll` wired beside the host
   (`wireDirectives([motion, scroll])`, or `scroll({ inertia, breakpoints, … })` for the page's own defaults): the
   element is handed whole to the classic motion runtime, which parses it, delivers its rules in its own sheet

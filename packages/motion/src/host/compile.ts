@@ -221,7 +221,36 @@ export const read = (source: string, vocabulary: MotionVocabulary, problem: Prob
     if (__DEV__) problem('motion-parse-failed', ['a key appears twice']);
     return null;
   }
-  return parsed;
+  return parsed['preset'] === undefined ? parsed : withPreset(parsed, vocabulary, problem);
+};
+
+/**
+ * **A `preset` key, under the value's own keys** (classic's `applyPreset`, ported): `{ preset: 'fade-up', keyframes:
+ * { opacity: '0% 0.5, 100% 1' } }` is the preset with that one property replaced. The preset is laid down first and every
+ * written key overwrites it, keyframes property by property, so "what is written wins" holds in any key order. A merged
+ * value is then the same text as writing it out in full, so it compiles to the same rules under the same name. A name
+ * that is no preset is refused and the rest of the value still reads, as classic does.
+ */
+const withPreset = (parsed: Record<string, string>, vocabulary: MotionVocabulary, problem: Problem): Record<string, string> | null => {
+  const { preset: raw, ...own } = parsed;
+  const name = unquote(raw!);
+  const text = vocabulary.presets?.[name];
+  if (text === undefined) {
+    if (__DEV__) {
+      if (vocabulary.presets) problem('motion-preset-unknown', ['', name]);
+      else problem('motion-pack-unwired', ['', name, 'presets']);
+    }
+    return own;
+  }
+  const base = object(text)!;
+  const merged: Record<string, string> = { ...base, ...own };
+  const written = own['keyframes'] === undefined ? null : object(own['keyframes']);
+  /** Merged only when both read as objects: a written keyframes that does not is left as written, and refused by compile. */
+  if (base['keyframes'] !== undefined && written) {
+    const frames = { ...object(base['keyframes']), ...written };
+    merged['keyframes'] = `{ ${Object.entries(frames).map(([property, value]) => `'${property}': ${value}`).join(', ')} }`;
+  }
+  return merged;
 };
 
 /**
@@ -230,7 +259,21 @@ export const read = (source: string, vocabulary: MotionVocabulary, problem: Prob
  * never reinterpreted as the other kind.
  */
 export const kindOf = (parsed: Record<string, string>): MotionDriver['kind'] =>
-  parsed['play'] !== undefined && unquote(parsed['play']) === 'scroll' ? 'scroll' : 'play';
+  parsed['play'] !== undefined && (unquote(parsed['play']) === 'scroll' || parsed['anchor'] !== undefined || (parsed['scroll'] !== undefined && lineOf(parsed) === null))
+    ? 'scroll'
+    : 'play';
+
+/**
+ * **A played element's trigger line, as classic writes it**: `scroll: '85%'` plays when the element's top crosses 85% of the
+ * viewport going down (and reverses coming back past it), the one form of classic's `scroll` grammar a viewport
+ * observer expresses exactly. 100 (the top entering the viewport, classic's default) when there is no `scroll`; null for
+ * any other form (two halves, an alignment, an anchor), which `kindOf` hands to the classic runtime, whose grammar it is.
+ */
+export const lineOf = (parsed: Record<string, string>): number | null => {
+  if (parsed['scroll'] === undefined) return 100;
+  const match = /^(\d+(?:\.\d+)?)%$/.exec(unquote(parsed['scroll']).trim());
+  return match && +match[1]! <= 100 ? +match[1]! : null;
+};
 
 /**
  * Compile one read value (`read` above), or null when it cannot animate (and `problem` has said why).
@@ -251,7 +294,11 @@ export const compile = (
       if (CARRIED.has(key)) continue;
       /** A scroll key on an element the play driver runs: named, with the module and the setting that would take it. */
       if (SCROLL_KEYS.has(key)) {
-        if (playing) problem('motion-key-other-driver', [key, 'scroll']);
+        /** A one-line `scroll` is the play driver's own trigger line (`lineOf`), not a scroll key. */
+        if (key === 'scroll' && playing) continue;
+        /** `inertia` beside a written `play` is classic's own refusal (both name the transition), said as classic says it. */
+        const timed = key === 'inertia' && parsed['play'] !== undefined;
+        if (playing) problem(timed ? 'motion-play-with-inertia' : 'motion-key-other-driver', timed ? [] : [key, 'scroll']);
         continue;
       }
       problem('motion-no-such-key', [key, '']);
@@ -354,5 +401,6 @@ export const compile = (
     once,
     promote,
     when,
+    line: lineOf(parsed) ?? 100,
   };
 };

@@ -20,13 +20,15 @@ const page = async (body = '') => {
   const dom = new JSDOM(`<!doctype html><head></head><body>${body}</body>`, { url: 'http://localhost/' });
   for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'DocumentFragment', 'ShadowRoot',
     'MutationObserver', 'Event', 'CustomEvent']) globalThis[k] = dom.window[k];
-  const io = { watched: new Set(), made: 0, callback: null, margin: null };
+  const io = { watched: new Set(), made: 0, callback: null, margin: null, margins: [] };
   /** A platform stand-in: the observer the driver makes, recording what it watches. */
   globalThis.IntersectionObserver = class {
     constructor(callback, options) {
       io.made++;
-      io.callback = callback;
+      /** The platform passes the observer itself as the second argument, as here. */
+      io.callback = (entries) => callback(entries, this);
       io.margin = options?.rootMargin;
+      io.margins.push(options?.rootMargin);
     }
     observe(el) { io.watched.add(el); }
     unobserve(el) { io.watched.delete(el); }
@@ -73,7 +75,7 @@ test('an element is compiled, named, written, armed and watched', async () => {
   assert.match(name ?? '', /^vm[0-9a-z]{14}$/, 'the element carries its content-hashed rule name');
   assert.equal(a.hasAttribute('data-vm-armed'), true, 'armed (no animation frame in node, so at once)');
   assert.equal(p.io.watched.has(a), true, 'the trigger watches it');
-  assert.equal(p.io.margin, '0px 0px -25% 0px', 'the trigger line');
+  assert.equal(p.io.margin, '0px 0px 0% 0px', 'the trigger line: classic\'s default, the top entering the viewport');
   const text = p.rules().join('\n');
   assert.match(text, new RegExp(`\\[data-vm-motion="${name}"\\] \\{filter: opacity\\(0\\); transform: translateY\\(40px\\);\\}`), `the resting state: ${text}`);
   assert.match(text, /transition-duration: 0\.6s/, 'the timing');
@@ -340,4 +342,23 @@ test('TWO COPIES ON ONE PAGE: a namespaced widget copy beside the page\'s share 
   assert.match(text, new RegExp(`\\[data-vm-motion="${name('wurl')}"\\][^}]*url\\(`), 'the widget, allowing URLs, wrote its value');
   assert.doesNotMatch(text, new RegExp(`\\[data-vm-motion="${name('purl')}"\\][^}]*url\\(`), 'the page, refusing URLs, did not');
   if (!process.env.VERA_DIST) assert.equal(said.filter((w) => w.includes('kernel-twice')).length, 0, 'two namespaces are not two kernels in one');
+});
+
+/**
+ * **Classic's trigger lines** (2026-12-07, the motion-whole port): a played element plays when its top ENTERS the viewport
+ * (classic's default), a preset when its top is 85% down (classic's `REVEAL`), and `scroll: 'N%'` names its own line, one
+ * observer per line. Any other `scroll` (two halves, an alignment) or an `anchor` is the classic runtime's grammar, so the
+ * value asks for the scroll driver and waits for it by name here, never refused.
+ */
+test('the trigger lines are classic\'s: entering by default, 85% for a preset, and a written line of its own', async () => {
+  const p = await page(`<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6 }"></div>`
+    + `<div id="b" data-vd-motion="fade-up"></div>`
+    + `<div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, scroll: '60%' }"></div>`
+    + `<div id="d" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, scroll: '70%, 20%' }"></div>`);
+  p.kernel.wireDirectives([p.motion, p.transition, p.presets]);
+  for (const id of ['a', 'b', 'c']) assert.equal(p.io.watched.has(p.doc.getElementById(id)), true, `CONTROL: #${id} is watched`);
+  assert.deepEqual([...p.io.margins].sort(), ['0px 0px -15% 0px', '0px 0px -40% 0px', '0px 0px 0% 0px'], 'one observer per line');
+  const d = p.doc.getElementById('d');
+  assert.equal(p.io.watched.has(d), false, 'two halves are the classic runtime\'s, not this driver\'s');
+  assert.equal(d.hasAttribute('data-vm-motion'), false, 'and wait for the scroll driver unnamed, not refused');
 });
