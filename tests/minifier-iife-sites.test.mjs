@@ -243,6 +243,7 @@ const PINS = {
   'packages/jsx/dist/vera-jsx.min.js': 3,
   'packages/motion/dist/vera-motion-client.min.js': 5,
   'packages/motion/dist/vera-motion-host.min.js': 9, // the lean host, new: raced with its page (kernel, host, transition)
+  'packages/motion/dist/vera-motion-host-ssr.min.js': 6, // the lean host on a server, new: runs once per rendered page, never in a browser
   'packages/motion/dist/vera-motion-internal.min.js': 33, // 34 → 33 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
   'packages/motion/dist/vera-motion-presets.min.js': 0,
   'packages/motion/dist/vera-motion-springs.min.js': 0,
