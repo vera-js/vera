@@ -35,7 +35,9 @@
  *   VERA_RACE_LOOK_PLANT=1 has the floor and the empty element adopt nothing, which the LOOK controls must void.
  *   Under a candidate its instance is read the same way and must draw as the base's (`LOOK cand:`), else the CAND
  *   lines read VOID: a cut that drops part of the look saves the look's work, not the component's.
- *   VERA_RACE_CAND_LOOK_PLANT=1 outlines the candidate's instance, which that control must void.
+ *   VERA_RACE_CAND_LOOK_PLANT=1 outlines the candidate's instance, which that control must void. A race may declare
+ *   `candLookAllows: [property, …]`, written before the data: the candidate's computed style is compared without those
+ *   properties (a write it defers from setup), each printed as `allowed, differs` or `allowed, unchanged`.
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -633,6 +635,11 @@ window.ready = true;`,
     /** The author's input, which every arm holds: the bare floor has no button of ours to count. */
     atStop: 'input[type="date"]',
     name: null,
+    /**
+     * A candidate that writes the placement at the first opening, not at setup, leaves the input's anchor name and the
+     * popup's pointer unset at mount; nothing else may differ (declared before its data).
+     */
+    candLookAllows: ['anchor-name', '--_vera-date-picker-anchor'],
     empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: '<x-vera-empty><label>Departure <input type="date" name="departure"></label></x-vera-empty>' },
     vera: {
       'vera date-picker': {
@@ -1718,15 +1725,26 @@ const lookProbe = (box) => {
   const styles = [...start, ...read('half')];
   return { counts, animated, text, styles };
 };
-/** What `arm`'s probe shows drawn apart from the Vera arm's: computed style, rule matches, animated parts (none: []). */
-const drawnApart = (arm, got, vera) => {
+/** A probe line's property: lines read `<phase><pseudo> <property>: <value>`. */
+const propertyOf = (line) => {
+  const at = line.indexOf(' ') + 1;
+  return line.slice(at, line.indexOf(': ', at));
+};
+/**
+ * What `arm`'s probe shows drawn apart from the Vera arm's: computed style, rule matches, animated parts (none: []).
+ * `allows`: properties left out of the computed-style comparison (a candidate's declared, expected change).
+ */
+const drawnApart = (arm, got, vera, allows = []) => {
   const out = [];
+  const kept = (lines) => (allows.length === 0 ? lines : lines.filter((line) => !allows.includes(propertyOf(line))));
   /** The same computed style on every element of the instance as the Vera arm's. */
   const drawn = () => {
     if (got.styles.length !== vera.styles.length) return `${got.styles.length} elements, ${lookArm} ${vera.styles.length}`;
-    for (let e = 0; e < vera.styles.length; e++)
-      for (let k = 0; k < vera.styles[e].length; k++)
-        if (got.styles[e][k] !== vera.styles[e][k]) return `element ${e + 1}: ${vera.styles[e][k]} on ${lookArm}, ${got.styles[e][k] ?? '(none)'} here`;
+    for (let e = 0; e < vera.styles.length; e++) {
+      const [want, have] = [kept(vera.styles[e]), kept(got.styles[e])];
+      for (let k = 0; k < Math.max(want.length, have.length); k++)
+        if (have[k] !== want[k]) return `element ${e + 1}: ${want[k] ?? '(none)'} on ${lookArm}, ${have[k] ?? '(none)'} here`;
+    }
     return null;
   };
   const differs = drawn();
@@ -1850,7 +1868,11 @@ window.ready = true;
      */
     if (VERA[`${lookArm} cand`] !== undefined) {
       const cand = await read(`${lookArm} cand`, process.env.VERA_RACE_CAND_LOOK_PLANT === '1');
-      candLookFailed.push(...drawnApart(`${lookArm} cand`, cand, vera));
+      const allows = race.candLookAllows ?? [];
+      candLookFailed.push(...drawnApart(`${lookArm} cand`, cand, vera, allows));
+      /** Each allowed property, and whether the candidate's differs from the base's on any element: an unchanged one is a stale entry. */
+      const lines = (probe, name) => probe.styles.map((el) => el.filter((line) => propertyOf(line) === name).join('\n')).join('\n\n');
+      if (allows.length) console.log(`LOOK cand allows (declared by the race): ${allows.map((name) => `${name} ${lines(cand, name) === lines(vera, name) ? 'allowed, unchanged' : 'allowed, differs'}`).join('; ')}`);
       console.log(`LOOK cand: ${candLookFailed.length ? `${candLookFailed.length} difference(s), the CAND lines are void` : `${lookArm} cand draws as ${lookArm} (${vera.styles.length} parts, ${vera.counts.length} rules)`}${process.env.VERA_RACE_CAND_LOOK_PLANT === '1' ? '; PLANTED: the candidate is outlined' : ''}`);
     }
     const matched = vera.counts.filter((c) => !c.startsWith('0 ')).length;
