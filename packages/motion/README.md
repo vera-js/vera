@@ -59,9 +59,10 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   load a URL, and whether it may position its element. Wired bare
   (`wireDirectives([motion, transition])`), an element must name its own `play`.
 - **The value** takes `keyframes`, `play`, `ease`, `run-once`, `will-change`, `when` and `perspective`. A key outside
-  the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A scroll driver's key (`scroll`, `anchor`,
-  `pin`, `progress`, the inertia keys) on an element without `play: 'scroll'` is named in development
-  (`motion-key-other-driver`) instead of read as an unknown key.
+  the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A scroll driver's key (`pin`, `progress`, the
+  inertia rates) on an element without `play: 'scroll'` is named in development (`motion-key-other-driver`) instead
+  of read as an unknown key, and `inertia` beside `play` is named as the classic runtime names it
+  (`motion-play-with-inertia`); `scroll` and `anchor` are trigger lines, below.
 - **A played element starts as its top enters the viewport**, and reverses when it goes back below that line;
   `scroll: '60%'` beside `play` moves the line to 60% down the viewport, and a preset plays at 85%, as the classic
   runtime does. Any other trigger the classic runtime reads (an exit line as a second half, `scroll: '70%, 20%'`, an

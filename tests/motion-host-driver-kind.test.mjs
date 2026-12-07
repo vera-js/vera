@@ -94,13 +94,38 @@ test('the scroll table is exactly the eight names, in the source (a silent edit 
   assert.deepEqual([...literal[1].matchAll(/'([^']+)'/g)].map((m) => m[1]), SCROLL_KEYS);
 });
 
+/**
+ * Classic's own readings of three keys beside a played value (2026-12-07, the motion-whole port): `scroll` (other than a
+ * single percentage, the play driver's own line) and `anchor` are the classic runtime's trigger grammar, so the element
+ * waits for the scroll driver; `inertia` is classic's `motion-play-with-inertia`, and the element still plays.
+ */
+const CLASSIC_READ = { scroll: 'waits', anchor: 'waits', inertia: 'motion-play-with-inertia' };
+
 test('each scroll key on a play element is named as the scroll driver\'s; the element still plays', async () => {
+  let named = 0;
   for (const key of SCROLL_KEYS) {
+    if (key in CLASSIC_READ) continue;
     const p = await page(`<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, ${key}: 'x' }"></div>`);
     const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
     assert.equal(p.el('a').hasAttribute('data-vm-motion'), true, `${key}: CONTROL, the play value still runs`);
     assert.deepEqual(codes(seen), isProduction ? [] : ['motion-key-other-driver'], `${key}: ${seen}`);
     if (!isProduction) assert.match(seen[0], new RegExp(`"${key}" belongs to the scroll driver`), seen[0]);
+    named++;
+  }
+  assert.equal(named, SCROLL_KEYS.length - Object.keys(CLASSIC_READ).length, 'CONTROL: every other scroll key was checked');
+});
+
+test('scroll and anchor beside a played value are classic\'s trigger grammar, and inertia is classic\'s own refusal', async () => {
+  for (const [key, reading] of Object.entries(CLASSIC_READ)) {
+    const p = await page(`<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, ${key}: 'top 80%' }"></div>`);
+    const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+    if (reading === 'waits') {
+      assert.equal(p.el('a').hasAttribute('data-vm-motion'), false, `${key}: waits for the scroll driver`);
+      assert.deepEqual(codes(seen), isProduction ? [] : ['motion-no-driver'], `${key}: ${seen}`);
+    } else {
+      assert.equal(p.el('a').hasAttribute('data-vm-motion'), true, `${key}: still plays`);
+      assert.deepEqual(codes(seen), isProduction ? [] : [reading], `${key}: ${seen}`);
+    }
   }
 });
 

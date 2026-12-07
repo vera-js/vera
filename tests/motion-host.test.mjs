@@ -242,7 +242,7 @@ test('an unclosed bracket in a keyframe list refuses that list, as the shared co
 });
 
 test('PRESETS: a name compiles as its object would, and an unknown name is refused by name', async () => {
-  const p = await page(`<div id="a" data-vd-motion="fade-up"></div><div id="b" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', 'translate-y': '0% 40px, 100% 0px' }, ease: 'ease-out', play: 0.6 }"></div><div id="c" data-vd-motion="fade-sideways"></div>`);
+  const p = await page(`<div id="a" data-vd-motion="fade-up"></div><div id="b" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', 'translate-y': '0% 40px, 100% 0px' }, ease: 'ease-out', scroll: '85%', play: 0.6 }"></div><div id="c" data-vd-motion="fade-sideways"></div>`);
   const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.transition, p.presets]));
   const [a, b, c] = ['a', 'b', 'c'].map((id) => p.doc.getElementById(id));
   assert.match(a.getAttribute('data-vm-motion') ?? '', /^vm/, 'the preset animates');
