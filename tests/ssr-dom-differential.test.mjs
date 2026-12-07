@@ -50,7 +50,10 @@ const OPS = [
   ['style property: a second declaration in the value', "el.style.color = 'blue'; el.style.color = 'red; background-image: url(https://x.test/a)'; return JSON.stringify(el.getAttribute('style'));"],
   ['style setProperty: a priority in the value', "el.style.setProperty('color','blue'); el.style.setProperty('color','red !important'); return JSON.stringify([el.getAttribute('style'), el.style.getPropertyPriority('color')]);"],
   ['style setProperty: a brace in the value', "el.style.setProperty('color','blue'); el.style.setProperty('color','red}'); return JSON.stringify(el.getAttribute('style'));"],
-  ['style setProperty: a priority that is not important', "el.style.setProperty('color','blue'); el.style.setProperty('color','red','bogus'); return JSON.stringify(el.getAttribute('style'));"],
+  /**
+   * A priority that is neither empty nor `important` is not here: jsdom (cssstyle 4.1.0) writes the value under it, where
+   * CSSOM sets nothing, so only an engine can judge it (tests/browser/ssr-element-names.test.js, STYLE_PRIORITIES).
+   */
   ['style setProperty: a declaration in the name', "el.style.setProperty('color','blue'); el.style.setProperty('color: red; background-image','url(https://x.test/a)'); return JSON.stringify(el.getAttribute('style'));"],
   /** CONTROL: a custom property and a vendor-prefixed one are names, and stand. */
   ['style setProperty: custom and vendor names stand', "el.style.setProperty('--gap','2px'); el.style.setProperty('-webkit-line-clamp','2'); return JSON.stringify([el.style.getPropertyValue('--gap'), el.style.getPropertyValue('-webkit-line-clamp')]);"],

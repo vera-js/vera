@@ -75,6 +75,20 @@ const answer = (make) => {
 const elementNames = () => ELEMENT_NAMES.map((name) => answer(() => document.createElement(name).localName));
 const attributeNames = () =>
   ATTRIBUTE_NAMES.map((name) => answer(() => (document.createElement('div').setAttribute(name, '1'), 'ok')));
+/**
+ * The server DOM's answer to `style.setProperty(name, value, priority)` for priorities jsdom cannot judge: CSSOM sets
+ * nothing unless the priority is empty or `important` (ASCII case-insensitive), and jsdom (cssstyle 4.1.0) writes the
+ * value under any priority. Each write follows a `blue` one, so "set nothing" reads as `blue`. The browser suite holds
+ * each engine to the same answers.
+ */
+const STYLE_PRIORITIES = ['bogus', 'IMPORTANT', 'important', '', ' important', '!important'];
+const stylePriorities = () =>
+  STYLE_PRIORITIES.map((priority) => {
+    const element = document.createElement('div');
+    element.style.setProperty('color', 'blue');
+    element.style.setProperty('color', 'red', priority);
+    return [element.style.getPropertyValue('color'), element.style.getPropertyPriority('color')];
+  });
 const target = new URL('../tests/browser/fixtures/hello-ssr.html.js', import.meta.url);
 
 const fixture = async (name, options) =>
@@ -142,6 +156,7 @@ const contents =
    */
   `export const PARSE_AGREEMENT = ${JSON.stringify(await parseAgreement())};\n` +
   `export const ELEMENT_NAMES = ${JSON.stringify({ names: ELEMENT_NAMES, served: elementNames(), attributes: ATTRIBUTE_NAMES, servedAttributes: attributeNames() })};\n` +
+  `export const STYLE_PRIORITIES = ${JSON.stringify({ priorities: STYLE_PRIORITIES, served: stylePriorities() })};\n` +
   `export const SPINNER_SSR = ${JSON.stringify(
     await renderToString(new URL('../packages/components/spinner/dist/vera-spinner.min.js', import.meta.url), {
       tag: 'vera-spinner',

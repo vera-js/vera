@@ -7,7 +7,19 @@
  * other controls and DEL in a name and refuses the parser's whitespace and NUL (2026-11-23).
  */
 import { expect } from '@esm-bundle/chai';
-import { ELEMENT_NAMES } from './fixtures/hello-ssr.html.js';
+import { ELEMENT_NAMES, STYLE_PRIORITIES } from './fixtures/hello-ssr.html.js';
+
+it('style.setProperty sets what the server sets for each priority: nothing unless it is empty or important', () => {
+  const ours = STYLE_PRIORITIES.priorities.map((priority) => {
+    const element = document.createElement('div');
+    element.style.setProperty('color', 'blue');
+    element.style.setProperty('color', 'red', priority);
+    return [element.style.getPropertyValue('color'), element.style.getPropertyPriority('color')];
+  });
+  expect(ours.filter(([value]) => value === 'blue').length).to.be.above(0, 'CONTROL: some priorities set nothing');
+  expect(ours.filter(([value]) => value === 'red').length).to.be.above(0, 'CONTROL: some priorities set the value');
+  expect(JSON.stringify(ours)).to.equal(JSON.stringify(STYLE_PRIORITIES.served));
+});
 
 it('createElement accepts and refuses the names the server accepts and refuses', () => {
   const ours = ELEMENT_NAMES.names.map((name) => {
