@@ -155,8 +155,20 @@
       "gzip": 837
     },
     "motion-scroll": {
-      "raw": 67513,
-      "gzip": 22119
+      "raw": 68393,
+      "gzip": 22480
+    },
+    "motion-paint": {
+      "raw": 668,
+      "gzip": 452
+    },
+    "motion-path": {
+      "raw": 1477,
+      "gzip": 777
+    },
+    "motion-sequence": {
+      "raw": 12516,
+      "gzip": 4650
     },
     "motion-presets": {
       "raw": 1116,
