@@ -28,7 +28,7 @@ export const accept = (item: VocabularyItem, functions?: (table: NonNullable<Voc
    * resolver per page served. The resolver carries its table (a sigiled key, so the mangler keeps it), and a table already
    * in the chain is not registered again: the chain itself is the record, no state is kept beside it.
    */
-  if (item.presets && !insert('preset').some((fn) => (fn as { _$t$?: unknown })._$t$ === item.presets))
-    registerVocabulary({ on: 'preset', fn: Object.assign(presetLookup(item.presets), { _$t$: item.presets }) });
+  if (item.presets && !insert('preset').some((fn) => (fn as { _$pt$?: unknown })._$pt$ === item.presets))
+    registerVocabulary({ on: 'preset', fn: Object.assign(presetLookup(item.presets), { _$pt$: item.presets }) });
   return 0;
 };
