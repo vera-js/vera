@@ -68,11 +68,9 @@ export const setup = (host: TabsHost) => {
   const id = nextId('vt');
   /** Counted, not a tab's place: one put before the others would take an id already given. */
   let minted = 0;
-  const anchor = `--_vera-tabs-${id}`;
   list.setAttribute('role', 'tablist');
   list.setAttribute('data-vera-part', 'tablist');
   list.setAttribute('data-vera-tabs', '');
-  (list as HTMLElement).style.setProperty('--_vera-tabs-anchor', anchor);
 
   /** Each development warning once per element: `apply` runs at every change to the tabs. True the first time. */
   const said = new Set<string>();

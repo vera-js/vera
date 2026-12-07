@@ -47,8 +47,8 @@ reaches its text.
 
 **The indicator** under the selected tab is the tablist's own `::after`, anchored to that tab with CSS anchor
 positioning: it follows a tab's resize with no measurement, and slides between tabs on Chromium and WebKit (Firefox
-moves it straight to the new tab). Without anchor positioning the selected tab draws its own underline and nothing
-slides. An `::after` of your own on the tablist container wins (the
+moves it straight to the new tab). Without anchor positioning and `anchor-scope` both, the selected tab draws its own
+underline and nothing slides. An `::after` of your own on the tablist container wins (the
 look is zero specificity), and then the indicator is not drawn. `orientation="vertical"` makes the tablist a column and
 runs the rule and the indicator down its inline-start side, the labels aligned to it. `data-vera-look="none"` on the host drops the look.
 

@@ -661,6 +661,18 @@ from another machine, or after that is undone, has a variable changed.
   tablist's own `::after` anchored to the selected tab, with no measurement; it slides on Chromium and WebKit and jumps
   on Firefox, and the README says so. (Playwright 1.65.1, Windows 11, headless, 2026-11-23;
   `tests/browser/tabs-anchor.test.js`, whose Firefox row pins the jump.)
+- **An anchor name shared by several containers is document-wide unless `anchor-scope` confines it, and `anchor-scope`
+  does so on all three.** Two lists, each with a selected child named `--a` by one rule and an `::after` anchored to
+  `--a`: with each list `position: relative`, each `::after` finds its own list's child (an anchor outside the
+  pseudo-element's containing block is not eligible); with the lists unpositioned, both land on the last list's child
+  (both at 168 px, where their own tabs sit at 8 and 168); with `anchor-scope: --a` on each list, each lands on its own
+  again, positioned or not. Per-list names written inline place them right too (the control). `anchor-scope` shipped
+  after `anchor()`, so a rule relying on it is gated on both, as `<vera-radio-group>`'s and `<vera-tabs>`'s are: there an
+  engine with `anchor()` alone gets the fallback, not a shared name. Consequence: `<vera-tabs>` names the selected tab
+  `--_vera-tabs` and scopes it on its list, writing no inline per-instance name (on WebKit, per 100 tab sets, leaving the
+  write out measured 4.56 ms in an ablation, and the landed change 2.16 ms).
+  (Playwright 1.65.1, Chromium, Firefox and WebKit, headless, Windows 11, 2026-12-07; `tests/browser/tabs.test.js`, "two tab
+  sets' indicators", read once the slides end; without the scope it is red on all three, and read mid-slide it passed on Chromium.)
 - **`position-try-fallbacks: flip-block` opens a fixed popover above its trigger on a scrolled page though it fits
   below.** A `position: fixed` top-layer popover (`<vera-select>`'s list, 74px tall) anchored to a trigger mid-viewport
   with 384px free below, the page scrolled 2828px and the scroll painted before the click: Chromium 159 and WebKit
