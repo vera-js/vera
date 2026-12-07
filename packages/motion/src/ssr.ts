@@ -27,12 +27,17 @@ import { generateSimple, inlineCssFor } from './generate.js';
 import { STAGGER_PROPERTY } from './registry.js';
 
 import { pageProblem, problemLine, registerVocabulary, setProblemReporter } from './schema.js';
-import type { DroppedElement, Generated, RenderMotionOptions, RenderMotionReport } from './types.js';
+import type { DroppedElement, Generated, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
 
 
 
 /** The seams a connector needs to register vocabulary, with everything engine-shaped inert. */
 const ssrSeams = (problems: { code: string; args: readonly string[] }[]): object => {
+  /**
+   * What the connectors contributed, as the kernel keeps it: the lean host's modules (`motion`, `transition`, `scroll`,
+   * the packs) contribute and read seams when wired, so a server pass given the page's own wire must answer them.
+   */
+  const held = new Map<string, unknown>();
   const seams = {
     _$seams$: true,
     /**
@@ -40,7 +45,11 @@ const ssrSeams = (problems: { code: string; args: readonly string[] }[]): object
      * its item to what it gets. A connector runs with these seams; a descriptor is dropped, as `directive` drops it.
      */
     seam: (name: string) =>
-      name === 'reactivity' ? { push: (item: unknown): void => void (typeof item === 'function' && item(seams)) } : undefined,
+      name === 'reactivity' ? { push: (item: unknown): void => void (typeof item === 'function' && item(seams)) } : held.get(name),
+    contribute: (name: string, value: unknown): void => {
+      if (held.has(name)) problems.push({ code: 'kernel-seam-taken', args: [name] });
+      else held.set(name, value);
+    },
     setParse: (): void => {},
     setEvalExpr: (): void => {},
     directive: (): void => {},
@@ -228,12 +237,21 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
     return { rendered: 0, skipped: 0, rules: 0, problems };
   }
 
-  const seams = ssrSeams(problems);
+  const seams = ssrSeams(problems) as { contribute(name: string, value: unknown): void; seam(name: string): unknown };
+  /**
+   * **A scroll pack's rows reach THIS parse** (2026-12-07): each bundle inlines its own vocabulary registry, so a pack
+   * (`paint`, `path`, `sequence`) wired on the page registers into the scroll bundle's, which this pass never reads. The
+   * registrar is contributed before the wire runs, so the scroll driver finds it and leaves it alone, and every pack,
+   * before or after the driver, lands here. Tick functions run only in a browser, so they are not taken.
+   */
+  seams.contribute('motion-vocabulary', { push: (item: { rows: never }): number => (registerVocabulary(item.rows), 0) });
   for (const entry of options.wire ?? []) {
     if (typeof entry === 'function') (entry as (s: object) => void)(seams);
     else registerVocabulary(entry as never);
   }
 
+  /** The page's breakpoints, as `scroll({ breakpoints })` resolved them in its own bundle (undefined: the defaults). */
+  const breakpoints = (seams.seam('motion-scroll-breakpoints') as (() => ReadonlyMap<string, Range>) | undefined)?.();
   const sheets = new Map<Document | ShadowRoot, Sheet>();
   const varNames = new Set<string>();
   let rendered = 0;
@@ -254,7 +272,7 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
        * only ever carried page-level codes. The client drains both lists; this now does the same.
        */
       const dropped: DroppedElement[] = [];
-      const parsed = parseMotion(el, el.getAttribute(MOTION_ATTR) ?? '', { dropped });
+      const parsed = parseMotion(el, el.getAttribute(MOTION_ATTR) ?? '', { dropped, breakpoints });
       for (const entry of dropped) {
         for (const r of entry.rejected) {
           problems.push({ code: r.code, args: [r.where ?? '', ...r.args].map(String) });

@@ -152,3 +152,44 @@ test('a value with < in it cannot end the style element', async () => {
   const page = new JSDOM(doc.documentElement.outerHTML);
   assert.equal(page.window.document.getElementById('out'), null, 'no element out of the sheet');
 });
+
+/**
+ * **The page's own wire on the server** (2026-12-07): the lean connectors contribute seams when wired, so a server pass
+ * handed the page's array must answer them, and what each bundle holds in its own module state (a pack's rows, the
+ * scroll driver's breakpoints, a preset table) must reach the server's parse through the kernel's seams.
+ */
+const scrollBundles = async (dom) => ({ ...(await bundles(dom)), ...(await load('motion/scroll', `?host-ssr-${++count}`)), ...(await load('motion/paint', `?host-ssr-${count}`)) });
+
+const serveBoth = async (body, wireOf) => {
+  const dom = new JSDOM(`<!doctype html><head></head><body>${body}</body>`, { url: 'http://localhost/' });
+  const b = await scrollBundles(dom);
+  const wire = wireOf(b);
+  const host = b.renderHostMotion(dom.window.document, { wire });
+  const classic = b.renderMotion(dom.window.document, { wire, only: b.scrollElements(wire) });
+  const text = [...dom.window.document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+  return { doc: dom.window.document, host, classic, text };
+};
+
+test('renderMotion takes the page\'s lean wire: the README\'s server example runs, both passes serving their own', async () => {
+  const { doc, host, classic } = await serveBoth(BODY, (b) => [b.motion({ play: 0.6 }), b.transition, b.scroll]);
+  assert.equal(host.rendered, 2, 'the host served the play elements');
+  assert.equal(classic.rendered, 1, 'classic served the scroll element');
+  assert.match(doc.getElementById('s').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'with classic\'s name');
+});
+
+test('scroll({ breakpoints }) reaches the server\'s parse: a named band is the page\'s width', async () => {
+  const banded = `<div id="s" data-vd-motion="{ keyframes: { translate-y: '0% 0px, 100% 40px; [phone]: 100% 10px' }, play: 'scroll' }"></div>`;
+  const own = await serveBoth(banded, (b) => [b.motion({}), b.transition, b.scroll({ breakpoints: { phone: [0, 500] } })]);
+  assert.match(own.text, /@media \(max-width: 500px\)/, `the page's phone band: ${own.text.slice(0, 400)}`);
+  const bare = await serveBoth(banded, (b) => [b.motion({}), b.transition, b.scroll]);
+  assert.doesNotMatch(bare.text, /500px/, 'CONTROL: with the default breakpoints there is no 500px band');
+});
+
+test('a scroll pack wired on the page reaches the server\'s parse (paint\'s color)', async () => {
+  const painted = `<div id="s" data-vd-motion="{ keyframes: { color: '0% red, 100% blue' }, play: 'scroll' }"></div>`;
+  const withPaint = await serveBoth(painted, (b) => [b.motion({}), b.transition, b.scroll, b.paint]);
+  assert.equal(withPaint.classic.rendered, 1, `served: ${JSON.stringify(withPaint.classic.problems)}`);
+  assert.match(withPaint.text, /color/, 'the paint row reached the sheet');
+  const without = await serveBoth(painted, (b) => [b.motion({}), b.transition, b.scroll]);
+  assert.ok(without.classic.problems.length > 0 || without.classic.rendered === 0, 'CONTROL: without paint, color is no key of the scroll runtime\'s');
+});

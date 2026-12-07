@@ -12,7 +12,8 @@ import type { MotionCompiled, MotionDelivery, MotionDriver, MotionKernelSeams, M
 
 /**
  * One observer per trigger line (`MotionCompiled.line`), made on first use: classic's default is the top ENTERING (100),
- * a preset's is 85. Module-level: every element on a line shares that line's observer; a page has one or two.
+ * a preset's is 85. Module-level: every element on a line shares that line's observer, one per distinct line a page
+ * writes (the default and the presets' are two).
  */
 const observers = new Map<number, IntersectionObserver>();
 
@@ -91,7 +92,7 @@ const start = (element: Element, compiled: MotionCompiled): void => {
 };
 
 const stop = (element: Element): void => {
-  /** Unobserved on every line's observer (one or two): an element not on one is a no-op there, and no map is kept. */
+  /** Unobserved on every line's observer (one per distinct line): an element not on one is a no-op there, and no map is kept. */
   for (const observer of observers.values()) observer.unobserve(element);
   latched.delete(element);
   element.removeAttribute('data-vm-armed');
