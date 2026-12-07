@@ -81,6 +81,11 @@
       "development": "./dist/development/vera-motion-split.js",
       "default": "./dist/vera-motion-split.min.js"
     },
+    "./host-ssr": {
+      "types": "./dist/development/vera-motion-host-ssr.d.ts",
+      "development": "./dist/development/vera-motion-host-ssr.js",
+      "default": "./dist/vera-motion-host-ssr.min.js"
+    },
     "./presets": {
       "types": "./dist/development/vera-motion-presets.d.ts",
       "development": "./dist/development/vera-motion-presets.js",

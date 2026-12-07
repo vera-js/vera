@@ -191,6 +191,7 @@ const PACKAGES = {
   '@verajs/motion/path': 'motion/path',
   '@verajs/motion/sequence': 'motion/sequence',
   '@verajs/motion/split': 'motion/split',
+  '@verajs/motion/host-ssr': 'motion/host-ssr',
   '@verajs/motion/presets': 'motion/presets',
   '@verajs/motion/springs': 'motion/springs',
   '@verajs/motion/stagger': 'motion/stagger',

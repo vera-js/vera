@@ -163,23 +163,6 @@ test('PASS-THROUGH: an unknown key is real CSS; a value that can fetch is refuse
   assert.match(q.rules().join('\n'), /url\(/, 'CONTROL: allowed, the value is written');
 });
 
-test('ON A SERVER: the lean host says, in development, that it is not the server entry; production and a page say nothing', async () => {
-  const p = await page(`<div data-vd-motion="${FADE.replace(/"/g, "'")}"></div>`);
-  const quiet = await warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
-  assert.equal(quiet.some((w) => w.includes('motion-host-on-server')), false, `CONTROL: a page is not a server: ${quiet}`);
-
-  const q = await page();
-  globalThis._$ssr$ = true;
-  try {
-    const seen = await warnings(() => q.kernel.wireDirectives([q.motion, q.transition]));
-    const named = seen.filter((w) => w.includes('motion-host-on-server'));
-    if (process.env.VERA_DIST) assert.equal(named.length, 0, `production is silent: ${seen}`);
-    else assert.equal(named.length, 1, `development says it once per wiring: ${seen}`);
-  } finally {
-    delete globalThis._$ssr$;
-  }
-});
-
 test('POSITIONING: a positioning key is refused unless the page allows positioning; transform stays', async () => {
   /** The overlay: fixed, covering the page, on top; every spelling the refusal must catch, in any case. */
   const value = `{ keyframes: { Position: 'fixed, fixed', inset: '0, 0', 'inset-inline-start': '0, 0', 'Z-Index': '9, 9', top: '0px, 0px', left: '0px, 0px', right: '0px, 0px', bottom: '0px, 0px', width: '10px, 20px', margin: '1px, 2px', 'translate-y': '0% 10px, 100% 0px' }, play: 0.5 }`;

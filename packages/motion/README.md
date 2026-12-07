@@ -29,6 +29,7 @@ their own runtime, or emit first frames at build time.
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
 | `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 650 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
 | `./split` | <!--size:motion-split.gzip.bytes-->4 224 B<!--/size:motion-split.gzip.bytes--> | `data-vd-split="chars" \| "words" \| "lines"`: each piece is given the element's motion value (the container's stays as the template), with a hidden copy of the sentence for assistive tech and the original text back at teardown |
+| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->0 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves the play elements, `scrollElements(wire)` hands the scroll ones to `renderMotion` |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->376 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
@@ -86,6 +87,21 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
+- **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
+  wires. `renderHostMotion` serves the play elements with the host's own names and rules, and the client adopts that
+  sheet without writing a rule twice; classic `renderMotion` serves the scroll elements, given `only`:
+
+  ```js
+  import { renderHostMotion, scrollElements } from '@verajs/motion/host-ssr';
+  import { renderMotion } from '@verajs/motion/ssr';
+
+  const wire = [motion({ play: 0.6 }), transition, scroll];
+  renderHostMotion(document, { wire });
+  renderMotion(document, { wire, only: scrollElements(wire) });
+  ```
+
+  The page paints each element's resting state before any script runs, and its played state where script never runs.
+  Both return the problems they met, by code (`motion-ssr-no-host` when the array holds no host).
 
 ## The one number
 

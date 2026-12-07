@@ -55,7 +55,7 @@ const report = (element: Element, code: string, args: readonly string[]): void =
 };
 
 /** What the wired modules give the compiler, read at each element so a module wired later is used from then on. */
-const vocabulary = (seams: MotionKernelSeams): MotionVocabulary => ({
+export const vocabulary = (seams: MotionKernelSeams): MotionVocabulary => ({
   presets: seams.seam('motion-presets') as MotionVocabulary['presets'],
   ease: seams.seam('motion-springs') as MotionVocabulary['ease'],
   stagger: seams.seam('motion-stagger') as MotionVocabulary['stagger'],
@@ -162,17 +162,13 @@ const directive = (seams: MotionKernelSeams) => ({
  * carries no parser of its own.
  */
 const connect = (seams: MotionKernelSeams): void => {
-  /**
-   * **Wired on a server, the lean host renders nothing and shares one set of settings across every document the
-   * process renders**: its state is one per module instance, as the kernel's is, and in a browser that is one per
-   * page. Said once per wiring, in development only (0 production bytes); the server's own entry renders motion.
-   */
-  if (__DEV__ && (typeof window === 'undefined' || (globalThis as { _$ssr$?: boolean })._$ssr$)) {
-    console.warn('%s', diagnostic('motion', 'motion', 'motion-host-on-server', PROSE['motion-host-on-server']?.()));
-  }
   wired = seams;
   seams.directive(directive(seams));
-  seams.contribute('motion', { started, object, forced: __DEV__ ? forced : undefined });
+  /**
+   * `settings` rides the seam for the server pass (`serve.ts`): each bundle inlines its own copy of this module, so the
+   * page's `motion({ … })`, called on the client bundle's copy, reaches a server bundle only through the seam.
+   */
+  seams.contribute('motion', { started, object, forced: __DEV__ ? forced : undefined, settings: () => settings });
 };
 
 /**

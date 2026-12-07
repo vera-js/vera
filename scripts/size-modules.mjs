@@ -64,6 +64,7 @@ export const MODULES = [
   { pkg: 'motion-path', dir: 'motion', dist: 'packages/motion/dist/vera-motion-path.min.js', what: 'motion along a path for scroll elements — rows handed to the scroll driver' },
   { pkg: 'motion-sequence', dir: 'motion', dist: 'packages/motion/dist/vera-motion-sequence.min.js', what: 'an image sequence drawn by scroll — rows and its drawer handed to the scroll driver' },
   { pkg: 'motion-split', dir: 'motion', dist: 'packages/motion/dist/vera-motion-split.min.js', what: 'split an element\'s text into chars, words or lines, each piece animated' },
+  { pkg: 'motion-host-ssr', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host-ssr.min.js', what: 'the lean host on a server — play elements served, scroll elements handed to renderMotion' },
   { pkg: 'motion-presets', dir: 'motion', dist: 'packages/motion/dist/vera-motion-presets.min.js', what: 'named motions for the lean host' },
   { pkg: 'motion-springs', dir: 'motion', dist: 'packages/motion/dist/vera-motion-springs.min.js', what: 'spring easings for the lean host' },
   { pkg: 'motion-stagger', dir: 'motion', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },

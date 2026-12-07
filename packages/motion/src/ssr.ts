@@ -140,7 +140,7 @@ const styleIn = (root: Document | ShadowRoot, doc: Document): HTMLStyleElement =
  * Inside a string the escape is the same character to CSS; outside one no rule this pass writes has a `<`, and the
  * `@property` text, which does, is this module's own and is not passed through here.
  */
-const inert = (css: string): string => css.replace(/\\[^]|</g, (m) => (m === '<' || m === '\\<' ? '\\3c ' : m));
+export const inert = (css: string): string => css.replace(/\\[^]|</g, (m) => (m === '<' || m === '\\<' ? '\\3c ' : m));
 
 /**
  * Carries this pass's problems to the browser console, for the author who is looking at a page
@@ -241,6 +241,8 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
 
   const walk = (root: Document | ShadowRoot): void => {
     for (const el of root.querySelectorAll(`[${MOTION_ATTR}]`)) {
+      /** `only`: an element another pass serves (the lean host's play elements) is left to it, unmarked here. */
+      if (options.only && !options.only(el)) continue;
       /**
        * **The parse context is what was missing, and the channel below is downstream of it.**
        * `parseMotion` collects every element-level refusal into `context.dropped` (for an element

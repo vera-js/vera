@@ -1,0 +1,150 @@
+/**
+ * **THE LEAN HOST ON A SERVER** (`@verajs/motion/host-ssr`): `renderHostMotion(document, { wire })` serves the play
+ * elements with the host's own compile, names and driver rules, written into a text sheet per tree; the client then
+ * ADOPTS that sheet by name and writes nothing twice. `scrollElements(wire)` is classic `renderMotion`'s `only`, so the
+ * scroll elements are classic's and nothing is served twice or by neither pass.
+ *
+ * jsdom is the net, not the oracle: what is asserted is the host's decisions (names, marks, the rules' text, the
+ * adoption), and the server output is re-parsed by jsdom as a page, the way a browser receives it. The wire holds the
+ * CLIENT bundles' connectors (`motion/host`, `motion/transition`), as a page's would: the server bundle inlines its own
+ * copy of the host, and the page's settings must still reach it.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { JSDOM } from 'jsdom';
+import { load, isProduction } from './dist.mjs';
+
+let count = 0;
+/** Fresh bundles for one page (a query per URL): the host's settings and the driver's observer are module state. */
+const bundles = async (dom) => {
+  for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'DocumentFragment', 'ShadowRoot',
+    'MutationObserver', 'Event', 'CustomEvent']) globalThis[k] = dom.window[k];
+  globalThis.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+  };
+  const key = `?host-ssr-${++count}`;
+  return {
+    kernel: await load('directives/core', key),
+    ...(await load('motion/host', key)),
+    ...(await load('motion/transition', key)),
+    ...(await load('motion/presets', key)),
+    ...(await load('motion/host-ssr', key)),
+    ...(await load('motion/ssr', key)),
+  };
+};
+
+const FADE = `{ keyframes: { opacity: '0% 0, 100% 1', 'translate-y': '0% 40px, 100% 0px' } }`;
+const SCROLL = `{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll' }`;
+const BODY = `<div id="a" data-vd-motion="${FADE}"></div><div id="b" data-vd-motion="${FADE}"></div>`
+  + `<div id="s" data-vd-motion="${SCROLL}"></div><p id="plain">CONTROL</p>`;
+
+const server = async (body = BODY, options = { play: 0.6 }) => {
+  const dom = new JSDOM(`<!doctype html><head></head><body>${body}</body>`, { url: 'http://localhost/' });
+  const b = await bundles(dom);
+  const wire = [b.motion(options), b.transition];
+  const report = b.renderHostMotion(dom.window.document, { wire });
+  return { dom, doc: dom.window.document, b, wire, report };
+};
+
+test('the play elements are named, marked and given rules in one host sheet; the scroll element is left to classic', async () => {
+  const { doc, report } = await server();
+  const a = doc.getElementById('a');
+  const name = a.getAttribute('data-vm-motion');
+  assert.match(name ?? '', /^vm[0-9a-z]{14}$/, 'a content-hashed name');
+  assert.equal(doc.getElementById('b').getAttribute('data-vm-motion'), name, 'one motion text, one name');
+  assert.equal(doc.getElementById('s').hasAttribute('data-vm-motion'), false, 'the scroll element is not this pass’s');
+  assert.equal(a.hasAttribute('data-vm-armed'), false, 'marked, not armed: the client arms it');
+  const sheets = doc.querySelectorAll('style[data-vm-sheet]');
+  assert.equal(sheets.length, 1, 'one sheet for the tree');
+  assert.equal(sheets[0].getAttribute('data-vm-sheet'), 'host', 'the host’s marker, never classic’s');
+  assert.equal(sheets[0].parentNode, doc.head, 'in the head');
+  const text = sheets[0].textContent;
+  assert.match(text, new RegExp(`\\[data-vm-motion="${name}"\\] \\{`), `the resting rule: ${text}`);
+  assert.match(text, /transition-duration: 0\.6s/, 'the page default play reached the server through the host’s seam');
+  assert.match(text, /@media \(scripting: none\)/, 'the no-script rule, so a page with no script shows the played state');
+  assert.deepEqual(report, { rendered: 2, skipped: 0, problems: [] });
+});
+
+test('the CLIENT names each element as the server did, and adopts the server sheet without writing a rule twice', async () => {
+  const served = await server();
+  const html = served.dom.serialize();
+  const name = served.doc.getElementById('a').getAttribute('data-vm-motion');
+
+  /** CONTROL: a client on the same markup the server never saw makes the same name on its own. */
+  const fresh = new JSDOM(`<!doctype html><head></head><body>${BODY}</body>`, { url: 'http://localhost/' });
+  const f = await bundles(fresh);
+  f.kernel.wireDirectives([f.motion({ play: 0.6 }), f.transition]);
+  assert.equal(fresh.window.document.getElementById('a').getAttribute('data-vm-motion'), name, 'CONTROL: the client’s own name is the server’s');
+
+  const page = new JSDOM(html, { url: 'http://localhost/' });
+  const c = await bundles(page);
+  const doc = page.window.document;
+  const before = [...doc.querySelector('style[data-vm-sheet]').sheet.cssRules].map((r) => r.cssText);
+  assert.ok(before.length > 2, `CONTROL: the server sheet parses as CSS (${before.length} rules)`);
+  c.kernel.wireDirectives([c.motion({ play: 0.6 }), c.transition]);
+  assert.equal(doc.getElementById('a').getAttribute('data-vm-motion'), name, 'the same name on the client');
+  assert.equal(doc.querySelectorAll('style[data-vm-sheet]').length, 1, 'no second sheet');
+  const after = [...doc.querySelector('style[data-vm-sheet]').sheet.cssRules].map((r) => r.cssText);
+  assert.deepEqual(after, before, 'adopted: not one rule written again');
+});
+
+test('a play element in an open shadow root gets its own sheet in that root', async () => {
+  const dom = new JSDOM('<!doctype html><head></head><body><div id="h"></div></body>', { url: 'http://localhost/' });
+  const b = await bundles(dom);
+  const root = dom.window.document.getElementById('h').attachShadow({ mode: 'open' });
+  root.innerHTML = `<div id="in" data-vd-motion="${FADE}"></div>`;
+  const report = b.renderHostMotion(dom.window.document, { wire: [b.motion({ play: 0.6 }), b.transition] });
+  assert.equal(report.rendered, 1);
+  const style = root.querySelector('style[data-vm-sheet="host"]');
+  assert.ok(style, 'the shadow root holds its own sheet');
+  assert.match(style.textContent, new RegExp(root.getElementById('in').getAttribute('data-vm-motion')));
+  assert.equal(dom.window.document.head.querySelector('style[data-vm-sheet]'), null, 'and the head holds none');
+});
+
+test('scrollElements is classic renderMotion’s only: scroll elements only, by the host’s rule', async () => {
+  const { doc, b, wire } = await server();
+  const only = b.scrollElements(wire);
+  assert.equal(only(doc.getElementById('s')), true, 'a scroll element');
+  assert.equal(only(doc.getElementById('a')), false, 'CONTROL: a play element');
+  const refused = doc.createElement('div');
+  refused.setAttribute('data-vd-motion', '{ keyframes: ');
+  assert.equal(only(refused), false, 'a value the host refuses belongs to neither pass');
+});
+
+test('classic renderMotion with only serves what it is given and leaves every other element unmarked', async () => {
+  const body = `<div id="mine" data-vd-motion="fade-up"></div><div id="theirs" data-vd-motion="fade-up"></div>`;
+  const dom = new JSDOM(`<!doctype html><head></head><body>${body}</body>`, { url: 'http://localhost/' });
+  const b = await bundles(dom);
+  const doc = dom.window.document;
+  const all = b.renderMotion(doc);
+  assert.equal(all.rendered, 2, 'CONTROL: without only, both are served');
+  for (const id of ['mine', 'theirs']) doc.getElementById(id).removeAttribute('data-vm-motion');
+  const some = b.renderMotion(doc, { only: (el) => el.id === 'mine' });
+  assert.equal(some.rendered, 1);
+  assert.equal(doc.getElementById('mine').hasAttribute('data-vm-motion'), true, 'served');
+  assert.equal(doc.getElementById('theirs').hasAttribute('data-vm-motion'), false, 'left to the other pass');
+});
+
+test('refusals come back as problems: no host wired, no driver wired, a refused value', async () => {
+  const dom = new JSDOM(`<!doctype html><head></head><body>${BODY}</body>`, { url: 'http://localhost/' });
+  const b = await bundles(dom);
+  const doc = dom.window.document;
+  const none = b.renderHostMotion(doc, { wire: [b.transition] });
+  assert.deepEqual(none.problems.map((p) => p.code), ['motion-ssr-no-host']);
+  assert.equal(doc.getElementById('a').hasAttribute('data-vm-motion'), false, 'nothing served');
+  const nodriver = b.renderHostMotion(doc, { wire: [b.motion({ play: 0.6 })] });
+  assert.equal(nodriver.skipped, 2, 'both play elements wait for a driver');
+  assert.deepEqual([...new Set(nodriver.problems.map((p) => p.code))], ['motion-no-driver']);
+  const bad = await server(`<div id="x" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'often' }"></div>`);
+  assert.equal(bad.report.rendered, 0);
+  assert.ok(bad.report.problems.length > 0, `a refused value is named: ${JSON.stringify(bad.report.problems)}`);
+});
+
+test('a value with < in it cannot end the style element', async () => {
+  const { doc, report } = await server(`<div id="a" data-vd-motion="{ keyframes: { '--x': '0% a, 100% </style><b id=out>x</b>' }, play: 0.4 }"></div>`);
+  assert.equal(report.rendered, 1, `CONTROL: the value was served, so the sheet holds it (${JSON.stringify(report.problems)})`);
+  assert.match(doc.querySelector('style[data-vm-sheet]').textContent, /\\3c \/style/, 'the < is written as its CSS escape');
+  const page = new JSDOM(doc.documentElement.outerHTML);
+  assert.equal(page.window.document.getElementById('out'), null, 'no element out of the sheet');
+});

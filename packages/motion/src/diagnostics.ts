@@ -72,13 +72,13 @@ export const PROSE: Record<string, Prose> = {
     'motion: no play and no page default, so nothing says how long this plays.',
     'Give it play: 0.6, or set the page default with motion({ play: 0.6 }).',
   ],
+  'motion-ssr-no-host': () => [
+    'motion: renderHostMotion was given no lean host in its wire, so it served nothing.',
+    'Pass the array the page wires: renderHostMotion(document, { wire: [motion, transition] }).',
+  ],
   'motion-no-driver': (module: string) => [
     `motion: no ${module} driver is wired, so this element waits.`,
     `Wire it beside the host: wireDirectives([motion, ${module}]).`,
-  ],
-  'motion-host-on-server': () => [
-    'motion: the lean host is wired on a server, where it renders nothing, and its settings are one per process, not one per document.',
-    'Render motion on the server with renderMotion from @verajs/motion/ssr.',
   ],
   'motion-positioning-refused': (key) => [
     `${key}: this key positions the element, which is refused by default — it could take the element out of the flow.`,
