@@ -129,6 +129,18 @@ also counts what it holds: every tree page must hold all 850 tree items, so an a
 (asked for one more, every arm failed by name). A failed control makes the run's verdict VOID; the harness prints it
 and still exits 0, so read the verdict, not the exit code.
 
+A race with an empty Vera element (the component's declared attributes, a setup that does nothing) also reads **bar
+(a)**: the Vera arm's time minus the empty element's is at most 10% of the empty element's own. Where the component
+draws a look, the floor and the empty element draw it too: at start, one instance of the component is mounted from the
+raced build, and the sheets it adopted and its markup become the floor (no script but the sheet's adoption) and the
+empty element, so a component's look is not counted as its setup cost, while against another library our styles still
+count. The `LOOK:` line names what was captured, or why a race keeps its floor (no empty element, a race that times
+its own mount, or a look in each element's shadow root, which static HTML cannot hold). Its controls void the run when
+the floor or the empty element draws differently from the component (every element's and its `::before`/`::after`'s
+computed style, every animation read at its start and at half its duration), or matches the look's rules on a
+different number of elements. The floor and empty element without the look run beside, as `(bare)`, with their own
+reading under each bar (a) line.
+
 Measured 2026-11-26, Windows 11, Playwright's engines, 15 settled pages per arm, every control held, medians in ms
 (React 19.2.8, MUI 9.6.0, Chakra 3.38.0, Shoelace 2.20.1; Firefox and WebKit report whole milliseconds):
 

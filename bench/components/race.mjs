@@ -3,7 +3,7 @@
  * fine"). One harness, one race per component (`RACES` below): each arm mounts the same control N times, Vera's own
  * arms, the libraries' equivalents (MUI with React 19 and emotion's default cache, Chakra v3 inside its Provider,
  * Shoelace's cherry-picked element with its light theme linked, each as its docs say), and hand-written HTML with no
- * script and no look (the floor).
+ * script (the floor; drawn with the component's own look where bar (a) reads it, below).
  *
  * Timed, after the library has loaded and the page has settled (two frames and 100 ms, for every arm: an arm whose
  * script runs inline starts before the page's first render and reads about 3x cheap, measured) and then spun busy
@@ -15,7 +15,8 @@
  *
  * BAR (written before the data): per engine, each Vera arm's median <= the fastest competitor's median. A race with a
  * `shell` (an empty custom element around the same markup, never counted as a competitor) also reads bar (a),
- * 2026-12-01: the Vera arm's median minus the shell's <= 10% of the floor's. CONTROL, every
+ * 2026-12-01: the Vera arm's median minus the empty Vera element's (or the shell's) <= 10% of that empty element's own
+ * (Brian, 2026-12-07; it was 10% of the floor's). CONTROL, every
  * sample: when the clock stops, N of the race's controls are already rendered (counted in that same task, through
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
@@ -28,6 +29,10 @@
  *   apart. Each plain arm also runs as `/aa`, the base's bytes on a prefixed route as the candidate's are, and the
  *   verdict reads `CAND <arm>: cand - /aa = point [95% lo, hi], cap: PASSES | UNCLEAR | FAILS` from a seeded bootstrap of that
  *   difference (bundled arms: `cand - base`, every bundle loading from /out/); the A/A pair is printed as the instrument's check.
+ *   Bar (a)'s floor and empty element carry the component's look (Brian, 2026-12-06), captured from the base's bytes at
+ *   start (`LOOK:` says from what, or why a race keeps its floor); the floor and empty element without it run beside, as
+ *   `(bare)`, and each BAR(a) line is followed by its `bare:` reading. VERA_RACE_BARE=1 races the old floor alone;
+ *   VERA_RACE_LOOK_PLANT=1 has the floor and the empty element adopt nothing, which the LOOK controls must void.
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -485,6 +490,12 @@ window.ready = true;`,
         ran: ['[role="tablist"][data-vera-part="tablist"]'],
         markup: `<vera-tabs><div slot="tabs">${TAB_NAMES.map((t) => `<button type="button" value="${t.toLowerCase()}">${t}</button>`).join('')}</div>${TAB_PANELS}</vera-tabs>`,
       },
+      /** The A/A: the same arm on its own pages, so bar (a) reads plain AND copy (a miss only when both miss). */
+      'vera tabs (A/A)': {
+        load: ['tabs'],
+        ran: ['[role="tablist"][data-vera-part="tablist"]'],
+        markup: `<vera-tabs><div slot="tabs">${TAB_NAMES.map((t) => `<button type="button" value="${t.toLowerCase()}">${t}</button>`).join('')}</div>${TAB_PANELS}</vera-tabs>`,
+      },
     },
     shell: `customElements.define('x-tabs-shell', class extends HTMLElement {});
 window.mount = (n) => {
@@ -582,6 +593,8 @@ window.ready = true;`,
    * is the `<svg>` named by hand; the shell an empty custom element around it, named the same way.
    */
   icon: {
+    /** No look sheet: bar (a)'s floor stays as written (the looked floor, Q24, has nothing to carry). */
+    look: false,
     n: 300,
     role: 'img',
     /** Every arm draws one visible `<svg>` per icon (the sprite is `hidden`), in light DOM or a shadow root. */
@@ -720,6 +733,8 @@ window.ready = true;`,
    * one visible trigger per select; a hidden native select kept for forms (Chakra's, react-aria's) does not count.
    */
   select: {
+    /** Its look is adopted into each element's shadow root, which static HTML cannot hold: the floor stays (Q24). */
+    look: false,
     n: 200,
     role: null,
     atStop: '[role="combobox"], button[aria-haspopup="listbox"], select:not([aria-hidden="true"]):not([aria-hidden="true"] *)',
@@ -1452,6 +1467,8 @@ wire([renderer, styles]);`}
 ${load.map((name) => `await import('@vera-components/${name}');`).join('\n')}
 ${define}
 const ONE = ${JSON.stringify(markup)};
+/** For the look capture (outside every timed window): the page's own flush. */
+window.raceFlush = flush;
 ${warm ? "{ const b = document.createElement('div'); b.innerHTML = ONE; document.body.append(b); flush(); b.remove(); }" : ''}
 ${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = " + (markup.includes('§') ? "Array.from({ length: n }, (_, i) => ONE.replaceAll('§', i)).join('')" : 'ONE.repeat(n)') + "; s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); " + (root === '/cand' && PLANT_MS > 0 ? `{ const e = performance.now() + ${PLANT_MS}; while (performance.now() < e); } ` : '') + "s.push(performance.now()); window.steps = s; };"}
 window.ready = true;
@@ -1569,6 +1586,203 @@ const server = createServer((req, res) => {
 await new Promise((listening) => server.listen(0, '127.0.0.1', listening));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
+/**
+ * **The looked floor** (Brian, Q24, 2026-12-06: bar (a) compares against a floor and an empty element drawn with the
+ * component's own look; competitor rows unchanged). Captured from the BASE's bytes, on the engine under test, so it
+ * cannot drift from the component's sheet: one page of the race's first Vera arm mounts its markup once, then the sheets
+ * that mount adopted (each rule's `cssText`, as this engine serialized it) and the instance's HTML (property-only state
+ * written as attributes, generated ids suffixed with `§` so N copies stay unique) become the floor (the host left
+ * undefined, no script but the one sheet adoption before the clock) and the empty element (the host renamed). The old
+ * floor and empty element still run, as `(bare)`, so a row prints both readings. A race whose first arm times its own
+ * mount, or whose floor is its own page, or whose mount adopts nothing in the document, keeps its floor, and says why.
+ */
+const BARE_FLOOR = 'html floor (bare)';
+const BARE_EMPTY = `${EMPTY_ARM} (bare)`;
+let looked = null;
+/** The adopted sheets' text on a page with no component (set by the capture). */
+let blankTexts = [];
+/** The look's failed controls, joined to the race's own once that list exists. */
+const lookFailed = [];
+/** What the look's controls saw that is not a failure (a re-serialization that draws the same). */
+const lookNotes = [];
+const LOOK_BLANK = 'look blank (capture only)';
+const lookArm = Object.keys(race.vera).find((arm) => !arm.includes('A/A') && !arm.startsWith('shell'));
+const lookWhyNot =
+  process.env.VERA_RACE_BARE === '1' ? 'VERA_RACE_BARE=1'
+  : !race.empty ? 'the race has no empty element'
+  : race.look === false ? 'the race declares no document look'
+  : race.floorPage ? 'its floor is its own page'
+  : lookArm === undefined || race.vera[lookArm].mountOwn ? 'its Vera arm times its own mount'
+  : null;
+/** The ids and id references a captured instance carries, which get the instance's index. */
+const ID_REFS = ['id', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'aria-activedescendant', 'aria-details', 'aria-errormessage', 'list', 'form', 'popovertarget', 'commandfor'];
+/** In a page: the look's selectors (no pseudo-element, no nesting), each with how many elements it matches in `box`, and the animated parts. */
+const lookProbe = (box) => {
+  /** Every animation held still, so a turning part reads the same computed transform on every page. */
+  for (const animation of document.getAnimations()) animation.pause();
+  const selectors = [];
+  const walk = (rules) => {
+    for (const rule of rules) {
+      if (rule.selectorText !== undefined) {
+        if (!rule.selectorText.includes('::') && !rule.selectorText.includes('&')) selectors.push(rule.selectorText);
+      } else if (rule.cssRules) walk(rule.cssRules);
+    }
+  };
+  for (const sheet of window.raceLook ?? []) walk(sheet.cssRules);
+  const counts = selectors.map((s) => `${box.querySelectorAll(s).length} ${s}`);
+  const animated = [...box.querySelectorAll('*')].map((el) => getComputedStyle(el).animationName).filter((name) => name !== 'none').sort();
+  const text = (window.raceLook ?? []).map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n'));
+  /**
+   * Each element of the instance and its ::before and ::after, in tree order, with every computed property: what the
+   * engine draws. Read with every animation at its start and again at half its duration, so a keyframe after the first
+   * counts too.
+   */
+  const read = (phase) =>
+    [...box.querySelectorAll('*')].flatMap((el) =>
+      [null, '::before', '::after'].map((pseudo) => {
+        const style = getComputedStyle(el, pseudo);
+        return [...style].map((name) => `${phase}${pseudo ?? ''} ${name}: ${style.getPropertyValue(name)}`);
+      }),
+    );
+  const at = (fraction) => {
+    for (const animation of document.getAnimations()) {
+      const duration = Number(animation.effect?.getTiming().duration) || 0;
+      animation.currentTime = duration * fraction;
+    }
+  };
+  at(0);
+  const start = read('start');
+  at(0.5);
+  const styles = [...start, ...read('half')];
+  return { counts, animated, text, styles };
+};
+if (lookWhyNot === null) {
+  const capture = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
+  try {
+    const open = async (arm) => {
+      const page = await capture.newPage({ viewport: { width: 1280, height: 900 } });
+      await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
+      await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
+      return page;
+    };
+    /** The sheets a page holds with no component: whatever else the arm's page adopted (at import, by a warm-up mount, or by this mount) is the component's look. */
+    PAGES[LOOK_BLANK] = veraPage({ load: [], markup: '' });
+    const blankPage = await open(LOOK_BLANK);
+    blankTexts = await blankPage.evaluate(() => document.adoptedStyleSheets.map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')));
+    await blankPage.close();
+    delete PAGES[LOOK_BLANK];
+    const page = await open(lookArm);
+    const got = await page.evaluate(async ([markup, refs, blank]) => {
+      const text = (sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+      const box = document.createElement('div');
+      box.innerHTML = markup;
+      document.body.append(box);
+      window.raceFlush();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const added = document.adoptedStyleSheets.filter((sheet) => !blank.includes(text(sheet)));
+      for (const el of box.querySelectorAll('input, textarea')) {
+        if (el.checked !== el.defaultChecked) el.toggleAttribute('checked', el.checked);
+        if ('value' in el && el.type !== 'checkbox' && el.type !== 'radio' && el.value !== el.defaultValue) el.setAttribute('value', el.value);
+      }
+      const generated = new Set([...box.querySelectorAll('[id]')].map((el) => el.id).filter((id) => !id.includes('§')));
+      for (const el of box.querySelectorAll('*'))
+        for (const name of refs) {
+          const value = el.getAttribute(name);
+          if (value !== null) el.setAttribute(name, value.split(/\s+/).map((id) => (generated.has(id) ? `${id}§` : id)).join(' '));
+        }
+      return { sheets: added.map(text), html: box.innerHTML, host: box.firstElementChild?.localName ?? null };
+    }, [race.vera[lookArm].markup, ID_REFS, blankTexts]);
+    await page.close();
+    if (got.sheets.length === 0) lookFailed.push(`LOOK: ${lookArm} adopted no sheet in the document, so the floor could not be looked (a race with no document look says look: false)`);
+    else if (got.host === null || !got.host.includes('-')) lookFailed.push(`LOOK: the captured instance's root <${got.host}> is not a custom element, so the floor could not be looked`);
+    else looked = got;
+  } finally {
+    await capture.close();
+  }
+} else console.log(`LOOK: not looked (${lookWhyNot}); the floor is unchanged`);
+if (looked !== null) {
+  const adopt = `window.raceLook = ${JSON.stringify(looked.sheets)}.map((text) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); return sheet; });
+${process.env.VERA_RACE_LOOK_PLANT === '1' ? '/** PLANT: the floor and the empty element adopt nothing. */' : 'document.adoptedStyleSheets = [...document.adoptedStyleSheets, ...window.raceLook];'}`;
+  const host = looked.host;
+  const renamed = looked.html.replace(new RegExp(`^<${host}\\b`), '<x-vera-empty').replace(new RegExp(`</${host}>$`), '</x-vera-empty>');
+  if (renamed === looked.html || !renamed.startsWith('<x-vera-empty') || !renamed.endsWith('</x-vera-empty>'))
+    throw new Error(`LOOK: the captured instance is not one <${host}> element, so its host cannot be renamed`);
+  PAGES[BARE_FLOOR] = PAGES['html floor'];
+  PAGES['html floor'] = `<!DOCTYPE html><body><script type="module">
+${adopt}
+window.mount = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ${JSON.stringify(looked.html)}.replaceAll('§', i); const box = document.createElement('div'); box.innerHTML = s; document.body.append(box); };
+window.ready = true;
+</script>`;
+  VERA[BARE_EMPTY] = VERA[EMPTY_ARM];
+  PAGES[BARE_EMPTY] = PAGES[EMPTY_ARM];
+  VERA[EMPTY_ARM] = { spec: { ...VERA[EMPTY_ARM].spec, define: `${VERA[EMPTY_ARM].spec.define ?? ''}\n${adopt}`, markup: renamed }, root: '' };
+  PAGES[EMPTY_ARM] = veraPage(VERA[EMPTY_ARM].spec);
+  /** The controls: on one mounted instance of each, the same look text, the same rule matches, the same animated parts. */
+  const check = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
+  try {
+    const read = async (arm) => {
+      const page = await check.newPage({ viewport: { width: 1280, height: 900 } });
+      await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
+      await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
+      const probe = await page.evaluate(async ([probeSource, blank]) => {
+        if (window.raceLook === undefined) {
+          /** The Vera arm adopts through its own module; read back what it holds, in the captured order. */
+          await window.mount(1);
+          const text = (sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+          window.raceLook = document.adoptedStyleSheets.filter((sheet) => !blank.includes(text(sheet)));
+        } else {
+          await window.mount(1);
+          /** A planted floor holds the sheets without adopting them: read what the document actually adopted. */
+          window.raceLook = window.raceLook.filter((sheet) => document.adoptedStyleSheets.includes(sheet));
+        }
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return (0, eval)(`(${probeSource})`)(document.body.lastElementChild);
+      }, [lookProbe.toString(), blankTexts]);
+      await page.close();
+      return probe;
+    };
+    const vera = await read(lookArm);
+    const floor = await read('html floor');
+    const empty = await read(EMPTY_ARM);
+    const want = looked.sheets.join('\n\n');
+    for (const [arm, got] of [['html floor', floor], [EMPTY_ARM, empty], [lookArm, vera]]) {
+      if (got.text.join('\n\n') !== want) {
+        /** The first line that differs, captured against adopted, so an engine's re-serialization shows what it changed. */
+        const a = want.split('\n');
+        const b = got.text.join('\n\n').split('\n');
+        const at = a.findIndex((line, i) => line !== b[i]);
+        /** Around the first differing character of that line, so a long rule shows what changed, not its shared start. */
+        const near = (x, y) => {
+          let c = 0;
+          while (c < x.length && x[c] === y[c]) c++;
+          return [x.slice(Math.max(0, c - 60), c + 100), (y ?? '').slice(Math.max(0, c - 60), c + 100), c];
+        };
+        const [was, now, col] = at === -1 ? ['', '', 0] : near(a[at], b[at] ?? '(none)');
+        const first = at === -1 ? `captured ${a.length} lines, adopted ${b.length}` : `line ${at + 1} column ${col + 1}: captured …${JSON.stringify(was)}, adopted …${JSON.stringify(now)}`;
+        lookNotes.push(`LOOK note: ${arm}'s sheet text, re-parsed by ${ENGINE}, differs from the captured; ${first}`);
+      }
+      /** The control: the same computed style on every element of the instance as the Vera arm's. */
+      const drawn = () => {
+        if (got.styles.length !== vera.styles.length) return `${got.styles.length} elements, ${lookArm} ${vera.styles.length}`;
+        for (let e = 0; e < vera.styles.length; e++)
+          for (let k = 0; k < vera.styles[e].length; k++)
+            if (got.styles[e][k] !== vera.styles[e][k]) return `element ${e + 1}: ${vera.styles[e][k]} on ${lookArm}, ${got.styles[e][k] ?? '(none)'} here`;
+        return null;
+      };
+      const differs = drawn();
+      if (differs !== null) lookFailed.push(`LOOK: ${arm} draws differently from ${lookArm}: ${differs}`);
+      if (got.counts.join('\n') !== vera.counts.join('\n')) lookFailed.push(`LOOK: ${arm}'s rule matches differ from ${lookArm}'s (${got.counts.length} rules read, against ${vera.counts.length}): ${vera.counts.filter((c, i) => c !== got.counts[i]).slice(0, 3).map((c) => `${c}, here ${got.counts[vera.counts.indexOf(c)] ?? 'unread'}`).join('; ')}`);
+      if (got.animated.join(',') !== vera.animated.join(',')) lookFailed.push(`LOOK: ${arm} animates [${got.animated.join(',')}], ${lookArm} [${vera.animated.join(',')}]`);
+    }
+    const matched = vera.counts.filter((c) => !c.startsWith('0 ')).length;
+    if (matched === 0) lookFailed.push(`LOOK: no rule of the look matches ${lookArm}'s own instance, so the control proves nothing`);
+    for (const note of lookNotes) console.log(note);
+    console.log(`LOOK: looked from ${lookArm} on ${ENGINE}: ${looked.sheets.length} sheet(s) beyond the ${blankTexts.length} a page with no component adopts, ${vera.counts.length} rules with selectors, ${matched} matching; animated [${vera.animated.join(',')}]; bare floor and empty element raced beside`);
+  } finally {
+    await check.close();
+  }
+}
+
 /** A seeded shuffle (mulberry32), so a run is repeatable and the arms interleave. */
 let seed = 0x5eed;
 const random = () => {
@@ -1591,7 +1805,7 @@ const stepTimes = {};
 const sheetsSeen = {};
 /** Per arm, a second timed mount on the same page (VERA_RACE_SECOND=1). */
 const secondTimes = {};
-const failed = [];
+const failed = [...lookFailed];
 const ticks = [];
 /** Firefox gets a fresh browser per page (its process reuse carries state between pages); the others a fresh page. */
 let browser = ENGINE === 'firefox' ? null : await engine.launch(LAUNCH);
@@ -1710,15 +1924,23 @@ if (!VERA_ONLY)
   );
 /**
  * Bar (a), Brian 2026-12-05: the Vera arm minus the EMPTY VERA ELEMENT (the component's declared attributes, a setup that
- * does nothing) <= 10% of the floor; a race without one reads against its plain shell, and says so.
+ * does nothing) <= 10% of that empty element's own time (Brian, 2026-12-07: "then we get the benefits of if vera gets a
+ * bit faster, but don't keep losing to something that's impossible"), so the allowance moves with Vera's own floor, not
+ * plain HTML's; a race without one reads against its plain shell, and says so.
  */
 const BASE = race.empty ? EMPTY_ARM : race.shell ? SHELL : null;
 if (BASE)
   for (const arm of Object.keys(VERA)) {
-    if (arm === EMPTY_ARM || arm.startsWith('shell')) continue;
+    if (arm === EMPTY_ARM || arm === BARE_EMPTY || arm.startsWith('shell')) continue;
     const own = m[arm] - m[BASE];
-    const limit = 0.1 * m['html floor'];
-    console.log(`BAR(a) ${arm} - ${BASE === EMPTY_ARM ? 'empty Vera element' : 'shell'} = ${own.toFixed(2)} <= 10% of the floor (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
+    const limit = 0.1 * m[BASE];
+    console.log(`BAR(a) ${arm} - ${BASE === EMPTY_ARM ? 'empty Vera element' : 'shell'} = ${own.toFixed(2)} <= 10% of the ${BASE === EMPTY_ARM ? 'empty element' : 'shell'} (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
+    /** Beside it, the reading on the floor and empty element without the look, as every row read before Q24. */
+    if (looked !== null) {
+      const bare = m[arm] - m[BARE_EMPTY];
+      const bareLimit = 0.1 * m[BARE_EMPTY];
+      console.log(`  bare: ${arm} - bare empty = ${bare.toFixed(2)} <= 10% of the bare empty element (${bareLimit.toFixed(2)}): ${failed.length ? 'VOID' : bare <= bareLimit ? 'PASSES' : 'FAILS'}`);
+    }
   }
 /**
  * The candidate's bar (2026-12-06): a plain arm's candidate against the base's own bytes on a prefixed route
