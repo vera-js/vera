@@ -135,28 +135,28 @@
       "gzip": 3916
     },
     "motion": {
-      "raw": 39534,
-      "gzip": 13239
+      "raw": 39562,
+      "gzip": 13248
     },
     "motion-ssr": {
-      "raw": 40245,
-      "gzip": 13188
+      "raw": 40273,
+      "gzip": 13197
     },
     "motion-client": {
       "raw": 9122,
       "gzip": 3401
     },
     "motion-host": {
-      "raw": 6275,
-      "gzip": 2964
+      "raw": 6381,
+      "gzip": 3013
     },
     "motion-transition": {
       "raw": 1643,
       "gzip": 837
     },
     "motion-scroll": {
-      "raw": 4153,
-      "gzip": 1891
+      "raw": 67513,
+      "gzip": 22119
     },
     "motion-presets": {
       "raw": 1116,

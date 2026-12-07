@@ -3,8 +3,8 @@
 The motion engine: a compiler from one attribute grammar (`data-vd-motion`) to generated CSS, a
 server renderer, and a per-frame timeline driver. **Motion is built on directives, never the reverse**: on a page its
 modules are wired through the directives kernel's public wiring (`wireDirectives`), and `@verajs/directives` carries no
-motion. (Directives' September motion pack is retired; scroll-scrub, paint, path, sequence and split return as
-lean motion modules.) Any other embedder consumes the same lean entries the same way.
+motion. (Directives' September motion pack is retired; its scroll-scrub returns as `./scroll`, the classic runtime
+behind the lean host, and paint, path, sequence and split follow.) Any other embedder consumes the same lean entries the same way.
 A **PHP twin implements the identical spec** — `docs/motion-spec/` in this repository is the shared
 contract, fixtures included, and both sides run them. That twin currently ships **inside the omni
 plugin** rather than as a package of its own; a standalone `verajs/motion` on Packagist is the
@@ -18,12 +18,12 @@ their own runtime, or emit first frames at build time.
 
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
-| `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->13 239 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
-| `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 188 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
+| `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->13 248 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
+| `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 197 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
-| `./host` | <!--size:motion-host.gzip.bytes-->2 964 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./host` | <!--size:motion-host.gzip.bytes-->3 013 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./transition` | <!--size:motion-transition.gzip.bytes-->837 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
-| `./scroll` | <!--size:motion-scroll.gzip.bytes-->1 891 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` follows the element through the viewport, on the engine's own `view()` timeline where it can |
+| `./scroll` | <!--size:motion-scroll.gzip.bytes-->22 119 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->376 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
@@ -57,14 +57,14 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   `pin`, `progress`, the inertia keys) on an element without `play: 'scroll'` is named in development
   (`motion-key-other-driver`) instead of read as an unknown key.
 - **`play: 'scroll'` scrubs instead of playing**, with `./scroll` wired beside the host
-  (`wireDirectives([motion, scroll])`): the element's keyframes follow it from the moment it enters at the bottom of the
-  viewport to the moment it leaves at the top, linear unless the value names an `ease`. Where the engine has
-  `animation-timeline: view()` and nothing between the element and the page is a scroll container, it runs on the
-  engine's own timeline with no script per scroll; anywhere else the driver writes one scroll variable the element
-  seeks by. Both follow the page's scroll: an element inside a box that scrolls on its own moves with the page, not
-  with the box. The custom range (`scroll`), `anchor`, `pin`, the inertia keys, `progress`, and `stagger`, `when` and
-  `run-once` on a scroll element are not carried yet: such an element is held, and development names the key
-  (`motion-scroll-not-yet`).
+  (`wireDirectives([motion, scroll])`, or `scroll({ inertia, breakpoints, … })` for the page's own defaults): the
+  element is handed whole to the classic motion runtime, which parses it, delivers its rules in its own sheet
+  (`data-vm-sheet="motion"`, beside the host's `"host"`) and drives it. Everything that runtime carries works on a scroll
+  element as it always has: the custom range (`scroll`), `anchor`, `pin`, `inertia` and its per-property rates,
+  `progress`, `stagger`, `when`, `run-once`, pointer sources, and tick functions (`function: 'name'`, registered with
+  this entry's own `wireFunctions`). A region of the page with its own axis, scroller or defaults is a
+  `data-vd-motion-group` on a container. Its problems are reported once, in its own words; the host does not check a
+  scroll element's keys.
 - **A value that can load a URL is refused** (`url()`, `image-set()`, `image()`, `cross-fade()`, `element()`, `src()`,
   and any backslash escape), checked on what you wrote and again on what the stylesheet serialized. Pass
   `allowUrls: true` only for markup that is yours: an attribute that fetches can report that a page was viewed.
@@ -126,8 +126,8 @@ A clean page emits nothing, so this costs zero bytes when there is nothing to sa
 your page sets a CSP nonce** — a strict `script-src` blocks the script silently, and a blocked
 channel is indistinguishable from a page with no problems.
 
-**Video scroll-scrub is a RECIPE on the tick door, measured, not a pack** (its scroll driver rode directives' retired
-motion pack and returns as a lean module; the measurement below stands) — but the recipe needs its gate. Writing `currentTime` per frame queues seeks the engine coalesces badly
+**Video scroll-scrub is a RECIPE on the tick door, measured, not a pack** (on `./scroll`, whose `wireFunctions`
+registers the tick; the measurement below stands) — but the recipe needs its gate. Writing `currentTime` per frame queues seeks the engine coalesces badly
 (measured on a real 10s mp4: 181 writes painted 14 frames — under 5 visual fps); holding the
 write while a seek is in flight paints every frame the pipeline can actually deliver (48 writes,
 48 painted, 16 visual fps — 3.4× smoother from one condition):
@@ -141,7 +141,7 @@ wireFunctions({ scrub: (el, p) => {
 ```html
 <!-- sticky fullscreen scrub: a sticky element does not travel, so the RUNWAY is the scope -->
 <div class="runway"><div class="stage">
-  <video data-vd-motion="{ anchor: '.runway', scroll: 'top top, bottom bottom', function: 'scrub' }"
+  <video data-vd-motion="{ play: 'scroll', anchor: '.runway', scroll: 'top top, bottom bottom', function: 'scrub' }"
          muted preload="auto" src="…"></video>
 </div></div>
 ```
