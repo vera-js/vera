@@ -1605,6 +1605,38 @@ await settled();
 console.log(document.querySelectorAll('li:not([hidden])').length, 'shown of 3');
 ```
 
+## `@verajs/motion` — motion as one attribute, on the directives kernel
+
+`data-vd-motion="{ … }"` animates its element. Motion depends on `@verajs/directives/core` and wires into it; directives
+carries none of motion. Every piece is a module wired in the same array, so a page loads only what it uses:
+
+```js
+import { wireDirectives } from '@verajs/directives/core';
+import { motion } from '@verajs/motion/host';
+import { transition } from '@verajs/motion/transition';
+import { scroll } from '@verajs/motion/scroll';
+
+wireDirectives([motion({ play: 0.6 }), transition, scroll]);
+```
+
+- **`./host`** reads and compiles each value into content-named CSS rules in the element's own root; it moves nothing
+  until a driver is wired. **`./transition`** plays an element once (`play: 0.6`, seconds): it starts when the element's
+  top enters the viewport and reverses when it goes back below; `scroll: '60%'` beside `play` moves that line.
+  **`./scroll`** scrubs (`play: 'scroll'`) and takes a played element whose trigger the transition driver cannot
+  express (`anchor`, two `scroll` halves, an alignment); those run on the full motion runtime, its `pin`, `inertia` and
+  the rest of its grammar included, with `scroll({ breakpoints, inertia, … })` for the page's defaults. Beside a timed
+  `play`, `inertia` is refused (`motion-play-with-inertia`): the two name the same transition.
+- **Opt-in modules:** `./presets` (`data-vd-motion="fade-up"`, or `{ preset: 'fade-up', … }` with your keys laid over
+  it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), and for scroll elements `./paint`
+  (colors), `./path` (`offset-path`), `./sequence` (an image sequence on a canvas) and `./split` (`data-vd-split`).
+- **Safe by default:** a value that can load a URL (`url()`, `image-set()` and the rest, any backslash escape) and the
+  positioning keys (`position`, `z-index`, `inset`, `top`/`right`/`bottom`/`left`) are refused unless the page passes
+  `motion({ allowUrls: true })` / `motion({ allowPositioning: true })`, in JavaScript, never in markup. Nothing under
+  `data-vd-untrusted` animates. Reduced motion shows the played state with no transition.
+- **On a server**, with the page's own array: `renderHostMotion(document, { wire })` from `./host-ssr` serves the played
+  elements (the client adopts that sheet by name), and `renderMotion(document, { wire, only: scrollElements(wire) })` from
+  `./ssr` serves the scroll elements.
+
 ## CDN / buildless
 
 ```html

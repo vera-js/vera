@@ -351,7 +351,7 @@ const seams = (): KernelSeams => ({
  * This is a deliberate divergence from the old engine, toward correctness. There, a late wire
  * activates nothing: the loader path queues waiting elements and replays them when a pack resolves
  * (the engine's `discover` and its `loadingNames` queue), but that path exists ONLY when a loader chain is wired. With no autoloader —
- * `import('@verajs/motion').then((m) => wireDirectives([m.motion]))`, an ordinary code-split page
+ * `import('@verajs/motion/host').then((m) => wireDirectives([m.motion]))`, an ordinary code-split page
  * doing what the docs teach — the name lands in `undiscoverable` and every element already in the
  * markup stays permanently inert.
  *
