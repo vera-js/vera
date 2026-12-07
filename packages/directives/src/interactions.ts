@@ -5,7 +5,8 @@
  * reflections are one engine-owned hook each; `state`/`every`/`sync`/`persist`/focus are
  * setup-only or setup+apply. Nothing here touches the renderer — adjectives, never nouns.
  */
-import { bridge } from './bridge.js';
+import { dual } from './dual.js';
+import { refusesUrl } from '@verajs/shared-utils';
 import { isObject, sameValue } from './parse.js';
 import type { Ctx, Directive } from './types.js';
 
@@ -55,7 +56,40 @@ const classDirective: Directive = {
   },
 };
 
-/** `style` sets properties from an object of prop: expression — custom properties included. */
+/**
+ * `style` sets properties from an object of prop: expression — custom properties included.
+ *
+ * **A value that can make the browser fetch is refused by default** (`refusesUrl`, shared with motion): `url(`, the
+ * rest of the image-sourcing family, and any backslash (an escape can spell `url(`). A style attribute that fetches
+ * reports that the page was viewed, and to whom, and `data-vd-style` writes from state markup can reach. The property
+ * is removed rather than left at its old value, and the refusal names the property. A builder whose own values load
+ * images lifts it at wiring, `interactions({ allowUrls: true })`, never in markup.
+ *
+ * The authored text is the only check, with no read-back of what the engine serialized: every escape spelling holds a
+ * backslash, and the browser row in `tests/browser/directives-style-urls.test.js` holds each engine's serialized form
+ * to the authored verdict, so a read per write would buy nothing on any engine measured.
+ */
+const writeStyles = (el: Element, value: unknown, ctx: Ctx, strict: boolean): void => {
+  if (!isObject(value as never)) {
+    ctx.reject('style-not-object');
+    return;
+  }
+  const entries = value as Record<string, unknown>;
+  const styles = (el as HTMLElement).style;
+  for (const prop of Object.keys(entries)) {
+    const v = ctx.eval(entries[prop]);
+    if (v === null || v === undefined || v === false) styles.removeProperty(prop);
+    else {
+      const text = String(v);
+      if (strict && refusesUrl(text)) {
+        styles.removeProperty(prop);
+        ctx.reject('style-url-refused', [prop]);
+      } else styles.setProperty(prop, text);
+    }
+  }
+};
+
+/** Two descriptors chosen when the pack is wired, so a write never reads an option: the strict one is the default. */
 const style: Directive = {
   name: 'style',
   value: 'object',
@@ -63,17 +97,13 @@ const style: Directive = {
   /** Declarative: the server writes this reflection, so it is right before any JS runs. */
   ssr: true,
   apply(el, value, ctx) {
-    if (!isObject(value as never)) {
-      ctx.reject('style-not-object');
-      return;
-    }
-    const entries = value as Record<string, unknown>;
-    const styles = (el as HTMLElement).style;
-    for (const prop of Object.keys(entries)) {
-      const v = ctx.eval(entries[prop]);
-      if (v === null || v === undefined || v === false) styles.removeProperty(prop);
-      else styles.setProperty(prop, String(v));
-    }
+    writeStyles(el, value, ctx, true);
+  },
+};
+const styleOpen: Directive = {
+  ...style,
+  apply(el, value, ctx) {
+    writeStyles(el, value, ctx, false);
   },
 };
 
@@ -804,10 +834,17 @@ const on: Directive = {
  * the engine's, not a pack's). That absence is also what keeps this module importing nothing
  * from the engine, which is what makes the additive single-file build possible at all.
  */
-const interactionDirectives: Directive[] = [
-  show, classDirective, style, text, bind, init, every, watch, sync, persist,
+const interactionDirectives = (styleDirective: Directive): Directive[] => [
+  show, classDirective, styleDirective, text, bind, init, every, watch, sync, persist,
   focusOn, focusTrap, focusReturn, docClass, scrollLock, copy, scrollTo, on,
 ];
 
-/** The interactions pack, callable by either host (`bridge.ts`). */
-export const interactions = bridge('interactions', interactionDirectives);
+/** `interactions({ allowUrls: true })`: `data-vd-style` writes URL-loading values too. Set in author code, never markup. */
+export type InteractionsOptions = { readonly allowUrls?: boolean };
+
+/**
+ * The interactions pack, callable by either host (`bridge.ts`), bare or configured (`dual.ts`):
+ * `wireDirectives([interactions])` refuses URL-loading style values, `interactions({ allowUrls: true })` writes them.
+ */
+export const interactions = dual<InteractionsOptions>('interactions', (options) =>
+  interactionDirectives(options?.allowUrls ? styleOpen : style));

@@ -171,6 +171,7 @@ export const PROSE: Record<string, Prose> = {
   'state-reseed-ignored': () => [`the state declaration changed after activation; live state kept.`],
   'state-reserved-key': (key: string) => [`"${key}" is reserved.`],
   'style-not-object': () => [`data-vd-style takes a braced object of prop: expression.`],
+  'style-url-refused': (prop: string) => [`data-vd-style refused ${prop}: its value can load a URL.`, `If these values are yours, wire interactions({ allowUrls: true }).`],
   'swipe-bad-direction': (name: string) => [`"${name}" is not a direction — use left, right, up or down.`],
   'swipe-entry-not-object': (name: string) => [`the value for "${name}" must be a braced assignments object.`],
   'swipe-not-object': () => [`data-vd-swipe takes { left: { … }, right: { … } }.`],

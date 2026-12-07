@@ -18,8 +18,8 @@
  * only callers it could ever have (a pack cannot import the engine at runtime) and therefore dead
  * bytes in every engine build, while three packs each hand-rolled the same four lines of cast soup.
  */
-import { bridge, type Bridged } from './bridge.js';
-import type { EngineConnector, EngineSeams, KernelSeams } from './types.js';
+import { bridge, type BridgeItem, type Bridged } from './bridge.js';
+import type { EngineSeams, KernelSeams } from './types.js';
 
 /**
  * Both forms go through `bridge`, so either host can call them: bare, the host's seams arrive here and the defaults
@@ -27,7 +27,7 @@ import type { EngineConnector, EngineSeams, KernelSeams } from './types.js';
  */
 export const dual = <O>(
   name: string,
-  build: (options?: O) => EngineConnector
+  build: (options?: O) => BridgeItem
 ): ((options?: O) => Bridged) & Bridged =>
   ((arg?: unknown) =>
     arg && (arg as { _$seams$?: true })._$seams$ === true

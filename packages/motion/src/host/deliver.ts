@@ -6,7 +6,7 @@
  * A sheet already in the root is ADOPTED rather than duplicated: a server-rendered page arrives with its rules
  * written, and the names already in it are read back so the client does not write them twice.
  */
-import { refusesUrl } from '../refusesUrl.js';
+import { refusesUrl } from '@verajs/shared-utils';
 import type { MotionDeclaration, MotionDelivery } from '../types.js';
 
 declare const __DEV__: boolean;

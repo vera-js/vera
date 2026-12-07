@@ -12,7 +12,7 @@
  * exist, and a declaration an engine cannot use is inert there anyway. What a pass-through key may NOT do is fetch:
  * `refusesUrl` runs on the authored value here and on the serialized value where the rule is written.
  */
-import { refusesUrl } from '../refusesUrl.js';
+import { refusesUrl } from '@verajs/shared-utils';
 import type { MotionCompiled, MotionDeclaration, MotionDriver, MotionHostOptions, MotionVocabulary } from '../types.js';
 
 declare const __DEV__: boolean;

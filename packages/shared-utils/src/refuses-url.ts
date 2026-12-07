@@ -1,5 +1,6 @@
 /**
- * **Whether a CSS value can make the browser fetch something**, for the lean host's pass-through keys.
+ * **Whether a CSS value can make the browser fetch something**: motion's pass-through keys and `data-vd-style`'s
+ * writes ask the same question, so they share one answer (pure code, inlined into each bundle that imports it).
  *
  * An image reference is a REQUEST: an attribute that can fetch is a way to report that a page was viewed, and to
  * whom. The name list is the whole image-sourcing family, not `url(` alone: `image-set("https://…" 1x)` takes a bare

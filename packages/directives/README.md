@@ -135,6 +135,10 @@ designed page.
   `http-equiv`, `sandbox`, a `type` on every `<script>`, and a `content` on an element with an `http-equiv`. `text` is refused on a `<script>` (a JSON data block too), a `<style>` (an SVG one too), `<iframe>`,
   `<noscript>`, `<xmp>`, `<noembed>`, `<noframes>` and `<plaintext>`. Write those in markup, or in a component's template, which
   follows the renderer's rules. In an XML document another prefix for the xlink namespace (`xl:href`) is not known to these rules, nor to the renderer's.
+  `style` refuses a value that can make the browser fetch (`url(`, `image-set(` and the rest of the image family, any
+  backslash, on a custom property too), so state that markup can reach never loads a URL; the property is removed and the
+  refusal names it. A page whose own values load images lifts it when it wires the pack, never in markup:
+  `wireDirectives([expressions, interactions({ allowUrls: true })])`.
 - **`query`** — `route` publishes `@route`; `query` binds state keys to the URL's query string;
   `list` filters, sorts, facets, ranges and pages the elements already inside it and publishes its counts back into state.
 - **`sensors`** — `in-view`, `size`, `pointer`, `scroll-progress`, `swipe`. Every one
@@ -173,6 +177,20 @@ designed page.
 
 Motion is its own package, `@verajs/motion`, built on this one: its pieces are wired into the kernel like any
 other directive, and nothing here depends on it.
+
+A page whose own state carries image URLs lifts the `style` refusal at wiring:
+
+<!-- recipe -->
+```js
+import { wireDirectives, expressions, interactions, settled } from '@verajs/directives';
+
+/** Lifted in author code, never in markup: these values are the page's own. */
+wireDirectives([expressions, interactions({ allowUrls: true })]);
+
+document.body.innerHTML = `<div data-vd-state="{ hero: 'url(/hero.jpg)' }" data-vd-style="{ 'background-image': hero }"></div>`;
+await settled();
+if (!document.querySelector('div').style.backgroundImage.includes('hero.jpg')) throw new Error('the lifted value was not written');
+```
 
 ## The kernel
 

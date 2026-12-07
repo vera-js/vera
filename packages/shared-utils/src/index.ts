@@ -4,6 +4,7 @@ export * from './diagnostic.js';
 export * as SHARED from './diagnostics.js';
 export * from './markup-grammar.js';
 export * from './namespaces.js';
+export * from './refuses-url.js';
 export * from './tag-shape.js';
 export * from './define-checks.js';
 export * from './dev-values.js';
