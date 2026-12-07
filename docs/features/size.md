@@ -158,12 +158,13 @@ describing the bytes honestly.)*
 | `@verajs/motion` | 13 248 B | the motion engine — compiler + writer, no directives engine, no packs |
 | `@verajs/motion/ssr` | 13 197 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion/client` | 3 401 B | the reader — delivery, drive and functions, no compiler |
-| `@verajs/motion/host` | 3 013 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
+| `@verajs/motion/host` | 3 020 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
 | `@verajs/motion/transition` | 837 B | the play-once driver — the trigger and the transition rules |
-| `@verajs/motion/scroll` | 22 480 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
+| `@verajs/motion/scroll` | 22 487 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
 | `@verajs/motion/paint` | 452 B | the paint vocabulary for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/sequence` | 4 650 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |
+| `@verajs/motion/split` | 4 224 B | split an element's text into chars, words or lines, each piece animated |
 | `@verajs/motion/presets` | 376 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
 | `@verajs/motion/stagger` | 366 B | staggered children for the lean host |

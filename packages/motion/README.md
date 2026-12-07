@@ -4,7 +4,8 @@ The motion engine: a compiler from one attribute grammar (`data-vd-motion`) to g
 server renderer, and a per-frame timeline driver. **Motion is built on directives, never the reverse**: on a page its
 modules are wired through the directives kernel's public wiring (`wireDirectives`), and `@verajs/directives` carries no
 motion. (Directives' September motion pack is retired; its scroll-scrub returns as `./scroll`, the classic runtime
-behind the lean host, and paint, path, sequence and split follow.) Any other embedder consumes the same lean entries the same way.
+behind the lean host; `./paint`, `./path` and `./sequence` hand their vocabulary to it, in either wiring order, and
+`./split` is its own directive.) Any other embedder consumes the same lean entries the same way.
 A **PHP twin implements the identical spec** — `docs/motion-spec/` in this repository is the shared
 contract, fixtures included, and both sides run them. That twin currently ships **inside the omni
 plugin** rather than as a package of its own; a standalone `verajs/motion` on Packagist is the
@@ -21,12 +22,13 @@ their own runtime, or emit first frames at build time.
 | `@verajs/motion` / `./core` | <!--size:motion.gzip.bytes-->13 248 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 197 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
-| `./host` | <!--size:motion-host.gzip.bytes-->3 013 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./host` | <!--size:motion-host.gzip.bytes-->3 020 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./transition` | <!--size:motion-transition.gzip.bytes-->837 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
-| `./scroll` | <!--size:motion-scroll.gzip.bytes-->22 480 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
+| `./scroll` | <!--size:motion-scroll.gzip.bytes-->22 487 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
 | `./paint` | <!--size:motion-paint.gzip.bytes-->452 B<!--/size:motion-paint.gzip.bytes--> | the paint vocabulary on scroll elements (colors, gradients and other paint-valued keys, blended by the browser), handed to the scroll driver's runtime |
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
 | `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 650 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
+| `./split` | <!--size:motion-split.gzip.bytes-->4 224 B<!--/size:motion-split.gzip.bytes--> | `data-vd-split="chars" \| "words" \| "lines"`: each piece is given the element's motion value (the container's stays as the template), with a hidden copy of the sentence for assistive tech and the original text back at teardown |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->376 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
@@ -80,7 +82,8 @@ wireDirectives([motion({ play: 0.6 }), transition]);
 - **Trust is the kernel's:** nothing under `data-vd-untrusted` animates, and strict mode with `trust()` applies as for
   every directive.
 - **Reduced motion always wins**: an element shows its played state with no transition. `enableMotion()` lets an author
-  see the animation on a machine set to reduce motion, in development only; production carries none of it.
+  see the animation on a machine set to reduce motion (scroll elements included, when `./scroll` is wired), in
+  development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
 

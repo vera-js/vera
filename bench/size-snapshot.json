@@ -147,16 +147,16 @@
       "gzip": 3401
     },
     "motion-host": {
-      "raw": 6381,
-      "gzip": 3013
+      "raw": 6395,
+      "gzip": 3020
     },
     "motion-transition": {
       "raw": 1643,
       "gzip": 837
     },
     "motion-scroll": {
-      "raw": 68393,
-      "gzip": 22480
+      "raw": 68406,
+      "gzip": 22487
     },
     "motion-paint": {
       "raw": 668,
@@ -169,6 +169,10 @@
     "motion-sequence": {
       "raw": 12516,
       "gzip": 4650
+    },
+    "motion-split": {
+      "raw": 11530,
+      "gzip": 4224
     },
     "motion-presets": {
       "raw": 1116,
