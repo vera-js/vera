@@ -12,7 +12,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { load } from './dist.mjs';
+import { readFileSync } from 'node:fs';
+import { isProduction, load } from './dist.mjs';
 
 let count = 0;
 /** One page: the globals the bundles read, a recording trigger, and fresh bundles. */
@@ -361,4 +362,38 @@ test('the trigger lines are classic\'s: entering by default, 85% for a preset, a
   const d = p.doc.getElementById('d');
   assert.equal(p.io.watched.has(d), false, 'two halves are the classic runtime\'s, not this driver\'s');
   assert.equal(d.hasAttribute('data-vm-motion'), false, 'and wait for the scroll driver unnamed, not refused');
+});
+
+/**
+ * **Production builds no function per element in the host's directive** (2026-12-07). Every `(code, args) => report(…)`
+ * the host passes is a development reporter: in production `report` is empty and the minifier drops the parameter and the
+ * arrow with it, unless the parameter is used outside a `__DEV__` branch. Once it was (the preset key's merge), the arrow
+ * stayed, as a no-op built for every element (Chromium n1000). Neither the source closure guard nor the IIFE counter sees
+ * that, so this reads the production min: the directive's `init` and the late-start loop hold no `=>`.
+ */
+const bodyAt = (text, at) => {
+  let depth = 0;
+  for (let i = text.indexOf('{', at); i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return text.slice(at, i + 1);
+  }
+  return '';
+};
+const arrowsIn = (min) => {
+  const starts = [...min.matchAll(/init\([a-zA-Z_$]+,[a-zA-Z_$]+\)\{/g)].map((m) => m.index);
+  const late = min.indexOf('.kind!==');
+  const lateLoop = late < 0 ? '' : bodyAt(min, min.lastIndexOf('for(', late));
+  return { inits: starts.length, late: late >= 0, arrows: starts.map((at) => bodyAt(min, at)).concat(lateLoop).filter((b) => b.includes('=>')) };
+};
+
+test('production: the host builds no function per element (init and the late-start loop hold no arrow)', { skip: !isProduction }, async () => {
+  /** CONTROL: the check fires on the defect's own shape and stays quiet on the fixed one. */
+  const planted = 'x={init(n,e){const o=w(t),r=f(e,o,((t,n)=>{}));return r}};O=t=>{for(const[n,e]of h){if(e.kind!==t.kind)continue;f(e.value,o)}}';
+  assert.equal(arrowsIn(planted).arrows.length, 1, 'CONTROL: the planted arrow in init is found');
+  assert.equal(arrowsIn(planted.replace(',((t,n)=>{})', '')).arrows.length, 0, 'CONTROL: quiet without it');
+  const min = readFileSync(new URL('../packages/motion/dist/vera-motion-host.min.js', import.meta.url), 'utf8');
+  const found = arrowsIn(min);
+  assert.equal(found.inits, 1, 'the directive\'s init, found exactly once');
+  assert.equal(found.late, true, 'the late-start loop, found');
+  assert.deepEqual(found.arrows, [], 'no arrow built per element');
 });
