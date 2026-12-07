@@ -26,13 +26,13 @@ afterEach(async () => {
 });
 
 /** An element `below` viewports down the page (0: at the top, in view), with a viewport of room after it. */
-const mount = (below = 0, root = host) => {
+const mount = (below = 0, root = host, value = FADE) => {
   const spacer = document.createElement('div');
   spacer.style.height = `${below * 100}vh`;
   const el = document.createElement('div');
   el.textContent = 'x';
   el.style.height = '40px';
-  el.setAttribute('data-vd-motion', FADE);
+  el.setAttribute('data-vd-motion', value);
   /** Room below, so the page can scroll the element above the trigger line (at the very end it cannot). */
   const after = document.createElement('div');
   after.style.height = '100vh';
@@ -41,6 +41,24 @@ const mount = (below = 0, root = host) => {
 };
 
 describe('the lean motion host in a real engine', () => {
+  /**
+   * **A written trigger line, at the edges** (2026-12-07): `scroll: 'N%'` beside `play` plays once the element's top is
+   * above N% of the viewport, through one observer whose root is the viewport shortened to N% (rootMargin bottom
+   * N - 100%). At 0% that root has no height, so an engine might never report the element; each line is checked 10px
+   * short of it (no play) and 10px past it (plays), with 50% as the CONTROL.
+   */
+  for (const line of [50, 1, 0]) {
+    it(`a written line of ${line}% plays the element once its top passes it, and not before`, async () => {
+      const el = mount(2, host, `{ keyframes: { opacity: '0, 1' }, play: 0.2, scroll: '${line}%' }`);
+      await until(() => el.hasAttribute('data-vm-armed'), 'the element to arm', 3000);
+      const at = (y) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - y);
+      at((innerHeight * line) / 100 + 10);
+      expect(await ever(() => el.hasAttribute('data-vm-on'), 400), `${line}%: CONTROL, 10px short of the line it rests`).to.equal(false);
+      at((innerHeight * line) / 100 - 10);
+      await until(() => el.hasAttribute('data-vm-on'), `${line}%: the element to play 10px past its line`, 3000);
+    });
+  }
+
   it('an element in view plays to its end state', async () => {
     const el = mount(0);
     await until(() => el.hasAttribute('data-vm-on'), 'the element in view to play', 3000);

@@ -202,3 +202,29 @@ test('a preset on a scroll element is served by renderMotion from the page\'s pr
   const without = await serveBoth(preset, (b) => [b.motion({}), b.transition, b.scroll]);
   assert.ok(without.classic.problems.some((p) => p.code === 'motion-presets-unwired'), `CONTROL: no presets wired: ${JSON.stringify(without.classic.problems)}`);
 });
+
+/**
+ * **Serving many pages does not grow the preset chain** (2026-12-07): `renderMotion` runs the page's wire on every render,
+ * and each run hands the preset table over again. Counted through the internal entry (one bundle: its `renderMotion` and
+ * its insert chain): `runInserts('preset', name)` calls every resolver, and each lean resolver reads `name` as a property
+ * key once, so a `name` that counts its `toString` counts the resolvers.
+ */
+test('rendering three pages leaves one preset resolver for the table, not three', async () => {
+  const dom = new JSDOM('<!doctype html><head></head><body></body>', { url: 'http://localhost/' });
+  const b = await scrollBundles(dom);
+  const internal = await load('motion/internal', `?host-ssr-${++count}`);
+  const wire = [b.motion({}), b.transition, b.scroll, b.presets];
+  const resolvers = () => {
+    let calls = 0;
+    internal.runInserts('preset', { toString: () => (calls++, 'no-such-preset') });
+    return calls;
+  };
+  for (let i = 0; i < 3; i++) {
+    const page = new JSDOM(`<!doctype html><head></head><body><div data-vd-motion="{ preset: 'fade-up', play: 'scroll' }"></div></body>`).window.document;
+    assert.equal(internal.renderMotion(page, { wire }).rendered, 1, `CONTROL: page ${i + 1} served the preset`);
+  }
+  assert.equal(resolvers(), 1, 'one resolver for the one table');
+  /** CONTROL: an untagged lookup registered three times is three resolvers, so the count can see growth. */
+  for (let i = 0; i < 3; i++) internal.registerVocabulary({ on: 'preset', fn: (name) => (String(name), null) });
+  assert.equal(resolvers(), 4, 'CONTROL: three more resolvers counted');
+});

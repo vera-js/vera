@@ -7,7 +7,7 @@
  * must not carry.
  */
 import { parseValue } from '@verajs/shared-utils';
-import { registerVocabulary } from '../schema.js';
+import { insert, registerVocabulary } from '../schema.js';
 import type { VocabularyItem } from './vocabulary.js';
 
 /**
@@ -22,6 +22,13 @@ const presetLookup = (table: Readonly<Record<string, string>>) => (name: string)
 export const accept = (item: VocabularyItem, functions?: (table: NonNullable<VocabularyItem['functions']>) => void): number => {
   registerVocabulary(item.rows);
   if (item.functions && functions) functions(item.functions);
-  if (item.presets) registerVocabulary({ on: 'preset', fn: presetLookup(item.presets) });
+  /**
+   * **One resolver per table, however often a table arrives** (2026-12-07): `renderMotion` runs the page's wire on every
+   * render, and an insert chain is deduped only by the function, so a new lookup per render grew the server's chain by one
+   * resolver per page served. The resolver carries its table (a sigiled key, so the mangler keeps it), and a table already
+   * in the chain is not registered again: the chain itself is the record, no state is kept beside it.
+   */
+  if (item.presets && !insert('preset').some((fn) => (fn as { _$t$?: unknown })._$t$ === item.presets))
+    registerVocabulary({ on: 'preset', fn: Object.assign(presetLookup(item.presets), { _$t$: item.presets }) });
   return 0;
 };
