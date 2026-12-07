@@ -113,7 +113,8 @@ test('scrollElements is classic renderMotion’s only: scroll elements only, by 
 });
 
 test('classic renderMotion with only serves what it is given and leaves every other element unmarked', async () => {
-  const body = `<div id="mine" data-vd-motion="fade-up"></div><div id="theirs" data-vd-motion="fade-up"></div>`;
+  const value = `{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40px, 100% 0px' } }`;
+  const body = `<div id="mine" data-vd-motion="${value}"></div><div id="theirs" data-vd-motion="${value}"></div>`;
   const dom = new JSDOM(`<!doctype html><head></head><body>${body}</body>`, { url: 'http://localhost/' });
   const b = await bundles(dom);
   const doc = dom.window.document;
@@ -136,9 +137,12 @@ test('refusals come back as problems: no host wired, no driver wired, a refused 
   const nodriver = b.renderHostMotion(doc, { wire: [b.motion({ play: 0.6 })] });
   assert.equal(nodriver.skipped, 2, 'both play elements wait for a driver');
   assert.deepEqual([...new Set(nodriver.problems.map((p) => p.code))], ['motion-no-driver']);
-  const bad = await server(`<div id="x" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'often' }"></div>`);
+  /** No play in the value and no page default: the host's compile refuses it, as on the client. */
+  const bad = await server(`<div id="x" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' } }"></div>`, {});
   assert.equal(bad.report.rendered, 0);
-  assert.ok(bad.report.problems.length > 0, `a refused value is named: ${JSON.stringify(bad.report.problems)}`);
+  /** The host's compile names a value's refusal in development only (its prose and checks fold out of production, as on
+   *  the client); the pass's own refusals (no host, no driver) are named in both builds. */
+  assert.deepEqual(bad.report.problems.map((p) => p.code), isProduction ? [] : ['motion-no-play'], 'a refused value is named by its code in development');
 });
 
 test('a value with < in it cannot end the style element', async () => {

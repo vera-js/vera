@@ -101,7 +101,8 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   ```
 
   The page paints each element's resting state before any script runs, and its played state where script never runs.
-  Both return the problems they met, by code (`motion-ssr-no-host` when the array holds no host).
+  Both return the problems they met, by code. `renderHostMotion` names its own (`motion-ssr-no-host` when the array
+  holds no host, `motion-no-driver`) in every build, and a value's refusal in development only, as the client host does.
 
 ## The one number
 
