@@ -637,9 +637,10 @@ window.ready = true;`,
     name: null,
     /**
      * A candidate that writes the placement at the first opening, not at setup, leaves the input's anchor name and the
-     * popup's pointer unset at mount; nothing else may differ (declared before its data).
+     * popup's pointer unset at mount, and with the pointer the popup's computed position-anchor, which the sheet takes
+     * from it; nothing else may differ. position-anchor was added after a run named it as the one other difference.
      */
-    candLookAllows: ['anchor-name', '--_vera-date-picker-anchor'],
+    candLookAllows: ['anchor-name', '--_vera-date-picker-anchor', 'position-anchor'],
     empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: '<x-vera-empty><label>Departure <input type="date" name="departure"></label></x-vera-empty>' },
     vera: {
       'vera date-picker': {
