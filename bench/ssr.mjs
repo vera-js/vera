@@ -1,7 +1,8 @@
 /**
  * SSR throughput: vera-native vs react-dom/server vs vue/server-renderer vs @lit-labs/ssr.
  *
- * Methodology (house style): contenders run in ROTATED rounds so GC pressure spreads evenly;
+ * Methodology (house style): contenders run in a balanced Williams order from a printed seed (`./order.mjs`:
+ * every contender in every slot and beside every other equally often), so GC pressure spreads evenly;
  * the headline is the FASTEST round (noise is one-sided), the median is shown alongside.
  * Two fixtures: a small component (hero + form state) and a 100-row table.
  *
@@ -18,11 +19,12 @@
  *   honest comparison for `vera-native`.
  * - Vue compiles templates once (its global compile cache) — its numbers are its compiled path.
  *
- *   node bench/ssr.mjs
+ *   node bench/ssr.mjs        (BENCH_SEED=<n> replays a run's order)
  */
 import { execFileSync } from 'node:child_process';
 import { renderToString as veraRender, serializeTemplate } from '@verajs/ssr';
 import { fsPath } from '../scripts/fs-path.mjs';
+import { blockSize, createOrder, runSeed } from './order.mjs';
 /** Resolved once, at load, exactly as every other contender's renderer is. */
 const { html } = await import('@verajs/core');
 import { cpus, loadavg } from 'node:os';
@@ -37,7 +39,12 @@ import { render as litRender } from '@lit-labs/ssr';
 import { collectResultSync } from '@lit-labs/ssr/lib/render-result.js';
 import { html as litHtml } from 'lit-html';
 
-const ROUNDS = 7;
+/** At least this many rounds; a size runs the smallest whole number of balanced blocks of its contenders at or above it. */
+const MIN_ROUNDS = 7;
+const roundsFor = (n) => blockSize(n) * Math.ceil(MIN_ROUNDS / blockSize(n));
+const seed = runSeed();
+console.log(`  order seed ${seed} (BENCH_SEED=${seed} replays it)`);
+const roundsBySize = {};
 const SMALL_N = 1500;
 const LARGE_N = 200;
 
@@ -184,12 +191,14 @@ for (const size of SIZES) {
   const perContender = {};
   for (const name of names) perContender[name] = [];
 
-  /** Warmup, then rotated rounds. */
+  /** Warmup, then balanced rounds. */
   for (const name of names) {
     for (let i = 0; i < 50; i++) await CONTENDERS[name][size]();
   }
-  for (let round = 0; round < ROUNDS; round++) {
-    for (const name of names) {
+  const rounds = (roundsBySize[size] = roundsFor(names.length));
+  const arms = createOrder(names, (seed + SIZES.indexOf(size)) >>> 0);
+  for (let round = 0; round < rounds; round++) {
+    for (const name of arms.order(round)) {
       const run = CONTENDERS[name][size];
       let elapsed = 0;
       for (let done = 0; done < iterations; done += BLOCK) {
@@ -201,6 +210,9 @@ for (const size of SIZES) {
       perContender[name].push(elapsed / iterations);
     }
   }
+  const balance = arms.control();
+  console.log(`  ${size}: ${balance.line}`);
+  if (!balance.equal) throw new Error(`[vera] the ${size} rounds were not balanced: the run is VOID`);
   results[size] = perContender;
 }
 
@@ -214,7 +226,7 @@ for (const size of SIZES) {
 try {
   const child = execFileSync(process.execPath, [
     fsPath(new URL('./lit-element-ssr.mjs', import.meta.url)),
-    JSON.stringify({ rounds: ROUNDS, small: SMALL_N, large: LARGE_N }),
+    JSON.stringify({ rounds: roundsFor(Object.keys(CONTENDERS).filter((name) => CONTENDERS[name].small).length), small: SMALL_N, large: LARGE_N }),
   ], { encoding: 'utf8' });
   const litElement = JSON.parse(child);
   for (const size of ['small', 'large']) {
@@ -247,7 +259,7 @@ const fmt = (ms) => (ms * 1000).toFixed(1).padStart(8);
 const NOISE_FLOOR_US = 10;
 let worst = 1;
 for (const size of SIZES) {
-  console.log(`\n  ${TITLES[size]} — µs/render, fastest of ${ROUNDS} rounds (median, spread)`);
+  console.log(`\n  ${TITLES[size]} — µs/render, fastest of ${roundsBySize[size]} rounds (median, spread)`);
   const entries = Object.entries(results[size])
     .map(([name, times]) => {
       const sorted = [...times].sort((a, b) => a - b);

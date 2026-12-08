@@ -1,10 +1,11 @@
 /**
  * Page driver for the store baseline (step (b)): the same `rows.mjs` in a real engine, ONE fresh browser per page (a
- * page's garbage never lands in the next one's window), the arm order rotated each round. Headless to iterate; `--headed`
+ * page's garbage never lands in the next one's window), the arm order a balanced Williams order (`../order.mjs`). Headless to iterate; `--headed`
  * for the one confirmation run (CLAUDE.md: time in headed browsers). Arms as `compare.mjs` stages them.
- * Usage: node bench/store-baseline/page.mjs <chrome|firefox|webkit|chromium> [rounds=3] [--headed]
+ * Usage: node bench/store-baseline/page.mjs <chrome|firefox|webkit|chromium> [rounds=one block] [--headed]
  *   ARMS="label=path,…" races other bundles (the FIRST is the base; its byte A/A is staged beside it); ROWS=hooks runs the
- *   hook rows (hook-rows.mjs) instead of the store rows. Every round's arm order is a seeded shuffle, printed.
+ *   hook rows (hook-rows.mjs) instead of the store rows. Every round's arm order is printed, with the run's seed
+ *   (BENCH_SEED=<n> replays it); rounds are a whole number of balanced blocks.
  */
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, writeFileSync, statSync } from 'node:fs';
@@ -13,12 +14,12 @@ import { chromium, firefox, webkit } from 'playwright';
 import { MIN_SAMPLE } from './rows.mjs';
 import { holdRaceLock } from '../race-lock.mjs';
 import { fsPath } from '../../scripts/fs-path.mjs';
+import { assertWholeBlocks, blockSize, createOrder, runSeed } from '../order.mjs';
 
 const root = fsPath(new URL('../../', import.meta.url));
 /** Held while this page driver times: builds, typecheck and lint refuse under it (`../race-lock.mjs`). */
 holdRaceLock(root, 'bench/store-baseline/page.mjs');
-const [engine = 'firefox', roundsArg = '3'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const rounds = Number(roundsArg);
+const [engine = 'firefox', roundsArg] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const headed = process.argv.includes('--headed');
 const HOOKS = process.env.ROWS === 'hooks';
 /** ROWS=computed: `computed-rows.mjs`. An arm is `core.min.js` or `core.min.js+computed.min.js` (an entry that keeps
@@ -64,6 +65,9 @@ const server = createServer((q, r) => {
 await new Promise((res) => server.listen(8277, '127.0.0.1', res));
 /** `chrome` is the INSTALLED Chrome (CLAUDE.md: time in the browsers people use), through Playwright's chromium with its channel. */
 const type = { chromium, chrome: chromium, firefox, webkit }[engine];
+const rounds = Number(roundsArg ?? blockSize(Object.keys(ARMS).length));
+/** Refused before any sample: a round count that is not whole blocks leaves some arm in some slot more often. */
+assertWholeBlocks(Object.keys(ARMS).length, rounds);
 const launchOpts = { headless: !headed, ...(engine === 'chrome' ? { channel: 'chrome' } : {}) };
 /** The races' gates: a quiet start (nothing foreign above 10% of a core, VOID after 10 minutes) and thermal pressure 0
  *  before every page (cooling while it is not). The OS's indexing daemons (fseventsd, Spotlight, media analysis) never
@@ -137,14 +141,19 @@ for (const [k, n] of Object.entries(reps))
   console.log(`  ${String(n).padStart(6)}  ${k}  (sample ${calibrated[k].sampleMs.toFixed(1)} ms at ${calibrated[k].reps}${n !== calibrated[k].reps ? `; scaled to ${n}` : ''})`);
 const repsQuery = `?reps=${encodeURIComponent(JSON.stringify(reps))}`;
 const R = Object.fromEntries(names.map((n) => [n, []]));
-/** A SEEDED SHUFFLE per round (mulberry32 + Fisher–Yates), never a rotation, which keeps each arm beside one neighbor. */
-const shuffle = (list, seed) => { let t = seed >>> 0; const rand = () => { t = (t + 0x6d2b79f5) >>> 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; const o = [...list]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+/** A balanced order from a printed seed, never a rotation (which keeps each arm beside one neighbor) nor a constant seed. */
+const seed = runSeed();
+const arms = createOrder(names, seed);
+console.log(`order seed ${seed} (BENCH_SEED=${seed} replays it)`);
 for (let r = 0; r < rounds; r++) {
-  const order = shuffle(names, 0x9e3779b9 ^ (r + 1));
+  const order = arms.order(r);
   for (const n of order) R[n].push(await visit(ARMS[n], repsQuery));
   console.log(`round ${r + 1}/${rounds} done: ${order.join(', ')}`);
 }
 server.close();
+const balance = arms.control();
+console.log(balance.line);
+if (!balance.equal) { console.log('the arm order is not balanced: the run is VOID'); process.exit(1); }
 const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 /** ARMS given: every other arm against the base AND its byte A/A, per round; every round's values kept beside them. */
 if (process.env.ARMS) {
