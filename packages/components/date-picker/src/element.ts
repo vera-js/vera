@@ -4,7 +4,8 @@
  *
  * The author's own `<input type="date">`, read where it is and never moved: the engine's segments, its validity, its ISO
  * value in the form, and the whole field with no script. The element adds a button after it and a popover holding a
- * `<vera-calendar>`, made at the first opening, so a closed picker costs two nodes and a calendar never opened costs none.
+ * `<vera-calendar>`, made at the first opening, so a closed picker costs two nodes and a calendar never opened costs none;
+ * its placement (an anchor name on the input, the popup pointed at it) is written at that opening too.
  * The input is the one truth: the calendar is filled from it at each opening and while open, and a day chosen is written
  * back to it as a user's edit is. Opening, Escape, a press outside and the top layer are the platform's (`popover="auto"`).
  */
@@ -74,14 +75,22 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
   /** The platform's own opening: its invoker keeps a press on the button from dismissing first, and says expanded or not. */
   undo.push(give(trigger, 'popovertarget', popup.id), give(trigger, 'type', 'button'), give(trigger, 'aria-haspopup', 'dialog'));
 
-  /** The popover is placed at the input, beside any anchor name the page gave it. */
+  /**
+   * The popover is placed at the input, beside any anchor name the page gave it, from the first opening on: a picker
+   * never opened writes no style, and one removed before then has nothing of ours to take off.
+   */
   const name = `--_vera-date-picker-${id}`;
-  const before = input.style.getPropertyValue('anchor-name');
-  input.style.setProperty('anchor-name', before === '' || before === 'none' ? name : `${before}, ${name}`);
-  undo.push(() => input.style.setProperty('anchor-name', before));
   const use = (anchorName: string) => popup.style.setProperty('--_vera-date-picker-anchor', anchorName);
-  use(name);
-  const standIn: StandIn = createStandIn({ popup, trigger: input, parent: host, name, use, part: 'point' });
+  let standIn: StandIn | null = null;
+  const place = (): StandIn => {
+    if (standIn !== null) return standIn;
+    const before = input.style.getPropertyValue('anchor-name');
+    input.style.setProperty('anchor-name', before === '' || before === 'none' ? name : `${before}, ${name}`);
+    undo.push(() => input.style.setProperty('anchor-name', before));
+    use(name);
+    standIn = createStandIn({ popup, trigger: input, parent: host, name, use, part: 'point' });
+    return standIn;
+  };
 
   undo.push(() => popup.removeAttribute(CROSSED));
 
@@ -145,15 +154,17 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     /** Refused: no `toggle` comes, so the stand-in is put away here. */
     if (off()) {
       event.preventDefault();
-      standIn.closed();
+      standIn?.closed();
       return;
     }
     if (!prepare()) {
       event.preventDefault();
-      standIn.closed();
+      standIn?.closed();
       console.warn(diagnostic('date-picker', `<${host.localName}>`, 'date-picker-no-calendar', __DEV__ && PROSE['date-picker-no-calendar']()));
       return;
     }
+    /** An opening by a script or another invoker is placed here; the button and the keys placed theirs already. */
+    place();
     callIt();
     shown = true;
     markCrossed(popup);
@@ -161,7 +172,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
   const onToggle = (event: Event) => {
     if ((event as ToggleEvent).newState !== 'open') {
       opener = null;
-      standIn.closed();
+      standIn?.closed();
       return;
     }
     /** An `autofocus` of the author's in the popover has won already. */
@@ -173,7 +184,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     trigger.focus();
     opener = null;
     /** Before the platform's own `popovertarget` action, which runs after this event. */
-    if (!shown) standIn.over();
+    if (!shown) place().over();
   };
   /**
    * The keys that open the engine's own picker in the field: Space in Chromium and Firefox, Alt+ArrowDown and F4 in
@@ -187,7 +198,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     if (event.repeat) return;
     if (shown) return focusDay();
     opener = input;
-    standIn.over();
+    place().over();
     popup.showPopover();
   };
   /** Typed while the calendar is open: it follows. */
@@ -282,7 +293,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
       host.removeEventListener('change', onInput);
       host.removeEventListener('focusout', onFocusOut);
       root.removeEventListener('reset', onReset);
-      standIn.release();
+      standIn?.release();
       trigger.disabled = locked;
       for (const each of undo) each();
     },

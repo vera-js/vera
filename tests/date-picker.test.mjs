@@ -109,6 +109,26 @@ test('at rest: a named button after the label, an empty popover, no calendar mad
   assert.notEqual($('vera-calendar table'), null, 'CONTROL: opened, it is there');
 });
 
+test('a picker never opened writes no style: removed before any opening, the input is as the author wrote it, and an anchor-name of their own stands (CONTROL: one opening names it)', async () => {
+  await fresh(LABELED());
+  assert.equal(input().hasAttribute('style'), false, 'at rest, no style on the input');
+  assert.equal(popup().hasAttribute('style'), false, 'nor on the popup');
+  await click(trigger());
+  assert.match(input().style.getPropertyValue('anchor-name'), /^--_vera-date-picker-/, 'CONTROL: one opening names it');
+  assert.equal(popup().style.getPropertyValue('--_vera-date-picker-anchor'), input().style.getPropertyValue('anchor-name'), 'the popup points at it');
+  const plainHost = await fresh(LABELED());
+  const plain = input();
+  plainHost.remove();
+  await settle();
+  assert.equal(plain.hasAttribute('style'), false, 'removed before any opening, nothing of ours is left');
+  const ownHost = await fresh(LABELED(' style="anchor-name: --page"'));
+  const own = input();
+  assert.equal(own.style.getPropertyValue('anchor-name'), '--page', 'CONTROL: the author\'s name is read');
+  ownHost.remove();
+  await settle();
+  assert.equal(own.style.getPropertyValue('anchor-name'), '--page', 'removed before any opening, the author\'s own stands');
+});
+
 test('opening shows the input\'s date and limits, and focuses its day; with no date, the tab stop', async () => {
   await fresh(LABELED(' value="2026-12-16" min="2026-12-07" max="2027-01-20"'));
   await click(trigger());
