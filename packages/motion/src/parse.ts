@@ -209,9 +209,14 @@ const readSetting = (
 ): void => {
   /**
    * **`play: 'scroll'` is the lean host's name for this runtime's default**, scrubbing by scroll: the host reads it to
-   * pick the scroll driver, and the driver hands the same value here. Read as no `play` at all, which is what it means.
+   * pick the scroll driver, and the driver hands the same value here. Read as no `play` at all, which is what it means,
+   * so it also takes back a `play` a preset wrote first: an authored key wins, and a preset's 0.6 s once made
+   * `{ preset: 'fade-up', play: 'scroll' }` play once instead of scrubbing.
    */
-  if (key === 'play' && value === 'scroll') return;
+  if (key === 'play' && value === 'scroll') {
+    delete out['play'];
+    return;
+  }
   /** A module validates its own settings; the built-in types follow. */
   if (def.parse) {
     /** A throw is the same answer as `null` — see `parseMeasure`. */

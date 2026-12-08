@@ -204,6 +204,46 @@ test('a preset on a scroll element is served by renderMotion from the page\'s pr
 });
 
 /**
+ * **The server writes nothing that depends on a trigger line** (2026-12-07): the line is the client driver's (it picks the
+ * observer), and neither a rule nor a name carries it. A preset named bare, the same as `{ preset }`, and that with a
+ * written `scroll: '60%'` serve one name and one sheet. CONTROL: a different keyframe value serves a different name.
+ */
+test('a preset\'s trigger line changes nothing the server writes (bare, keyed, and with a line of its own)', async () => {
+  const wire = (b) => [b.motion({ play: 0.6 }), b.transition, b.presets];
+  const serve = async (value) => {
+    const dom = new JSDOM(`<!doctype html><head></head><body><div id="x" data-vd-motion="${value}"></div></body>`, { url: 'http://localhost/' });
+    const b = await bundles(dom);
+    b.renderHostMotion(dom.window.document, { wire: wire(b) });
+    const d = dom.window.document;
+    return { name: d.getElementById('x').getAttribute('data-vm-motion'), sheet: [...d.querySelectorAll('style')].map((n) => n.textContent).join('\n') };
+  };
+  const bare = await serve('fade-up');
+  const keyed = await serve(`{ preset: 'fade-up' }`);
+  const lined = await serve(`{ preset: 'fade-up', scroll: '60%' }`);
+  assert.match(bare.name ?? '', /^vm[0-9a-z]{14}$/, 'CONTROL: the server named the preset element');
+  assert.equal(keyed.name, bare.name, 'keyed and bare: one name');
+  assert.equal(lined.name, bare.name, 'a line of its own: the same name');
+  assert.equal(keyed.sheet, bare.sheet, 'keyed and bare: one sheet, byte for byte');
+  assert.equal(lined.sheet, bare.sheet, 'a line of its own: the same sheet, byte for byte');
+  const other = await serve(`{ preset: 'fade-up', keyframes: { opacity: '0% 0.5, 100% 1' } }`);
+  assert.notEqual(other.name, bare.name, 'CONTROL: a different keyframe value serves a different name');
+});
+
+/** **The server twin of the scroll test's scrub row**: classic serves `{ preset, play: 'scroll' }` as a scrub, not a play-once. */
+test('the server serves a preset with play: \'scroll\' as a scrub, over classic\'s own range (CONTROL: the played preset is a transition)', async () => {
+  const body = `<div id="s" data-vd-motion="{ preset: 'fade-up', play: 'scroll' }"></div><div id="p" data-vd-motion="{ preset: 'fade-up' }"></div>`;
+  const { doc, classic, host, text } = await serveBoth(body, (b) => [b.motion({}), b.transition, b.scroll, b.presets]);
+  assert.equal(classic.rendered, 1, `CONTROL: classic served the scroll element: ${JSON.stringify(classic.problems)}`);
+  assert.equal(host.rendered, 1, 'CONTROL: the host served the played one');
+  const name = doc.getElementById('s').getAttribute('data-vm-motion') ?? '';
+  const own = text.split('\n').filter((rule) => rule.includes(`"${name}"`)).join('\n');
+  assert.match(own, /animation-range: cover 0% cover 100%/, `a scrub over classic's own range: ${own.slice(0, 300)}`);
+  assert.doesNotMatch(own, /transition-duration/, 'no play-once transition rules');
+  const played = doc.getElementById('p').getAttribute('data-vm-motion') ?? '';
+  assert.match(text.split('\n').filter((rule) => rule.includes(`"${played}"`)).join('\n'), /transition/, 'CONTROL: the played preset is a transition');
+});
+
+/**
  * **Serving many pages does not grow the preset chain** (2026-12-07): `renderMotion` runs the page's wire on every render,
  * and each run hands the preset table over again. Counted through the internal entry (one bundle: its `renderMotion` and
  * its insert chain): `runInserts('preset', name)` calls every resolver, and each lean resolver reads `name` as a property

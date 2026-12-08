@@ -385,10 +385,13 @@ test('every lean preset is watched at its classic twin\'s line (the line table c
   for (const name of lean) {
     assert.ok(classic[name], `CONTROL: classic has a preset named ${name}`);
     const line = Number.parseFloat(String(classic[name].scroll ?? '100%'));
-    const p = await page(`<div id="x" data-vd-motion="${name}"></div>`);
-    p.kernel.wireDirectives([p.motion, p.transition, p.presets]);
-    assert.equal(p.io.watched.has(p.doc.getElementById('x')), true, `CONTROL: ${name} is watched`);
-    assert.deepEqual(p.io.margins, [`0px 0px ${line - 100}% 0px`], `${name}: classic's line is ${line}%`);
+    /** Both spellings: a bare name (read takes the text directly) and `{ preset: name }` (withPreset merges it). */
+    for (const value of [name, `{ preset: '${name}' }`]) {
+      const p = await page(`<div id="x" data-vd-motion="${value}"></div>`);
+      p.kernel.wireDirectives([p.motion, p.transition, p.presets]);
+      assert.equal(p.io.watched.has(p.doc.getElementById('x')), true, `CONTROL: ${value} is watched`);
+      assert.deepEqual(p.io.margins, [`0px 0px ${line - 100}% 0px`], `${value}: classic's line is ${line}%`);
+    }
   }
 });
 

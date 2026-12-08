@@ -118,6 +118,54 @@ test('a pack wired BEFORE the scroll driver waits on the kernel and reaches it; 
   assert.ok(unwired.length > 0, `CONTROL: with no paint wired, the paint key is refused: ${unwired}`);
 });
 
+/**
+ * **A preset with `play: 'scroll'` scrubs, over classic's own range** (2026-12-07). Classic applies a preset's keys first, so
+ * the preset's `play: 0.6` once outlived the element's own `play: 'scroll'` and the element played once instead of
+ * scrubbing; and the 85% reveal line, carried in the preset's text, would have become its range. An authored key wins now,
+ * and the line rides beside the text for the play driver only (presets.ts LINES). So the preset element writes exactly
+ * the rule set of the same keyframes written out with `play: 'scroll'` and no `scroll`: one name, a paused animation over
+ * `cover 0% cover 100%`, no transition rules, no `[data-vm-on]`. CONTROL: a written `scroll: '85%'` is a range of its own.
+ */
+test('a preset with play: \'scroll\' scrubs exactly as its keyframes written out would, over classic\'s own range', async () => {
+  const PRESET = `{ preset: 'fade-up', play: 'scroll' }`;
+  const OUT = `{ keyframes: { opacity: '0% 0, 100% 1', 'translate-y': '0% 40px, 100% 0px' }, ease: 'ease-out', play: 'scroll' }`;
+  const LINED = `{ preset: 'fade-up', play: 'scroll', scroll: '85%' }`;
+  const p = await page(`<div id="a" data-vd-motion="${PRESET}"></div><div id="k" data-vd-motion="${OUT}"></div>`
+    + `<div id="b" data-vd-motion="${LINED}"></div>`);
+  const { presets } = await load('motion/presets', `?seam-${count}`);
+  await quiet(async () => {
+    p.kernel.wireDirectives([p.motion, p.scroll, presets]);
+    await tick();
+  });
+  const nameOf = (id) => p.el(id).getAttribute('data-vm-motion') ?? '';
+  assert.match(nameOf('a'), /^[0-9a-z]{14}$/, 'CONTROL: classic took the preset element');
+  assert.equal(nameOf('a'), nameOf('k'), 'the preset element is the written-out scrub: one name, one rule set');
+  const sheet = [...p.doc.querySelectorAll('style[data-vm-sheet="motion"]')].map((n) => n.textContent).join('\n');
+  const own = sheet.split('\n').filter((rule) => rule.includes(`"${nameOf('a')}"`)).join('\n');
+  assert.match(own, /animation-range: cover 0% cover 100%/, `classic's own range: ${own.slice(0, 300)}`);
+  assert.doesNotMatch(own, /transition-duration/, 'no play-once transition rules');
+  assert.equal(p.el('a').hasAttribute('data-vm-on'), false, 'no play-once state');
+  assert.notEqual(nameOf('b'), nameOf('a'), 'CONTROL: a written 85% line is a range of its own');
+  assert.match(sheet, /animation-range: cover 15vh cover 100%/, 'CONTROL: and it reads as that range');
+
+  /** Refusals print in development only. A pointer beside a preset is no refusal; CONTROL: beside a written scroll it is. */
+  if (isProduction) return;
+  const pointed = await page(`<div id="c" data-vd-motion="{ preset: 'fade-up', play: 'scroll', pointer: 'x' }"></div>`);
+  const { presets: cp } = await load('motion/presets', `?seam-${count}`);
+  const seen = await quiet(async () => {
+    pointed.kernel.wireDirectives([pointed.motion, pointed.scroll, cp]);
+    await tick();
+  });
+  assert.equal(seen.some((w) => w.includes('motion-pointer-with-scroll')), false, `a pointer beside a preset is no refusal: ${seen}`);
+  const written = await page(`<div id="d" data-vd-motion="{ preset: 'fade-up', play: 'scroll', pointer: 'x', scroll: '85%' }"></div>`);
+  const { presets: wp } = await load('motion/presets', `?seam-${count}`);
+  const control = await quiet(async () => {
+    written.kernel.wireDirectives([written.motion, written.scroll, wp]);
+    await tick();
+  });
+  assert.ok(control.some((w) => w.includes('motion-pointer-with-scroll')), `CONTROL: a written scroll beside a pointer is refused: ${control}`);
+});
+
 test('a preset named on a scroll element resolves from the lean table under classic; with no presets wired classic says so (control)', async () => {
   const PRESET = `{ preset: 'fade-up', play: 'scroll' }`;
   const p = await page(`<div id="s" data-vd-motion="${PRESET}"></div>`);

@@ -78,6 +78,11 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
   }
   const settings = host.settings();
   const allowUrls = settings.allowUrls === true;
+  /**
+   * The trigger line a preset carries beside its text (`words.lines`) is the client driver's: it picks the observer, and
+   * neither a rule nor a name carries it, so nothing served here depends on it (tests/motion-host-ssr.test.mjs: a preset
+   * bare, keyed and with a line of its own serve one name and one sheet).
+   */
   const words = vocabulary(seams);
   const driver = seams.seam('motion-driver') as MotionDriver | undefined;
   const sheets = new Map<Document | ShadowRoot, { delivery: MotionDelivery; sheet: ReturnType<typeof textSheet> }>();

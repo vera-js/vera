@@ -221,6 +221,11 @@ export const read = (source: string, vocabulary: MotionVocabulary, problem: Prob
     if (__DEV__) problem('motion-parse-failed', ['a key appears twice']);
     return null;
   }
+  /** A bare preset name takes its line the way `{ preset: name }` does (withPreset): beside the text, not in it. */
+  if (attr !== text) {
+    const line = vocabulary.lines?.[text];
+    if (line !== undefined && parsed['scroll'] === undefined) parsed['scroll'] = `'${line}%'`;
+  }
   /**
    * `problem` reaches withPreset in development only: every report in read and withPreset is a `__DEV__` branch, so in
    * production the minifier drops the parameter and the callers' per-element arrow with it, as before the preset key
