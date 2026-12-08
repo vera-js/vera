@@ -143,6 +143,8 @@ const timedOpens = async (open, close, first, last) => {
 `;
 /** The dialog race's form, inside every closed dialog. */
 const DIALOG_BODY = '<h2>Edit profile</h2><form method="dialog"><label>Name <input name="name" autofocus></label><button value="cancel" formnovalidate>Cancel</button><button value="save">Save</button></form>';
+/** The menu race's trigger and items, as the menu's README writes them; `§` makes each menu's id its own. */
+const MENU_PARTS = '<button slot="trigger" popovertarget="actions§" data-race-trigger>Actions</button><div slot="menu" id="actions§" popover="auto"><button value="rename">Rename <kbd>F2</kbd></button><a href="/export">Export…</a><hr><button role="menuitemcheckbox" aria-checked="true" value="wrap">Word wrap</button><button value="delete" aria-disabled="true">Delete</button></div>';
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
 writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
@@ -1232,6 +1234,27 @@ window.ready = true;`,
 const option = (at) => () => box?.querySelectorAll('[role="option"]')[at];
 window.mount = (n) => timedOpens(() => { let s = '<ul role="listbox" aria-label="Rows">'; for (let i = 0; i < n; i++) s += '<li role="option">Row ' + (i + 1) + '</li>'; box = document.createElement('div'); box.innerHTML = s + '</ul>'; document.body.append(box); }, () => { box.remove(); }, option(0), option(199));
 window.ready = true;`,
+  },
+  /**
+   * Closed action menus, each a trigger button, "Actions", and four items in a popover, as the menu's README writes one.
+   * The CONTROL counts N `button` roles named "Actions" (a closed popover's items are outside the accessibility tree)
+   * and, at the stop, N `[data-race-trigger]`, the mark every arm writes on its trigger. No rivals yet: it runs with
+   * VERA_RACE_VERA_ONLY=1.
+   */
+  menu: {
+    n: 300,
+    role: 'button',
+    atStop: '[data-race-trigger]',
+    name: 'Actions',
+    /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['opener'], ownsChildren: true }, () => {});", markup: `<x-vera-empty>${MENU_PARTS}</x-vera-empty>` },
+    vera: {
+      'vera menu': { load: ['menu'], ran: ['vera-menu[data-vera-menu]'], markup: `<vera-menu>${MENU_PARTS}</vera-menu>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera menu (A/A)': { load: ['menu'], ran: ['vera-menu[data-vera-menu]'], markup: `<vera-menu>${MENU_PARTS}</vera-menu>` },
+    },
+    competitors: {},
+    floor: MENU_PARTS,
   },
   /**
    * Closed dialogs, each with the button that opens it, "Edit profile", and a form inside, each as its library's docs write

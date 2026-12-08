@@ -118,7 +118,9 @@ race mounts 200 labeled date fields, each closed: `<vera-date-picker>` around th
 calendar in a popover), the empty element, and the floor. Its control counts one field per picker: the author's date
 input inside its label, Chakra's input part, react-aria's segmented field; the label matters because react-aria also
 renders a hidden date input of its own for forms, which a bare `input[type="date"]` counted as a second field. MUI's
-picker is in `@mui/x-date-pickers`, not installed here, and Shoelace has none. The time runs from the mount to the library's own
+picker is in `@mui/x-date-pickers`, not installed here, and Shoelace has none. The **menu** race places 300 closed action menus, each a
+trigger button and four items in a popover as the menu's README writes one, beside the empty element and the floor; it
+has no rivals yet, so it runs with `VERA_RACE_VERA_ONLY=1`. The time runs from the mount to the library's own
 "done" (React's first commit by `flushSync`, Shoelace's `updateComplete`, Vera's `flush()`) plus one forced layout,
 each sample in a fresh page that has settled first (two frames and 100 ms: an arm whose script runs inline would
 otherwise start before the page's first render and read about 3x cheap) and then spun busy for 100 ms (`RAMP_MS`: on
