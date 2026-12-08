@@ -370,6 +370,29 @@ test('the trigger lines are classic\'s: entering by default, 85% for a preset, a
 });
 
 /**
+ * **Every lean preset plays at classic's line for the same name.** The line rides beside the preset's text (presets.ts
+ * LINES), not in it, so nothing ties the two tables but this row: each name, alone on a page with the presets pack wired,
+ * is watched at the margin of classic's own preset of that name. A table that drifts from classic reads red by its name.
+ */
+test('every lean preset is watched at its classic twin\'s line (the line table cannot drift)', async () => {
+  const { PRESETS: classic } = await load('motion/internal');
+  /** The lean table's own names, read from what the pack contributes (a stand-in for the kernel's seams). */
+  const probe = await page('');
+  const got = new Map();
+  probe.presets({ contribute: (name, value) => got.set(name, value), seam: (name) => got.get(name) });
+  const lean = Object.keys(got.get('motion-presets') ?? {});
+  assert.ok(lean.length >= 10, `CONTROL: the lean table's names are read (${lean.length})`);
+  for (const name of lean) {
+    assert.ok(classic[name], `CONTROL: classic has a preset named ${name}`);
+    const line = Number.parseFloat(String(classic[name].scroll ?? '100%'));
+    const p = await page(`<div id="x" data-vd-motion="${name}"></div>`);
+    p.kernel.wireDirectives([p.motion, p.transition, p.presets]);
+    assert.equal(p.io.watched.has(p.doc.getElementById('x')), true, `CONTROL: ${name} is watched`);
+    assert.deepEqual(p.io.margins, [`0px 0px ${line - 100}% 0px`], `${name}: classic's line is ${line}%`);
+  }
+});
+
+/**
  * **Production builds no function per element in the host's directive** (2026-12-07). Every `(code, args) => report(…)`
  * the host passes is a development reporter: in production `report` is empty and the minifier drops the parameter and the
  * arrow with it, unless the parameter is used outside a `__DEV__` branch. Once it was (the preset key's merge), the arrow

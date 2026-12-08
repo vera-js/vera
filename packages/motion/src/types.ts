@@ -1144,6 +1144,8 @@ export type MotionDriver = {
 export type MotionVocabulary = {
   /** Preset names to their object text (`presets`). */
   presets?: Readonly<Record<string, string>>;
+  /** Preset names to their trigger line, a percent of the viewport (`presets`), for an element with no `scroll` of its own. */
+  lines?: Readonly<Record<string, number>>;
   /** An easing it can resolve (`springs`): the curve, and a fallback for an engine that cannot parse it. */
   ease?: (text: string) => { readonly resolved: string; readonly fallback: string } | null;
   /** The stagger step, as a fraction of `play` per sibling, for an element (`stagger`), or null. */

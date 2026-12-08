@@ -57,6 +57,7 @@ const report = (element: Element, code: string, args: readonly string[]): void =
 /** What the wired modules give the compiler, read at each element so a module wired later is used from then on. */
 export const vocabulary = (seams: MotionKernelSeams): MotionVocabulary => ({
   presets: seams.seam('motion-presets') as MotionVocabulary['presets'],
+  lines: seams.seam('motion-preset-lines') as MotionVocabulary['lines'],
   ease: seams.seam('motion-springs') as MotionVocabulary['ease'],
   stagger: seams.seam('motion-stagger') as MotionVocabulary['stagger'],
 });

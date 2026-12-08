@@ -6,8 +6,8 @@
 import type { MotionKernelSeams } from '../types.js';
 import { pack } from './vocabulary.js';
 
-/** What every reveal shares, classic's own: played over 0.6 s once the element's top is 85% down the viewport. */
-const REVEAL = "scroll: '85%', play: 0.6";
+/** What every reveal shares: played over 0.6 s. Its trigger line is not in the text (see LINES). */
+const REVEAL = 'play: 0.6';
 const FADE = "opacity: '0% 0, 100% 1'";
 /** The overshooting ease the zoom presets use. */
 const BACK = "ease: 'cubic-bezier(0.34, 1.56, 0.64, 1)'";
@@ -26,9 +26,19 @@ const PRESETS: Readonly<Record<string, string>> = Object.assign(Object.create(nu
   'blur-in': `{ keyframes: { ${FADE}, blur: '0% 12px, 100% 0px' }, ease: 'ease-out', ${REVEAL} }`,
 });
 
+/**
+ * **Each name's trigger line, beside its text, not in it**: classic's own, a reveal plays once the element's top is 85% down
+ * the viewport. Kept out of the text because every element that names a preset parses that text, and the line in it cost
+ * the host's activation measurably (Chromium n1000, MEASURED: PENDING). The host reads a line here only for an element
+ * with no `scroll` of its own. tests/motion-host.test.mjs pins every name's line to classic's preset of the same name.
+ */
+const LINES: Readonly<Record<string, number>> = Object.assign(Object.create(null),
+  Object.fromEntries(Object.keys(PRESETS).map((name) => [name, 85])));
+
 /** **`presets` — wire it with the host: `wireDirectives([motion, transition, presets])`.** */
 export const presets = (seams: MotionKernelSeams): void => {
   seams.contribute('motion-presets', PRESETS);
+  seams.contribute('motion-preset-lines', LINES);
   /** The same rows to the scroll driver, for the elements the classic runtime takes (`host/vocabulary.ts`). */
   pack({ rows: [], presets: PRESETS })(seams);
 };

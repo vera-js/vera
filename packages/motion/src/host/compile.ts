@@ -249,6 +249,9 @@ const withPreset = (parsed: Record<string, string>, vocabulary: MotionVocabulary
   }
   const base = object(text)!;
   const merged: Record<string, string> = { ...base, ...own };
+  /** The preset's line rides beside its text (presets.ts LINES); a `scroll` the element writes wins. */
+  const line = vocabulary.lines?.[name];
+  if (line !== undefined && merged['scroll'] === undefined) merged['scroll'] = `'${line}%'`;
   const written = own['keyframes'] === undefined ? null : object(own['keyframes']);
   /** Merged only when both read as objects: a written keyframes that does not is left as written, and refused by compile. */
   if (base['keyframes'] !== undefined && written) {
