@@ -627,14 +627,17 @@ window.ready = true;`,
   },
   /**
    * **<vera-date-picker> creation**: a labeled `<input type="date">`, served with its button and its closed popover
-   * (the calendar is made at the first opening, so none is here). Bar (a) only for now: the rivals (react-aria's
-   * DatePicker, Chakra's DatePicker) wait for their markup to be checked in a browser. Run with VERA_RACE_VERA_ONLY=1.
+   * (the calendar is made at the first opening, so none is here). Rivals: react-aria's DatePicker and Chakra's, each in
+   * its documented composition, closed (MUI's is in @mui/x-date-pickers, not installed; Shoelace has none).
    */
   'date-picker': {
     n: 200,
     role: null,
-    /** The author's input, which every arm holds: the bare floor has no button of ours to count. */
-    atStop: 'input[type="date"]',
+    /**
+     * One field per picker: the author's date input (Vera, the floors), Chakra's input part, react-aria's segmented
+     * field. The bare floor has no button of ours to count.
+     */
+    atStop: 'input[type="date"], input[data-scope="date-picker"][data-part="input"], .react-aria-DateInput',
     name: null,
     /**
      * A candidate that writes the placement at the first opening, not at setup, leaves the input's anchor name and the
@@ -656,7 +659,17 @@ window.ready = true;`,
         markup: '<vera-date-picker><label>Departure <input type="date" name="departure"></label></vera-date-picker>',
       },
     },
-    competitors: {},
+    competitors: {
+      'react-aria DatePicker': reactEntry(
+        `import { DatePicker, Label, Group, DateInput, DateSegment, Button, Popover, Dialog, Calendar, Heading, CalendarGrid, CalendarCell } from 'react-aria-components';`,
+        `h(DatePicker, { key: i, name: 'departure' }, h(Label, null, 'Departure'), h(Group, null, h(DateInput, null, (segment) => h(DateSegment, { segment })), h(Button, null, '▾')), h(Popover, null, h(Dialog, null, h(Calendar, null, h('header', null, h(Button, { slot: 'previous' }, '◀'), h(Heading), h(Button, { slot: 'next' }, '▶')), h(CalendarGrid, null, (date) => h(CalendarCell, { date }))))))`,
+      ),
+      'chakra DatePicker': reactEntry(
+        `import { ChakraProvider, defaultSystem, DatePicker, Portal } from '@chakra-ui/react';`,
+        `h(DatePicker.Root, { key: i, name: 'departure' }, h(DatePicker.Label, null, 'Departure'), h(DatePicker.Control, null, h(DatePicker.Input), h(DatePicker.IndicatorGroup, null, h(DatePicker.Trigger, null, '▾'))), h(Portal, null, h(DatePicker.Positioner, null, h(DatePicker.Content, null, h(DatePicker.View, { view: 'day' }, h(DatePicker.Header), h(DatePicker.DayTable))))))`,
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+    },
     floor: '<label>Departure <input type="date" name="departure"></label>',
   },
   icon: {
