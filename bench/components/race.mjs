@@ -635,9 +635,10 @@ window.ready = true;`,
     role: null,
     /**
      * One field per picker: the author's date input (Vera, the floors), Chakra's input part, react-aria's segmented
-     * field. The bare floor has no button of ours to count.
+     * field (react-aria also renders a hidden date input of its own for forms, outside any label, so the
+     * author's is counted as the one inside its label). The bare floor has no button of ours to count.
      */
-    atStop: 'input[type="date"], input[data-scope="date-picker"][data-part="input"], .react-aria-DateInput',
+    atStop: 'label > input[type="date"], input[data-scope="date-picker"][data-part="input"], .react-aria-DateInput',
     name: null,
     /**
      * A candidate that writes the placement at the first opening, not at setup, leaves the input's anchor name and the
