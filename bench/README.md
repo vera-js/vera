@@ -101,7 +101,7 @@ create / select / update / swap / remove / clear. If they diverge, the compariso
 
 ```bash
 cd bench && npm install
-node components/race.mjs field 15 chromium     # or checkbox, tree; firefox, webkit; VERA_ROOT=<checkout> to race another build
+node components/race.mjs field auto chromium   # or checkbox, tree; firefox, webkit; VERA_ROOT=<checkout> to race another build
 ```
 
 One harness, one race per component. The **field** race mounts 300 form fields (a label, an email input, a hint) in
@@ -126,7 +126,9 @@ element, so bar (a) reads them against the floor, the same markup opened by the 
 "done" (React's first commit by `flushSync`, Shoelace's `updateComplete`, Vera's `flush()`) plus one forced layout,
 each sample in a fresh page that has settled first (two frames and 100 ms: an arm whose script runs inline would
 otherwise start before the page's first render and read about 3x cheap) and then spun busy for 100 ms (`RAMP_MS`: on
-an Apple Silicon laptop, an idle before a cold window makes it time a slowed core), the arms shuffled by a seed, in a
+an Apple Silicon laptop, an idle before a cold window makes it time a slowed core), the arms in a balanced order
+(`bench/order.mjs`: rounds of one page per arm, every arm in every position and after every other equally often, from
+a seed the run prints; samples per arm a whole number of blocks, `auto` the smallest at or above 15), in a
 real headed browser. Every page is cross-origin isolated (COOP and COEP, with Firefox's timer coarsening off), so
 Firefox and WebKit time with a fine clock rather than whole milliseconds; a sample whose page is not isolated fails the
 control. Every sample must hold N controls with the race's role and accessible name, or the run reports the arm as

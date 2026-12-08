@@ -9,7 +9,7 @@
  * script runs inline starts before the page's first render and reads about 3x cheap, measured) and then spun busy
  * for `RAMP_MS` (100 ms, so the window times a running core, not one slowed by the settle's idle): mounting the N, until
  * the library says it is done (React's first commit by `flushSync`, Shoelace's `updateComplete` on every element,
- * Vera's `flush()`), then one forced layout. Each sample is a fresh page, the arms shuffled by a seed. Production
+ * Vera's `flush()`), then one forced layout. Each sample is a fresh page, the arms in a balanced order. Production
  * builds: the React arms bundled by esbuild with NODE_ENV=production and minified; Vera's arms load the bundles a
  * checkout built (`VERA_ROOT`, its `dist/*.min.js`, through the import map its components page writes).
  *
@@ -21,7 +21,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox|dialog|dialog-open> [samples per arm] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox|dialog|dialog-open> [samples per arm|auto] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
@@ -47,6 +47,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { posix } from '../../scripts/fs-path.mjs';
+import { assertWholeBlocks, blockSize, createOrder, runSeed } from '../order.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BENCH = join(HERE, '..');
@@ -54,7 +55,8 @@ const REPO = join(BENCH, '..');
 const VERA_ROOT = process.env.VERA_ROOT ?? REPO;
 const CANDIDATE = process.env.VERA_RACE_CANDIDATE;
 const RACE = process.argv[2];
-const SAMPLES = Number(process.argv[3] ?? 15);
+/** Samples per arm as asked; by default the smallest whole number of balanced blocks at or above 15 (set once the arms are known). */
+const SAMPLES_ASKED = process.argv[3] === 'auto' ? undefined : process.argv[3];
 const ENGINE = process.argv[4] ?? 'chromium';
 /**
  * A busy spin between the settle and t0, in ms (2026-11-26): on the Apple Silicon laptop these tables are taken on, an
@@ -2392,19 +2394,22 @@ window.ready = true;
   }
 }
 
-/** A seeded shuffle (mulberry32), so a run is repeatable and the arms interleave. */
-let seed = 0x5eed;
-const random = () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-const order = Object.keys(PAGES).flatMap((arm) => Array.from({ length: SAMPLES }, () => arm));
-for (let i = order.length - 1; i > 0; i--) {
-  const j = Math.floor(random() * (i + 1));
-  [order[i], order[j]] = [order[j], order[i]];
-}
+/**
+ * The page order (`../order.mjs`): the samples run in ROUNDS of one page per arm, each round a row of a Williams design,
+ * so over a block every arm opens in every position and after every other arm equally often. One whole-run shuffle with
+ * a constant seed (0x5eed until 2026-12-08) held each arm in the same positions on every run and engine: for 12 arms
+ * the arms' mean positions spanned 59 to 112 of 180, and a drift within a run could read as an arm difference. The seed
+ * is fresh per run and printed (BENCH_SEED replays it); samples per arm must be a whole number of blocks.
+ */
+const ARMS = Object.keys(PAGES);
+const SAMPLES = SAMPLES_ASKED === undefined ? blockSize(ARMS.length) * Math.ceil(15 / blockSize(ARMS.length)) : Number(SAMPLES_ASKED);
+assertWholeBlocks(ARMS.length, SAMPLES);
+const ORDER_SEED = runSeed();
+const arranged = createOrder(ARMS, ORDER_SEED);
+const order = Array.from({ length: SAMPLES }, (_, r) => arranged.order(r)).flat();
+const balance = arranged.control();
+console.log(balance.line);
+if (!balance.equal) throw new Error('[vera] the page order is not balanced: the run is VOID');
 
 const engine = { chromium, firefox, webkit }[ENGINE];
 const times = Object.fromEntries(Object.keys(PAGES).map((arm) => [arm, []]));
