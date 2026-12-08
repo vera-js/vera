@@ -262,6 +262,28 @@ test('disabled and read-only: the button is off, nothing opens it, and one set w
   assert.equal(isOpen(), false, 'a disabled fieldset');
 });
 
+test('an author\'s own popover, opened once, keeps no anchor pointer of ours when the element goes, nor an empty style (CONTROL: open, it has one)', async () => {
+  const host = await fresh(
+    '<vera-date-picker><label>Week <input type="date" value="2026-12-16"></label><div data-vera-part="popup" popover></div></vera-date-picker>',
+  );
+  const box = popup();
+  await click(trigger());
+  assert.notEqual(box.style.getPropertyValue('--_vera-date-picker-anchor'), '', 'CONTROL: open, it points at the input');
+  host.remove();
+  await settle();
+  assert.equal(box.style.getPropertyValue('--_vera-date-picker-anchor'), '', 'the pointer goes');
+  assert.equal(box.hasAttribute('style'), false, 'no empty style left');
+  const styledHost = await fresh(
+    '<vera-date-picker><label>Week <input type="date"></label><div data-vera-part="popup" popover style="color: red"></div></vera-date-picker>',
+  );
+  const own = popup();
+  await click(trigger());
+  styledHost.remove();
+  await settle();
+  assert.equal(own.style.color, 'red', 'a style of the author\'s own stays');
+  assert.equal(own.style.getPropertyValue('--_vera-date-picker-anchor'), '');
+});
+
 test('the author\'s own button and popover are used, their words kept, and given back when the element goes', async () => {
   const host = await fresh(
     '<vera-date-picker><label>Week <input type="date" value="2026-12-16"></label><button data-vera-part="trigger">Open</button>' +

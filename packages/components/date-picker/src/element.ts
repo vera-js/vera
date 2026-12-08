@@ -87,6 +87,12 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     const before = input.style.getPropertyValue('anchor-name');
     input.style.setProperty('anchor-name', before === '' || before === 'none' ? name : `${before}, ${name}`);
     undo.push(() => input.style.setProperty('anchor-name', before));
+    /** The pointer goes with the element: an author's own popover stays, and keeps no property of ours, nor an empty `style`. */
+    const styled = popup.hasAttribute('style');
+    undo.push(() => {
+      popup.style.removeProperty('--_vera-date-picker-anchor');
+      if (!styled && popup.getAttribute('style') === '') popup.removeAttribute('style');
+    });
     use(name);
     standIn = createStandIn({ popup, trigger: input, parent: host, name, use, part: 'point' });
     return standIn;
