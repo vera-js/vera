@@ -306,6 +306,11 @@ const RACES = {
   switch: {
     n: 200,
     role: 'switch',
+    /**
+     * Where the engine has the platform's switch, Vera writes `switch` and no role, and the looked floor and empty element
+     * carry the same markup; Playwright's role query does not count such a checkbox as a switch, so it is counted here.
+     */
+    roleAlso: { selector: 'input[type="checkbox"][switch]', where: "'switch' in HTMLInputElement.prototype" },
     atStop: 'input[type="checkbox"]',
     name: 'Wi-Fi',
     /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
@@ -2124,8 +2129,16 @@ try {
     ticks.push(tick);
     if (seen !== N) failed.push(`${arm}: ${seen} of ${race.atStop} rendered when the clock stopped`);
     /** `name: null` counts the role with any name or none: a control some arm leaves unnamed (Shoelace's split divider). */
-    const named = race.role === null ? N : await page.getByRole(race.role, race.name === null ? {} : { name: race.name, exact: true }).count();
-    if (named !== N || said.length) failed.push(`${arm}: ${named} ${race.name === null ? '' : 'named '}"${race.role}" roles${said.length ? `; ${said[0]}` : ''}`);
+    let roles = race.role === null ? null : page.getByRole(race.role, race.name === null ? {} : { name: race.name, exact: true });
+    /**
+     * What the engine exposes with the role and Playwright's role query does not map (a checkbox with the platform's
+     * `switch`): counted where the page's `where` holds, by the same label, and once (`or`), so a query that does map it
+     * later still reads N.
+     */
+    const also = roles !== null && race.roleAlso !== undefined && (await page.evaluate(race.roleAlso.where)) === true;
+    if (also) roles = roles.or(page.locator(race.roleAlso.selector).and(page.getByLabel(race.name, { exact: true })));
+    const named = roles === null ? N : await roles.count();
+    if (named !== N || said.length) failed.push(`${arm}: ${named} ${race.name === null ? '' : 'named '}"${race.role}" roles${also ? ` or ${race.roleAlso.selector}` : ''}${said.length ? `; ${said[0]}` : ''}`);
     /** A race whose control is a container (a tree) also counts what it holds, so an arm that rendered an empty shell fails. */
     if (race.items) {
       const held = await page.getByRole(race.items.role).count();

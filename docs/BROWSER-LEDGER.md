@@ -1894,6 +1894,20 @@ from another machine, or after that is undone, has a variable changed.
   1. Consequence: axe, which computes contrast through the reported opacity, finds a false contrast fault on text in such
   a popover changed during its fade; a browser row waits for no running animation, not for the opacity, before changing
   or auditing an open popover. (Playwright 1.65.1, headless, Windows 11, 2026-12-06.)
+- **Playwright's role query reads a checkbox with the platform's `switch` attribute as a checkbox, not a switch, on
+  WebKit where the engine has the attribute.** Headed and headless (Playwright 1.65.1, macOS, WebKit 27.2; Chromium 159
+  the same mapping, where the attribute does nothing and the checkbox is a checkbox): on a page where `'switch' in
+  HTMLInputElement.prototype` is true, `<label><input type="checkbox" switch> Wi-Fi</label>` answers
+  `getByRole('switch', { name: 'Wi-Fi' })` 0 and `getByRole('checkbox')` 1, and the aria snapshot reads `- checkbox
+  "Wi-Fi"`; a checkbox with an explicit `role="switch"` is a switch to the same query. This is Playwright's role
+  mapping, not what the engine exposes to assistive technology, which was not measured. Evidence: two probes run headed
+  (the counts and the snapshot above), and a headless probe page of five such switches, a plain checkbox, a switch of
+  another name and one with both the attribute and the role, which counted 1 by the role query and 6 by the role query
+  or the attribute matched by its label, on WebKit and (the query forced) on Chromium 159. Consequence: `<vera-switch>`,
+  which writes `switch` and no role where the engine has it, read 0 switches in the components race on that WebKit,
+  floor included (the looked floor carries the same markup), and the race was void; the race's role control now also
+  counts `input[type="checkbox"][switch]` by its label where the engine has the attribute, once (`or`), so it still
+  reads N if Playwright maps it later. (2026-12-08.)
 
 ## Competitors, as their own benchmark entries write them
 
