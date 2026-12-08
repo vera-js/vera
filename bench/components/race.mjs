@@ -105,6 +105,42 @@ const VIEWS = ['List', 'Grid', 'Board'];
 const RADIOS = VIEWS.map((v, j) => `<label><input type="radio" name="view§" value="${v.toLowerCase()}"${j ? '' : ' checked'}> ${v}</label>`).join('');
 /** The listbox race's 200 rows. */
 const ROWS = Array.from({ length: 200 }, (_, i) => `Row ${i + 1}`);
+/** <vera-select>'s declared attributes: the select race's empty element and the listbox race's declare the same. */
+const SELECT_ATTRIBUTES = ['multi', 'placeholder', 'disabled', 'searchable', 'creatable', 'remote', 'loading', 'required', 'name', 'required-message', 'search-placeholder', 'empty-message', 'overflow-message', 'results-message', 'results-message-zero', 'results-message-one', 'results-message-two', 'results-message-few', 'results-message-many', 'results-message-other', 'loading-message', 'create-message', 'remove-message', 'clearable', 'clear-message', 'aria-label', 'aria-labelledby'];
+/** The listbox race's timing of its opens, shared by its floor page and its empty element. */
+const OPEN_TIMING = `/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
+const OPENS = 10;
+/**
+ * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
+ * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
+ * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
+ * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
+ */
+const until = (ready) => new Promise((done) => {
+  const channel = new MessageChannel();
+  const end = performance.now() + 5000;
+  const over = () => ready() || performance.now() > end;
+  const frame = () => (over() ? done() : channel.port2.postMessage(0));
+  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
+  if (over()) done(); else requestAnimationFrame(frame);
+});
+const shown = (at) => at()?.checkVisibility() === true;
+const timedOpens = async (open, close, first, last) => {
+  let sum = 0;
+  for (let i = 0; i < OPENS; i++) {
+    if (i > 0) {
+      await close();
+      await until(() => !shown(first) && !shown(last));
+    }
+    const t = performance.now();
+    await open();
+    await until(() => shown(first) && shown(last));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};
+`;
 /** The dialog race's form, inside every closed dialog. */
 const DIALOG_BODY = '<h2>Edit profile</h2><form method="dialog"><label>Name <input name="name" autofocus></label><button value="cancel" formnovalidate>Cancel</button><button value="save">Save</button></form>';
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
@@ -821,7 +857,7 @@ window.ready = true;`,
     atStop: '[role="combobox"], button[aria-haspopup="listbox"], select:not([aria-hidden="true"]):not([aria-hidden="true"] *)',
     name: null,
     /** A Vera element with the component's declared attributes and a setup that does nothing: bar (a)'s base. */
-    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: ['multi','placeholder','disabled','searchable','creatable','remote','loading','required','name','required-message','search-placeholder','empty-message','overflow-message','results-message','results-message-zero','results-message-one','results-message-two','results-message-few','results-message-many','results-message-other','loading-message','create-message','remove-message','clearable','clear-message','aria-label','aria-labelledby'], ownsChildren: true }, () => {});", markup: `<x-vera-empty aria-label="Flavor"><select aria-label="Flavor">${NATIVE_OPTIONS}</select></x-vera-empty>` },
+    empty: { define: `const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [${SELECT_ATTRIBUTES.map((name) => `'${name}'`).join(',')}], ownsChildren: true }, () => {});`, markup: `<x-vera-empty aria-label="Flavor"><select aria-label="Flavor">${NATIVE_OPTIONS}</select></x-vera-empty>` },
     vera: {
       'vera select': {
         load: ['select'],
@@ -888,6 +924,27 @@ const FLAVORS = ${JSON.stringify(FLAVORS)};`,
     atStop: '[role="option"]',
     visible: true,
     name: null,
+    /** Its options are drawn in the select's shadow root at each open, which the floor's plain list cannot hold: the floor stays (Q24), as the select race's. */
+    look: false,
+    /**
+     * Bar (a)'s base: the floor's opens inside one Vera element with the select's declared attributes and a setup that
+     * does nothing. Each open appends the same 200 rows, built off the page, into the element; each close removes them.
+     * It times its own opens, as the Vera arm does, so its setup check counts nothing per row (`ran: []`).
+     */
+    empty: {
+      ran: [],
+      mountOwn: true,
+      markup: '',
+      define: `const { define } = await import('@verajs/core');
+define({ tag: 'x-vera-empty', attributes: [${SELECT_ATTRIBUTES.map((name) => `'${name}'`).join(',')}], ownsChildren: true }, () => {});
+document.body.insertAdjacentHTML('beforeend', '<x-vera-empty aria-label="Rows"></x-vera-empty>');
+flush();
+const host = document.querySelector('x-vera-empty');
+${OPEN_TIMING}
+let box = null;
+const option = (at) => () => box?.querySelectorAll('[role="option"]')[at];
+window.mount = (n) => timedOpens(() => { let s = '<ul role="listbox" aria-label="Rows">'; for (let i = 0; i < n; i++) s += '<li role="option">Row ' + (i + 1) + '</li>'; box = document.createElement('div'); box.innerHTML = s + '</ul>'; host.append(box); flush(); }, () => { box.remove(); flush(); }, option(0), option(199));`,
+    },
     vera: {
       'vera select (open)': {
         load: ['select'],
@@ -1171,39 +1228,7 @@ window.mount = () => timedOpens(() => { select.open = true; }, () => { select.op
 window.ready = true;`,
     },
     floor: '',
-    floorPage: `/** OPENS opens summed, each to its options drawn and laid out; the closes between, to the options gone, off the clock. */
-const OPENS = 10;
-/**
- * Checked in each frame and once a task after it: a poll that keeps the task queue full starves the frames a library draws
- * from (its positioning in requestAnimationFrame), so the rivals read 11% to 55% slower and Vera the same (Chromium, ten
- * opens: Chakra 4554 to 2034 ms, MUI 259 to 215, react-aria 306 to 245, Shoelace 275 to 245, Vera 72.6 to 71.1). Bounded: an
- * open that never draws gives up after 5 s, and the CONTROL then reads its options missing.
- */
-const until = (ready) => new Promise((done) => {
-  const channel = new MessageChannel();
-  const end = performance.now() + 5000;
-  const over = () => ready() || performance.now() > end;
-  const frame = () => (over() ? done() : channel.port2.postMessage(0));
-  channel.port1.onmessage = () => (over() ? done() : requestAnimationFrame(frame));
-  if (over()) done(); else requestAnimationFrame(frame);
-});
-const shown = (at) => at()?.checkVisibility() === true;
-const timedOpens = async (open, close, first, last) => {
-  let sum = 0;
-  for (let i = 0; i < OPENS; i++) {
-    if (i > 0) {
-      await close();
-      await until(() => !shown(first) && !shown(last));
-    }
-    const t = performance.now();
-    await open();
-    await until(() => shown(first) && shown(last));
-    void document.body.offsetHeight;
-    sum += performance.now() - t;
-  }
-  return sum;
-};
-let box = null;
+    floorPage: `${OPEN_TIMING}let box = null;
 const option = (at) => () => box?.querySelectorAll('[role="option"]')[at];
 window.mount = (n) => timedOpens(() => { let s = '<ul role="listbox" aria-label="Rows">'; for (let i = 0; i < n; i++) s += '<li role="option">Row ' + (i + 1) + '</li>'; box = document.createElement('div'); box.innerHTML = s + '</ul>'; document.body.append(box); }, () => { box.remove(); }, option(0), option(199));
 window.ready = true;`,
