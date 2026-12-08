@@ -155,18 +155,18 @@ describing the bytes honestly.)*
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 3 916 B | the remote pack — server-driven interactions |
-| `@verajs/motion` | 13 248 B | the motion engine — compiler + writer, no directives engine, no packs |
-| `@verajs/motion/ssr` | 13 391 B | renderMotion — mark a server document, emit its sheet |
+| `@verajs/motion/core` | 13 257 B | the motion engine — compiler + writer, no directives engine, no packs |
+| `@verajs/motion/ssr` | 13 399 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion/client` | 3 401 B | the reader — delivery, drive and functions, no compiler |
-| `@verajs/motion/host` | 3 235 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
+| `@verajs/motion` | 3 299 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
 | `@verajs/motion/transition` | 873 B | the play-once driver — the trigger and the transition rules |
-| `@verajs/motion/scroll` | 22 592 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
+| `@verajs/motion/scroll` | 22 602 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
 | `@verajs/motion/paint` | 452 B | the paint vocabulary for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/sequence` | 4 650 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |
 | `@verajs/motion/split` | 4 224 B | split an element's text into chars, words or lines, each piece animated |
-| `@verajs/motion/host-ssr` | 4 873 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
-| `@verajs/motion/presets` | 457 B | named motions for the lean host |
+| `@verajs/motion/host-ssr` | 4 933 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
+| `@verajs/motion/presets` | 490 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
 | `@verajs/motion/stagger` | 366 B | staggered children for the lean host |
 | `@vera-components/select` | 10 897 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox |

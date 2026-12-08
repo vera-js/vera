@@ -14,17 +14,17 @@
   },
   "author": "Brian Grider <hello@verajs.com>",
   "homepage": "https://verajs.dev",
-  "main": "./dist/vera-motion.min.js",
-  "types": "./dist/development/vera-motion.d.ts",
+  "main": "./dist/vera-motion-host.min.js",
+  "types": "./dist/development/vera-motion-host.d.ts",
   "type": "module",
   "bin": {
     "vera-motion-emit": "./bin/motion-emit.mjs"
   },
   "exports": {
     ".": {
-      "types": "./dist/development/vera-motion.d.ts",
-      "development": "./dist/development/vera-motion.js",
-      "default": "./dist/vera-motion.min.js"
+      "types": "./dist/development/vera-motion-host.d.ts",
+      "development": "./dist/development/vera-motion-host.js",
+      "default": "./dist/vera-motion-host.min.js"
     },
     "./core": {
       "types": "./dist/development/vera-motion.d.ts",

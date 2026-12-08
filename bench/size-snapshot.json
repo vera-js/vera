@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-07",
+  "taken": "2026-12-08",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -135,28 +135,28 @@
       "gzip": 3916
     },
     "motion": {
-      "raw": 39562,
-      "gzip": 13248
+      "raw": 39580,
+      "gzip": 13257
     },
     "motion-ssr": {
-      "raw": 40716,
-      "gzip": 13391
+      "raw": 40734,
+      "gzip": 13399
     },
     "motion-client": {
       "raw": 9122,
       "gzip": 3401
     },
     "motion-host": {
-      "raw": 6960,
-      "gzip": 3235
+      "raw": 7163,
+      "gzip": 3299
     },
     "motion-transition": {
       "raw": 1704,
       "gzip": 873
     },
     "motion-scroll": {
-      "raw": 68668,
-      "gzip": 22592
+      "raw": 68686,
+      "gzip": 22602
     },
     "motion-paint": {
       "raw": 668,
@@ -175,12 +175,12 @@
       "gzip": 4224
     },
     "motion-host-ssr": {
-      "raw": 13391,
-      "gzip": 4873
+      "raw": 13594,
+      "gzip": 4933
     },
     "motion-presets": {
-      "raw": 1241,
-      "gzip": 457
+      "raw": 1353,
+      "gzip": 490
     },
     "motion-springs": {
       "raw": 523,

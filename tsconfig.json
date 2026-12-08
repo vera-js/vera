@@ -85,7 +85,7 @@
         "./packages/inserts/src/index.ts"
       ],
       "@verajs/motion": [
-        "./packages/motion/src/core-entry.ts"
+        "./packages/motion/src/host-entry.ts"
       ],
       "@verajs/motion/core": [
         "./packages/motion/src/core-entry.ts"
