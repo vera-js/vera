@@ -120,7 +120,9 @@ input inside its label, Chakra's input part, react-aria's segmented field; the l
 renders a hidden date input of its own for forms, which a bare `input[type="date"]` counted as a second field. MUI's
 picker is in `@mui/x-date-pickers`, not installed here, and Shoelace has none. The **menu** race places 300 closed action menus, each a
 trigger button and four items in a popover as the menu's README writes one, beside the empty element and the floor; it
-has no rivals yet, so it runs with `VERA_RACE_VERA_ONLY=1`. The time runs from the mount to the library's own
+has no rivals yet, so it runs with `VERA_RACE_VERA_ONLY=1`. The **popover-open** and **tooltip-open** races
+open 200 popovers (by their buttons) and 400 tooltips (by keyboard focus) once each a sample; these packages have no
+element, so bar (a) reads them against the floor, the same markup opened by the platform with no Vera script. The time runs from the mount to the library's own
 "done" (React's first commit by `flushSync`, Shoelace's `updateComplete`, Vera's `flush()`) plus one forced layout,
 each sample in a fresh page that has settled first (two frames and 100 ms: an arm whose script runs inline would
 otherwise start before the page's first render and read about 3x cheap) and then spun busy for 100 ms (`RAMP_MS`: on

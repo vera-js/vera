@@ -143,6 +143,46 @@ const timedOpens = async (open, close, first, last) => {
 `;
 /** The dialog race's form, inside every closed dialog. */
 const DIALOG_BODY = '<h2>Edit profile</h2><form method="dialog"><label>Name <input name="name" autofocus></label><button value="cancel" formnovalidate>Cancel</button><button value="save">Save</button></form>';
+/** The popover open race's trigger and popover, as the popover's README writes one. */
+const POPOVER_PARTS = '<button type="button" popovertarget="filters§" data-race-trigger>Filters</button><div id="filters§" data-race-layer popover data-vera-popover aria-label="Filters"><label><input type="checkbox" name="stock"> In stock</label><label><input type="checkbox" name="sale"> On sale</label><button type="button" popovertarget="filters§" popovertargetaction="hide">Done</button></div>';
+/**
+ * The open races' loop (after OPEN_TIMING, whose `until` and `shown` it uses): trigger i's open timed, the one before
+ * closed first. Each race sizes its count so its floor sums to about 20 ms or more on Chromium, above every engine's
+ * clock step (Chromium samples: 0.14 to 0.20 ms a popover, 0.06 to 0.09 ms a tooltip).
+ */
+const EACH_TIMING = `const timedEach = async (open, close, layerAt) => {
+  let sum = 0;
+  for (let i = 0; i < triggers.length; i++) {
+    if (i > 0) {
+      await close(i - 1);
+      await until(() => !shown(() => layerAt(i - 1)));
+    }
+    const t = performance.now();
+    await open(i);
+    await until(() => shown(() => layerAt(i)));
+    void document.body.offsetHeight;
+    sum += performance.now() - t;
+  }
+  return sum;
+};`;
+/** The tooltip open race's trigger and tooltip, as the tooltip's README writes one. */
+const TOOLTIP_PARTS = '<button type="button" aria-describedby="save-tip§" data-race-trigger>Save</button><span id="save-tip§" data-race-layer data-vera-tooltip popover="manual">Saves a draft</span>';
+/**
+ * A package with no element, imported by its bundle's URL beside core's (the import map lists only packages with a
+ * demo), so a candidate's page, whose map moves core under /cand/, loads the candidate's bundle too.
+ */
+const bundleOf = (name) => `await import(new URL('../../components/${name}/dist/vera-${name}.min.js', import.meta.resolve('@verajs/core')).href);`;
+/**
+ * An open race's page body: `count` copies of `parts` (`§` their index), then each trigger opened once, in order, each
+ * open timed to its layer drawn and laid out, the one before closed first, off the clock (`open` and `close` are
+ * statements on the index `i`). `head` goes first: a Vera arm's bundle.
+ */
+const openPage = (count, parts, open, close, head = '') => `${head ? `${head}\n` : ''}document.body.insertAdjacentHTML('beforeend', Array.from({ length: ${count} }, (_, i) => ${JSON.stringify(parts)}.replaceAll('§', i)).join(''));
+const triggers = [...document.querySelectorAll('[data-race-trigger]')];
+const layers = [...document.querySelectorAll('[data-race-layer]')];
+${OPEN_TIMING}
+${EACH_TIMING}
+window.mount = () => timedEach((i) => { ${open} }, (i) => { ${close} }, (i) => layers[i]);`;
 /** The menu race's trigger and items, as the menu's README writes them; `§` makes each menu's id its own. */
 const MENU_PARTS = '<button slot="trigger" popovertarget="actions§" data-race-trigger>Actions</button><div slot="menu" id="actions§" popover="auto"><button value="rename">Rename <kbd>F2</kbd></button><a href="/export">Export…</a><hr><button role="menuitemcheckbox" aria-checked="true" value="wrap">Word wrap</button><button value="delete" aria-disabled="true">Delete</button></div>';
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
@@ -1257,6 +1297,53 @@ window.ready = true;`,
     floor: MENU_PARTS,
   },
   /**
+   * 200 popovers, each opened once a sample by its button (`popovertarget`), each open timed to the popover drawn and
+   * laid out, each close off the clock. Vera's package places it at the button through the stand-in and the anchor; the
+   * floor is the same markup with no script, which the platform opens where it puts a popover. No rivals yet: it runs
+   * with VERA_RACE_VERA_ONLY=1. The look is not carried to the floor (its own page).
+   */
+  'popover-open': {
+    n: 1,
+    role: null,
+    atStop: '[data-race-layer]',
+    visible: true,
+    name: null,
+    /** No element: bar (a) reads against the floor, the platform's own popover opening (Brian, 2026-12-08). */
+    barBase: 'floor',
+    vera: {
+      'vera popover (open)': { load: [], ran: [], mountOwn: true, markup: '', define: openPage(200, POPOVER_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();', bundleOf('popover')) },
+      /** The A/A: the same arm on its own pages. */
+      'vera popover (open, A/A)': { load: [], ran: [], mountOwn: true, markup: '', define: openPage(200, POPOVER_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();', bundleOf('popover')) },
+    },
+    competitors: {},
+    floor: '',
+    floorPage: openPage(200, POPOVER_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();') + '\nwindow.ready = true;',
+  },
+  /**
+   * 400 tooltips, each opened once a sample by keyboard focus on its trigger (no delay on that path), each open timed
+   * to the tooltip drawn and laid out, each close (the focus leaving) off the clock. The floor focuses the trigger and
+   * calls `showPopover()`: the platform's own opening, with nothing placing it. An engine whose scripted focus is not
+   * `:focus-visible` never opens the Vera arm, and its CONTROL then reads the tooltip missing. No rivals yet: it runs
+   * with VERA_RACE_VERA_ONLY=1. The look is not carried to the floor (its own page).
+   */
+  'tooltip-open': {
+    n: 1,
+    role: null,
+    atStop: '[data-race-layer]',
+    visible: true,
+    name: null,
+    /** No element: bar (a) reads against the floor, the platform's own popover opening (Brian, 2026-12-08). */
+    barBase: 'floor',
+    vera: {
+      'vera tooltip (open)': { load: [], ran: [], mountOwn: true, markup: '', define: openPage(400, TOOLTIP_PARTS, 'triggers[i].focus();', 'triggers[i].blur();', bundleOf('tooltip')) },
+      /** The A/A: the same arm on its own pages. */
+      'vera tooltip (open, A/A)': { load: [], ran: [], mountOwn: true, markup: '', define: openPage(400, TOOLTIP_PARTS, 'triggers[i].focus();', 'triggers[i].blur();', bundleOf('tooltip')) },
+    },
+    competitors: {},
+    floor: '',
+    floorPage: openPage(400, TOOLTIP_PARTS, 'triggers[i].focus(); layers[i].showPopover();', 'layers[i].hidePopover(); triggers[i].blur();') + '\nwindow.ready = true;',
+  },
+  /**
    * Closed dialogs, each with the button that opens it, "Edit profile", and a form inside, each as its library's docs write
    * one. React's closed dialogs render only the trigger, by design: the bar reads that as their cost. The CONTROL counts N
    * `button` roles named "Edit profile" (a closed dialog's own buttons are outside the accessibility tree) and, at the
@@ -2091,15 +2178,17 @@ if (!VERA_ONLY)
  * Bar (a), Brian 2026-12-05: the Vera arm minus the EMPTY VERA ELEMENT (the component's declared attributes, a setup that
  * does nothing) <= 10% of that empty element's own time (Brian, 2026-12-07: "then we get the benefits of if vera gets a
  * bit faster, but don't keep losing to something that's impossible"), so the allowance moves with Vera's own floor, not
- * plain HTML's; a race without one reads against its plain shell, and says so.
+ * plain HTML's; a race without one reads against its plain shell, and says so. A package with no element (popover,
+ * tooltip) reads against its floor, the platform's own opening (Brian, 2026-12-08), which carries no Vera runtime.
  */
-const BASE = race.empty ? EMPTY_ARM : race.shell ? SHELL : null;
+const BASE = race.empty ? EMPTY_ARM : race.shell ? SHELL : race.barBase === 'floor' ? 'html floor' : null;
+const BASE_NAME = BASE === EMPTY_ARM ? ['empty Vera element', 'empty element'] : BASE === SHELL ? ['shell', 'shell'] : ['floor', 'floor'];
 if (BASE)
   for (const arm of Object.keys(VERA)) {
     if (arm === EMPTY_ARM || arm === BARE_EMPTY || arm.startsWith('shell')) continue;
     const own = m[arm] - m[BASE];
     const limit = 0.1 * m[BASE];
-    console.log(`BAR(a) ${arm} - ${BASE === EMPTY_ARM ? 'empty Vera element' : 'shell'} = ${own.toFixed(2)} <= 10% of the ${BASE === EMPTY_ARM ? 'empty element' : 'shell'} (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
+    console.log(`BAR(a) ${arm} - ${BASE_NAME[0]} = ${own.toFixed(2)} <= 10% of the ${BASE_NAME[1]} (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
     /** Beside it, the reading on the floor and empty element without the look, as every row read before Q24. */
     if (looked !== null) {
       const bare = m[arm] - m[BARE_EMPTY];
