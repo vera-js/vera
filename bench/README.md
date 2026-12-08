@@ -111,7 +111,14 @@ each arm: Vera's `<vera-field>` around a `<vera-input>`, Vera's field around a p
 Chakra's `Checkbox`, Shoelace's `<sl-checkbox>`, and the floor. The **tree** race mounts 50 file trees of 17 items
 (three folders of four files, then two files), every folder open: `<vera-tree>` around the author's nested list,
 Chakra's `TreeView`, Shoelace's `<sl-tree>`, and the same list with its roles written by hand as the floor (the
-platform has no tree); MUI's tree is a separate package, `@mui/x-tree-view`, not installed here. The time runs from the mount to the library's own
+platform has no tree); MUI's tree is a separate package, `@mui/x-tree-view`, not installed here. The **date-picker**
+race mounts 200 labeled date fields, each closed: `<vera-date-picker>` around the author's `<input type="date">`
+(its button and its closed popover; the calendar is made at the first opening, so none is timed), react-aria's
+`DatePicker` and Chakra's `DatePicker` in their documented compositions (a label, the field, a trigger, and a day
+calendar in a popover), the empty element, and the floor. Its control counts one field per picker: the author's date
+input inside its label, Chakra's input part, react-aria's segmented field; the label matters because react-aria also
+renders a hidden date input of its own for forms, which a bare `input[type="date"]` counted as a second field. MUI's
+picker is in `@mui/x-date-pickers`, not installed here, and Shoelace has none. The time runs from the mount to the library's own
 "done" (React's first commit by `flushSync`, Shoelace's `updateComplete`, Vera's `flush()`) plus one forced layout,
 each sample in a fresh page that has settled first (two frames and 100 ms: an arm whose script runs inline would
 otherwise start before the page's first render and read about 3x cheap) and then spun busy for 100 ms (`RAMP_MS`: on
@@ -142,6 +149,12 @@ different number of elements. The floor and empty element without the look run b
 reading under each bar (a) line. Under `VERA_RACE_CANDIDATE`, the candidate's instance is read the same way (`LOOK
 cand:`), and a candidate that draws differently from the base reads `VOID` on its `CAND` lines: a cut that drops part
 of the look saves the look's own work, which the floor and the empty element pay on both sides, not the component's.
+A race may name, in `candLookAllows`, the computed properties a known change moves without changing what is drawn: a
+write deferred from setup to first use leaves its value unset when the element is created. The candidate is then
+compared without exactly those properties, anything else still voids it, and each one listed prints as `allowed,
+differs` or `allowed, unchanged`, so an entry that no longer matches a real change shows. A race lists only properties
+such a change moves, each with its reason beside it; the date-picker race lists the input's `anchor-name`, the
+popover's `--_vera-date-picker-anchor` and its `position-anchor`, which a picker writes at its first opening.
 
 Measured 2026-11-26, Windows 11, Playwright's engines, 15 settled pages per arm, every control held, medians in ms
 (React 19.2.8, MUI 9.6.0, Chakra 3.38.0, Shoelace 2.20.1; Firefox and WebKit report whole milliseconds):
