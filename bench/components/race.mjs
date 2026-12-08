@@ -35,7 +35,8 @@
  *   VERA_RACE_LOOK_PLANT=1 has the floor and the empty element adopt nothing, which the LOOK controls must void.
  *   Under a candidate its instance is read the same way and must draw as the base's (`LOOK cand:`), else the CAND
  *   lines read VOID: a cut that drops part of the look saves the look's work, not the component's.
- *   VERA_RACE_CAND_LOOK_PLANT=1 outlines the candidate's instance, which that control must void. A race may declare
+ *   VERA_RACE_CAND_LOOK_PLANT=1 outlines the candidate's instance, which that control must void; it needs a candidate
+ *   whose bundles differ from the base's (a byte copy is refused as a candidate), so it runs on the cut it vouches for. A race may declare
  *   `candLookAllows: [property, …]`, written before the data: the candidate's computed style is compared without those
  *   properties (a write it defers from setup), each printed as `allowed, differs` or `allowed, unchanged`.
  */
