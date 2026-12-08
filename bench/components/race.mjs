@@ -1779,7 +1779,12 @@ if (PLANT_MS > 0) {
 }
 const COMPETITORS = Object.keys(RIVALS);
 
-const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
+/**
+ * Every text served says it is UTF-8: a page with no charset is read as windows-1252, so a look captured as text and
+ * written into the floor's page drew a check mark (U+2713) as three other characters, and a stylesheet with none takes
+ * its page's.
+ */
+const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 const server = createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   const send = (path) => {
@@ -1792,7 +1797,7 @@ const server = createServer((req, res) => {
     }
     res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', ...ISOLATION }).end(body);
   };
-  if (url.startsWith('/page/')) return res.writeHead(200, { 'content-type': 'text/html', ...ISOLATION }).end(PAGES[url.slice(6)]);
+  if (url.startsWith('/page/')) return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...ISOLATION }).end(PAGES[url.slice(6)]);
   if (url.startsWith('/out/')) return send(join(OUT, url.slice(5)));
   if (url.startsWith('/sl/')) return send(join(BENCH, 'node_modules/@shoelace-style/shoelace/dist/themes', url.slice(4)));
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
