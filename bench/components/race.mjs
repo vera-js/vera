@@ -626,7 +626,7 @@ window.ready = true;`,
     floor: '<button type="button">Save changes</button>',
   },
   /**
-   * **<vera-date-picker> creation**: a labelled `<input type="date">`, served with its button and its closed popover
+   * **<vera-date-picker> creation**: a labeled `<input type="date">`, served with its button and its closed popover
    * (the calendar is made at the first opening, so none is here). Bar (a) only for now: the rivals (react-aria's
    * DatePicker, Chakra's DatePicker) wait for their markup to be checked in a browser. Run with VERA_RACE_VERA_ONLY=1.
    */
@@ -638,7 +638,7 @@ window.ready = true;`,
     name: null,
     /**
      * A candidate that writes the placement at the first opening, not at setup, leaves the input's anchor name and the
-     * popup's pointer unset at mount, and with the pointer the popup's computed position-anchor, which the sheet takes
+     * popup's pointer unset when the element is created, and with the pointer the popup's computed position-anchor, which the sheet takes
      * from it; nothing else may differ. position-anchor was added after a run named it as the one other difference.
      */
     candLookAllows: ['anchor-name', '--_vera-date-picker-anchor', 'position-anchor'],
