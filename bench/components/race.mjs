@@ -188,6 +188,14 @@ const MENU_PARTS = '<button slot="trigger" popovertarget="actions§" data-race-t
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
 writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
+/** The disclosure race's accordion: three questions, each closed, as the disclosure README writes them. */
+const DISCLOSURE_ITEMS = [
+  ['When does it ship?', 'The next working day.'],
+  ['Can I send it back?', 'For 30 days.'],
+  ['Is gift wrap free?', 'Yes, at checkout.'],
+];
+/** Vera's accordion and the floor: the platform's `<details>`, one open at a time by a shared `name` (`§` makes it each group's own). */
+const DISCLOSURE_GROUP = `<div data-vera-accordion data-race-trigger>${DISCLOSURE_ITEMS.map(([q, a]) => `<details name="faq§"><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`;
 /** A React arm's entry: `items(h, n)` builds the n elements, `wrap(h, items)` the root they render in. */
 const reactEntry = (imports, items, wrap = 'h("div", null, items)') => `import { createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -1281,6 +1289,57 @@ window.mount = (n) => timedOpens(() => { let s = '<ul role="listbox" aria-label=
 window.ready = true;`,
   },
   /**
+   * 150 accordions of three closed items, each as its library's documentation writes one. Vera's is the platform's
+   * `<details>` with the disclosure package's look: no element and no script after the sheet, so bar (a) has nothing to
+   * read and the race is bar (b). A `<details>` is a group named by its summary and the rivals' triggers are buttons, so
+   * no one role counts every arm: each arm marks its accordion's root, and the CONTROL counts every item's trigger in a
+   * marked root at the stop, 3N, so an arm that renders the root without its items fails.
+   * Radix's accordion is not installed here.
+   */
+  disclosure: {
+    n: 150,
+    role: null,
+    atStop: '[data-race-trigger] details[name] > summary, [data-race-trigger] .MuiAccordionSummary-root, [data-race-trigger] [data-scope="accordion"][data-part="item-trigger"], [data-race-trigger] .react-aria-Disclosure [slot="trigger"], [data-race-trigger] > sl-details',
+    /** Three triggers per accordion. */
+    atStopEach: 3,
+    name: null,
+    vera: {
+      'vera disclosure': { load: [], ran: [], define: bundleOf('disclosure'), markup: DISCLOSURE_GROUP },
+      /** The A/A: the same arm on its own pages. */
+      'vera disclosure (A/A)': { load: [], ran: [], define: bundleOf('disclosure'), markup: DISCLOSURE_GROUP },
+    },
+    competitors: {
+      'mui Accordion': reactEntry(
+        `import Accordion from '@mui/material/Accordion';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import AccordionDetails from '@mui/material/AccordionDetails';
+const ITEMS = ${JSON.stringify(DISCLOSURE_ITEMS)};`,
+        "h('div', { key: i, 'data-race-trigger': '' }, ITEMS.map(([q, a], j) => h(Accordion, { key: j }, h(AccordionSummary, null, q), h(AccordionDetails, null, a))))",
+      ),
+      'chakra Accordion': reactEntry(
+        `import { ChakraProvider, defaultSystem, Accordion } from '@chakra-ui/react';
+const ITEMS = ${JSON.stringify(DISCLOSURE_ITEMS)};`,
+        "h(Accordion.Root, { key: i, collapsible: true, 'data-race-trigger': '' }, ITEMS.map(([q, a], j) => h(Accordion.Item, { key: j, value: 'q' + j }, h(Accordion.ItemTrigger, null, q, h(Accordion.ItemIndicator)), h(Accordion.ItemContent, null, h(Accordion.ItemBody, null, a)))))",
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'rac DisclosureGroup': reactEntry(
+        `import { Button, Disclosure, DisclosureGroup, DisclosurePanel, Heading } from 'react-aria-components';
+const ITEMS = ${JSON.stringify(DISCLOSURE_ITEMS)};`,
+        "h(DisclosureGroup, { key: i, 'data-race-trigger': '' }, ITEMS.map(([q, a], j) => h(Disclosure, { key: j, id: 'q' + j }, h(Heading, null, h(Button, { slot: 'trigger' }, q)), h(DisclosurePanel, null, h('p', null, a)))))",
+      ),
+      'shoelace sl-details': `import '@shoelace-style/shoelace/dist/components/details/details.js';
+await customElements.whenDefined('sl-details');
+window.mount = async (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify(`<div data-race-trigger>${DISCLOSURE_ITEMS.map(([q, a]) => `<sl-details summary="${q}">${a}</sl-details>`).join('')}</div>`)}.repeat(n);
+  document.body.append(box);
+  await Promise.all([...box.querySelectorAll('sl-details')].map((el) => el.updateComplete));
+};
+window.ready = true;`,
+    },
+    floor: DISCLOSURE_GROUP,
+  },
+  /**
    * Closed action menus, each a trigger button, "Actions", and four items in a popover, as the menu's README writes one.
    * The CONTROL counts N `button` roles named "Actions" (a closed popover's items are outside the accessibility tree)
    * and, at the stop, N `[data-race-trigger]`, the mark every arm writes on its trigger. No rivals yet: it runs with
@@ -1627,6 +1686,8 @@ const race = RACES[RACE];
 if (race === undefined) throw new Error(`usage: node components/race.mjs <${Object.keys(RACES).join('|')}> [samples] [engine] [n]`);
 /** How many of each control a page mounts: the race's own, or more where a small effect needs it to rise above the A/A. */
 const N = Number(process.argv[5] ?? race.n);
+/** What the CONTROL counts at the clock's stop: `atStopEach` per instance where one instance renders several. */
+const AT_STOP = N * (race.atStopEach ?? 1);
 
 /** The repo root's esbuild (the bench's own skipped its install script). */
 const esbuild = createRequire(join(REPO, 'package.json'))('esbuild');
@@ -2135,7 +2196,7 @@ try {
     }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1', race.visible === true]);
     if (!isolated) failed.push(`${arm}: the page is not cross-origin isolated`);
     ticks.push(tick);
-    if (seen !== N) failed.push(`${arm}: ${seen} of ${race.atStop} rendered when the clock stopped`);
+    if (seen !== AT_STOP) failed.push(`${arm}: ${seen} of ${AT_STOP} ${race.atStop} rendered when the clock stopped`);
     /** `name: null` counts the role with any name or none: a control some arm leaves unnamed (Shoelace's split divider). */
     let roles = race.role === null ? null : page.getByRole(race.role, race.name === null ? {} : { name: race.name, exact: true });
     /**
@@ -2259,4 +2320,4 @@ if (CANDIDATE !== undefined)
     );
   }
 if (candLookFailed.length) console.log(`CAND LOOK FAILED:\n  ${candLookFailed.join('\n  ')}`);
-console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${N} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
+console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${AT_STOP} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
