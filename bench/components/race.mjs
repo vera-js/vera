@@ -1993,9 +1993,15 @@ window.ready = true;
           /** A planted floor holds the sheets without adopting them: read what the document actually adopted. */
           window.raceLook = window.raceLook.filter((sheet) => document.adoptedStyleSheets.includes(sheet));
         }
-        if (plant) document.body.lastElementChild.firstElementChild.style.outline = '1px solid red';
+        /**
+         * The instance's box, taken now, before any frame: a component may append to the body later (announce's live
+         * region, some time after a spinner connects), and a slow first page's two frames can outlast that, so the body's
+         * last child would be the region, not the instance (Mac WebKit read the base spinner as the region's message).
+         */
+        const box = document.body.lastElementChild;
+        if (plant) box.firstElementChild.style.outline = '1px solid red';
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        return (0, eval)(`(${probeSource})`)(document.body.lastElementChild);
+        return (0, eval)(`(${probeSource})`)(box);
       }, [lookProbe.toString(), blankTexts, plant]);
       await page.close();
       return probe;
@@ -2096,12 +2102,14 @@ try {
       const s = window.steps;
       let second = null;
       if (again) {
+        /** Where the second mount's box goes: a child a component appends later (announce's live region) sits after it. */
+        const at = document.body.children.length;
         const t2 = performance.now();
         await window.mount(n);
         void document.body.offsetHeight;
         second = performance.now() - t2;
         /** The second mount's box goes, so the controls below count the first mount alone. */
-        document.body.lastElementChild.remove();
+        document.body.children[at].remove();
       }
       /**
        * Counted in the same task as the clock's stop, with nothing able to run in between: the controls the timed work
