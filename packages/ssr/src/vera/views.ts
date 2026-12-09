@@ -7,6 +7,7 @@
  * two copies is how the shims drifted apart the first time.
  */
 
+import { asciiLower } from './escaping.js';
 import type { ElementShim } from './nodes.js';
 
 /** One declaration of a `style` attribute, by property name: its value and whether it was `!important`. */
@@ -245,11 +246,12 @@ const refusedValue = (value: string): boolean => {
 const settableName = (name: string): boolean => /^--[\w\u00A0-\uFFFF-]+$/u.test(name) || /^-?[a-z][a-z0-9-]*$/.test(name);
 
 /**
- * **A style method's name, as CSSOM converts it**: a custom property verbatim, any other name ASCII-lower-cased. ASCII
- * only, not `toLowerCase()`: that maps the Kelvin sign (U+212A) to `k`, so `'font-\u212Aerning'` would set
- * `font-kerning`, a name no engine reads from it (jsdom does lower-case it fully, so the browser layer pins this).
+ * **A style method's name, as CSSOM converts it**: a custom property verbatim, any other name ASCII-lower-cased by the
+ * package's one fold (`asciiLower`), not `toLowerCase()`: that maps the Kelvin sign (U+212A) to `k`, so
+ * `'font-\u212Aerning'` would set `font-kerning`, a name no engine reads from it (jsdom does lower-case it fully, so
+ * the browser layer pins this).
  */
-const propertyName = (name: string): string => (name.startsWith('--') ? name : name.replace(/[A-Z]+/g, (upper) => upper.toLowerCase()));
+const propertyName = (name: string): string => (name.startsWith('--') ? name : asciiLower(name));
 
 export const styleView = (element: ElementShim): StyleView => {
   /** `[name, value, priority]` per declaration, in source order. */
