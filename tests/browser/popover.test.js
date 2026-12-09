@@ -164,6 +164,60 @@ it('in a part that runs the other way than the page, on each side it can take: i
     );
 });
 
+/** Two marked popovers in a part that runs the other way than the page, each with its own button. */
+const crossedPair = () => {
+  box = document.body.appendChild(document.createElement('div'));
+  box.innerHTML = '<div dir="rtl" style="position:absolute;left:200px;top:120px"><button popovertarget="pa">A</button><button popovertarget="pb">B</button><div id="pa" popover data-vera-popover aria-label="A">a</div><div id="pb" popover data-vera-popover aria-label="B">b</div></div>';
+  const [a, b] = box.querySelectorAll('button');
+  return [a, b, box.querySelector('#pa'), box.querySelector('#pb')];
+};
+const crossed = (popup) => popup.hasAttribute('data-vera-crossed');
+
+it('one that runs the other way is checked however it opens: by a press, by a key, by a script with or without its button (CONTROL: a press)', async function () {
+  if (!CSS.supports('position-area', 'end')) return this.skip();
+  const ways = [
+    ['CONTROL: a press', (button) => button.click()],
+    ['a key', async (button) => { button.focus(); await sendKeys({ press: 'Enter' }); }],
+    ['a script, with its button', (button, popup) => popup.showPopover({ source: button })],
+    ['a script, with none', (button, popup) => popup.showPopover()],
+  ];
+  for (const [how, opens] of ways) {
+    const [a, , popup] = crossedPair();
+    await opens(a, popup);
+    await until(() => popup.matches(':popover-open'), `${how}: opened`, 3000);
+    expect(crossed(popup), `${ON}: ${how}, marked`).to.equal(true);
+    box.remove();
+  }
+});
+
+it('a press checks only the popover it opens: a script opening another, in the same task or a later one, has it checked', async function () {
+  if (!CSS.supports('position-area', 'end')) return this.skip();
+  for (const later of [false, true]) {
+    const [a, , first, second] = crossedPair();
+    a.click();
+    expect(crossed(first), `${ON}: CONTROL, the pressed one marked`).to.equal(true);
+    if (later) await new Promise((resolve) => setTimeout(resolve, 0));
+    second.showPopover();
+    await until(() => second.matches(':popover-open'), 'opened', 3000);
+    expect(crossed(second), `${ON}: the scripted one, ${later ? 'a later task' : 'the same task'}, marked`).to.equal(true);
+    box.remove();
+  }
+});
+
+it('open from one button, a press on a second that only shows it leaves it at the first, which keeps its anchor name (CONTROL: opened from the first)', async () => {
+  box = document.body.appendChild(document.createElement('div'));
+  box.innerHTML = '<div style="position:absolute;left:120px;top:120px"><button style="display:block" popovertarget="p">A</button><button style="display:block;margin:80px 0 0 80px" popovertarget="p" popovertargetaction="show">B</button><div id="p" popover data-vera-popover aria-label="P">text</div></div>';
+  const [a, b] = box.querySelectorAll('button');
+  const popup = box.querySelector('#p');
+  const named = (button) => getComputedStyle(button).getPropertyValue('anchor-name').includes('--vera-popover-p');
+  const atA = () => Math.abs(rect(popup).top - rect(a).bottom - 4) < 1.5 && Math.abs(rect(popup).left - rect(a).left - 4) < 1.5;
+  await open(a, popup);
+  expect([atA(), named(a)], `${ON}: CONTROL, opened from A`).to.deep.equal([true, true]);
+  b.click();
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  expect([popup.matches(':popover-open'), atA(), named(a), named(b)], `${ON}: after B, open / at A / A named / B named ${JSON.stringify(rect(popup))}`).to.deep.equal([true, true, true, false]);
+});
+
 it('one that runs the other way and fits on neither side of its button slides into the window (CONTROL: no room above or below)', async () => {
   box = document.body.appendChild(document.createElement('div'));
   const high = Math.round(innerHeight * 0.7);

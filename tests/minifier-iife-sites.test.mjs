@@ -119,7 +119,7 @@ const PINS = {
   'packages/components/menubar/dist/vera-menubar-element.min.js': 2,
   'packages/components/menubar/dist/vera-menubar.min.js': 2,
   'packages/components/nav/dist/vera-nav.min.js': 0,
-  'packages/components/popover/dist/vera-popover.min.js': 4,
+  'packages/components/popover/dist/vera-popover.min.js': 2,
   'packages/components/repeater/dist/vera-repeater-element.min.js': 9,
   'packages/components/repeater/dist/vera-repeater.min.js': 9,
   'packages/components/select/dist/vera-select-fonts.min.js': 1,

@@ -34,8 +34,9 @@ const anchor = (popup: HTMLElement, trigger: HTMLElement, pressed: boolean): voi
   if (standIn?.trigger !== trigger) {
     if (standIn?.trigger) markAnchor(standIn.trigger, name, false);
     standIn?.release();
-    markAnchor(trigger, name, true);
-    standIn = createStandIn({ popup, trigger, parent: popup.parentNode as Node, name, use, part: 'point' });
+    /** A press's `over()` writes the trigger's name after its reads; an open no press served writes it here. */
+    standIn = createStandIn({ popup, trigger, parent: popup.parentNode as Node, name, use, part: 'point', mark: pressed ? () => markAnchor(trigger, name, true) : undefined });
+    if (!pressed) markAnchor(trigger, name, true);
     holder[STAND_IN] = standIn;
   }
   if (pressed) standIn.over();
@@ -73,7 +74,15 @@ const onEvent = (event: Event): void => {
     }
     root[PRESSED] = button;
     const popup = openedBy(button);
-    if (popup !== null && anchors(popup, button)) anchor(popup, button, true);
+    /**
+     * Every read of the open before any write: the crossed check, then the stand-in's reads, then their writes. Checked at
+     * `beforetoggle`, after the stand-in had written, its computed style laid the page out again (Chromium, traced, 200 first
+     * opens: one forced layout an open, in the check or, before it, in the stand-in's read).
+     */
+    if (popup?.hasAttribute('data-vera-popover')) {
+      markCrossed(popup);
+      if (anchors(popup, button)) anchor(popup, button, true);
+    }
     (button.ownerDocument.defaultView ?? globalThis).setTimeout(() => {
       root[PRESSED] = undefined;
     }, 0);
@@ -85,7 +94,9 @@ const onEvent = (event: Event): void => {
     return;
   }
   if ((event as ToggleEvent).newState !== 'open') return;
-  markCrossed(node);
+  /** The press that opens it checked it already. */
+  const pressed = root[PRESSED] as HTMLButtonElement | undefined;
+  if (pressed === undefined || openedBy(pressed) !== node) markCrossed(node);
   if (__DEV__ && !node.hasAttribute('aria-label') && !node.hasAttribute('aria-labelledby')) {
     warnOnce('popover', `#${node.id}`, 'popover-no-name', __DEV__ && PROSE['popover-no-name'](), node);
   }

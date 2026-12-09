@@ -52,9 +52,16 @@ export type StandInOptions = {
   use: (name: string) => void;
   /** The node's `data-vera-part`. */
   part: string;
+  /**
+   * Writes the trigger's anchor name, where the caller writes it only at the first open: run once, by `over()`, after
+   * its own reads and before its writes, so no read finds a style written in the same open. `over()` on a popup already
+   * open returns before it, so a caller that passes a mark calls `over()` only on a closed popup (the popover's press
+   * finds no popup to open in an open one).
+   */
+  mark?: () => void;
 };
 
-export const createStandIn = ({ popup, trigger, parent, name, use, part }: StandInOptions): StandIn => {
+export const createStandIn = ({ popup, trigger, parent, name, use, part, mark }: StandInOptions): StandIn => {
   const own = `${name}-at`;
   /** The popup's own window: it may be in a frame. */
   const view = popup.ownerDocument.defaultView as Window & typeof globalThis;
@@ -65,6 +72,8 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
   let observer: MutationObserver | null = null;
   /** Placed for the open that is about to happen. */
   let armed = false;
+  /** The caller's mark, until `over()` has run it. */
+  let marking = mark;
   /** Counts the opens, so a wait for an earlier close cannot hide a later open's stand-in. */
   let opens = 0;
   /** The node's own box when it is written at 0,0 and 100px square: the origin, and a CSS zoom above it, measured. */
@@ -80,10 +89,12 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
   const put = (x: number, y: number, width: number, height: number) =>
     write(`${(x - origin.x) / origin.across}px`, `${(y - origin.y) / origin.down}px`, `${width / origin.across}px`, `${height / origin.down}px`);
 
-  /** True when the trigger or anything above it, in the flat tree, carries a transform; notes the roots it crosses. */
-  const moved = (): boolean => {
+  /**
+   * True when the trigger or anything above it, in the flat tree, carries a transform; notes the roots it crosses in
+   * `crossed`, which becomes `roots` only after `hide()` has taken the listeners off the previous ones.
+   */
+  const moved = (crossed: Node[]): boolean => {
     let found = false;
-    roots = [popup.ownerDocument];
     let at: Node | null = trigger;
     while (at !== null) {
       if (at.nodeType === 1) {
@@ -91,7 +102,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
         for (const property of MOVES) if ((style[property] || 'none') !== 'none') found = true;
         at = (at as Element).assignedSlot ?? at.parentNode;
       } else if ((at as ShadowRoot).host !== undefined) {
-        roots.push(at);
+        crossed.push(at);
         at = (at as ShadowRoot).host;
       } else at = null;
     }
@@ -188,9 +199,21 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part }: Stand
         if (observer !== null) settle();
         return;
       }
+      /**
+       * Read before anything is written: a computed `transform` read after `hide()` and `use()` have written lays the page
+       * out again, once an open (Chromium, traced, 200 first opens of a popover). The caller's own reads go first too:
+       * with the popover's crossed check also ahead of every write, its Layout over those opens read 163 ms where it read
+       * 226 (A/A 222).
+       */
+      const crossed: Node[] = [popup.ownerDocument];
+      const transformed = trigger !== null && view.CSS?.supports?.('top', 'anchor(top)') === true && /*@__NOINLINE__*/ moved(crossed);
+      /** The caller's mark reads the trigger's computed anchor name, so it too runs before `hide()` writes anything. */
+      marking?.();
+      marking = undefined;
       hide();
       use(name);
-      if (trigger === null || !view.CSS?.supports?.('top', 'anchor(top)') || /*@__NOINLINE__*/ moved() === false) return;
+      if (!transformed) return;
+      roots = crossed;
       show();
       settle();
       view.addEventListener('scroll', follow, true);
