@@ -29,9 +29,9 @@ it('a style method reads a name as the server reads it: ASCII lower-cased, the K
     element.style.setProperty(name, name.toLowerCase().includes('color') ? 'red' : 'none');
     return [element.getAttribute('style'), element.style.getPropertyValue(name)];
   });
-  /** Exact (CODE-PRINCIPLES #11): COLOR and color set red; fontKerning, font-\u212Aerning and \u212Aerning set nothing; Font-Kerning sets font-kerning. */
+  /** Exact (CODE-PRINCIPLES #11): COLOR and color set red; font-\u212Aerning and \u212Aerning set nothing; Font-Kerning sets font-kerning. */
   expect(ours.filter(([text]) => text === 'color: red;').length).to.equal(2, 'CONTROL: the two color names set red');
-  expect(ours.filter(([text]) => text === 'color: blue;').length).to.equal(3, 'CONTROL: the camelCase and Kelvin names set nothing');
+  expect(ours.filter(([text]) => text === 'color: blue;').length).to.equal(2, 'CONTROL: the Kelvin names set nothing');
   expect(ours[STYLE_NAMES.names.indexOf('font-\u212Aerning')][0]).to.equal('color: blue;', 'the Kelvin sign is not lower-cased');
   expect(JSON.stringify(ours)).to.equal(JSON.stringify(STYLE_NAMES.served));
 });

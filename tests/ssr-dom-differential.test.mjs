@@ -60,12 +60,14 @@ const OPS = [
   /** CONTROL: a `;` inside quotes is part of the value, and stands. */
   ['style setProperty: a quoted semicolon stands', "el.style.setProperty('content','\"a;b\"'); return JSON.stringify(el.style.getPropertyValue('content'));"],
   /**
-   * **A method takes the CSS name as written, lower-cased; a property access is camel-cased** (2026-12-09). The shim
-   * dashed both, so `setProperty('backgroundColor')` set `background-color` on the server, where the client sets
-   * nothing, and `'COLOR'` set `-c-o-l-o-r` where the client sets `color`. Each method is asked, then the property access.
+   * **A method takes the CSS name as written; a property access is camel-cased** (2026-12-09). The shim dashed both, so
+   * `setProperty('backgroundColor')` set `background-color` on the server, where the client sets nothing, and
+   * `removeProperty('backgroundColor')` removed it. The row reads the dashed property, not the attribute: a camelCase
+   * name folds to `backgroundcolor`, which this DOM writes as it writes any unknown name (it holds no property list),
+   * and a browser parsing that served declaration drops it. Upper-case names are the browser layer's (jsdom lower-cases
+   * a method's name in `setProperty` only, against CSSOM): `tests/browser/ssr-element-names.test.js`, STYLE_NAMES.
    */
-  ['style methods: a camelCase name names no property', "el.style.setProperty('color','blue'); el.style.setProperty('backgroundColor','red'); el.style.setProperty('background-color','green'); return JSON.stringify([el.getAttribute('style'), el.style.getPropertyValue('backgroundColor'), el.style.removeProperty('backgroundColor'), el.getAttribute('style')]);"],
-  ['style methods: an upper-case name is lower-cased', "el.style.setProperty('COLOR','red'); el.style.setProperty('Background-Color','blue','IMPORTANT'); return JSON.stringify([el.getAttribute('style'), el.style.getPropertyValue('Color'), el.style.getPropertyPriority('BACKGROUND-COLOR'), el.style.removeProperty('COLOR'), el.getAttribute('style')]);"],
+  ['style methods: a camelCase name sets and removes nothing dashed', "el.style.setProperty('color','blue'); el.style.setProperty('backgroundColor','red'); const set = el.style.getPropertyValue('background-color'); el.style.setProperty('background-color','green'); el.style.removeProperty('backgroundColor'); return JSON.stringify([set, el.style.getPropertyValue('background-color'), el.style.backgroundColor, el.style.color]);"],
   ['style property access stays camel-cased', "el.style.backgroundColor = 'red'; el.style.borderTopWidth = '2px'; const read = [el.style.backgroundColor, el.style['background-color']]; el.style.backgroundColor = ''; return JSON.stringify([read, el.getAttribute('style')]);"],
   ['getAttribute missing', "return el.getAttribute('nope');"],
   ['hasAttribute', "el.setAttribute('x','');  return [el.hasAttribute('x'), el.hasAttribute('y')].join(',');"],

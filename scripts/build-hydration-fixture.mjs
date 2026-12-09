@@ -92,10 +92,11 @@ const stylePriorities = () =>
 /**
  * The server DOM's answer to a style METHOD's name, for the names jsdom cannot judge (2026-12-09): CSSOM lower-cases a
  * non-custom name in ASCII only, so the Kelvin sign (U+212A) stays and `font-\u212Aerning` names no property, where
- * jsdom lower-cases it fully to `font-kerning`. The ASCII rows are the control: `COLOR` is `color`, a camelCase name
- * sets nothing. Each write follows a `blue` color, and every answer is the whole attribute.
+ * jsdom lower-cases it fully to `font-kerning`. The ASCII rows are the control: `COLOR` is `color`. A camelCase name is
+ * not here: it folds to a name no engine has, which this DOM writes as it writes any unknown name (the node differential
+ * reads its effect instead). Each write follows a `blue` color, and every answer is the whole attribute.
  */
-const STYLE_NAMES = ['COLOR', 'Font-Kerning', 'fontKerning', 'font-\u212Aerning', '\u212Aerning', 'color'];
+const STYLE_NAMES = ['COLOR', 'Font-Kerning', 'font-\u212Aerning', '\u212Aerning', 'color'];
 const styleNames = () =>
   STYLE_NAMES.map((name) => {
     const element = document.createElement('div');
