@@ -2396,7 +2396,8 @@ window.ready = true;
 
 /**
  * The page order (`../order.mjs`): the samples run in ROUNDS of one page per arm, each round a row of a Williams design,
- * so over a block every arm opens in every position and after every other arm equally often. One whole-run shuffle with
+ * so over a block every arm opens in every position and after every other arm equally often WITHIN a round. The pair
+ * across a round boundary (one round's last page, the next round's first) is not balanced: 1 transition in n, stated, not counted. One whole-run shuffle with
  * a constant seed (0x5eed until 2026-12-08) held each arm in the same positions on every run and engine: for 12 arms
  * the arms' mean positions spanned 59 to 112 of 180, and a drift within a run could read as an arm difference. The seed
  * is fresh per run and printed (BENCH_SEED replays it); samples per arm must be a whole number of blocks.

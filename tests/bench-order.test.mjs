@@ -32,7 +32,7 @@ test('over whole blocks, every arm sits in every slot and every ordered pair is 
     assert.equal(new Set(pair.values()).size, 1, `pair counts equal (n=${n})`);
     const c = control();
     assert.equal(c.equal, true, c.line);
-    assert.match(c.line, /^ORDER seed 12345 — run: slots equal .* neighbours equal /);
+    assert.match(c.line, /^ORDER seed 12345 — run: slots equal .* within-round neighbors equal /);
     checked++;
   }
   assert.equal(checked, 5, 'the five arm counts were all checked');

@@ -1,11 +1,11 @@
 /**
  * **The arm order for every bench tool that times arms against each other** (2026-12-08). One order, balanced for
- * POSITION and for NEIGHBOUR, from a seed the run prints, so a run replays and two runs differ.
+ * POSITION and for NEIGHBOR, from a seed the run prints, so a run replays and two runs differ.
  *
  * Why not the simpler orders the tools used before:
  * - A fixed order puts every arm in the same slot every round, and a slot effect (a GC left by the arm before, a
  *   frequency step, a cache the previous arm warmed) reads as an arm effect.
- * - A rotation (`names[(i + r) % n]`) balances slots but keeps every arm beside the same neighbours: in one Firefox race
+ * - A rotation (`names[(i + r) % n]`) balances slots but keeps every arm beside the same neighbors: in one Firefox race
  *   the copy launched just before the plant read +5.11% over its own bytes.
  * - A shuffle seeded by a constant per round is the same "random" order every run, so its slot effects never average.
  * - `[...arms].sort(() => rand() - 0.5)` is not a shuffle: V8's sort with a random comparator keeps roughly the input
@@ -121,7 +121,7 @@ export const createOrder = (names, seed, env = process.env) => {
       const pc = [...pairs.get(mode).values()];
       const pairsEqual = pc.length === n * (n - 1) && pc.every((c) => c === pc[0]);
       equal &&= slotsEqual && pairsEqual;
-      parts.push(`${mode || 'run'}: slots ${slotsEqual ? 'equal' : 'UNEQUAL'} ×${Math.min(...all)}..${Math.max(...all)}, neighbours ${pairsEqual ? 'equal' : 'UNEQUAL'} ${pc.length}/${n * (n - 1)} pairs ×${Math.min(...pc)}..${Math.max(...pc)}`);
+      parts.push(`${mode || 'run'}: slots ${slotsEqual ? 'equal' : 'UNEQUAL'} ×${Math.min(...all)}..${Math.max(...all)}, within-round neighbors ${pairsEqual ? 'equal' : 'UNEQUAL'} ${pc.length}/${n * (n - 1)} pairs ×${Math.min(...pc)}..${Math.max(...pc)}`);
     }
     return { equal, line: `ORDER seed ${seed}${plant ? ' (ORDER_PLANT)' : ''} — ${parts.join('; ') || 'no rounds ordered'}` };
   };
