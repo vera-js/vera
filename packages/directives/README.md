@@ -135,7 +135,8 @@ designed page.
   `http-equiv`, `sandbox`, a `type` on every `<script>`, and a `content` on an element with an `http-equiv`. `text` is refused on a `<script>` (a JSON data block too), a `<style>` (an SVG one too), `<iframe>`,
   `<noscript>`, `<xmp>`, `<noembed>`, `<noframes>` and `<plaintext>`. Write those in markup, or in a component's template, which
   follows the renderer's rules. In an XML document another prefix for the xlink namespace (`xl:href`) is not known to these rules, nor to the renderer's.
-  `style` refuses a value that can make the browser fetch (`url(`, `image-set(` and the rest of the image family, any
+  `style`'s keys are CSS property names, as `setProperty` takes them (`'background-color'`, `'--gap'`): a camelCase key
+  (`backgroundColor`) sets nothing, in the browser and on the server. It refuses a value that can make the browser fetch (`url(`, `image-set(` and the rest of the image family, any
   backslash, on a custom property too), so state that markup can reach never loads a URL; the property is removed and the
   refusal names it. A page whose own values load images lifts it when it wires the pack, never in markup:
   `wireDirectives([expressions, interactions({ allowUrls: true })])`.

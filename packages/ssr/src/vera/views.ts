@@ -244,6 +244,13 @@ const refusedValue = (value: string): boolean => {
  */
 const settableName = (name: string): boolean => /^--[\w\u00A0-\uFFFF-]+$/u.test(name) || /^-?[a-z][a-z0-9-]*$/.test(name);
 
+/**
+ * **A style method's name, as CSSOM converts it**: a custom property verbatim, any other name ASCII-lower-cased. ASCII
+ * only, not `toLowerCase()`: that maps the Kelvin sign (U+212A) to `k`, so `'font-\u212Aerning'` would set
+ * `font-kerning`, a name no engine reads from it (jsdom does lower-case it fully, so the browser layer pins this).
+ */
+const propertyName = (name: string): string => (name.startsWith('--') ? name : name.replace(/[A-Z]+/g, (upper) => upper.toLowerCase()));
+
 export const styleView = (element: ElementShim): StyleView => {
   /** `[name, value, priority]` per declaration, in source order. */
   const read = (): Map<string, Declaration> => {
@@ -290,10 +297,9 @@ export const styleView = (element: ElementShim): StyleView => {
    * `getPropertyPriority`) is the CSS name as written, ASCII-lower-cased (`propertyName`, CSSOM's rule). A custom
    * property keeps its name verbatim in both. Dashing a method's name made the server set `background-color` for
    * `setProperty('backgroundColor', …)`, which every engine and jsdom ignore, and `-c-o-l-o-r` for `'COLOR'`, which
-   * they set as `color` (2026-12-09, a differential row).
+   * they set as `color` (2026-12-09, a differential row). `propertyName` is at module scope.
    */
   const cssName = (key: string): string => (key.startsWith('--') ? key : dashed(key));
-  const propertyName = (name: string): string => (name.startsWith('--') ? name : name.toLowerCase());
   /**
    * The write both spellings share, on a name already converted, so a property write converts its name once (it
    * delegated to `setProperty` for that: written out separately, the name was converted twice and the value

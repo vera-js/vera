@@ -89,6 +89,20 @@ const stylePriorities = () =>
     element.style.setProperty('color', 'red', priority);
     return [element.style.getPropertyValue('color'), element.style.getPropertyPriority('color')];
   });
+/**
+ * The server DOM's answer to a style METHOD's name, for the names jsdom cannot judge (2026-12-09): CSSOM lower-cases a
+ * non-custom name in ASCII only, so the Kelvin sign (U+212A) stays and `font-\u212Aerning` names no property, where
+ * jsdom lower-cases it fully to `font-kerning`. The ASCII rows are the control: `COLOR` is `color`, a camelCase name
+ * sets nothing. Each write follows a `blue` color, and every answer is the whole attribute.
+ */
+const STYLE_NAMES = ['COLOR', 'Font-Kerning', 'fontKerning', 'font-\u212Aerning', '\u212Aerning', 'color'];
+const styleNames = () =>
+  STYLE_NAMES.map((name) => {
+    const element = document.createElement('div');
+    element.style.setProperty('color', 'blue');
+    element.style.setProperty(name, name.toLowerCase().includes('color') ? 'red' : 'none');
+    return [element.getAttribute('style'), element.style.getPropertyValue(name)];
+  });
 const target = new URL('../tests/browser/fixtures/hello-ssr.html.js', import.meta.url);
 
 const fixture = async (name, options) =>
@@ -157,6 +171,7 @@ const contents =
   `export const PARSE_AGREEMENT = ${JSON.stringify(await parseAgreement())};\n` +
   `export const ELEMENT_NAMES = ${JSON.stringify({ names: ELEMENT_NAMES, served: elementNames(), attributes: ATTRIBUTE_NAMES, servedAttributes: attributeNames() })};\n` +
   `export const STYLE_PRIORITIES = ${JSON.stringify({ priorities: STYLE_PRIORITIES, served: stylePriorities() })};\n` +
+  `export const STYLE_NAMES = ${JSON.stringify({ names: STYLE_NAMES, served: styleNames() })};\n` +
   `export const SPINNER_SSR = ${JSON.stringify(
     await renderToString(new URL('../packages/components/spinner/dist/vera-spinner.min.js', import.meta.url), {
       tag: 'vera-spinner',

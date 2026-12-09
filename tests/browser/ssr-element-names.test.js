@@ -7,7 +7,7 @@
  * other controls and DEL in a name and refuses the parser's whitespace and NUL (2026-11-23).
  */
 import { expect } from '@esm-bundle/chai';
-import { ELEMENT_NAMES, STYLE_PRIORITIES } from './fixtures/hello-ssr.html.js';
+import { ELEMENT_NAMES, STYLE_NAMES, STYLE_PRIORITIES } from './fixtures/hello-ssr.html.js';
 
 it('style.setProperty sets what the server sets for each priority: nothing unless it is empty or important', () => {
   const ours = STYLE_PRIORITIES.priorities.map((priority) => {
@@ -19,6 +19,19 @@ it('style.setProperty sets what the server sets for each priority: nothing unles
   expect(ours.filter(([value]) => value === 'blue').length).to.be.above(0, 'CONTROL: some priorities set nothing');
   expect(ours.filter(([value]) => value === 'red').length).to.be.above(0, 'CONTROL: some priorities set the value');
   expect(JSON.stringify(ours)).to.equal(JSON.stringify(STYLE_PRIORITIES.served));
+});
+
+/** A style method lower-cases a name in ASCII only (CSSOM): the Kelvin sign stays, so `font-\u212Aerning` names nothing. */
+it('a style method reads a name as the server reads it: ASCII lower-cased, the Kelvin sign kept', () => {
+  const ours = STYLE_NAMES.names.map((name) => {
+    const element = document.createElement('div');
+    element.style.setProperty('color', 'blue');
+    element.style.setProperty(name, name.toLowerCase().includes('color') ? 'red' : 'none');
+    return [element.getAttribute('style'), element.style.getPropertyValue(name)];
+  });
+  expect(ours.filter(([text]) => text.includes('color: red')).length).to.be.above(0, 'CONTROL: an upper-case name sets its property');
+  expect(ours.filter(([text]) => text === 'color: blue;').length).to.be.above(1, 'CONTROL: some names set nothing');
+  expect(JSON.stringify(ours)).to.equal(JSON.stringify(STYLE_NAMES.served));
 });
 
 it('createElement accepts and refuses the names the server accepts and refuses', () => {
