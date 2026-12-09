@@ -35,6 +35,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { load } from './dist.mjs';
+import { presetResolver } from './motion-presets.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'http://localhost/list' });
 for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element',
@@ -52,8 +53,8 @@ const PROTOTYPE_NAMES = Object.getOwnPropertyNames(Object.prototype);
 /** An ordinary unknown name. Every prototype name must be answered exactly like this one. */
 const UNKNOWN = 'zzbogusname';
 
-const { parseMotion, registerVocabulary, lookUpPreset, MOTION_ATTR } = await load('motion/internal');
-registerVocabulary([{ on: 'preset', fn: lookUpPreset }]);
+const { parseMotion, registerVocabulary, MOTION_ATTR } = await load('motion/internal');
+registerVocabulary([presetResolver]);
 
 /** Motion's answer for one attribute value: its refusal codes, or what it accepted. */
 const motion = (raw) => {

@@ -22,12 +22,11 @@ globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.win
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
 /**
- * Motion's own server entry; the preset insert is the row directives' retired pack wired (`{ on: 'preset', fn }`),
- * which `renderMotion`'s wire takes as vocabulary.
+ * Motion's own server entry, with the presets module wired as a page wires it (and as `vera-motion-emit` does): the
+ * one preset table reaches this parse through the vocabulary registrar `renderMotion` contributes.
  */
 const { renderMotion } = await load('motion/ssr');
-const { lookUpPreset } = await load('motion/internal');
-const presets = { on: 'preset', fn: lookUpPreset };
+const { presets } = await load('motion/presets');
 const doc = dom.window.document;
 
 const reset = () => {

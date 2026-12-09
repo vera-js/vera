@@ -20,7 +20,6 @@ export { pathRows, parsePathData } from './path.js';
 export { sequenceRows, sequenceModule } from './sequence.js';
 export type { SequenceOptions } from './sequence.js';
 export { wireFunctions, functionFor } from './functions.js';
-export { lookUpPreset, lookUpMerged, PRESETS } from './presets.js';
 export { renderMotion } from './ssr.js';
 export { EVENTS } from './events.js';
 export * as keyframeRegistry from './registry.js';

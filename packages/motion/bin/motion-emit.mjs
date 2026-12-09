@@ -46,7 +46,8 @@ globalThis.cancelAnimationFrame = host.window.cancelAnimationFrame.bind(host.win
 
 /** Self-referential imports: resolve this very package's own exports, dev or published. */
 const { renderMotion } = await import('@verajs/motion/ssr');
-const { paintRows, pathRows, sequenceRows, lookUpPreset } = await import('@verajs/motion/internal');
+const { paintRows, pathRows, sequenceRows } = await import('@verajs/motion/internal');
+const { presets } = await import('@verajs/motion/presets');
 
 let pages = 0;
 let elements = 0;
@@ -57,7 +58,7 @@ for (const file of files) {
   globalThis.window = dom.window;
   /** The full shipped wire array — identical resolution to a page that wires everything. */
   const report = renderMotion(dom.window.document, {
-    wire: [{ on: 'preset', fn: lookUpPreset }, paintRows, pathRows, sequenceRows],
+    wire: [presets, paintRows, pathRows, sequenceRows],
   });
   for (const problem of report.problems) {
     console.warn(`${file}: ${problem.code}${problem.args.length ? ` (${problem.args.join(', ')})` : ''}`);

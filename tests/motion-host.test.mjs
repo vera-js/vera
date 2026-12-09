@@ -14,6 +14,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { isProduction, load } from './dist.mjs';
+import { objectOf, presetLines, presetObject, presetTexts } from './motion-presets.mjs';
 
 let count = 0;
 /** One page: the globals the bundles read, a recording trigger, and fresh bundles. */
@@ -370,12 +371,36 @@ test('the trigger lines are classic\'s: entering by default, 85% for a preset, a
 });
 
 /**
- * **Every lean preset plays at classic's line for the same name.** The line rides beside the preset's text (presets.ts
- * LINES), not in it, so nothing ties the two tables but this row: each name, alone on a page with the presets pack wired,
- * is watched at the margin of classic's own preset of that name. A table that drifts from classic reads red by its name.
+ * **Every preset plays at the line the vocabulary pins for it.** The line rides beside the preset's text (presets.ts
+ * LINES), not in it, and `motion-vocabulary.json` (the frozen artifact omni vendors) carries it as the preset's `scroll`:
+ * each name, alone on a page with the presets pack wired, is watched at that margin. A line that drifts from the
+ * vocabulary reads red by its name.
  */
-test('every lean preset is watched at its classic twin\'s line (the line table cannot drift)', async () => {
-  const { PRESETS: classic } = await load('motion/internal');
+/**
+ * **Every preset IS the one motion-vocabulary.json pins**, whole: its text read as the runtime reads it, with its line as
+ * `scroll`, equals the file's object for the same name, key order included. The file is GENERATED from this table
+ * (`sync-diagnostics`), so this guards drift from the frozen artifact omni vendors, not the table's correctness: a
+ * table edit that skips the regeneration reads red here by name (and `--check` reads red in the gate), while a
+ * deliberate regeneration moves both, which is the point at which omni's copy is updated. The name sets are equal
+ * both ways. Control: a change planted in one preset's TEXT is caught by the same comparison, so this reads the table.
+ */
+test('every preset equals motion-vocabulary.json\'s object for its name (one table)', () => {
+  const pinned = JSON.parse(readFileSync(new URL('../packages/motion/motion-vocabulary.json', import.meta.url), 'utf8'));
+  const names = Object.keys(presetTexts);
+  assert.ok(names.length >= 10, `CONTROL: the table's names are read (${names.length})`);
+  assert.deepEqual([...names].sort(), [...pinned.presets], 'the name sets are equal');
+  assert.deepEqual(Object.keys(pinned.presetDefinitions).sort(), [...pinned.presets], 'the file agrees with itself');
+  for (const name of names) {
+    assert.equal(JSON.stringify(presetObject(name)), JSON.stringify(pinned.presetDefinitions[name]), name);
+  }
+  const planted = objectOf(presetTexts.fade.replace("'ease-out'", "'linear'"), presetLines.fade);
+  assert.notEqual(presetTexts.fade.replace("'ease-out'", "'linear'"), presetTexts.fade, 'CONTROL: the plant changed the text');
+  assert.notEqual(JSON.stringify(planted), JSON.stringify(pinned.presetDefinitions.fade), 'CONTROL: a planted change is caught');
+});
+
+test('every preset is watched at the line motion-vocabulary.json pins for it', async () => {
+  const classic = JSON.parse(readFileSync(new URL('../packages/motion/motion-vocabulary.json', import.meta.url), 'utf8'))
+    .presetDefinitions;
   /** The lean table's own names, read from what the pack contributes (a stand-in for the kernel's seams). */
   const probe = await page('');
   const got = new Map();
@@ -383,14 +408,14 @@ test('every lean preset is watched at its classic twin\'s line (the line table c
   const lean = Object.keys(got.get('motion-presets') ?? {});
   assert.ok(lean.length >= 10, `CONTROL: the lean table's names are read (${lean.length})`);
   for (const name of lean) {
-    assert.ok(classic[name], `CONTROL: classic has a preset named ${name}`);
+    assert.ok(classic[name], `CONTROL: the vocabulary has a preset named ${name}`);
     const line = Number.parseFloat(String(classic[name].scroll ?? '100%'));
     /** Both spellings: a bare name (read takes the text directly) and `{ preset: name }` (withPreset merges it). */
     for (const value of [name, `{ preset: '${name}' }`]) {
       const p = await page(`<div id="x" data-vd-motion="${value}"></div>`);
       p.kernel.wireDirectives([p.motion, p.transition, p.presets]);
       assert.equal(p.io.watched.has(p.doc.getElementById('x')), true, `CONTROL: ${value} is watched`);
-      assert.deepEqual(p.io.margins, [`0px 0px ${line - 100}% 0px`], `${value}: classic's line is ${line}%`);
+      assert.deepEqual(p.io.margins, [`0px 0px ${line - 100}% 0px`], `${value}: the vocabulary's line is ${line}%`);
     }
   }
 });

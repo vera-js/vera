@@ -27,6 +27,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { load, isProduction } from './dist.mjs';
+import { presetResolver } from './motion-presets.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'http://localhost/' });
 for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element',
@@ -36,9 +37,9 @@ globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.win
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
 const motion = await load('motion/internal');
-const { parseMotion, registerVocabulary, lookUpPreset, MOTION_ATTR } = motion;
-/** The shipped ten, wired the way `wireDirectives([motion, presets])` wires them. */
-registerVocabulary([{ on: 'preset', fn: lookUpPreset }]);
+const { parseMotion, registerVocabulary, MOTION_ATTR } = motion;
+/** The shipped ten, from the one preset table (the `./presets` module), as objects a classic parse takes. */
+registerVocabulary([presetResolver]);
 
 const corpus = JSON.parse(readFileSync(
   new URL('../docs/motion-spec/fixtures/motion-refusal-order.json', import.meta.url), 'utf8'));

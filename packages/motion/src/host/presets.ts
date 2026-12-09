@@ -6,10 +6,19 @@
 import type { MotionKernelSeams } from '../types.js';
 import { pack } from './vocabulary.js';
 
-/** What every reveal shares: played over 0.6 s. Its trigger line is not in the text (see LINES). */
+/**
+ * **What every reveal shares: played over 0.6 s**, because these are reveals rather than scrubs: crossing the line runs
+ * the animation, and crossing back up past it reverses (not `run-once`, which is the opt-out for anyone who wants the
+ * latch). Its trigger line is not in the text (see LINES).
+ */
 const REVEAL = 'play: 0.6';
 const FADE = "opacity: '0% 0, 100% 1'";
-/** The overshooting ease the zoom presets use. */
+/**
+ * **The overshooting ease the zoom presets use.** Entrances decelerate (`ease-out`: the element arrives and settles); the
+ * zooms carry a small back-out overshoot, the pop a scale wants; the slides stay `ease-out`, because 100px of travel
+ * overshooting reads as a mistake where 0.8 → 1 of scale reads as life. A preset is a taste decision by design: any of
+ * it is overridable per element (`{ preset: 'zoom-in', ease: 'linear' }`).
+ */
 const BACK = "ease: 'cubic-bezier(0.34, 1.56, 0.64, 1)'";
 
 /** The table. Null-prototype, so a name like `constructor` is no preset rather than a built-in. */
@@ -27,10 +36,14 @@ const PRESETS: Readonly<Record<string, string>> = Object.assign(Object.create(nu
 });
 
 /**
- * **Each name's trigger line, beside its text, not in it**: classic's own, a reveal plays once the element's top is 85% down
- * the viewport. Kept out of the text because every element that names a preset parses that text, and the line in it cost
- * the host's activation measurably (Chromium n1000, MEASURED: PENDING). The host reads a line here only for an element
- * with no `scroll` of its own. tests/motion-host.test.mjs pins every name's line to classic's preset of the same name.
+ * **Each name's trigger line, beside its text, not in it**: a reveal plays once the element's top is 85% down the
+ * viewport, where it reads as deliberate rather than as something that happened off-screen. **Every preset carries one,
+ * and that is the point**: without a line a play fires the instant the element's first pixel clears the bottom of the
+ * viewport, so the animation is over before anyone looks at it. A preset that does not work on its own is not a preset.
+ * Kept out of the text because every element that names a preset parses that text, and the line in it cost the host's
+ * activation measurably (Chromium n1000, MEASURED: PENDING). The host reads a line here only for an element with no
+ * `scroll` of its own. tests/motion-host.test.mjs pins every name's line, and every whole preset, to
+ * motion-vocabulary.json (the frozen artifact omni vendors).
  */
 const LINES: Readonly<Record<string, number>> = Object.assign(Object.create(null),
   Object.fromEntries(Object.keys(PRESETS).map((name) => [name, 85])));

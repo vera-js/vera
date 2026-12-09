@@ -136,13 +136,28 @@ const payloads = [
  * behavior, never implementation.
  */
 const { PROPERTIES, SETTINGS } = await import('../packages/motion/src/schema.ts');
-const { PRESETS } = await import('../packages/motion/src/presets.ts');
 /** From motion's BUILT internal entry: the row modules carry runtime imports Node's type-stripper cannot
  *  follow from source (it strips types but never rewrites `./x.js` specifiers). The gate builds
  *  before it checks diagnostics, so the artifact is always fresher than this read. Motion's own file since
  *  2026-12-05: directives carries no motion (its September pack is retired), so the vocabulary lives with motion. */
 const { paintRows, pathRows, sequenceRows } =
   await import('../packages/motion/dist/development/vera-motion-internal.js');
+/**
+ * **The one preset table, the presets module's** (2026-12-09; classic's object table is retired). Built for the same
+ * reason as the rows. Each name's text is read with the shared value reader the runtime reads it with, and its trigger
+ * line (kept beside the text, not in it) becomes the preset's `scroll`, written before `play`: the same object, in the
+ * same key order, as the vocabulary has always pinned, so the file omni vendors does not move.
+ */
+const { parseValue } = await import('../packages/shared-utils/src/value-grammar.ts');
+const { presets: presetsModule } = await import('../packages/motion/dist/development/vera-motion-presets.js');
+const presetSeams = new Map();
+presetsModule({ contribute: (name, value) => presetSeams.set(name, value), seam: (name) => presetSeams.get(name) });
+const presetTexts = presetSeams.get('motion-presets');
+const presetLines = presetSeams.get('motion-preset-lines');
+const PRESETS = Object.fromEntries(Object.keys(presetTexts).map((name) => {
+  const { play, ...rest } = parseValue(presetTexts[name]);
+  return [name, { ...rest, scroll: `${presetLines[name]}%`, ...(play === undefined ? {} : { play }) }];
+}));
 const VOCAB_OUT = new URL('../packages/motion/motion-vocabulary.json', import.meta.url);
 
 /**
