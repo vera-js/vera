@@ -72,7 +72,7 @@ const steps = [
   ['node (development)', 'npm', ['test']],
   ['node (production)', 'npm', ['run', 'test:prod']],
   /** The NODE builds — what Node and Vite load through a `node` export condition (minified, __DEV__ true): jsx's
-   *  compiler and cms's content. Third programs, so their suites run against them too (2026-10-09). */
+   *  compiler. A third program, so its suites run against it too (2026-10-09). */
   ['node (node builds)', 'npm', ['run', 'test:node-builds']],
   /**
    * **The small tiers through core's applicable suites** (Brian, 2026-11-19): every suite in `tests/tier-skips.mjs`

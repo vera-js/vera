@@ -61,8 +61,6 @@ const { navigate } = routerModule;
 const { autoloader, directiveLoader } = await load('autoloader');
 const styleModule = await load('styles');
 const { wireDirectives } = await load('directives');
-/** cms's schema, manifest and build refusals — one list with tests/cms-coded-errors, so the two cover one set. */
-const { CMS_REFUSALS, CMS_REJECTIONS, CMS_WRITER_REJECTIONS } = await import('./cms-refusal-cases.mjs');
 
 const skip = isProduction && 'development-only diagnostics';
 
@@ -127,7 +125,6 @@ const CASES = [
   ['setBasePath(notAString)', () => routerModule.setBasePath(42), /setBasePath: expected a string or null/],
   ['allowRenderLoop(notAnElement)', () => core.allowRenderLoop(42), /allowRenderLoop: expected a component element/],
   ['wireDirectives(a directive with no name)', () => wireDirectives({ value: 'none' }), /wireDirectives: a directive needs a `name`[\s\S]*\(wire-directive-name\)$/],
-  ...CMS_REFUSALS.map(([code, run]) => [`cms: ${code}`, run, new RegExp(`\\(${code}\\)$`)]),
   ['wireDirectives(a bad value class)', () => wireDirectives({ name: 'sweep-probe', value: 'text' }), /wireDirectives: `value` must be literal \| expression \| object \| none — got text\.[\s\S]*\(wire-directive-value\)$/],
 ];
 
@@ -179,7 +176,7 @@ const SIGNATURES = [
   ['signature-pad: no file', () => signing('M10 10L20 20L10 20Z')],
 ];
 
-const REJECTING = [...CROPS, ...SIGNATURES, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice], ...[...CMS_REJECTIONS, ...CMS_WRITER_REJECTIONS].map(([code, run]) => [`cms: ${code}`, run])];
+const REJECTING = [...CROPS, ...SIGNATURES, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice]];
 
 for (const [label, call, expected] of CASES) {
   test(`${label} names the mistake`, { skip }, () => {
@@ -285,9 +282,6 @@ test('every by-name guard in the source is exercised above', async () => {
    * system) and a `misuse(…, 'code', …)` call (core and styles since 2026-10-09 — their prose lives in a table). A code is
    * exercised when some case THROWS a message ending in it: `(code)` in development, `…/e/code` in production.
    */
-  /** The codes tests/cms-list-lines asserts a line ends on — its `endsOn(line, 'code', …)` rows. */
-  const LIST_LINES = new Set([...readFileSync(join(root, 'tests/cms-list-lines.test.mjs'), 'utf8').matchAll(/endsOn\([^;]*?,\s*'([a-z][a-z0-9-]*)',/g)].map(([, code]) => code));
-  assert.ok(LIST_LINES.size >= 10, `CONTROL: tests/cms-list-lines exercises ${LIST_LINES.size} list codes`);
   const guards = new Set();
   const codes = new Set();
   for (const file of packageFiles('src/**/*.{ts,js}')) {
@@ -297,15 +291,9 @@ test('every by-name guard in the source is exercised above', async () => {
     /** Read by a balanced scan, never a regex: `misuse\([^,]+,` read nothing from a first argument holding a comma
      *  (`quoted(target, Infinity)`), and two thrown codes went unrequired that way. `misuseAbout` puts the code third. */
     for (const [callee, index] of [['misuse(', 1], ['misuseAbout(', 2]])
-      for (const { at, args } of calls(text, callee)) {
+      for (const { args } of calls(text, callee)) {
         const code = /^'([a-z][a-z0-9-]*)'$/.exec(args[index] ?? '')?.[1];
         if (code === undefined) continue;
-        /**
-         * A misuse() line PUSHED onto a list (cms's validation and build lines) is a message, not a guard that throws —
-         * but only a COVERAGE hand-off excuses it: the code must be one tests/cms-list-lines exercises. A pushed
-         * code with no row there stays required here, so "not thrown" still means "pinned somewhere".
-         */
-        if (/\.push\(\s*$/.test(text.slice(Math.max(0, at - 16), at)) && LIST_LINES.has(code)) continue;
         codes.add(code);
       }
   }

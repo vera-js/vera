@@ -23,10 +23,6 @@ const root = fileURLToPath(new URL('..', import.meta.url));
  */
 const PINS = {
   'packages/autoloader/dist/vera-autoloader.min.js': 0,
-  'packages/cms/dist/vera-cms-cli.min.js': 12,
-  'packages/cms/dist/vera-cms-content.min.js': 1,
-  'packages/cms/dist/vera-cms-node.min.js': 9,
-  'packages/cms/dist/vera-cms-publish.min.js': 2,
   'packages/core/dist/vera.min.js': 11, // 12 → 11 (2026-11-23): windowOf (pause's one caller) became timersOf, shared by pause and resume
   /** The lite tier: every site COLD, on `instantiate`'s per-call-site cache miss — `prepare` and the forged-template check
    *  `genuine` (2; 2026-11-23: `literal` has a second caller, a template inside text, so it is a kept function, no

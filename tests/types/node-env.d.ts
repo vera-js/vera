@@ -1,7 +1,7 @@
 /**
  * Loads `@types/node` into the ROOT type-check program (`tsconfig.json`:
  * examples + tests/types + every package's sources under one roof), which
- * `packages/cms`'s node entries need for `node:fs`/`node:path`/`node:process`.
+ * the examples' servers and the Node-side scripts need for `node:fs`/`node:path`/`node:process`.
  *
  * A reference file rather than `"types": ["node"]` in the root config on
  * purpose: package tsconfigs EXTEND the root, and inheriting node's globals

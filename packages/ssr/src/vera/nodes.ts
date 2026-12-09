@@ -348,9 +348,8 @@ const isNode = (value: unknown): value is ChildShim =>
  *
  * **A deliberate twin of `slotNameOf` in `@verajs/renderer/slots`, byte-for-byte the same rule.**
  * Independent packages (CODE-PRINCIPLES #6) and ssr must not import the renderer at runtime, so
- * the rule is copied rather than shared — recorded here, as `@verajs/cms`'s `escapeHtml` records
- * the same choice, so nobody "fixes" it into a dependency and so a change to one is known to need
- * the other. `tests/ssr-slot-assignment-parity.test.mjs` fails if they ever disagree.
+ * the rule is copied rather than shared — recorded here, so nobody "fixes" it into a dependency and so a change to one
+ * is known to need the other. `tests/ssr-slot-assignment-parity.test.mjs` fails if they ever disagree.
  */
 const slotNameOf = (node: ChildShim): string | null =>
   node.nodeType === 3 ? '' : node.nodeType === 1 ? (node.getAttribute('slot') ?? '') : null;

@@ -25,19 +25,19 @@
  *   npm test                       # development
  *   VERA_DIST=production npm test  # production
  *   npm run test:all               # both
- *   npm run test:node-builds       # the node builds: jsx's compiler, cms's content (VERA_DIST=node)
+ *   npm run test:node-builds       # the node build: jsx's compiler (VERA_DIST=node)
  */
 import { realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 export const isProduction = process.env.VERA_DIST === 'production';
 /**
- * **`VERA_DIST=node`: each entry's NODE build where it has one (jsx's compiler, cms's content), everything else development** — the pairing a Vite or Node user
+ * **`VERA_DIST=node`: each entry's NODE build where it has one (jsx's compiler), everything else development** — the pairing a Vite or Node user
  * runs (`@verajs/jsx`'s `node` export condition maps `dist/node/vera-jsx.js`: production's pipeline, minified, with
  * `__DEV__` true). A third program, so the jsx suites run against it too (`npm run test:node-builds`, in the gate).
  */
 export const isNodeBuild = process.env.VERA_DIST === 'node';
 /** The entries with a `node` export condition — each a MODE=node build the suites also run (`npm run test:node-builds`). */
-const NODE_BUILDS = new Set(['jsx', 'cms/content']);
+const NODE_BUILDS = new Set(['jsx']);
 
 /** Bundle name -> the `filename` its package.json declares. */
 export const ENTRY = {
@@ -199,10 +199,6 @@ export const ENTRY = {
   'vera-components/select/fonts': ['components/select', 'vera-select-fonts'],
   'vera-hooks/listbox': ['hooks/listbox', 'vera-listbox'],
   'vera-hooks/light-dismiss': ['hooks/light-dismiss', 'vera-light-dismiss'],
-  'cms/content': ['cms', 'vera-cms-content'],
-  'cms/publish': ['cms', 'vera-cms-publish'],
-  'cms/node': ['cms', 'vera-cms-node'],
-  'cms/cli': ['cms', 'vera-cms-cli'],
   core: ['core', 'vera'],
   lite: ['lite', 'vera-lite'],
   static: ['static', 'vera-static'],

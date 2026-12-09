@@ -85,7 +85,7 @@ export const misuse = (forName: string, withCode: string, andProse?: false | rea
 
 /**
  * **A misused API and what it was misused ABOUT** — `misuse()` with a subject, in `diagnostic()`'s ` — ` separator:
- * `parseFrontmatter: line 3 — https://verajs.dev/e/cms-frontmatter-unsupported`. The subject is the free information
+ * `load: line 3 — https://verajs.dev/e/<code>`. The subject is the free information
  * (a line, a URL and its status) and prints in both builds. A sibling rather than an optional parameter on `misuse()`,
  * because `misuse()` is inlined into every bundle that throws and a conditional subject would tax all of them for a
  * shape few need; a sibling is tree-shaken where unused.
@@ -120,8 +120,8 @@ export const diagnostic = (
 export const quoted = (text: string, max = 80): string => JSON.stringify(text.length > max ? `${text.slice(0, max)}…` : text);
 
 /**
- * **The errors a package constructs, marked as its own** — so a wrapper that reports an inner refusal (cms's
- * `generateManifest` around a frontmatter line) carries it as it is: already formatted, its outside text already
+ * **The errors a package constructs, marked as its own** — so a wrapper that reports an inner refusal (a
+ * manifest builder around a line it read) carries it as it is: already formatted, its outside text already
  * quoted. Anything else is foreign, and quoted. Identity, never a shape test: a message can imitate ours, an identity
  * cannot. @verajs/ssr keeps a twin (it cannot import this).
  */

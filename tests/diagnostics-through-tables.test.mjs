@@ -117,9 +117,6 @@ const MIGRATED = [
   ['directives', 'dist/*.min.js'],
   /** Node-only, compiled per file, no `__DEV__`: its words ship by design, so there is no production bundle to check. */
   ['ssr', null],
-  /** The visitor's bundle only: publish, node and the cli keep their words in every build by design (`words: true`), and
-   *  tests/words-builds-prose-only holds them to prose-only `__DEV__`. */
-  ['cms', 'dist/vera-cms-content.min.js'],
 ];
 /**
  * Error ROUTING, not messages (the migration plan excludes it): `reportUncaught` prints the caller's sentence beside an
@@ -145,15 +142,11 @@ const IMITATIONS = new Map([
   ['packages/ssr/src/vera/stylesheets.ts', 2],
 ]);
 /**
- * **cms's programmer contracts** — throws that state, by name and in words, what an API refuses from the code calling it:
- * serializeContent's value rules, the writer's collection/slug/path bounds, the reader's collection name (the migration
- * plan's named list). Thrown, never printed; counted per file so a new one is a deliberate edit.
+ * **Programmer contracts** — throws that state, by name and in words, what an API refuses from the code calling it.
+ * Thrown, never printed; counted per file so a new one is a deliberate edit. Empty since 2026-12-09: its only entries
+ * were the old CMS package's, removed from this repository (Vera CMS is its own project).
  */
-const NAMED = new Map([
-  ['packages/cms/src/write.ts', 8],
-  ['packages/cms/src/writer.ts', 2],
-  ['packages/cms/src/reader.ts', 1],
-]);
+const NAMED = new Map([]);
 /** A leading `'%s'` is the format, never the message (`tests/console-format-strings.test.mjs`): the line is after it. */
 const INLINE = /(?:throw new \w*Error|console\.(?:warn|error))\(\s*(?:'%s',\s*)?(?!'%s')[`'"]/g;
 

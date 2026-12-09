@@ -19,9 +19,6 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 /** Every words bundle: each MODE=node build, and each production bundle of an entry built with `words: true`. */
 const WORDS = [
   ...packageFiles('dist/node/*.js'),
-  'packages/cms/dist/vera-cms-publish.min.js',
-  'packages/cms/dist/vera-cms-node.min.js',
-  'packages/cms/dist/vera-cms-cli.min.js',
 ];
 
 /**
@@ -75,10 +72,6 @@ test('CONTROL: the list covers every `words: true` entry, and every bundle on it
  */
 const KNOWN = [
   ['packages/jsx/dist/node/vera-jsx.js', 'packages/jsx/src/transform.ts', "coded('jsx-key-placement'"],
-  ['packages/cms/dist/vera-cms-publish.min.js', 'packages/cms/src/schema.ts', "'cms-schema-json'"],
-  ['packages/cms/dist/vera-cms-node.min.js', 'packages/cms/src/schema.ts', "'cms-schema-json'"],
-  ['packages/cms/dist/vera-cms-cli.min.js', 'packages/cms/src/schema.ts', "'cms-schema-json'"],
-  ['packages/cms/dist/node/vera-cms-content.js', 'packages/cms/src/frontmatter.ts', "'cms-frontmatter-mixed-list'"],
 ];
 test('POSITIVE CONTROL: each words bundle\'s decoded mappings contain a line that certainly shipped', () => {
   for (const [bundle, source, needle] of KNOWN) {

@@ -931,11 +931,8 @@ Production prints a short line instead — the subject and a link, `[vera] core:
 or, where even the link would cost bytes, the bare code, `[vera] router-redirect-loop: /checkout`. A thrown error
 names its function and then the link, `untrack: https://verajs.dev/e/untrack-not-function` (or the bare code,
 `initRouter: router-no-view`), with its subject, where it has one, before the link in the same ` — `:
-`parseFrontmatter: line 3 — https://verajs.dev/e/cms-frontmatter-unsupported`. A cms validation line names its field
-rather than a function, `"date": this required field is missing. (cms-entry-required)`, and keeps its words in every
-build. A few thrown errors keep their words in every build instead of a code: cms's programmer contracts
-(`serializeContent`, the writer's and reader's name and path checks) and the server DOM's imitations of the platform's
-own errors. A JSX compile error names its position, `app.jsx:1:15 — https://verajs.dev/e/jsx-tag-mismatch`. Whichever
+`name: line 3 — https://verajs.dev/e/code`. A few thrown errors keep their words in every build instead of a code:
+the server DOM's imitations of the platform's own errors. A JSX compile error names its position, `app.jsx:1:15 — https://verajs.dev/e/jsx-tag-mismatch`. Whichever
 form you hold, the full explanation of a code is at `https://verajs.dev/e/<code>`.
 
 ## The rest

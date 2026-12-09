@@ -47,6 +47,8 @@ const REMOVED = {
    *  bundle name; the bare word is ordinary prose. */
   /** The September motion pack inside directives, retired before directives' first publish (2026-12-05): directives carries no motion. */
   '@verajs/directives/motion': '@verajs/motion, wired into the directives kernel',
+  /** The old CMS copy (private, never published) left this repository on 2026-12-09: Vera CMS is its own project. */
+  '@verajs/cms': 'Vera CMS, its own project',
   /** Classic's object preset table, retired for the one table (2026-12-09): the presets module's text and its lines. */
   lookUpPreset: "presets from '@verajs/motion/presets'",
   lookUpMerged: "presets from '@verajs/motion/presets' (a value's own keys win over its preset's)",

@@ -130,11 +130,6 @@ const LISTED = [
    * facts it restates) are not in PROSE, so they are never published as ssr's.
    */
   { name: 'ssr', tables: ['src/vera/diagnostics.ts'], sources: [], checkedBy: 'tests/ssr-coded-diagnostics.test.mjs' },
-  /**
-   * cms: one table per side — `publish-diagnostics` (schema, manifests, the build, the writer) for the entries
-   * read by the person who fixes the error (built with `words: true`), and the content side's for a visitor's page.
-   */
-  { name: 'cms', tables: ['src/publish-diagnostics.ts', 'src/content-diagnostics.ts'], sources: SOURCES },
   /** The compiler's table keeps its words in every build; the standalone loader's is development-only. */
   { name: 'jsx', tables: ['src/compiler-diagnostics.ts', 'src/standalone-diagnostics.ts'], sources: SOURCES },
   { name: 'core', tables: ['src/diagnostics.ts'], sources: SOURCES },

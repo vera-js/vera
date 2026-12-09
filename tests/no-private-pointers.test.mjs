@@ -147,7 +147,6 @@ const TEST_PINS = {
   'tests/browser/r4-cross-window.test.js': 1,
   'tests/browser/static.test.js': 2,
   'tests/cdn-references.test.mjs': 1,
-  'tests/cms-dom-fuzz.test.mjs': 1,
   'tests/component-tokens.test.mjs': 2,
   'tests/computed.test.mjs': 1,
   'tests/core-computed-lifetime.test.mjs': 2,
@@ -209,7 +208,7 @@ const TEST_PINS = {
   'tests/tier-parity-fixes.test.mjs': 1,
   'tests/url-sinks.test.mjs': 1,
 };
-const TEST_TOTAL = 100;
+const TEST_TOTAL = 99;
 const testCounts = () => {
   const root = fsPath(new URL('..', import.meta.url));
   const files = execFileSync('git', ['ls-files', 'tests'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => /\.m?js$/.test(f) && !TEST_SKIP.has(f));

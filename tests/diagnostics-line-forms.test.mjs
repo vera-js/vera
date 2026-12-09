@@ -7,7 +7,7 @@
  * ` — ` out of the words, as real prose need not), so "exactly one" is checkable. The other half is the docs: the
  * "reading a `[vera]` line" section, in the core README and in llms.txt, must show every PRODUCTION form at least once
  * (the development forms are what the formatter rows assert), and every example it gives must be one of the forms.
- * Found when cms's reader printed `createReader: "<url>" (HTTP 404): <link>`, a form nothing documented.
+ * Found when a reader printed `createReader: "<url>" (HTTP 404): <link>`, a form nothing documented.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +19,7 @@ const shared = await import(`../packages/shared-utils/dist/${isProduction ? 'ver
 
 const CODE = '[a-z][a-z0-9-]*';
 const LINK = `https:\\/\\/verajs\\.dev\\/e\\/${CODE}`;
-/** A function's name, or (a cms validation line) the quoted field it is about. */
+/** A function's name, or (a validation line) the quoted field it is about. */
 const NAME = '(?:[A-Za-z][\\w.]*|"[^"]+")';
 
 const FORMS = {

@@ -14,7 +14,7 @@ import * as SHARED from './diagnostics.js';
  * before every `exec` is not enough. Measured 2026-11-17: the static tier's composer re-entered its marker regex through
  * a nested template and composed forever; split once, or use a fresh regex per walk.
  *
- * **Why here.** These sets had grown copies in `@verajs/ssr`, `@verajs/cms` and (as a regex) the
+ * **Why here.** These sets had grown copies in `@verajs/ssr`, a CMS package and (as a regex) the
  * renderer, all agreeing by luck rather than by construction. This file is the one source for
  * every package that can take a build-time import — `@verajs/shared-utils` is private and inlined,
  * so importing it costs a consumer nothing at runtime and adds no published dependency.

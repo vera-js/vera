@@ -20,7 +20,7 @@ const BACKSLASH = String.fromCharCode(92);
 
 test('on POSIX the conversion is byte-identical to .pathname, for every shape the suites use', () => {
   const base = 'file:///Users/omni/dev/vera/tests/x.test.mjs';
-  for (const relative of ['..', '../', '../..', '../../', '.', './', '../packages', '../packages/', './fixtures/ssr/a.mjs', '../examples/cms-site/', './.casing-']) {
+  for (const relative of ['..', '../', '../..', '../../', '.', './', '../packages', '../packages/', './fixtures/ssr/a.mjs', '../examples/npm-ts/', './.casing-']) {
     const url = new URL(relative, base);
     assert.equal(fileURLToPath(url, { windows: false }).replaceAll(BACKSLASH, '/'), url.pathname, relative);
   }
@@ -47,7 +47,6 @@ const ALLOWED = {
   'scripts/fs-path.mjs': 'its doc comment names the shape',
   'scripts/codemods/fs-path.mjs': 'the codemod that rewrites the shape',
   'tests/autoloader-audit-regressions.test.mjs': 'asserts the path of https URLs',
-  'tests/cms-refusal-cases.mjs': 'reads a request URL',
 };
 /** Every file the scans read: the suites, scripts, benches and examples, which all run on Windows too. */
 const tooling = () =>

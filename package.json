@@ -25,7 +25,7 @@
     "typecheck": "node scripts/typecheck.mjs",
     "release": "npm run build && changeset publish",
     "test:prod": "node scripts/test-batch.mjs VERA_DIST=production node --test \"tests/**/*.test.mjs\"",
-    "test:node-builds": "node scripts/test-batch.mjs VERA_DIST=node node --conditions development --test \"tests/jsx*.test.mjs\" \"tests/cms*.test.mjs\" tests/llms-recipes.test.mjs",
+    "test:node-builds": "node scripts/test-batch.mjs VERA_DIST=node node --conditions development --test \"tests/jsx*.test.mjs\" tests/llms-recipes.test.mjs",
     "metrics": "node scripts/metrics.mjs",
     "test:browser": "node scripts/test-batch.mjs web-test-runner --config web-test-runner.config.mjs",
     "test:all": "node scripts/test-batch.mjs npm run test:all:steps",
@@ -40,7 +40,6 @@
     "build": {
       "dependencies": [
         "./packages/autoloader:build",
-        "./packages/cms:build",
         "./packages/directives:build",
         "./packages/hot:build",
         "./packages/core:build",
