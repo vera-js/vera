@@ -164,7 +164,12 @@ designed page.
   events; on a socket, `send: 'outbox'` makes writes to that key transmit (queued until open,
   wire-form-deduped, and a pre-seeded outbox never sends — establishment answers no one).
   For `data-vd-fetch`: a JSON response patches state; a markup response swaps a region,
-  same-origin only, always. `debounce: 250` holds the request until the trigger has been quiet
+  same-origin only, always — judged by the address that ANSWERED, so a same-origin address
+  that redirects to another site is that site's answer. With `remote({ headers })` (your own;
+  the pack's `x-vera-fetch` does not count), every redirect is refused (`fetch-redirect-refused`),
+  so a token never reaches where a redirect points; `remote({ redirects: true })` follows them
+  again. A test that mocks `fetch` needs a `url` and a `basic` type on its `Response`, or a
+  served file. `debounce: 250` holds the request until the trigger has been quiet
   that long — filter-as-you-type stops costing one request per keystroke while the local state
   write stays instant. `place: 'append'` or `'prepend'` accumulates instead of replacing —
   existing content is parsed around, never rewritten, so its state and handlers survive; infinite

@@ -1503,7 +1503,13 @@ decides**: JSON is a state patch (existing reflections update themselves), anyth
 swapped into `into` — and swapped markup is live immediately, because directives are never
 hydrated. Same-origin by default (`remote({ allowedOrigins, headers })` is the only way to widen,
 and it is JavaScript, never an attribute); **markup is swapped same-origin ONLY, always, and it runs with your page's
-authority: serve only markup you would put in the page yourself**. A later
+authority: serve only markup you would put in the page yourself**. **An answer is judged by the address that
+ANSWERED, not the one asked**: a same-origin address that redirects to another site is that site's answer (markup
+refused, JSON only if its origin is allowed), and a stream's messages are judged by the origin they came from. With
+`remote({ headers })` (the page's own; the pack's `x-vera-fetch` does not count), every redirect is refused,
+`fetch-redirect-refused`, so the page's header values never reach the redirect's target; `remote({ redirects: true })`
+follows them again, still judged by where they answered. A test that mocks `fetch` with `new Response(html)` gives no
+`url` or `basic` type: give the mock both, or serve the file. A later
 request aborts an earlier one. `place: 'append' | 'prepend'` accumulates into the target instead
 of replacing it (existing DOM is parsed around, never rewritten — state and handlers survive);
 omit it for replace. `animate: true` morphs the swap old-to-new through
@@ -1533,7 +1539,9 @@ shared per URL. `event: 'score'` listens to named SSE events (space/comma list; 
 `message`). On a socket, `send: 'outbox'` transmits every NEW write of that state key
 (JSON-serialized, queued until open, deduped by wire form; a pre-seeded outbox is establishment
 and never sends). `status` writes `connecting`/`open`/`error`. Same-origin unless the origin is
-in `remote({ allowedOrigins })` (`wss://site` counts as `https://site` — one authority). No SSR
+in `remote({ allowedOrigins })` (`wss://site` counts as `https://site` — one authority). EventSource and WebSocket send
+no page headers, so the redirect setting does not apply to them: an EventSource follows a redirect and its messages are
+judged by their origin; a WebSocket handshake never follows one. No SSR
 half, deliberately: the page's own server render is the establishment; the stream takes over.
 
 **query pack** — `data-vd-route` publishes `@route` (`path`, `query`, `hash`; a repeated query
