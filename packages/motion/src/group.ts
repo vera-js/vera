@@ -357,6 +357,20 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     for (const element of elements) visible?.observe(element);
   };
 
+  /**
+   * **A page whose motion is off is left clean.** A reset re-measures, and a measure writes a tier-C element's range
+   * constants inline (`writeRangeConstants`, keyed on the generated cascade it still carries). No rule reads them while
+   * motion is off, so they go: after `clear()`'s reset, and after any re-measure while off (a resize still re-measures).
+   * Both are cold paths (a toggle, a resize), so the write every re-measure takes stays untested. Enabling measures again
+   * and writes them back.
+   */
+  const stripRanges = (): void => {
+    for (const element of elements) {
+      element.node.style.removeProperty(RANGE_START_PROPERTY);
+      element.node.style.removeProperty(RANGE_SIZE_PROPERTY);
+    }
+  };
+
   /** Re-measure only: animated styles cleared, configuration left in place. */
   const measure = (): void => {
     const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
@@ -365,6 +379,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     forgetDirection();
     forgetStagger();
     for (const element of elements) resetElement(element, runtimeSettings, win);
+    if (!enabled) stripRanges();
     retrack();
   };
 
@@ -460,16 +475,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       } catch {
         /* geometry unreadable; the teardown above already stands */
       }
-      /**
-       * The reset re-measures, and a measure writes a tier-C element's range constants inline (`writeRangeConstants`,
-       * keyed on the generated cascade it still carries). No rule reads them while motion is off, but a page whose motion
-       * is off is left clean: they go here, on this cold path, rather than as a test in the write every re-measure takes.
-       * Enabling measures again and writes them back.
-       */
-      for (const element of elements) {
-        element.node.style.removeProperty(RANGE_START_PROPERTY);
-        element.node.style.removeProperty(RANGE_SIZE_PROPERTY);
-      }
+      stripRanges();
     }
     /** Balanced by construction: exactly what was told active is told idle. */
     for (const element of announced) emit(element.node, EVENTS.idle, element.timelinePosition);
