@@ -1,8 +1,9 @@
 /**
  * Motion's ONE preset table, as the objects a classic parse takes: each name's text from the `./presets` module, read
- * with the shared value reader the runtime uses (`host/register.ts`), and given its line from the same module the way
- * the host's compile gives it (`scroll` beside the text, never in it). `scroll` goes before `play` so the object is
- * written in the key order `motion-vocabulary.json` pins, which is what lets `presetObjects` stand for that file.
+ * with the SOURCE of the shared value reader the runtime inlines (`host/register.ts`; a divergence that only a build
+ * makes in that reader would not show here), and given its line from the same module the way the host's compile gives
+ * it (`scroll` beside the text, never in it). `scroll` goes before `play` so the object is written in the key order
+ * `motion-vocabulary.json` pins, which is what lets `presetObject` stand for that file.
  */
 import { load } from './dist.mjs';
 

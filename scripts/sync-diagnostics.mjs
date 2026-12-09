@@ -144,7 +144,7 @@ const { paintRows, pathRows, sequenceRows } =
   await import('../packages/motion/dist/development/vera-motion-internal.js');
 /**
  * **The one preset table, the presets module's** (2026-12-09; classic's object table is retired). Built for the same
- * reason as the rows. Each name's text is read with the shared value reader the runtime reads it with, and its trigger
+ * reason as the rows. Each name's text is read with the SOURCE of the shared value reader the runtime inlines, and its trigger
  * line (kept beside the text, not in it) becomes the preset's `scroll`, written before `play`: the same object, in the
  * same key order, as the vocabulary has always pinned, so the file omni vendors does not move.
  */
