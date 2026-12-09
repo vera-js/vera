@@ -188,6 +188,23 @@ const MENU_PARTS = '<button slot="trigger" popovertarget="actions§" data-race-t
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
 writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
+/**
+ * The otp-input race's field, as the otp-input README writes it but named by `aria-label`: the README's label wraps the
+ * element, and the look control captures one instance from its custom element's root.
+ */
+const OTP_FIELD = '<input aria-label="Code from the text message" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>';
+/** The tag-input race's parts, as the tag-input README writes them: one chosen tag and the field that adds one. */
+const TAG_PARTS = '<fieldset><legend>Topics</legend><ul data-vera-part="list"><li><label><input type="checkbox" name="topic" value="css" checked> css</label></li></ul><label>Add a topic <input name="topic"></label></fieldset>';
+/** The file-input race's field, as the file-input README writes it. */
+const FILE_FIELD = '<label>Photos, up to 3 of 5 MB <input type="file" name="photos" accept="image/*" multiple></label>';
+/** One textarea as the textarea README writes it, auto-growing, marked for the CONTROL (`§` makes each id its own). */
+const TEXTAREA_ONE = '<div data-race-trigger><label for="notes§">Notes</label><textarea id="notes§" name="notes" rows="4" data-vera-textarea data-vera-autosize></textarea></div>';
+/** One slider as the range README writes it: the author's labeled `<input type="range">` and a value text (`§` makes each id its own). */
+const RANGE_PARTS = '<label for="volume§">Volume</label> <span data-vera-part="value"></span><input id="volume§" name="volume" type="range" value="40">';
+/** The combobox race's suggestions, as the combobox demo writes them. */
+const CITIES = ['Oslo', 'Paris', 'Porto', 'Prague', 'São Paulo', 'Zürich'];
+/** One combobox as the combobox README writes it: the author's labeled `<input list>` and its `<datalist>` (`§` makes each id its own). */
+const COMBOBOX_PARTS = `<label>City <input name="city" list="cities§"></label><datalist id="cities§">${CITIES.map((c) => `<option>${c}</option>`).join('')}</datalist>`;
 /** The disclosure race's accordion: three questions, each closed, as the disclosure README writes them. */
 const DISCLOSURE_ITEMS = [
   ['When does it ship?', 'The next working day.'],
@@ -1340,6 +1357,230 @@ window.ready = true;`,
     floor: DISCLOSURE_GROUP,
   },
   /**
+   * 200 closed comboboxes named "City", each as its library's documentation writes one, with six suggestions (a closed
+   * list renders none of them in most libraries). Each arm marks its combobox's root, and the CONTROL counts, at the
+   * stop, the one text field in each mark: a `combobox` role (Vera's input, the rivals') or the platform's `<input list>`
+   * (the floor's, which the engine exposes as a combobox with no attribute). One field per combobox, so N; a root that
+   * renders without its field fails. Shoelace 2 has no combobox. Radix has none.
+   */
+  combobox: {
+    n: 200,
+    role: null,
+    atStop: '[data-race-trigger] [role="combobox"], [data-race-trigger] input[list]',
+    name: null,
+    /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty data-race-trigger>${COMBOBOX_PARTS}</x-vera-empty>` },
+    vera: {
+      'vera combobox': { load: ['combobox'], ran: ['vera-combobox[data-vera-combobox-host]'], markup: `<vera-combobox data-race-trigger>${COMBOBOX_PARTS}</vera-combobox>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera combobox (A/A)': { load: ['combobox'], ran: ['vera-combobox[data-vera-combobox-host]'], markup: `<vera-combobox data-race-trigger>${COMBOBOX_PARTS}</vera-combobox>` },
+    },
+    competitors: {
+      'mui Autocomplete': reactEntry(
+        `import Autocomplete from '@mui/material/Autocomplete';
+import TextField from '@mui/material/TextField';
+const CITIES = ${JSON.stringify(CITIES)};`,
+        "h('div', { key: i, 'data-race-trigger': '' }, h(Autocomplete, { freeSolo: true, options: CITIES, renderInput: (params) => h(TextField, { ...params, label: 'City' }) }))",
+      ),
+      'chakra Combobox': reactEntry(
+        `import { ChakraProvider, defaultSystem, Portal, Combobox, createListCollection } from '@chakra-ui/react';
+const cities = createListCollection({ items: ${JSON.stringify(CITIES)}.map((c) => ({ label: c, value: c })) });`,
+        "h('div', { key: i, 'data-race-trigger': '' }, h(Combobox.Root, { collection: cities, allowCustomValue: true }, h(Combobox.Label, null, 'City'), h(Combobox.Control, null, h(Combobox.Input), h(Combobox.IndicatorGroup, null, h(Combobox.ClearTrigger), h(Combobox.Trigger))), h(Portal, null, h(Combobox.Positioner, null, h(Combobox.Content, null, cities.items.map((item) => h(Combobox.Item, { item, key: item.value }, item.label, h(Combobox.ItemIndicator))))))))",
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'rac ComboBox': reactEntry(
+        `import { ComboBox, Label, Input, Button, Popover, ListBox, ListBoxItem } from 'react-aria-components';
+const CITIES = ${JSON.stringify(CITIES)};`,
+        "h('div', { key: i, 'data-race-trigger': '' }, h(ComboBox, { allowsCustomValue: true }, h(Label, null, 'City'), h('div', null, h(Input), h(Button, null, '▼')), h(Popover, null, h(ListBox, null, CITIES.map((c) => h(ListBoxItem, { key: c, id: c }, c))))))",
+      ),
+    },
+    floor: `<div data-race-trigger>${COMBOBOX_PARTS}</div>`,
+  },
+  /**
+   * 300 sliders named "Volume" at 40, each as its library's documentation writes one. Each arm marks its slider's
+   * root, and the CONTROL counts, at the stop, the one slider in each mark: a native range input (Vera's, the floor's,
+   * the ones MUI and react-aria render inside their thumbs), a `slider` role (Chakra's thumb), or Shoelace's host, whose
+   * input is in its shadow. One per slider, so N; a root that renders without its slider fails.
+   */
+  range: {
+    n: 300,
+    role: null,
+    atStop: '[data-race-trigger] input[type="range"], [data-race-trigger] [role="slider"]:not(:has(input[type="range"])), [data-race-trigger] > sl-range',
+    name: null,
+    /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty unit="percent" data-race-trigger>${RANGE_PARTS}</x-vera-empty>` },
+    vera: {
+      'vera range': { load: ['range'], ran: ['vera-range input[data-vera-range]'], markup: `<vera-range unit="percent" data-race-trigger>${RANGE_PARTS}</vera-range>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera range (A/A)': { load: ['range'], ran: ['vera-range input[data-vera-range]'], markup: `<vera-range unit="percent" data-race-trigger>${RANGE_PARTS}</vera-range>` },
+    },
+    competitors: {
+      'mui Slider': reactEntry(
+        `import Slider from '@mui/material/Slider';`,
+        "h('div', { key: i, 'data-race-trigger': '' }, h(Slider, { 'aria-label': 'Volume', defaultValue: 40 }))",
+      ),
+      'chakra Slider': reactEntry(
+        `import { ChakraProvider, defaultSystem, Slider } from '@chakra-ui/react';`,
+        "h(Slider.Root, { key: i, defaultValue: [40], 'data-race-trigger': '' }, h(Slider.Label, null, 'Volume'), h(Slider.Control, null, h(Slider.Track, null, h(Slider.Range)), h(Slider.Thumbs)))",
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'rac Slider': reactEntry(
+        `import { Slider, Label, SliderOutput, SliderTrack, SliderThumb } from 'react-aria-components';`,
+        "h(Slider, { key: i, defaultValue: 40, 'data-race-trigger': '' }, h(Label, null, 'Volume'), h(SliderOutput), h(SliderTrack, null, h(SliderThumb)))",
+      ),
+      'shoelace sl-range': `import '@shoelace-style/shoelace/dist/components/range/range.js';
+await customElements.whenDefined('sl-range');
+window.mount = async (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify('<div data-race-trigger><sl-range label="Volume" value="40"></sl-range></div>')}.repeat(n);
+  document.body.append(box);
+  await Promise.all([...box.querySelectorAll('sl-range')].map((el) => el.updateComplete));
+};
+window.ready = true;`,
+    },
+    floor: `<div data-race-trigger>${RANGE_PARTS}</div>`,
+  },
+  /**
+   * 300 auto-growing textareas named "Notes", four rows tall, each as its library's documentation writes one. Vera's is
+   * the platform's `<textarea>` with the textarea package's look: no element and no script after the sheet, so bar (a)
+   * has nothing to read and the race is bar (b). Each arm marks its field's root, and the CONTROL counts, at the stop,
+   * the one textarea in each mark (MUI's hidden measuring copy, `aria-hidden`, is not one) or Shoelace's host, whose
+   * textarea is in its shadow. One per field, so N; a root that renders without its textarea fails.
+   */
+  textarea: {
+    n: 300,
+    role: null,
+    atStop: '[data-race-trigger] textarea:not([aria-hidden="true"]), [data-race-trigger] > sl-textarea',
+    name: null,
+    vera: {
+      'vera textarea': { load: [], ran: [], define: bundleOf('textarea'), markup: TEXTAREA_ONE },
+      /** The A/A: the same arm on its own pages. */
+      'vera textarea (A/A)': { load: [], ran: [], define: bundleOf('textarea'), markup: TEXTAREA_ONE },
+    },
+    competitors: {
+      'mui TextField multiline': reactEntry(
+        `import TextField from '@mui/material/TextField';`,
+        "h('div', { key: i, 'data-race-trigger': '' }, h(TextField, { label: 'Notes', name: 'notes', multiline: true, minRows: 4 }))",
+      ),
+      'chakra Textarea': reactEntry(
+        `import { ChakraProvider, defaultSystem, Field, Textarea } from '@chakra-ui/react';`,
+        "h(Field.Root, { key: i, 'data-race-trigger': '' }, h(Field.Label, null, 'Notes'), h(Textarea, { name: 'notes', rows: 4, autoresize: true }))",
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'rac TextArea': reactEntry(
+        `import { TextField, Label, TextArea } from 'react-aria-components';`,
+        "h(TextField, { key: i, name: 'notes', 'data-race-trigger': '' }, h(Label, null, 'Notes'), h(TextArea, { rows: 4 }))",
+      ),
+      'shoelace sl-textarea': `import '@shoelace-style/shoelace/dist/components/textarea/textarea.js';
+await customElements.whenDefined('sl-textarea');
+window.mount = async (n) => {
+  const box = document.createElement('div');
+  box.innerHTML = ${JSON.stringify('<div data-race-trigger><sl-textarea label="Notes" name="notes" rows="4" resize="auto"></sl-textarea></div>')}.repeat(n);
+  document.body.append(box);
+  await Promise.all([...box.querySelectorAll('sl-textarea')].map((el) => el.updateComplete));
+};
+window.ready = true;`,
+    },
+    floor: TEXTAREA_ONE,
+  },
+  /**
+   * 400 six-digit code fields, each as its library's documentation writes one. Vera's is the author's one input, drawn
+   * as six boxes; Chakra's pin input renders a box per digit. Each arm marks its field's root, and the CONTROL counts,
+   * at the stop, one part per field that exists only once the whole field has rendered: Vera's and the floor's input,
+   * Chakra's sixth box. One per field, so N. MUI, react-aria and Shoelace have no code field.
+   */
+  'otp-input': {
+    n: 400,
+    role: null,
+    atStop: '[data-race-trigger] input[autocomplete="one-time-code"]:not([data-scope]), [data-race-trigger] [data-scope="pin-input"][data-part="input"][data-index="5"]',
+    name: null,
+    /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty data-race-trigger>${OTP_FIELD}</x-vera-empty>` },
+    vera: {
+      'vera otp-input': { load: ['otp-input'], ran: ['vera-otp-input[data-vera-otp-input-host]'], markup: `<vera-otp-input data-race-trigger>${OTP_FIELD}</vera-otp-input>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera otp-input (A/A)': { load: ['otp-input'], ran: ['vera-otp-input[data-vera-otp-input-host]'], markup: `<vera-otp-input data-race-trigger>${OTP_FIELD}</vera-otp-input>` },
+    },
+    competitors: {
+      'chakra PinInput': reactEntry(
+        `import { ChakraProvider, defaultSystem, PinInput } from '@chakra-ui/react';`,
+        "h(PinInput.Root, { key: i, otp: true, name: 'code', 'data-race-trigger': '' }, h(PinInput.HiddenInput), h(PinInput.Label, null, 'Code from the text message'), h(PinInput.Control, null, [0, 1, 2, 3, 4, 5].map((index) => h(PinInput.Input, { key: index, index }))))",
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+    },
+    floor: `<span data-race-trigger>${OTP_FIELD}</span>`,
+  },
+  /**
+   * 200 tag fields named "Topics", each holding one tag, "css", and a field to add one, as each library's documentation
+   * writes it. Each arm marks its root, and the CONTROL counts, at the stop, the two parts in each mark: the tag (Vera's
+   * and the floor's checkbox, MUI's chip, Chakra's item) and the field that adds one. Two per root, so 2N; a root that
+   * renders without its tag or its field fails. react-aria's TagGroup has no field to add a tag; Shoelace has no tag field.
+   */
+  'tag-input': {
+    n: 200,
+    role: null,
+    atStop: '[data-race-trigger] li input[type="checkbox"], [data-race-trigger] label > input[name="topic"]:not([type]), [data-race-trigger] .MuiChip-root, [data-race-trigger] .MuiAutocomplete-input, [data-race-trigger] [data-scope="tags-input"][data-part="item"], [data-race-trigger] [data-scope="tags-input"][data-part="input"]',
+    /** A tag and the field that adds one. */
+    atStopEach: 2,
+    name: null,
+    /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty max="5" data-race-trigger>${TAG_PARTS}</x-vera-empty>` },
+    vera: {
+      'vera tag-input': { load: ['tag-input'], ran: ['vera-tag-input[data-vera-tag-input-host]'], markup: `<vera-tag-input max="5" data-race-trigger>${TAG_PARTS}</vera-tag-input>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera tag-input (A/A)': { load: ['tag-input'], ran: ['vera-tag-input[data-vera-tag-input-host]'], markup: `<vera-tag-input max="5" data-race-trigger>${TAG_PARTS}</vera-tag-input>` },
+    },
+    competitors: {
+      'mui Autocomplete multiple': reactEntry(
+        `import Autocomplete from '@mui/material/Autocomplete';
+import TextField from '@mui/material/TextField';`,
+        "h('div', { key: i, 'data-race-trigger': '' }, h(Autocomplete, { multiple: true, freeSolo: true, options: [], defaultValue: ['css'], renderInput: (params) => h(TextField, { ...params, label: 'Topics' }) }))",
+      ),
+      'chakra TagsInput': reactEntry(
+        `import { ChakraProvider, defaultSystem, TagsInput } from '@chakra-ui/react';`,
+        "h(TagsInput.Root, { key: i, defaultValue: ['css'], max: 5, name: 'topic', 'data-race-trigger': '' }, h(TagsInput.Label, null, 'Topics'), h(TagsInput.Control, null, h(TagsInput.Context, null, (api) => api.value.map((value, index) => h(TagsInput.Item, { key: index, index, value }, h(TagsInput.ItemPreview, null, h(TagsInput.ItemText, null, value), h(TagsInput.ItemDeleteTrigger)), h(TagsInput.ItemInput)))), h(TagsInput.Input, { placeholder: 'Add a topic' })), h(TagsInput.HiddenInput))",
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+    },
+    floor: `<div data-race-trigger>${TAG_PARTS}</div>`,
+  },
+  /**
+   * 300 file fields, "Photos", up to three images, each as its library's documentation writes one. Each arm marks its
+   * root, and the CONTROL counts, at the stop, the one file input in each mark (every library keeps the platform's, most
+   * of them hidden behind a button). One per field, so N; a root that renders without its input fails. Shoelace has no
+   * file field; MUI documents a button over a visually hidden input.
+   */
+  'file-input': {
+    n: 300,
+    role: null,
+    atStop: '[data-race-trigger] input[type="file"]',
+    name: null,
+    /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
+    empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty max-size="5MB" max-files="3" previews data-race-trigger>${FILE_FIELD}</x-vera-empty>` },
+    vera: {
+      'vera file-input': { load: ['file-input'], ran: ['vera-file-input[data-vera-file-input-host]'], markup: `<vera-file-input max-size="5MB" max-files="3" previews data-race-trigger>${FILE_FIELD}</vera-file-input>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera file-input (A/A)': { load: ['file-input'], ran: ['vera-file-input[data-vera-file-input-host]'], markup: `<vera-file-input max-size="5MB" max-files="3" previews data-race-trigger>${FILE_FIELD}</vera-file-input>` },
+    },
+    competitors: {
+      'mui Button (file)': reactEntry(
+        `import Button from '@mui/material/Button';
+const HIDDEN = { clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', height: 1, overflow: 'hidden', position: 'absolute', bottom: 0, left: 0, whiteSpace: 'nowrap', width: 1 };`,
+        "h('div', { key: i, 'data-race-trigger': '' }, h(Button, { component: 'label', variant: 'contained' }, 'Photos', h('input', { type: 'file', name: 'photos', accept: 'image/*', multiple: true, style: HIDDEN })))",
+      ),
+      'chakra FileUpload': reactEntry(
+        `import { ChakraProvider, defaultSystem, FileUpload } from '@chakra-ui/react';`,
+        "h(FileUpload.Root, { key: i, maxFiles: 3, maxFileSize: 5e6, accept: 'image/*', name: 'photos', 'data-race-trigger': '' }, h(FileUpload.HiddenInput), h(FileUpload.Label, null, 'Photos'), h(FileUpload.Trigger, null, 'Upload'), h(FileUpload.List))",
+        'h(ChakraProvider, { value: defaultSystem }, items)',
+      ),
+      'rac FileTrigger': reactEntry(
+        `import { FileTrigger, Button } from 'react-aria-components';`,
+        "h('div', { key: i, 'data-race-trigger': '' }, h(FileTrigger, { allowsMultiple: true, acceptedFileTypes: ['image/*'] }, h(Button, null, 'Photos')))",
+      ),
+    },
+    floor: `<div data-race-trigger>${FILE_FIELD}</div>`,
+  },
+  /**
    * Closed action menus, each a trigger button, "Actions", and four items in a popover, as the menu's README writes one.
    * The CONTROL counts N `button` roles named "Actions" (a closed popover's items are outside the accessibility tree)
    * and, at the stop, N `[data-race-trigger]`, the mark every arm writes on its trigger. No rivals yet: it runs with
@@ -1958,7 +2199,11 @@ const propertyOf = (line) => {
  */
 const drawnApart = (arm, got, vera, allows = []) => {
   const out = [];
-  const kept = (lines) => (allows.length === 0 ? lines : lines.filter((line) => !allows.includes(propertyOf(line))));
+  /**
+   * Sorted: Chromium lists an element's custom properties in the order they were set, so the same value written by a
+   * script's `setProperty` (the Vera arm) and parsed from a `style` attribute (the looked floor) can read in another order.
+   */
+  const kept = (lines) => (allows.length === 0 ? lines : lines.filter((line) => !allows.includes(propertyOf(line)))).toSorted();
   /** The same computed style on every element of the instance as the Vera arm's. */
   const drawn = () => {
     if (got.styles.length !== vera.styles.length) return `${got.styles.length} elements, ${lookArm} ${vera.styles.length}`;

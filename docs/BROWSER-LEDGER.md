@@ -1926,6 +1926,14 @@ from another machine, or after that is undone, has a variable changed.
   floor included (the looked floor carries the same markup), and the race was void; the race's role control now also
   counts `input[type="checkbox"][switch]` by its label where the engine has the attribute, once (`or`), so it still
   reads N if Playwright maps it later. (2026-12-08.)
+- **Chromium lists an element's custom properties, in `getComputedStyle`, in the order they were set, so the same
+  values can read in two orders.** Chromium 159 (Playwright 1.65.1, headless, Windows 11): `<vera-range>`'s input,
+  given `--_vera-range-from` and `--_vera-range-to` by the element's `style.setProperty`, listed `--_vera-range-to`
+  before the sheet's `--_vera-range-tone`; the same input parsed from markup with both in its `style` attribute (the
+  components race's looked floor) listed `--_vera-range-to` after it, with every value equal (the same lines once
+  sorted), in four runs of five; in the fifth (the race's Vera arms only) they read alike. Consequence: the race's
+  look control compares each element's computed style as a sorted list, so a value set by script and the same value
+  written in markup compare equal; a missing or different value still differs. (2026-12-08.)
 
 ## Competitors, as their own benchmark entries write them
 
