@@ -41,9 +41,10 @@ const PRESETS: Readonly<Record<string, string>> = Object.assign(Object.create(nu
  * and that is the point**: without a line a play fires the instant the element's first pixel clears the bottom of the
  * viewport, so the animation is over before anyone looks at it. A preset that does not work on its own is not a preset.
  * Kept out of the text because every element that names a preset parses that text, and the line in it cost the host's
- * activation measurably (Chromium n1000, MEASURED: PENDING). The host reads a line here only for an element with no
- * `scroll` of its own. tests/motion-host.test.mjs pins every name's line, and every whole preset, to
- * motion-vocabulary.json (the frozen artifact omni vendors).
+ * activation measurably (Chromium n1000 against the text without it, headed, 2026-12-08: +5.50% with the line in the
+ * text, +0.75% with it here). The host reads a line here only for an element with no `scroll` of its own.
+ * tests/motion-host.test.mjs pins every name's line, and every whole preset, to motion-vocabulary.json (the frozen
+ * artifact omni vendors).
  */
 const LINES: Readonly<Record<string, number>> = Object.assign(Object.create(null),
   Object.fromEntries(Object.keys(PRESETS).map((name) => [name, 85])));
