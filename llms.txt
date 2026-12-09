@@ -1453,7 +1453,7 @@ string is a compile error, not a bug report. `ValueOf<K>` is exported for a help
 name one.
 
 **interaction pack.** `state` (engine-owned; seeds a subtree store, initials are expressions in
-declaration order) · `show` · `class` · `style` (keys are CSS property names as `setProperty` takes them, `'background-color'` or `'--gap'`; a camelCase key sets nothing, client and server; a value that can load a URL is refused by default: `url(`, `image-set(` and the rest of the image family, any backslash, custom properties included; `interactions({ allowUrls: true })` lifts it, at wiring) · `text` · `bind-*` (false/null/undefined removes,
+declaration order) · `show` · `class` · `style` (keys are CSS property names as `setProperty` takes them, `'background-color'` or `'--gap'`; a camelCase key sets nothing, client and server, and development warns with the dashed name; a value that can load a URL is refused by default: `url(`, `image-set(` and the rest of the image family, any backslash, custom properties included; `interactions({ allowUrls: true })` lifts it, at wiring) · `text` · `bind-*` (false/null/undefined removes,
 true is present-empty; `value`/`checked`/`selected`/`open` write the live property; `href`/`src`/`xlink:href`/`data`/
 `action`/`formaction`/`srcdoc`/`srcset`/`imagesrcset`/`poster`/`ping`/`background`/`hidden`/`style`/`class`/`on*` are refused, in upper or lower case, as is another
 directive's attribute, `data-vd-*` in any namespace (so `data-foo-vd-bar` too, whether or not such a kernel is on the page), `to`/`from`/`by`/`values`/`http-equiv`/`sandbox` by name on any element, `type` on a `<script>`, and `content` on an element with an `http-equiv`; `text` is refused on a `<script>`, a `<style>`, `iframe`, `noscript`, `xmp`, `noembed`,

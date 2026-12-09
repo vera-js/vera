@@ -77,6 +77,12 @@ const writeStyles = (el: Element, value: unknown, ctx: Ctx, strict: boolean): vo
   const entries = value as Record<string, unknown>;
   const styles = (el as HTMLElement).style;
   for (const prop of Object.keys(entries)) {
+    /**
+     * A key is a CSS name, as `setProperty` takes it, so `backgroundColor` sets nothing in a browser or on the server.
+     * Development says so and names the dashed spelling (Brian, 2026-12-09: a warning, not a conversion, which would
+     * cost production bytes and a check per write); production is unchanged (`__DEV__` folds the branch away).
+     */
+    if (__DEV__ && !prop.startsWith('--') && /[A-Z]/.test(prop)) ctx.reject('style-camel-key', [prop, prop.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())]);
     const v = ctx.eval(entries[prop]);
     if (v === null || v === undefined || v === false) styles.removeProperty(prop);
     else {

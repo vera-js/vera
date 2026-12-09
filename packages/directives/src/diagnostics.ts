@@ -170,6 +170,7 @@ export const PROSE: Record<string, Prose> = {
   'state-not-object': () => [`data-vd-state takes a braced object.`, `Write data-vd-state="{ open: false }".`],
   'state-reseed-ignored': () => [`the state declaration changed after activation; live state kept.`],
   'state-reserved-key': (key: string) => [`"${key}" is reserved.`],
+  'style-camel-key': (prop: string, css: string) => [`data-vd-style key "${prop}" is camelCase, which sets nothing: a style key is a CSS property name.`, `Write '${css}'.`],
   'style-not-object': () => [`data-vd-style takes a braced object of prop: expression.`],
   'style-url-refused': (prop: string) => [`data-vd-style refused ${prop}: its value can load a URL.`, `If these values are yours, wire interactions({ allowUrls: true }).`],
   'swipe-bad-direction': (name: string) => [`"${name}" is not a direction — use left, right, up or down.`],

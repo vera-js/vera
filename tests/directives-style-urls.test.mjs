@@ -24,8 +24,8 @@ const MARKUP = ALL.map((v, i) => `<b id="v${i}" data-vd-state="{ v: '${v.replace
 
 let n = 0;
 /** A fresh page and kernel per mode, so the two wirings never share a registry. */
-const client = async (lifted) => {
-  const dom = new JSDOM(`<!doctype html><body>${MARKUP}</body>`, { pretendToBeVisual: true, url: 'http://localhost/' });
+const page = async (markup, lifted) => {
+  const dom = new JSDOM(`<!doctype html><body>${markup}</body>`, { pretendToBeVisual: true, url: 'http://localhost/' });
   for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element', 'DocumentFragment', 'Text', 'Comment',
     'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'MutationObserver', 'CSSStyleSheet']) globalThis[k] = dom.window[k];
   globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
@@ -41,7 +41,10 @@ const client = async (lifted) => {
   } finally {
     console.warn = warn;
   }
-  const doc = dom.window.document;
+  return { doc: dom.window.document, rejections };
+};
+const client = async (lifted) => {
+  const { doc, rejections } = await page(MARKUP, lifted);
   return ALL.map((v, i) => {
     const el = doc.getElementById(`v${i}`);
     return { v, x: el.style.getPropertyValue('--x').trim(), color: el.style.color, codes: rejections(el).map((r) => r.code) };
@@ -96,3 +99,23 @@ for (const lifted of [false, true])
       else assert.equal(served, '', `${v}: not served`);
     });
   });
+
+/**
+ * **A camelCase key sets nothing, and development says so** (Brian, 2026-12-09). A style key is a CSS name, as
+ * `setProperty` takes it: `backgroundColor` writes nothing on either side, and the development build records
+ * `style-camel-key` naming it; production records nothing (the branch folds). A dashed key, a custom property with
+ * capitals and an all-lower-case key draw no warning.
+ */
+test('a camelCase style key writes nothing; development names it, production stays silent', async () => {
+  const { doc, rejections } = await page(`<b id="k" data-vd-style="{ backgroundColor: 'red', 'background-color': 'blue', color: 'green', '--Gap': '1px' }"></b>`, false);
+  const el = doc.getElementById('k');
+  assert.equal(el.style.color, 'green', 'CONTROL: the plain key is written');
+  assert.equal(el.style.backgroundColor, 'blue', 'the dashed key is written, and the camelCase one before it wrote nothing');
+  assert.equal(el.style.getPropertyValue('--Gap'), '1px', 'CONTROL: a custom property keeps its capitals');
+  const codes = rejections(el).map((r) => r.code);
+  assert.deepEqual(codes, isProduction ? [] : ['style-camel-key'], `exactly one warning in development, none in production (${codes})`);
+  if (!isProduction) {
+    assert.match(rejections(el)[0].message, /"backgroundColor"/, 'it names the key');
+    assert.equal(rejections(el)[0].fix, "Write 'background-color'.", 'and the dashed spelling');
+  }
+});
