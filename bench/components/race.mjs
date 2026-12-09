@@ -199,6 +199,10 @@ ${EACH_TIMING}
 window.mount = () => timedEach((i) => { ${open} }, (i) => { ${close} }, (i) => layers[i]);`;
 /** The menu race's trigger and items, as the menu's README writes them; `§` makes each menu's id its own. */
 const MENU_PARTS = '<button slot="trigger" popovertarget="actions§" data-race-trigger>Actions</button><div slot="menu" id="actions§" popover="auto"><button value="rename">Rename <kbd>F2</kbd></button><a href="/export">Export…</a><hr><button role="menuitemcheckbox" aria-checked="true" value="wrap">Word wrap</button><button value="delete" aria-disabled="true">Delete</button></div>';
+/** The menu-open race's menus: the menu race's, each in its element, its popover marked as the layer each open waits for. */
+const MENU_OPEN_PARTS = `<vera-menu>${MENU_PARTS.replace('popover="auto"', 'popover="auto" data-race-layer')}</vera-menu>`;
+/** Its floor: the same markup with no script, anchored at its trigger as the platform does it. */
+const MENU_OPEN_FLOOR_PARTS = MENU_PARTS.replace(' data-race-trigger>', ' data-race-trigger style="anchor-name: --race-actions§">').replace('popover="auto"', 'popover="auto" data-race-layer style="position-anchor: --race-actions§"');
 writeFileSync(join(OUT, 'check.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`);
 writeFileSync(join(OUT, 'foreign.js'), Array.from({ length: 700 }, (_, i) => `export function f${i}(a, b) { const c = a * ${i} + b; return c > ${i} ? [c, a] : { a, b, c }; }`).join('\n'));
 
@@ -1637,6 +1641,29 @@ const HIDDEN = { clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', height: 1, overf
     competitors: {},
     floor: '',
     floorPage: openPage(200, POPOVER_FLOOR_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();', lookedFloor('popover')) + '\nwindow.ready = true;',
+  },
+  /**
+   * 200 menus, each opened once a sample by a press on its trigger (`popovertarget`), each open timed to the menu drawn
+   * and laid out, each close off the clock. On a fresh page every open is that menu's first, so a cut that moves setup
+   * work into the first open shows here and not in the menu race. The floor is the same markup with no script, anchored
+   * at its trigger. Menu ships no stylesheet file (its look is adopted from the script), so the floor carries no look and
+   * bar (a) is not read here: the race reads a candidate against its base (`CAND`). No rivals: VERA_RACE_VERA_ONLY=1.
+   */
+  'menu-open': {
+    n: 1,
+    role: null,
+    atStop: '[data-race-layer]',
+    visible: true,
+    name: null,
+    barBase: 'floor',
+    vera: {
+      'vera menu (open)': { load: [], ran: [], mountOwn: true, markup: '', define: openPage(200, MENU_OPEN_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();', bundleOf('menu')) },
+      /** The A/A: the same arm on its own pages. */
+      'vera menu (open, A/A)': { load: [], ran: [], mountOwn: true, markup: '', define: openPage(200, MENU_OPEN_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();', bundleOf('menu')) },
+    },
+    competitors: {},
+    floor: '',
+    floorPage: openPage(200, MENU_OPEN_FLOOR_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();') + '\nwindow.ready = true;',
   },
   /**
    * 400 tooltips, each opened once a sample by keyboard focus on its trigger (no delay on that path), each open timed
