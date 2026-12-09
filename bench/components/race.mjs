@@ -2395,6 +2395,32 @@ window.ready = true;
 }
 
 /**
+ * Bar (a), Brian 2026-12-05: the Vera arm minus the EMPTY VERA ELEMENT (the component's declared attributes, a setup that
+ * does nothing) <= 10% of that empty element's own time (Brian, 2026-12-07: "then we get the benefits of if vera gets a
+ * bit faster, but don't keep losing to something that's impossible"), so the allowance moves with Vera's own floor, not
+ * plain HTML's; a race without one reads against its plain shell, and says so. A package with no element (popover,
+ * tooltip) reads against its floor, the platform's own opening (Brian, 2026-12-08), which carries no Vera runtime.
+ */
+const BASE = race.empty ? EMPTY_ARM : race.shell ? SHELL : race.barBase === 'floor' ? 'html floor' : null;
+const BASE_NAME = BASE === EMPTY_ARM ? ['empty Vera element', 'empty element'] : BASE === SHELL ? ['shell', 'shell'] : ['floor', 'floor'];
+/**
+ * Bar (a)'s own checks, as every raced cell has them: the base's page twice more. `<base> (A/A)` is a byte copy, so the
+ * base's own noise is on record beside the Vera arm's A/A. `<base> (bar plant)` is the base whose mount, after its work
+ * and a forced layout, spins for a fifth of the time that took (an open race's timed sum gets the same fifth added):
+ * twice the 10% allowance, sized by the page itself, so no reading is needed before the run. Its bar line must read
+ * FAILS; if it passes, the bar cannot see twice its allowance and every BAR(a) line of the run is VOID. The plant wraps
+ * the page's own `mount` through a setter that runs before the page's module, so any page gets it unchanged.
+ */
+const BASE_AA = BASE === null ? null : `${BASE} (A/A)`;
+const BAR_PLANT = BASE === null ? null : `${BASE} (bar plant)`;
+const BAR_PLANT_SCRIPT = '<script>{ let inner; const planted = async (n) => { const t = performance.now(); const own = await inner(n); void document.body.offsetHeight; const spent = typeof own === "number" ? own : performance.now() - t; const end = performance.now() + spent / 5; while (performance.now() < end); return typeof own === "number" ? own + spent / 5 : own; }; Object.defineProperty(window, "mount", { configurable: true, get: () => (inner === undefined ? undefined : planted), set: (f) => { inner = f; } }); }</script>';
+if (BASE !== null) {
+  if (!PAGES[BASE]?.startsWith('<!DOCTYPE html>')) throw new Error(`[vera] bar (a)'s base page (${BASE}) does not start with a doctype, so the plant cannot be put before its script`);
+  PAGES[BASE_AA] = PAGES[BASE];
+  PAGES[BAR_PLANT] = PAGES[BASE].replace('<!DOCTYPE html>', `<!DOCTYPE html>${BAR_PLANT_SCRIPT}`);
+}
+
+/**
  * The page order (`../order.mjs`): the samples run in ROUNDS of one page per arm, each round a row of a Williams design,
  * so over a block every arm opens in every position and after every other arm equally often WITHIN a round. The pair
  * across a round boundary (one round's last page, the next round's first) is not balanced: 1 transition in n, stated, not counted. One whole-run shuffle with
@@ -2547,28 +2573,25 @@ if (!VERA_ONLY)
   console.log(
     `BAR ${arm} <= fastest competitor (${fastest.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : m[arm] <= fastest ? 'BEATS' : 'LOSES'} (${(fastest / m[arm]).toFixed(1)}x)`,
   );
-/**
- * Bar (a), Brian 2026-12-05: the Vera arm minus the EMPTY VERA ELEMENT (the component's declared attributes, a setup that
- * does nothing) <= 10% of that empty element's own time (Brian, 2026-12-07: "then we get the benefits of if vera gets a
- * bit faster, but don't keep losing to something that's impossible"), so the allowance moves with Vera's own floor, not
- * plain HTML's; a race without one reads against its plain shell, and says so. A package with no element (popover,
- * tooltip) reads against its floor, the platform's own opening (Brian, 2026-12-08), which carries no Vera runtime.
- */
-const BASE = race.empty ? EMPTY_ARM : race.shell ? SHELL : race.barBase === 'floor' ? 'html floor' : null;
-const BASE_NAME = BASE === EMPTY_ARM ? ['empty Vera element', 'empty element'] : BASE === SHELL ? ['shell', 'shell'] : ['floor', 'floor'];
-if (BASE)
+if (BASE) {
+  const limitOf = 0.1 * m[BASE];
+  const planted = m[BAR_PLANT] - m[BASE];
+  const seen = planted > limitOf;
+  console.log(`BAR(a) PLANT ${BAR_PLANT} - ${BASE_NAME[0]} = ${planted.toFixed(2)} <= 10% of the ${BASE_NAME[1]} (${limitOf.toFixed(2)}): ${seen ? 'FAILS, as it must' : 'PASSES, so the bar cannot see twice its allowance: every BAR(a) line is VOID'}`);
+  console.log(`BAR(a) BASE A/A ${BASE_AA} - ${BASE_NAME[0]} = ${(m[BASE_AA] - m[BASE]).toFixed(2)} (the base's own noise)`);
   for (const arm of Object.keys(VERA)) {
     if (arm === EMPTY_ARM || arm === BARE_EMPTY || arm.startsWith('shell')) continue;
     const own = m[arm] - m[BASE];
     const limit = 0.1 * m[BASE];
-    console.log(`BAR(a) ${arm} - ${BASE_NAME[0]} = ${own.toFixed(2)} <= 10% of the ${BASE_NAME[1]} (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
+    console.log(`BAR(a) ${arm} - ${BASE_NAME[0]} = ${own.toFixed(2)} <= 10% of the ${BASE_NAME[1]} (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : !seen ? 'VOID (the bar plant passed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
     /** Beside it, the reading on the floor and empty element without the look, as every row read before the looked floor. */
     if (looked !== null) {
       const bare = m[arm] - m[BARE_EMPTY];
       const bareLimit = 0.1 * m[BARE_EMPTY];
-      console.log(`  bare: ${arm} - bare empty = ${bare.toFixed(2)} <= 10% of the bare empty element (${bareLimit.toFixed(2)}): ${failed.length ? 'VOID' : bare <= bareLimit ? 'PASSES' : 'FAILS'}`);
+      console.log(`  bare: ${arm} - bare empty = ${bare.toFixed(2)} <= 10% of the bare empty element (${bareLimit.toFixed(2)}): ${failed.length || !seen ? 'VOID' : bare <= bareLimit ? 'PASSES' : 'FAILS'}`);
     }
   }
+}
 /**
  * The candidate's bar (2026-12-06): a plain arm's candidate against the base's own bytes on a prefixed route
  * (`/aa`), the noise being the two unprefixed copies (`A/A` against the base); a bundled arm's against the base itself,
