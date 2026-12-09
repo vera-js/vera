@@ -135,6 +135,7 @@ export const PROSE: Record<string, Prose> = {
   'fetch-place-unknown': (detail: string) => [`place: "${detail}" is not a placement.`, `Use 'append', 'prepend', or omit it for replace.`],
   'fetch-target-missing': (detail: string) => [`"${detail}" matched no element to swap into.`],
   'fetch-threw': (detail: string) => [`the fetch threw: ${detail}`, 'The request did not complete — check the URL, the network, and what the response handling expects.'],
+  'fetch-redirect-refused': (detail: string) => [`"${detail}" answered with a redirect, refused because remote({ headers }) is set.`, 'Headers the page sends would reach wherever it redirects. Point the request at the final address, or opt in with remote({ redirects: true }).'],
   'fetch-url-refused': (detail: string) => [`"${detail}" is not a URL this page may request.`, `It must be http(s) and same-origin, unless the origin is in remote({ allowedOrigins }).`],
   'focus-trap-empty': () => [`nothing focusable to trap.`, `Add a focusable child, or remove the trap.`],
   'handler-not-object': () => [`an on-* value is a braced assignments object.`],

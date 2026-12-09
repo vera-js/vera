@@ -62,11 +62,25 @@ export type RemoteOptions = {
   readonly allowedOrigins?: readonly string[];
   /** Headers sent with every request — where a CSRF token belongs. */
   readonly headers?: Readonly<Record<string, string>>;
+  /**
+   * Follow a redirect even when `headers` is set. Without it, a page that sends its own headers refuses every redirect
+   * (`fetch-redirect-refused`): a header value such as a token would otherwise reach wherever a same-origin address
+   * redirects, and nothing the page does after the answer can take it back.
+   */
+  readonly redirects?: boolean;
 };
 
 /** Page-level policy, set by the factory before any element activates. */
 let allowedOrigins: string[] = [];
 let headers: Record<string, string> = {};
+/**
+ * **How a request treats a redirect, decided once per page** (`remote(options)`, not per request): `'manual'` when the
+ * page sends headers of its OWN and has not opted in with `redirects: true`, else `'follow'`. The pack's own
+ * `x-vera-fetch` is not the page's and does not count: every request sends it. `'manual'` rather than `'error'`: both
+ * stop the second request, so the headers never leave, but `'error'` rejects exactly as a network failure does, and only
+ * `'manual'` answers with a type (`opaqueredirect`) that lets the refusal carry its own code.
+ */
+let redirectMode: RequestRedirect = 'follow';
 
 /**
  * The URL a value names, or null. Refuses anything that is not `http(s):`, and anything
@@ -189,6 +203,7 @@ const fetchDirective: Directive = {
               method,
               signal: controller.signal,
               credentials: 'same-origin',
+              redirect: redirectMode,
               headers: {
                 ...headers,
                 ...(read('body') !== undefined ? { 'content-type': 'application/json' } : {}),
@@ -197,6 +212,17 @@ const fetchDirective: Directive = {
               },
               ...(read('body') !== undefined ? { body: JSON.stringify(deep(cfg['body'])) } : {}),
             });
+
+            /**
+             * A failed answer is never applied, so it is told apart first, and only it pays for the test: a redirect this
+             * page refused (`redirectMode`) answers `opaqueredirect`, with status 0 and, in some engines, no `url`.
+             */
+            if (!response.ok) {
+              if (status) context.set(status, 'error');
+              if (response.type === 'opaqueredirect') context.reject('fetch-redirect-refused', [target.href]);
+              else context.reject('fetch-failed', [target.href, String(response.status)]);
+              return;
+            }
 
             /**
              * **The answer is judged by where it came from, not by what was asked for:** a same-origin address may
@@ -212,11 +238,6 @@ const fetchDirective: Directive = {
               return;
             }
             const own = answered.sameOrigin && response.type === 'basic';
-            if (!response.ok) {
-              if (status) context.set(status, 'error');
-              context.reject('fetch-failed', [target.href, String(response.status)]);
-              return;
-            }
 
             const type = response.headers.get('content-type') ?? '';
             const body = await response.text();
@@ -708,8 +729,8 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
    *  were the two silent ones; motion already warned). */
   if (__DEV__ && options) {
     for (const key of Object.keys(options))
-      if (key !== 'allowedOrigins' && key !== 'headers')
-        console.warn(diagnostic('directives', 'remote()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'allowedOrigins, headers')));
+      if (key !== 'allowedOrigins' && key !== 'headers' && key !== 'redirects')
+        console.warn(diagnostic('directives', 'remote()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'allowedOrigins, headers, redirects')));
   }
   allowedOrigins = [];
   for (const entry of options?.allowedOrigins ?? []) {
@@ -720,6 +741,7 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
     }
   }
   headers = { ...(options?.headers ?? {}) };
+  redirectMode = options?.redirects !== true && Object.keys(headers).length ? 'manual' : 'follow';
   seams.directive(fetchDirective);
   seams.directive(streamDirective);
 };

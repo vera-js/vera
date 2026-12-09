@@ -145,6 +145,15 @@ addEventListener('fetch', (e) => {
         ctx.body = `<!doctype html><body><script type="module">import * as d from '/packages/directives/dist/development/vera-directives.js'; window.d = d;</script></body>`;
         return;
       }
+      /**
+       * A page of its own for one `remote(options)` (the pack's config is per page): `/wtr-remote-page?o=<JSON>` wires the
+       * development bundle with those options, so the redirect-mode rows each get the setting they test.
+       */
+      if (ctx.path === '/wtr-remote-page') {
+        ctx.type = 'text/html';
+        ctx.body = `<!doctype html><body><script type="module">import * as d from '/packages/directives/dist/development/vera-directives.js'; d.wireDirectives([d.expressions, d.interactions, d.remote(JSON.parse(new URLSearchParams(location.search).get('o')))]); window.d = d;</script></body>`;
+        return;
+      }
       if (ctx.path === '/wtr-hops') { ctx.body = hops; return; }
       const open = ctx.path.startsWith('/wtr-open/');
       if (ctx.path !== '/wtr-hop' && !open) return next();
