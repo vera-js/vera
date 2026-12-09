@@ -168,6 +168,21 @@ const EACH_TIMING = `const timedEach = async (open, close, layerAt) => {
 /** The tooltip open race's trigger and tooltip, as the tooltip's README writes one. */
 const TOOLTIP_PARTS = '<button type="button" aria-describedby="save-tip§" data-race-trigger>Save</button><span id="save-tip§" data-race-layer data-vera-tooltip popover="manual">Saves a draft</span>';
 /**
+ * The open races' floors, anchored (Brian, 2026-12-08: the floor is the platform doing the same job, and a popover's
+ * or a tooltip's job includes standing at its trigger): the platform's anchor positioning, inline and with no script,
+ * with each package's own placement. The popover's trigger names an anchor (its copy's own: one name on many elements
+ * is slow to lay out on Chromium) that its layer is positioned against, as the popover package's stand-in does; the
+ * tooltip opens with `showPopover({ source })`, whose implicit anchor the tooltip package uses too.
+ */
+const PLACED = 'inset: auto; margin: 4px; position-try-fallbacks: flip-block, flip-inline';
+const anchoredFloor = (parts, trigger, layer) => {
+  const out = parts.replace(' data-race-trigger>', ` data-race-trigger${trigger}>`).replace(' data-race-layer ', ` data-race-layer${layer} `);
+  if (out.split('style=').length !== (trigger ? 3 : 2)) throw new Error('[vera] the anchored floor did not reach its trigger and layer');
+  return out;
+};
+const POPOVER_FLOOR_PARTS = anchoredFloor(POPOVER_PARTS, ' style="anchor-name: --race-filters§"', ` style="position-anchor: --race-filters§; position-area: block-end span-inline-end; ${PLACED}"`);
+const TOOLTIP_FLOOR_PARTS = anchoredFloor(TOOLTIP_PARTS, '', ` style="position-area: block-start; ${PLACED}"`);
+/**
  * A package with no element, imported by its bundle's URL beside core's (the import map lists only packages with a
  * demo), so a candidate's page, whose map moves core under /cand/, loads the candidate's bundle too.
  */
@@ -1613,7 +1628,7 @@ const HIDDEN = { clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', height: 1, overf
     atStop: '[data-race-layer]',
     visible: true,
     name: null,
-    /** No element: bar (a) reads against the floor, the platform's own popover opening (Brian, 2026-12-08). */
+    /** No element: bar (a) reads against the floor, the platform's own popover opening (Brian, 2026-12-08), anchored at its trigger. */
     barBase: 'floor',
     vera: {
       'vera popover (open)': { load: [], ran: [], mountOwn: true, markup: '', define: openPage(200, POPOVER_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();', bundleOf('popover')) },
@@ -1622,7 +1637,7 @@ const HIDDEN = { clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', height: 1, overf
     },
     competitors: {},
     floor: '',
-    floorPage: openPage(200, POPOVER_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();') + '\nwindow.ready = true;',
+    floorPage: openPage(200, POPOVER_FLOOR_PARTS, 'triggers[i].click();', 'layers[i].hidePopover();') + '\nwindow.ready = true;',
   },
   /**
    * 400 tooltips, each opened once a sample by keyboard focus on its trigger (no delay on that path), each open timed
@@ -1637,7 +1652,7 @@ const HIDDEN = { clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', height: 1, overf
     atStop: '[data-race-layer]',
     visible: true,
     name: null,
-    /** No element: bar (a) reads against the floor, the platform's own popover opening (Brian, 2026-12-08). */
+    /** No element: bar (a) reads against the floor, the platform's own popover opening (Brian, 2026-12-08), anchored at its trigger. */
     barBase: 'floor',
     vera: {
       'vera tooltip (open)': { load: [], ran: [], mountOwn: true, markup: '', define: openPage(400, TOOLTIP_PARTS, 'triggers[i].focus();', 'triggers[i].blur();', bundleOf('tooltip')) },
@@ -1646,7 +1661,7 @@ const HIDDEN = { clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', height: 1, overf
     },
     competitors: {},
     floor: '',
-    floorPage: openPage(400, TOOLTIP_PARTS, 'triggers[i].focus(); layers[i].showPopover();', 'layers[i].hidePopover(); triggers[i].blur();') + '\nwindow.ready = true;',
+    floorPage: openPage(400, TOOLTIP_FLOOR_PARTS, 'triggers[i].focus(); layers[i].showPopover({ source: triggers[i] });', 'layers[i].hidePopover(); triggers[i].blur();') + '\nwindow.ready = true;',
   },
   /**
    * Closed dialogs, each with the button that opens it, "Edit profile", and a form inside, each as its library's docs write
