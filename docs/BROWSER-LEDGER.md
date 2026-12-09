@@ -946,6 +946,24 @@ from another machine, or after that is undone, has a variable changed.
   MUI 259 to 215, Shoelace 275 to 245); VeraJS, which draws without a frame, read the same (72.6 and 71.1), most likely
   because the engine defers rendering opportunities while tasks keep coming. Consequence: the race harness waits for a drawing in each frame
   and once a task after it, never in a tight task poll, so no rival is timed to a starved frame. (2026-12-05)
+- **Two IntersectionObservers of one target are notified in `observe()` order in Firefox and WebKit, and in no fixed
+  order in Chromium.** Playwright's Chromium 159.0.8154.6, Firefox 159.0 and WebKit 27.2, headed, 2026-12-08: two observers
+  created A then B, one target, its intersection toggled seven times per page. Observed A then B, Firefox and WebKit called A
+  first in 280 of 280 rounds (40 fresh pages each); observed B then A, in 0 of 35 (5 pages), so the order follows
+  `observe()`, not creation. Chromium called the later-created observer first in most rounds, 85% observed A then B and 60%
+  observed B then A, never in a fixed order. Whether both callbacks run in one task was not shown: the measure meant to tell
+  (a `MessageChannel` message posted from the first callback) failed its control: with the second callback deliberately
+  deferred it still read "one task" in WebKit (35 of 35) and Chromium (21 of 35).
+  Consequence: a timing that needs both observers' callbacks stamps each one and takes the later, with no assumption about
+  which runs first. (2026-12-08)
+- **A bottom `rootMargin` costs Firefox measurable time as targets enter, and Chromium and WebKit none we could see.**
+  Playwright's Chromium 159.0.8154.6, Firefox 159.0 and WebKit 27.2, headed, cross-origin isolated, 2026-12-08: one
+  IntersectionObserver over 100 two-pixel targets below the fold, timed from a scroll to the callback in which the 100th
+  first intersects; margins 0%, −15% (with a byte copy) and −25% at the bottom, a fresh browser per sample, 40 rotated
+  rounds. Firefox: −15% read 3.38 ms against 3.22 at 0% and 3.28 at −25% (+3% to +5%, ~0.1 to 0.16 ms per 100 targets,
+  8 timer steps of 20 µs; the copy's spread 0.59%). Chromium and WebKit: every margin within noise, while a planted 0.05 ms
+  read clearly, so any margin cost there is under 0.05 ms per 100 targets. Consequence: a motion trigger line above the
+  viewport's bottom (a preset's 85%) is a small, Firefox-side cost of the feature, not of how it is observed. (2026-12-08)
 
 ## Process and garbage
 
