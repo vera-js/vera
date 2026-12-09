@@ -584,7 +584,10 @@ const connectStream = (href: string, shared: SharedStream): void => {
     for (const waiting of shared.queue.splice(0)) socket.send(waiting);
   };
   socket.onmessage = (event) => {
-    /** A WebSocket handshake follows no redirect: the address asked for is the one that answers. */
+    /**
+     * A socket's messages are judged by the address ASKED for: nothing on a WebSocket says where its handshake ended, so
+     * a ws endpoint must not redirect (the docs say so).
+     */
     for (const sub of shared.subs) deliver(sub, String(event.data), shared.sameOrigin);
   };
   socket.onerror = () => statusAll(shared, 'error');
