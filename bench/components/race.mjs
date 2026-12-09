@@ -797,7 +797,7 @@ window.ready = true;`,
     floor: '<label>Departure <input type="date" name="departure"></label>',
   },
   icon: {
-    /** No look sheet: bar (a)'s floor stays as written (the looked floor, Q24, has nothing to carry). */
+    /** No look sheet: bar (a)'s floor stays as written (the looked floor has nothing to carry). */
     look: false,
     n: 300,
     role: 'img',
@@ -937,7 +937,7 @@ window.ready = true;`,
    * one visible trigger per select; a hidden native select kept for forms (Chakra's, react-aria's) does not count.
    */
   select: {
-    /** Its look is adopted into each element's shadow root, which static HTML cannot hold: the floor stays (Q24). */
+    /** Its look is adopted into each element's shadow root, which static HTML cannot hold: the floor stays. */
     look: false,
     n: 200,
     role: null,
@@ -1011,7 +1011,7 @@ const FLAVORS = ${JSON.stringify(FLAVORS)};`,
     atStop: '[role="option"]',
     visible: true,
     name: null,
-    /** Its options are drawn in the select's shadow root at each open, which the floor's plain list cannot hold: the floor stays (Q24), as the select race's. */
+    /** Its options are drawn in the select's shadow root at each open, which the floor's plain list cannot hold: the floor stays, as the select race's. */
     look: false,
     /**
      * Bar (a)'s base: the floor's opens inside one Vera element with the select's declared attributes and a setup that
@@ -2132,7 +2132,7 @@ await new Promise((listening) => server.listen(0, '127.0.0.1', listening));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 /**
- * **The looked floor** (Brian, Q24, 2026-12-06: bar (a) compares against a floor and an empty element drawn with the
+ * **The looked floor** (Brian, 2026-12-06: bar (a) compares against a floor and an empty element drawn with the
  * component's own look; competitor rows unchanged). Captured from the BASE's bytes, on the engine under test, so it
  * cannot drift from the component's sheet: one page of the race's first Vera arm mounts its markup once, then the sheets
  * that mount adopted (each rule's `cssText`, as this engine serialized it) and the instance's HTML (property-only state
@@ -2559,7 +2559,7 @@ if (BASE)
     const own = m[arm] - m[BASE];
     const limit = 0.1 * m[BASE];
     console.log(`BAR(a) ${arm} - ${BASE_NAME[0]} = ${own.toFixed(2)} <= 10% of the ${BASE_NAME[1]} (${limit.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : own <= limit ? 'PASSES' : 'FAILS'}`);
-    /** Beside it, the reading on the floor and empty element without the look, as every row read before Q24. */
+    /** Beside it, the reading on the floor and empty element without the look, as every row read before the looked floor. */
     if (looked !== null) {
       const bare = m[arm] - m[BARE_EMPTY];
       const bareLimit = 0.1 * m[BARE_EMPTY];
