@@ -1934,6 +1934,13 @@ from another machine, or after that is undone, has a variable changed.
   sorted), in four runs of five; in the fifth (the race's Vera arms only) they read alike. Consequence: the race's
   look control compares each element's computed style as a sorted list, so a value set by script and the same value
   written in markup compare equal; a missing or different value still differs. (2026-12-08.)
+- **Chromium lays out many elements that share one anchor name more slowly than the same elements each with its own.**
+  Chromium 159 (Playwright 1.65.1, headless, Windows 11): 300 closed `<vera-menu>` copies whose triggers all carry
+  `anchor-name: --_vera-menu-vm1` (and whose closed menus all name it as their anchor) took 39.4 ms in the forced
+  layout after the mount, median of 15; the same markup with each copy's name its own took 17.9, and the menu's own
+  page, where the element names each trigger, 17.3. Consequence: the components race's looked floor and empty element
+  give each copy its own anchor name wherever the captured instance wrote one inline, as they do its ids, and the look
+  control compares anchors by the order the instance names them, not by the generated name. (2026-12-08.)
 
 ## Competitors, as their own benchmark entries write them
 

@@ -2204,11 +2204,26 @@ const drawnApart = (arm, got, vera, allows = []) => {
    * script's `setProperty` (the Vera arm) and parsed from a `style` attribute (the looked floor) can read in another order.
    */
   const kept = (lines) => (allows.length === 0 ? lines : lines.filter((line) => !allows.includes(propertyOf(line)))).toSorted();
+  /**
+   * Each anchor name the instance carries, as `--anchor-<k>` in the order its elements name them: a name the component
+   * generates per instance is not the floor's (the floor's copies each get their own), and where the anchors are, and
+   * which parts read them, is what draws alike.
+   */
+  const named = (styles) => {
+    const names = new Map();
+    for (const lines of styles)
+      for (const line of lines)
+        if (propertyOf(line) === 'anchor-name')
+          for (const one of line.slice(line.indexOf(': ') + 2).split(',').map((name) => name.trim()))
+            if (one.startsWith('--') && !names.has(one)) names.set(one, `--anchor-${names.size}`);
+    return names.size === 0 ? styles : styles.map((lines) => lines.map((line) => line.replace(/--[\w-]+/g, (one) => names.get(one) ?? one)));
+  };
   /** The same computed style on every element of the instance as the Vera arm's. */
   const drawn = () => {
     if (got.styles.length !== vera.styles.length) return `${got.styles.length} elements, ${lookArm} ${vera.styles.length}`;
+    const [wants, haves] = [named(vera.styles), named(got.styles)];
     for (let e = 0; e < vera.styles.length; e++) {
-      const [want, have] = [kept(vera.styles[e]), kept(got.styles[e])];
+      const [want, have] = [kept(wants[e]), kept(haves[e])];
       for (let k = 0; k < Math.max(want.length, have.length); k++)
         if (have[k] !== want[k]) return `element ${e + 1}: ${want[k] ?? '(none)'} on ${lookArm}, ${have[k] ?? '(none)'} here`;
     }
@@ -2254,6 +2269,14 @@ if (lookWhyNot === null) {
           const value = el.getAttribute(name);
           if (value !== null) el.setAttribute(name, value.split(/\s+/).map((id) => (generated.has(id) ? `${id}§` : id)).join(' '));
         }
+      /**
+       * An anchor name the instance wrote inline (`anchor-name`, read back by the part it places) is made each copy's own
+       * too, everywhere it appears in a `style` attribute: N copies of one name are N anchors of one name. On Chromium the
+       * menu's looked empty element, 300 triggers sharing one name, laid out in 39 ms where the menu's own page, each
+       * trigger its own name, laid out in 18, and the bar read the menu as faster than the empty element.
+       */
+      const anchors = new Set([...box.querySelectorAll('[style]')].flatMap((el) => el.style.getPropertyValue('anchor-name').split(',').map((one) => one.trim())).filter((one) => one.startsWith('--') && !one.includes('§')));
+      if (anchors.size > 0) for (const el of box.querySelectorAll('[style]')) el.setAttribute('style', el.getAttribute('style').replace(/--[\w-]+/g, (one) => (anchors.has(one) ? `${one}§` : one)));
       return { sheets: added.map(text), html: box.innerHTML, host: box.firstElementChild?.localName ?? null };
     }, [race.vera[lookArm].markup, ID_REFS, blankTexts]);
     await page.close();
