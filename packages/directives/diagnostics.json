@@ -211,6 +211,14 @@
       "fix": "Use 'append', 'prepend', or omit it for replace."
     },
     {
+      "code": "fetch-redirect-refused",
+      "params": [
+        "detail"
+      ],
+      "message": "\"{detail}\" answered with a redirect, refused because remote({ headers }) is set.",
+      "fix": "Headers the page sends would reach wherever it redirects. Point the request at the final address, or opt in with remote({ redirects: true })."
+    },
+    {
       "code": "fetch-target-missing",
       "params": [
         "detail"
