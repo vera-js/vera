@@ -143,3 +143,32 @@ it('while reduced, no element keeps an inline range constant', async () => {
     expect(inline(), `${ON}: while reduced, the elements carry no --vm-r0/--vm-r1 inline`).to.deep.equal([]);
   });
 });
+
+/**
+ * The range constants, on a toggle with NO re-measure after it: a ResizeObserver fires only on a box-size change, and a scrub of
+ * transform and opacity changes no box, so on such a page nothing re-measures after the switch turns off and only
+ * `clear()` can take the constants away. The row's CONTROL is its own observer on every box the region watches: no size
+ * changes across the toggle, or the row is not testing that case.
+ */
+it('with no re-measure after the switch, clear() alone leaves no range constant inline', async () => {
+  const els = [
+    place("{ keyframes: { opacity: '0% 0.2, 100% 0.8', 'translate-y': '0% 20px, 100% 0px' }, inertia: 0, play: 'scroll' }", 120),
+    place("{ keyframes: { opacity: '0% 0.2, 100% 0.8', 'translate-y': '0% 20px, 100% 0px' }, inertia: 0, anchor: 'self', play: 'scroll' }", 300),
+  ];
+  await Promise.all(els.map(started));
+  await settle();
+  const inline = () => els.map((el) => [...el.style].filter((name) => name === '--vm-r0' || name === '--vm-r1').join(' ')).filter(Boolean);
+  expect(inline().length > 0, `${ON}: CONTROL: a running tier-C element carries them (${els.map(path).join(', ')})`).to.equal(true);
+  const sizes = [];
+  const watch = new ResizeObserver((entries) => { for (const e of entries) sizes.push(e.target === document.documentElement ? 'html' : e.target.tagName); });
+  [document.documentElement, ...els].forEach((el) => watch.observe(el));
+  await settle();
+  sizes.length = 0;
+  await toggle(async () => {
+    await frame();
+    await frame();
+    expect(sizes, `${ON}: CONTROL: no box changed size across the switch, so nothing re-measured`).to.deep.equal([]);
+    expect(inline(), `${ON}: with no re-measure, clear() alone left no --vm-r0/--vm-r1 inline`).to.deep.equal([]);
+  });
+  watch.disconnect();
+});
