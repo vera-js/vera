@@ -119,3 +119,30 @@ test('a camelCase style key writes nothing; development names it, production sta
     assert.equal(rejections(el)[0].fix, "Write 'background-color'.", 'and the dashed spelling');
   }
 });
+
+/**
+ * **The server warns too** (2026-12-09). The server is where a camelCase key once painted (the SSR shim set
+ * `background-color` for it); it now writes nothing a browser reads, so the development warning is the only sign left.
+ * One render through `@verajs/ssr`'s own DOM in a child process, under this run's build: development prints exactly one
+ * `[vera]` warning naming the key, production none; the dashed key beside it is served either way.
+ */
+test('a camelCase style key rendered through @verajs/ssr warns in development, and only there', () => {
+  const out = JSON.parse(execFileSync(process.execPath, [...(isProduction ? [] : ['--conditions', 'development']), '--input-type=module', '-'], {
+    input: `
+      await import('@verajs/ssr');
+      const warned = [];
+      console.warn = (...a) => warned.push(a.map(String).join(' '));
+      const { wireDirectives, expressions, interactions, renderDirectives } = await import('@verajs/directives');
+      const el = document.createElement('b');
+      el.setAttribute('data-vd-style', "{ backgroundColor: 'red', color: 'green' }");
+      wireDirectives([expressions, interactions]);
+      renderDirectives(el);
+      console.log(JSON.stringify({ warned, color: el.style.color, dashed: el.style.getPropertyValue('background-color') }));`,
+    encoding: 'utf8', cwd: new URL('..', import.meta.url), timeout: 60000,
+  }).trim().split('\n').at(-1));
+  assert.equal(out.color, 'green', 'CONTROL: the dashed-name key beside it is served');
+  assert.equal(out.dashed, '', 'the camelCase key served no background-color');
+  const ours = out.warned.filter((w) => w.includes('backgroundColor'));
+  assert.equal(ours.length, isProduction ? 0 : 1, `exactly one warning in development, none in production: ${JSON.stringify(out.warned)}`);
+  if (!isProduction) assert.match(ours[0], /\[vera\] .*style-camel-key/, 'it is a [vera] warning with its code');
+});

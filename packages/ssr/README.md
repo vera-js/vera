@@ -513,6 +513,12 @@ dependency involved.
 - **A constructed sheet holds its CSS as text**, so `cssRules` is empty and `deleteRule` refuses
   rather than pretends. `checkVisibility()` is always `false` and layout reads as zero, as for a
   detached element in a browser. A `style` value is kept as written (`url("data:…")` keeps its quotes).
+- **A style property name no engine knows is kept.** This DOM holds no list of CSS properties, so
+  `style.setProperty('foo', '1')` writes `foo: 1;` into the served `style` attribute, where a browser sets nothing; a
+  method's name is lower-cased as a browser lower-cases it, so `setProperty('backgroundColor', 'red')` writes
+  `backgroundcolor: red;`. The browser's parser drops that declaration from the served attribute, so the page renders
+  as the client would; only the attribute's text differs. A style method takes a CSS name (`'background-color'`); a
+  property access takes the camelCase one (`style.backgroundColor`).
 - `insertAdjacentHTML` with `beforebegin` or `afterend` on an element with no parent (a component's own root)
   raises `NoModificationAllowedError`, as a browser does; on any element inside one it places the markup beside it.
 - **Markup a component assigns is served as written.** `innerHTML`, `outerHTML` and `insertAdjacentHTML` store the
