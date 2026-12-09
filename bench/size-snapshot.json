@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-08",
+  "taken": "2026-12-09",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -155,8 +155,8 @@
       "gzip": 873
     },
     "motion-scroll": {
-      "raw": 68686,
-      "gzip": 22602
+      "raw": 68787,
+      "gzip": 22626
     },
     "motion-paint": {
       "raw": 668,
