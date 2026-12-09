@@ -284,31 +284,41 @@ export const styleView = (element: ElementShim): StyleView => {
     if (text) element.setAttribute('style', text);
     else if (element.hasAttribute('style')) element.setAttribute('style', '');
   };
-  /** A custom property keeps its name verbatim; everything else is camel-cased in JS and dashed in CSS. */
+  /**
+   * Two spellings of one property, as in a browser. A PROPERTY ACCESS (`style.backgroundColor`) is camel-cased in JS and
+   * dashed here (`cssName`); a name given to a METHOD (`setProperty`, `getPropertyValue`, `removeProperty`,
+   * `getPropertyPriority`) is the CSS name as written, ASCII-lower-cased (`propertyName`, CSSOM's rule). A custom
+   * property keeps its name verbatim in both. Dashing a method's name made the server set `background-color` for
+   * `setProperty('backgroundColor', …)`, which every engine and jsdom ignore, and `-c-o-l-o-r` for `'COLOR'`, which
+   * they set as `color` (2026-12-09, a differential row).
+   */
   const cssName = (key: string): string => (key.startsWith('--') ? key : dashed(key));
+  const propertyName = (name: string): string => (name.startsWith('--') ? name : name.toLowerCase());
+  /**
+   * The write both spellings share, on a name already converted, so a property write converts its name once (it
+   * delegated to `setProperty` for that: written out separately, the name was converted twice and the value
+   * stringified twice, ~5% of a style-writing render, 500 writes; node, 2026-12-07 ablation). A name that is no
+   * property (`settableName`), a refused value (`refusedValue`) or a priority other than `important` sets nothing, as
+   * in a browser. An empty value removes the property, as there.
+   */
+  const put = (key: string, value: unknown, priority: unknown): void => {
+    const text = String(value);
+    const marked = String(priority ?? '').toLowerCase();
+    if (!settableName(key) || refusedValue(text) || (marked !== '' && marked !== 'important')) return;
+    write(read().set(key, { value: text, priority: marked ? 'important' : '' }));
+  };
+  const remove = (key: string): string => {
+    const rules = read();
+    const previous = rules.get(key)?.value ?? '';
+    rules.delete(key);
+    write(rules);
+    return previous;
+  };
   const methods = {
-    /**
-     * A name that is no property (`settableName`), a refused value (`refusedValue`) or a priority other than
-     * `important` sets nothing, as in a browser. An empty
-     * value removes the property, as there.
-     */
-    setProperty: (name: unknown, value: unknown, priority: unknown = ''): void => {
-      const text = String(value);
-      const marked = String(priority ?? '').toLowerCase();
-      const key = cssName(String(name));
-      if (!settableName(key) || refusedValue(text) || (marked !== '' && marked !== 'important')) return;
-      write(read().set(key, { value: text, priority: marked ? 'important' : '' }));
-    },
-    removeProperty: (name: unknown): string => {
-      const rules = read();
-      const key = cssName(String(name));
-      const previous = rules.get(key)?.value ?? '';
-      rules.delete(key);
-      write(rules);
-      return previous;
-    },
-    getPropertyValue: (name: unknown): string => read().get(cssName(String(name)))?.value ?? '',
-    getPropertyPriority: (name: unknown): string => read().get(cssName(String(name)))?.priority ?? '',
+    setProperty: (name: unknown, value: unknown, priority: unknown = ''): void => put(propertyName(String(name)), value, priority),
+    removeProperty: (name: unknown): string => remove(propertyName(String(name))),
+    getPropertyValue: (name: unknown): string => read().get(propertyName(String(name)))?.value ?? '',
+    getPropertyPriority: (name: unknown): string => read().get(propertyName(String(name)))?.priority ?? '',
     item: (index: number): string => [...read().keys()][index] ?? '',
   };
   /** The target is never read — every trap answers from the attribute — so it is typed as the proxy's answers. */
@@ -327,13 +337,9 @@ export const styleView = (element: ElementShim): StyleView => {
         if (key === 'cssText') {
           element.setAttribute('style', String(value));
           write(read());
-        } else if (value === '' || value == null) methods.removeProperty(String(key));
-        /**
-         * A property write is setProperty without a priority, so it delegates: one name conversion and one check per
-         * write. Written out here, the name was converted twice (a regex replace each) and the value stringified twice,
-         * ~5% of a style-writing render (500 writes; node, 2026-12-07 ablation).
-         */
-        else methods.setProperty(key, value);
+        } else if (value === '' || value == null) remove(cssName(String(key)));
+        /** A property write is `put` without a priority, on the dashed name: one conversion and one check per write. */
+        else put(cssName(String(key)), value, '');
         return true;
       },
       has: (_, key) => key === 'cssText' || key === 'length' || key in methods || read().has(cssName(String(key))),

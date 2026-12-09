@@ -59,6 +59,14 @@ const OPS = [
   ['style setProperty: custom and vendor names stand', "el.style.setProperty('--gap','2px'); el.style.setProperty('-webkit-line-clamp','2'); return JSON.stringify([el.style.getPropertyValue('--gap'), el.style.getPropertyValue('-webkit-line-clamp')]);"],
   /** CONTROL: a `;` inside quotes is part of the value, and stands. */
   ['style setProperty: a quoted semicolon stands', "el.style.setProperty('content','\"a;b\"'); return JSON.stringify(el.style.getPropertyValue('content'));"],
+  /**
+   * **A method takes the CSS name as written, lower-cased; a property access is camel-cased** (2026-12-09). The shim
+   * dashed both, so `setProperty('backgroundColor')` set `background-color` on the server, where the client sets
+   * nothing, and `'COLOR'` set `-c-o-l-o-r` where the client sets `color`. Each method is asked, then the property access.
+   */
+  ['style methods: a camelCase name names no property', "el.style.setProperty('color','blue'); el.style.setProperty('backgroundColor','red'); el.style.setProperty('background-color','green'); return JSON.stringify([el.getAttribute('style'), el.style.getPropertyValue('backgroundColor'), el.style.removeProperty('backgroundColor'), el.getAttribute('style')]);"],
+  ['style methods: an upper-case name is lower-cased', "el.style.setProperty('COLOR','red'); el.style.setProperty('Background-Color','blue','IMPORTANT'); return JSON.stringify([el.getAttribute('style'), el.style.getPropertyValue('Color'), el.style.getPropertyPriority('BACKGROUND-COLOR'), el.style.removeProperty('COLOR'), el.getAttribute('style')]);"],
+  ['style property access stays camel-cased', "el.style.backgroundColor = 'red'; el.style.borderTopWidth = '2px'; const read = [el.style.backgroundColor, el.style['background-color']]; el.style.backgroundColor = ''; return JSON.stringify([read, el.getAttribute('style')]);"],
   ['getAttribute missing', "return el.getAttribute('nope');"],
   ['hasAttribute', "el.setAttribute('x','');  return [el.hasAttribute('x'), el.hasAttribute('y')].join(',');"],
   ['removeAttribute', "el.setAttribute('x','1'); el.removeAttribute('x'); return String(el.getAttribute('x'));"],
