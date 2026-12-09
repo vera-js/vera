@@ -34,7 +34,7 @@ import {
   setElementStyles, readRootFontSize, writeScrollVar,
 } from './runtime.js';
 import { insert, pageProblem } from './schema.js';
-import { setForcing } from './registry.js';
+import { setForcing, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { forgetStagger } from './parse.js';
 import type { DroppedElement, InsertMap, Range, Region, RegionParseContext, RuntimeElement, RuntimeSettings } from './types.js';
@@ -459,6 +459,16 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
         for (const element of elements) resetElement(element, runtimeSettings, win);
       } catch {
         /* geometry unreadable; the teardown above already stands */
+      }
+      /**
+       * The reset re-measures, and a measure writes a tier-C element's range constants inline (`writeRangeConstants`,
+       * keyed on the generated cascade it still carries). No rule reads them while motion is off, but a page whose motion
+       * is off is left clean: they go here, on this cold path, rather than as a test in the write every re-measure takes.
+       * Enabling measures again and writes them back.
+       */
+      for (const element of elements) {
+        element.node.style.removeProperty(RANGE_START_PROPERTY);
+        element.node.style.removeProperty(RANGE_SIZE_PROPERTY);
       }
     }
     /** Balanced by construction: exactly what was told active is told idle. */
