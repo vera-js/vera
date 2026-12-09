@@ -13,7 +13,12 @@ import { ON } from './engine.js';
 
 const OTHER = `http://${location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${location.port}`;
 const hop = (to, id = '') => `/wtr-hop?${id ? `id=${id}&` : ''}to=${encodeURIComponent(to)}`;
-const asked = async (id) => (await (await fetch('/wtr-hops')).json()).filter((line) => line.endsWith(` ${id}`)).length;
+/**
+ * How often `id`'s address was asked: every method (`never asked` means not even a preflight), or one method. A request
+ * to another site always preflights first (the pack always sends `x-vera-fetch`), so "asked once" counts the GETs.
+ */
+const asked = async (id, method = '') =>
+  (await (await fetch('/wtr-hops')).json()).filter((line) => line.endsWith(` ${id}`) && line.startsWith(method)).length;
 const HEADERS = { 'x-token': 'T0K' };
 
 /** Runs `body` with a window whose remote pack has `options`, and closes it after. */
@@ -64,7 +69,7 @@ it('with headers and redirects: true, a redirect on this origin is served, and o
     await until(() => d.rejections(box).length > 0 || box.querySelector('#foreign'), `${ON}: refused, or swapped`, 4000);
     expect(box.querySelector('#foreign') === null, `${ON}: no markup from the other site`).to.equal(true);
     expect(codes(d, box), ON).to.equal('fetch-url-refused');
-    expect(await asked(there), `${ON}: CONTROL: opted in, the redirect was followed to the other site`).to.equal(1);
+    expect(await asked(there, 'GET '), `${ON}: CONTROL: opted in, the redirect was followed to the other site`).to.equal(1);
   });
 });
 
@@ -105,7 +110,7 @@ it('a refused redirect leaves nothing in the cache: the second click asks again 
     const box = host.querySelector('#box');
     await twice(d, box);
     expect(codes(d, box), ON).to.equal('fetch-redirect-refused,fetch-redirect-refused');
-    expect(await asked(id), `${ON}: each click asked the redirecting address (no cached answer)`).to.equal(2);
+    expect(await asked(id, 'GET '), `${ON}: each click asked the redirecting address (no cached answer)`).to.equal(2);
   });
 });
 
@@ -118,6 +123,6 @@ it('another site\'s markup, cached, is refused again from the cache, and that si
     await twice(d, box);
     expect(box.querySelector('#foreign') === null, `${ON}: no markup`).to.equal(true);
     expect(codes(d, box), ON).to.equal('fetch-foreign-markup,fetch-foreign-markup');
-    expect(await asked(id), `${ON}: the second click came from the cache`).to.equal(1);
+    expect(await asked(id, 'GET '), `${ON}: the second click came from the cache`).to.equal(1);
   });
 });
