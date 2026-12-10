@@ -244,6 +244,40 @@ test('a selection across blocks of one kind is that kind; across two kinds it is
   }
 });
 
+test('turn lifts every block of a long list and of a nested-and-flat selection, in one step of undo', () => {
+  const items = Array.from({ length: 40 }, (_, index) => `w${index}`);
+  const long = fieldOf(`<ul>${items.map((word) => `<li><p>${word}</p></li>`).join('')}</ul>`);
+  const live = make(long);
+  selectAcross(live, 'w0', 'w39');
+  assert.equal(live.format('turn', 'heading-3'), true, 'forty items turned');
+  assert.equal(long.value, items.map((word) => `<h3>${word}</h3>`).join('\n'), 'forty headings and no list');
+  live.release();
+  const nested = fieldOf('<ul><li><p>one</p><ul><li><p>x</p><ul><li><p>y</p></li></ul></li></ul></li></ul><p>two</p>');
+  const deep = make(nested);
+  selectAcross(deep, 'one', 'two');
+  assert.equal(deep.format('turn', 'heading-3'), true, 'nested and flat turned');
+  assert.equal(nested.value, '<h3>one</h3>\n<h3>x</h3>\n<h3>y</h3>\n<h3>two</h3>', 'three levels of list and a paragraph: four headings');
+  assert.equal(deep.format('undo'), true, 'one undo');
+  assert.equal(nested.value, '<ul><li><p>one</p><ul><li><p>x</p><ul><li><p>y</p></li></ul></li></ul></li></ul>\n<p>two</p>', 'one undo gives it all back');
+  deep.release();
+});
+
+test('a selection that ends at the very start of the next block reads and turns the blocks before it only (CONTROL: one character into it, both)', () => {
+  const kinds = Object.keys(KINDS);
+  for (const into of [0, 1]) {
+    const field = fieldOf('<h2>one</h2><p>two</p>');
+    const live = make(field);
+    const view = viewOf(live);
+    /** From the heading's start to `into` characters into the paragraph: 1 is the heading's first text, 6 the paragraph's. */
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 6 + into)));
+    assert.equal(view.state.selection.$to.parentOffset, into, 'CONTROL: the selection ends where meant');
+    assert.deepEqual(kinds.filter((kind) => live.isOn('turn', kind)), into === 0 ? ['heading-2'] : [], into === 0 ? 'the heading alone' : 'CONTROL: mixed');
+    assert.equal(live.format('turn', 'heading-3'), true, 'turned');
+    assert.equal(field.value, into === 0 ? '<h3>one</h3>\n<p>two</p>' : '<h3>one</h3>\n<h3>two</h3>', into === 0 ? 'the paragraph left as it was' : 'CONTROL: both');
+    live.release();
+  }
+});
+
 test('turn takes a block out of a nested list and a list in a quote, and refuses a kind it does not have', () => {
   const nested = fieldOf('<ul><li><p>a</p><ul><li><p>one</p></li></ul></li></ul>');
   const live = make(nested);

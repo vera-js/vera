@@ -21,6 +21,8 @@ import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
 
 export { isKept } from './value.js';
+/** A block's move, for another entry (the List View) to import by `./live`'s name, so the page loads one copy of the engine. */
+export { dropAt, moved } from './features.js';
 
 export type LiveOptions = {
   field: HTMLTextAreaElement;

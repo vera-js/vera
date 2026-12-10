@@ -7,8 +7,8 @@
 import { baseKeymap, exitCode, lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
 import { history, redo, undo } from 'prosemirror-history';
 import { Fragment, Slice } from 'prosemirror-model';
-import type { MarkType, NodeRange, Node as ProseNode, NodeType, ResolvedPos } from 'prosemirror-model';
-import { NodeSelection, Selection } from 'prosemirror-state';
+import type { MarkType, Node as ProseNode, NodeType, ResolvedPos } from 'prosemirror-model';
+import { NodeSelection, Selection, TextSelection } from 'prosemirror-state';
 import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
 import { dropPoint, liftTarget } from 'prosemirror-transform';
@@ -287,15 +287,24 @@ const kindAt = ($at: ResolvedPos): string | null => {
 };
 
 /**
+ * Where the blocks a selection touches end. A selection that ends at the very start of the next block (a triple click's, often) does not
+ * touch it: Google Docs and Notion leave that block out, so it ends before it.
+ */
+const endOf = (selection: Selection): number => {
+  const { $from, $to } = selection;
+  return $to.parentOffset === 0 && !$from.sameParent($to) ? $to.before() : $to.pos;
+};
+
+/**
  * What every block the selection touches is, when they are all one kind; null when they differ (a mixed selection), so a Turn into menu
  * checks no item and its label says its own words, as Google Docs and Notion show a mixed selection. One textblock is read at its start.
  */
 const kindOf = (state: EditorState): string | null => {
-  const { $from, $to, from, to } = state.selection;
+  const { $from, $to, from } = state.selection;
   const first = kindAt($from);
   if ($from.sameParent($to)) return first;
   let mixed = false;
-  state.doc.nodesBetween(from, to, (node, pos) => {
+  state.doc.nodesBetween(from, endOf(state.selection), (node, pos) => {
     if (mixed || node.isTextblock) {
       if (!mixed) mixed = kindAt(state.doc.resolve(pos + 1)) !== first;
       return false;
@@ -305,21 +314,27 @@ const kindOf = (state: EditorState): string | null => {
   return mixed ? null : first;
 };
 
-/** One level out for the first block in the selection that is in a list or a quote; false when none is. */
+/**
+ * Every block the selection touches that is in a list or a quote, one level out, in one transaction: from the last back, so a lift never
+ * moves a block still to come. A level is as far as the block can go (a paragraph in a list item leaves the item and the list together),
+ * so a pass per level of nesting is the bound, however many blocks there are. False when none is in a list or a quote.
+ */
 const liftOut: Command = (state, dispatch) => {
-  const { from, to } = state.selection;
-  let range = null as NodeRange | null;
-  state.doc.nodesBetween(from, to, (node, pos) => {
-    if (range !== null) return false;
+  const starts: number[] = [];
+  state.doc.nodesBetween(state.selection.from, endOf(state.selection), (node, pos) => {
     if (!node.isTextblock) return true;
-    const $in = state.doc.resolve(pos + 1);
-    const kind = kindAt($in);
-    if (kind === 'quote' || kind === 'bullets' || kind === 'numbers') range = $in.blockRange();
+    const kind = kindAt(state.doc.resolve(pos + 1));
+    if (kind === 'quote' || kind === 'bullets' || kind === 'numbers') starts.push(pos + 1);
     return false;
   });
-  const target = range === null ? null : liftTarget(range);
-  if (range === null || target === null) return false;
-  dispatch?.(state.tr.lift(range, target));
+  const tr = state.tr;
+  for (let index = starts.length - 1; index >= 0; index--) {
+    const range = tr.doc.resolve(starts[index]).blockRange();
+    const target = range === null ? null : liftTarget(range);
+    if (range !== null && target !== null) tr.lift(range, target);
+  }
+  if (tr.steps.length === 0) return false;
+  dispatch?.(tr);
   return true;
 };
 
@@ -337,14 +352,16 @@ const turn = (value?: string): Command => (state, dispatch) => {
   const wrap = wraps ? nodeOf(state, kind === 'quote' ? 'quote' : kind === 'bullets' ? 'bullet_list' : 'ordered_list') : null;
   if (target === undefined || wrap === undefined || kindOf(state) === kind) return false;
   const tr = state.tr;
-  let now = state;
+  const { $from, $to } = state.selection;
+  const end = endOf(state.selection);
+  let now = end === $to.pos ? state : state.apply(state.tr.setSelection(TextSelection.between($from, state.doc.resolve(end), -1)));
   /** Each command on the state the last one left, its steps gathered into the one transaction. */
   const run = (command: Command): boolean =>
     command(now, (next) => {
       for (const step of next.steps) tr.step(step);
       now = now.apply(next);
     });
-  for (let left = 32; left > 0 && run(liftOut); left--);
+  for (let level = 32; level > 0 && run(liftOut); level--);
   run(setBlockType(target, level === undefined ? undefined : { level: Number(level) }));
   if (wrap !== null && !run(wrap === nodeOf(state, 'quote') ? wrapIn(wrap) : wrapInList(wrap))) return false;
   if (tr.steps.length === 0) return false;
