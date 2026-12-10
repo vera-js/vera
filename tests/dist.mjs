@@ -74,6 +74,7 @@ export const ENTRY = {
   'vera-components/rich-text-editor': ['components/rich-text-editor', 'vera-rich-text-editor'],
   'vera-components/rich-text-editor/element': ['components/rich-text-editor', 'vera-rich-text-editor-element'],
   'vera-components/rich-text-editor/live': ['components/rich-text-editor', 'vera-rich-text-editor-live'],
+  'vera-components/rich-text-editor/list-view': ['components/rich-text-editor', 'vera-rich-text-editor-list-view'],
   'vera-components/gradient-editor': ['components/gradient-editor', 'vera-gradient-editor'],
   'vera-components/gradient-editor/element': ['components/gradient-editor', 'vera-gradient-editor-element'],
   'vera-components/color-picker': ['components/color-picker', 'vera-color-picker'],

@@ -96,6 +96,7 @@ const PACKAGES = {
   '@vera-components/gradient-editor': 'vera-components/gradient-editor',
   '@vera-components/markdown-editor': 'vera-components/markdown-editor',
   '@vera-components/rich-text-editor': 'vera-components/rich-text-editor',
+  '@vera-components/rich-text-editor/list-view': 'vera-components/rich-text-editor/list-view',
   '@vera-components/code-editor': 'vera-components/code-editor',
   '@vera-components/radio-group': 'vera-components/radio-group',
   '@vera-components/rating': 'vera-components/rating',

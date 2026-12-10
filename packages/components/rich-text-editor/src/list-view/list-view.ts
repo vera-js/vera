@@ -304,6 +304,8 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
         mark();
         return {
           update: () => {
+            /** A change while a row is held (another hand's step, the page's, a key) moves the rows under it: the hold ends, nothing moves. */
+            if (held !== null && view.state.doc !== drawn) letGo();
             draw();
             mark();
           },

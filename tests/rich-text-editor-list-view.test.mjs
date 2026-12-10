@@ -216,6 +216,32 @@ test('Alt+↑ moves an item among its list\'s items; the first block goes nowher
   done();
 });
 
+/** A handle held, slid over the last row and let go, with `change` dispatched while it is held. jsdom has no layout: every row is at 0. */
+const holdAndDrop = ({ nav, view, items }, change) => {
+  const handleOf = (item) => item.querySelector('[data-vera-part="list-view-handle"]');
+  win.Element.prototype.setPointerCapture ??= () => {};
+  const last = () => items().at(-1);
+  win.document.elementFromPoint = () => last();
+  handleOf(items()[1]).dispatchEvent(new win.MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
+  assert.ok(nav.hasAttribute('data-moving'), 'CONTROL: the row is held');
+  nav.querySelector('[role="tree"]').dispatchEvent(new win.MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 10 }));
+  change?.(view);
+  nav.querySelector('[role="tree"]').dispatchEvent(new win.MouseEvent('pointerup', { bubbles: true, clientX: 5, clientY: 10 }));
+};
+
+test('a document change while a row is held lets it go: nothing moves, and the change stands', () => {
+  const control = make('<p>one</p><p>two</p><p>three</p>');
+  holdAndDrop(control);
+  assert.deepEqual(control.labels(), ['1 Paragraph: one', '1 Paragraph: three', '1 Paragraph: two'], 'CONTROL: held and let go over the last row, the block moves');
+  control.done();
+
+  const changed = make('<p>one</p><p>two</p><p>three</p>');
+  holdAndDrop(changed, (view) => view.dispatch(view.state.tr.insert(0, view.state.schema.nodes.paragraph.create(null, view.state.schema.text('new')))));
+  assert.deepEqual(changed.labels(), ['1 Paragraph: new', '1 Paragraph: one', '1 Paragraph: two', '1 Paragraph: three']);
+  assert.equal(changed.nav.hasAttribute('data-moving'), false, 'the hold is over');
+  changed.done();
+});
+
 test('the nav is given back as the page wrote it when the editor goes', () => {
   const { nav, release, done } = make();
   assert.ok(nav.querySelector('[role="tree"]'), 'CONTROL: the tree is in the nav while live');
