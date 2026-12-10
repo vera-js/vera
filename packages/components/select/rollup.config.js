@@ -14,9 +14,10 @@ import pkg from './package.json' with { type: 'json' };
  * core: the controllers' stores must live in the same core the app renders with — a bundled
  * private copy would hold state nothing else can see. The importmap resolves both on a CDN page.
  * @verajs/renderer/slots joins them: slotted() reads the wired module's HOSTS map, so a bundled
- * copy would read an empty one — the same shared-module rule.
+ * copy would read an empty one — the same shared-module rule. `./window` stays external by its own name, so an app's
+ * bundler makes a lazy chunk of it.
  */
-const external = ['@verajs/core', '@vera-hooks/listbox', '@verajs/renderer/spread', '@verajs/renderer/keyed', '@verajs/renderer/slots'];
+const external = ['@verajs/core', '@vera-hooks/listbox', '@verajs/renderer/spread', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@vera-components/select/window'];
 
 /**
  * Core's root and release-on-unmount set are `_$r$` and `_$c$`, sigiled, so no mangling regex can rename the reads (a
@@ -33,4 +34,6 @@ export default [
   }),
   /** `./fonts` is plain functions over the options: apart, since few selects are of fonts. */
   defaultRollupConfig(`${pkg.filename}-fonts`, external, mangle, { input: 'src/fonts.ts', alwaysExternal: external }),
+  /** `./window`: the rows in view of a long list, loaded by the element when its options pass the threshold. */
+  defaultRollupConfig(`${pkg.filename}-window`, external, mangle, { input: 'src/window/window.ts', alwaysExternal: external }),
 ];
