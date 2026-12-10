@@ -109,6 +109,17 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let mean = ROW;
   /** An open asked for a row: the next settle scrolls the list there instead of reading where it is. */
   let showing = false;
+  /**
+   * The list was scrolled to its end: it stays there as rows near the end measure taller or shorter than estimated, as a
+   * reader who dragged to the bottom expects the last row in view, not 8 px below it (Chromium, Firefox and WebKit, Windows).
+   */
+  let ended = false;
+  /**
+   * Where the window last moved the view, unrounded. WebKit keeps a whole-pixel scrollTop, so a move read back and moved
+   * again is rounded twice (1.18 px off, measured on WebKit on Windows); while the list is within a pixel of it, it is
+   * the place, and a correction is rounded once.
+   */
+  let wrote = -1;
   /** The list this window listens to: the one the last settle was given. */
   let bound: HTMLElement | null = null;
 
@@ -132,6 +143,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       frame = 0;
       top = list.scrollTop;
       height = list.clientHeight;
+      ended = top + height >= list.scrollHeight - 1;
       follow();
     });
   };
@@ -142,6 +154,11 @@ export const createWindow = (redraw: () => void): SelectWindow => {
    * row gets, is the size the settle just measured, so it settles nothing. That is also why the settle at the open is
    * safe before the menu has layout: its rows measure 0 and are skipped, and their first real size differs from the 0
    * recorded, so they settle then. Rows no longer drawn are let go.
+   *
+   * From a report, the settle only measures and moves the view; watching new rows and drawing others wait a frame. A row
+   * watched, or drawn, while the observer delivers is a report it cannot deliver in that frame, which every engine says
+   * as an error ("ResizeObserver loop completed with undelivered notifications"), measured on Chromium, Firefox and
+   * WebKit on Windows.
    */
   let sizes: ResizeObserver | null = null;
   const watched = new Set<Element>();
@@ -153,8 +170,10 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       const size = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height;
       if (known.get(entry.target) !== size) changed = true;
     }
-    if (changed && bound !== null) settle(bound);
+    if (changed && bound !== null) settle(bound, true);
   };
+  /** The frame after a report, when its settle watches and draws. */
+  let later = 0;
 
   const bind = (list: HTMLElement): void => {
     bound?.removeEventListener('scroll', scrolled);
@@ -167,7 +186,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     watched.clear();
   };
 
-  const settle = (list: HTMLElement): void => {
+  const settle = (list: HTMLElement, reported = false): void => {
     if (list !== bound) bind(list);
     height = list.clientHeight;
     if (showing) {
@@ -197,9 +216,20 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     if (measured > 0) mean = sum / measured;
     /** Rows above the view grew or shrank: the view moves with them, so what was in view stays. */
     const moved = rows.offsetOf(seen) - before;
-    if (moved !== 0) {
-      list.scrollTop = top + moved;
-      top = list.scrollTop;
+    if (ended) list.scrollTop = list.scrollHeight;
+    else if (moved !== 0) {
+      const at = Math.abs(list.scrollTop - wrote) < 1 ? wrote : top;
+      wrote = at + moved;
+      list.scrollTop = wrote;
+    }
+    top = list.scrollTop;
+    if (reported) {
+      if (later === 0)
+        later = requestAnimationFrame(() => {
+          later = 0;
+          settle(list);
+        });
+      return;
     }
     const Observer = list.ownerDocument.defaultView?.ResizeObserver;
     if (Observer !== undefined) {
