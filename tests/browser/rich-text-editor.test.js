@@ -603,6 +603,51 @@ describe('rich-text-editor: the floating toolbar', () => {
     expect(middle > column.left + column.width / 3 && middle < column.right - column.width / 3, `${ON}: its center ${middle} in the middle third of ${column.left}..${column.right}`).to.equal(true);
   });
 
+  it('Alt+F10 goes to a fixed toolbar\'s first control, and Escape in it comes back to the editor', async () => {
+    const { host, bar } = floating('<p>one two</p>', { attributes: '' });
+    await settled(host);
+    caretAfter(host, 'one');
+    await sendKeys({ press: 'Alt+F10' });
+    await until(() => document.activeElement === bar.querySelector('button'), 'the first control focused', 2000);
+    await sendKeys({ press: 'Escape' });
+    await until(() => document.activeElement === editorOf(host), 'back in the editor', 2000);
+  });
+
+  it('Escape that a control in the toolbar used keeps focus there (CONTROL: an unused Escape comes back)', async () => {
+    const { host, bar } = floating('<p>one two</p>', { attributes: '' });
+    await settled(host);
+    const button = bar.querySelector('button');
+    const used = (event) => { if (event.key === 'Escape') event.preventDefault(); };
+    button.addEventListener('keydown', used);
+    caretAfter(host, 'one');
+    await sendKeys({ press: 'Alt+F10' });
+    await until(() => document.activeElement === button, 'the first control focused', 2000);
+    await sendKeys({ press: 'Escape' });
+    await frame();
+    expect(document.activeElement === button, `${ON}: a used Escape stays`).to.equal(true);
+    button.removeEventListener('keydown', used);
+    await sendKeys({ press: 'Escape' });
+    await until(() => document.activeElement === editorOf(host), 'CONTROL: back in the editor', 2000);
+  });
+
+  it('Alt+F10 reaches a floating toolbar while it is shown, and does nothing while it is hidden (CONTROL)', async () => {
+    const { host, bar } = floating('<p>one two three</p>');
+    host.style.display = 'block';
+    host.style.margin = '120px 200px';
+    await settled(host);
+    caretAfter(host, 'one');
+    await frame();
+    await sendKeys({ press: 'Alt+F10' });
+    await frame();
+    expect(document.activeElement === editorOf(host), `${ON}: CONTROL: hidden, nothing to reach`).to.equal(true);
+    selectText(host, 'two');
+    await until(() => isOpen(bar), 'CONTROL: shown on the selection', 2000);
+    await sendKeys({ press: 'Alt+F10' });
+    await until(() => document.activeElement === bar.querySelector('button'), 'the first control focused', 2000);
+    await frame();
+    expect(isOpen(bar), `${ON}: still shown with focus in it`).to.equal(true);
+  });
+
   it('stays while Tab takes focus into it from a selection', async () => {
     const { host, bar } = floating('<p>one two three</p>');
     host.style.display = 'block';

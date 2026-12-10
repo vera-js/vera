@@ -20,12 +20,13 @@ import { packageFiles } from '../scripts/packages.mjs';
 
 /**
  * File, then the exact comment line, each read before it was let in: the real words the pattern also matches (Unicode's
- * C0 and C1 control sets, the F4 key). **An entry whose line is gone fails the suite**, so a fixed line cannot leave a dead allowance behind
+ * C0 and C1 control sets, the F4 and F10 keys). **An entry whose line is gone fails the suite**, so a fixed line cannot leave a dead allowance behind
  * to excuse the same text silently if it returns.
  */
 const ALLOWED = new Set([
   "packages/components-utils/src/picker.ts|   * The keys that open the engine's own picker in a date or time field: Space, Alt+ArrowDown and F4, in one engine or",
   "packages/components/date-picker/src/element.ts|   * The keys that open the engine's own picker in the field: Space in Chromium and Firefox, Alt+ArrowDown and F4 in",
+  "packages/components/rich-text-editor/src/element.ts|   * Alt+F10 from the editor goes to the toolbar's first control that is shown and can be pressed, wherever the page put the toolbar (TinyMCE",
   "packages/shared-utils/src/markup-grammar.ts| * matters: leading C0 controls and spaces are stripped, ASCII tab, LF and CR are removed anywhere, and",
   "packages/ssr/src/vera/escaping.ts| * URL Standard's parser reads a scheme: leading C0 controls and spaces stripped, ASCII tab, LF and CR",
   "packages/ssr/src/vera/escaping.ts| * The C1 numbers a parser reads as Windows-1252: `&#128;` is `€`, not U+0080. The HTML standard's table, by",

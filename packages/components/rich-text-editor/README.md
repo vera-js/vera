@@ -46,7 +46,7 @@ document.body.innerHTML = `
   paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets`, `numbers`, `indent`, `outdent`, `move-up`, `move-down` (the block the selection is in changes place with its neighbor), `insert` (the `/` list on a new paragraph), `turn` (below), `undo` and `redo`. A button with
   `aria-pressed` says whether its command is on at the selection, and an item with `aria-checked` the same. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
   before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
-- **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block), Enter at the end of a code block after two empty lines (out of it, the two lines gone: the `code-enter` command), Alt-ArrowUp and Alt-ArrowDown (move the block).
+- **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block), Enter at the end of a code block after two empty lines (out of it, the two lines gone: the `code-enter` command), Alt-ArrowUp and Alt-ArrowDown (move the block), Alt-F10 (to the toolbar's first control, while it is shown) and Escape in the toolbar (back to the text, unless a control in it used the Escape).
   Mod is Meta on Apple platforms and Control elsewhere.
 - **The `/` list:** a slash typed at the start of an empty paragraph opens a list of blocks, from every plugin's `insert`; what you type
   after it narrows the list, arrows move in it, Enter or Tab makes the block (taking the slash and its text away), and Escape closes it and keeps

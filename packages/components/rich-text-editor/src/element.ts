@@ -202,6 +202,25 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
   const onMouseDown = (event: MouseEvent): void => {
     if (buttonOf(host, event) !== null && swap.live !== null) event.preventDefault();
   };
+  /**
+   * Alt+F10 from the editor goes to the toolbar's first control that is shown and can be pressed, wherever the page put the toolbar (TinyMCE
+   * and Gutenberg have the same key), and Escape in the toolbar goes back to the editor, unless a control in it (a menu) took the key.
+   */
+  const onKey = (event: KeyboardEvent): void => {
+    const { live } = swap;
+    if (toolbar === null || live === null || event.defaultPrevented) return;
+    const inside = toolbar.contains(event.target as Node);
+    if (event.key === 'Escape' && inside) {
+      event.preventDefault();
+      live.view.focus();
+      return;
+    }
+    if (event.key !== 'F10' || !event.altKey || inside) return;
+    const first = [...toolbar.querySelectorAll<HTMLElement>('button, [tabindex]')].find((control) => !control.matches(':disabled, [aria-disabled="true"]') && control.getClientRects().length > 0);
+    if (first === undefined) return;
+    event.preventDefault();
+    first.focus();
+  };
   const onClick = (event: MouseEvent): void => {
     const button = event.defaultPrevented ? null : buttonOf(host, event);
     if (button === null) return;
@@ -219,12 +238,14 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
   const controls: Controls = (host[CONTROLS] = { format, ready: swap.load, moved: onMove });
   host.addEventListener('mousedown', onMouseDown);
   host.addEventListener('click', onClick);
+  host.addEventListener('keydown', onKey);
   return () => {
     host[CONTROLS] = undefined;
     swap.release();
     win.cancelAnimationFrame(frame);
     host.removeEventListener('mousedown', onMouseDown);
     host.removeEventListener('click', onClick);
+    host.removeEventListener('keydown', onKey);
     pressed.giveBack();
     for (const [label, text] of labels) label.textContent = text;
     lent.giveBack();
