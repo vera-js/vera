@@ -88,3 +88,52 @@ test('a nested block a node selection holds is drawn chosen, as a top one is', (
   assert.equal(view.dom.querySelector('[data-vera-block="selected"]'), null, 'CONTROL: a caret chooses nothing');
   done();
 });
+
+/** A node selection of the first node named `name` whose text is `text`, as the handle makes one. */
+const choose = (view, name, text) => {
+  let at = -1;
+  view.state.doc.descendants((node, pos) => {
+    if (at === -1 && node.type.name === name && node.textContent === text) at = pos;
+  });
+  assert.ok(at >= 0, `CONTROL: a ${name} "${text}" is in the document`);
+  view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, at)));
+};
+
+test('Alt+Up on a nested block moves it among its holder\'s children and keeps it chosen; on a top block it moves the top block (CONTROL)', () => {
+  const field = win.document.createElement('textarea');
+  field.value = '<p>top</p><ol><li><p>soak</p></li><li><p>flatten</p></li></ol><blockquote><p>one</p><p>two</p></blockquote>';
+  win.document.body.append(field);
+  const live = createLive({ field, host: win.document.body, label: 'Text', plugins: [], lossy: () => false, prompt: () => '', before: () => true, onMove: () => {}, lend: UNLENT });
+  field.after(live.view.dom);
+  const view = live.prose;
+  choose(view, 'list_item', 'flatten');
+  assert.equal(live.format('move-up'), true);
+  assert.equal(field.value, '<p>top</p>\n<ol><li><p>flatten</p></li><li><p>soak</p></li></ol>\n<blockquote><p>one</p><p>two</p></blockquote>', 'the item, inside its list');
+  assert.equal(view.state.selection.node?.textContent, 'flatten', 'still chosen');
+  choose(view, 'paragraph', 'two');
+  assert.equal(live.format('move-up'), true);
+  assert.ok(field.value.endsWith('<blockquote><p>two</p><p>one</p></blockquote>'), "the quote's paragraph, inside its quote");
+  choose(view, 'quote', 'twoone');
+  assert.equal(live.format('move-up'), true);
+  assert.ok(field.value.startsWith('<p>top</p>\n<blockquote>'), 'CONTROL: a top block moves among the top blocks');
+  live.release();
+  field.remove();
+  live.view.dom.remove();
+});
+
+test("where the holder would refuse the new order nothing moves: a quote does not go above its item's paragraph", () => {
+  const field = win.document.createElement('textarea');
+  field.value = '<ol><li><p>soak</p><blockquote><p>ten minutes</p></blockquote></li></ol>';
+  win.document.body.append(field);
+  const live = createLive({ field, host: win.document.body, label: 'Text', plugins: [], lossy: () => false, prompt: () => '', before: () => true, onMove: () => {}, lend: UNLENT });
+  field.after(live.view.dom);
+  const view = live.prose;
+  const before = view.state.doc;
+  choose(view, 'quote', 'ten minutes');
+  assert.equal(live.format('move-up'), false, 'refused');
+  assert.equal(view.state.doc.eq(before), true, 'the document unchanged');
+  assert.equal(live.format('move-down'), false, 'CONTROL: nothing below it in the item either');
+  live.release();
+  field.remove();
+  live.view.dom.remove();
+});
