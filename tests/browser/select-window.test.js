@@ -83,15 +83,18 @@ it('rows above the view grow: the row at the top of the view stays within 1 px',
   expect(Math.abs(now - at) <= 1, `${ON}: moved from ${at} to ${now}`).to.equal(true);
 });
 
-it('grouped: down to the end and back, the first row is at the top again and every drawn group has its heading', async () => {
+it('grouped: down to the end and back, the first row is at the top again, and a group has its heading where its first row is drawn', async () => {
   const { select, list, row, root } = await place(many(1500, 3));
   select.open();
   await frames(2);
   for (let top = 0; top < list.scrollHeight; top += 3000) {
     list.scrollTop = top;
     await frames(2);
-    for (const group of root.querySelectorAll('[part="group"]'))
-      expect(group.querySelector('[part="group-label"]') !== null, `${ON}: a heading at ${top}`).to.equal(true);
+    for (const group of root.querySelectorAll('[part="group"]')) {
+      const first = group.querySelector('[part="option"]');
+      const starts = Number(first.getAttribute('data-index')) % 500 === 0;
+      expect((group.querySelector('[part="group-label"]') !== null) === starts, `${ON}: the heading at ${top}`).to.equal(true);
+    }
   }
   list.scrollTop = 0;
   await until(() => row(0) !== null, 'the first row again', 4000);
@@ -99,4 +102,23 @@ it('grouped: down to the end and back, the first row is at the top again and eve
   const first = row(0).getBoundingClientRect().top;
   const label = root.querySelector('[part="group-label"]').getBoundingClientRect().bottom;
   expect(Math.abs(first - label) <= 1, `${ON}: the first row sits under its heading (${first} vs ${label})`).to.equal(true);
+});
+
+it('a scroll redraw measures once or twice, and an idle list not at all', async () => {
+  const { select, list } = await place(many(1500));
+  select.open();
+  await frames(4);
+  let settles = 0;
+  const own = list.querySelectorAll.bind(list);
+  list.querySelectorAll = (selector) => {
+    if (selector.includes('data-index')) settles++;
+    return own(selector);
+  };
+  await frames(10);
+  expect(settles, `${ON}: idle`).to.equal(0);
+  list.scrollTop = 12000;
+  await frames(6);
+  /** CONTROL: the scroll drew other rows, so it measured. */
+  expect(settles >= 1 && settles <= 2, `${ON}: ${settles} settles`).to.equal(true);
+  delete list.querySelectorAll;
 });
