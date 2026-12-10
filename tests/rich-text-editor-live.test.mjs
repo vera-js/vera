@@ -397,6 +397,43 @@ test('unlink at the caret takes the whole link, across the text nodes another ma
   two.release();
 });
 
+test('an address pasted over chosen text links it; any other paste, or one with nothing chosen, is a paste', () => {
+  /** jsdom has no ClipboardEvent: the paste's event is the clipboard the handler reads. */
+  const paste = (live, text) => viewOf(live).pasteText(text, { clipboardData: { getData: (kind) => (kind === 'text/plain' ? text : '') } });
+  const asked = [];
+  const field = fieldOf('<p>see this page</p>');
+  const live = make(field, { before: (name, value) => (asked.push(`${name} ${value}`), true) });
+  selectText(live, 'this');
+  paste(live, '  https://a.b/c  ');
+  assert.equal(field.value, '<p>see <a href="https://a.b/c">this</a> page</p>');
+  assert.deepEqual(asked, ['link https://a.b/c'], 'the page is asked, as for a button');
+
+  const other = fieldOf('<p>see this page</p>');
+  const plain = make(other);
+  selectText(plain, 'this');
+  paste(plain, 'that');
+  assert.equal(other.value, '<p>see that page</p>', 'CONTROL: text that is no address takes the chosen text\'s place');
+  selectText(plain, 'page');
+  paste(plain, 'javascript:alert(1)');
+  assert.equal(other.value, '<p>see that javascript:alert(1)</p>', 'an address of a scheme a link refuses is pasted as text');
+  selectText(plain, 'see');
+  paste(plain, 'folder/page');
+  assert.equal(other.value, '<p>folder/page that javascript:alert(1)</p>', 'a relative path is text');
+  const caret = viewOf(plain);
+  caret.dispatch(caret.state.tr.setSelection(TextSelection.create(caret.state.doc, 1)));
+  paste(plain, 'https://a.b/');
+  assert.equal(other.value, '<p>https://a.b/folder/page that javascript:alert(1)</p>', 'with nothing chosen, the address is pasted as text');
+
+  const refused = fieldOf('<p>see this page</p>');
+  const no = make(refused, { before: () => false });
+  selectText(no, 'this');
+  paste(no, 'https://a.b/');
+  assert.equal(refused.value, '<p>see this page</p>', 'refused by the page: nothing pasted, the chosen text stays');
+  live.release();
+  plain.release();
+  no.release();
+});
+
 test('the empty document shows the textarea\'s placeholder; without one, the prompt once focused', () => {
   const field = fieldOf('', { placeholder: 'Write here' });
   const live = make(field);

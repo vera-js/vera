@@ -17,6 +17,7 @@ import { blockMarks, redraw } from './marks.js';
 import { scrollerOf, shownOf } from './scroller.js';
 import { floater, type Lend } from './floating.js';
 import { tools } from './tools.js';
+import { linking } from './linking.js';
 import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
 
@@ -142,6 +143,7 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
         ...plugins.flatMap((plugin) => plugin.proseMirror ?? []),
         blockMarks({ placeholder: () => field.placeholder, prompt }),
         tools({ host, run }),
+        linking({ run }),
       ],
     }),
     attributes: attributesOf,
