@@ -93,7 +93,8 @@ export const floater = (host: HTMLElement, boxOf: () => Box | null, lend: Lend):
   };
   /**
    * A scroll or a zoom moves the selection on screen and not in the text, and focus coming and going dispatches no transaction: the toolbar
-   * follows each in a frame. A pane's scroll does not bubble.
+   * follows each in a frame. A pane's scroll does not bubble. A phone's keyboard and a pinch move the visual viewport without scrolling the
+   * page, and what is seen of the text (`shownOf`) is that viewport: its `scroll` is followed as its `resize` is.
    */
   const onScroll = (): void => {
     if (placing === 0) placing = win.requestAnimationFrame(place);
@@ -102,6 +103,7 @@ export const floater = (host: HTMLElement, boxOf: () => Box | null, lend: Lend):
     if (floating !== null) {
       doc.removeEventListener('scroll', onScroll, { capture: true });
       win.visualViewport?.removeEventListener('resize', onScroll);
+      win.visualViewport?.removeEventListener('scroll', onScroll);
       host.removeEventListener('focusin', onScroll);
       host.removeEventListener('focusout', onScroll);
       floating.release();
@@ -120,6 +122,7 @@ export const floater = (host: HTMLElement, boxOf: () => Box | null, lend: Lend):
         if (floating !== null) {
           doc.addEventListener('scroll', onScroll, { passive: true, capture: true });
           win.visualViewport?.addEventListener('resize', onScroll);
+          win.visualViewport?.addEventListener('scroll', onScroll);
           host.addEventListener('focusin', onScroll);
           host.addEventListener('focusout', onScroll);
         }
