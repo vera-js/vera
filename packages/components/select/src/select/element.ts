@@ -1079,7 +1079,12 @@ export class VeraSelect extends HTMLElement {
         void import('@vera-components/select/window').then(({ createWindow }) => {
           const win = createWindow(() => tick.frame++);
           entry.win = win;
-          root.querySelector?.('[part="list"]')?.addEventListener('scroll', (event) => win.scrolled(event.currentTarget as HTMLElement), { passive: true });
+          const list = root.querySelector?.('[part="list"]') as HTMLElement | null | undefined;
+          if (list) {
+            list.addEventListener('scroll', () => win.scrolled(list), { passive: true });
+            /** The window keeps the view still as rows above it change size; the engine's own anchoring would move it twice. */
+            list.style.overflowAnchor = 'none';
+          }
           tick.frame++;
         });
       };
