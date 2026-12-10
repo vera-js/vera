@@ -111,8 +111,9 @@ test('mark rules as the closing character is typed; what is typed next is plain'
     ['~~gone~~', 's', 'gone'],
     ['`x = 1`', 'code', 'x = 1'],
   ]) {
-    const { view, type, done } = make('<p>a </p>');
-    type(typed);
+    /** The space typed, not written in the HTML: a paragraph's trailing space does not survive the parse. */
+    const { view, type, done } = make('<p>a</p>');
+    type(` ${typed}`);
     type('z');
     assert.equal(htmlOf(view), `<p>a <${tag}>${text}</${tag}>z</p>`, typed);
     done();
@@ -153,9 +154,10 @@ test('Backspace right after a rule gives back the characters as typed; after mor
   backspace();
   assert.equal(htmlOf(view), '<p># </p>', 'the heading is a paragraph again, with "# "');
   done();
+  /** After more typing the rule's undo is not taken: the heading stays (the letter Backspace deletes is the browser's, which jsdom has not; the browser rows press it). */
   const later = make('<p></p>');
   later.type('# ab');
   later.backspace();
-  assert.equal(htmlOf(later.view), '<h1>a</h1>', 'a plain Backspace: one letter');
+  assert.equal(htmlOf(later.view), '<h1>ab</h1>', 'not given back after more typing');
   later.done();
 });

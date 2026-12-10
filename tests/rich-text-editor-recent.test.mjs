@@ -47,7 +47,8 @@ const make = ({ remember = null, allow = () => true } = {}) => {
       if (!view.someProp('handleTextInput', (handle) => handle(view, from, to, letter))) view.dispatch(view.state.tr.insertText(letter, from, to));
     }
   };
-  const list = () => live.view.dom.parentNode?.querySelector('[data-vera-part="inserter-menu"]') ?? null;
+  /** This editor's own list, as its editable names it while open: several editors share the page. */
+  const list = () => win.document.getElementById(view.dom.getAttribute('aria-controls') ?? '') ?? null;
   /** The bare list's first group and its labels, after a fresh slash in a fresh empty paragraph at the end. */
   const bare = () => {
     view.dispatch(view.state.tr.insert(view.state.doc.content.size, view.state.schema.nodes.paragraph.create()));
