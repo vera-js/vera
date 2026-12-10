@@ -893,3 +893,40 @@ describe('rich-text-editor: the floating toolbar', () => {
     }
   });
 });
+
+describe('rich-text-editor wiring after the first paint', () => {
+  /** The editor without load="eager", in view: the page's textarea until it is wired. */
+  const plain = () => {
+    box.innerHTML = `<vera-rich-text-editor>${BUTTONS}<textarea aria-label="Text" rows="4"></textarea></vera-rich-text-editor>`;
+    return box.querySelector('vera-rich-text-editor');
+  };
+  const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
+
+  it('its first paint is the page\'s textarea, wired after it, and an editor in view then loads', async () => {
+    const host = plain();
+    expect(host.hasAttribute('data-vera-state'), `${ON}: not wired in the insertion task`).to.equal(false);
+    await frame();
+    expect(host.hasAttribute('data-vera-state'), `${ON}: not wired at the first frame`).to.equal(false);
+    await until(() => host.getAttribute('data-vera-state') !== null, 'wired after the paint', 2000);
+    await settled(host);
+    expect(host.getAttribute('data-vera-state'), `${ON}: in view, it loads`).to.equal('live');
+  });
+
+  it('ready() right after insertion wires it at once and loads', async () => {
+    const host = plain();
+    const loading = host.ready();
+    expect(host.getAttribute('data-vera-state'), `${ON}: wired by the call`).to.equal('loading');
+    expect(await loading, ON).to.equal(true);
+    expect(host.getAttribute('data-vera-state'), ON).to.equal('live');
+  });
+
+  it('removed before its first paint, it is never wired', async () => {
+    const host = plain();
+    /** The CONTROL: one inserted with it and kept is wired, so the wait was long enough. */
+    const kept = box.appendChild(document.createElement('vera-rich-text-editor'));
+    kept.innerHTML = '<textarea aria-label="Kept" rows="2"></textarea>';
+    host.remove();
+    await until(() => kept.getAttribute('data-vera-state') !== null, 'the kept one wired', 2000);
+    expect([host.hasAttribute('data-vera-state'), host.hasAttribute('data-vera-rich-text-editor')], `${ON}: nothing of ours on a host that left`).to.deep.equal([false, false]);
+  });
+});
