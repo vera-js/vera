@@ -154,7 +154,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/interactions` | 4 366 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
-| `@verajs/directives/remote` | 4 118 B | the remote pack — server-driven interactions |
+| `@verajs/directives/remote` | 4 141 B | the remote pack — server-driven interactions |
 | `@verajs/motion/core` | 13 257 B | the motion engine — compiler + writer, no directives engine, no packs |
 | `@verajs/motion/ssr` | 13 399 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion/client` | 3 401 B | the reader — delivery, drive and functions, no compiler |

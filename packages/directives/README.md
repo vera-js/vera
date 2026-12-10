@@ -65,7 +65,7 @@ re-exports every pack, while a typical app wires the engine plus expressions and
 | `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 366 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 257 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
 | `@verajs/directives/sensors` | <!--size:directives-sensors.gzip.bytes-->3 203 B<!--/size:directives-sensors.gzip.bytes--> | environment → state |
-| `@verajs/directives/remote` | <!--size:directives-remote.gzip.bytes-->4 118 B<!--/size:directives-remote.gzip.bytes--> | server-driven interactions |
+| `@verajs/directives/remote` | <!--size:directives-remote.gzip.bytes-->4 141 B<!--/size:directives-remote.gzip.bytes--> | server-driven interactions |
 
 Packs you never import cost nothing — pinned by a Rollup tree-shaking test, not asserted.
 
