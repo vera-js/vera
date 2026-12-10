@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 const ROOT = new URL('../', import.meta.url);
 /** `loop`: the sample loop's opening line (exactly once in the file); `gate`: the wait; `sample`: what starts a sample. */
 const TOOLS = [
-  { file: 'bench/components/race.mjs', loop: '  for (const arm of order) {', gate: 'thermalWait();', sample: 'engine.launch(LAUNCH)' },
+  { file: 'bench/components/race.mjs', loop: '  for (const arm of order) {', gate: 'await thermalWaitAsync();', sample: 'engine.launch(LAUNCH)' },
   { file: 'bench/dom/race.mjs', loop: '    while (queue.length) {', gate: 'await cool();', sample: 'startSampler()' },
 ];
 

@@ -36,20 +36,29 @@ const WINDOWS = process.platform === 'win32' && !process.env.CI;
 const pressure = () => Number(spawnSync('notifyutil', ['-g', 'com.apple.system.thermalpressurelevel'], { encoding: 'utf8' }).stdout?.trim().split(/\s+/)[1]);
 const pauseS = (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
 
+/** The level the thermal gates wait on: thrown when it cannot be read, so a gate fails closed rather than sampling ungated. */
+const thermalLevel = () => {
+  const level = pressure();
+  if (!Number.isInteger(level)) throw new Error('the thermal pressure level could not be read — refusing to sample ungated');
+  if (level !== 0) process.stdout.write(`  (thermal ${level}: pausing 60 s)\n`);
+  return level;
+};
+
 /**
  * **The per-sample thermal gate** for a tool that times its own samples (a race): on the macOS laptop it waits a minute at
- * a time while thermal pressure is above 0, and refuses when the level cannot be read; elsewhere it does nothing. The
- * one wait loop: `heavyBatch`'s per-step check is this same function. Unlike that check it is never skipped inside
- * another batch, because a batch gates its steps and a race times many samples within one step (a race tool copied
- * without a per-sample check sampled at pressure 1, 2026-12-10). Call it before each sample's launch and before its t0.
+ * a time while thermal pressure is above 0, and refuses when the level cannot be read; elsewhere it does nothing.
+ * `heavyBatch`'s per-step check is this same gate. Unlike that check it is never skipped inside another batch, because a
+ * batch gates its steps and a race times many samples within one step (a race tool copied without a per-sample check
+ * sampled at pressure 1, 2026-12-10). Call it before each sample's launch and before its t0. It BLOCKS the thread
+ * (Atomics.wait): a tool holding a browser or a server open across samples awaits `thermalWaitAsync` instead.
  */
 export const thermalWait = () => {
-  if (!LOCAL) return;
-  for (let level = pressure(); level !== 0; level = pressure()) {
-    if (!Number.isInteger(level)) throw new Error('the thermal pressure level could not be read — refusing to sample ungated');
-    process.stdout.write(`  (thermal ${level}: pausing 60 s)\n`);
-    pauseS(60);
-  }
+  if (LOCAL) while (thermalLevel() !== 0) pauseS(60);
+};
+
+/** `thermalWait` with a timer between readings, so a browser and an in-process server stay served while it waits. */
+export const thermalWaitAsync = async () => {
+  if (LOCAL) while (thermalLevel() !== 0) await new Promise((resolve) => setTimeout(resolve, 60_000));
 };
 
 /**

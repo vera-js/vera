@@ -47,7 +47,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { posix } from '../../scripts/fs-path.mjs';
-import { thermalWait } from '../../scripts/heavy-batch.mjs';
+import { thermalWaitAsync } from '../../scripts/heavy-batch.mjs';
 import { assertWholeBlocks, blockSize, createOrder, runSeed } from '../order.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -2481,8 +2481,9 @@ let browser = ENGINE === 'firefox' ? null : await engine.launch(LAUNCH);
 let version = '';
 try {
   for (const arm of order) {
-    /** Thermal pressure 0 before every sample, outside its timed window (scripts/heavy-batch.mjs). */
-    thermalWait();
+    /** Thermal pressure 0 before every sample, outside its timed window; awaited, since Chromium's and WebKit's browser
+     *  and this file's server stay open across samples (scripts/heavy-batch.mjs). */
+    await thermalWaitAsync();
     if (ENGINE === 'firefox') browser = await engine.launch(LAUNCH);
     version = browser.version();
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
