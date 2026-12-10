@@ -14,6 +14,7 @@ import type { RichTextPlugin } from '../element.js';
 import { BASE_KEYS, FEATURES } from './features.js';
 import { inserter } from './inserter.js';
 import { blockMarks, redraw } from './marks.js';
+import { tools } from './tools.js';
 import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
 
@@ -21,6 +22,8 @@ export { isKept } from './value.js';
 
 export type LiveOptions = {
   field: HTMLTextAreaElement;
+  /** The element: the gutter's tools let the pointer go only when it leaves it. */
+  host: HTMLElement;
   label: string;
   /** The page's, after ours, read once. */
   plugins: readonly RichTextPlugin[];
@@ -49,7 +52,7 @@ export type Live = LiveField & {
 /** A transaction that came from the textarea, which is not written back to it. */
 const FROM_FIELD = 'vera-from-field';
 
-export const createLive = ({ field, label, plugins: given, lossy, prompt, before, onMove }: LiveOptions): Live => {
+export const createLive = ({ field, host, label, plugins: given, lossy, prompt, before, onMove }: LiveOptions): Live => {
   const doc = field.ownerDocument;
   const plugins = [...FEATURES, ...given];
   const { schema, check, harmless } = schemaOf(plugins);
@@ -124,6 +127,7 @@ export const createLive = ({ field, label, plugins: given, lossy, prompt, before
         keymap(BASE_KEYS),
         ...plugins.flatMap((plugin) => plugin.proseMirror ?? []),
         blockMarks({ placeholder: () => field.placeholder, prompt }),
+        tools({ host, run }),
       ],
     }),
     attributes: attributesOf,

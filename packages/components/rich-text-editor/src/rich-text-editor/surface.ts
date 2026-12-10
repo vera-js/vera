@@ -28,6 +28,8 @@ export const richTextEditorSurface = {
   parts: [
     { name: 'editor', description: 'The live editor, in the place of the textarea.' },
     { name: 'placeholder', description: 'The empty block that shows the textarea\'s placeholder or the prompt, in data-placeholder.' },
+    { name: 'handle', description: 'A button in the gutter beside the block under the pointer, or the caret\'s: a press selects the block, a drag moves it.' },
+    { name: 'inserter', description: 'The + beside the handle: a new paragraph after the block, with the / list open on it.' },
     { name: 'inserter-menu', description: 'The / list of blocks, a listbox after the editor, hidden while closed.' },
     { name: 'inserter-group', description: 'A heading in the / list.' },
     { name: 'inserter-option', description: 'One block in the / list; aria-selected on the chosen one.' },

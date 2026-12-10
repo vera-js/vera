@@ -91,10 +91,6 @@ export const blockMarks = ({ placeholder, prompt }: MarksOptions): Plugin<Seen> 
           if (hovered !== key.getState(view.state)?.hovered) view.dispatch(view.state.tr.setMeta(key, { hovered }));
           return false;
         },
-        mouseleave: (view: EditorView) => {
-          if (key.getState(view.state)?.hovered !== null) view.dispatch(view.state.tr.setMeta(key, { hovered: null }));
-          return false;
-        },
         focus: (view: EditorView) => {
           view.dispatch(view.state.tr.setMeta(key, { focused: true }));
           return false;
@@ -110,3 +106,15 @@ export const blockMarks = ({ placeholder, prompt }: MarksOptions): Plugin<Seen> 
 
 /** Tells the plugin to draw again: a placeholder or a prompt was changed outside the document. */
 export const redraw = (view: EditorView): void => view.dispatch(view.state.tr.setMeta(key, {}));
+
+/** The start of the top-level block under the pointer, or null. */
+export const hoveredOf = (state: EditorState): number | null => key.getState(state)?.hovered ?? null;
+export const isFocused = (state: EditorState): boolean => key.getState(state)?.focused === true;
+
+/**
+ * The pointer has left the host, which holds the text and the gutter's tools. Not the editor's own `mouseleave`: on the way from a block to
+ * its handle the pointer leaves the text, and the handle would go from under it.
+ */
+export const letGo = (view: EditorView): void => {
+  if (hoveredOf(view.state) !== null) view.dispatch(view.state.tr.setMeta(key, { hovered: null }));
+};

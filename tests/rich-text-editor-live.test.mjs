@@ -40,7 +40,7 @@ const fieldOf = (html, attributes = {}) => {
   return field;
 };
 const make = (field, given = {}) => {
-  const live = createLive({ field, label: 'Text', plugins: [], lossy: () => false, prompt: () => 'Type / for blocks', before: () => true, onMove: () => {}, ...given });
+  const live = createLive({ field, host: win.document.body, label: 'Text', plugins: [], lossy: () => false, prompt: () => 'Type / for blocks', before: () => true, onMove: () => {}, ...given });
   field.after(live.view.dom);
   return live;
 };

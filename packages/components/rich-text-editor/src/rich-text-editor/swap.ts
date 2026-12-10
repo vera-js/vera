@@ -6,7 +6,7 @@ import { swapField } from '@verajs/components-utils';
 import type { Swap } from '@verajs/components-utils';
 import type { Live, LiveOptions } from '../live/live.js';
 
-type Given = Omit<LiveOptions, 'field' | 'label'> & {
+type Given = Omit<LiveOptions, 'field' | 'host' | 'label'> & {
   /** Once it is in the textarea's place. */
   made: (live: Live) => void;
   /** Development says why it did not load; a kept text is told apart by the element. */
@@ -21,7 +21,7 @@ export const swapping = (field: HTMLTextAreaElement, host: HTMLElement, { made, 
     create: async () => {
       const loaded = await import('@vera-components/rich-text-editor/live');
       isKept = loaded.isKept;
-      return (label) => loaded.createLive({ ...given, field, label });
+      return (label) => loaded.createLive({ ...given, field, host, label });
     },
     made: (live) => {
       made(live);

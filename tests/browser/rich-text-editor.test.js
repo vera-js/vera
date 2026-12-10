@@ -115,11 +115,12 @@ describe('rich-text-editor', () => {
   });
 
   /**
-   * ProseMirror reads a paste in a document of its own, where a picture loads nothing: this row holds the engine to that, and it holds with our
-   * cleaning taken out (planted, Chromium, Windows). The cleaning's own rows are tests/markup-check.test.mjs's.
+   * Our cleaning runs on a paste: the text of a raw-text element (`iframe`, `xmp`) is what it removes and what the schema alone keeps, since
+   * ProseMirror's parser reads an element it does not know by its children. Red with the cleaning taken out (planted, Chromium and WebKit,
+   * Windows). A picture's handler does not run either way: ProseMirror reads a paste in a document of its own.
    */
-  it('a pasted picture\'s handler does not run, where the same HTML in the page runs it (Chromium and WebKit; Firefox pins why not)', async () => {
-    const html = '<p>t</p><img src="data:," onerror="window.__veraRan = (window.__veraRan ?? 0) + 1">';
+  it('a paste is cleaned: a raw-text element\'s text does not come in, and a picture\'s handler does not run (Chromium and WebKit; Firefox pins why not)', async () => {
+    const html = '<p>t</p><iframe>evil-iframe</iframe><xmp>evil-xmp</xmp><img src="data:," onerror="window.__veraRan = (window.__veraRan ?? 0) + 1">';
     const data = new DataTransfer();
     data.setData('text/html', html);
     const carried = new ClipboardEvent('paste', { clipboardData: data }).clipboardData?.getData('text/html') ?? '';
@@ -144,6 +145,7 @@ describe('rich-text-editor', () => {
     await frame();
     editorOf(host).dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
     await until(() => field.value !== '<p>one</p>' && field.value.includes('t<'), 'the paste is in', 2000);
+    expect(field.value.includes('evil'), `${ON}: ${field.value}`).to.equal(false);
     /** An absence is read after a sentinel of the same kind, put in later, has fired. */
     const sentinel = document.body.appendChild(document.createElement('img'));
     sentinel.onerror = () => (window.__veraSentinel = true);
@@ -151,6 +153,33 @@ describe('rich-text-editor', () => {
     await until(() => window.__veraSentinel === true, 'the sentinel', 2000);
     sentinel.remove();
     expect(window.__veraRan, ON).to.equal(1);
+  });
+
+  it('a block\'s handle stays while the pointer goes from the block to it, and a press on it selects the block', async () => {
+    const { host } = place('<p>one</p><p>two</p><p>three</p>');
+    /** The gutter the look reserves: the tools sit in it, inside the element. */
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    const second = editorOf(host).children[1];
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const middle = (node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return [Math.round(left + width / 2), Math.round(top + height / 2)];
+    };
+    await sendMouse({ type: 'move', position: middle(second) });
+    await until(() => handle() !== null && !handle().hidden && second.getAttribute('data-vera-block') === 'hovered', 'the handle on the hovered block', 2000);
+    /** Out of the text and across the gutter, in steps, as a hand goes. */
+    const [, y] = middle(second);
+    const [toX] = middle(handle());
+    for (let x = Math.round(second.getBoundingClientRect().left) - 1; x >= toX; x -= 4) await sendMouse({ type: 'move', position: [x, y] });
+    await sendMouse({ type: 'move', position: middle(handle()) });
+    expect(handle().hidden, `${ON}: the handle is still there`).to.equal(false);
+    await press(handle());
+    await until(() => second.getAttribute('data-vera-block') === 'selected', 'the block selected', 2000);
+    /** CONTROL: the pointer leaving the element lets the block go. */
+    await sendMouse({ type: 'move', position: [2, 2] });
+    await until(() => editorOf(host).querySelector('[data-vera-block="hovered"]') === null, 'the hover let go', 2000);
   });
 
   it('the prompt is on the empty block the caret is in, never in the value', async () => {
