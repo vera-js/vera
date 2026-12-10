@@ -15,6 +15,7 @@ import { BASE_KEYS, FEATURES } from './features.js';
 import { inserter } from './inserter.js';
 import { blockMarks, redraw } from './marks.js';
 import { scrollerOf, shownOf } from './scroller.js';
+import { floater } from './floating.js';
 import { tools } from './tools.js';
 import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
@@ -54,6 +55,8 @@ export type Live = LiveField & {
    * while what it is for is seen.
    */
   selectionBox: () => { left: number; right: number; top: number; bottom: number } | null;
+  /** The toolbar that floats on the selection now (`toolbar="floating"`), or null for none: placed again, or given back. */
+  float: (toolbar: HTMLElement | null) => void;
 };
 
 /** A transaction that came from the textarea, which is not written back to it. */
@@ -165,6 +168,7 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
     },
   });
 
+  const floats = /*@__NOINLINE__*/ floater(host, () => live.selectionBox());
   const live: Live = {
     prose: view,
     view: {
@@ -187,7 +191,10 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
     adopt() {
       if (field.value !== written) live.set(field.value);
     },
-    release: () => view.destroy(),
+    release: () => {
+      floats.release();
+      view.destroy();
+    },
     format: (name, value) => {
       live.adopt();
       const done = run(name, value);
@@ -200,6 +207,7 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
     },
     has: (name) => commandOf(name) !== null,
     redraw: () => redraw(view),
+    float: (toolbar) => floats.set(toolbar),
     selectionBox: () => {
       const { selection } = view.state;
       /** Text only: a block or a picture selected as a whole (the handle's press) is no place for Bold or a link. */

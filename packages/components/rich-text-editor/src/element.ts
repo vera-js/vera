@@ -9,7 +9,7 @@
 import type { MarkSpec, NodeSpec } from 'prosemirror-model';
 import type { Command, EditorState, Plugin } from 'prosemirror-state';
 import { effect, isServer } from '@verajs/core';
-import { borrow, borrowStyle, isPopoverOpen, nextId, serveFound } from '@verajs/components-utils';
+import { borrow, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import type { Live } from './live/live.js';
@@ -127,74 +127,6 @@ const toolbarOf = (host: Element): HTMLElement | null => {
 };
 const ownButtons = (host: Element, selector: string): HTMLElement[] => [...host.querySelectorAll<HTMLElement>(selector)].filter((button) => button.closest(host.localName) === host);
 
-/** A floating toolbar: the author's, as a manual popover, anchored to a node of ours on the selection's box. */
-type Floating = { place: (box: { left: number; right: number; top: number; bottom: number } | null) => void; release: () => void };
-
-/**
- * `toolbar="floating"`: the toolbar goes in the top layer, where no scrolled pane clips it and no transformed ancestor moves it, anchored to the selection's box so that the look's `flip-block` puts it below the selection, never on it. Shown only while
- * the selection is seen (`selectionBox` is null otherwise), so to the eye it is clipped as the text is. The look places it, by
- * `position-anchor: var(--_vera-rich-text-editor-anchor)`. Null where the author made the toolbar a popover of their own: it is theirs.
- */
-const floatingOf = (host: HTMLElement, toolbar: HTMLElement): Floating | null => {
-  /** An engine without popovers keeps it where the page put it: that is a toolbar too. */
-  if (typeof toolbar.showPopover !== 'function') return null;
-  if (toolbar.hasAttribute('popover')) {
-    if (__DEV__) console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-own-popover', __DEV__ && PROSE['rich-text-editor-own-popover']()));
-    return null;
-  }
-  const lent = borrow();
-  const look = borrowStyle(toolbar);
-  lent.write(toolbar, 'popover', 'manual');
-  /**
-   * The anchor: a node of ours in the top layer on the selection's box. Not the shared stand-in: in the top layer no transformed ancestor
-   * moves it, so it needs none of the stand-in's measuring, and the components that share that one carry nothing of this. Shown before the
-   * toolbar, since one shown after its popup anchors nothing, on all three engines.
-   */
-  const name = `--${nextId('vera-rich-text-editor-')}`;
-  const anchor = host.ownerDocument.createElement('span');
-  anchor.setAttribute('aria-hidden', 'true');
-  anchor.setAttribute('data-vera-part', 'selection-anchor');
-  anchor.setAttribute('popover', 'manual');
-  anchor.style.cssText = `position:fixed;inset:auto;margin:0;padding:0;border:0;min-width:0;min-height:0;overflow:hidden;background:none;pointer-events:none;anchor-name:${name}`;
-  host.append(anchor);
-  look.write('--_vera-rich-text-editor-anchor', name);
-  /**
-   * Closed, it is out of sight by our own word, not only the engine's: Playwright's WebKit 27 on Windows lays a closed popover out in the
-   * flow, `display: block`, until the page's first `showPopover()`, so the selection was measured with the text a toolbar's height lower.
-   */
-  const hide = (): void => {
-    if (isPopoverOpen(toolbar)) toolbar.hidePopover();
-    if (isPopoverOpen(anchor)) anchor.hidePopover();
-    look.write('display', 'none');
-  };
-  look.write('display', 'none');
-  return {
-    place: (box) => {
-      if (box === null) {
-        /** Gone to by Tab, it stays where it was: a focused toolbar that vanished would leave focus nowhere. */
-        if (!toolbar.contains(toolbar.ownerDocument.activeElement)) hide();
-        return;
-      }
-      const { style } = anchor;
-      style.left = `${box.left}px`;
-      style.top = `${box.top}px`;
-      style.width = `${box.right - box.left}px`;
-      style.height = `${box.bottom - box.top}px`;
-      /** Open already, only the anchor moved. */
-      if (isPopoverOpen(toolbar)) return;
-      if (!isPopoverOpen(anchor)) anchor.showPopover();
-      look.write('display', '');
-      toolbar.showPopover();
-    },
-    release: () => {
-      hide();
-      anchor.remove();
-      look.giveBack();
-      lent.giveBack();
-    },
-  };
-};
-
 const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => {
   const win = field.ownerDocument.defaultView as Window & typeof globalThis;
   const lent = borrow();
@@ -207,24 +139,6 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
   /** Named for the look, fixed or floating: it is the author's, so the name is given back. */
   const toolbar = /*@__NOINLINE__*/ toolbarOf(host);
   if (toolbar !== null) lent.write(toolbar, 'data-vera-part', 'toolbar');
-  /** Made when the toolbar first floats; undefined while it never has, null where the author's popover keeps it theirs. */
-  let floating: Floating | null | undefined;
-  let placing = 0;
-
-  /** The floating toolbar on the selection, or hidden; back at rest once `toolbar` is no longer "floating". */
-  const place = (): void => {
-    placing = 0;
-    const { live } = swap;
-    if (toolbar === null || live === null) return;
-    if (host.toolbar !== 'floating') {
-      floating?.release();
-      floating = undefined;
-      return;
-    }
-    /** Asked once: null is the answer "the author's popover", not "not yet". */
-    if (floating === undefined) floating = /*@__NOINLINE__*/ floatingOf(host, toolbar);
-    floating?.place(live.selectionBox());
-  };
   /** Whether each button's command is on at the selection, for those with `aria-pressed`. */
   const mark = (): void => {
     frame = 0;
@@ -232,14 +146,11 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
     if (live === null) return;
     for (const button of ownButtons(host, '[data-format][aria-pressed]'))
       pressed.write(button, 'aria-pressed', String(live.isOn(button.getAttribute('data-format') ?? '', button.getAttribute('value') ?? undefined)));
-    place();
+    /** Floating, on the selection, or back where the page put it: the live editor does it, since it floats only on a live selection. */
+    live.float(toolbar !== null && host.toolbar === 'floating' ? toolbar : null);
   };
   const onMove = (): void => {
     if (frame === 0) frame = win.requestAnimationFrame(mark);
-  };
-  /** A scroll or a zoom moves the selection on screen and not in the text: only the toolbar follows. */
-  const onScroll = (): void => {
-    if (floating && placing === 0) placing = win.requestAnimationFrame(place);
   };
 
   const swap = swapping(field, host, {
@@ -297,24 +208,12 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
   const controls: Controls = (host[CONTROLS] = { format, ready: swap.load, moved: onMove });
   host.addEventListener('mousedown', onMouseDown);
   host.addEventListener('click', onClick);
-  /** Focus coming and going dispatches no transaction, and decides whether the floating toolbar is shown. */
-  host.addEventListener('focusin', onMove);
-  host.addEventListener('focusout', onMove);
-  /** A pane's scroll does not bubble: heard on the way down. */
-  field.ownerDocument.addEventListener('scroll', onScroll, { passive: true, capture: true });
-  win.visualViewport?.addEventListener('resize', onScroll);
   return () => {
     host[CONTROLS] = undefined;
     swap.release();
     win.cancelAnimationFrame(frame);
-    win.cancelAnimationFrame(placing);
-    floating?.release();
     host.removeEventListener('mousedown', onMouseDown);
     host.removeEventListener('click', onClick);
-    host.removeEventListener('focusin', onMove);
-    host.removeEventListener('focusout', onMove);
-    field.ownerDocument.removeEventListener('scroll', onScroll, { capture: true });
-    win.visualViewport?.removeEventListener('resize', onScroll);
     pressed.giveBack();
     lent.giveBack();
   };
