@@ -5,7 +5,7 @@
  *
  * Drawn once, when the editor is live, into a `<dialog>` the page gives: the keys cannot change while it lives, and a dialog's open and close
  * events are not on every engine yet. The page opens it as it likes; `Shift-Alt-h` opens it from the text, and closing it puts the focus back
- * in the text. A table, so a screen reader reads each command with its keys; the keys as this platform writes them (⌘⇧Z on Apple's,
+ * in the text. A table, so a screen reader reads each command with its keys; the keys as this platform writes them (⇧⌘Z on Apple's,
  * Ctrl+Shift+Z elsewhere).
  */
 import { Plugin } from 'prosemirror-state';
@@ -21,14 +21,18 @@ export type ShortcutsOptions = {
 
 const APPLE: Record<string, string> = { Mod: '⌘', Cmd: '⌘', Meta: '⌘', Ctrl: '⌃', Shift: '⇧', Alt: '⌥' };
 const OTHER: Record<string, string> = { Mod: 'Ctrl', Cmd: 'Ctrl', Meta: 'Win' };
-const ARROWS: Record<string, string> = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+const APPLE_ORDER: Record<string, number> = { Ctrl: 0, Alt: 1, Shift: 2, Mod: 3, Cmd: 3, Meta: 3 };
+const OTHER_ORDER: Record<string, number> = { Mod: 0, Ctrl: 0, Cmd: 0, Meta: 1, Alt: 2, Shift: 3 };
+const ARROWS: Record<string, string> ={ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
 
-/** A key as ProseMirror names it (`Mod-Shift-z`), as this platform writes it: `⌘⇧Z` on Apple's, `Ctrl+Shift+Z` elsewhere. */
+/** A key as ProseMirror names it (`Mod-Shift-z`), as this platform writes it: `⇧⌘Z` on Apple's, `Ctrl+Shift+Z` elsewhere. */
 export const keyWords = (key: string, apple: boolean): string => {
   const parts = key.split('-');
   const last = parts.pop() ?? '';
   const name = ARROWS[last] ?? (last.length === 1 ? last.toUpperCase() : last);
-  const mods = parts.map((mod) => (apple ? APPLE : OTHER)[mod] ?? mod);
+  /** In the platform's own order: Apple's menus write ⌃⌥⇧⌘; Windows' and the web's write Ctrl+Alt+Shift. */
+  const rank = apple ? APPLE_ORDER : OTHER_ORDER;
+  const mods = parts.sort((a, b) => (rank[a] ?? 9) - (rank[b] ?? 9)).map((mod) => (apple ? APPLE : OTHER)[mod] ?? mod);
   return apple ? `${mods.join('')}${name}` : [...mods, name].join('+');
 };
 

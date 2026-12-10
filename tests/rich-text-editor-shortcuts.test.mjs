@@ -36,14 +36,15 @@ const make = (plugins = []) => {
   const field = win.document.createElement('textarea');
   field.value = '<p>one</p>';
   win.document.body.append(field);
-  const live = createLive({ field, host: win.document.body, label: 'Text', plugins, lossy: () => false, prompt: () => '', before: () => true, onMove: () => {}, lend: UNLENT });
+  const asked = [];
+  const live = createLive({ field, host: win.document.body, label: 'Text', plugins, lossy: () => false, prompt: () => '', before: (name) => (asked.push(name), true), onMove: () => {}, lend: UNLENT });
   field.after(live.view.dom);
   const done = () => {
     live.release();
     field.remove();
     live.view.dom.remove();
   };
-  return { live, view: live.prose, done };
+  return { live, view: live.prose, field, asked, done };
 };
 const rows = (view) => keysOf(view.state).map(({ name, words, keys }) => `${name} ${words}: ${keys.join(' ')}`);
 
@@ -76,9 +77,10 @@ test('a page\'s plugin that takes one of our keys is shown as the command the ke
   done();
 });
 
-test('keys as the platform writes them', () => {
-  assert.deepEqual(['Mod-Shift-z', 'Alt-ArrowUp', 'Shift-Enter', 'Mod-b'].map((key) => keyWords(key, false)), ['Ctrl+Shift+Z', 'Alt+↑', 'Shift+Enter', 'Ctrl+B']);
-  assert.deepEqual(['Mod-Shift-z', 'Alt-ArrowUp', 'Shift-Enter', 'Mod-b'].map((key) => keyWords(key, true)), ['⌘⇧Z', '⌥↑', '⇧Enter', '⌘B']);
+test('keys as the platform writes them, its modifiers in its own order (Apple\'s menus: ⌃⌥⇧⌘; elsewhere Ctrl+Alt+Shift)', () => {
+  const keys = ['Mod-Shift-z', 'Shift-Alt-h', 'Alt-ArrowUp', 'Shift-Enter', 'Mod-b'];
+  assert.deepEqual(keys.map((key) => keyWords(key, false)), ['Ctrl+Shift+Z', 'Alt+Shift+H', 'Alt+↑', 'Shift+Enter', 'Ctrl+B']);
+  assert.deepEqual(keys.map((key) => keyWords(key, true)), ['⇧⌘Z', '⌥⇧H', '⌥↑', '⇧Enter', '⌘B']);
 });
 
 test('the panel: a table in the page\'s dialog, a row per command, its own key among them; Shift+Alt+H opens it; given back when the editor goes', () => {
@@ -90,17 +92,20 @@ test('the panel: a table in the page\'s dialog, a row per command, its own key a
     opened++;
     dialog.setAttribute('open', '');
   };
-  const { live, done } = make([shortcuts(dialog, { columns: ['Action', 'Keys'] })]);
+  const { live, field, asked, done } = make([shortcuts(dialog, { columns: ['Action', 'Keys'] })]);
+  let inputs = 0;
+  field.addEventListener('input', () => inputs++);
   const table = dialog.querySelector('[data-vera-part="shortcuts-table"]');
   assert.ok(table, 'the table is in the dialog');
   assert.deepEqual([...table.tHead.rows[0].cells].map((cell) => cell.textContent), ['Action', 'Keys']);
   const said = [...table.tBodies[0].rows].map((row) => `${row.cells[0].textContent}: ${row.cells[1].textContent}`);
   assert.ok(said.includes('Redo: Ctrl+Shift+Z or Ctrl+Y'), said.join(' | '));
-  assert.ok(said.includes('Keyboard shortcuts: Shift+Alt+H'), 'the panel\'s own key is in it');
+  assert.ok(said.includes('Keyboard shortcuts: Alt+Shift+H'), 'the panel\'s own key is in it');
   assert.equal(table.querySelectorAll('tbody th[scope="row"]').length, said.length, 'each row is headed by its command');
   assert.equal(dialog.hasAttribute('data-vera-shortcuts'), true);
   assert.equal(live.format('shortcuts'), true);
   assert.equal(opened, 1);
+  assert.deepEqual([asked, inputs], [['shortcuts'], 0], 'the page is asked, as for any command, so it may show its own help; nothing is written');
   assert.equal(live.format('shortcuts'), true, 'open already, it stays open');
   assert.equal(opened, 1);
   done();
