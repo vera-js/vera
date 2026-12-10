@@ -364,6 +364,8 @@ const step = async (act, ready, into) => {
 window.mount = async () => {
   const steps = [];
   await step(() => select.open(), () => shown(row(0)), steps);
+  /** Whether this page's select drew a window: read by the CONTROL, so a page that raced the fallback is seen. */
+  window.raceWindowed = root.querySelector('[part="gap"]') !== null;
   await step(() => { list().scrollTop = list().scrollHeight; }, () => shown(row(${LONG_COUNT - 1})), steps);
   await step(
     () => trigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true })),
@@ -2656,7 +2658,7 @@ try {
     page.on('pageerror', (e) => said.push(e.message));
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-    const { ms, seen, isolated, tick, steps, sheets, second, raceSteps } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
+    const { ms, seen, isolated, tick, steps, sheets, second, raceSteps, raceWindowed } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
       await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settled, settle))));
       const ramped = performance.now() + ramp;
       while (performance.now() < ramped);
@@ -2700,7 +2702,7 @@ try {
       }
       /** The mount's own steps where the page records them (Vera's page): innerHTML, append, flush, then the forced layout. */
       const steps = Array.isArray(s) ? [s[1] - s[0], s[2] - s[1], s[3] - s[2], t1 - s[3]] : null;
-      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second, raceSteps: window.raceSteps ?? null };
+      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second, raceSteps: window.raceSteps ?? null, raceWindowed: window.raceWindowed ?? null };
     }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1', race.visible === true]);
     if (!isolated) failed.push(`${arm}: the page is not cross-origin isolated`);
     ticks.push(tick);
@@ -2730,6 +2732,15 @@ try {
     if (second !== null) (secondTimes[arm] ??= []).push(second);
     if (steps) (stepTimes[arm] ??= []).push(steps);
     if (raceSteps) (ownSteps[arm] ??= []).push(raceSteps);
+    /**
+     * A race against its own base: the candidate's and the planted build's select draw a window and the base's does not.
+     * Either way round is the wrong bytes on the page (a map that sent the candidate to its fallback, or a base that is
+     * not the base), so the sample fails its CONTROL rather than read as a speed.
+     */
+    if (race.vsBase === true) {
+      const windowFor = arm.endsWith(' cand') || arm.endsWith(' P');
+      if (raceWindowed !== windowFor) failed.push(`${arm}: its select ${raceWindowed ? 'drew' : 'did not draw'} a window, and a ${windowFor ? 'candidate' : 'base'} arm ${windowFor ? 'must' : 'must not'}`);
+    }
     if (process.env.VERA_RACE_SHEETS === '1' && !(arm in sheetsSeen)) sheetsSeen[arm] = sheets;
     await page.close();
     if (ENGINE === 'firefox') await browser.close();
