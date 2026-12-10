@@ -1,0 +1,83 @@
+# @vera-components/rich-text-editor
+
+`<vera-rich-text-editor>`: a rich text editor over the `<textarea>` you write, whose HTML stays the form's. Private until launch.
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/rich-text-editor';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <label for="body">Text</label>
+    <vera-rich-text-editor>
+      <div role="toolbar" aria-label="Formatting">
+        <button type="button" data-format="bold" aria-pressed="false">Bold</button>
+        <button type="button" data-format="heading" value="2" aria-pressed="false">Heading</button>
+        <button type="button" data-format="bullets" aria-pressed="false">List</button>
+      </div>
+      <textarea id="body" name="body" rows="8"><p>Hello</p></textarea>
+    </vera-rich-text-editor>
+  </form>`;
+```
+
+- **The textarea stays the form's.** Its text is HTML, and the form, the label, validation, reset and restore are its own. With no script it is
+  a textarea, and the buttons do nothing.
+- **The live editor** takes the textarea's place to the eye. It is ProseMirror, in an entry of its own, `@vera-components/rich-text-editor/live`,
+  which the element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`.
+- **Install it** with `prosemirror-model`, `state`, `view`, `commands`, `history`, `keymap` and `schema-list`. With no bundler, map
+  those and the `live` entry in the page's import map.
+- **The host says where it is** in `data-vera-state`: `loading` while the textarea shows, `live` once the editor is in its place, `kept` where the
+  text is kept in the textarea (below), and `failed` where the editor could not load. Kept and failed, the `data-format` buttons are hidden, and
+  the host carries a note (`data-kept-note`, `data-failed-note`; the `keptNote` and `failedNote` properties, English by default) that is also the
+  textarea's `aria-description`.
+- **A text the editor would lose part of stays in the textarea.** At the load, the textarea's HTML is read by the schema. Where an element no
+  plugin reads, any text, the spacing of a `<pre>`, or the value of an `href`, `src` or `alt` would not come back, the host is `kept`, and
+  development lists what. Other attributes (`class`, `style`, `id`) are not counted: a paste from a word processor sheds them by design. `lossy`
+  on the host opens such a text all the same. **Not yet:** a value your script writes on the textarea after the editor is live is not checked
+  this way.
+- **The textarea is written before the page hears of a change**, block by block, so read it, and listen to its `input` and `change`, as before.
+  An empty document is an empty value. A value your script writes on it is taken in when the editor is focused, a command runs or the form is
+  submitted.
+- **Commands,** by a button's `data-format` anywhere in the element, with markdown-editor's names: `bold`, `italic`, `strike`, `code`, `link`
+  (`value` is the address; with none the link at the caret goes), `heading` (`value` is the level, 2 without one; the same level again is a
+  paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets`, `numbers`, `indent`, `outdent`, `undo` and `redo`. A button with
+  `aria-pressed` says whether its command is on at the selection. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
+  before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
+- **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block).
+  Mod is Meta on Apple platforms and Control elsewhere.
+- **The placeholder:** the textarea's own `placeholder` while the document is empty; else the `prompt` property ("Type / for blocks" without
+  one) on the empty block the caret is in. It is drawn by the block's `::before` from `data-placeholder`, and is never part of the value.
+
+## Plugins
+
+Our own features are plugins of the same shape as yours, so what you add is never second class: the core names only `doc`, `paragraph` and
+`text`. Set `plugins` before the editor loads; it is read once.
+
+```js
+import { toggleMark } from 'prosemirror-commands';
+
+editor.plugins = [{
+  name: 'highlight',
+  marks: { highlight: { parseDOM: [{ tag: 'mark' }], toDOM: () => ['mark', 0] } },
+  commands: { highlight: () => (state, dispatch) => toggleMark(state.schema.marks.highlight)(state, dispatch) },
+  active: { highlight: (state) => state.doc.rangeHasMark(state.selection.from, state.selection.to, state.schema.marks.highlight) },
+  keys: { 'Mod-Shift-h': 'highlight' },
+}];
+```
+
+- **`nodes` and `marks` are ProseMirror's own specs**, `parseDOM` and `toDOM` included. The order of `plugins` is the order in the schema,
+  after ours.
+- **A command** is made for the button's `value`: `(value) => (state, dispatch, view) => boolean`, ProseMirror's own command inside.
+- **`active`**, by a command's name, answers whether it is on, for `aria-pressed`.
+- **`keys`** name a command by its keys. A later plugin is asked first, and passes a key on by answering false.
+- **A name is one plugin's**: a node, mark or command named twice is refused, with both plugins named, and the textarea stays.
+- **What is drawn is checked, whatever a document holds.** A drawing is an array of allowed elements and attributes; an address must be http,
+  https, mailto, tel or relative; an attribute with no `validate` takes text, numbers, booleans and null alone; `style` takes custom properties
+  whose value passed a `validate`. A drawing that fails is drawn as a plain box around its content, and development names the plugin. `elements`
+  names what a plugin draws beyond ours; what can run or load (`script`, `iframe`, `object`, `embed`, `svg` and others) can never be named. A
+  paste is read in a document that loads and runs nothing, with only what is allowed.
+- **`harmless`** names elements of the plugin's own `parseDOM`, or wrappers around them, that may go without the text being kept.
+- **`proseMirror`** takes ProseMirror's own plugins as they are. It is the line where these promises end: they are your page's code.
