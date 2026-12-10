@@ -134,6 +134,50 @@ it('a search from far down the list starts the results at their top; with no sea
   expect(row(0) !== null && row(0).textContent.includes(query), `${ON}: the first match drawn`).to.equal(true);
 });
 
+it('a second search with as many matches as the first starts its results at their top too', async () => {
+  const { select, list, row, root } = await place(many(1500));
+  select.setAttribute('searchable', '');
+  select.open();
+  await frames(2);
+  const search = root.querySelector('[part="search"]');
+  const ask = async (query) => {
+    search.value = query;
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await frames(4);
+  };
+  /** "Option 1" matches 1, 10-19, 100-199 and 1000-1499: 612. "Option 2" matches 2, 20-29 and 200-299: 111. */
+  await ask('Option 1');
+  const first = root.querySelectorAll('[part="option"][aria-setsize]')[0]?.getAttribute('aria-setsize');
+  list.scrollTop = 6000;
+  await frames(4);
+  expect(list.scrollTop > 5000, `${ON}: CONTROL: scrolled into the first results`).to.equal(true);
+  /** "Option 3" matches as many as "Option 2"; the scroll is in "Option 2"'s results. */
+  await ask('Option 2');
+  list.scrollTop = 2000;
+  await frames(4);
+  const size = root.querySelectorAll('[part="option"][aria-setsize]')[0]?.getAttribute('aria-setsize');
+  await ask('Option 3');
+  expect(root.querySelectorAll('[part="option"][aria-setsize]')[0]?.getAttribute('aria-setsize'), `${ON}: CONTROL: as many matches`).to.equal(size);
+  expect(first !== size, `${ON}: CONTROL: the first search had another count`).to.equal(true);
+  expect(list.scrollTop, `${ON}: at the top`).to.equal(0);
+  expect(row(0) !== null && row(0).textContent.includes('Option 3'), `${ON}: the first match drawn`).to.equal(true);
+});
+
+it('options added at the end, as a list that loads more does: the view stays where the reader is', async () => {
+  const { select, list, root } = await place(many(1500));
+  select.open();
+  await frames(2);
+  list.scrollTop = 20000;
+  await frames(4);
+  const l = list.getBoundingClientRect();
+  const held = [...root.querySelectorAll('[part="option"]')].find((option) => option.getBoundingClientRect().bottom > l.top);
+  const at = held.getBoundingClientRect().top;
+  select.options = many(1600);
+  await frames(6);
+  expect(held.isConnected, `${ON}: CONTROL: the held row is still drawn`).to.equal(true);
+  expect(Math.abs(held.getBoundingClientRect().top - at) <= 1, `${ON}: moved from ${at} to ${held.getBoundingClientRect().top}`).to.equal(true);
+});
+
 it('grouped: down to the end and back, the first row is at the top again, and a group has its heading where its first row is drawn', async () => {
   const { select, list, row, root } = await place(many(1500, 3));
   select.open();

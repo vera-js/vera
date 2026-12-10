@@ -121,8 +121,10 @@ export const createWindow = (redraw: () => void): SelectWindow => {
    * The sizes the range keeps are estimates of the layout, not the layout: WebKit's 1/64-pixel layout units made a
    * correction computed from them miss by 1.29 px over five steps (WebKit, Windows).
    */
-  let anchor: Element | null = null;
+  let anchor: HTMLElement | null = null;
   let anchorAt = 0;
+  /** The held row's index when it was held: drawn again by value, a row the rows changed under keeps its node. */
+  let anchorIndex = '';
   /** The scrollTop the window last left: a scroll to anywhere else is the reader's. */
   let left = -1;
 
@@ -135,6 +137,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       if (rect.bottom > edge) {
         anchor = drawnRows[i];
         anchorAt = rect.top - edge;
+        anchorIndex = anchor.dataset['index'] ?? '';
         return;
       }
     }
@@ -154,18 +157,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let bound: HTMLElement | null = null;
 
   const range = (count: number) => {
-    /**
-     * Other rows (a search narrowed them, or new options): the list starts again at its top, as a filtered list shows its
-     * first match first. The held row is let go: drawn again by value at another index, holding it would keep the view
-     * where that option went, thousands of pixels into the results.
-     */
-    if (rows.count !== count) {
-      rows = createVirtualRange({ count, estimate: mean });
-      anchor = null;
-      ended = false;
-      top = 0;
-      showing = true;
-    }
+    if (rows.count !== count) rows = createVirtualRange({ count, estimate: mean });
     const seen = height > 0 ? height : VIEW;
     /** About one view more on each side: a fling over short rows does not show blank. */
     return rows.range({ top: Math.max(0, top - seen), height: seen * 3 });
@@ -258,14 +250,25 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     if (measured > 0) mean = sum / measured;
     /** The reader scrolled since the window last moved the view (its frame has not come yet): that place is the reader's. */
     const theirs = Math.abs(list.scrollTop - left) >= 1;
+    /**
+     * The rows changed under the held row (a search, options replaced): it is at another index, or gone. The list starts
+     * again at its top, as a filtered list shows its first match first; holding it would keep the view where that option
+     * went, far into the results. A scroll cannot do it, since the reader's frame holds a row in view first; options added
+     * at the end leave it where it is, so a list that loads more as it is read stays put.
+     */
+    const other = !theirs && anchor !== null && (!anchor.isConnected || anchor.dataset['index'] !== anchorIndex);
+    if (other) {
+      list.scrollTop = 0;
+      ended = false;
+    }
     /** Rows above the view grew or shrank, or a draw changed the gap above it: the view moves so what was in view stays. */
     if (ended) list.scrollTop = list.scrollHeight;
-    else if (!theirs && anchor !== null && anchor.isConnected) {
+    else if (!theirs && !other && anchor !== null && anchor.isConnected) {
       const drift = anchor.getBoundingClientRect().top - list.getBoundingClientRect().top - anchorAt;
       if (Math.abs(drift) > 0.01) move(list, drift);
     }
     left = top = list.scrollTop;
-    if (theirs || anchor === null || !anchor.isConnected || ended) hold(list, drawnRows);
+    if (theirs || other || anchor === null || !anchor.isConnected || ended) hold(list, drawnRows);
     if (reported) {
       if (later === 0)
         later = requestAnimationFrame(() => {
