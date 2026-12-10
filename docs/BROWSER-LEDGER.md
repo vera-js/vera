@@ -984,8 +984,10 @@ from another machine, or after that is undone, has a variable changed.
   0.06 ms. Over the empty element: 1.40 to 1.47 ms as wired at insertion; 0.95 without the in-view IntersectionObserver;
   0.69 without the wiring function too; 0.16 with setup returning at once (the declared properties). The three attribute
   writes the look keys on read nothing with no look linked. Chromium 159 and Firefox 159 passed 10% of the empty element at
-  0.66 and 0.30 ms. Consequence: the editor, which is the page's textarea until it goes live, wires itself after its first
-  paint (a frame, then a task), and `ready()` or `format()` before then wire it at once. (2026-12-10)
+  0.66 and 0.30 ms. A frame then a task did not clear it (1.35 ms: the task ran before the frame's next message), and a
+  signal with two effects waiting on it two frames on still read 0.44. Consequence: the editor, which is the page's textarea
+  until it goes live, makes one effect at connect and its wiring two frames on, and `ready()` or `format()` before then wire
+  it at once. (2026-12-10)
 
 ## Process and garbage
 
