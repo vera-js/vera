@@ -42,6 +42,11 @@
       "types": "./dist/development/vera-rich-text-editor-outline.d.ts",
       "development": "./dist/development/vera-rich-text-editor-outline.js",
       "default": "./dist/vera-rich-text-editor-outline.min.js"
+    },
+    "./shortcuts": {
+      "types": "./dist/development/vera-rich-text-editor-shortcuts.d.ts",
+      "development": "./dist/development/vera-rich-text-editor-shortcuts.js",
+      "default": "./dist/vera-rich-text-editor-shortcuts.min.js"
     }
   },
   "sideEffects": [

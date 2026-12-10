@@ -18,12 +18,15 @@ import { scrollerOf, shownOf } from './scroller.js';
 import { floater, type Lend } from './floating.js';
 import { tools } from './tools.js';
 import { linking } from './linking.js';
+import { keyTable } from './key-table.js';
 import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
 
 export { isKept } from './value.js';
 /** A block's move, for another entry (the List View) to import by `./live`'s name, so the page loads one copy of the engine. */
 export { dropAt, moved } from './features.js';
+/** The keys by command, for the shortcuts panel, by the same name. */
+export { keysOf, type KeyRow } from './key-table.js';
 
 export type LiveOptions = {
   field: HTMLTextAreaElement;
@@ -144,6 +147,7 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
         blockMarks({ placeholder: () => field.placeholder, prompt }),
         tools({ host, run }),
         /*@__NOINLINE__*/ linking({ host, run, lend }),
+        /*@__NOINLINE__*/ keyTable(plugins),
       ],
     }),
     attributes: attributesOf,

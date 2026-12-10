@@ -44,6 +44,8 @@ export type RichTextPlugin = {
   active?: Record<string, (state: EditorState, value?: string) => boolean>;
   /** A command's name by its keys: `Mod-Shift-h`. A later plugin is asked first, and passes on by answering false. */
   keys?: Record<string, string>;
+  /** A command's words, by its name, for the keyboard shortcuts panel: a command with keys and words is shown there. */
+  labels?: Record<string, string>;
   /** What it offers in the `/` list, in its order. */
   insert?: RichTextInsert[];
   /** Elements of its own `parseDOM`, or wrappers around them, that may go from a text without its being kept. */

@@ -29,4 +29,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-list-view`, external, mangle, { input: 'src/list-view/list-view.ts', alwaysExternal: external }),
   /** `./outline`: the headings, written into a nav the page gives; a plugin the page adds. */
   defaultRollupConfig(`${pkg.filename}-outline`, external, mangle, { input: 'src/outline/outline.ts', alwaysExternal: external }),
+  /** `./shortcuts`: the keyboard shortcuts panel, drawn into a dialog the page gives; a plugin the page adds. */
+  defaultRollupConfig(`${pkg.filename}-shortcuts`, external, mangle, { input: 'src/shortcuts/shortcuts.ts', alwaysExternal: external }),
 ];

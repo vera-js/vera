@@ -59,6 +59,9 @@
       "@vera-components/*/outline": [
         "./packages/components/*/src/outline/outline.ts"
       ],
+      "@vera-components/*/shortcuts": [
+        "./packages/components/*/src/shortcuts/shortcuts.ts"
+      ],
       "@vera-components/*/stepper": [
         "./packages/components/*/src/stepper.ts"
       ],

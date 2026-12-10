@@ -98,6 +98,7 @@ const PACKAGES = {
   '@vera-components/rich-text-editor': 'vera-components/rich-text-editor',
   '@vera-components/rich-text-editor/list-view': 'vera-components/rich-text-editor/list-view',
   '@vera-components/rich-text-editor/outline': 'vera-components/rich-text-editor/outline',
+  '@vera-components/rich-text-editor/shortcuts': 'vera-components/rich-text-editor/shortcuts',
   '@vera-components/code-editor': 'vera-components/code-editor',
   '@vera-components/radio-group': 'vera-components/radio-group',
   '@vera-components/rating': 'vera-components/rating',

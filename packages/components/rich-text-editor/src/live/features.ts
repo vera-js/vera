@@ -132,6 +132,7 @@ export const inline: RichTextPlugin = {
   },
   active: { bold: hasMark('strong'), italic: hasMark('em'), strike: hasMark('strike'), code: hasMark('code'), link: hasMark('link') },
   keys: { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-Shift-x': 'strike', 'Mod-e': 'code' },
+  labels: { bold: 'Bold', italic: 'Italic', strike: 'Strikethrough', code: 'Inline code' },
 };
 
 export const blocks: RichTextPlugin = {
@@ -226,6 +227,7 @@ export const blocks: RichTextPlugin = {
     'code-block': (state) => state.selection.$from.parent.type.name === 'code_block',
   },
   keys: { 'Shift-Enter': 'line-break', 'Mod-Enter': 'leave-code', Enter: 'code-enter' },
+  labels: { 'line-break': 'Line break', 'leave-code': 'Leave a code block' },
   insert: [
     { label: 'Text', words: ['paragraph'], description: 'Plain writing.', command: 'paragraph', group: 'Text' },
     { label: 'Title', words: ['h1'], description: 'The title of the whole text.', command: 'heading', value: '1', group: 'Text' },
@@ -448,12 +450,14 @@ export const moving: RichTextPlugin = {
   name: 'moving',
   commands: { 'move-up': move(-1), 'move-down': move(1) },
   keys: { 'Alt-ArrowUp': 'move-up', 'Alt-ArrowDown': 'move-down' },
+  labels: { 'move-up': 'Move the block up', 'move-down': 'Move the block down' },
 };
 
 export const undoing: RichTextPlugin = {
   name: 'history',
   commands: { undo: () => undo, redo: () => redo },
   keys: { 'Mod-z': 'undo', 'Mod-Shift-z': 'redo', 'Mod-y': 'redo' },
+  labels: { undo: 'Undo', redo: 'Redo' },
   proseMirror: [history()],
 };
 
