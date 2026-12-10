@@ -28,8 +28,12 @@ export type SelectWindow = {
   draw: (segments: Segment[], span: Span, active: number, uid: string, chosen: (option: SelectOption) => boolean) => unknown[];
   /** After a draw: measures the rows drawn and keeps the first row in view where it was. */
   settle: (list: HTMLElement) => void;
-  /** Moves the view to `index`'s row, as an open does with the chosen row before the menu paints. */
-  show: (index: number) => void;
+  /**
+   * The draw's span, with the select's bookkeeping kept here so the eager bundle carries one call: at an open, the view
+   * moves to `active` (the chosen row) before the menu paints; while open, the rows are measured once drawn. `active`
+   * past the rows (the create row) keeps none. `root` is where the list is.
+   */
+  view: (count: number, active: number, open: boolean, root: ParentNode) => Span;
 };
 
 /** A row's size before any is measured, and the list's height before it is laid out (a closed menu has none). */
@@ -109,6 +113,8 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let mean = ROW;
   /** An open asked for a row: the next settle scrolls the list there instead of reading where it is. */
   let showing = false;
+  /** Whether the last draw was open: an open shows the active row. */
+  let wasOpen = false;
   /**
    * The list was scrolled to its end: it stays there as rows near the end measure taller or shorter than estimated, as a
    * reader who dragged to the bottom expects the last row in view, not 8 px below it (Chromium, Firefox and WebKit, Windows).
@@ -314,9 +320,21 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     },
     draw,
     settle,
-    show: (index) => {
-      top = index > 0 ? rows.offsetOf(index) : 0;
-      showing = true;
+    view(count, active, open, root) {
+      const keep = active < count ? active : -1;
+      if (open && !wasOpen) {
+        top = keep > 0 ? rows.offsetOf(keep) : 0;
+        showing = true;
+      }
+      wasOpen = open;
+      const span = this.span(count, keep);
+      /** Measured once drawn, and only open: a closed list has no layout. */
+      if (open)
+        queueMicrotask(() => {
+          const list = root.querySelector<HTMLElement>('[part="list"]');
+          if (list !== null) settle(list);
+        });
+      return span;
     },
   };
 };

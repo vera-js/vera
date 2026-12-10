@@ -127,8 +127,6 @@ type Internal = {
   win?: SelectWindow | null | false;
   /** Read by a long list's draw, so its load and a scroll that brings other rows into view draw again. */
   tick?: { frame: number };
-  /** Whether the long list's last draw was open: an open shows the chosen row. */
-  wasOpen?: boolean;
   /** The close-animation timer before hidePopover(). */
   hideTimer: number | undefined;
   /** While open: re-chooses the list's side after a scroll or resize, once a frame (`follow`). */
@@ -1112,8 +1110,9 @@ export class VeraSelect extends HTMLElement {
          * list once, 7.7 s of a jsdom frame. Where it cannot load, the list is drawn whole. The active row is drawn too, so
          * `aria-activedescendant` names a node: an open on a font chosen far down is a font picker's common case.
          */
-        if (state.options.length > LONG) /*@__NOINLINE__*/ longList(entry, this);
-        const waiting = state.options.length > LONG && entry.win === null;
+        const long = state.options.length > LONG;
+        if (long) /*@__NOINLINE__*/ longList(entry, this);
+        const waiting = long && entry.win === null;
         const segments: Segment[] = [];
         (waiting ? rows.slice(0, WAITING) : rows).forEach((option, index) => {
           const group = option.group ?? null;
@@ -1122,19 +1121,8 @@ export class VeraSelect extends HTMLElement {
           else segments.push({ group, rows: [{ option, index }] });
         });
         if (waiting && active >= WAITING && active < rows.length) segments.push({ group: rows[active].group ?? null, rows: [{ option: rows[active], index: active }] });
-        const win = state.options.length > LONG && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
-        let span = null;
-        if (win) {
-          /** The chosen row is in view at the open, in the same draw as the menu shows. */
-          if (state.open && !entry.wasOpen) win.show(Math.max(0, active < rows.length ? active : 0));
-          entry.wasOpen = state.open;
-          span = win.span(rows.length, active < rows.length ? active : -1);
-        }
-        /** Measured once drawn, and only open: a closed list has no layout. */
-        if (span && win && state.open) queueMicrotask(() => {
-          const list = root.querySelector?.('[part="list"]');
-          if (list) win.settle(list as HTMLElement);
-        });
+        const win = long && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
+        const span = win ? win.view(rows.length, active, state.open, root) : null;
         const loadingMessage = attrs()['loading-message'] ?? 'Loading…';
         const status = !state.open
           ? ''

@@ -114,7 +114,9 @@ as before.
   draws the same list.
 - **Readers hear the place:** each drawn option says where it sits in its set, "37 of 1,500", counted within its group in a
   grouped list. The active option is always drawn, so `aria-activedescendant` always names one.
-- **The view stays still** while rows above it change height, as font previews do when their faces load.
+- **The view stays still** while rows above it change height, as font previews do when their faces load, and while
+  options are added at the end, as a list that loads more does. When the options above it change (a new search, options
+  replaced or added above), the list starts again at its top.
 
 ## A select of fonts
 
