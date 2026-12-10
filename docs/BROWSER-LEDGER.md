@@ -977,6 +977,15 @@ from another machine, or after that is undone, has a variable changed.
   8 timer steps of 20 µs; the copy's spread 0.59%). Chromium and WebKit: every margin within noise, while a planted 0.05 ms
   read clearly, so any margin cost there is under 0.05 ms per 100 targets. Consequence: a motion trigger line above the
   viewport's bottom (a preset's 85%) is a small, Firefox-side cost of the feature, not of how it is observed. (2026-12-08)
+- **On WebKit, an element's wiring done in its insertion task is paid in that task's first paint, and an IntersectionObserver
+  made there is about half a millisecond of it.** Playwright's WebKit 27.2 on macOS, headed, 2026-12-10: `<vera-rich-text-editor>`
+  without `load` (a textarea and a toolbar, three blocks) timed from insertion to a message after the next frame, against an
+  empty Vera element over the same markup, 24 to 40 fresh pages an arm, rotated, a planted cost read and the copy's noise 0.02 to
+  0.06 ms. Over the empty element: 1.40 to 1.47 ms as wired at insertion; 0.95 without the in-view IntersectionObserver;
+  0.69 without the wiring function too; 0.16 with setup returning at once (the declared properties). The three attribute
+  writes the look keys on read nothing with no look linked. Chromium 159 and Firefox 159 passed 10% of the empty element at
+  0.66 and 0.30 ms. Consequence: the editor, which is the page's textarea until it goes live, wires itself after its first
+  paint (a frame, then a task), and `ready()` or `format()` before then wire it at once. (2026-12-10)
 
 ## Process and garbage
 
