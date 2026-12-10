@@ -3,7 +3,6 @@
  * back the characters; the editor without the plugin keeps `# ` as text (the CONTROL that the keys reach the rules, not the editor). Every rule
  * and the text that stays text are the jsdom file's.
  */
-import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/rich-text-editor/dist/development/vera-rich-text-editor.js';
 import { typing } from '../../packages/components/rich-text-editor/dist/development/vera-rich-text-editor-typing.js';

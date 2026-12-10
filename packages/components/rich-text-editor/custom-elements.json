@@ -22,6 +22,10 @@
               "description": "\"eager\" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused."
             },
             {
+              "name": "remember",
+              "description": "A name for the editor's durable preferences (the blocks used last), kept in localStorage under it. Without it nothing is stored."
+            },
+            {
               "name": "lossy",
               "description": "Opens a text the editor would lose part of. Without it such a text stays in the textarea, and the host says why."
             }
