@@ -302,7 +302,7 @@ describe('rich-text-editor', () => {
     for (let y = hy; y <= bottom; y += 12) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
     const seenBefore = [...editorOf(host).children].filter((node) => node.getBoundingClientRect().top < innerHeight).length;
     /** CONTROL: the page itself scrolled, from the top, before where the block lands is read. */
-    await until(() => scrollY > 1.5 * innerHeight, 'the page scrolled while held at the edge', 8000);
+    await until(() => scrollY > 1.5 * innerHeight, 'the page scrolled while held at the edge', 3500);
     await sendMouse({ type: 'up' });
     await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
     const order = field.value.split('\n');
@@ -311,6 +311,8 @@ describe('rich-text-editor', () => {
   });
 
   it('a block held at the bottom edge of a scrolled pane scrolls the pane, and lands past its fold', async () => {
+    /** A row before that went red mid-drag leaves the button down: let it go first. */
+    await sendMouse({ type: 'up' });
     const { host, field } = place(Array.from({ length: 60 }, (_, i) => `<p>p${i}</p>`).join(''));
     host.style.display = 'block';
     host.style.paddingInlineStart = '4rem';
@@ -335,7 +337,7 @@ describe('rich-text-editor', () => {
       for (let y = hy; y <= fold - 6; y += 12) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
       const seenBefore = [...editorOf(host).children].filter((node) => node.getBoundingClientRect().top < fold).length;
       /** CONTROL: the pane scrolled, from its top, before where the block lands is read. */
-      await until(() => pane.scrollTop > 800, 'the pane scrolled while held at its edge', 8000);
+      await until(() => pane.scrollTop > 800, 'the pane scrolled while held at its edge', 3500);
       await sendMouse({ type: 'up' });
       await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
       const order = field.value.split('\n');
@@ -344,6 +346,82 @@ describe('rich-text-editor', () => {
       pane.style.cssText = '';
       window.scrollTo(0, 0);
     }
+  });
+
+  it('an editor given a height of its own scrolls its own blocks when one is held at its bottom edge', async () => {
+    /** A row before that went red mid-drag leaves the button down: let it go first. */
+    await sendMouse({ type: 'up' });
+    const { host, field } = place(Array.from({ length: 60 }, (_, i) => `<p>p${i}</p>`).join(''));
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    /** A form's editor box: the editor capped, nothing around it scrolled. */
+    const editor = editorOf(host);
+    editor.style.maxHeight = '400px';
+    editor.style.overflowY = 'auto';
+    window.scrollTo(0, 0);
+    editor.scrollTop = 0;
+    await frame();
+    const first = editor.children[0];
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const { left, top, width, height } = first.getBoundingClientRect();
+    await sendMouse({ type: 'move', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+    await until(() => handle() !== null && !handle().hidden, 'the handle on the first block', 2000);
+    const box = handle().getBoundingClientRect();
+    const [hx, hy] = [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+    await sendMouse({ type: 'move', position: [hx, hy] });
+    await sendMouse({ type: 'down' });
+    const fold = editor.getBoundingClientRect().bottom;
+    for (let y = hy; y <= fold - 6; y += 12) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+    const seenBefore = [...editor.children].filter((node) => node.getBoundingClientRect().top < fold).length;
+    /** CONTROL: the editor scrolled, from its top, before where the block lands is read. */
+    await until(() => editor.scrollTop > 800, 'the editor scrolled while held at its edge', 3500);
+    await sendMouse({ type: 'up' });
+    await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
+    const order = field.value.split('\n');
+    expect(order.indexOf('<p>p0</p>') > seenBefore, `${ON}: landed at ${order.indexOf('<p>p0</p>')}, ${seenBefore} were seen`).to.equal(true);
+  });
+
+  it('held at an edge with nothing left to scroll, the drag asks for no frames until the pointer moves', async () => {
+    /** A row before that went red mid-drag leaves the button down: let it go first. */
+    await sendMouse({ type: 'up' });
+    const { host } = place('<p>one</p><p>two</p><p>three</p>');
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    /** The page at its end: nothing below to bring in. */
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await frame();
+    const first = editorOf(host).children[0];
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const { left, top, width, height } = first.getBoundingClientRect();
+    await sendMouse({ type: 'move', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+    await until(() => handle() !== null && !handle().hidden, 'the handle on the first block', 2000);
+    const box = handle().getBoundingClientRect();
+    const [hx, hy] = [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+    await sendMouse({ type: 'move', position: [hx, hy] });
+    await sendMouse({ type: 'down' });
+    for (let y = hy; y <= innerHeight - 6; y += 24) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+    await sendMouse({ type: 'move', position: [hx + 40, innerHeight - 6] });
+    await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
+    /** Counted after the pointer stops, over about 30 frames. */
+    const asked = { count: 0 };
+    const own = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) => {
+      asked.count++;
+      return own.call(window, callback);
+    };
+    try {
+      /** CONTROL: the counter hears a frame asked for the same way. */
+      window.requestAnimationFrame(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    } finally {
+      window.requestAnimationFrame = own;
+    }
+    expect(asked.count >= 1, 'CONTROL: the counter counts').to.equal(true);
+    await sendMouse({ type: 'up' });
+    window.scrollTo(0, 0);
+    expect(asked.count - 1 <= 2, `${ON}: ${asked.count - 1} frames asked for while held still at the end`).to.equal(true);
   });
 
   it('the prompt is on the empty block the caret is in, never in the value', async () => {

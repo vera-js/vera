@@ -30,11 +30,12 @@ const isElement = (node: Node | null | undefined): node is HTMLElement => node?.
 const EDGE = 56;
 
 /**
- * The nearest box around the editor that scrolls up and down now, or null for the page: an editor in a scrolled pane (a CMS's usual
- * layout) has its blocks out of sight in the pane, which the page's scroll never brings in. Read once, at the lift.
+ * The editor, or the nearest box around it, that scrolls up and down now, or null for the page: an editor in a scrolled pane (a CMS's
+ * usual layout) has its blocks out of sight in the pane, which the page's scroll never brings in. Read once, at the lift.
  */
 const scrollerOf = (from: Element, win: Window): Element | null => {
-  for (let node = from.parentElement; node !== null && node !== from.ownerDocument.documentElement; node = node.parentElement) {
+  /** From the editor itself: one given a height of its own (a form's editor box) scrolls its own blocks. */
+  for (let node: Element | null = from; node !== null && node !== from.ownerDocument.documentElement; node = node.parentElement) {
     const { overflowY } = win.getComputedStyle(node);
     if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) return node;
   }
@@ -131,9 +132,14 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
         const bottom = Math.min(shownBottom, box?.bottom ?? shownBottom) - EDGE;
         const by = last.y < top ? -Math.ceil((top - last.y) / 4) : last.y > bottom ? Math.ceil((last.y - bottom) / 4) : 0;
         if (by === 0) return;
-        /** A pane at its end hands on to the page, as a wheel does. */
-        if (pane !== null && (by < 0 ? pane.scrollTop > 0 : pane.scrollTop + pane.clientHeight < pane.scrollHeight)) pane.scrollTop += by;
-        else win.scrollBy(0, by);
+        /**
+         * A pane at its end hands on to the page, as a wheel does. At once, whatever the page's scroll-behavior: a smooth scroll has not moved
+         * yet when it is read below. Nothing left to scroll, the frames stop until the pointer moves again.
+         */
+        const scroller = pane !== null && (by < 0 ? pane.scrollTop > 0 : pane.scrollTop + pane.clientHeight < pane.scrollHeight) ? pane : null;
+        const was = scroller === null ? win.scrollY : scroller.scrollTop;
+        (scroller ?? win).scrollBy({ top: by, behavior: 'instant' });
+        if ((scroller === null ? win.scrollY : scroller.scrollTop) === was) return;
         follow(last.x, last.y);
       };
       const follow = (x: number, y: number): void => {
