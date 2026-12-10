@@ -5,22 +5,24 @@
  * `position-anchor: var(--_vera-rich-text-editor-anchor)`. Here, in the lazy entry, since it can only float on a live selection: a page
  * whose editor never loads pays nothing for it.
  */
-import { borrow, borrowStyle, isPopoverOpen, nextId } from '@verajs/components-utils';
+import { isPopoverOpen, nextId, type borrow, type borrowStyle } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 
 type Box = { left: number; right: number; top: number; bottom: number };
 type Floating = { place: (box: Box | null) => void; release: () => void };
+/** The element's own borrow helpers, handed in: this lazy bundle carries no second copy of them. */
+export type Lend = { borrow: typeof borrow; borrowStyle: typeof borrowStyle };
 
 /** Null where the engine has no popovers (it stays where the page put it), or the author made the toolbar a popover of their own. */
-const floatingOf = (host: HTMLElement, toolbar: HTMLElement): Floating | null => {
+const floatingOf = (host: HTMLElement, toolbar: HTMLElement, lend: Lend): Floating | null => {
   if (typeof toolbar.showPopover !== 'function') return null;
   if (toolbar.hasAttribute('popover')) {
     if (__DEV__) console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-own-popover', __DEV__ && PROSE['rich-text-editor-own-popover']()));
     return null;
   }
-  const lent = /*@__NOINLINE__*/ borrow();
-  const look = /*@__NOINLINE__*/ borrowStyle(toolbar);
+  const lent = lend.borrow();
+  const look = lend.borrowStyle(toolbar);
   lent.write(toolbar, 'popover', 'manual');
   /**
    * The anchor: a node of ours in the top layer on the selection's box. Not the shared stand-in: in the top layer no transformed ancestor
@@ -78,7 +80,7 @@ export type Floater = {
   release: () => void;
 };
 
-export const floater = (host: HTMLElement, boxOf: () => Box | null): Floater => {
+export const floater = (host: HTMLElement, boxOf: () => Box | null, lend: Lend): Floater => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window;
   let on: HTMLElement | null = null;
@@ -114,7 +116,7 @@ export const floater = (host: HTMLElement, boxOf: () => Box | null): Floater => 
       if (toolbar !== on) {
         off();
         on = toolbar;
-        floating = toolbar === null ? null : /*@__NOINLINE__*/ floatingOf(host, toolbar);
+        floating = toolbar === null ? null : /*@__NOINLINE__*/ floatingOf(host, toolbar, lend);
         if (floating !== null) {
           doc.addEventListener('scroll', onScroll, { passive: true, capture: true });
           win.visualViewport?.addEventListener('resize', onScroll);

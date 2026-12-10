@@ -180,7 +180,9 @@ const SIGNATURES = [
 const { createLive } = await load('vera-components/rich-text-editor/live');
 const richText = (plugins) => {
   const field = document.body.appendChild(document.createElement('textarea'));
-  const options = { field, host: document.body, label: 'Text', plugins, lossy: () => false, prompt: () => '', before: () => true, onMove: () => {} };
+  /** The element's borrow helpers: only the floating toolbar uses them, and nothing here floats. */
+  const lend = { borrow: () => { throw new Error('borrow: nothing here floats'); }, borrowStyle: () => { throw new Error('borrowStyle: nothing here floats'); } };
+  const options = { field, host: document.body, label: 'Text', plugins, lossy: () => false, prompt: () => '', before: () => true, onMove: () => {}, lend };
   try {
     return createLive(options);
   } finally {

@@ -39,8 +39,10 @@ const fieldOf = (html, attributes = {}) => {
   win.document.body.append(field);
   return field;
 };
+/** The element's borrow helpers, which only the floating toolbar uses: no row here floats it, so a use is a failure. */
+const UNLENT = { borrow: () => assert.fail('borrow: nothing here floats'), borrowStyle: () => assert.fail('borrowStyle: nothing here floats') };
 const make = (field, given = {}) => {
-  const live = createLive({ field, host: win.document.body, label: 'Text', plugins: [], lossy: () => false, prompt: () => 'Type / for blocks', before: () => true, onMove: () => {}, ...given });
+  const live = createLive({ field, host: win.document.body, label: 'Text', plugins: [], lossy: () => false, prompt: () => 'Type / for blocks', before: () => true, onMove: () => {}, lend: UNLENT, ...given });
   field.after(live.view.dom);
   return live;
 };

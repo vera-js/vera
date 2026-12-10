@@ -15,7 +15,7 @@ import { BASE_KEYS, FEATURES } from './features.js';
 import { inserter } from './inserter.js';
 import { blockMarks, redraw } from './marks.js';
 import { scrollerOf, shownOf } from './scroller.js';
-import { floater } from './floating.js';
+import { floater, type Lend } from './floating.js';
 import { tools } from './tools.js';
 import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
@@ -36,6 +36,8 @@ export type LiveOptions = {
   before: (name: string, value: string | undefined) => boolean;
   /** After each transaction: the toolbar reads what is on. */
   onMove: () => void;
+  /** The element's borrow helpers, for the floating toolbar's writes on the page's nodes. */
+  lend: Lend;
 };
 
 export type Live = LiveField & {
@@ -62,7 +64,7 @@ export type Live = LiveField & {
 /** A transaction that came from the textarea, which is not written back to it. */
 const FROM_FIELD = 'vera-from-field';
 
-export const createLive = ({ field, host, label, plugins: given, lossy, prompt, before, onMove }: LiveOptions): Live => {
+export const createLive = ({ field, host, label, plugins: given, lossy, prompt, before, onMove, lend }: LiveOptions): Live => {
   const doc = field.ownerDocument;
   const plugins = [...FEATURES, ...given];
   const { schema, check, harmless } = schemaOf(plugins);
@@ -168,7 +170,7 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
     },
   });
 
-  const floats = /*@__NOINLINE__*/ floater(host, () => live.selectionBox());
+  const floats = /*@__NOINLINE__*/ floater(host, () => live.selectionBox(), lend);
   const live: Live = {
     prose: view,
     view: {
