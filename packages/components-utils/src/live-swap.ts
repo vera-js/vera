@@ -169,15 +169,23 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
   else {
     host.addEventListener('pointerover', ask, { signal, once: true });
     field.addEventListener('focus', ask, { signal, once: true });
-    /** Not in jsdom: there it is pointed at or focused. */
-    if (win.IntersectionObserver !== undefined) {
-      seen = new win.IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        seen?.disconnect();
-        ask();
-      });
-      seen.observe(field);
-    }
+    /**
+     * Not in jsdom: there it is pointed at or focused. Watched from after the first paint (a frame, then a task): an observer made in the
+     * insertion task is measured in that frame's rendering update, about 0.45 ms of the editor's first paint on WebKit (macOS, headed, 24 pages
+     * an arm), and an editor in view still loads, a frame later. One loading already, by a press, a focus or `ready()`, needs none.
+     */
+    if (win.IntersectionObserver !== undefined)
+      win.requestAnimationFrame(() =>
+        win.setTimeout(() => {
+          if (gone || asked !== null) return;
+          seen = new win.IntersectionObserver((entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            seen?.disconnect();
+            ask();
+          });
+          seen.observe(field);
+        }, 0),
+      );
   }
 
   return {
