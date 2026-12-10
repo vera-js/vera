@@ -85,6 +85,29 @@ it('rows above the view grow: the row at the top edge of the view stays within 1
   expect(Math.abs(now - at) <= 1, `${ON}: moved from ${at} to ${now}`).to.equal(true);
 });
 
+it('rows above the view grow in five steps: the row at the top edge stays within 1 px (WebKit scrolls in whole pixels)', async () => {
+  const { select, list, drawn } = await place(many(1500));
+  select.open();
+  await frames(2);
+  list.scrollTop = 8000;
+  await frames(4);
+  const l = list.getBoundingClientRect();
+  const seen = drawn().find((option) => option.getBoundingClientRect().bottom > l.top);
+  const index = Number(seen.getAttribute('data-index'));
+  const above = drawn().filter((option) => Number(option.getAttribute('data-index')) < index);
+  expect(above.length > 0, `${ON}: CONTROL: drawn rows above the view`).to.equal(true);
+  const at = seen.getBoundingClientRect().top;
+  const base = above[0].getBoundingClientRect().height;
+  /** Fractional steps, so each correction has a fraction for a whole-pixel scroll to round. */
+  for (let step = 1; step <= 5; step++) {
+    for (const option of above) option.style.minHeight = `${base + step * 10.3}px`;
+    await frames(3);
+  }
+  expect(above[0].getBoundingClientRect().height >= base + 50, `${ON}: CONTROL: grew`).to.equal(true);
+  const now = seen.isConnected ? seen.getBoundingClientRect().top : Number.NaN;
+  expect(Math.abs(now - at) <= 1, `${ON}: moved from ${at} to ${now} over five steps`).to.equal(true);
+});
+
 it('grouped: down to the end and back, the first row is at the top again, and a group has its heading where its first row is drawn', async () => {
   const { select, list, row, root } = await place(many(1500, 3));
   select.open();
