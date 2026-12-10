@@ -218,7 +218,6 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
           else if (event.key === 'Home') rove(0);
           else if (event.key === 'End') rove(items.length - 1);
           else if (event.key === 'Enter' || event.key === ' ') choose(i);
-          else if (event.key === 'Escape' && held !== null) letGo();
           else return;
           event.preventDefault();
         });
@@ -245,7 +244,15 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
           }
           line.hidden = held.target === null;
         };
+        /** Escape wherever the focus is: the press on the handle leaves it where it was, often in the editor. */
+        const onEscape = (event: KeyboardEvent): void => {
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          letGo();
+        };
         const letGo = (): void => {
+          doc.removeEventListener('keydown', onEscape, true);
           held = null;
           line.hidden = true;
           nav.removeAttribute('data-moving');
@@ -257,6 +264,7 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
           event.preventDefault();
           held = { i, id: event.pointerId, target: null };
           nav.setAttribute('data-moving', '');
+          doc.addEventListener('keydown', onEscape, true);
           handle.setPointerCapture(event.pointerId);
         });
         tree.addEventListener('pointermove', (event) => {
@@ -278,6 +286,7 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
             mark();
           },
           destroy: () => {
+            letGo();
             tree.remove();
             line.remove();
             nav.removeAttribute('data-vera-list-view');
