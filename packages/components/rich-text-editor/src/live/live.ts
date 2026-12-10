@@ -88,8 +88,12 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
   /** The text when focus last came or went: `change` is told where it differs. */
   let changedSince = field.value;
 
+  /** The last plugin with the name: one that `replaces` comes after what it replaces. */
   const commandOf = (name: string, value?: string): Command | null => {
-    for (const plugin of plugins) if (plugin.commands !== undefined && Object.hasOwn(plugin.commands, name)) return plugin.commands[name](value);
+    for (let i = plugins.length - 1; i >= 0; i--) {
+      const { commands } = plugins[i];
+      if (commands !== undefined && Object.hasOwn(commands, name)) return commands[name](value);
+    }
     return null;
   };
   const isOff = (): boolean => field.readOnly || field.matches(':disabled');
@@ -223,7 +227,10 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
       return done;
     },
     isOn: (name, value) => {
-      for (const plugin of plugins) if (plugin.active !== undefined && Object.hasOwn(plugin.active, name)) return plugin.active[name](view.state, value);
+      for (let i = plugins.length - 1; i >= 0; i--) {
+        const { active } = plugins[i];
+        if (active !== undefined && Object.hasOwn(active, name)) return active[name](view.state, value);
+      }
       return false;
     },
     has: (name) => commandOf(name) !== null,

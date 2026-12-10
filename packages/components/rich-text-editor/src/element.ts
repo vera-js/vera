@@ -34,6 +34,11 @@ export type RichTextInsert = {
  */
 export type RichTextPlugin = {
   name: string;
+  /**
+   * Its names take the place of the same names before it, ours included, where they would be refused as taken: a page's own `bold`, a `link`
+   * mark with more attributes, an `active` of its own for one of our commands. A replaced node or mark keeps its place in the schema.
+   */
+  replaces?: boolean;
   nodes?: Record<string, NodeSpec>;
   marks?: Record<string, MarkSpec>;
   /** Elements beyond ours that its drawings and a paste may hold: a name, or one with attributes of its own. */

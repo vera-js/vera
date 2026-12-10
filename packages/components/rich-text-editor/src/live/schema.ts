@@ -82,10 +82,11 @@ export type Made = { schema: Schema; check: MarkupCheck; harmless: ReadonlySet<s
 export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
   const check = markupCheck(plugins.flatMap((plugin) => plugin.elements ?? []));
   const owners = new Map<string, string>([['doc', 'the core'], ['paragraph', 'the core'], ['text', 'the core']]);
-  const claim = (kind: string, name: string, owner: string): void => {
+  const claim = (kind: string, name: string, owner: string, replaces = false): void => {
     const key = `${kind} ${name}`;
     const had = owners.get(kind === 'node' ? name : key);
-    if (had !== undefined) throw new Error(misuse('plugins', 'rich-text-editor-name-taken', __DEV__ && PROSE['rich-text-editor-name-taken'](kind, name, had, owner)));
+    /** The core's three are never replaced: the schema is built on them. */
+    if (had !== undefined && !(replaces && had !== 'the core')) throw new Error(misuse('plugins', 'rich-text-editor-name-taken', __DEV__ && PROSE['rich-text-editor-name-taken'](kind, name, had, owner)));
     owners.set(kind === 'node' ? name : key, owner);
   };
   const nodes: Record<string, NodeSpec> = {};
@@ -94,14 +95,14 @@ export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
   const harmless = new Set<string>();
   for (const plugin of plugins) {
     for (const [name, spec] of Object.entries(plugin.nodes ?? {})) {
-      claim('node', name, plugin.name);
+      claim('node', name, plugin.name, plugin.replaces);
       nodes[name] = checkedNode(check, plugin.name, name, spec);
     }
     for (const [name, spec] of Object.entries(plugin.marks ?? {})) {
-      claim('mark', name, plugin.name);
+      claim('mark', name, plugin.name, plugin.replaces);
       marks[name] = checkedMark(check, plugin.name, name, spec);
     }
-    for (const name of Object.keys(plugin.commands ?? {})) claim('command', name, plugin.name);
+    for (const name of Object.keys(plugin.commands ?? {})) claim('command', name, plugin.name, plugin.replaces);
     for (const tag of plugin.harmless ?? []) harmless.add(tag);
   }
   nodes.text = TEXT;

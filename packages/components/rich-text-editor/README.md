@@ -152,6 +152,9 @@ editor.plugins = [{
 - **`labels`** give a command its words, by its name, for the keyboard shortcuts panel: a command with keys and words is shown there,
   under the keys that run it.
 - **A name is one plugin's**: a node, mark or command named twice is refused, with both plugins named, and the textarea stays.
+- **`replaces: true`** lets a plugin's names take the place of the same names before it, ours included: your own `bold`, a `link` mark with
+  attributes of your own (ours keep working on it), an `active` of yours for one of our commands. A replaced node or mark keeps its place in
+  the schema; the core's `doc`, `paragraph` and `text` are never replaced.
 - **What is drawn is checked, whatever a document holds.** A drawing is an array of allowed elements and attributes; an address must be http,
   https, mailto, tel or relative; an attribute with no `validate` takes text, numbers, booleans and null alone; `style` takes custom properties
   whose value passed a `validate`. A drawing that fails is drawn as a plain box around its content, and development names the plugin. `elements`
