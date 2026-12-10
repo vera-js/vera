@@ -53,6 +53,10 @@ it('a face whose file is not there: its preview is marked failed, and its name s
   await until(() => face.status === 'error', 'CONTROL: the face failed', 4000);
   await until(() => preview.getAttribute('data-font') === 'failed', 'the mark', 4000);
   expect(preview.closest('[part="option"]').textContent.includes('Font 0'), `${ON}: the name`).to.equal(true);
+  expect(getComputedStyle(preview).opacity, `${ON}: dimmed`).to.equal('0.5');
+  /** The page's own value, set on the select, reaches the preview inside its shadow root. */
+  preview.getRootNode().host.style.setProperty('--vera-select-font-failed-opacity', '0.2');
+  expect(getComputedStyle(preview).opacity, `${ON}: the page's value`).to.equal('0.2');
 });
 
 it('a face that loads, and a family of the computer: no mark', async () => {
