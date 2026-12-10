@@ -1988,6 +1988,13 @@ window.ready = true;`,
 };
 const race = RACES[RACE];
 if (race === undefined) throw new Error(`usage: node components/race.mjs <${Object.keys(RACES).join('|')}> [samples] [engine] [n]`);
+/**
+ * menu-open's reading is not yet trusted: its timed window holds `until` (a frame and a message), and whether an open
+ * resolves on the first check, so no frame is timed, is not established. Until each open asserts that, the cell gives
+ * no verdict; VERA_RACE_MENU_OPEN=1 runs it to study that question.
+ */
+if (RACE === 'menu-open' && process.env.VERA_RACE_MENU_OPEN !== '1')
+  throw new Error('[vera] menu-open: unresolved (whether an open resolves without a frame on the clock is not established); VERA_RACE_MENU_OPEN=1 runs it to study that');
 /** How many of each control a page mounts: the race's own, or more where a small effect needs it to rise above the A/A. */
 const N = Number(process.argv[5] ?? race.n);
 /** What the CONTROL counts at the clock's stop: `atStopEach` per instance where one instance renders several. */
