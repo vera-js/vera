@@ -354,12 +354,18 @@ describe('rich-text-editor', () => {
     await sendMouse({ type: 'down' });
     const below = Math.round(third.getBoundingClientRect().bottom + 2);
     for (let y = hy; y <= below; y += 6) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
-    await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
-    /** Focus stays in the editor during a drag: a key changes the document under it. */
-    await sendKeys({ type: 'X' });
-    await until(() => field.value.includes('threeX'), 'the letter in', 2000);
-    await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') === null, 'the drag ended', 2000);
-    await sendMouse({ type: 'up' });
+    try {
+      await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
+      /**
+       * The page changes the document under the drag, at the caret: insertText, as an input of the user's would. Not a key sent while the
+       * button is held: Playwright's WebKit on Linux did not deliver it to the editor (CI, 2026-12-10), and what this row holds is the change.
+       */
+      expect(document.execCommand('insertText', false, 'X'), `${ON}: CONTROL, the engine took the insert`).to.equal(true);
+      await until(() => field.value.includes('threeX'), 'the letter in', 2000);
+      await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') === null, 'the drag ended', 2000);
+    } finally {
+      await sendMouse({ type: 'up' });
+    }
     await frame();
     expect(field.value, ON).to.equal('<p>one</p>\n<p>two</p>\n<p>threeX</p>');
   });
@@ -383,7 +389,12 @@ describe('rich-text-editor', () => {
     await sendMouse({ type: 'down' });
     const below = Math.round(third.getBoundingClientRect().bottom + 2);
     for (let y = hy; y <= below; y += 6) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
-    await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
+    try {
+      await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
+    } catch (error) {
+      await sendMouse({ type: 'up' });
+      throw error;
+    }
     /** The page answers the change by taking the editor away, in the same task as the change: the drag's stop comes after. */
     const thrown = [];
     const said = [];
@@ -395,7 +406,8 @@ describe('rich-text-editor', () => {
     console.warn = (...args) => said.push(args.join(' '));
     try {
       field.addEventListener('input', () => host.remove(), { once: true });
-      await sendKeys({ type: 'X' });
+      /** The change is the page's insert at the caret, as in the row above. */
+      document.execCommand('insertText', false, 'X');
       await until(() => !host.isConnected, 'CONTROL: the editor was taken down', 2000);
       await frame();
       await frame();
@@ -404,8 +416,8 @@ describe('rich-text-editor', () => {
       window.removeEventListener('unhandledrejection', onError);
       console.error = error;
       console.warn = warn;
+      await sendMouse({ type: 'up' });
     }
-    await sendMouse({ type: 'up' });
     expect([thrown, said], ON).to.deep.equal([[], []]);
   });
 
@@ -428,9 +440,12 @@ describe('rich-text-editor', () => {
     const bottom = innerHeight - 6;
     for (let y = hy; y <= bottom; y += 12) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
     const seenBefore = [...editorOf(host).children].filter((node) => node.getBoundingClientRect().top < innerHeight).length;
-    /** CONTROL: the page itself scrolled, from the top, before where the block lands is read. */
-    await until(() => scrollY > 1.5 * innerHeight, 'the page scrolled while held at the edge', 3500);
-    await sendMouse({ type: 'up' });
+    try {
+      /** CONTROL: the page itself scrolled, from the top, before where the block lands is read. */
+      await until(() => scrollY > 1.5 * innerHeight, 'the page scrolled while held at the edge', 3500);
+    } finally {
+      await sendMouse({ type: 'up' });
+    }
     await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
     const order = field.value.split('\n');
     expect(order.indexOf('<p>p0</p>') > seenBefore, `${ON}: landed at ${order.indexOf('<p>p0</p>')}, ${seenBefore} were seen`).to.equal(true);
