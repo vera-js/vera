@@ -92,7 +92,7 @@ export const linking = ({ host, run, lend }: LinkingOptions): Plugin =>
         if (found !== null && found.href !== href && address !== null) {
           href = found.href;
           lent.write(address, 'href', href);
-          address.textContent = shortOf(href);
+          address.textContent = /*@__NOINLINE__*/ shortOf(href);
         }
         floats.set(card);
       };
