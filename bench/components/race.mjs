@@ -363,6 +363,8 @@ const step = async (act, ready, into) => {
 };
 window.mount = async () => {
   const steps = [];
+  /** A planted build counts its burn's call sites: the timed sequence's count sizes VERA_RACE_PLANT_OPENS. */
+  const calls = globalThis.__veraPlantCalls ?? 0;
   await step(() => select.open(), () => shown(row(0)), steps);
   /** Whether this page's select drew a window: read by the CONTROL, so a page that raced the fallback is seen. */
   window.raceWindowed = root.querySelector('[part="gap"]') !== null;
@@ -380,6 +382,7 @@ window.mount = async () => {
   const search = root.querySelector('[part="search"]');
   await step(() => { search.value = 'Row 14'; search.dispatchEvent(new Event('input', { bubbles: true })); }, () => shown(row(0)) && row(0)().textContent.includes('Row 14'), steps);
   window.raceSteps = steps;
+  window.raceCalls = (globalThis.__veraPlantCalls ?? 0) - calls;
   return steps.reduce((sum, ms) => sum + ms, 0);
 };`,
     },
@@ -2605,6 +2608,8 @@ const times = Object.fromEntries(Object.keys(PAGES).map((arm) => [arm, []]));
 const stepTimes = {};
 /** A long-select sample's own steps (`window.raceSteps`), per arm. */
 const ownSteps = {};
+/** A planted arm's burn calls in each timed sequence, per arm: what VERA_RACE_PLANT_OPENS must be. */
+const plantCalls = {};
 /** Per arm, the sheets its first sample's page carried before t0 (printed under VERA_RACE_SHEETS=1). */
 const sheetsSeen = {};
 /** Per arm, a second timed mount on the same page (VERA_RACE_SECOND=1). */
@@ -2658,7 +2663,7 @@ try {
     page.on('pageerror', (e) => said.push(e.message));
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-    const { ms, seen, isolated, tick, steps, sheets, second, raceSteps, raceWindowed } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
+    const { ms, seen, isolated, tick, steps, sheets, second, raceSteps, raceWindowed, raceCalls } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
       await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settled, settle))));
       const ramped = performance.now() + ramp;
       while (performance.now() < ramped);
@@ -2702,7 +2707,7 @@ try {
       }
       /** The mount's own steps where the page records them (Vera's page): innerHTML, append, flush, then the forced layout. */
       const steps = Array.isArray(s) ? [s[1] - s[0], s[2] - s[1], s[3] - s[2], t1 - s[3]] : null;
-      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second, raceSteps: window.raceSteps ?? null, raceWindowed: window.raceWindowed ?? null };
+      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second, raceSteps: window.raceSteps ?? null, raceWindowed: window.raceWindowed ?? null, raceCalls: window.raceCalls ?? null };
     }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1', race.visible === true]);
     if (!isolated) failed.push(`${arm}: the page is not cross-origin isolated`);
     ticks.push(tick);
@@ -2732,6 +2737,7 @@ try {
     if (second !== null) (secondTimes[arm] ??= []).push(second);
     if (steps) (stepTimes[arm] ??= []).push(steps);
     if (raceSteps) (ownSteps[arm] ??= []).push(raceSteps);
+    if (arm.endsWith(' P') && typeof raceCalls === 'number') (plantCalls[arm] ??= []).push(raceCalls);
     /**
      * A race against its own base: the candidate's and the planted build's select draw a window and the base's does not.
      * Either way round is the wrong bytes on the page (a map that sent the candidate to its fallback, or a base that is
@@ -2783,6 +2789,8 @@ if (!VERA_ONLY)
   );
 if (race.vsBase === true) {
   console.log('BAR(a): not read (cand vs base only)');
+  for (const [arm, counts] of Object.entries(plantCalls))
+    console.log(`  plant calls ${arm}: median ${median(counts)} a sample (min ${Math.min(...counts)}, max ${Math.max(...counts)}); VERA_RACE_PLANT_OPENS was ${PLANT_OPENS}`);
   for (const [arm, rows] of Object.entries(ownSteps))
     console.log(`  steps ${arm.padEnd(30)} ${LONG_STEPS.map((name, k) => `${name} ${median(rows.map((r) => r[k])).toFixed(2)}`).join('  ')} (medians; read, not judged)`);
 }
