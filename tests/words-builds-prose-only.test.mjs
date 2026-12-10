@@ -1,7 +1,7 @@
 /**
  * **A "words" build differs from production in PROSE only** (2026-10-09). Some bundles keep `__DEV__` TRUE while
- * minified, so the person who fixes an error reads its sentence: the jsx compiler's NODE build (3d), and cms's
- * `publish`, `node` and cli (`words: true` in defaultRollupConfig) plus its content node build. But `__DEV__` can gate
+ * minified, so the person who fixes an error reads its sentence: each package's NODE build (`MODE=node`; the jsx
+ * compiler's, 3d). But `__DEV__` can gate
  * BEHAVIOR too — a development-only check or warning — and in such a bundle that behavior would ship switched ON,
  * silently. So every `__DEV__` in the SOURCES of each words bundle (read from its own source map, shared-utils
  * included) must be a prose form: `__DEV__ && PROSE[…]`, `__DEV__ && SHARED.…`, or the formatters' `__DEV__ && andProse`.
@@ -16,7 +16,7 @@ import { packageFiles } from '../scripts/packages.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** Every words bundle: each MODE=node build, and each production bundle of an entry built with `words: true`. */
+/** Every words bundle: each MODE=node build. */
 const WORDS = [
   ...packageFiles('dist/node/*.js'),
 ];
@@ -58,11 +58,8 @@ const shippedLines = (mappings) => {
 /** The forms that gate prose and nothing else. */
 const PROSE_ONLY = /__DEV__\s*&&\s*(?:PROSE\[|SHARED\.|andProse\b)/;
 
-test('CONTROL: the list covers every `words: true` entry, and every bundle on it exists', () => {
-  const declared = packageFiles('rollup.config.js')
-    .reduce((sum, file) => sum + (readFileSync(root + file, 'utf8').match(/\bwords: true\b/g) ?? []).length, 0);
-  const listed = WORDS.filter((file) => !file.includes('/dist/node/')).length;
-  assert.equal(listed, declared, `${declared} entries declare words: true; ${listed} are listed here`);
+test('CONTROL: every bundle on the list exists', () => {
+  assert.ok(WORDS.length >= 1, `CONTROL: ${WORDS.length} words bundles`);
   for (const file of WORDS) assert.ok(existsSync(root + file), `${file} is built`);
 });
 

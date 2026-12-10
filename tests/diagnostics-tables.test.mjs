@@ -21,7 +21,7 @@ const at = (name, file) => new URL(`../packages/${name}/${file}`, import.meta.ur
  * rather than an area — the same `__DEV__ &&` form. `warnOnce` / `errorOnce` (D29, 2026-11-12) take `diagnostic()`'s
  * arguments, with the detail lazy: `__DEV__ && (() => PROSE['code'](…))`.
  */
-const CALL = /(?:\b(?:diagnostic|misuse|misuseAbout|coded|warnOnce|errorOnce))\([^;]*?'([a-z][a-z0-9-]*)',\s*__DEV__ && (?:\(\(\) => )?(?:PROSE\['([a-z][a-z0-9-]*)'\]|SHARED\.([a-zA-Z0-9]+))/g;
+const CALL = /(?:\b(?:diagnostic|misuse|coded|warnOnce|errorOnce))\([^;]*?'([a-z][a-z0-9-]*)',\s*__DEV__ && (?:\(\(\) => )?(?:PROSE\['([a-z][a-z0-9-]*)'\]|SHARED\.([a-zA-Z0-9]+))/g;
 
 /** A package's tables merged, as `sync-diagnostics` publishes them — a code in two of them is a failure here too. */
 const merged = async ({ name, tables }) => {

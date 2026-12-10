@@ -2,7 +2,7 @@
  * **Every line the formatters write is one of the documented forms, and the docs show every production form**
  * (2026-10-09). tests/diagnostics-through-tables reads hand-written SOURCE literals; a
  * formatter's output is no literal, so it never sees it — this drives the formatters themselves (shared-utils'
- * `diagnostic`, `misuse`, `misuseAbout`, `reportUncaught`, and ssr's twins) in the build under test and requires each output to match
+ * `diagnostic`, `misuse`, `reportUncaught`, and ssr's twins) in the build under test and requires each output to match
  * exactly one form, and the form its formatter is for. The forms are disjoint by construction (each test input keeps
  * ` — ` out of the words, as real prose need not), so "exactly one" is checkable. The other half is the docs: the
  * "reading a `[vera]` line" section, in the core README and in llms.txt, must show every PRODUCTION form at least once
@@ -29,9 +29,7 @@ const FORMS = {
   'printed, development': new RegExp(`^\\[vera\\] ${CODE}: .+ — (?!https:).+ \\(${CODE}\\)$`),
   'thrown, with its link': new RegExp(`^${NAME}: ${LINK}$`),
   'thrown, the bare code': new RegExp(`^${NAME}: ${CODE}$`),
-  'thrown with its subject, with its link': new RegExp(`^${NAME}: (?!https:)[^—]+ — ${LINK}$`),
   'thrown, development': new RegExp(`^${NAME}: (?!.* — ).+ \\(${CODE}\\)$`),
-  'thrown with its subject, development': new RegExp(`^${NAME}: [^—]+ — (?!https:).+ \\(${CODE}\\)$`),
   'compiled, with its link': new RegExp(`^[^\\s:]+:\\d+:\\d+ — ${LINK}$`),
 };
 const PRODUCTION_FORMS = Object.keys(FORMS).filter((form) => !form.endsWith('development'));
@@ -62,8 +60,6 @@ const forwarded = (() => {
 const ROWS = [
   ['diagnostic', shared.diagnostic('core', '<x-card>', 'probe-code', PROSE), isProduction ? 'printed, with its link' : 'printed, development', 'probe-code'],
   ['misuse', shared.misuse('untrack', 'probe-code', PROSE), isProduction ? 'thrown, with its link' : 'thrown, development', 'probe-code'],
-  ['misuseAbout', shared.misuseAbout('parseFrontmatter', 'line 3', 'probe-code', PROSE),
-    isProduction ? 'thrown with its subject, with its link' : 'thrown with its subject, development', 'probe-code'],
   /** ssr keeps its words in every build (a server's log is read by the person who fixes it). */
   ["ssr's ssrMisuse", ssrMisuse('probe-code', PROSE), 'thrown, development', 'probe-code'],
   ["ssr's ssrWarning", ssrWarning('<x-card>', 'probe-code', PROSE), 'printed, development', 'probe-code'],

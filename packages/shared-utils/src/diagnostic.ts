@@ -83,18 +83,6 @@ export const misuse = (forName: string, withCode: string, andProse?: false | rea
     ? `${forName}: ${andProse[0]}${andProse[1] ? ` ${andProse[1]}` : ''} (${withCode})`
     : `${forName}: ${DOCS}${withCode}`;
 
-/**
- * **A misused API and what it was misused ABOUT** — `misuse()` with a subject, in `diagnostic()`'s ` — ` separator:
- * `load: line 3 — https://verajs.dev/e/<code>`. The subject is the free information
- * (a line, a URL and its status) and prints in both builds. A sibling rather than an optional parameter on `misuse()`,
- * because `misuse()` is inlined into every bundle that throws and a conditional subject would tax all of them for a
- * shape few need; a sibling is tree-shaken where unused.
- */
-export const misuseAbout = (forName: string, aboutSubject: string, withCode: string, andProse?: false | readonly [string, string?]) =>
-  __DEV__ && andProse
-    ? `${forName}: ${aboutSubject} — ${andProse[0]}${andProse[1] ? ` ${andProse[1]}` : ''} (${withCode})`
-    : `${forName}: ${aboutSubject} — ${DOCS}${withCode}`;
-
 export const diagnostic = (
   inArea: string,
   bySubject: string,
@@ -118,19 +106,6 @@ export const diagnostic = (
  * characters just because its owner wrote it (2026-10-09).
  */
 export const quoted = (text: string, max = 80): string => JSON.stringify(text.length > max ? `${text.slice(0, max)}…` : text);
-
-/**
- * **The errors a package constructs, marked as its own** — so a wrapper that reports an inner refusal (a
- * manifest builder around a line it read) carries it as it is: already formatted, its outside text already
- * quoted. Anything else is foreign, and quoted. Identity, never a shape test: a message can imitate ours, an identity
- * cannot. @verajs/ssr keeps a twin (it cannot import this).
- */
-const ours = /* @__PURE__ */ new WeakSet<object>();
-export const own = <E extends Error>(error: E): E => {
-  ours.add(error);
-  return error;
-};
-export const isOwn = (error: unknown): boolean => typeof error === 'object' && error !== null && ours.has(error);
 
 /**
  * **Whether this copy has already said `code` (for `key`)**: for a GUARD only, where deciding to warn costs work worth

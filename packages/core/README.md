@@ -930,8 +930,7 @@ Development prints the explanation and the fix, ending with the code in parenthe
 Production prints a short line instead — the subject and a link, `[vera] core: <x-card> — https://verajs.dev/e/setup-uncommitted`,
 or, where even the link would cost bytes, the bare code, `[vera] router-redirect-loop: /checkout`. A thrown error
 names its function and then the link, `untrack: https://verajs.dev/e/untrack-not-function` (or the bare code,
-`initRouter: router-no-view`), with its subject, where it has one, before the link in the same ` — `:
-`name: line 3 — https://verajs.dev/e/code`. A few thrown errors keep their words in every build instead of a code:
+`initRouter: router-no-view`). A few thrown errors keep their words in every build instead of a code:
 the server DOM's imitations of the platform's own errors. A JSX compile error names its position, `app.jsx:1:15 — https://verajs.dev/e/jsx-tag-mismatch`. Whichever
 form you hold, the full explanation of a code is at `https://verajs.dev/e/<code>`.
 

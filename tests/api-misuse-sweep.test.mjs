@@ -289,8 +289,8 @@ test('every by-name guard in the source is exercised above', async () => {
     const text = readFileSync(join(root, file), 'utf8');
     for (const match of text.matchAll(/`([a-zA-Z]+): expected /g)) guards.add(match[1]);
     /** Read by a balanced scan, never a regex: `misuse\([^,]+,` read nothing from a first argument holding a comma
-     *  (`quoted(target, Infinity)`), and two thrown codes went unrequired that way. `misuseAbout` puts the code third. */
-    for (const [callee, index] of [['misuse(', 1], ['misuseAbout(', 2]])
+     *  (`quoted(target, Infinity)`), and two thrown codes went unrequired that way. */
+    for (const [callee, index] of [['misuse(', 1]])
       for (const { args } of calls(text, callee)) {
         const code = /^'([a-z][a-z0-9-]*)'$/.exec(args[index] ?? '')?.[1];
         if (code === undefined) continue;
