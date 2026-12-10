@@ -19,7 +19,8 @@ import { posix } from './scripts/fs-path.mjs';
  * which is faster and runs against both build conditions.
  *
  *   npm run test:browser              # chromium
- *   npm run test:browser:all          # chromium, firefox, webkit
+ *   npm run test:browser:all          # chromium, firefox, webkit (each also runs the production pass)
+ *   VERA_DIST=production npm run test:browser   # the production pass alone: its declared files on the .min bundles
  *   VERA_BROWSERS=webkit npm run test:browser
  *
  * Selected by environment variable rather than a CLI flag, matching `VERA_DIST`. `--browsers` is
