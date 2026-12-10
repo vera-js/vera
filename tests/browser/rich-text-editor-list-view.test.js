@@ -67,7 +67,8 @@ describe('rich-text-editor List View', () => {
     expect(line().hidden, ON).to.equal(true);
     host.querySelector('[data-vera-part="editor"]').focus();
     await sendKeys({ press: `${MOD}+z` });
-    await until(() => field.value === before, 'one undo', 2000);
+    /** The written value has a line between blocks; the one the page gave has none. */
+    await until(() => field.value.replace(/\n/g, '') === before && labels().join() === 'Paragraph: one,Paragraph: two,Paragraph: three', 'one undo', 2000);
   });
 
   it('a list item slid below another list\'s item goes into that list', async () => {
