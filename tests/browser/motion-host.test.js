@@ -5,7 +5,9 @@
  * the played state; and, in development, `enableMotion()` steps the neutralizer aside.
  *
  * The node suite (`tests/motion-host.test.mjs`) covers the host's decisions broadly; this file is the platform half.
+ * The rows about the development-only force are skipped in the production pass, by name (`./production-skips.js`).
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
 import { until, ever } from './until.js';
