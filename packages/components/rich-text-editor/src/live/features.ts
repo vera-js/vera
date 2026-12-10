@@ -100,7 +100,7 @@ export const inline: RichTextPlugin = {
       return true;
     },
   },
-  on: { bold: hasMark('strong'), italic: hasMark('em'), strike: hasMark('strike'), code: hasMark('code'), link: hasMark('link') },
+  active: { bold: hasMark('strong'), italic: hasMark('em'), strike: hasMark('strike'), code: hasMark('code'), link: hasMark('link') },
   keys: { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-Shift-x': 'strike', 'Mod-e': 'code' },
 };
 
@@ -167,7 +167,7 @@ export const blocks: RichTextPlugin = {
     },
     'leave-code': () => exitCode,
   },
-  on: {
+  active: {
     heading: (state, value) => {
       const { parent } = state.selection.$from;
       return parent.type.name === 'heading' && parent.attrs.level === levelOf(value);
@@ -226,7 +226,7 @@ export const lists: RichTextPlugin = {
     outdent: itemCommand(liftListItem),
     'split-item': itemCommand(splitListItem),
   },
-  on: { bullets: inList('bullet_list'), numbers: inList('ordered_list') },
+  active: { bullets: inList('bullet_list'), numbers: inList('ordered_list') },
   keys: { Enter: 'split-item' },
 };
 

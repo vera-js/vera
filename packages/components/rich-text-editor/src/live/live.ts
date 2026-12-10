@@ -170,7 +170,7 @@ export const createLive = ({ field, label, plugins: given, lossy, prompt, before
       return done;
     },
     isOn: (name, value) => {
-      for (const plugin of plugins) if (plugin.on !== undefined && Object.hasOwn(plugin.on, name)) return plugin.on[name](view.state, value);
+      for (const plugin of plugins) if (plugin.active !== undefined && Object.hasOwn(plugin.active, name)) return plugin.active[name](view.state, value);
       return false;
     },
     has: (name) => commandOf(name) !== null,

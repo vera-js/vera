@@ -17,6 +17,7 @@ export const richTextEditorSurface = {
     { name: 'plugins', type: 'RichTextPlugin[]', description: 'Nodes, marks, commands, keys and ProseMirror plugins of your own, after ours, read once, as the live editor loads.' },
     { name: 'prompt', type: 'string', description: 'Shown on the empty block the caret is in. "Type / for blocks" without one.' },
     { name: 'keptNote', type: 'string', description: 'What the host says, and the textarea\'s description, where the text is kept in the textarea.' },
+    { name: 'failedNote', type: 'string', description: 'What the host says, and the textarea\'s description, where the live editor could not load.' },
   ],
   events: [{ name: 'beforeformat', detail: '{ name: string; value: string | undefined }', description: 'Bubbling, cancelable, before a command changes the text.' }],
   methods: [
@@ -29,7 +30,7 @@ export const richTextEditorSurface = {
     { name: 'placeholder', description: 'The empty block that shows the textarea\'s placeholder or the prompt, in data-placeholder.' },
   ],
   states: [
-    { on: 'host', attribute: 'data-vera-state', values: ['loading', 'live', 'kept'] },
+    { on: 'host', attribute: 'data-vera-state', values: ['loading', 'live', 'kept', 'failed'] },
     { on: 'editor', attribute: 'data-vera-block', values: ['selected', 'hovered'] },
   ],
   customStates: [],

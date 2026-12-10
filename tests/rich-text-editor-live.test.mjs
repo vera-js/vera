@@ -1,0 +1,231 @@
+/**
+ * **The live rich text module over a textarea, in jsdom, from source**: the HTML both ways, a text kept where the schema would lose part of it, what
+ * a plugin may draw, two plugins that clash, the order keys are asked in, commands by name and the page's say over them, and the placeholder.
+ * Layout, the clipboard, composition and real keys are the browser suite's.
+ */
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+/** The sources name each other as the build writes them, and the helpers by the name the build inlines. */
+registerHooks({
+  resolve: (specifier, context, next) => {
+    if (specifier === '@verajs/components-utils') return next(new URL('../packages/components-utils/src/index.ts', import.meta.url).href, context);
+    if (specifier === '@verajs/shared-utils') return next(new URL('../packages/shared-utils/src/index.ts', import.meta.url).href, context);
+    return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);
+  },
+});
+globalThis.__DEV__ = true;
+
+const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
+const win = dom.window;
+for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'KeyboardEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range', 'DOMParser', 'getSelection'])
+  globalThis[key] = win[key];
+if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
+/** jsdom has no layout: every text is nowhere. */
+win.Range.prototype.getClientRects = () => [];
+win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
+
+const { TextSelection } = await import('prosemirror-state');
+const SRC = new URL('../packages/components/rich-text-editor/src/', import.meta.url);
+const { createLive, isKept } = await import(new URL('live/live.ts', SRC).href);
+const { schemaOf } = await import(new URL('live/schema.ts', SRC).href);
+
+const fieldOf = (html, attributes = {}) => {
+  const field = win.document.createElement('textarea');
+  field.value = html;
+  for (const [name, value] of Object.entries(attributes)) field.setAttribute(name, value);
+  win.document.body.append(field);
+  return field;
+};
+const make = (field, given = {}) => {
+  const live = createLive({ field, label: 'Text', plugins: [], lossy: () => false, prompt: () => 'Type / for blocks', before: () => true, onMove: () => {}, ...given });
+  field.after(live.view.dom);
+  return live;
+};
+/** The view itself, from its node: the live answer hands out only what swapField asks for. */
+const viewOf = (live) => live.view.dom.pmViewDesc.view ?? live.view.dom.pmView;
+const selectText = (live, text) => {
+  const view = viewOf(live);
+  let found = -1;
+  view.state.doc.descendants((node, at) => {
+    if (found === -1 && node.isText && node.text.includes(text)) found = at + node.text.indexOf(text);
+  });
+  assert.ok(found >= 0, `CONTROL: "${text}" is in the document`);
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, found, found + text.length)));
+};
+
+test('the HTML both ways: read from the textarea, written back by a command, one input each', () => {
+  const field = fieldOf('<h2>Title</h2><p>a <strong>b</strong> c</p>');
+  const live = make(field);
+  let inputs = 0;
+  field.addEventListener('input', () => inputs++);
+  assert.equal(field.value, '<h2>Title</h2><p>a <strong>b</strong> c</p>', 'nothing is written before a change');
+  selectText(live, 'c');
+  assert.equal(live.format('bold'), true);
+  assert.equal(field.value, '<h2>Title</h2>\n<p>a <strong>b</strong> <strong>c</strong></p>');
+  assert.equal(inputs, 1);
+  live.release();
+});
+
+test('one empty paragraph is no text: the field is as empty as it began', () => {
+  const field = fieldOf('<p>a</p>');
+  const live = make(field);
+  const view = viewOf(live);
+  view.dispatch(view.state.tr.delete(1, 2));
+  assert.equal(field.value, '');
+  live.release();
+});
+
+test('a text the schema would lose part of is kept in the textarea, unless lossy', () => {
+  for (const [html, lost] of [
+    ['<p>a</p><video src="https://a.b/v.mp4"></video>', ['<video>']],
+    ['<p>a<script>b()</script></p>', ['<script>', 'text']],
+    ['<p>a</p><table><tr><td>x</td></tr></table>', ['<table>', '<tbody>', '<tr>', '<td>']],
+    /** The tag and the text come back, the address does not. */
+    ['<p><a href="javascript:go()">a</a></p>', ['href']],
+  ]) {
+    let error = null;
+    try {
+      make(fieldOf(html));
+    } catch (thrown) {
+      error = thrown;
+    }
+    assert.equal(isKept(error), true, `kept: ${html}`);
+    assert.deepEqual(error.kept, lost);
+    const live = make(fieldOf(html), { lossy: () => true });
+    live.release();
+  }
+  /** CONTROL: what the schema reads whole is never kept. */
+  make(fieldOf('<h3>a</h3><ul><li><p>b</p></li></ul><blockquote><p><em>c</em></p></blockquote><p><a href="https://a.b/">d</a></p><pre>  e\n    f</pre>')).release();
+});
+
+test('a drawing that is not allowed is drawn as a plain box, and development names the plugin', () => {
+  const warned = [];
+  const was = console.warn;
+  console.warn = (message) => warned.push(String(message));
+  try {
+    const plugin = (href) => ({
+      name: 'tip',
+      nodes: { tip: { content: 'inline*', group: 'block', parseDOM: [{ tag: 'div[data-tip]' }], toDOM: () => ['a', { href, 'data-tip': '' }, 0] } },
+    });
+    const bad = make(fieldOf('<div data-tip="">x</div>'), { plugins: [plugin('javascript:alert(1)')] });
+    assert.equal(bad.view.dom.querySelector('a'), null);
+    assert.equal(bad.view.dom.querySelector('[href]'), null);
+    assert.equal(warned.filter((message) => message.includes('rich-text-editor-refused-drawing') && message.includes('tip')).length, 1);
+    bad.release();
+    /** CONTROL: the same plugin with an address that is allowed draws its link. */
+    const good = make(fieldOf('<div data-tip="">x</div>'), { plugins: [plugin('https://a.b/')] });
+    assert.equal(good.view.dom.querySelector('a')?.getAttribute('href'), 'https://a.b/');
+    good.release();
+  } finally {
+    console.warn = was;
+  }
+});
+
+test('an attribute with no validate takes text, numbers, booleans and null alone', () => {
+  const { schema } = schemaOf([{ name: 'box', nodes: { box: { attrs: { tone: { default: 'plain' } }, content: 'inline*', group: 'block', toDOM: (node) => ['div', { 'data-tone': node.attrs.tone }, 0] } } }]);
+  const json = (tone) => ({ type: 'doc', content: [{ type: 'box', attrs: { tone } }] });
+  assert.throws(() => schema.nodeFromJSON(json(['script', {}])).check(), /takes text/);
+  /** CONTROL */
+  assert.doesNotThrow(() => schema.nodeFromJSON(json('warm')).check());
+});
+
+test('a name is one plugin\'s: a second node, mark or command of it is refused with both named', () => {
+  assert.throws(() => schemaOf([{ name: 'a', marks: { glow: {} } }, { name: 'b', marks: { glow: {} } }]), /"glow" is a's and b's/);
+  assert.throws(() => schemaOf([{ name: 'mine', marks: { strong: {} } }, { name: 'theirs', marks: { strong: {} } }]), /mine's and theirs's/);
+  assert.throws(() => schemaOf([{ name: 'p2', nodes: { paragraph: { content: 'inline*' } } }]), /the core's and p2's/);
+  assert.throws(() => schemaOf([{ name: 'x', commands: { go: () => () => false } }, { name: 'y', commands: { go: () => () => false } }]), /"go" is x's and y's/);
+  /** CONTROL: two plugins of different names live together. */
+  assert.doesNotThrow(() => schemaOf([{ name: 'a', marks: { glow: {} } }, { name: 'b', marks: { shine: {} } }]));
+});
+
+test('a later plugin\'s key is asked first, and passes it on by answering false', () => {
+  const press = (live) => viewOf(live).dom.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'b', ctrlKey: true, bubbles: true, cancelable: true }));
+  let asked = 0;
+  const mine = (answer) => ({ name: 'mine', commands: { mine: () => () => (asked++, answer) }, keys: { 'Mod-b': 'mine' } });
+  for (const [answer, bold] of [[false, true], [true, false]]) {
+    asked = 0;
+    const field = fieldOf('<p>abc</p>');
+    const live = make(field, { plugins: [mine(answer)] });
+    selectText(live, 'b');
+    press(live);
+    assert.ok(asked > 0, 'CONTROL: the page\'s key was asked');
+    assert.equal(field.value.includes('<strong>b</strong>'), bold, `answering ${answer}`);
+    live.release();
+  }
+});
+
+test('commands by name: heading by its level and back, lists, and what is on', () => {
+  const field = fieldOf('<p>one</p>');
+  const live = make(field);
+  selectText(live, 'one');
+  assert.equal(live.format('heading', '3'), true);
+  assert.equal(field.value, '<h3>one</h3>');
+  assert.equal(live.isOn('heading', '3'), true);
+  assert.equal(live.isOn('heading', '2'), false);
+  assert.equal(live.format('heading', '3'), true);
+  assert.equal(field.value, '<p>one</p>');
+  assert.equal(live.format('bullets'), true);
+  assert.equal(field.value, '<ul><li><p>one</p></li></ul>');
+  assert.equal(live.isOn('bullets'), true);
+  assert.equal(live.format('numbers'), true);
+  assert.equal(field.value, '<ol><li><p>one</p></li></ol>');
+  assert.equal(live.format('numbers'), true);
+  assert.equal(field.value, '<p>one</p>');
+  assert.equal(live.format('nothing'), false);
+  assert.equal(live.has('bold'), true);
+  assert.equal(live.has('nothing'), false);
+  live.release();
+});
+
+test('a command the page refuses changes nothing, and one with nothing to do never asks', () => {
+  const asked = [];
+  const field = fieldOf('<p>one</p>');
+  const live = make(field, { before: (name) => (asked.push(name), false) });
+  selectText(live, 'one');
+  assert.equal(live.format('bold'), false);
+  assert.equal(field.value, '<p>one</p>');
+  assert.deepEqual(asked, ['bold']);
+  /** A link with no address and none at the caret has nothing to do. */
+  assert.equal(live.format('link'), false);
+  assert.deepEqual(asked, ['bold']);
+  live.release();
+});
+
+test('a link takes an address that is safe, and only that', () => {
+  const field = fieldOf('<p>one</p>');
+  const live = make(field);
+  selectText(live, 'one');
+  assert.equal(live.format('link', 'javascript:alert(1)'), false);
+  assert.equal(field.value, '<p>one</p>');
+  assert.equal(live.format('link', 'https://a.b/'), true);
+  assert.equal(field.value, '<p><a href="https://a.b/">one</a></p>');
+  live.release();
+});
+
+test('the empty document shows the textarea\'s placeholder; without one, the prompt once focused', () => {
+  const field = fieldOf('', { placeholder: 'Write here' });
+  const live = make(field);
+  const first = () => live.view.dom.firstElementChild;
+  assert.equal(first().getAttribute('data-vera-part'), 'placeholder');
+  assert.equal(first().getAttribute('data-placeholder'), 'Write here');
+  assert.equal(field.value, '', 'the placeholder is never part of the value');
+  field.removeAttribute('placeholder');
+  live.follow();
+  assert.equal(first().hasAttribute('data-placeholder'), false, 'no prompt before focus');
+  live.release();
+});
+
+test('a value the page wrote is taken in, and is no change of the user\'s', () => {
+  const field = fieldOf('<p>one</p>');
+  const live = make(field);
+  let inputs = 0;
+  field.addEventListener('input', () => inputs++);
+  field.value = '<p>two</p>';
+  live.adopt();
+  assert.equal(live.view.dom.textContent, 'two');
+  assert.equal(inputs, 0);
+  live.release();
+});

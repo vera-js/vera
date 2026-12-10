@@ -29,7 +29,7 @@ export type RichTextPlugin = {
   /** By the name a button's `data-format` has, made for its `value`. */
   commands?: Record<string, (value?: string) => Command>;
   /** Whether a command is on at the selection, for a button's `aria-pressed`. */
-  on?: Record<string, (state: EditorState, value?: string) => boolean>;
+  active?: Record<string, (state: EditorState, value?: string) => boolean>;
   /** A command's name by its keys: `Mod-Shift-h`. A later plugin is asked first, and passes on by answering false. */
   keys?: Record<string, string>;
   /** Elements of its own `parseDOM`, or wrappers around them, that may go from a text without its being kept. */
@@ -55,6 +55,8 @@ export type RichTextEditor = HTMLElement & Controls & {
   prompt?: string;
   /** Said where the textarea is kept. */
   keptNote?: string;
+  /** Said where the live editor could not load. */
+  failedNote?: string;
   toolbar: string | null;
 };
 
@@ -62,6 +64,7 @@ export interface RichTextHost extends HTMLElement {
   plugins?: RichTextPlugin[];
   prompt?: string;
   keptNote?: string;
+  failedNote?: string;
   toolbar: string | null;
   [CONTROLS]?: Controls;
 }
@@ -85,6 +88,7 @@ export const options = {
 
 const PROMPT = 'Type / for blocks';
 const KEPT_NOTE = 'Shown as HTML: the editor would lose part of this text.';
+const FAILED_NOTE = 'The editor could not load; this is the plain text field.';
 
 /** The first textarea in the host that is not a nested editor's. */
 const fieldOf = (host: Element): HTMLTextAreaElement | null => {
@@ -137,19 +141,17 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
       lent.write(host, 'data-vera-state', 'live');
       if (__DEV__) check(host, live);
     },
+    /** Kept or failed, the textarea is the field: the host says which, in words a reader hears on the textarea too. */
     failed: (error, kept) => {
-      if (kept) {
-        const note = host.keptNote ?? KEPT_NOTE;
-        lent.write(host, 'data-vera-state', 'kept');
-        lent.write(host, 'data-kept-note', note);
-        lent.write(field, 'aria-description', note);
-        if (__DEV__) console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-kept', __DEV__ && PROSE['rich-text-editor-kept']((error as { kept: string[] }).kept.join(', '))));
-        return;
-      }
-      lent.undo(host, 'data-vera-state');
+      const note = kept ? (host.keptNote ?? KEPT_NOTE) : (host.failedNote ?? FAILED_NOTE);
+      lent.write(host, 'data-vera-state', kept ? 'kept' : 'failed');
+      lent.write(host, kept ? 'data-kept-note' : 'data-failed-note', note);
+      lent.write(field, 'aria-description', note);
       /** They would do nothing from now on. */
       for (const button of ownButtons(host, '[data-format]')) lent.write(button, 'hidden', '');
-      if (__DEV__) console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-no-live', __DEV__ && PROSE['rich-text-editor-no-live'](String(error))));
+      if (!__DEV__) return;
+      if (kept) console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-kept', __DEV__ && PROSE['rich-text-editor-kept']((error as { kept: string[] }).kept.join(', '))));
+      else console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-no-live', __DEV__ && PROSE['rich-text-editor-no-live'](String(error))));
     },
   });
 
