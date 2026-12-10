@@ -139,14 +139,20 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   /**
    * Rows change size without a draw (a font preview grows as its face loads): each drawn row is watched, once, and a
    * change settles the list in the frame it is seen, before it paints. A row's first report, which every newly watched
-   * row gets, is the size the settle just measured, so it settles nothing. Rows no longer drawn are let go.
+   * row gets, is the size the settle just measured, so it settles nothing. That is also why the settle at the open is
+   * safe before the menu has layout: its rows measure 0 and are skipped, and their first real size differs from the 0
+   * recorded, so they settle then. Rows no longer drawn are let go.
    */
   let sizes: ResizeObserver | null = null;
   const watched = new Set<Element>();
   const known = new WeakMap<Element, number>();
   const resized = (entries: ResizeObserverEntry[]): void => {
     let changed = false;
-    for (const entry of entries) if (known.get(entry.target) !== entry.target.getBoundingClientRect().height) changed = true;
+    for (const entry of entries) {
+      /** The border box, as the settle's rect reads it for an untransformed row, delivered with the entry. */
+      const size = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height;
+      if (known.get(entry.target) !== size) changed = true;
+    }
     if (changed && bound !== null) settle(bound);
   };
 
