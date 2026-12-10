@@ -72,7 +72,8 @@ document.body.innerHTML = `
   kept in the textarea. `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one,
   with the caret in its caption; `image-alt` (its value is the words) sets the alt text of the figure the caret is in or that is chosen. Your
   picker or field runs them, as for `link`. **Uploads are yours:** an image file pasted or dropped on the text goes to `editor.upload`,
-  and the address it answers is put in by `image`, so `beforeformat` is asked; one it refuses puts nothing in. Without `upload`, a pasted
+  and the address it answers is put in by `image`, so `beforeformat` is asked. Each file is its own upload: one it refuses puts nothing in, and the next still comes; an answer that
+  comes after the editor has gone is dropped. Without `upload`, a pasted
   file is the engine's.
 
   ```js

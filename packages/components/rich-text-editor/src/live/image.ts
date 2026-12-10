@@ -111,37 +111,40 @@ export type UploadingOptions = {
 /** The image files of a paste or a drop. */
 const picturesOf = (data: DataTransfer | null): File[] => [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
 
-/** Each file to the page's upload, in order; each address it answers put in by `image`, where the caret is then. */
-const send = (files: readonly File[], { upload, run }: UploadingOptions): boolean => {
-  const first = files[0] === undefined ? null : upload(files[0]);
+/** Nothing: a refused upload is the page's to say. */
+const ignore = (): void => {};
+
+/**
+ * The files after the first to the page's upload, in order, each its own: one refused leaves the next to come in. Each address is put in by
+ * `image` where the caret is then, unless the editor has gone (released, the textarea kept) before the page answered.
+ */
+const send = (view: EditorView, first: Promise<string>, rest: readonly File[], { upload, run }: UploadingOptions): void => {
+  const put = (address: string): void => {
+    if (!view.isDestroyed) run('image', address);
+  };
+  let chain = first.then(put, ignore);
+  for (const file of rest) chain = chain.then(() => (view.isDestroyed ? undefined : upload(file)?.then(put, ignore)));
+};
+
+/** The page's upload for the first file, then the rest: false, and nothing done, where the page has no upload. */
+const start = (view: EditorView, files: readonly File[], options: UploadingOptions, before?: () => void): boolean => {
+  const first = files[0] === undefined ? null : options.upload(files[0]);
   if (first === null) return false;
-  let chain = first.then((address) => {
-    run('image', address);
-  });
-  for (const file of files.slice(1))
-    chain = chain.then(() => upload(file)?.then((address) => {
-      run('image', address);
-    }));
-  /** A refused upload is the page's to say; nothing is put in. */
-  chain.catch(() => {});
+  before?.();
+  send(view, first, files.slice(1), options);
   return true;
 };
 
 export const uploading = (options: UploadingOptions): Plugin =>
   new Plugin({
     props: {
-      handlePaste: (_view, event) => {
-        const files = picturesOf(event.clipboardData);
-        return files.length > 0 && send(files, options);
-      },
-      handleDrop: (view: EditorView, event) => {
-        const files = picturesOf(event.dataTransfer);
-        if (files.length === 0) return false;
-        /** Where it was let go: the figure goes after the block there. */
-        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
-        if (at !== null) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at.pos))));
-        return send(files, options);
-      },
+      handlePaste: (view, event) => start(view, picturesOf(event.clipboardData), options),
+      /** Where it was let go: the caret goes there once the page has taken the first file, so a drop it has no upload for is the engine's. */
+      handleDrop: (view: EditorView, event) =>
+        start(view, picturesOf(event.dataTransfer), options, () => {
+          const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+          if (at !== null) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at.pos))));
+        }),
     },
   });
 
