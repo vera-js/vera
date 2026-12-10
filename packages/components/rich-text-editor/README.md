@@ -126,6 +126,8 @@ editor.plugins = [{
   name and value as a button has them, under `group` or the plugin's name.
 - **`active`**, by a command's name, answers whether it is on, for `aria-pressed`.
 - **`keys`** name a command by its keys. A later plugin is asked first, and passes a key on by answering false.
+- **`labels`** give a command its words, by its name, for the keyboard shortcuts panel: a command with keys and words is shown there,
+  under the keys that run it.
 - **A name is one plugin's**: a node, mark or command named twice is refused, with both plugins named, and the textarea stays.
 - **What is drawn is checked, whatever a document holds.** A drawing is an array of allowed elements and attributes; an address must be http,
   https, mailto, tel or relative; an attribute with no `validate` takes text, numbers, booleans and null alone; `style` takes custom properties
@@ -134,6 +136,25 @@ editor.plugins = [{
   paste is read in a document that loads and runs nothing, with only what is allowed.
 - **`harmless`** names elements of the plugin's own `parseDOM`, or wrappers around them, that may go without the text being kept.
 - **`proseMirror`** takes ProseMirror's own plugins as they are. It is the line where these promises end: they are your page's code.
+
+## Keyboard shortcuts
+
+Every key the editor answers, ours and every plugin's, in a `<dialog>` of yours, as Gutenberg's panel (Shift+Alt+H) shows them. It is a
+plugin in its own file, `./shortcuts`, read from the same table the keys run from: it cannot show a key that does nothing, and a key a
+plugin of yours takes from ours is shown as yours.
+
+```js
+import { shortcuts } from '@vera-components/rich-text-editor/shortcuts';
+
+editor.plugins = [shortcuts(document.querySelector('#keys'), { columns: ['Action', 'Keys'] })];
+```
+
+- **The table** is drawn into the dialog once, when the editor is live: a row per command with words (`labels`), its keys as the platform
+  writes them (⌘⇧Z on Apple's, Ctrl+Shift+Z elsewhere), each in a `<kbd>`. Each row is headed by its command, so a screen reader reads the
+  two together. The table is the `shortcuts-table` part; the dialog carries `data-vera-shortcuts` for the look.
+- **Opening:** the page opens the dialog as it likes; Shift+Alt+H opens it from the text (the `shortcuts` command), and closing it puts
+  the focus back in the text.
+- **Given back:** when the editor goes, the table and the mark go, and the dialog is as you wrote it.
 
 ## List View
 
