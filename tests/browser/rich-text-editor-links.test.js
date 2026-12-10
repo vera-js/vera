@@ -108,3 +108,20 @@ describe('rich-text-editor link card', () => {
         }, `${ON}: the anchor at [${want.map(Math.round)}]`, 2000);
       });
 });
+
+describe('rich-text-editor link options', () => {
+  it("the card's new-tab and rel buttons say what the link has, and change it", async () => {
+    const { field, card, caretIn, shown } = await place('<p>a <a href="https://a.b/" rel="sponsored">foo</a> b</p>');
+    card.insertAdjacentHTML('beforeend', '<button type="button" data-format="link-new-tab" aria-pressed="false">Tab</button><button type="button" data-format="link-rel" value="nofollow" aria-pressed="false">Nofollow</button><button type="button" data-format="link-rel" value="sponsored" aria-pressed="false">Sponsored</button>');
+    const pressed = (selector) => card.querySelector(selector).getAttribute('aria-pressed');
+    caretIn('foo');
+    await until(shown, 'the card', 2000);
+    await until(() => pressed('[value="sponsored"]') === 'true', 'sponsored on: the served rel', 2000);
+    expect([pressed('[data-format="link-new-tab"]'), pressed('[value="nofollow"]')], `${ON}: CONTROL, the others off`).to.deep.equal(['false', 'false']);
+    card.querySelector('[data-format="link-new-tab"]').click();
+    await until(() => field.value === '<p>a <a href="https://a.b/" rel="sponsored" target="_blank">foo</a> b</p>', 'a new tab', 2000);
+    card.querySelector('[value="nofollow"]').click();
+    await until(() => field.value === '<p>a <a href="https://a.b/" rel="nofollow sponsored" target="_blank">foo</a> b</p>', 'nofollow on', 2000);
+    await until(() => pressed('[value="nofollow"]') === 'true' && pressed('[data-format="link-new-tab"]') === 'true', 'both pressed', 2000);
+  });
+});
