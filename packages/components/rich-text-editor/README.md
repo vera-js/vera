@@ -46,12 +46,12 @@ document.body.innerHTML = `
   paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets`, `numbers`, `indent`, `outdent`, `move-up`, `move-down` (the block the selection is in changes place with its neighbor), `insert` (the `/` list on a new paragraph), `turn` (below), `undo` and `redo`. A button with
   `aria-pressed` says whether its command is on at the selection, and an item with `aria-checked` the same. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
   before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
-- **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block), Enter at the end of a code block after two empty lines (out of it, the two lines gone: the `code-enter` command), Alt-ArrowUp and Alt-ArrowDown (move the block), Alt-F10 (to the toolbar's first control, while it is shown) and Escape in the toolbar (back to the text, unless a control in it used the Escape).
+- **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block), Enter at the end of a code block after two empty lines (out of it, the two lines gone: the `code-enter` command), Alt-ArrowUp and Alt-ArrowDown (move the block), Alt-F10 (to the toolbar, while it is shown: at its `tabindex="0"` control if it roves, as Tab enters it, else its first) and Escape in the toolbar (back to the text, unless a control in it used the Escape).
   Mod is Meta on Apple platforms and Control elsewhere.
 - **The `/` list:** a slash typed at the start of an empty paragraph opens a list of blocks, from every plugin's `insert`; what you type
   after it narrows the list, arrows move in it, Enter or Tab makes the block (taking the slash and its text away), and Escape closes it and keeps
   what was typed. Focus stays in the editor, which names the list in `aria-controls` and the chosen row in `aria-activedescendant`.
-- **The handle and the `+`,** for the pointer, in the gutter beside the block under it (else the caret's, while the editor has focus): a
+- **The handle and the `+`,** for the pointer, in the gutter beside the block under it (else the caret's, while the editor has focus), on the element's start side, so on its right in a right-to-left page: a
   press on the handle selects the block, and a drag, by a mouse, a pen or a finger, moves it anywhere the schema takes it (into a note, among
   another list's items), in one undo step, with a line where it would go and Escape to put it back. Held near the top or bottom of what is
   seen, it scrolls what the editor scrolls in (the editor itself, given a height, or a pane with `overflow: auto` around it, else the page), and the held block wears

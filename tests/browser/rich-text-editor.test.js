@@ -208,6 +208,70 @@ describe('rich-text-editor', () => {
     await until(() => field.value === '<p>one</p>\n<p>two</p>\n<p>three</p>', 'one undo, back', 2000);
   });
 
+  /** A right-to-left editor's gutter is on its right, its start side, where the look reserves the room. */
+  const gutterOf = async (html, dir) => {
+    const { host, field } = place(html);
+    if (dir !== undefined) host.setAttribute('dir', dir);
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const plus = () => host.querySelector('[data-vera-part="inserter"]');
+    const middle = (node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return [Math.round(left + width / 2), Math.round(top + height / 2)];
+    };
+    const hover = async (block) => {
+      await sendMouse({ type: 'move', position: middle(block) });
+      await until(() => handle() !== null && !handle().hidden && block.getAttribute('data-vera-block') === 'hovered', 'the handle on the hovered block', 2000);
+    };
+    return { host, field, handle, plus, middle, hover };
+  };
+
+  it('in a right-to-left editor the handle is 2px past the block\'s right and the + further out, inside the element, with an element no style positions (CONTROL: left to right, 2px before its left)', async () => {
+    for (const dir of ['rtl', 'ltr']) {
+      const { host, handle, plus, hover } = await gutterOf('<p>one</p><p>two</p>', dir);
+      const block = editorOf(host).children[1];
+      await hover(block);
+      const at = block.getBoundingClientRect();
+      const [h, p, own] = [handle(), plus(), host].map((node) => node.getBoundingClientRect());
+      if (dir === 'rtl') {
+        expect(Math.abs(h.left - at.right - 2) < 1 && p.left >= h.right && p.right <= own.right, `${ON}: rtl handle ${h.left}..${h.right}, + ${p.left}..${p.right}, block right ${at.right}, element right ${own.right}`).to.equal(true);
+      } else {
+        expect(Math.abs(at.left - 2 - h.right) < 1 && p.right <= h.left && p.left >= own.left, `${ON}: CONTROL: ltr handle ${h.left}..${h.right}, + ${p.left}..${p.right}, block left ${at.left}`).to.equal(true);
+      }
+      host.remove();
+    }
+  });
+
+  it('a right-to-left paragraph in a left-to-right editor keeps the editor\'s left gutter', async () => {
+    const { host, handle, hover } = await gutterOf('<p>one</p><p dir="rtl">שתיים</p>');
+    const block = editorOf(host).children[1];
+    await hover(block);
+    const at = block.getBoundingClientRect();
+    const h = handle().getBoundingClientRect();
+    expect(h.right <= at.left, `${ON}: handle ${h.left}..${h.right}, block ${at.left}..${at.right}`).to.equal(true);
+  });
+
+  it('in a right-to-left editor a block dragged by its handle below another moves there in one step', async () => {
+    const { host, field, handle, middle, hover } = await gutterOf('<p>one</p><p>two</p><p>three</p>', 'rtl');
+    const [first, , third] = editorOf(host).children;
+    await hover(first);
+    const [hx, hy] = middle(handle());
+    await sendMouse({ type: 'move', position: [hx, hy] });
+    await sendMouse({ type: 'down' });
+    /** Let go however the row ends: a held button would carry into the rows after it. */
+    try {
+      const below = third.getBoundingClientRect().bottom + 2;
+      for (let y = hy; y <= below; y += 6) await sendMouse({ type: 'move', position: [hx - 40, Math.round(y)] });
+      await sendMouse({ type: 'move', position: [hx - 40, Math.round(below)] });
+      await until(() => !host.querySelector('[data-vera-part="drop-line"]').hidden, 'the line where it would go', 2000);
+    } finally {
+      await sendMouse({ type: 'up' });
+    }
+    await until(() => field.value === '<p>two</p>\n<p>three</p>\n<p>one</p>', 'moved below three', 2000);
+  });
+
   it('a document changed mid-drag ends the drag, and letting go moves nothing', async () => {
     const { host, field } = place('<p>one</p><p>two</p><p>three</p>');
     host.style.display = 'block';
@@ -611,6 +675,22 @@ describe('rich-text-editor: the floating toolbar', () => {
     await until(() => document.activeElement === bar.querySelector('button'), 'the first control focused', 2000);
     await sendKeys({ press: 'Escape' });
     await until(() => document.activeElement === editorOf(host), 'back in the editor', 2000);
+  });
+
+  it('Alt+F10 enters a roving toolbar at its tabindex="0" control, as Tab does (CONTROL: with no tabindex, at the first)', async () => {
+    for (const roving of [true, false]) {
+      const { host, bar } = floating('<p>one two</p>', { attributes: '' });
+      bar.insertAdjacentHTML('beforeend', '<button type="button" data-format="italic" aria-pressed="false">I</button>');
+      const buttons = [...bar.querySelectorAll('button')];
+      expect(buttons.length >= 3, `${ON}: CONTROL: three buttons to choose from`).to.equal(true);
+      if (roving) for (const [index, button] of buttons.entries()) button.tabIndex = index === 2 ? 0 : -1;
+      await settled(host);
+      caretAfter(host, 'one');
+      await sendKeys({ press: 'Alt+F10' });
+      const to = buttons[roving ? 2 : 0];
+      await until(() => document.activeElement === to, roving ? 'the remembered (third) control focused' : 'CONTROL: the first control focused', 2000);
+      host.remove();
+    }
   });
 
   it('Escape that a control in the toolbar used keeps focus there (CONTROL: an unused Escape comes back)', async () => {

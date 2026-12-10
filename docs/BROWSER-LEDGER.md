@@ -1954,6 +1954,12 @@ from another machine, or after that is undone, has a variable changed.
   page, where the element names each trigger, 17.3. Consequence: the components race's looked floor and empty element
   give each copy its own anchor name wherever the captured instance wrote one inline, as they do its ids, and the look
   control compares anchors by the order the instance names them, not by the generated name. (2026-12-08.)
+- **An absolute box in a page with nothing positioned is placed from the page, while its `offsetParent` is `<body>`.**
+  Chromium 159, Firefox and WebKit 27 (Playwright, Windows 11): the rich-text editor's block handle, offset from its
+  `offsetParent`'s box in an element no style positions, sat off by `<body>`'s default margin: 722 against the 730
+  meant on Chromium (the run printed its numbers only), and Firefox and WebKit failed the same 2 px check. Consequence: the handle and the `+` start absolute at offsets of 0 and read where offsets
+  count from as their own box less the offsets they were given, which holds for any containing block and includes their
+  margins; a browser row pins the 2 px gap on both sides with an unpositioned element. (2026-12-10.)
 
 ## Competitors, as their own benchmark entries write them
 

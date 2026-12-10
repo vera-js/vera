@@ -205,6 +205,8 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
   /**
    * Alt+F10 from the editor goes to the toolbar's first control that is shown and can be pressed, wherever the page put the toolbar (TinyMCE
    * and Gutenberg have the same key), and Escape in the toolbar goes back to the editor, unless a control in it (a menu) took the key.
+   * A toolbar with a roving tabindex (the ARIA practice, and `<vera-toolbar>`) is entered where Tab enters it, at its `tabindex="0"`
+   * control, so the key after Escape comes back to the control it left.
    */
   const onKey = (event: KeyboardEvent): void => {
     const { live } = swap;
@@ -216,7 +218,10 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
       return;
     }
     if (event.key !== 'F10' || !event.altKey || inside) return;
-    const first = [...toolbar.querySelectorAll<HTMLElement>('button, [tabindex]')].find((control) => !control.matches(':disabled, [aria-disabled="true"]') && control.getClientRects().length > 0);
+    const controls = [...toolbar.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')].filter(
+      (control) => !control.matches(':disabled, [aria-disabled="true"]') && control.getClientRects().length > 0,
+    );
+    const first = controls.find((control) => control.getAttribute('tabindex') === '0') ?? controls[0];
     if (first === undefined) return;
     event.preventDefault();
     first.focus();

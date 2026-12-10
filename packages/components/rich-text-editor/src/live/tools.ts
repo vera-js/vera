@@ -47,6 +47,10 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
         made.type = 'button';
         made.tabIndex = -1;
         made.hidden = true;
+        /** Absolute from the start, at offsets of 0, so its first placement can read where offsets count from. */
+        made.style.position = 'absolute';
+        made.style.top = '0px';
+        made.style.left = '0px';
         made.setAttribute('aria-label', label);
         made.setAttribute('data-vera-part', part);
         /** A press keeps focus, and the selection, in the editor. */
@@ -225,15 +229,25 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
         if (handle.parentNode === null) view.dom.after(handle, plus, line);
         handle.hidden = false;
         plus.hidden = false;
-        /** Centered on the block's first line, in the gutter before it. */
-        const box = (handle.offsetParent ?? doc.documentElement).getBoundingClientRect();
-        const { top, left, height: whole } = block.getBoundingClientRect();
+        /**
+         * Centered on the block's first line, in the gutter on the element's start side: its right in a right-to-left page. The
+         * element's direction, not the text's: the room is reserved on the element's start side, and the text's own is `dir="auto"`
+         * unless the field names one, so Latin text in a right-to-left page still has its gutter on the right; a right-to-left
+         * paragraph in a left-to-right page keeps the left one, and the handle does not change sides as the caret moves between blocks.
+         */
+        const { top, left, right, height: whole } = block.getBoundingClientRect();
         const firstLine = Number.parseFloat(win.getComputedStyle(block).lineHeight) || whole;
+        const rtl = win.getComputedStyle(host).direction === 'rtl';
         for (const [made, step] of [[handle, 1], [plus, 2]] as const) {
-          const { width, height } = made.getBoundingClientRect();
-          made.style.position = 'absolute';
-          made.style.top = `${top - box.top + (firstLine - height) / 2}px`;
-          made.style.left = `${left - box.left - step * (width + 2)}px`;
+          /**
+           * Where the box is now, less the offsets it was given, is where offsets count from: whatever its containing block is (the
+           * offset parent is <body> for a static element, though an absolute box counts from the page), its margins included.
+           */
+          const { top: nowTop, left: nowLeft, width, height } = made.getBoundingClientRect();
+          const originTop = nowTop - Number.parseFloat(made.style.top);
+          const originLeft = nowLeft - Number.parseFloat(made.style.left);
+          made.style.top = `${top - originTop + (firstLine - height) / 2}px`;
+          made.style.left = `${(rtl ? right + 2 + (step - 1) * (width + 2) : left - step * (width + 2)) - originLeft}px`;
         }
       };
       const onLeave = (): void => letGo(view);
