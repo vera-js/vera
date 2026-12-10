@@ -101,6 +101,21 @@ outrank your utilities. `@verajs/styles`' README has the whole story; a select i
 @import "tailwindcss";
 ```
 
+## A long list
+
+Past 200 options, a select draws only the rows in view, with about a view's height of rows above and below. Empty space
+as tall as the other rows keeps the scrollbar true. Nothing changes in how you use it, and a list of 200 or fewer is drawn
+as before.
+
+- **Loaded when needed:** the code for it, `@vera-components/select/window`, is fetched when a select's options first pass
+  200, before it opens. A bundler makes it a chunk of its own. On a CDN page, add it to the import map beside the select.
+  Where it cannot load, the select draws every option and says so once, with the code `select-window-failed`.
+- **The count is the whole list's:** a search that narrows 1,500 options to 30 keeps drawing the same way, and clearing it
+  draws the same list.
+- **Readers hear the place:** each drawn option says where it sits in its set, "37 of 1,500", counted within its group in a
+  grouped list. The active option is always drawn, so `aria-activedescendant` always names one.
+- **The view stays still** while rows above it change height, as font previews do when their faces load.
+
 ## A select of fonts
 
 `@vera-components/select/fonts` adds a preview to each option. The option's value is the whole stack, as it goes into CSS; its label is the plain name, in
