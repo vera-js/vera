@@ -1,7 +1,7 @@
 /**
  * **The link card in a real engine**: the page's card floats under the link the caret is in, with its address, and goes when the caret
  * leaves; its Unlink takes a link a bold word splits, whole; link-edit chooses the whole link; Escape in the card goes back to the text.
- * The paste and the link run are the jsdom file's.
+ * Right to left, the card is under the link too, on one line and wrapped. The paste and the link run are the jsdom file's.
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
@@ -13,8 +13,8 @@ const CARD =
   '<div data-vera-part="link-card" hidden><a data-vera-part="link-address">address</a><button type="button" data-format="link-edit">Edit</button><button type="button" data-format="link">Unlink</button></div>';
 
 let box;
-const place = async (html) => {
-  box.innerHTML = `<vera-rich-text-editor load="eager">${CARD}<textarea aria-label="Text" rows="6"></textarea></vera-rich-text-editor>`;
+const place = async (html, attributes = '') => {
+  box.innerHTML = `<vera-rich-text-editor load="eager"${attributes}>${CARD}<textarea aria-label="Text" rows="6"></textarea></vera-rich-text-editor>`;
   const host = box.querySelector('vera-rich-text-editor');
   const field = host.querySelector('textarea');
   field.value = html;
@@ -77,4 +77,29 @@ describe('rich-text-editor link card', () => {
     card.querySelector('[data-format="link-edit"]').click();
     await until(() => getSelection().toString() === 'foo bar baz', 'the whole link chosen', 2000);
   });
+
+  /**
+   * The card's anchor spans the link's last line: on one line the link itself, its ends in either order; wrapped, from the editor's edge
+   * on the side the host's direction starts to the link's end. Left to right is the CONTROL that the instrument reads the anchor.
+   */
+  for (const dir of ['ltr', 'rtl'])
+    for (const wrapped of [false, true])
+      it(`${dir}${wrapped ? ', wrapped' : ''}: the card's anchor spans the link's last line`, async () => {
+        box.style.width = wrapped ? '14em' : '';
+        const text = wrapped ? 'a long link that goes on over two lines or more' : 'the link';
+        const { host, editor, caretIn, shown } = await place(`<p>x <a href="https://a.b/">${text}</a> y</p>`, ` dir="${dir}"`);
+        caretIn(text.slice(0, 4));
+        await until(shown, 'the card', 2000);
+        const link = editor.querySelector('a[href]');
+        const lines = link.getClientRects();
+        expect(lines.length > 1, `${ON}: CONTROL, the link is ${wrapped ? '' : 'not '}wrapped`).to.equal(wrapped);
+        const last = lines[lines.length - 1];
+        const edge = editor.getBoundingClientRect();
+        const want = !wrapped ? [last.left, last.right] : dir === 'rtl' ? [last.left, edge.right] : [edge.left, last.right];
+        await until(() => {
+          const anchor = host.querySelector('[data-vera-part="selection-anchor"]:popover-open')?.getBoundingClientRect();
+          return anchor !== undefined && Math.abs(anchor.left - want[0]) <= 2 && Math.abs(anchor.right - want[1]) <= 2;
+        }, `${ON}: the anchor at [${want.map(Math.round)}]`, 2000);
+        box.style.width = '';
+      });
 });

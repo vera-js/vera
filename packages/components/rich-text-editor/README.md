@@ -167,8 +167,8 @@ editor.plugins = [shortcuts(document.querySelector('#keys'), { columns: ['Action
 ```
 
 - **The table** is drawn into the dialog once, when the editor is live: a row per command with words (`labels`), its keys as the platform
-  writes them (⇧⌘Z on Apple's, Ctrl+Shift+Z elsewhere, each in the platform's own order), each in a `<kbd>`. Each row is headed by its command, so a screen reader reads the
-  two together. The table is the `shortcuts-table` part; the dialog carries `data-vera-shortcuts` for the look.
+  writes them (⇧⌘Z on Apple's, Ctrl+Shift+Z elsewhere, each in the platform's own order), each in a `<kbd>`; two keys for one command are joined by `or`. The column heads (`columns`) and that word
+  (`or`) are yours to word. Each row is headed by its command, so a screen reader reads the two together. The table is the `shortcuts-table` part; the dialog carries `data-vera-shortcuts` for the look.
 - **Opening:** the page opens the dialog as it likes; Shift+Alt+H opens it from the text (the `shortcuts` command), and closing it puts
   the focus back in the text.
 - **Given back:** when the editor goes, the table and the mark go, and the dialog is as you wrote it.

@@ -62,9 +62,18 @@ export const linking = ({ host, run, lend }: LinkingOptions): Plugin =>
         if (found === null || !(view.hasFocus() || card.contains(doc.activeElement))) return null;
         const start = view.coordsAtPos(found.from, 1);
         const end = view.coordsAtPos(found.to, -1);
-        /** Wrapped over lines, the card goes under the link's last line, from that line's start of the link to its end. */
-        const box = { left: end.top >= start.bottom ? end.left : start.left, right: end.right, top: Math.min(start.top, end.top), bottom: end.bottom };
-        if (end.top >= start.bottom) box.left = Math.min(end.left, view.dom.getBoundingClientRect().left);
+        /**
+         * On one line, the link's two ends in either order: right to left, its start is the right one. Wrapped over lines, the card goes
+         * under the link's last line, from the line's start (the editor's edge on the side the host's direction starts) to the link's end.
+         */
+        const edge = end.top >= start.bottom ? view.dom.getBoundingClientRect() : null;
+        const rtl = edge !== null && win.getComputedStyle(host).direction === 'rtl';
+        const box = {
+          left: edge === null ? Math.min(start.left, end.left) : rtl ? end.left : edge.left,
+          right: edge === null ? Math.max(start.right, end.right) : rtl ? edge.right : end.right,
+          top: Math.min(start.top, end.top),
+          bottom: end.bottom,
+        };
         const shown = shownOf(scrollerOf(view.dom, win), win);
         return box.bottom > shown.top && box.top < shown.bottom ? box : null;
       };

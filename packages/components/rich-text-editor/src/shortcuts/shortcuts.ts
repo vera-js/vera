@@ -17,19 +17,23 @@ import type { RichTextPlugin } from '../element.js';
 export type ShortcutsOptions = {
   /** The heads of the table's two columns, in the page's words. */
   columns?: readonly [string, string];
+  /** The word between two keys that run the same command, in the page's words. */
+  or?: string;
 };
 
 const APPLE: Record<string, string> = { Mod: '⌘', Cmd: '⌘', Meta: '⌘', Ctrl: '⌃', Shift: '⇧', Alt: '⌥' };
 const OTHER: Record<string, string> = { Mod: 'Ctrl', Cmd: 'Ctrl', Meta: 'Win' };
 const APPLE_ORDER: Record<string, number> = { Ctrl: 0, Alt: 1, Shift: 2, Mod: 3, Cmd: 3, Meta: 3 };
 const OTHER_ORDER: Record<string, number> = { Mod: 0, Ctrl: 0, Cmd: 0, Meta: 1, Alt: 2, Shift: 3 };
-const ARROWS: Record<string, string> ={ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+const NAMES: Record<string, string> = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ' ': 'Space' };
+/** The modifiers, then the key: the key may itself be `-` (`Mod--`), so the name is not split on every `-`. */
+const KEY = /^((?:(?:Mod|Cmd|Meta|Ctrl|Shift|Alt)-)*)(.+)$/;
 
 /** A key as ProseMirror names it (`Mod-Shift-z`), as this platform writes it: `⇧⌘Z` on Apple's, `Ctrl+Shift+Z` elsewhere. */
 export const keyWords = (key: string, apple: boolean): string => {
-  const parts = key.split('-');
-  const last = parts.pop() ?? '';
-  const name = ARROWS[last] ?? (last.length === 1 ? last.toUpperCase() : last);
+  const [, held = '', last = key] = KEY.exec(key) ?? [];
+  const parts = held.split('-').slice(0, -1);
+  const name = NAMES[last] ?? (last.length === 1 ? last.toUpperCase() : last);
   /** In the platform's own order: Apple's menus write ⌃⌥⇧⌘; Windows' and the web's write Ctrl+Alt+Shift. */
   const rank = apple ? APPLE_ORDER : OTHER_ORDER;
   const mods = parts.sort((a, b) => (rank[a] ?? 9) - (rank[b] ?? 9)).map((mod) => (apple ? APPLE : OTHER)[mod] ?? mod);
@@ -37,7 +41,7 @@ export const keyWords = (key: string, apple: boolean): string => {
 };
 
 /** The shortcuts panel of the editor it is given to, drawn into `dialog`. */
-export const shortcuts = (dialog: HTMLDialogElement, { columns = ['Command', 'Keys'] }: ShortcutsOptions = {}): RichTextPlugin => ({
+export const shortcuts = (dialog: HTMLDialogElement, { columns = ['Command', 'Keys'], or = 'or' }: ShortcutsOptions = {}): RichTextPlugin => ({
   name: 'shortcuts',
   commands: {
     shortcuts: () => (_state, dispatch) => {
@@ -63,7 +67,7 @@ export const shortcuts = (dialog: HTMLDialogElement, { columns = ['Command', 'Ke
           row.appendChild(Object.assign(doc.createElement('th'), { scope: 'row', textContent: words }));
           const cell = row.insertCell();
           keys.forEach((key, i) => {
-            if (i > 0) cell.append(' or ');
+            if (i > 0) cell.append(` ${or} `);
             cell.appendChild(Object.assign(doc.createElement('kbd'), { textContent: keyWords(key, apple) }));
           });
         }

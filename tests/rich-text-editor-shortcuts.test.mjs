@@ -83,6 +83,12 @@ test('keys as the platform writes them, its modifiers in its own order (Apple\'s
   assert.deepEqual(keys.map((key) => keyWords(key, true)), ['⇧⌘Z', '⌥⇧H', '⌥↑', '⇧Enter', '⌘B']);
 });
 
+test('a key that is itself "-" or a space is named, not split away', () => {
+  const keys = ['Mod--', 'Mod-Shift--', 'Mod- ', '-'];
+  assert.deepEqual(keys.map((key) => keyWords(key, false)), ['Ctrl+-', 'Ctrl+Shift+-', 'Ctrl+Space', '-']);
+  assert.deepEqual(keys.map((key) => keyWords(key, true)), ['⌘-', '⇧⌘-', '⌘Space', '-']);
+});
+
 test('the panel: a table in the page\'s dialog, a row per command, its own key among them; Shift+Alt+H opens it; given back when the editor goes', () => {
   const dialog = win.document.body.appendChild(win.document.createElement('dialog'));
   dialog.append(Object.assign(win.document.createElement('h2'), { textContent: 'Keys' }));
@@ -92,14 +98,14 @@ test('the panel: a table in the page\'s dialog, a row per command, its own key a
     opened++;
     dialog.setAttribute('open', '');
   };
-  const { live, field, asked, done } = make([shortcuts(dialog, { columns: ['Action', 'Keys'] })]);
+  const { live, field, asked, done } = make([shortcuts(dialog, { columns: ['Action', 'Keys'], or: 'oder' })]);
   let inputs = 0;
   field.addEventListener('input', () => inputs++);
   const table = dialog.querySelector('[data-vera-part="shortcuts-table"]');
   assert.ok(table, 'the table is in the dialog');
   assert.deepEqual([...table.tHead.rows[0].cells].map((cell) => cell.textContent), ['Action', 'Keys']);
   const said = [...table.tBodies[0].rows].map((row) => `${row.cells[0].textContent}: ${row.cells[1].textContent}`);
-  assert.ok(said.includes('Redo: Ctrl+Shift+Z or Ctrl+Y'), said.join(' | '));
+  assert.ok(said.includes('Redo: Ctrl+Shift+Z oder Ctrl+Y'), `the page's word between two keys: ${said.join(' | ')}`);
   assert.ok(said.includes('Keyboard shortcuts: Alt+Shift+H'), 'the panel\'s own key is in it');
   assert.equal(table.querySelectorAll('tbody th[scope="row"]').length, said.length, 'each row is headed by its command');
   assert.equal(dialog.hasAttribute('data-vera-shortcuts'), true);
