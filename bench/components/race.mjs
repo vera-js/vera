@@ -42,7 +42,7 @@
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
@@ -68,6 +68,27 @@ const ENGINE = process.argv[4] ?? 'chromium';
 const RAMP_MS = Number(process.env.RAMP_MS ?? 100);
 /** A control for the candidate's bar: a busy-wait of this many ms added to the candidate's timed mount only (0: none). */
 const PLANT_MS = Number(process.env.VERA_RACE_PLANT_MS ?? 0);
+/**
+ * **A planted build in the same rotation**, for a race whose arms time their own mount (the open races), which the
+ * busy-wait above cannot reach. VERA_RACE_PLANTED=<a built checkout>: the candidate plus a burn at each timed call site
+ * (a loop of `window.__veraPlantN` integer steps, read once a call), served under /plant/ as each Vera arm's `P`,
+ * rotating with base, A/A, /aa and cand, and read as P − cand against the burn it was given: it must arrive (×0.5 to
+ * ×1.5) and P − cand must read FAILS (the loss the bar exists to see, seen against the bytes it rides on; P − /aa and
+ * P − base are printed beside it, and need not fail when the candidate is itself faster), or that arm's CAND line is VOID. The burn is sized by WORK, never by a clock: at the
+ * start, the same loop runs a fixed count on this engine and is timed over tens of ms (coarse clocks are a step in that,
+ * not in a sample), which gives the steps a ms; VERA_RACE_PLANT_TOTAL_MS (the burn a sample, written in the bar) over
+ * VERA_RACE_PLANT_OPENS (the call sites a sample runs) then sets the count. VERA_RACE_PLANT_COUNT gives the count
+ * outright: 0 is the zero control, a P that must read as cand.
+ */
+const PLANTED = process.env.VERA_RACE_PLANTED;
+const PLANT_TOTAL_MS = Number(process.env.VERA_RACE_PLANT_TOTAL_MS ?? 0);
+const PLANT_OPENS = Number(process.env.VERA_RACE_PLANT_OPENS ?? 0);
+const PLANT_COUNT_GIVEN = process.env.VERA_RACE_PLANT_COUNT === undefined ? undefined : Number(process.env.VERA_RACE_PLANT_COUNT);
+if (PLANTED !== undefined) {
+  if (CANDIDATE === undefined) throw new Error('VERA_RACE_PLANTED: a planted build is read against a candidate (VERA_RACE_CANDIDATE)');
+  if (!(PLANT_OPENS > 0) || (PLANT_COUNT_GIVEN === undefined && !(PLANT_TOTAL_MS > 0)) || (PLANT_COUNT_GIVEN !== undefined && !(Number.isInteger(PLANT_COUNT_GIVEN) && PLANT_COUNT_GIVEN >= 0)))
+    throw new Error('VERA_RACE_PLANTED needs VERA_RACE_PLANT_OPENS > 0 and either VERA_RACE_PLANT_TOTAL_MS > 0 or a whole VERA_RACE_PLANT_COUNT >= 0');
+}
 /**
  * **Every page is cross-origin isolated** (COOP same-origin + COEP require-corp, 2026-11-27), and Firefox is launched with
  * `privacy.reduceTimerPrecision` off: isolated, an engine gives `performance.now()` its fine resolution instead of whole
@@ -2055,7 +2076,13 @@ const VERA = Object.fromEntries(
   Object.entries(race.vera).flatMap(([arm, spec]) =>
     CANDIDATE === undefined || arm.includes('A/A')
       ? [[arm, { spec, root: '' }]]
-      : [[arm, { spec, root: '' }], [`${arm} A/A`, { spec, root: '' }], [`${arm} /aa`, { spec, root: '/aa' }], [`${arm} cand`, { spec, root: '/cand' }]],
+      : [
+          [arm, { spec, root: '' }],
+          [`${arm} A/A`, { spec, root: '' }],
+          [`${arm} /aa`, { spec, root: '/aa' }],
+          [`${arm} cand`, { spec, root: '/cand' }],
+          ...(PLANTED === undefined ? [] : [[`${arm} P`, { spec, root: '/plant' }]]),
+        ],
   ),
 );
 /**
@@ -2152,6 +2179,7 @@ const server = createServer((req, res) => {
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
   if (CANDIDATE !== undefined && url.startsWith('/aa/packages/')) return send(join(VERA_ROOT, url.slice(3)));
   if (CANDIDATE !== undefined && url.startsWith('/cand/packages/')) return send(join(CANDIDATE, url.slice(5)));
+  if (PLANTED !== undefined && url.startsWith('/plant/packages/')) return send(join(PLANTED, url.slice(6)));
   res.writeHead(404).end();
 });
 /** Given a host, `listen` binds a turn later (it looks the host up first), so the port is read once it is listening. */
@@ -2479,6 +2507,38 @@ const ticks = [];
 /** Firefox gets a fresh browser per page (its process reuse carries state between pages); the others a fresh page. */
 let browser = ENGINE === 'firefox' ? null : await engine.launch(LAUNCH);
 let version = '';
+/** The planted arms' count, and the burn a sample it plans in ms (see PLANTED). */
+let plantCount = 0;
+let plantPlannedMs = 0;
+if (PLANTED !== undefined) {
+  /** The planted build must differ from the candidate's, or P races the candidate against itself. */
+  const mins = (root) => Object.fromEntries(['packages', 'packages/components', 'packages/hooks'].flatMap((dir) => {
+    try { return readdirSync(join(root, dir)).flatMap((name) => { try { return readdirSync(join(root, dir, name, 'dist')).filter((f) => f.endsWith('.min.js')).map((f) => [`${dir}/${name}/dist/${f}`, readFileSync(join(root, dir, name, 'dist', f), 'utf8')]); } catch { return []; } }); } catch { return []; }
+  }));
+  const planted = mins(PLANTED);
+  const cand = mins(CANDIDATE);
+  const differing = Object.keys(cand).filter((file) => planted[file] !== undefined && planted[file] !== cand[file]);
+  if (differing.length === 0) throw new Error(`VERA_RACE_PLANTED: its bundles are the candidate's (${Object.keys(cand).length} compared); a plant must differ`);
+  console.log(`PLANTED: ${differing.length} bundle(s) differ from the candidate's: ${differing.join(', ')}`);
+  /** Steps a ms on this engine: the plant's own loop, a fixed count, timed over tens of ms; the median of three pages. */
+  const STEPS = 20_000_000;
+  PAGES.__plantcal = `<!DOCTYPE html><body><script>window.measure = () => { const t = performance.now(); let x = 0; for (let i = 0; i < ${STEPS}; i++) x = (x * 31 + i) | 0; window.sink = x; return performance.now() - t; };</script>`;
+  const calBrowser = browser ?? (await engine.launch(LAUNCH));
+  const took = [];
+  for (let k = 0; k < 3; k++) {
+    const page = await calBrowser.newPage();
+    await page.goto(`${origin}/page/__plantcal`);
+    took.push(await page.evaluate(() => window.measure()));
+    await page.close();
+  }
+  if (browser === null) await calBrowser.close();
+  delete PAGES.__plantcal;
+  const perMs = STEPS / [...took].sort((a, b) => a - b)[1];
+  plantCount = PLANT_COUNT_GIVEN ?? Math.round((PLANT_TOTAL_MS / PLANT_OPENS) * perMs);
+  plantPlannedMs = (plantCount * PLANT_OPENS) / perMs;
+  for (const arm of Object.keys(PAGES)) if (arm.endsWith(' P')) PAGES[arm] = PAGES[arm].replace('<!DOCTYPE html>', `<!DOCTYPE html><script>window.__veraPlantN = ${plantCount};</script>`);
+  console.log(`PLANT: ${plantCount} steps a call × ${PLANT_OPENS} calls a sample = ${plantPlannedMs.toFixed(2)} ms planned (${Math.round(perMs)} steps a ms on this engine, from ${took.map((x) => x.toFixed(1)).join(', ')} ms)`);
+}
 try {
   for (const arm of order) {
     /** Thermal pressure 0 before every sample, outside its timed window; awaited, since Chromium's and WebKit's browser
@@ -2647,13 +2707,33 @@ const bootstrap = (a, b) => {
   const diffs = Array.from({ length: 2000 }, () => draw(a) - draw(b)).sort((p, q) => p - q);
   return { point: median(a) - median(b), lo: diffs[49], hi: diffs[1949] };
 };
+/** Each arm whose plant did not arrive or did not read as a loss: its CAND line is VOID. */
+const plantVoid = new Set();
+if (PLANTED !== undefined)
+  for (const arm of Object.keys(VERA)) {
+    if (!arm.endsWith(' P')) continue;
+    const base = arm.slice(0, -' P'.length);
+    const p = bootstrap(times[arm], times[`${base} cand`]);
+    const vsAa = bootstrap(times[arm], times[`${base} /aa`]);
+    const vsBase = m[arm] - m[base];
+    if (PLANT_COUNT_GIVEN === 0) {
+      console.log(`PLANT ${base} (ZERO CONTROL): P - cand = ${p.point.toFixed(2)} [95% ${p.lo.toFixed(2)}, ${p.hi.toFixed(2)}]; A/A - base ${(m[`${base} A/A`] - m[base]).toFixed(2)}: P must read as cand`);
+      continue;
+    }
+    const arrived = p.point >= plantPlannedMs / 2 && p.point <= plantPlannedMs * 1.5;
+    const loses = p.lo > CAP_MS;
+    if (!arrived || !loses) plantVoid.add(base);
+    console.log(
+      `PLANT ${base}: P - cand = ${p.point.toFixed(2)} [95% ${p.lo.toFixed(2)}, ${p.hi.toFixed(2)}] of ${plantPlannedMs.toFixed(2)} planned: ${arrived ? 'arrived' : 'DID NOT ARRIVE (x0.5 to x1.5)'}, ${loses ? 'FAILS, as it must' : 'DOES NOT FAIL'}; P - /aa = ${vsAa.point.toFixed(2)} [95% ${vsAa.lo.toFixed(2)}, ${vsAa.hi.toFixed(2)}]; P - base ${vsBase.toFixed(2)}`,
+    );
+  }
 if (CANDIDATE !== undefined)
   for (const arm of Object.keys(VERA)) {
     if (!arm.endsWith(' cand')) continue;
     const base = arm.slice(0, -' cand'.length);
     const ref = VERA[base].bundled ? base : `${base} /aa`;
     const { point, lo, hi } = bootstrap(times[arm], times[ref]);
-    const verdict = failed.length ? 'VOID (a control failed)' : candLookFailed.length ? 'VOID (the candidate draws differently)' : lo > CAP_MS ? 'FAILS' : point <= CAP_MS ? 'PASSES' : 'UNCLEAR (repeat)';
+    const verdict = failed.length ? 'VOID (a control failed)' : plantVoid.has(base) ? 'VOID (its plant did not read)' : candLookFailed.length ? 'VOID (the candidate draws differently)' : lo > CAP_MS ? 'FAILS' : point <= CAP_MS ? 'PASSES' : 'UNCLEAR (repeat)';
     const aa = m[`${base} A/A`] - m[base];
     console.log(
       `CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${point.toFixed(2)} [95% ${lo.toFixed(2)}, ${hi.toFixed(2)}], cap ${CAP_MS}: ${verdict}; A/A - base ${aa.toFixed(2)}${VERA[base].bundled ? '' : `; route (/aa - base) ${(m[ref] - m[base]).toFixed(2)}`}${PLANT_MS > 0 ? (VERA[base].bundled ? '; (no plant: the bundle is built without it)' : `; PLANTED +${PLANT_MS} ms on cand`) : ''}`,
