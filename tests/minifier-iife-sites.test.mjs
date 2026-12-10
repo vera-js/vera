@@ -120,6 +120,7 @@ const PINS = {
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 15,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-list-view.min.js': 4,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-outline.min.js': 0,
+  'packages/components/rich-text-editor/dist/vera-rich-text-editor-shortcuts.min.js': 0,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor.min.js': 9,
   'packages/components/menubar/dist/vera-menubar-element.min.js': 2,
   'packages/components/menubar/dist/vera-menubar.min.js': 2,
