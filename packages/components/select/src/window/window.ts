@@ -115,11 +115,41 @@ export const createWindow = (redraw: () => void): SelectWindow => {
    */
   let ended = false;
   /**
-   * Where the window last moved the view, unrounded. WebKit keeps a whole-pixel scrollTop, so a move read back and moved
-   * again is rounded twice (1.18 px off, measured on WebKit on Windows); while the list is within a pixel of it, it is
-   * the place, and a correction is rounded once.
+   * **The row the view keeps still**: the one the list's top edge cuts when the reader last scrolled, as scroll anchoring
+   * keeps it, and how far below the edge it was then. After rows change size the view moves by however far that row
+   * really moved, read from the layout and always back to where the reader left it, so nothing adds up step after step.
+   * The sizes the range keeps are estimates of the layout, not the layout: WebKit's 1/64-pixel layout units made a
+   * correction computed from them miss by 1.29 px over five steps (WebKit, Windows).
    */
-  let wrote = -1;
+  let anchor: Element | null = null;
+  let anchorAt = 0;
+  /** The scrollTop the window last left: a scroll to anywhere else is the reader's. */
+  let left = -1;
+
+  /** The first drawn row the top edge cuts, and where it is. A settle gives the rows it has already found. */
+  const hold = (list: HTMLElement, drawnRows: NodeListOf<HTMLElement> = list.querySelectorAll<HTMLElement>('[part="option"]:not([data-create])')): void => {
+    const edge = list.getBoundingClientRect().top;
+    anchor = null;
+    for (let i = 0; i < drawnRows.length; i++) {
+      const rect = drawnRows[i].getBoundingClientRect();
+      if (rect.bottom > edge) {
+        anchor = drawnRows[i];
+        anchorAt = rect.top - edge;
+        return;
+      }
+    }
+  };
+
+  /**
+   * Moves the view by `by`. A fractional scrollTop is kept by Firefox, rounded to the nearest pixel by Chromium and
+   * truncated by WebKit, each read back as where the list then sits (Windows, device pixel ratio 1): a truncation of half
+   * a pixel or more takes the next one, so every engine lands within half a pixel.
+   */
+  const move = (list: HTMLElement, by: number): void => {
+    const want = list.scrollTop + by;
+    list.scrollTop = want;
+    if (want - list.scrollTop >= 0.5) list.scrollTop += 1;
+  };
   /** The list this window listens to: the one the last settle was given. */
   let bound: HTMLElement | null = null;
 
@@ -144,6 +174,10 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       top = list.scrollTop;
       height = list.clientHeight;
       ended = top + height >= list.scrollHeight - 1;
+      if (Math.abs(top - left) >= 1) {
+        left = top;
+        hold(list);
+      }
       follow();
     });
   };
@@ -193,9 +227,6 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       showing = false;
       list.scrollTop = top;
     }
-    top = list.scrollTop;
-    const seen = rows.indexAt(top);
-    const before = rows.offsetOf(seen);
     const drawnRows = list.querySelectorAll<HTMLElement>('[part="option"][data-index]:not([data-create])');
     let sum = 0;
     let measured = 0;
@@ -214,15 +245,16 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       }
     }
     if (measured > 0) mean = sum / measured;
-    /** Rows above the view grew or shrank: the view moves with them, so what was in view stays. */
-    const moved = rows.offsetOf(seen) - before;
+    /** The reader scrolled since the window last moved the view (its frame has not come yet): that place is the reader's. */
+    const theirs = Math.abs(list.scrollTop - left) >= 1;
+    /** Rows above the view grew or shrank, or a draw changed the gap above it: the view moves so what was in view stays. */
     if (ended) list.scrollTop = list.scrollHeight;
-    else if (moved !== 0) {
-      const at = Math.abs(list.scrollTop - wrote) < 1 ? wrote : top;
-      wrote = at + moved;
-      list.scrollTop = wrote;
+    else if (!theirs && anchor !== null && anchor.isConnected) {
+      const drift = anchor.getBoundingClientRect().top - list.getBoundingClientRect().top - anchorAt;
+      if (Math.abs(drift) > 0.01) move(list, drift);
     }
-    top = list.scrollTop;
+    left = top = list.scrollTop;
+    if (theirs || anchor === null || !anchor.isConnected || ended) hold(list, drawnRows);
     if (reported) {
       if (later === 0)
         later = requestAnimationFrame(() => {
