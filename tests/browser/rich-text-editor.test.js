@@ -183,6 +183,38 @@ describe('rich-text-editor', () => {
     await until(() => editorOf(host).querySelector('[data-vera-block="hovered"]') === null, 'the hover let go', 2000);
   });
 
+  it('Shift and a press on a handle chooses every block from the chosen one to it, and Turn into takes them all (CONTROL: a press alone chooses one)', async () => {
+    const { host, field } = place('<p>one</p><p>two</p><p>three</p><p>four</p>');
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    const blocks = [...editorOf(host).children];
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const middle = (node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return [Math.round(left + width / 2), Math.round(top + height / 2)];
+    };
+    const pressHandleOf = async (block, shift) => {
+      await sendMouse({ type: 'move', position: middle(block) });
+      await until(() => handle() !== null && !handle().hidden && block.getAttribute('data-vera-block') === 'hovered', 'the handle on the block', 2000);
+      const [, y] = middle(block);
+      const [toX] = middle(handle());
+      for (let x = Math.round(block.getBoundingClientRect().left) - 1; x >= toX; x -= 4) await sendMouse({ type: 'move', position: [x, y] });
+      if (shift) await sendKeys({ down: 'Shift' });
+      try {
+        await press(handle());
+      } finally {
+        if (shift) await sendKeys({ up: 'Shift' });
+      }
+    };
+    await pressHandleOf(blocks[1], false);
+    await until(() => blocks[1].getAttribute('data-vera-block') === 'selected', 'CONTROL: the second block chosen alone', 2000);
+    await pressHandleOf(blocks[3], true);
+    await until(() => getSelection().toString().replace(/\s+/g, ' ').trim() === 'two three four', 'two to four chosen', 2000);
+    expect(host.format('turn', 'heading-2'), `${ON}: turned`).to.equal(true);
+    await until(() => field.value === '<p>one</p>\n<h2>two</h2>\n<h2>three</h2>\n<h2>four</h2>', 'three headings, one left a paragraph', 2000);
+  });
+
   it('a block dragged by its handle below another moves there in one step, and one undo puts it back', async () => {
     const { host, field } = place('<p>one</p><p>two</p><p>three</p>');
     host.style.display = 'block';

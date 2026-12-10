@@ -307,6 +307,39 @@ test('a list button over blocks of different kinds makes them one list, and over
   items.release();
 });
 
+test('move-up and move-down take every top block the selection touches past the next, keep the selection, and undo in one step', () => {
+  const field = fieldOf('<p>a</p><p>bb</p><p>cc</p><p>d</p>');
+  const live = make(field);
+  selectAcross(live, 'bb', 'cc');
+  const view = viewOf(live);
+  const chosen = () => view.state.doc.textBetween(view.state.selection.from, view.state.selection.to, '|');
+  assert.equal(chosen(), 'bb|cc', 'CONTROL: the two blocks chosen');
+  assert.equal(live.format('move-up'), true, 'up');
+  assert.equal(field.value, '<p>bb</p>\n<p>cc</p>\n<p>a</p>\n<p>d</p>', 'both above a');
+  assert.equal(chosen(), 'bb|cc', 'the same text still chosen');
+  assert.equal(live.format('move-up'), false, 'nothing above: refused');
+  assert.equal(live.format('undo'), true);
+  assert.equal(field.value, '<p>a</p>\n<p>bb</p>\n<p>cc</p>\n<p>d</p>', 'one undo gives the order back');
+  selectAcross(live, 'bb', 'cc');
+  assert.equal(live.format('move-down'), true, 'down');
+  assert.equal(field.value, '<p>a</p>\n<p>d</p>\n<p>bb</p>\n<p>cc</p>', 'both below d');
+  assert.equal(chosen(), 'bb|cc', 'the same text still chosen');
+  assert.equal(live.format('move-down'), false, 'nothing below: refused');
+  live.release();
+});
+
+test('a move with a selection that ends at the very start of the next block leaves that block where it is', () => {
+  const field = fieldOf('<p>a</p><p>bb</p><p>cc</p>');
+  const live = make(field);
+  const view = viewOf(live);
+  /** From the start of "bb" to offset 0 of "cc": "bb" is 4..6, "cc" starts at 8. */
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 4, 8)));
+  assert.equal(view.state.selection.$to.parentOffset, 0, 'CONTROL: the selection ends at the start of cc');
+  assert.equal(live.format('move-up'), true);
+  assert.equal(field.value, '<p>bb</p>\n<p>a</p>\n<p>cc</p>', 'bb alone moved');
+  live.release();
+});
+
 test('turn takes a block out of a nested list and a list in a quote, and refuses a kind it does not have', () => {
   const nested = fieldOf('<ul><li><p>a</p><ul><li><p>one</p></li></ul></li></ul>');
   const live = make(nested);

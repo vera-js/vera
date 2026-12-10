@@ -117,7 +117,7 @@ const PINS = {
   'packages/components/markdown-editor/dist/vera-markdown-editor-live.min.js': 12,
   'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 20,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-element.min.js': 9,
-  'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 15,
+  'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 14,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-list-view.min.js': 4,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-outline.min.js': 0,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-shortcuts.min.js': 0,

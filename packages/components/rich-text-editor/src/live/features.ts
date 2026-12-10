@@ -414,20 +414,31 @@ export const turning: RichTextPlugin = {
  * The top-level block the selection starts in changes place with the one before or after it, as one step of undo, and the selection goes with
  * it: a node selection stays one, a caret keeps its place in the text.
  */
+/**
+ * The top blocks the selection touches, past the one above or below them, in one step: a selection across three paragraphs moves all three.
+ * The selection goes with them, as it was (a range stays that range), by the size of the block they passed.
+ */
 const move = (by: 1 | -1) => (): Command => (state, dispatch) => {
   const { selection, doc } = state;
-  const index = selection.$from.index(0);
-  const to = index + by;
+  const first = selection.$from.index(0);
+  /** The last top block touched: a trailing one the selection only reaches the start of is not (`endOf`). */
+  const last = Math.max(first, doc.resolve(Math.max(selection.from, endOf(selection) - 1)).index(0));
+  const to = by < 0 ? first - 1 : last + 1;
   if (to < 0 || to >= doc.childCount) return false;
   if (dispatch !== undefined) {
-    const node = doc.child(index);
     const other = doc.child(to);
+    const run: ProseNode[] = [];
+    for (let at = first; at <= last; at++) run.push(doc.child(at));
     let start = 0;
-    for (let at = 0; at < Math.min(index, to); at++) start += doc.child(at).nodeSize;
-    const tr = state.tr.replaceWith(start, start + node.nodeSize + other.nodeSize, by < 0 ? [node, other] : [other, node]);
-    const at = by < 0 ? start : start + other.nodeSize;
-    const inside = selection.from - (by < 0 ? start + other.nodeSize : start);
-    tr.setSelection(selection instanceof NodeSelection ? NodeSelection.create(tr.doc, at) : Selection.near(tr.doc.resolve(at + inside)));
+    for (let at = 0; at < Math.min(first, to); at++) start += doc.child(at).nodeSize;
+    const size = run.reduce((sum, node) => sum + node.nodeSize, 0);
+    const tr = state.tr.replaceWith(start, start + size + other.nodeSize, by < 0 ? [...run, other] : [other, ...run]);
+    const shift = by < 0 ? -other.nodeSize : other.nodeSize;
+    tr.setSelection(
+      selection instanceof NodeSelection
+        ? NodeSelection.create(tr.doc, selection.from + shift)
+        : TextSelection.between(tr.doc.resolve(selection.anchor + shift), tr.doc.resolve(selection.head + shift)),
+    );
     dispatch(tr.scrollIntoView());
   }
   return true;

@@ -8,7 +8,7 @@
  * never be pressed. Shown by taking `[hidden]` off and placed in the same frame: a hidden box has no size to place.
  */
 import type { Node as ProseNode } from 'prosemirror-model';
-import { NodeSelection, Plugin, Selection } from 'prosemirror-state';
+import { NodeSelection, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
 import { dropAt, moved } from './features.js';
 import { hoveredOf, isFocused, letGo, setLifted } from './marks.js';
@@ -61,9 +61,20 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
       const plus = button('inserter', 'Add block');
       let at: number | null = null;
 
-      handle.addEventListener('click', () => {
+      /**
+       * A press chooses the block; with Shift, every top block from the ones already chosen to this one, as one selection across them, as
+       * Gutenberg's Shift and a press does: what Turn into, the list buttons, a move and a delete then take whole.
+       */
+      handle.addEventListener('click', (event) => {
         if (at === null) return;
-        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, at)));
+        const { doc, selection } = view.state;
+        const block = doc.nodeAt(at);
+        if (event.shiftKey && block !== null && isFocused(view.state)) {
+          const { $from, $to } = selection;
+          const from = Math.min($from.depth > 0 ? $from.before(1) : selection.from, at);
+          const to = Math.max($to.depth > 0 ? $to.after(1) : selection.to, at + block.nodeSize);
+          view.dispatch(view.state.tr.setSelection(TextSelection.between(doc.resolve(from + 1), doc.resolve(to - 1))));
+        } else view.dispatch(view.state.tr.setSelection(NodeSelection.create(doc, at)));
         view.focus();
       });
       plus.addEventListener('click', () => {
