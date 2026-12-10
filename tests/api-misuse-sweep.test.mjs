@@ -176,7 +176,34 @@ const SIGNATURES = [
   ['signature-pad: no file', () => signing('M10 10L20 20L10 20Z')],
 ];
 
-const REJECTING = [...CROPS, ...SIGNATURES, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice]];
+/** rich-text-editor's live editor: two plugins naming one mark, a plugin allowing an element that runs, and a value a node's validate refuses. */
+const { createLive } = await load('vera-components/rich-text-editor/live');
+const richText = (plugins) => {
+  const field = document.body.appendChild(document.createElement('textarea'));
+  const options = { field, host: document.body, label: 'Text', plugins, lossy: () => false, prompt: () => '', before: () => true, onMove: () => {} };
+  try {
+    return createLive(options);
+  } finally {
+    field.remove();
+  }
+};
+const RICH_TEXT = [
+  ['rich-text-editor: a mark two plugins name', () => richText([{ name: 'one', marks: { glow: {} } }, { name: 'two', marks: { glow: {} } }])],
+  ['rich-text-editor: an element that runs', () => richText([{ name: 'bad', elements: ['script'] }])],
+  [
+    'rich-text-editor: a heading level the schema refuses',
+    () => {
+      const live = richText([]);
+      try {
+        live.prose.state.schema.nodeFromJSON({ type: 'heading', attrs: { level: 9 } }).check();
+      } finally {
+        live.release();
+      }
+    },
+  ],
+];
+
+const REJECTING = [...CROPS, ...SIGNATURES, ...RICH_TEXT, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice]];
 
 for (const [label, call, expected] of CASES) {
   test(`${label} names the mistake`, { skip }, () => {

@@ -76,7 +76,7 @@ export const valueOf = (schema: Schema, check: MarkupCheck, harmless: ReadonlySe
 
   return {
     read: (html) => {
-      const read = parser.parse(check.clean(html));
+      const read = parser.parse(check.clean(html, doc));
       if (html.trim() !== '' && !lossy()) {
         const lost = lostIn(html, read);
         if (lost.length > 0) throw Object.assign(new Error(`[vera] the editor would lose ${lost.join(', ')}`), { kept: lost });

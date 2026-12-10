@@ -133,7 +133,7 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
     attributes: attributesOf,
     editable: () => !isOff(),
     /** The paste is read in a document that loads and runs nothing, with only what is allowed. */
-    transformPastedHTML: (html) => check.clean(html).innerHTML,
+    transformPastedHTML: (html, view) => check.clean(html, view.dom.ownerDocument).innerHTML,
     handleDOMEvents: {
       focus: () => {
         live.adopt();

@@ -17,8 +17,12 @@ import { pathToFileURL } from 'node:url';
 const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const titled = (name) => name.replace(/(^|-)([a-z])/g, (_, dash, c) => (dash ? ' ' : '') + c.toUpperCase());
 
-/** A scoped specifier in a bundle of ours: imported, exported from, or loaded later (the editors' `./live`). */
-const IMPORTED = /\b(?:from|import)\s*\(?\s*["'](@[a-z][\w-]*\/[^"']+)["']/g;
+/**
+ * A bare specifier in a bundle of ours: imported, exported from, or loaded later (the editors' `./live`). Scoped
+ * (`@codemirror/state`) or not (`prosemirror-model`, which the rich-text editor imports); `from` takes no parenthesis,
+ * so a minified `Array.from("…")` is not read as one.
+ */
+const IMPORTED = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](@[a-z][\w-]*\/[^"']+|[a-z][\w.-]*(?:\/[^"']+)?)["']/g;
 
 /** Every package directory, by its npm name, relative to the repo root. */
 const packageDirs = (root) => {
@@ -37,7 +41,9 @@ const packageDirs = (root) => {
 const installed = (root, name) => {
   const dir = `node_modules/${name}`;
   if (name.startsWith('@ver') || !existsSync(join(root, dir, 'package.json'))) throw new Error(`no package ${name} in this repo, or installed`);
-  const { exports: entry, dependencies = {} } = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));
+  const { exports, dependencies = {} } = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));
+  /** `{ import }`, or under subpaths (`{ '.': { import }, './style/…': … }`, as prosemirror-view has it). */
+  const entry = exports?.['.'] ?? exports;
   if (typeof entry?.import !== 'string') throw new Error(`${name}: its exports name no one \`import\` module to map`);
   return { path: `${dir}/${entry.import.replace(/^\.\//, '')}`, needs: Object.keys(dependencies) };
 };

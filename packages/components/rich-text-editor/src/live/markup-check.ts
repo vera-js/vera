@@ -84,9 +84,10 @@ export type MarkupCheck = {
   badValue: (values: Readonly<Record<string, unknown>>, spec: Readonly<Record<string, { validate?: unknown } | undefined>>) => string | null;
   /**
    * The body of a document that loads and runs nothing, with only what is allowed in it. It is for an editor's parser, whose schema drops what it does not name, and
-   * never for a page: `class` and `data-…` are kept, and a page's styles and libraries listen to them.
+   * never for a page: `class` and `data-…` are kept, and a page's styles and libraries listen to them. Parsed by `doc`'s own window, the
+   * field's: a global `DOMParser` is another realm's in a frame, and there is none in a server's DOM.
    */
-  clean: (html: string) => HTMLElement;
+  clean: (html: string, doc: Document) => HTMLElement;
 };
 
 /** Throws where `elements` names what can never be. */
@@ -145,8 +146,8 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
       for (const name in values) if (!isPlain(values[name]) && (Object.hasOwn(spec, name) ? spec[name]?.validate : undefined) === undefined) return name;
       return null;
     },
-    clean: (html) => {
-      const { body } = new DOMParser().parseFromString(html, 'text/html');
+    clean: (html, doc) => {
+      const { body } = new (doc.defaultView as Window & typeof globalThis).DOMParser().parseFromString(html, 'text/html');
       for (const { name } of [...body.attributes]) body.removeAttribute(name);
       for (const node of [...body.querySelectorAll('*')]) {
         const tag = node.localName;

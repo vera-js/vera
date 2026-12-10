@@ -6,7 +6,7 @@
       "params": [
         "what"
       ],
-      "message": "{what}.",
+      "message": "refuses a value: {what}.",
       "fix": "A document, a paste or a collaborator's step that holds another value is refused, as ProseMirror refuses one a validate throws for."
     },
     {
@@ -47,7 +47,7 @@
       "params": [
         "what"
       ],
-      "message": "{what}.",
+      "message": "refuses a plugin's elements: {what}.",
       "fix": "What runs, loads or reaches outside the element can never be named: draw it with a node view through proseMirror, which is your page's own code."
     },
     {

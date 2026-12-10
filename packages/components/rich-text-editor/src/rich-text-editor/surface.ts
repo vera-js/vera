@@ -39,7 +39,7 @@ export const richTextEditorSurface = {
   ],
   states: [
     { on: 'host', attribute: 'data-vera-state', values: ['loading', 'live', 'kept', 'failed'] },
-    { on: 'editor', attribute: 'data-vera-block', values: ['selected', 'hovered'] },
+    { on: 'editor', attribute: 'data-vera-block', values: ['selected', 'hovered', 'lifted'] },
   ],
   customStates: [],
   tokens: [],

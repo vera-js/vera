@@ -12,7 +12,8 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { EditorView } from 'prosemirror-view';
 
-type Seen = { hovered: number | null; focused: boolean };
+/** The block under the pointer, whether the editor has focus, and the block a drag has lifted. */
+type Seen = { hovered: number | null; focused: boolean; lifted: number | null };
 const key = new PluginKey<Seen>('vera-blocks');
 
 /** The start of the top-level node at `pos`. */
@@ -44,16 +45,22 @@ export const blockMarks = ({ placeholder, prompt }: MarksOptions): Plugin<Seen> 
   return new Plugin<Seen>({
     key,
     state: {
-      init: () => ({ hovered: null, focused: false }),
+      init: () => ({ hovered: null, focused: false, lifted: null }),
       apply: (tr: Transaction, seen: Seen, _before: EditorState, after: EditorState): Seen => {
         const told = tr.getMeta(key) as Partial<Seen> | undefined;
-        let { hovered, focused } = seen;
-        if (told !== undefined) ({ hovered = hovered, focused = focused } = told);
-        else if (hovered !== null && tr.docChanged) {
-          const mapped = tr.mapping.mapResult(hovered);
-          hovered = mapped.deleted ? null : topAt(after, mapped.pos);
+        let { hovered, focused, lifted } = seen;
+        if (told !== undefined) ({ hovered = hovered, focused = focused, lifted = lifted } = told);
+        else if (tr.docChanged) {
+          /** Through the change, until the one who set it lets it go. */
+          const across = (at: number | null): number | null => {
+            if (at === null) return null;
+            const mapped = tr.mapping.mapResult(at);
+            return mapped.deleted ? null : topAt(after, mapped.pos);
+          };
+          hovered = across(hovered);
+          lifted = across(lifted);
         }
-        return hovered === seen.hovered && focused === seen.focused ? seen : { hovered, focused };
+        return hovered === seen.hovered && focused === seen.focused && lifted === seen.lifted ? seen : { hovered, focused, lifted };
       },
     },
     props: {
@@ -62,12 +69,16 @@ export const blockMarks = ({ placeholder, prompt }: MarksOptions): Plugin<Seen> 
         const { selection, doc } = state;
         const found: Decoration[] = [];
         let selected: number | null = null;
-        if (selection instanceof NodeSelection && selection.$from.depth === 0) {
+        if (selection instanceof NodeSelection && selection.$from.depth === 0 && selection.from !== seen?.lifted) {
           selected = selection.from;
           found.push(Decoration.node(selection.from, selection.to, { 'data-vera-block': 'selected' }));
         }
+        /** The lifted block is that and nothing else while it is dragged. */
+        const lifted = seen?.lifted ?? null;
+        const liftedNode = lifted === null ? null : doc.nodeAt(lifted);
+        if (lifted !== null && liftedNode !== null) found.push(Decoration.node(lifted, lifted + liftedNode.nodeSize, { 'data-vera-block': 'lifted' }));
         const hovered = seen?.hovered ?? null;
-        if (hovered !== null && hovered !== selected) {
+        if (hovered !== null && hovered !== selected && hovered !== lifted) {
           const node = doc.nodeAt(hovered);
           if (node !== null) found.push(Decoration.node(hovered, hovered + node.nodeSize, { 'data-vera-block': 'hovered' }));
         }
@@ -118,3 +129,6 @@ export const isFocused = (state: EditorState): boolean => key.getState(state)?.f
 export const letGo = (view: EditorView): void => {
   if (hoveredOf(view.state) !== null) view.dispatch(view.state.tr.setMeta(key, { hovered: null }));
 };
+
+/** The block a drag has lifted, drawn as such, or null once it is let go. */
+export const setLifted = (view: EditorView, lifted: number | null): void => view.dispatch(view.state.tr.setMeta(key, { lifted }));

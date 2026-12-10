@@ -19,7 +19,7 @@ globalThis.__DEV__ = true;
 const { isSafeAddress, markupCheck } = await import('../packages/components/rich-text-editor/src/live/markup-check.ts');
 
 const { window } = new JSDOM('<!doctype html><body></body>', { url: 'https://example.com/', runScripts: 'dangerously' });
-globalThis.DOMParser = window.DOMParser;
+/** No global DOMParser: the check parses by the document it is handed, as the field's realm has it. */
 const { document } = window;
 
 /** An answer drawn as ProseMirror's serializer does it, with no check at all. */
@@ -34,8 +34,10 @@ const draw = (answer) => {
   for (const child of rest) if (child !== 0) node.append(draw(child));
   return node;
 };
-const { refused, badValue, clean } = markupCheck();
-const cleaned = (html, check = { clean }) => check.clean(html).innerHTML;
+const plain = markupCheck();
+const { refused, badValue } = plain;
+const clean = (html) => plain.clean(html, document);
+const cleaned = (html, check = plain) => check.clean(html, document).innerHTML;
 
 test('what a document is made of is let through, as a drawing and as a paste', () => {
   const answers = [

@@ -208,6 +208,63 @@ describe('rich-text-editor', () => {
     await until(() => field.value === '<p>one</p>\n<p>two</p>\n<p>three</p>', 'one undo, back', 2000);
   });
 
+  it('a document changed mid-drag ends the drag, and letting go moves nothing', async () => {
+    const { host, field } = place('<p>one</p><p>two</p><p>three</p>');
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    const [first, , third] = editorOf(host).children;
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const middle = (node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return [Math.round(left + width / 2), Math.round(top + height / 2)];
+    };
+    caretAfter(host, 'three');
+    await sendMouse({ type: 'move', position: middle(first) });
+    await until(() => handle() !== null && !handle().hidden && first.getAttribute('data-vera-block') === 'hovered', 'the handle on the first block', 2000);
+    const [hx, hy] = middle(handle());
+    await sendMouse({ type: 'move', position: [hx, hy] });
+    await sendMouse({ type: 'down' });
+    const below = Math.round(third.getBoundingClientRect().bottom + 2);
+    for (let y = hy; y <= below; y += 6) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+    await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
+    /** Focus stays in the editor during a drag: a key changes the document under it. */
+    await sendKeys({ type: 'X' });
+    await until(() => field.value.includes('threeX'), 'the letter in', 2000);
+    await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') === null, 'the drag ended', 2000);
+    await sendMouse({ type: 'up' });
+    await frame();
+    expect(field.value, ON).to.equal('<p>one</p>\n<p>two</p>\n<p>threeX</p>');
+  });
+
+  it('a block held at the bottom edge scrolls the page, and lands past what was seen', async () => {
+    const { host, field } = place(Array.from({ length: 60 }, (_, i) => `<p>p${i}</p>`).join(''));
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    window.scrollTo(0, 0);
+    await frame();
+    const first = editorOf(host).children[0];
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const { left, top, width, height } = first.getBoundingClientRect();
+    await sendMouse({ type: 'move', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+    await until(() => handle() !== null && !handle().hidden, 'the handle on the first block', 2000);
+    const box = handle().getBoundingClientRect();
+    const [hx, hy] = [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+    await sendMouse({ type: 'move', position: [hx, hy] });
+    await sendMouse({ type: 'down' });
+    const bottom = innerHeight - 6;
+    for (let y = hy; y <= bottom; y += 12) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+    const seenBefore = [...editorOf(host).children].filter((node) => node.getBoundingClientRect().top < innerHeight).length;
+    /** CONTROL: the page itself scrolled, from the top, before where the block lands is read. */
+    await until(() => scrollY > 1.5 * innerHeight, 'the page scrolled while held at the edge', 8000);
+    await sendMouse({ type: 'up' });
+    await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
+    const order = field.value.split('\n');
+    expect(order.indexOf('<p>p0</p>') > seenBefore, `${ON}: landed at ${order.indexOf('<p>p0</p>')}, ${seenBefore} were seen`).to.equal(true);
+    window.scrollTo(0, 0);
+  });
+
   it('the prompt is on the empty block the caret is in, never in the value', async () => {
     const { host, field } = place('<p>one</p><p></p>');
     await settled(host);
