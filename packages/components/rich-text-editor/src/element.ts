@@ -291,7 +291,7 @@ const check = (host: RichTextHost, live: Live): void => {
 /** The setup: no render (the children are the author's), and no look. */
 export const setup = (host: RichTextHost) => {
   if (isServer()) return undefined;
-  const win = host.ownerDocument.defaultView as Window;
+  const win = host.ownerDocument.defaultView as Window & typeof globalThis;
   /**
    * The editor is the page's textarea until it goes live, so nothing of ours is in its first paint: the wiring (the textarea found and
    * watched, the in-view observer, the buttons, the toolbar attribute) is made two frames on, clear of that paint. At insertion it was
