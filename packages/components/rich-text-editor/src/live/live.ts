@@ -5,7 +5,7 @@
  */
 import { closeHistory } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
-import { EditorState } from 'prosemirror-state';
+import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Command, Plugin, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { tellField, writeField } from '@verajs/components-utils';
@@ -201,12 +201,25 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
     has: (name) => commandOf(name) !== null,
     redraw: () => redraw(view),
     selectionBox: () => {
-      const { from, to, empty } = view.state.selection;
-      if (empty || !view.hasFocus()) return null;
-      const start = view.coordsAtPos(from, 1);
-      const end = view.coordsAtPos(to, -1);
-      const box = { left: Math.min(start.left, end.left), right: Math.max(start.right, end.right), top: Math.min(start.top, end.top), bottom: Math.max(start.bottom, end.bottom) };
+      const { selection } = view.state;
+      /** Text only: a block or a picture selected as a whole (the handle's press) is no place for Bold or a link. */
+      if (!(selection instanceof TextSelection) || selection.empty || !view.hasFocus()) return null;
+      const start = view.coordsAtPos(selection.from, 1);
+      const end = view.coordsAtPos(selection.to, -1);
       const win = view.dom.ownerDocument.defaultView as Window;
+      /**
+       * On one line, between its two ends; across lines, over the text column (the editor's content box), as Medium's and Notion's toolbars
+       * do: the two ends alone can be a few pixels at the far left, from the end of one line to the start of the next.
+       */
+      const across = end.top >= start.bottom;
+      const column = across ? view.dom.getBoundingClientRect() : null;
+      const style = across ? win.getComputedStyle(view.dom) : null;
+      const box = {
+        left: column === null ? Math.min(start.left, end.left) : column.left + parseFloat(style!.paddingLeft),
+        right: column === null ? Math.max(start.right, end.right) : column.right - parseFloat(style!.paddingRight),
+        top: Math.min(start.top, end.top),
+        bottom: Math.max(start.bottom, end.bottom),
+      };
       const shown = shownOf(scrollerOf(view.dom, win), win);
       return box.bottom > shown.top && box.top < shown.bottom ? box : null;
     },

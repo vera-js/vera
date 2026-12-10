@@ -505,6 +505,54 @@ describe('rich-text-editor: the floating toolbar', () => {
     expect(Math.abs(at.bottom + 6 - word.top) < 2, `${ON}: its bottom ${at.bottom} + 6 at the second word's top ${word.top}`).to.equal(true);
   });
 
+  it('is not shown for a block selected whole by its handle, and is for a word (CONTROL)', async () => {
+    const { host, bar } = floating('<p>one two three</p><p>four</p>');
+    host.style.display = 'block';
+    host.style.margin = '120px 200px';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    const first = editorOf(host).children[0];
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const middle = (node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return [Math.round(left + width / 2), Math.round(top + height / 2)];
+    };
+    /** From outside, so the move into the block is a move: the pointer may already be where an earlier row left it. */
+    await sendMouse({ type: 'move', position: [2, 2] });
+    await sendMouse({ type: 'move', position: middle(first) });
+    await until(() => handle() !== null && !handle().hidden && first.getAttribute('data-vera-block') === 'hovered', 'the handle on the first block', 2000);
+    /** Out of the text and across the gutter, in steps, as a hand goes (the handle row's way). */
+    const [, y] = middle(first);
+    const [toX] = middle(handle());
+    for (let x = Math.round(first.getBoundingClientRect().left) - 1; x >= toX; x -= 4) await sendMouse({ type: 'move', position: [x, y] });
+    await sendMouse({ type: 'move', position: middle(handle()) });
+    await press(handle());
+    await until(() => first.getAttribute('data-vera-block') === 'selected', 'CONTROL: the block selected whole', 2000);
+    await frame();
+    await frame();
+    expect(isOpen(bar), `${ON}: not shown for a block`).to.equal(false);
+    selectText(host, 'two');
+    await until(() => isOpen(bar), 'CONTROL: shown for a word', 2000);
+  });
+
+  it('a selection across lines puts it over the text column, not at the far left', async () => {
+    const { host, bar } = floating('<p>one</p><p>two</p>');
+    host.style.display = 'block';
+    host.style.width = '480px';
+    host.style.margin = '120px 200px';
+    await settled(host);
+    const [a, b] = editorOf(host).children;
+    editorOf(host).focus();
+    /** From the end of the first line to the start of the next: the two ends alone are at the far left. */
+    getSelection().setBaseAndExtent(a.firstChild, 3, b.firstChild, 0);
+    await until(() => isOpen(bar), 'the toolbar shown', 2000);
+    await frame();
+    const column = editorOf(host).getBoundingClientRect();
+    const at = bar.getBoundingClientRect();
+    const middle = at.left + at.width / 2;
+    expect(middle > column.left + column.width / 3 && middle < column.right - column.width / 3, `${ON}: its center ${middle} in the middle third of ${column.left}..${column.right}`).to.equal(true);
+  });
+
   it('stays while Tab takes focus into it from a selection', async () => {
     const { host, bar } = floating('<p>one two three</p>');
     host.style.display = 'block';

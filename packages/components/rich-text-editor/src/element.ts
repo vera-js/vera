@@ -172,8 +172,9 @@ const floatingOf = (host: HTMLElement, toolbar: HTMLElement): Floating | null =>
         return;
       }
       const at = [box.left, box.top, box.right - box.left, box.bottom - box.top] as const;
-      if (stand.move(...at)) return;
+      /** Open already, only the anchor moves: the stand-in says so itself. */
       stand.at(...at);
+      if (isPopoverOpen(toolbar)) return;
       look.write('display', '');
       toolbar.showPopover();
     },
@@ -326,6 +327,10 @@ export const setup = (host: RichTextHost) => {
   if (isServer()) return undefined;
   /** The toolbar attribute, apart from the field's effect: a change moves the toolbar and never reloads the editor. */
   effect(() => {
+    /**
+     * A comparison, so the read is kept: a bare `void host.toolbar` is deleted by the production minifier (select's `tick` was). Taken off,
+     * the attribute reads null, so this runs then too.
+     */
     if (host.toolbar !== undefined) host[CONTROLS]?.moved();
   });
   effect(() =>
