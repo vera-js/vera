@@ -122,3 +122,15 @@ it('a scroll redraw measures once or twice, and an idle list not at all', async 
   expect(settles >= 1 && settles <= 2, `${ON}: ${settles} settles`).to.equal(true);
   delete list.querySelectorAll;
 });
+
+it('grouped: a row chosen far down is in view at the open', async () => {
+  const { select, list, row } = await place(many(1500, 3));
+  select.value = 'v1200';
+  await frames(2);
+  select.open();
+  await until(() => row(1200) !== null, 'the chosen row', 4000);
+  await frames(3);
+  const r = row(1200).getBoundingClientRect();
+  const l = list.getBoundingClientRect();
+  expect(r.top >= l.top - 1 && r.bottom <= l.bottom + 1, `${ON}: ${r.top}..${r.bottom} in ${l.top}..${l.bottom}`).to.equal(true);
+});
