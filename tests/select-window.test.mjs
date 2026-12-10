@@ -108,6 +108,8 @@ row('every drawn row says its place in the whole: "37 of 1,500"', async () => {
 row('grouped: the set is the group, the place is the row in it, and a group cut by the window keeps its name, not its heading', async () => {
   const element = await mount(many(1500, 3));
   element.open();
+  /** Drawn open at the top first: an End before the open's draw would open the window at the end, with no row 0. */
+  await frame();
   key(element, 'End');
   await frame();
   await frame();

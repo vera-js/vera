@@ -44,6 +44,8 @@ import type { Segment, SelectWindow } from '../window/window.js';
  * window starts to win the open.
  */
 const LONG = 200;
+/** The rows a long select draws while its window loads: about one view of them. */
+const WAITING = 40;
 
 /**
  * Loads the window the first time a select's options pass `LONG`, so the first open finds it there. Its store is made
@@ -1103,18 +1105,20 @@ export class VeraSelect extends HTMLElement {
          * keep their flat data-index and ids. The visible heading is aria-hidden; the group's
          * aria-label is what announces.
          */
+        /**
+         * The path is the whole count's: the window loads as the options pass LONG, open or not. `tick` is read before the
+         * window is there, so the draw that follows its load is this one's. Until it is there (one promise, even when its file
+         * is already loaded) only the first rows are drawn: drawing all of them first cost a 1,500-option select its whole
+         * list once, 7.7 s of a jsdom frame. Where it cannot load, the list is drawn whole.
+         */
+        if (state.options.length > LONG) longList(entry, this);
         const segments: Segment[] = [];
-        rows.forEach((option, index) => {
+        (state.options.length > LONG && entry.win === null ? rows.slice(0, WAITING) : rows).forEach((option, index) => {
           const group = option.group ?? null;
           const last = segments[segments.length - 1];
           if (last && last.group === group) last.rows.push({ option, index });
           else segments.push({ group, rows: [{ option, index }] });
         });
-        /**
-         * The path is the whole count's: the window loads as the options pass LONG, open or not. `tick` is read before the
-         * window is there, so the draw that follows its load is this one's.
-         */
-        if (state.options.length > LONG) longList(entry, this);
         const win = state.options.length > LONG && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
         let span = null;
         if (win) {
