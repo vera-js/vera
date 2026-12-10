@@ -47,6 +47,11 @@
       "types": "./dist/development/vera-rich-text-editor-shortcuts.d.ts",
       "development": "./dist/development/vera-rich-text-editor-shortcuts.js",
       "default": "./dist/vera-rich-text-editor-shortcuts.min.js"
+    },
+    "./typing": {
+      "types": "./dist/development/vera-rich-text-editor-typing.d.ts",
+      "development": "./dist/development/vera-rich-text-editor-typing.js",
+      "default": "./dist/vera-rich-text-editor-typing.min.js"
     }
   },
   "sideEffects": [

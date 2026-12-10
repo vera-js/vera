@@ -154,6 +154,24 @@ editor.plugins = [{
 - **`harmless`** names elements of the plugin's own `parseDOM`, or wrappers around them, that may go without the text being kept.
 - **`proseMirror`** takes ProseMirror's own plugins as they are. It is the line where these promises end: they are your page's code.
 
+## Markdown as you type
+
+The shortcuts Notion, Gutenberg and Google Docs answer, in a plugin of its own, `./typing`, so its one dependency
+(`prosemirror-inputrules`) is only on the pages that ask for it.
+
+```js
+import { typing } from '@vera-components/rich-text-editor/typing';
+
+editor.plugins = [typing()];
+```
+
+- **At the start of a paragraph:** `# ` to `###### ` make a heading, `> ` a quote, `- `, `* ` or `+ ` a bulleted list, `1. ` a numbered list
+  from that number (joining the list above where the number continues it), three backticks a code block, and `---` a divider.
+- **Inside text:** `**bold**`, `*italic*` or `_italic_`, `~~struck~~` and `` `code` `` take the mark as the closing character is typed. A
+  letter or digit before the opening keeps the characters (`2*3*4`, `snake_case`).
+- **Backspace** right after one gives back the characters as typed. Nothing fires inside a code block, and a rule for a block or mark your
+  plugin list leaves out is typed text.
+
 ## Keyboard shortcuts
 
 Every key the editor answers, ours and every plugin's, in a `<dialog>` of yours, as Gutenberg's panel (Shift+Alt+H) shows them. It is a

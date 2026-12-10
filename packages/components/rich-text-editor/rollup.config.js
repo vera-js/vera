@@ -10,6 +10,7 @@ const external = [
   '@vera-components/rich-text-editor/live',
   'prosemirror-commands',
   'prosemirror-history',
+  'prosemirror-inputrules',
   'prosemirror-keymap',
   'prosemirror-model',
   'prosemirror-schema-list',
@@ -31,4 +32,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-outline`, external, mangle, { input: 'src/outline/outline.ts', alwaysExternal: external }),
   /** `./shortcuts`: the keyboard shortcuts panel, drawn into a dialog the page gives; a plugin the page adds. */
   defaultRollupConfig(`${pkg.filename}-shortcuts`, external, mangle, { input: 'src/shortcuts/shortcuts.ts', alwaysExternal: external }),
+  /** `./typing`: markdown as you type; a plugin the page adds, so prosemirror-inputrules is only on the pages that ask for it. */
+  defaultRollupConfig(`${pkg.filename}-typing`, external, mangle, { input: 'src/typing/typing.ts', alwaysExternal: external }),
 ];

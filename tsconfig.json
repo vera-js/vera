@@ -62,6 +62,9 @@
       "@vera-components/*/shortcuts": [
         "./packages/components/*/src/shortcuts/shortcuts.ts"
       ],
+      "@vera-components/*/typing": [
+        "./packages/components/*/src/typing/typing.ts"
+      ],
       "@vera-components/*/stepper": [
         "./packages/components/*/src/stepper.ts"
       ],
