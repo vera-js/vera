@@ -1,8 +1,10 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defaultReporter } from '@web/test-runner';
 import { playwrightLauncher } from '@web/test-runner-playwright';
 import { extendSeeds } from './tests/fuzz-seeds.mjs';
+import { posix } from './scripts/fs-path.mjs';
 
 /**
  * Browser-truth test layer.
@@ -103,7 +105,8 @@ const production = process.env.VERA_DIST === 'production';
 /**
  * **The rows the production pass leaves out, by name**: each asserts what only the development build does, by design.
  * Served at `/production-skips` (the titles in this pass, none in any other) to `tests/browser/production-skips.js`,
- * which the row's file imports first and which makes each a mocha `it.skip`, reported skipped. Not mocha's `grep`: the
+ * which the row's file imports first and which declares each listed row without its function, so mocha reports it
+ * pending (skipped). Not mocha's `grep`: the
  * runner counts a row grep leaves unrun as failed. `tests/browser-production-skips.test.mjs` holds this list's count and
  * finds each title once in its file, which imports the helper, so a renamed row fails there instead of dropping out.
  */
@@ -136,6 +139,20 @@ const minifiedImports = {
     return min;
   },
 };
+/**
+ * **How many of the control's rows passed**, written to `VERA_PRODUCTION_REPORT` when the production pass ends, so the
+ * gate (`scripts/browser-all.mjs`) refuses a pass whose control ran nothing: a pass that loaded no production bundle
+ * would otherwise read green on every row it skipped or never found.
+ */
+const CONTROL = 'tests/browser/production/resolved.test.js';
+const controlReport = process.env.VERA_PRODUCTION_REPORT;
+const passedIn = (suite) => (suite === undefined ? 0 : suite.tests.filter((row) => row.passed && !row.skipped).length + suite.suites.reduce((sum, inner) => sum + passedIn(inner), 0));
+const controlReporter = (file) => ({
+  onTestRunFinished({ sessions }) {
+    const control = sessions.filter((session) => posix(session.testFile).endsWith(CONTROL));
+    writeFileSync(file, JSON.stringify({ files: control.length, passed: control.reduce((sum, session) => sum + passedIn(session.testResults), 0) }));
+  },
+});
 /** Whatever still asks for a development file in the production pass is refused, so nothing falls back to it unseen. */
 const refuseDevelopment = async (ctx, next) => {
   if (!production || !ctx.path.includes('/dist/development/') || !ctx.path.endsWith('.js')) return next();
@@ -159,6 +176,7 @@ export default {
     : ['tests/browser/**/*.test.js', '!tests/browser/limits/**', '!tests/browser/production/**'],
   nodeResolve: production ? { exportConditions: ['production'] } : true,
   plugins: [minifiedImports],
+  ...(production && controlReport !== undefined ? { reporters: [defaultReporter(), controlReporter(controlReport)] } : {}),
   /**
    * A real SSE wire for the stream suite: the runner's own server pushes one JSON patch and one
    * named markup event per connection, then holds until the client closes — a real EventSource

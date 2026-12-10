@@ -5,6 +5,9 @@
  * Node, not a shell `;`/`exit $r` form, which `cmd` (npm on Windows) does not run.
  */
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const ENGINES = ['chromium', 'firefox', 'webkit'];
 /** `VERA_ENGINES=webkit` (comma-separated) runs those alone: CI gives each engine its own job. An unknown name is refused. */
@@ -16,12 +19,23 @@ if (unknown.length > 0 || engines.length === 0) {
 }
 
 const failed = [];
-/** Each engine twice: the suite under Playwright's launch, then `tests/browser/limits/` under the engine's own history limits. */
+/** Each engine three times: the suite under Playwright's launch, `tests/browser/limits/` under the engine's own history limits, and the production pass. */
 for (const engine of engines) {
   for (const limits of ['0', '1']) {
     const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', `VERA_BROWSERS=${engine}`, `VERA_DEFAULT_LIMITS=${limits}`, 'web-test-runner', '--config', 'web-test-runner.config.mjs'], { stdio: 'inherit' });
     if (run.status !== 0) failed.push(`${engine}${limits === '1' ? ' (default limits)' : ''} (${run.status ?? run.signal})`);
   }
+  /**
+   * Then the production pass (`VERA_DIST=production`: the declared files against the `.min` bundles). Red as well when
+   * its control passed no row: a pass that never loaded its control reads green on nothing.
+   */
+  const report = join(tmpdir(), `vera-production-control-${process.pid}-${engine}.json`);
+  rmSync(report, { force: true });
+  const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', `VERA_BROWSERS=${engine}`, 'VERA_DIST=production', `VERA_PRODUCTION_REPORT=${report}`, 'web-test-runner', '--config', 'web-test-runner.config.mjs'], { stdio: 'inherit' });
+  const control = existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')) : { files: 0, passed: 0 };
+  rmSync(report, { force: true });
+  if (run.status !== 0) failed.push(`${engine} (production) (${run.status ?? run.signal})`);
+  else if (control.files !== 1 || control.passed === 0) failed.push(`${engine} (production: its control ran ${control.files} file(s), ${control.passed} row(s) passed)`);
 }
 if (failed.length > 0) {
   console.error(`browser suite failed on: ${failed.join(', ')}`);
