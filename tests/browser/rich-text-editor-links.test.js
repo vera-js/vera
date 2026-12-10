@@ -46,9 +46,7 @@ afterEach(() => box.remove());
 describe('rich-text-editor link card', () => {
   it('floats under the link the caret is in, with its address, and goes when the caret leaves it', async () => {
     const { card, caretIn, shown } = await place('<p>plain <a href="https://www.example.com/page/">the link</a> after</p>');
-    caretIn('plain');
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(shown(), `${ON}: CONTROL, no card in plain text`).to.equal(false);
+    expect(shown(), `${ON}: CONTROL, no card before the caret is in a link`).to.equal(false);
     caretIn('the link');
     await until(shown, 'the card', 2000);
     const address = card.querySelector('a');

@@ -95,6 +95,13 @@ if (SCENARIO === 'ssr') {
     flush();
     out.states['floating, on a selected word'] = [...new Set([...floating.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     dom.window.Range.prototype.getClientRects = () => [];
+    /** With the page's link card, which is the page's markup: shown by the editor while the caret is in a link. */
+    const linked = document.createElement(TAG);
+    linked.innerHTML = `<div data-vera-part="link-card" hidden><a data-vera-part="link-address"></a><button type="button" data-format="link">Unlink</button></div>${MARKUP('<p><a href="https://a.b/">one</a></p>')}`;
+    document.body.append(linked);
+    await linked.ready();
+    flush();
+    out.states['with a link card'] = [...new Set([...linked.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));

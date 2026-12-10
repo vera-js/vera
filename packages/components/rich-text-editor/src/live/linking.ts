@@ -70,18 +70,13 @@ export const linking = ({ host, run, lend }: LinkingOptions): Plugin =>
       };
       const floats = floater(host, boxOf, lend);
       let href: string | null = null;
-      /** Escape in the card: back to the text, the caret where it was. */
+      /** Escape in the card: back to the text, the caret where it was; not where a control of the card's took it (a page's address list). */
       const onKey = (event: KeyboardEvent): void => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
         event.preventDefault();
         view.focus();
       };
-      /** A press on a button of the card keeps the caret in the link, as the toolbar's do; the address opens as a link does. */
-      const onDown = (event: PointerEvent): void => {
-        if ((event.target as Element).closest('a') === null) event.preventDefault();
-      };
       card.addEventListener('keydown', onKey);
-      card.addEventListener('pointerdown', onDown);
       /**
        * On a change of the text or the caret only. A focus change dispatches too (the editor marks its focus), and in that blur the focus
        * is nowhere yet: placed then, the card hid under a press moving to it. The floater follows focus itself, a frame later.
@@ -101,7 +96,6 @@ export const linking = ({ host, run, lend }: LinkingOptions): Plugin =>
         update,
         destroy: () => {
           card.removeEventListener('keydown', onKey);
-          card.removeEventListener('pointerdown', onDown);
           floats.release();
           if (address !== null) address.textContent = said;
           lent.giveBack();

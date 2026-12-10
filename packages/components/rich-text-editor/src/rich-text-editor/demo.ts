@@ -11,6 +11,10 @@ const BAR =
     .map(([value, label]) => button('turn', label, ` value="${value}" role="radio" aria-checked="false"`))
     .join(' ') +
   '</span></div>';
+/** The page's link card: shown while the caret is in the link, with the link's address and the page's own two buttons. */
+const CARD =
+  '<div data-vera-part="link-card" hidden><a data-vera-part="link-address" target="_blank" rel="noopener noreferrer"></a> ' +
+  `${button('link-edit', 'Edit')} ${button('link', 'Unlink')}</div>`;
 const TEXT = '<h2>A heading</h2>\n<p>Some <strong>bold</strong> words, and a <a href="https://example.com/">link</a>.</p>\n<ul><li><p>One</p></li><li><p>Two</p></li></ul>\n<blockquote><p>A quote.</p></blockquote>';
 
 /**
@@ -22,7 +26,7 @@ export const richTextEditorDemo = {
   states: [
     {
       title: 'A document, with the toolbar fixed above it',
-      markup: `<label for="rte-one">Text</label> <vera-rich-text-editor load="eager">${BAR}<textarea id="rte-one" rows="10" cols="60">${TEXT}</textarea></vera-rich-text-editor>`,
+      markup: `<label for="rte-one">Text</label> <vera-rich-text-editor load="eager">${BAR}${CARD}<textarea id="rte-one" rows="10" cols="60">${TEXT}</textarea></vera-rich-text-editor>`,
     },
     {
       title: 'An empty one, with its placeholder',
@@ -40,6 +44,8 @@ export const richTextEditorDemo = {
   ],
   interactive: [
     { part: 'selection-anchor', how: 'In the floating toolbar\'s editor, select a word: the toolbar is anchored to this node, made then.' },
+    { part: 'link-card', how: 'In the first editor, put the caret in the link: the card floats under it.' },
+    { part: 'link-address', how: 'In the first editor, put the caret in the link: the card\'s anchor gets its address.' },
     { part: 'handle', how: 'Point at a block, or put the caret in one: the handle is in the gutter beside it.' },
     { part: 'inserter', how: 'Point at a block, or put the caret in one: the + is beside its handle.' },
     { part: 'drop-line', how: 'Drag a block by its handle: the line shows where it would go.' },
