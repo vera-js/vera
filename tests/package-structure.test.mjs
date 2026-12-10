@@ -232,9 +232,11 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   /**
    * **Peers and dependencies are exactly what `src/` imports, both ways** (d7, 2026-11-20): a peer nothing imports makes
    * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils, field-editor) are
-   * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it. So is
-   * any other package whose manifest says `"private": true` (select's `./window` inlines @vera-hooks/virtual-range): a
-   * published package that named one in `dependencies` would not install, since npm has no such package.
+   * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it. In a
+   * PUBLISHED package (no `"private": true`) so is any private workspace package (select's `./window` inlines
+   * @vera-hooks/virtual-range): npm has no such package, so naming one would make it uninstallable. A private package names
+   * its private hooks as dependencies, as it will when they are published with it.
+   * (`published` is the PUBLISHED list, which the rules above hold equal to the manifest not being private.)
    */
   const imported = new Set();
   for (const [, text] of sources)
@@ -242,16 +244,20 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
       /** Its own lazy entry, by the name an app's bundler reads. */
       if (match[1] === own) continue;
       else if (match[1] === '@verajs/field-editor') for (const peer of regs.fieldEditor ?? []) imported.add(peer);
-      else if (!/^@verajs\/(?:shared-|components-utils$)/.test(match[1]) && !regs.private?.has(match[1])) imported.add(match[1]);
+      else if (!/^@verajs\/(?:shared-|components-utils$)/.test(match[1]) && !(published && regs.private?.has(match[1]))) imported.add(match[1]);
   const peers = Object.keys(manifest.peerDependencies ?? {});
   const dependencies = Object.keys(manifest.dependencies ?? {});
   for (const peer of peers)
     if ((FRAMEWORK_PEER.test(peer) || (component && COMPONENT_PEER.test(peer))) && !imported.has(peer)) say('unimported-peer', `peer ${peer} is not imported by src/`);
   for (const dependency of dependencies)
     if (dependency.startsWith('@vera-hooks/') && !imported.has(dependency)) say('unimported-dependency', `dependency ${dependency} is not imported by src/`);
-  /** A private package is never on npm, so a package that depends on it does not install: it is inlined instead. */
-  for (const dependency of [...dependencies, ...peers])
-    if (regs.private?.has(dependency)) say('private-dependency', `${dependency} is private (never published), so it cannot be a dependency or a peer: inline it`);
+  /**
+   * A published package that names a private one does not install (npm has none): it inlines it, or the private package
+   * is published first. A private package naming its private hooks is the convention until they go out together.
+   */
+  if (published)
+    for (const dependency of [...dependencies, ...peers])
+      if (regs.private?.has(dependency)) say('private-dependency', `${dependency} is private (not on npm), so a published package cannot name it as a dependency or a peer: inline it, or publish it first`);
   for (const specifier of imported)
     if (!peers.includes(specifier) && !dependencies.includes(specifier)) say('undeclared-import', `src/ imports ${specifier}, which is neither a peer nor a dependency`);
 
