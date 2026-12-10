@@ -1098,12 +1098,6 @@ export class VeraSelect extends HTMLElement {
         const loading = attrs()['loading'] != null;
         const overflow = attrs()['overflow-message'] ?? null;
         /**
-         * Consecutive options sharing a `group` render inside one labeled role="group" — a real
-         * group (never a heading faked as an option), invisible to the keyboard model because rows
-         * keep their flat data-index and ids. The visible heading is aria-hidden; the group's
-         * aria-label is what announces.
-         */
-        /**
          * The path is the whole count's: the window loads as the options pass LONG, open or not. `tick` is read before the
          * window is there, so the draw that follows its load is this one's. Until it is there (one promise, even when its file
          * is already loaded) only the first rows are drawn: drawing all of them first cost a 1,500-option select its whole
@@ -1113,6 +1107,12 @@ export class VeraSelect extends HTMLElement {
         const long = state.options.length > LONG;
         if (long) /*@__NOINLINE__*/ longList(entry, this);
         const waiting = long && entry.win === null;
+        /**
+         * Consecutive options sharing a `group` render inside one labeled role="group" — a real
+         * group (never a heading faked as an option), invisible to the keyboard model because rows
+         * keep their flat data-index and ids. The visible heading is aria-hidden; the group's
+         * aria-label is what announces.
+         */
         const segments: Segment[] = [];
         (waiting ? rows.slice(0, WAITING) : rows).forEach((option, index) => {
           const group = option.group ?? null;

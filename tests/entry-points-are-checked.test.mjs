@@ -29,6 +29,7 @@ const NOT_A_MODULE_SURFACE = {
   '@verajs/tsconfig/base.json': 'JSON, not a module',
   '@verajs/tsconfig/package.json': 'JSON, not a module',
   '@verajs/jsx/standalone': 'a side-effect script for a browser — it exports nothing to document',
+  '@vera-components/select/window': 'select loads it itself once its options pass 200; what it exports is select\'s own protocol with it, not an API for a page',
 };
 
 const declared = [];

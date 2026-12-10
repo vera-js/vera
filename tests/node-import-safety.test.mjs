@@ -87,6 +87,8 @@ const SAFE = [
   '@vera-hooks/listbox',
   /** Its previews are built when `fontOptions` is called, in the page's own document; on a server it returns the options unchanged. */
   '@vera-components/select/fonts',
+  /** Select's long list: it reads the list it is handed, and asks for a frame, only when a long select draws. */
+  '@vera-components/select/window',
   '@verajs/directives',
   '@verajs/directives/reactivity',
   '@verajs/directives/core',

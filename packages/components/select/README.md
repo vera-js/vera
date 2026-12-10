@@ -67,7 +67,8 @@ import map names every one of them, plus the renderer and styles the page wires:
     "@verajs/styles":            "https://cdn.jsdelivr.net/npm/@verajs/styles@0.2.0/dist/vera-styles.min.js",
     "@vera-hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@vera-hooks/light-dismiss@0.1.1/dist/vera-light-dismiss.min.js",
     "@vera-hooks/listbox":       "https://cdn.jsdelivr.net/npm/@vera-hooks/listbox@0.1.1/dist/vera-listbox.min.js",
-    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.1.1/dist/vera-select.min.js"
+    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.1.1/dist/vera-select.min.js",
+    "@vera-components/select/window": "https://cdn.jsdelivr.net/npm/@vera-components/select@0.1.1/dist/vera-select-window.min.js"
 } }
 </script>
 

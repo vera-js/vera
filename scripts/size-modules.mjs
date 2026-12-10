@@ -72,6 +72,7 @@ export const MODULES = [
   { pkg: 'components/select', dist: 'packages/components/select/dist/vera-select.min.js', what: '`<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox' },
   { pkg: 'select-elements', dir: 'components/select', dist: 'packages/components/select/dist/vera-select-elements.min.js', what: 'the select class without registering it — for a page that defines its own tag; its own file, which imports what select\'s does' },
   { pkg: 'select-fonts', dir: 'components/select', dist: 'packages/components/select/dist/vera-select-fonts.min.js', what: 'a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing' },
+  { pkg: 'select-window', dir: 'components/select', dist: 'packages/components/select/dist/vera-select-window.min.js', what: 'a long select\'s rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module' },
   { pkg: 'hooks/listbox', dist: 'packages/hooks/listbox/dist/vera-listbox.min.js', what: 'the select behavior, headless; its own file, which imports core and @vera-hooks/light-dismiss' },
   { pkg: 'hooks/light-dismiss', dist: 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js', what: 'outside-press and Escape dismissal, headless' },
 ];
