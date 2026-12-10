@@ -381,6 +381,12 @@ from another machine, or after that is undone, has a variable changed.
   text editor's floating toolbar writes `display: none` on itself while closed (borrowed, given back, cleared before it is shown),
   since the selection it is placed on was measured a toolbar's height low on that WebKit; its browser row is red there without it.
   (2026-12-10.)
+- **A popover anchored to a node that entered the top layer after it is not placed against that node.** Chromium 159, Firefox 159
+  and Playwright's WebKit 27, on Windows 11: the rich text editor's floating toolbar (`position-anchor` and `position-area: top`) shown
+  with `showPopover()` before its anchor, a fixed `popover="manual"` span carrying the `anchor-name`, was placed at the viewport's top
+  left on Chromium and at the editor's top left on Firefox and WebKit, nowhere near the anchor; shown after it, it sits on the anchor on
+  all three. Consequence: the editor always shows its anchor first and hides both on a close, so they reopen in that order; with the
+  order reversed its four placement rows are red on all three. (2026-12-10.)
 - **Firefox and WebKit fire `contextmenu` on the press, so a popover shown from it is light-dismissed at the release.**
   A right click on an element whose `contextmenu` handler calls `showPopover()` on a `popover="auto"`: Chromium 159
   fires `contextmenu` after `pointerup`, and the popover stays open; Firefox 159 and WebKit 27.2 fire it between
