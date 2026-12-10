@@ -1109,16 +1109,19 @@ export class VeraSelect extends HTMLElement {
          * The path is the whole count's: the window loads as the options pass LONG, open or not. `tick` is read before the
          * window is there, so the draw that follows its load is this one's. Until it is there (one promise, even when its file
          * is already loaded) only the first rows are drawn: drawing all of them first cost a 1,500-option select its whole
-         * list once, 7.7 s of a jsdom frame. Where it cannot load, the list is drawn whole.
+         * list once, 7.7 s of a jsdom frame. Where it cannot load, the list is drawn whole. The active row is drawn too, so
+         * `aria-activedescendant` names a node: an open on a font chosen far down is a font picker's common case.
          */
-        if (state.options.length > LONG) longList(entry, this);
+        if (state.options.length > LONG) /*@__NOINLINE__*/ longList(entry, this);
+        const waiting = state.options.length > LONG && entry.win === null;
         const segments: Segment[] = [];
-        (state.options.length > LONG && entry.win === null ? rows.slice(0, WAITING) : rows).forEach((option, index) => {
+        (waiting ? rows.slice(0, WAITING) : rows).forEach((option, index) => {
           const group = option.group ?? null;
           const last = segments[segments.length - 1];
           if (last && last.group === group) last.rows.push({ option, index });
           else segments.push({ group, rows: [{ option, index }] });
         });
+        if (waiting && active >= WAITING && active < rows.length) segments.push({ group: rows[active].group ?? null, rows: [{ option: rows[active], index: active }] });
         const win = state.options.length > LONG && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
         let span = null;
         if (win) {

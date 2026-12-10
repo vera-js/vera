@@ -487,6 +487,9 @@
             },
             {
               "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-select-font-failed-opacity"
             }
           ],
           "vera-states": [
