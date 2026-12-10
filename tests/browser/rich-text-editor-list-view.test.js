@@ -88,7 +88,8 @@ describe('rich-text-editor List View', () => {
       /** A level-2 row is indented on its start side, so the line's ends show which side it was measured from. */
       nav.style.cssText += ';padding:0 8px';
       for (const item of items()) item.style.paddingInlineStart = `${Number(item.getAttribute('aria-level')) * 16}px`;
-      await slide(items()[0], items()[2], { end: 'hold' });
+      /** Rows: one, the list, a, b. Item b slid above item a: between the items, where an item may go. */
+      await slide(items()[3], items()[2], { above: true, end: 'hold' });
       expect(line().hidden, `${ON}: CONTROL, ${dir}: the line shows`).to.equal(false);
       const a = line().getBoundingClientRect();
       const b = items()[2].getBoundingClientRect();
@@ -97,6 +98,19 @@ describe('rich-text-editor List View', () => {
       await sendMouse({ type: 'up' });
     }
     expect(offsets, ON).to.deep.equal(['ltr 0 0', 'rtl 0 0']);
+  });
+
+  it('a press on a far row brings its block into view, with the caret in it', async () => {
+    const { host, items } = await place(`<p>first</p>${'<p>more</p>'.repeat(120)}<p>far</p>`);
+    window.scrollTo(0, 0);
+    const far = host.querySelector('[data-vera-part="editor"]').lastElementChild;
+    expect(far.getBoundingClientRect().top > innerHeight, `${ON}: CONTROL, the block starts out of view`).to.equal(true);
+    items().at(-1).click();
+    await until(() => {
+      const { top, bottom } = far.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    }, 'the far block in view', 2000);
+    expect(getSelection().anchorNode?.parentElement?.closest('p') === far, ON).to.equal(true);
   });
 
   it('Escape while held puts the block back, with the line gone', async () => {

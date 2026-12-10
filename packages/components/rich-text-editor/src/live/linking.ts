@@ -12,6 +12,7 @@
  * the part pays one query.
  */
 import { Plugin, TextSelection } from 'prosemirror-state';
+import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { linkAt } from './features.js';
 import { floater, type Lend } from './floating.js';
@@ -81,7 +82,12 @@ export const linking = ({ host, run, lend }: LinkingOptions): Plugin =>
       };
       card.addEventListener('keydown', onKey);
       card.addEventListener('pointerdown', onDown);
-      const update = (): void => {
+      /**
+       * On a change of the text or the caret only. A focus change dispatches too (the editor marks its focus), and in that blur the focus
+       * is nowhere yet: placed then, the card hid under a press moving to it. The floater follows focus itself, a frame later.
+       */
+      const update = (_: EditorView, before?: EditorState): void => {
+        if (before !== undefined && before.doc === view.state.doc && before.selection.eq(view.state.selection)) return;
         const found = linkAt(view.state);
         if (found !== null && found.href !== href && address !== null) {
           href = found.href;
@@ -90,7 +96,7 @@ export const linking = ({ host, run, lend }: LinkingOptions): Plugin =>
         }
         floats.set(card);
       };
-      update();
+      update(view);
       return {
         update,
         destroy: () => {

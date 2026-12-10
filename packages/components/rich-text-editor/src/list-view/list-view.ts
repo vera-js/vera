@@ -99,7 +99,7 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
             item.append(handle, doc.createElement('b'), doc.createElement('span'));
           }
           const kind = nameOf(row.node);
-          const words = wordsOf(row.node);
+          const words = /*@__NOINLINE__*/ wordsOf(row.node);
           (item.children[1] as HTMLElement).textContent = kind;
           (item.children[2] as HTMLElement).textContent = words;
           item.toggleAttribute('data-empty', words === '');
@@ -119,7 +119,7 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
           const before = rows;
           const had = items;
           const focused = tree.contains(doc.activeElement) ? had.indexOf(doc.activeElement as HTMLLIElement) : -1;
-          rows = rowsOf(now);
+          rows = /*@__NOINLINE__*/ rowsOf(now);
           items = rows.map((row, i) => {
             const old = had[i];
             const same = before[i];
@@ -181,8 +181,9 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
             : NodeSelection.isSelectable(row.node)
               ? NodeSelection.create(now, row.pos)
               : Selection.near(now.resolve(row.pos + 1));
-          view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
+          /** Focus first: ProseMirror scrolls to the selection only while its DOM selection is active. */
           view.focus();
+          view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
         };
 
         /** Shift and a press: every block from the chosen row's to this one, among the same parent, as one selection across them. */
@@ -193,8 +194,8 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
           const { doc: now } = view.state;
           if (now.resolve(a.pos).parent !== now.resolve(b.pos).parent) return false;
           const [lo, hi] = a.pos < b.pos ? [a, b] : [b, a];
-          view.dispatch(view.state.tr.setSelection(TextSelection.between(now.resolve(lo.pos + 1), now.resolve(hi.pos + hi.node.nodeSize - 1))));
           view.focus();
+          view.dispatch(view.state.tr.setSelection(TextSelection.between(now.resolve(lo.pos + 1), now.resolve(hi.pos + hi.node.nodeSize - 1))).scrollIntoView());
           return true;
         };
 
