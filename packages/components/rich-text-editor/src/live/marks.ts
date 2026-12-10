@@ -117,7 +117,7 @@ export const blockMarks = ({ placeholder, prompt }: MarksOptions): Plugin<Seen> 
         mousemove: (view: EditorView, event: MouseEvent) => {
           const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
           /** The text under the pointer where there is some, so a nested block is found from inside it; else the node it is over. */
-          const hovered = at === null ? null : blockAt(view.state, at.inside >= 0 && view.state.doc.resolve(at.pos).depth === 0 ? at.inside : at.pos);
+          const hovered = at === null ? null : /*@__NOINLINE__*/ blockAt(view.state, at.inside >= 0 && view.state.doc.resolve(at.pos).depth === 0 ? at.inside : at.pos);
           if (hovered !== key.getState(view.state)?.hovered) view.dispatch(view.state.tr.setMeta(key, { hovered }));
           return false;
         },
