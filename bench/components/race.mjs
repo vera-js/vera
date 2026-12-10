@@ -2123,7 +2123,23 @@ for (const [arm, source] of Object.entries(BUILT)) {
 }
 
 /** Vera's page: the checkout's components-page import map, renderer and styles wired, the arm's components loaded. */
-const mapOf = (root) => /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(root, 'examples/components/index.html'), 'utf8'))[1];
+/**
+ * A checkout's import map: the components page's, plus an entry for each module this race's arms load that the page
+ * does not (a sub-entry such as `select/fonts`), from that package's own `exports`, its production file. Without it a
+ * page imports a name its map lacks, throws before it says it is ready, and the race waits out its timeout.
+ */
+const mapOf = (root) => {
+  const map = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(root, 'examples/components/index.html'), 'utf8'))[1]);
+  for (const name of new Set(Object.values(race.vera).flatMap((spec) => spec.load))) {
+    const specifier = `@vera-components/${name}`;
+    if (specifier in map.imports) continue;
+    const [pkg, ...sub] = name.split('/');
+    const exported = JSON.parse(readFileSync(join(root, 'packages/components', pkg, 'package.json'), 'utf8')).exports?.[sub.length ? `./${sub.join('/')}` : '.']?.default;
+    if (typeof exported !== 'string') throw new Error(`[vera] ${RACE}: ${specifier} is loaded by an arm, and neither the components page's map nor its package's exports at ${root} names it`);
+    map.imports[specifier] = `/packages/components/${pkg}/${exported.replace(/^\.\//, '')}`;
+  }
+  return JSON.stringify(map);
+};
 const veraMap = mapOf(VERA_ROOT);
 /**
  * The candidate's (and the planted build's) own map: every entry of the base's, unchanged, and any it adds beside them (a
