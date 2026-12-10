@@ -297,7 +297,7 @@ const CLAIMS = new Map([
   ['packages/components/field/README.md#a4ea6d13e0', 'pinned by tests/field.test.mjs: data-when chooses the error by its ValidityState key, "server" stands until the first edit, an empty catch-all shows validationMessage — each its own row'], // `data-when` names the ValidityState key it is for …
   ['packages/components/field/README.md#28ab022f68', 'field-unknown-when'], // Development warns for a `data-when` no key matches.
   ['packages/components/select/README.md#4eec04f653', 'select-window-failed'], // Where it cannot load, the select draws every option and says so once, with the code `select-window-failed`.
-  ['packages/components/select/README.md#8addbd4fab', 'pinned by tests/select-window.test.mjs: the active row is drawn after End, at an open on a row chosen far down, and before the window loads'], // The active option is always drawn, so `aria-activedescendant` always names one.
+  ['packages/components/select/README.md#824caeeb0f', 'pinned by tests/select-window.test.mjs: the active row is drawn after End, at an open on a row chosen far down, and before the window loads'], // The active option is always drawn, so `aria-activedescendant` always names one.
   ['packages/components/select/README.md#04a7f836ff', 'defined-twice'], // Two library versions on one page warn instead of silently forking — and `@vera-components/select/elemen
   ['packages/components/tabs/README.md#10207baee7', 'tabs-until-found-blocked'], // A page rule giving hidden elements `display: none` blocks this, and development says so.
   ['packages/components/dialog/README.md#c70b13a873', 'dialog-no-label'], // **Its name.** … An unnamed dialog makes development say so.
