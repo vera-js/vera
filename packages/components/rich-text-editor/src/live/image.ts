@@ -131,7 +131,7 @@ const start = (view: EditorView, files: readonly File[], options: UploadingOptio
   const first = files[0] === undefined ? null : options.upload(files[0]);
   if (first === null) return false;
   before?.();
-  send(view, first, files.slice(1), options);
+  /*@__NOINLINE__*/ send(view, first, files.slice(1), options);
   return true;
 };
 
