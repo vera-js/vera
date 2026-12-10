@@ -7,6 +7,7 @@ import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '../../packages/components/select/dist/development/vera-select.js';
+import { fontOptions, quoteFamily } from '../../packages/components/select/dist/development/vera-select-fonts.js';
 import { ON } from './engine.js';
 import { frames, until } from './until.js';
 
@@ -133,4 +134,31 @@ it('grouped: a row chosen far down is in view at the open', async () => {
   const r = row(1200).getBoundingClientRect();
   const l = list.getBoundingClientRect();
   expect(r.top >= l.top - 1 && r.bottom <= l.bottom + 1, `${ON}: ${r.top}..${r.bottom} in ${l.top}..${l.bottom}`).to.equal(true);
+});
+
+it('a long select of fonts: the open asks only for faces in sight, and the last once it is scrolled to', async () => {
+  const COUNT = 400;
+  const id = Math.random().toString(36).slice(2);
+  const faces = Array.from({ length: COUNT }, (_, i) => new FontFace(`Vera ${i} ${id}`, `url(/no-font-${id}-${i}.woff2)`));
+  for (const face of faces) {
+    face.loaded.catch(() => {});
+    document.fonts.add(face);
+  }
+  try {
+    const { select, list, row } = await place(fontOptions(faces.map((_, i) => ({ label: `Vera ${i}`, value: `${quoteFamily(`Vera ${i} ${id}`)}, serif` }))));
+    const asked = () => faces.filter(({ status }) => status !== 'unloaded').length;
+    await frames(2);
+    expect(asked(), `${ON}: closed`).to.equal(0);
+    select.open();
+    await until(() => asked() > 0, 'CONTROL: the first in sight', 4000);
+    await frames(4);
+    expect(asked() < 100, `${ON}: asked ${asked()} of ${COUNT}`).to.equal(true);
+    for (let i = 0; i < 10 && row(COUNT - 1) === null; i++) {
+      list.scrollTop = list.scrollHeight;
+      await frames(3);
+    }
+    await until(() => faces.at(-1).status !== 'unloaded', 'the last, in sight', 4000);
+  } finally {
+    for (const face of faces) document.fonts.delete(face);
+  }
 });
