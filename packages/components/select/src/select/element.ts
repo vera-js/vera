@@ -36,6 +36,17 @@ import { contentName, createStandIn, nextId, ownLabel, type StandIn, words } fro
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
+import type { SelectWindow, Span } from '../window/window.js';
+
+/**
+ * **Past this many options a select draws only the rows in view**, and loads `./window` to do it. Most selects have a
+ * dozen options and pay one comparison. Proposed 200 from the design; the race sets it at the count where drawing a
+ * window starts to win the open.
+ */
+const LONG = 200;
+
+/** Consecutive options that share a group, with each one's index in the filtered rows. */
+type Segment = { group: string | null; rows: { option: SelectOption; index: number }[] };
 
 /**
  * A shadow root is its own ID scope; a LIGHT host's ids land in the page document beside everyone
@@ -87,6 +98,11 @@ type Internal = {
   /** A slotted trigger opts out of the anchor tier: anchor names are tree-scoped, and whether a
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
   slottedTrigger: boolean;
+  /**
+   * The long list's window (`./window`): undefined until the options first pass `LONG`, null while it loads. Decided by
+   * the whole count, never the filtered one, so a search that narrows a long list keeps the same list and rows.
+   */
+  win?: SelectWindow | null;
   /** The close-animation timer before hidePopover(). */
   hideTimer: number | undefined;
   /** While open: re-chooses the list's side after a scroll or resize, once a frame (`follow`). */
@@ -997,6 +1013,80 @@ export class VeraSelect extends HTMLElement {
       </div>
     `);
 
+      /**
+       * A long list's row: the short one's, with its place in its set ("37 of 1,500"), which a reader cannot count from a
+       * window. Its own template, so a short list's rows carry no extra parts.
+       */
+      const longRow = (option: SelectOption, index: number, active: number, size: number, place: number) => keyed(option.value, html`
+      <div
+        id=${`${entry.uid}-opt-${index}`}
+        part="option"
+        role="option"
+        data-index=${index}
+        ?data-active=${index === active}
+        aria-selected=${String(select.chosen(option))}
+        aria-disabled=${String(option.disabled === true)}
+        aria-setsize=${size}
+        aria-posinset=${place}
+      >
+        ${option.iconBefore != null ? html`<span part="option-icon" aria-hidden="true">${option.iconBefore}</span>` : null}
+        <span part="option-label">
+          ${option.label}${option.description ? html`<span part="option-description">${option.description}</span>` : null}
+        </span>
+        ${option.iconAfter != null ? html`<span part="option-icon" aria-hidden="true">${option.iconAfter}</span>` : null}
+      </div>
+    `);
+
+      /** Empty list where rows are not drawn, as tall as they would be. */
+      const gap = (height: number) => (height > 0 ? html`<div part="gap" aria-hidden="true" style=${`height:${height}px`}></div>` : null);
+
+      /**
+       * The rows a window draws, in their segments: a group cut by the window is drawn with its heading, and each row's
+       * set is its whole segment (a grouped listbox counts per group), so the place is the row's in the segment.
+       */
+      const drawSpan = (segments: Segment[], span: Span, active: number) => {
+        const out: unknown[] = [];
+        let s = 0;
+        for (const run of span.runs) {
+          out.push(gap(run.gap));
+          while (s < segments.length && segments[s].rows[segments[s].rows.length - 1].index < run.start) s++;
+          for (let t = s; t < segments.length && segments[t].rows[0].index < run.end; t++) {
+            const segment = segments[t];
+            const first = segment.rows[0].index;
+            const drawn = segment.rows
+              .slice(Math.max(0, run.start - first), Math.max(0, run.end - first))
+              .map((entry) => longRow(entry.option, entry.index, active, segment.rows.length, entry.index - first + 1));
+            out.push(
+              segment.group === null
+                ? drawn
+                : html`
+                    <div part="group" role="group" aria-label=${segment.group}>
+                      <span part="group-label" aria-hidden="true">${segment.group}</span>
+                      ${drawn}
+                    </div>
+                  `
+            );
+          }
+        }
+        out.push(gap(span.tail));
+        return out;
+      };
+
+      /** Loads the window the first time the options pass `LONG`, so the first open finds it here. */
+      const longList = () => {
+        if (entry.win !== undefined) return;
+        entry.win = null;
+        void import('@vera-components/select/window').then(({ createWindow }) => {
+          const win = createWindow(() => tick.frame++);
+          entry.win = win;
+          root.querySelector?.('[part="list"]')?.addEventListener('scroll', (event) => win.scrolled(event.currentTarget as HTMLElement), { passive: true });
+          tick.frame++;
+        });
+      };
+      /** Read by a long list's draw, so a scroll that brings other rows into view draws again. */
+      const tick = createStore({ frame: 0 });
+      let wasOpen = false;
+
       return () => {
         const rows = select.matches();
         const creating = select.createLabel();
@@ -1063,12 +1153,23 @@ export class VeraSelect extends HTMLElement {
          * keep their flat data-index and ids. The visible heading is aria-hidden; the group's
          * aria-label is what announces.
          */
-        const segments: { group: string | null; rows: { option: SelectOption; index: number }[] }[] = [];
+        const segments: Segment[] = [];
         rows.forEach((option, index) => {
           const group = option.group ?? null;
           const last = segments[segments.length - 1];
           if (last && last.group === group) last.rows.push({ option, index });
           else segments.push({ group, rows: [{ option, index }] });
+        });
+        /** The path is the whole count's: the window loads as the options pass LONG, open or not. */
+        if (state.options.length > LONG) longList();
+        const win = entry.win;
+        /** The chosen row is in view at the open, in the same draw as the menu shows. */
+        if (win && state.open && !wasOpen) win.show(Math.max(0, active < rows.length ? active : 0));
+        wasOpen = state.open;
+        const span = win && tick.frame >= 0 ? win.span(rows.length, active < rows.length ? active : -1) : null;
+        if (span && win) queueMicrotask(() => {
+          const list = root.querySelector?.('[part="list"]');
+          if (list) win.settle(list as HTMLElement);
         });
         const loadingMessage = attrs()['loading-message'] ?? 'Loading…';
         const status = !state.open
@@ -1132,7 +1233,7 @@ export class VeraSelect extends HTMLElement {
             @pointermove=${handlers.onListHover}
             @pointerleave=${handlers.onListLeave}
           >
-            ${segments.map((segment) =>
+            ${span ? drawSpan(segments, span, active) : segments.map((segment) =>
               segment.group === null
                 ? segment.rows.map((entry) => row(entry.option, entry.index, active))
                 : html`

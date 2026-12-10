@@ -50,6 +50,9 @@
       "@vera-components/*/fonts": [
         "./packages/components/*/src/fonts.ts"
       ],
+      "@vera-components/*/window": [
+        "./packages/components/*/src/window/window.ts"
+      ],
       "@vera-components/*/live": [
         "./packages/components/*/src/live/live.ts"
       ],

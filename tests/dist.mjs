@@ -204,6 +204,7 @@ export const ENTRY = {
   'vera-components/select': ['components/select', 'vera-select'],
   'vera-components/select/elements': ['components/select', 'vera-select-elements'],
   'vera-components/select/fonts': ['components/select', 'vera-select-fonts'],
+  'vera-components/select/window': ['components/select', 'vera-select-window'],
   'vera-hooks/listbox': ['hooks/listbox', 'vera-listbox'],
   'vera-hooks/light-dismiss': ['hooks/light-dismiss', 'vera-light-dismiss'],
   core: ['core', 'vera'],
