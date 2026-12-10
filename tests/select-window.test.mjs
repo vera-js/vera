@@ -150,6 +150,22 @@ row('a chosen row far down is drawn at the open', async () => {
   element.remove();
 });
 
+row('opened on a row chosen far down before the window loads: the active row is drawn, so it names a node', async () => {
+  const element = dom.window.document.createElement('vera-select');
+  dom.window.document.body.append(element);
+  element.options = many(1500);
+  element.value = 'v1200';
+  element.open();
+  /** No frame yet: the window is a promise away. */
+  await Promise.resolve();
+  const id = trigger(element).getAttribute('aria-activedescendant');
+  assert.ok(id !== null, 'CONTROL: an active row is named');
+  assert.equal(gaps(element), 0, 'CONTROL: drawn before the window');
+  const target = root(element).querySelector(`[id="${id}"]`);
+  assert.equal(target?.getAttribute('data-index') ?? null, '1200', `aria-activedescendant="${id}"`);
+  element.remove();
+});
+
 row('the path is the whole count: a search below the threshold keeps the window, its list and its sets', async () => {
   const element = await mount(many(1500), (made) => made.setAttribute('searchable', ''));
   element.open();
