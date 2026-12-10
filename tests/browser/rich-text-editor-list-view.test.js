@@ -18,7 +18,8 @@ const middle = (node) => {
 let box;
 /** The editor with a List View in a nav beside it; the plugins given before it loads. */
 const place = async (html) => {
-  box.innerHTML = '<div style="display:flex;gap:1rem;align-items:flex-start"><nav aria-label="List View" style="width:14rem;position:relative"></nav></div>';
+  /** The one rule of the look the line needs to be placed at all. */
+  box.innerHTML = '<style>[data-vera-part="list-view-line"]{position:absolute;top:0;inset-inline-start:0;height:2px}</style><div style="display:flex;gap:1rem;align-items:flex-start"><nav aria-label="List View" style="width:14rem;position:relative"></nav></div>';
   const nav = box.querySelector('nav');
   const host = document.createElement('vera-rich-text-editor');
   host.setAttribute('load', 'eager');
@@ -77,6 +78,25 @@ describe('rich-text-editor List View', () => {
     expect(labels(), `${ON}: CONTROL, the rows`).to.have.length(6);
     await slide(items()[2], items()[5]);
     await until(() => labels().join() === 'Bulleted list: a,Item: a,Paragraph: mid,Bulleted list: xb,Item: x,Item: b', 'the item in the other list', 2000);
+  });
+
+  it('the line lies under the row it goes by, from the nav\'s start side, in a right-to-left nav as in a left-to-right one', async () => {
+    const offsets = [];
+    for (const dir of ['ltr', 'rtl']) {
+      const { nav, items, line } = await place('<p>one</p><ul><li><p>a</p></li><li><p>b</p></li></ul>');
+      nav.dir = dir;
+      /** A level-2 row is indented on its start side, so the line's ends show which side it was measured from. */
+      nav.style.cssText += ';padding:0 8px';
+      for (const item of items()) item.style.paddingInlineStart = `${Number(item.getAttribute('aria-level')) * 16}px`;
+      await slide(items()[0], items()[2], { end: 'hold' });
+      expect(line().hidden, `${ON}: CONTROL, ${dir}: the line shows`).to.equal(false);
+      const a = line().getBoundingClientRect();
+      const b = items()[2].getBoundingClientRect();
+      offsets.push(`${dir} ${Math.round(Math.abs(a.left - b.left))} ${Math.round(Math.abs(a.right - b.right))}`);
+      await sendKeys({ press: 'Escape' });
+      await sendMouse({ type: 'up' });
+    }
+    expect(offsets, ON).to.deep.equal(['ltr 0 0', 'rtl 0 0']);
   });
 
   it('Escape while held puts the block back, with the line gone', async () => {

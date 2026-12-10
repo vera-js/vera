@@ -260,7 +260,8 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
             if (held.target !== null) {
               const own = nav.getBoundingClientRect();
               line.style.top = `${(before ? box.top : box.bottom) - own.top + nav.scrollTop - 1}px`;
-              line.style.insetInlineStart = `${box.left - own.left}px`;
+              /** From the nav's start side: its right in a right-to-left nav. */
+              line.style.insetInlineStart = `${getComputedStyle(nav).direction === 'rtl' ? own.right - box.right : box.left - own.left}px`;
               line.style.width = `${box.width}px`;
             }
           }
