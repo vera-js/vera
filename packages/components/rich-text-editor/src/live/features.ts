@@ -122,6 +122,13 @@ export const inline: RichTextPlugin = {
       dispatch?.(state.tr.addMark(from, to, type.create({ href: value })));
       return true;
     },
+    /** The whole link the caret is in, chosen: what a page's address field, opened on `beforeformat`, then changes in place. */
+    'link-edit': () => (state, dispatch) => {
+      const run = linkAt(state);
+      if (run === null) return false;
+      dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, run.from, run.to)));
+      return true;
+    },
   },
   active: { bold: hasMark('strong'), italic: hasMark('em'), strike: hasMark('strike'), code: hasMark('code'), link: hasMark('link') },
   keys: { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-Shift-x': 'strike', 'Mod-e': 'code' },
