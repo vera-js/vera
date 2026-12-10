@@ -46,8 +46,7 @@
     "@verajs/renderer": "^0.3.5"
   },
   "dependencies": {
-    "@vera-hooks/listbox": "^0.1.1",
-    "@vera-hooks/virtual-range": "^0.1.0"
+    "@vera-hooks/listbox": "^0.1.1"
   },
   "files": [
     "dist",
