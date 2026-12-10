@@ -1,0 +1,72 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "rich-text-editor-bad-value",
+      "params": [
+        "what"
+      ],
+      "message": "{what}.",
+      "fix": "A document, a paste or a collaborator's step that holds another value is refused, as ProseMirror refuses one a validate throws for."
+    },
+    {
+      "code": "rich-text-editor-kept",
+      "params": [
+        "lost"
+      ],
+      "message": "keeps its textarea: the editor would lose {lost} of its text.",
+      "fix": "Add a plugin that reads it, name the element in a plugin's harmless, or set lossy to open it all the same."
+    },
+    {
+      "code": "rich-text-editor-name-taken",
+      "params": [
+        "kind",
+        "name",
+        "had",
+        "owner"
+      ],
+      "message": "the {kind} \"{name}\" is {had}'s and {owner}'s.",
+      "fix": "A name is one plugin's: rename one of them."
+    },
+    {
+      "code": "rich-text-editor-no-live",
+      "params": [
+        "why"
+      ],
+      "message": "could not load its live editor, so the textarea stays ({why}).",
+      "fix": "Install the ProseMirror packages the README lists; with no bundler, map @vera-components/rich-text-editor/live and them."
+    },
+    {
+      "code": "rich-text-editor-no-textarea",
+      "params": [],
+      "message": "holds no <textarea>, so it does nothing.",
+      "fix": "Write one in it, with its label: its HTML is the editor's text, and the form's."
+    },
+    {
+      "code": "rich-text-editor-not-allowed",
+      "params": [
+        "what"
+      ],
+      "message": "{what}.",
+      "fix": "What runs, loads or reaches outside the element can never be named: draw it with a node view through proseMirror, which is your page's own code."
+    },
+    {
+      "code": "rich-text-editor-refused-drawing",
+      "params": [
+        "owner",
+        "name",
+        "why"
+      ],
+      "message": "drew {name} ({owner}) as a plain box: {why}.",
+      "fix": "A drawing is an array of allowed elements and attributes; a plugin names an element of its own in elements."
+    },
+    {
+      "code": "rich-text-editor-unknown-command",
+      "params": [
+        "name"
+      ],
+      "message": "has a button with data-format=\"{name}\", which is no command, so it does nothing.",
+      "fix": "Write one of the README's, or add the command with a plugin before the editor loads."
+    }
+  ]
+}

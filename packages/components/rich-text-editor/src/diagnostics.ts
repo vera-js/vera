@@ -15,6 +15,15 @@ export const PROSE: Record<string, Prose> = {
     `has a button with data-format="${name}", which is no command, so it does nothing.`,
     'Write one of the README\'s, or add the command with a plugin before the editor loads.',
   ],
+  'rich-text-editor-bad-value': (what) => [
+    `${what}.`,
+    'A document, a paste or a collaborator\'s step that holds another value is refused, as ProseMirror refuses one a validate throws for.',
+  ],
+  'rich-text-editor-not-allowed': (what) => [
+    `${what}.`,
+    'What runs, loads or reaches outside the element can never be named: draw it with a node view through proseMirror, which is your page\'s own code.',
+  ],
+  'rich-text-editor-name-taken': (kind, name, had, owner) => [`the ${kind} "${name}" is ${had}'s and ${owner}'s.`, 'A name is one plugin\'s: rename one of them.'],
   'rich-text-editor-refused-drawing': (owner, name, why) => [
     `drew ${name} (${owner}) as a plain box: ${why}.`,
     'A drawing is an array of allowed elements and attributes; a plugin names an element of its own in elements.',

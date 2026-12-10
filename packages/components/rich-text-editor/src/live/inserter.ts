@@ -6,11 +6,11 @@
  * `aria-activedescendant`, and the keys that move in it are taken only while it is open. The list is ours, a `[hidden]` box after the editor,
  * placed under the slash in the frame it is shown.
  */
-import { Plugin, PluginKey } from 'prosemirror-state';
+import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { nextId, revealIn } from '@verajs/components-utils';
-import type { RichTextInsert } from '../element.js';
+import type { RichTextInsert, RichTextPlugin } from '../element.js';
 
 /** Open: where the slash is, and which row is chosen. */
 type Opened = { at: number; index: number } | null;
@@ -38,15 +38,41 @@ const opensAt = (state: EditorState, from: number, to: number): boolean => {
   return from === to && $from.depth === 1 && $from.parent.type.name === 'paragraph' && $from.parent.content.size === 0;
 };
 
+/**
+ * **`insert`: the list opened by a command**, for a toolbar's button and the `+`: in the empty paragraph the caret is in, or in a new one after
+ * the block it is in, a slash is written and the list opens at it, as if it was typed.
+ */
+export const inserting: RichTextPlugin = {
+  name: 'inserting',
+  commands: {
+    insert: () => (state, dispatch) => {
+      const paragraph = state.schema.nodes.paragraph;
+      const { $from } = state.selection;
+      const tr = state.tr;
+      let at: number;
+      if ($from.depth === 1 && $from.parent.type === paragraph && $from.parent.content.size === 0) {
+        at = $from.pos;
+        tr.insertText('/', at);
+      } else {
+        const after = $from.depth === 0 ? state.selection.to : $from.after(1);
+        tr.insert(after, paragraph.create(null, state.schema.text('/')));
+        at = after + 1;
+      }
+      dispatch?.(tr.setSelection(TextSelection.create(tr.doc, at + 1)).setMeta(key, { at, index: 0 }).scrollIntoView());
+      return true;
+    },
+  },
+};
+
 export const inserter = (items: readonly Item[], run: (name: string, value?: string) => boolean): Plugin<Opened> => {
   const listId = nextId('vera-rte-list-');
-  const shown = (state: EditorState): { opened: NonNullable<Opened>; rows: Item[] } | null => {
+  const shown = (state: EditorState): { opened: NonNullable<Opened>; rows: Item[]; query: string } | null => {
     const opened = key.getState(state) ?? null;
     if (opened === null) return null;
     const query = queryOf(state, opened.at);
     if (query === null) return null;
     const rows = matching(items, query);
-    return rows.length === 0 ? null : { opened, rows };
+    return rows.length === 0 ? null : { opened, rows, query };
   };
   const choose = (view: EditorView, item: Item): void => {
     const opened = key.getState(view.state);
@@ -128,7 +154,7 @@ export const inserter = (items: readonly Item[], run: (name: string, value?: str
           drawn = [];
           return;
         }
-        const { opened, rows } = open;
+        const { opened, rows, query } = open;
         const index = Math.min(opened.index, rows.length - 1);
         if (rows.length !== drawn.length || rows.some((row, at) => row !== drawn[at])) {
           drawn = rows;
@@ -165,6 +191,8 @@ export const inserter = (items: readonly Item[], run: (name: string, value?: str
         /** The editor is put in the page after it is made: the list joins it at its first showing. */
         if (list.parentNode === null) view.dom.after(list);
         list.hidden = false;
+        /** The look drops the descriptions once a query narrows the list. */
+        list.toggleAttribute('data-query', query !== '');
         /** Under the slash, in the same frame it is shown: a hidden box has no size to place. */
         const { left, bottom } = view.coordsAtPos(opened.at);
         const box = (list.offsetParent ?? doc.documentElement).getBoundingClientRect();

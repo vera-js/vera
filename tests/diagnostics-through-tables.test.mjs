@@ -38,6 +38,7 @@ const MIGRATED = [
   ['components/data-grid', 'dist/*.min.js'],
   ['components/code-editor', 'dist/*.min.js'],
   ['components/markdown-editor', 'dist/*.min.js'],
+  ['components/rich-text-editor', 'dist/*.min.js'],
   ['components/gradient-editor', 'dist/*.min.js'],
   ['components/color-picker', 'dist/*.min.js'],
   ['components/image-cropper', 'dist/*.min.js'],

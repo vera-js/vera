@@ -245,14 +245,16 @@ test('a slash at the start of an empty paragraph opens the list, the text after 
     }
   };
   const list = () => live.view.dom.parentNode?.querySelector('[data-vera-part="inserter-menu"]') ?? null;
-  const labels = () => [...list().querySelectorAll('[role="option"]')].map((option) => option.textContent);
+  const labels = () => [...list().querySelectorAll('[data-vera-part="inserter-label"]')].map((label) => label.textContent);
   view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 6)));
   type('/');
   assert.equal(list()?.hidden, false, 'open');
   assert.ok(labels().length >= 8, 'CONTROL: every item before a query');
+  assert.equal(list().hasAttribute('data-query'), false);
   assert.equal(view.dom.getAttribute('aria-controls'), list().id);
   type('sub');
   assert.deepEqual(labels(), ['Subheading']);
+  assert.equal(list().hasAttribute('data-query'), true, 'a query is typed');
   assert.equal(view.dom.getAttribute('aria-activedescendant'), list().querySelector('[aria-selected="true"]').id);
   key('Enter');
   assert.equal(field.value, '<p>one</p>\n<h3></h3>');

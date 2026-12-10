@@ -11,6 +11,9 @@ import { NodeSelection, Selection } from 'prosemirror-state';
 import type { Command, EditorState } from 'prosemirror-state';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
 import type { RichTextPlugin } from '../element.js';
+import { inserting } from './inserter.js';
+import { misuse } from '@verajs/shared-utils';
+import { PROSE } from '../diagnostics.js';
 import { isSafeAddress } from './markup-check.js';
 
 const markOf = (state: EditorState, name: string): MarkType | undefined => state.schema.marks[name];
@@ -41,7 +44,7 @@ const around = (state: EditorState, name: string): { depth: number; level: unkno
 
 const levelOf = (value: string | undefined): number => Math.min(6, Math.max(1, Math.trunc(Number(value === undefined || value === '' ? 2 : value)) || 2));
 const LEVEL = { default: 2, validate: (value: unknown) => {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 6) throw new RangeError('[vera] a heading level is 1 to 6');
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 6) throw new RangeError(misuse('level', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a heading level is 1 to 6')));
 } };
 
 export const inline: RichTextPlugin = {
@@ -49,7 +52,7 @@ export const inline: RichTextPlugin = {
   marks: {
     link: {
       attrs: { href: { validate: (value: unknown) => {
-        if (typeof value !== 'string' || !isSafeAddress(value)) throw new RangeError('[vera] a link goes to http, https, mailto or tel');
+        if (typeof value !== 'string' || !isSafeAddress(value)) throw new RangeError(misuse('href', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a link goes to http, https, mailto or tel')));
       } } },
       inclusive: false,
       parseDOM: [{ tag: 'a[href]', getAttrs: (dom) => {
@@ -178,12 +181,12 @@ export const blocks: RichTextPlugin = {
   },
   keys: { 'Shift-Enter': 'line-break', 'Mod-Enter': 'leave-code' },
   insert: [
-    { label: 'Text', words: ['paragraph'], command: 'paragraph', group: 'Text' },
-    { label: 'Heading', words: ['h2', 'title'], command: 'heading', value: '2', group: 'Text' },
-    { label: 'Subheading', words: ['h3'], command: 'heading', value: '3', group: 'Text' },
-    { label: 'Quote', words: ['blockquote', 'citation'], command: 'quote', group: 'Text' },
-    { label: 'Code', words: ['pre', 'snippet'], command: 'code-block', group: 'Text' },
-    { label: 'Divider', words: ['hr', 'separator', 'line'], command: 'divider', group: 'Layout' },
+    { label: 'Text', words: ['paragraph'], description: 'Plain writing.', command: 'paragraph', group: 'Text' },
+    { label: 'Heading', words: ['h2', 'title'], description: 'A section title.', command: 'heading', value: '2', group: 'Text' },
+    { label: 'Subheading', words: ['h3'], description: 'A title inside a section.', command: 'heading', value: '3', group: 'Text' },
+    { label: 'Quote', words: ['blockquote', 'citation'], description: 'Words from someone else.', command: 'quote', group: 'Text' },
+    { label: 'Code', words: ['pre', 'snippet'], description: 'Text as typed, in a fixed-width font.', command: 'code-block', group: 'Text' },
+    { label: 'Divider', words: ['hr', 'separator', 'line'], description: 'A line between two parts.', command: 'divider', group: 'Layout' },
   ],
 };
 
@@ -219,7 +222,7 @@ export const lists: RichTextPlugin = {
     bullet_list: { content: 'list_item+', group: 'block list', parseDOM: [{ tag: 'ul' }], toDOM: () => ['ul', 0] },
     ordered_list: {
       attrs: { start: { default: 1, validate: (value: unknown) => {
-        if (typeof value !== 'number' || !Number.isInteger(value)) throw new RangeError('[vera] a list starts at a whole number');
+        if (typeof value !== 'number' || !Number.isInteger(value)) throw new RangeError(misuse('start', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a list starts at a whole number')));
       } } },
       content: 'list_item+',
       group: 'block list',
@@ -238,8 +241,8 @@ export const lists: RichTextPlugin = {
   active: { bullets: inList('bullet_list'), numbers: inList('ordered_list') },
   keys: { Enter: 'split-item' },
   insert: [
-    { label: 'Bulleted list', words: ['ul', 'unordered'], command: 'bullets', group: 'Lists' },
-    { label: 'Numbered list', words: ['ol', 'ordered'], command: 'numbers', group: 'Lists' },
+    { label: 'Bulleted list', words: ['ul', 'unordered'], description: 'Items in no order.', command: 'bullets', group: 'Lists' },
+    { label: 'Numbered list', words: ['ol', 'ordered'], description: 'Items in order.', command: 'numbers', group: 'Lists' },
   ],
 };
 
@@ -280,7 +283,7 @@ export const undoing: RichTextPlugin = {
 };
 
 /** Ours, in the schema's order: a page's come after them. */
-export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, undoing, moving];
+export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, undoing, moving, inserting];
 
 /** ProseMirror's own keys for what any text does (Enter, Backspace, select all), asked after every plugin's. No name of ours is in it. */
 export const BASE_KEYS: Readonly<Record<string, Command>> = baseKeymap;

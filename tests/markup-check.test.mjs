@@ -3,10 +3,20 @@
  * answer with no check and shows what would have been: in a jsdom whose scripts run. That a pasted picture's `onerror` does not run before the check is an engine's to
  * say, and has its row in the browser suite with the element that pastes.
  */
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { isSafeAddress, markupCheck } from '../packages/components/rich-text-editor/src/live/markup-check.ts';
+
+/** The sources name each other as the build writes them, and the helpers by the name the build inlines. */
+registerHooks({
+  resolve: (specifier, context, next) => {
+    if (specifier === '@verajs/shared-utils') return next(new URL('../packages/shared-utils/src/index.ts', import.meta.url).href, context);
+    return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);
+  },
+});
+globalThis.__DEV__ = true;
+const { isSafeAddress, markupCheck } = await import('../packages/components/rich-text-editor/src/live/markup-check.ts');
 
 const { window } = new JSDOM('<!doctype html><body></body>', { url: 'https://example.com/', runScripts: 'dangerously' });
 globalThis.DOMParser = window.DOMParser;
@@ -50,7 +60,7 @@ test('1. an element that runs or loads is refused, named by a plugin or not (CON
     assert.match(refused([tag, 0]) ?? '', /not allowed/, tag);
     assert.match(refused(['p', ['em', [tag, 0]]]) ?? '', /not allowed/, `${tag}, inside`);
   }
-  for (const tag of ['script', 'iframe', 'object', 'embed', 'base', 'style', 'svg', 'noscript', 'xmp', 'plaintext', 'SCRIPT', 'a b', '']) assert.throws(() => markupCheck([tag]), /\[vera\]/, tag);
+  for (const tag of ['script', 'iframe', 'object', 'embed', 'base', 'style', 'svg', 'noscript', 'xmp', 'plaintext', 'SCRIPT', 'a b', '']) assert.throws(() => markupCheck([tag]), /rich-text-editor-not-allowed/, tag);
   assert.equal(cleaned('<div>a<script>x</script><svg><a href="javascript:1">b</a></svg><style>p{}</style><template><p>c</p></template><form><button>d</button></form></div>'), '<div>ad</div>');
 });
 
@@ -127,5 +137,5 @@ test('a plugin names an element and has its attributes; ours keep their kind, an
   assert.match(markupCheck([{ tag: 'a', attributes: { href: 'text' } }]).refused(['a', { href: 'javascript:1' }]), /href/);
   assert.equal(Object.assign(document.createElement('area'), { href: 'javascript:1' }).protocol, 'javascript:', 'CONTROL: an area has an address too');
   for (const name of ['href', 'src', 'poster', 'cite']) assert.notEqual(markupCheck([{ tag: 'area', attributes: { [name]: 'text' } }]).refused(['area', { [name]: 'javascript:1' }]), null, name);
-  for (const name of ['onclick', 'style', 'id', 'slot', 'srcdoc', 'formaction', 'a b', 'Plan']) assert.throws(() => markupCheck([{ tag: 'price-card', attributes: { [name]: 'text' } }]), /\[vera\]/, name);
+  for (const name of ['onclick', 'style', 'id', 'slot', 'srcdoc', 'formaction', 'a b', 'Plan']) assert.throws(() => markupCheck([{ tag: 'price-card', attributes: { [name]: 'text' } }]), /rich-text-editor-not-allowed/, name);
 });

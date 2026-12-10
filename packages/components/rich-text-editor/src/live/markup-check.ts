@@ -6,6 +6,9 @@
  * form can be sent without any editor.
  */
 
+import { misuse } from '@verajs/shared-utils';
+import { PROSE } from '../diagnostics.js';
+
 /** Kinds of a value: any text, or an address whose scheme is looked at. */
 export type MarkupKind = 'text' | 'url';
 /** An element that a plugin allows beside ours: a name, or one with attributes of its own. */
@@ -91,8 +94,8 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
   const allowed = new Map(ELEMENTS);
   for (const each of elements) {
     const { tag, attributes } = typeof each === 'string' ? { tag: each, attributes: {} } : each;
-    if (NEVER.has(tag) || !TAG.test(tag)) throw new Error(`[vera] "${tag}" can't be an element of a document`);
-    for (const name of Object.keys(attributes)) if (name !== name.toLowerCase() || REACHES.test(name)) throw new Error(`[vera] "${name}" can't be an attribute of "${tag}"`);
+    if (NEVER.has(tag) || !TAG.test(tag)) throw new Error(misuse('elements', 'rich-text-editor-not-allowed', __DEV__ && PROSE['rich-text-editor-not-allowed'](`"${tag}" can't be an element of a document`)));
+    for (const name of Object.keys(attributes)) if (name !== name.toLowerCase() || REACHES.test(name)) throw new Error(misuse('elements', 'rich-text-editor-not-allowed', __DEV__ && PROSE['rich-text-editor-not-allowed'](`"${name}" can't be an attribute of "${tag}"`)));
     const addresses = ADDRESSES.filter((name) => Object.hasOwn(attributes, name)).map((name) => [name, 'url'] as const);
     allowed.set(tag, { ...attributes, ...Object.fromEntries(addresses), ...(ELEMENTS.get(tag) ?? NAMED.get(tag)) });
   }

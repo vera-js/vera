@@ -7,7 +7,7 @@
  */
 import { Schema } from 'prosemirror-model';
 import type { AttributeSpec, MarkSpec, Node as ProseNode, NodeSpec, Mark, DOMOutputSpec } from 'prosemirror-model';
-import { diagnostic } from '@verajs/shared-utils';
+import { misuse, warnOnce } from '@verajs/shared-utils';
 import type { RichTextPlugin } from '../element.js';
 import { PROSE } from '../diagnostics.js';
 import { markupCheck } from './markup-check.js';
@@ -24,7 +24,7 @@ const isPlain = (value: unknown): boolean => value === null || typeof value === 
 
 /** An attribute with no `validate` takes text, numbers, booleans and null alone: an array from a document's JSON would be drawn as an element. */
 const plainOnly = (name: string): ((value: unknown) => void) => (value) => {
-  if (!isPlain(value)) throw new RangeError(`[vera] the attribute ${name} takes text, a number, a boolean or null`);
+  if (!isPlain(value)) throw new RangeError(misuse(name, 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`the attribute ${name} takes text, a number, a boolean or null`)));
 };
 const guarded = (attrs: Readonly<Record<string, AttributeSpec>> | undefined): Record<string, AttributeSpec> | undefined => {
   if (attrs === undefined) return undefined;
@@ -41,12 +41,8 @@ const passedBy = (attrs: Readonly<Record<string, AttributeSpec>> | undefined, va
 };
 
 /** Said once a plugin and a name. */
-const told = new Set<string>();
 const refusedDrawing = (owner: string, name: string, why: string): void => {
-  const key = `${owner}\u0000${name}`;
-  if (!__DEV__ || told.has(key)) return;
-  told.add(key);
-  console.warn(diagnostic('rich-text-editor', `<vera-rich-text-editor>`, 'rich-text-editor-refused-drawing', __DEV__ && PROSE['rich-text-editor-refused-drawing'](owner, name, why)));
+  if (__DEV__) warnOnce('rich-text-editor', '<vera-rich-text-editor>', 'rich-text-editor-refused-drawing', __DEV__ && PROSE['rich-text-editor-refused-drawing'](owner, name, why), `${owner} ${name}`);
 };
 
 const checkedNode = (check: MarkupCheck, owner: string, name: string, spec: NodeSpec): NodeSpec => {
@@ -89,7 +85,7 @@ export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
   const claim = (kind: string, name: string, owner: string): void => {
     const key = `${kind} ${name}`;
     const had = owners.get(kind === 'node' ? name : key);
-    if (had !== undefined) throw new Error(`[vera] the ${kind} "${name}" is ${had}'s and ${owner}'s: a name is one plugin's`);
+    if (had !== undefined) throw new Error(misuse('plugins', 'rich-text-editor-name-taken', __DEV__ && PROSE['rich-text-editor-name-taken'](kind, name, had, owner)));
     owners.set(kind === 'node' ? name : key, owner);
   };
   const nodes: Record<string, NodeSpec> = {};
