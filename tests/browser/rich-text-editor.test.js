@@ -6,7 +6,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/rich-text-editor/dist/development/vera-rich-text-editor.js';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control';
@@ -114,8 +114,24 @@ describe('rich-text-editor', () => {
     expect(open.host.getAttribute('data-vera-state'), ON).to.equal('live');
   });
 
-  it('a pasted picture\'s handler does not run, where the same HTML in the page runs it', async () => {
+  /**
+   * ProseMirror reads a paste in a document of its own, where a picture loads nothing: this row holds the engine to that, and it holds with our
+   * cleaning taken out (planted, Chromium, Windows). The cleaning's own rows are tests/markup-check.test.mjs's.
+   */
+  it('a pasted picture\'s handler does not run, where the same HTML in the page runs it (Chromium and WebKit; Firefox pins why not)', async () => {
     const html = '<p>t</p><img src="data:," onerror="window.__veraRan = (window.__veraRan ?? 0) + 1">';
+    const data = new DataTransfer();
+    data.setData('text/html', html);
+    const carried = new ClipboardEvent('paste', { clipboardData: data }).clipboardData?.getData('text/html') ?? '';
+    if (ENGINE?.name === 'Firefox') {
+      /**
+       * A paste made by a script carries no data in Firefox (the event's DataTransfer reads empty), so the editor's paste cannot be driven there
+       * without the system clipboard. Red the day it carries it: then this row measures Firefox too.
+       */
+      expect(carried, ON).to.equal('');
+      return;
+    }
+    expect(carried, `${ON}: CONTROL, the event carries the HTML`).to.equal(html);
     window.__veraRan = 0;
     /** CONTROL: the HTML in a live document runs its handler. */
     const control = document.body.appendChild(document.createElement('div'));
@@ -125,8 +141,7 @@ describe('rich-text-editor', () => {
     const { host, field } = place('<p>one</p>');
     await settled(host);
     caretAfter(host, 'one');
-    const data = new DataTransfer();
-    data.setData('text/html', html);
+    await frame();
     editorOf(host).dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
     await until(() => field.value !== '<p>one</p>' && field.value.includes('t<'), 'the paste is in', 2000);
     /** An absence is read after a sentinel of the same kind, put in later, has fired. */

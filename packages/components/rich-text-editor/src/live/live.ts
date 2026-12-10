@@ -106,7 +106,14 @@ export const createLive = ({ field, label, plugins: given, lossy, prompt, before
     written = field.value;
   };
 
-  const view: EditorView = new EditorView(null, {
+  /**
+   * The engine needs its text laid out as typed (spaces kept, long words broken), whatever the page's look: so the editable is ours and styled
+   * before ProseMirror mounts on it.
+   */
+  const dom = doc.createElement('div');
+  dom.style.whiteSpace = 'pre-wrap';
+  dom.style.overflowWrap = 'break-word';
+  const view: EditorView = new EditorView({ mount: dom }, {
     state: EditorState.create({
       doc: first,
       schema,
