@@ -278,6 +278,35 @@ test('a selection that ends at the very start of the next block reads and turns 
   }
 });
 
+test('a list button over blocks of different kinds makes them one list, and over a heading makes it an item (CONTROL: one list item is taken off)', () => {
+  for (const [html, made, what] of [
+    ['<p>one</p><ul><li><p>two</p></li></ul>', '<ul><li><p>one</p></li><li><p>two</p></li></ul>', 'a paragraph and a list item'],
+    ['<h2>one</h2><p>two</p>', '<ul><li><p>one</p></li><li><p>two</p></li></ul>', 'a heading and a paragraph'],
+    ['<blockquote><p>one</p></blockquote><p>two</p>', '<ul><li><p>one</p></li><li><p>two</p></li></ul>', 'a quote and a paragraph'],
+  ]) {
+    const field = fieldOf(html);
+    const live = make(field);
+    selectAcross(live, 'one', 'two');
+    assert.equal(live.format('bullets'), true, `${what}: done`);
+    assert.equal(field.value, made, `${what}: one list, nothing nested`);
+    assert.equal(live.isOn('bullets'), true, `${what}: on`);
+    assert.equal(live.format('undo'), true, `${what}: undo`);
+    live.release();
+  }
+  const heading = fieldOf('<h2>one</h2>');
+  const alone = make(heading);
+  selectText(alone, 'one');
+  assert.equal(alone.format('numbers'), true, 'a heading: done');
+  assert.equal(heading.value, '<ol><li><p>one</p></li></ol>', 'a heading becomes a numbered item');
+  alone.release();
+  const item = fieldOf('<ul><li><p>one</p></li><li><p>two</p></li></ul>');
+  const items = make(item);
+  selectAcross(items, 'one', 'two');
+  assert.equal(items.format('bullets'), true, 'CONTROL: two items of the list');
+  assert.equal(item.value, '<p>one</p>\n<p>two</p>', 'CONTROL: taken off, as before');
+  items.release();
+});
+
 test('turn takes a block out of a nested list and a list in a quote, and refuses a kind it does not have', () => {
   const nested = fieldOf('<ul><li><p>a</p><ul><li><p>one</p></li></ul></li></ul>');
   const live = make(nested);

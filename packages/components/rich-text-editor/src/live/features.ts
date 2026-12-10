@@ -239,10 +239,18 @@ export const blocks: RichTextPlugin = {
   ],
 };
 
+/**
+ * A list button: in a list of this kind it is taken off; in one of the other kind it changes kind; else the blocks become one list. A
+ * selection across kinds (a paragraph and a list's item), or a block a list item cannot begin with (a heading), is made one list as Turn
+ * into makes it: every block out of its list or quote, a paragraph, then wrapped, in one step of undo. `wrapInList` alone would put the
+ * list inside a new one, or refuse the heading.
+ */
 const listCommand = (name: string) => (): Command => (state, dispatch) => {
   const list = nodeOf(state, name);
   const item = nodeOf(state, 'list_item');
   if (list === undefined || item === undefined) return false;
+  const kind = name === 'bullet_list' ? 'bullets' : 'numbers';
+  if (kindOf(state) === null) return turn(kind)(state, dispatch);
   const { $from } = state.selection;
   /** In a list of this kind it is taken off; in one of the other kind it changes kind. */
   for (let depth = $from.depth; depth > 0; depth--) {
@@ -253,7 +261,7 @@ const listCommand = (name: string) => (): Command => (state, dispatch) => {
       return true;
     }
   }
-  return wrapInList(list)(state, dispatch);
+  return wrapInList(list)(state, dispatch) || turn(kind)(state, dispatch);
 };
 const inList = (name: string) => (state: EditorState): boolean => {
   const { $from } = state.selection;
