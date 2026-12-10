@@ -147,7 +147,12 @@ test('a name is one plugin\'s: a second node, mark or command of it is refused w
 });
 
 test('a later plugin\'s key is asked first, and passes it on by answering false', () => {
-  const press = (live) => viewOf(live).dom.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'b', ctrlKey: true, bubbles: true, cancelable: true }));
+  /**
+   * Mod as the keymap reads it: prosemirror-keymap decides at load from the global navigator, which Node has, so on macOS Mod-b is Cmd-b
+   * (a Ctrl press never matched there, though it did on Windows and Linux).
+   */
+  const mac = /Mac|iP(hone|[oa]d)/.test(globalThis.navigator?.platform ?? '');
+  const press = (live) => viewOf(live).dom.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'b', metaKey: mac, ctrlKey: !mac, bubbles: true, cancelable: true }));
   let asked = 0;
   const mine = (answer) => ({ name: 'mine', commands: { mine: () => () => (asked++, answer) }, keys: { 'Mod-b': 'mine' } });
   for (const [answer, bold] of [[false, true], [true, false]]) {
