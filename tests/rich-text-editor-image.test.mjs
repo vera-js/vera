@@ -166,3 +166,42 @@ test('an upload the page refuses puts nothing in and leaves no rejection unhandl
   assert.equal(unhandled, 0);
   done();
 });
+
+test('an upload that answers after the editor has gone puts nothing in and asks nothing', async () => {
+  const file = new win.File(['x'], 'cat.png', { type: 'image/png' });
+  let answer;
+  const { view, field, asked, live, caretAfter } = make('<p>one</p>', { upload: () => new Promise((resolve) => (answer = resolve)) });
+  caretAfter('one');
+  let inputs = 0;
+  field.addEventListener('input', () => inputs++);
+  view.someProp('handlePaste', (paste) => paste(view, { clipboardData: { files: [file], getData: () => '' } }, null));
+  live.release();
+  answer('https://pictures.example/cat.png');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual([asked, inputs, field.value], [[], 0, '<p>one</p>'], 'the gone editor is asked nothing and writes nothing');
+  field.remove();
+  live.view.dom.remove();
+});
+
+test('a drop with no upload is the engine\'s, and leaves the caret where it was', () => {
+  const file = new win.File(['x'], 'cat.png', { type: 'image/png' });
+  const { view, caretAfter, done } = make('<p>one two</p>');
+  caretAfter('one');
+  const before = view.state.selection.from;
+  const taken = view.someProp('handleDrop', (drop) => drop(view, { dataTransfer: { files: [file] }, clientX: 1, clientY: 1 }, null, false));
+  assert.notEqual(taken, true, 'not taken');
+  assert.equal(view.state.selection.from, before, 'the caret has not moved');
+  done();
+});
+
+test('each file is its own upload: one the page refuses leaves the next to come in', async () => {
+  const files = ['a.png', 'b.png'].map((name) => new win.File(['x'], name, { type: 'image/png' }));
+  const { view, field, caretAfter, done } = make('<p>one</p>', {
+    upload: (file) => (file.name === 'a.png' ? Promise.reject(new Error('too big')) : Promise.resolve('https://pictures.example/b.png')),
+  });
+  caretAfter('one');
+  view.someProp('handlePaste', (paste) => paste(view, { clipboardData: { files, getData: () => '' } }, null));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(field.value, '<p>one</p>\n<figure><img src="https://pictures.example/b.png" alt=""><figcaption></figcaption></figure>');
+  done();
+});
