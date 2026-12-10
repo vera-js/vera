@@ -1,12 +1,12 @@
 /**
- * **What may be drawn from a document that others wrote** (`packages/components-utils/src/markup-check.ts`). Each way in has its row, and its CONTROL draws the same
+ * **What may be drawn from a document that others wrote** (`packages/components/rich-text-editor/src/live/markup-check.ts`). Each way in has its row, and its CONTROL draws the same
  * answer with no check and shows what would have been: in a jsdom whose scripts run. That a pasted picture's `onerror` does not run before the check is an engine's to
  * say, and has its row in the browser suite with the element that pastes.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { isSafeAddress, markupCheck } from '../packages/components-utils/src/markup-check.ts';
+import { isSafeAddress, markupCheck } from '../packages/components/rich-text-editor/src/live/markup-check.ts';
 
 const { window } = new JSDOM('<!doctype html><body></body>', { url: 'https://example.com/', runScripts: 'dangerously' });
 globalThis.DOMParser = window.DOMParser;

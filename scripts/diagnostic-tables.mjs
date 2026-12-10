@@ -75,6 +75,7 @@ const LISTED = [
   { name: 'components/gradient-editor', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/markdown-editor', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/code-editor', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/rich-text-editor', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/radio-group', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/rating', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/progress', tables: ['src/diagnostics.ts'], sources: SOURCES },

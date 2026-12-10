@@ -1,0 +1,22 @@
+/** **@vera-components/rich-text-editor's diagnostics: DEVELOPMENT ONLY prose.** `defined-twice` is shared-utils'. */
+import type { Prose } from '@verajs/shared-utils';
+
+export const PROSE: Record<string, Prose> = {
+  'rich-text-editor-no-textarea': () => ['holds no <textarea>, so it does nothing.', 'Write one in it, with its label: its HTML is the editor\'s text, and the form\'s.'],
+  'rich-text-editor-no-live': (why) => [
+    `could not load its live editor, so the textarea stays (${why}).`,
+    'Install the ProseMirror packages the README lists; with no bundler, map @vera-components/rich-text-editor/live and them.',
+  ],
+  'rich-text-editor-kept': (lost) => [
+    `keeps its textarea: the editor would lose ${lost} of its text.`,
+    'Add a plugin that reads it, name the element in a plugin\'s harmless, or set lossy to open it all the same.',
+  ],
+  'rich-text-editor-unknown-command': (name) => [
+    `has a button with data-format="${name}", which is no command, so it does nothing.`,
+    'Write one of the README\'s, or add the command with a plugin before the editor loads.',
+  ],
+  'rich-text-editor-refused-drawing': (owner, name, why) => [
+    `drew ${name} (${owner}) as a plain box: ${why}.`,
+    'A drawing is an array of allowed elements and attributes; a plugin names an element of its own in elements.',
+  ],
+};

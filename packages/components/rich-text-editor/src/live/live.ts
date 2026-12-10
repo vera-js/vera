@@ -1,0 +1,180 @@
+/**
+ * **The live editor over the author's textarea**: ProseMirror, with a schema made of the plugins, the HTML written back at each change, and the
+ * textarea's own attributes followed. The element loads it by its own bare name, so a page that never shows an editor never pays for it, and one
+ * where it cannot load keeps the textarea.
+ */
+import { closeHistory } from 'prosemirror-history';
+import { keymap } from 'prosemirror-keymap';
+import { EditorState } from 'prosemirror-state';
+import type { Command, Plugin, Transaction } from 'prosemirror-state';
+import { EditorView } from 'prosemirror-view';
+import { tellField, writeField } from '@verajs/components-utils';
+import type { LiveField } from '@verajs/components-utils';
+import type { RichTextPlugin } from '../element.js';
+import { BASE_KEYS, FEATURES } from './features.js';
+import { blockMarks, redraw } from './marks.js';
+import { schemaOf } from './schema.js';
+import { valueOf } from './value.js';
+
+export { isKept } from './value.js';
+
+export type LiveOptions = {
+  field: HTMLTextAreaElement;
+  label: string;
+  /** The page's, after ours, read once. */
+  plugins: readonly RichTextPlugin[];
+  /** Whether a text the schema would lose part of may be opened all the same. */
+  lossy: () => boolean;
+  prompt: () => string;
+  /** Asked before a command changes the document: false keeps it from doing so. */
+  before: (name: string, value: string | undefined) => boolean;
+  /** After each transaction: the toolbar reads what is on. */
+  onMove: () => void;
+};
+
+export type Live = LiveField & {
+  /** Runs a command by its name; false where none has that name, it had nothing to do, the page refused it, or nothing may be written. */
+  format: (name: string, value?: string) => boolean;
+  /** Whether `name` is on at the selection, by the plugin that knows; false where none does. */
+  isOn: (name: string, value?: string) => boolean;
+  /** Whether a plugin has a command of that name. */
+  has: (name: string) => boolean;
+  /** Draws the placeholder and prompt again. */
+  redraw: () => void;
+};
+
+/** A transaction that came from the textarea, which is not written back to it. */
+const FROM_FIELD = 'vera-from-field';
+
+export const createLive = ({ field, label, plugins: given, lossy, prompt, before, onMove }: LiveOptions): Live => {
+  const doc = field.ownerDocument;
+  const plugins = [...FEATURES, ...given];
+  const { schema, check, harmless } = schemaOf(plugins);
+  const value = valueOf(schema, check, harmless, lossy, doc);
+  /** Thrown here, before anything is drawn, where it would lose part of the text: the textarea stays. */
+  const first = value.read(field.value);
+  /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
+  let written = field.value;
+  /** The text when focus last came or went: `change` is told where it differs. */
+  let changedSince = field.value;
+
+  const commandOf = (name: string, value?: string): Command | null => {
+    for (const plugin of plugins) if (plugin.commands !== undefined && Object.hasOwn(plugin.commands, name)) return plugin.commands[name](value);
+    return null;
+  };
+  const isOff = (): boolean => field.readOnly || field.matches(':disabled');
+  const run = (name: string, value?: string): boolean => {
+    const command = commandOf(name, value);
+    if (command === null || isOff()) return false;
+    /** Tried first with no dispatch: the page is asked only about a command that would change something. */
+    if (!command(view.state, undefined, view) || !before(name, value)) return false;
+    return command(view.state, view.dispatch, view);
+  };
+  /** The later plugin's keys first, so a page's can take one of ours and pass it on by answering false. */
+  const keys: Plugin[] = [];
+  for (const plugin of [...plugins].reverse()) {
+    if (plugin.keys === undefined) continue;
+    const bound: Record<string, Command> = {};
+    for (const [keyName, name] of Object.entries(plugin.keys)) bound[keyName] = () => run(name);
+    keys.push(keymap(bound));
+  }
+
+  const attributesOf = (): Record<string, string> => {
+    const off = field.matches(':disabled');
+    const attributes: Record<string, string> = { 'aria-label': label, 'aria-multiline': 'true', role: 'textbox', spellcheck: String(field.spellcheck), dir: field.dir || 'auto' };
+    for (const [name, found] of [
+      ['lang', field.lang],
+      ['autocapitalize', field.getAttribute('autocapitalize') ?? 'sentences'],
+      ['autocorrect', field.getAttribute('autocorrect') ?? 'on'],
+      ['enterkeyhint', field.enterKeyHint],
+      ['aria-describedby', field.getAttribute('aria-describedby') ?? ''],
+      ['aria-required', field.required ? 'true' : ''],
+      ['aria-invalid', field.getAttribute('aria-invalid') ?? ''],
+      ['aria-readonly', field.readOnly ? 'true' : ''],
+      ['aria-disabled', off ? 'true' : ''],
+    ])
+      if (found !== '') attributes[name] = found;
+    return attributes;
+  };
+
+  const write = (text: string): void => {
+    /** Not by `field.value`: React would ignore the `input` after it. */
+    writeField(field, text);
+    written = field.value;
+  };
+
+  const view: EditorView = new EditorView(null, {
+    state: EditorState.create({
+      doc: first,
+      schema,
+      plugins: [
+        ...keys,
+        keymap(BASE_KEYS),
+        ...plugins.flatMap((plugin) => plugin.proseMirror ?? []),
+        blockMarks({ placeholder: () => field.placeholder, prompt }),
+      ],
+    }),
+    attributes: attributesOf,
+    editable: () => !isOff(),
+    /** The paste is read in a document that loads and runs nothing, with only what is allowed. */
+    transformPastedHTML: (html) => check.clean(html).innerHTML,
+    handleDOMEvents: {
+      focus: () => {
+        live.adopt();
+        changedSince = field.value;
+        return false;
+      },
+      blur: () => {
+        /** The textarea's own `change`, at the moment it would fire. */
+        if (changedSince !== field.value) tellField(field, 'change');
+        changedSince = field.value;
+        return false;
+      },
+    },
+    dispatchTransaction(tr: Transaction) {
+      view.updateState(view.state.apply(tr));
+      if (tr.docChanged && tr.getMeta(FROM_FIELD) !== true) {
+        write(value.write(view.state.doc));
+        tellField(field, 'input');
+      }
+      onMove();
+    },
+  });
+
+  const live: Live = {
+    view: {
+      dom: view.dom,
+      scrollDOM: view.dom,
+      focus: () => view.focus(),
+    },
+    set(text) {
+      write(text);
+      /** What a script wrote is no change of the user's. */
+      changedSince = written;
+      const read = value.read(text);
+      if (read.eq(view.state.doc)) return;
+      view.dispatch(closeHistory(view.state.tr.replaceWith(0, view.state.doc.content.size, read.content)).setMeta(FROM_FIELD, true));
+    },
+    follow: () => {
+      view.setProps({ attributes: attributesOf });
+      redraw(view);
+    },
+    adopt() {
+      if (field.value !== written) live.set(field.value);
+    },
+    release: () => view.destroy(),
+    format: (name, value) => {
+      live.adopt();
+      const done = run(name, value);
+      if (done) view.focus();
+      return done;
+    },
+    isOn: (name, value) => {
+      for (const plugin of plugins) if (plugin.on !== undefined && Object.hasOwn(plugin.on, name)) return plugin.on[name](view.state, value);
+      return false;
+    },
+    has: (name) => commandOf(name) !== null,
+    redraw: () => redraw(view),
+  };
+  return live;
+};

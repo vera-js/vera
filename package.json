@@ -94,6 +94,7 @@
         "./packages/components/gradient-editor:build",
         "./packages/components/markdown-editor:build",
         "./packages/components/code-editor:build",
+        "./packages/components/rich-text-editor:build",
         "./packages/components/radio-group:build",
         "./packages/components/rating:build",
         "./packages/components/disclosure:build",

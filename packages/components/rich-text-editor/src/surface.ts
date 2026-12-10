@@ -1,0 +1,37 @@
+import type { ComponentSurface } from '@verajs/shared-types';
+
+/**
+ * **<vera-rich-text-editor>'s declared surface: every name a consumer can depend on, as data.** `custom-elements.json` is generated from it
+ * (`scripts/generate-cem.mjs`; the gate's `--check` refuses a manifest that disagrees), so a name added to the element is added here in the same
+ * change, and renaming one is a breaking change.
+ */
+export const richTextEditorSurface = {
+  tag: 'vera-rich-text-editor',
+  description: 'A rich text editor over your own textarea, whose HTML stays the form\'s: blocks, formatting buttons, keys and plugins, on ProseMirror.',
+  attributes: [
+    { name: 'toolbar', description: '"floating" shows the formatting toolbar beside the selection. Otherwise it is fixed at the editor\'s top.' },
+    { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
+    { name: 'lossy', description: 'Opens a text the editor would lose part of. Without it such a text stays in the textarea, and the host says why.' },
+  ],
+  properties: [
+    { name: 'plugins', type: 'RichTextPlugin[]', description: 'Nodes, marks, commands, keys and ProseMirror plugins of your own, after ours, read once, as the live editor loads.' },
+    { name: 'prompt', type: 'string', description: 'Shown on the empty block the caret is in. "Type / for blocks" without one.' },
+    { name: 'keptNote', type: 'string', description: 'What the host says, and the textarea\'s description, where the text is kept in the textarea.' },
+  ],
+  events: [{ name: 'beforeformat', detail: '{ name: string; value: string | undefined }', description: 'Bubbling, cancelable, before a command changes the text.' }],
+  methods: [
+    { name: 'ready', description: 'ready() loads the live editor. A promise of true once it is in the textarea\'s place, false where the textarea stays.' },
+    { name: 'format', description: 'format(name, value?) runs a command as a press on its button does. False where it had nothing to do or the live editor is not there yet, which it then loads.' },
+  ],
+  slots: [],
+  parts: [
+    { name: 'editor', description: 'The live editor, in the place of the textarea.' },
+    { name: 'placeholder', description: 'The empty block that shows the textarea\'s placeholder or the prompt, in data-placeholder.' },
+  ],
+  states: [
+    { on: 'host', attribute: 'data-vera-state', values: ['loading', 'live', 'kept'] },
+    { on: 'editor', attribute: 'data-vera-block', values: ['selected', 'hovered'] },
+  ],
+  customStates: [],
+  tokens: [],
+} as const satisfies ComponentSurface;

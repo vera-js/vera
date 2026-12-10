@@ -1,0 +1,244 @@
+/**
+ * **Our own features, as plugins of the page's shape**: nothing here is known to the core by name, so a page's plugin is never second class. A
+ * command finds its node or mark in the state's schema at the press, so one taken out by the page answers false and does nothing.
+ *
+ * The command names are markdown-editor's, so a toolbar written for one works on the other.
+ */
+import { baseKeymap, exitCode, lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
+import { history, redo, undo } from 'prosemirror-history';
+import type { MarkType, NodeType } from 'prosemirror-model';
+import type { Command, EditorState } from 'prosemirror-state';
+import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
+import type { RichTextPlugin } from '../element.js';
+import { isSafeAddress } from './markup-check.js';
+
+const markOf = (state: EditorState, name: string): MarkType | undefined => state.schema.marks[name];
+const nodeOf = (state: EditorState, name: string): NodeType | undefined => state.schema.nodes[name];
+
+const toggle = (name: string) => (): Command => (state, dispatch) => {
+  const type = markOf(state, name);
+  return type !== undefined && toggleMark(type)(state, dispatch);
+};
+
+/** Whether the mark is on the whole selection, or at the caret. */
+const hasMark = (name: string) => (state: EditorState): boolean => {
+  const type = markOf(state, name);
+  if (type === undefined) return false;
+  const { from, to, empty, $from } = state.selection;
+  return empty ? type.isInSet(state.storedMarks ?? $from.marks()) !== undefined : state.doc.rangeHasMark(from, to, type);
+};
+
+/** The innermost ancestor of the selection's start of `name`, with its depth, or null. */
+const around = (state: EditorState, name: string): { depth: number; level: unknown } | null => {
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name === name) return { depth, level: node.attrs.level };
+  }
+  return null;
+};
+
+const levelOf = (value: string | undefined): number => Math.min(6, Math.max(1, Math.trunc(Number(value === undefined || value === '' ? 2 : value)) || 2));
+const LEVEL = { default: 2, validate: (value: unknown) => {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 6) throw new RangeError('[vera] a heading level is 1 to 6');
+} };
+
+export const inline: RichTextPlugin = {
+  name: 'inline',
+  marks: {
+    link: {
+      attrs: { href: { validate: (value: unknown) => {
+        if (typeof value !== 'string' || !isSafeAddress(value)) throw new RangeError('[vera] a link goes to http, https, mailto or tel');
+      } } },
+      inclusive: false,
+      parseDOM: [{ tag: 'a[href]', getAttrs: (dom) => {
+        const href = dom.getAttribute('href') ?? '';
+        return isSafeAddress(href) ? { href } : false;
+      } }],
+      toDOM: (mark) => ['a', { href: mark.attrs.href as string }, 0],
+    },
+    strong: { parseDOM: [{ tag: 'strong' }, { tag: 'b' }], toDOM: () => ['strong', 0] },
+    em: { parseDOM: [{ tag: 'em' }, { tag: 'i' }], toDOM: () => ['em', 0] },
+    strike: { parseDOM: [{ tag: 's' }, { tag: 'del' }], toDOM: () => ['s', 0] },
+    code: { excludes: '_', parseDOM: [{ tag: 'code' }], toDOM: () => ['code', 0] },
+  },
+  commands: {
+    bold: toggle('strong'),
+    italic: toggle('em'),
+    strike: toggle('strike'),
+    code: toggle('code'),
+    /** With an address, it is the link of the selection; with none, the link at the caret goes. */
+    link: (value) => (state, dispatch) => {
+      const type = markOf(state, 'link');
+      if (type === undefined) return false;
+      const { from, to, empty, $from } = state.selection;
+      if (value === undefined || value === '') {
+        const at = empty ? $from.marks().find((mark) => mark.type === type) : undefined;
+        if (!empty) {
+          if (!state.doc.rangeHasMark(from, to, type)) return false;
+          dispatch?.(state.tr.removeMark(from, to, type));
+          return true;
+        }
+        if (at === undefined) return false;
+        /** The whole run the caret is in. */
+        const { parent, parentOffset } = $from;
+        let start = parentOffset;
+        let end = parentOffset;
+        const base = $from.start();
+        parent.forEach((child, offset) => {
+          if (!at.isInSet(child.marks)) return;
+          if (offset <= parentOffset && offset + child.nodeSize >= parentOffset) {
+            start = Math.min(start, offset);
+            end = Math.max(end, offset + child.nodeSize);
+          }
+        });
+        dispatch?.(state.tr.removeMark(base + start, base + end, type));
+        return true;
+      }
+      if (empty || !isSafeAddress(value)) return false;
+      dispatch?.(state.tr.addMark(from, to, type.create({ href: value })));
+      return true;
+    },
+  },
+  on: { bold: hasMark('strong'), italic: hasMark('em'), strike: hasMark('strike'), code: hasMark('code'), link: hasMark('link') },
+  keys: { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-Shift-x': 'strike', 'Mod-e': 'code' },
+};
+
+export const blocks: RichTextPlugin = {
+  name: 'blocks',
+  nodes: {
+    heading: {
+      attrs: { level: LEVEL },
+      content: 'inline*',
+      group: 'block',
+      defining: true,
+      parseDOM: [1, 2, 3, 4, 5, 6].map((level) => ({ tag: `h${level}`, attrs: { level } })),
+      toDOM: (node) => [`h${node.attrs.level as number}`, 0],
+    },
+    quote: { content: 'block+', group: 'block', defining: true, parseDOM: [{ tag: 'blockquote' }], toDOM: () => ['blockquote', 0] },
+    divider: { group: 'block', parseDOM: [{ tag: 'hr' }], toDOM: () => ['hr'] },
+    code_block: {
+      content: 'text*',
+      marks: '',
+      group: 'block',
+      code: true,
+      defining: true,
+      parseDOM: [{ tag: 'pre', preserveWhitespace: 'full' }],
+      toDOM: () => ['pre', ['code', 0]],
+    },
+    hard_break: { inline: true, group: 'inline', selectable: false, parseDOM: [{ tag: 'br' }], toDOM: () => ['br'] },
+  },
+  commands: {
+    /** `value` is the level, 2 without one; the same level again is a paragraph. */
+    heading: (value) => (state, dispatch) => {
+      const heading = nodeOf(state, 'heading');
+      const paragraph = nodeOf(state, 'paragraph');
+      if (heading === undefined || paragraph === undefined) return false;
+      const level = levelOf(value);
+      const { parent } = state.selection.$from;
+      return parent.type === heading && parent.attrs.level === level ? setBlockType(paragraph)(state, dispatch) : setBlockType(heading, { level })(state, dispatch);
+    },
+    paragraph: () => (state, dispatch) => {
+      const paragraph = nodeOf(state, 'paragraph');
+      return paragraph !== undefined && setBlockType(paragraph)(state, dispatch);
+    },
+    quote: () => (state, dispatch) => {
+      const quote = nodeOf(state, 'quote');
+      if (quote === undefined) return false;
+      return around(state, 'quote') === null ? wrapIn(quote)(state, dispatch) : lift(state, dispatch);
+    },
+    divider: () => (state, dispatch) => {
+      const divider = nodeOf(state, 'divider');
+      if (divider === undefined) return false;
+      dispatch?.(state.tr.replaceSelectionWith(divider.create()).scrollIntoView());
+      return true;
+    },
+    'code-block': () => (state, dispatch) => {
+      const code = nodeOf(state, 'code_block');
+      const paragraph = nodeOf(state, 'paragraph');
+      if (code === undefined || paragraph === undefined) return false;
+      return state.selection.$from.parent.type === code ? setBlockType(paragraph)(state, dispatch) : setBlockType(code)(state, dispatch);
+    },
+    'line-break': () => (state, dispatch) => {
+      const brk = nodeOf(state, 'hard_break');
+      if (brk === undefined) return false;
+      dispatch?.(state.tr.replaceSelectionWith(brk.create()).scrollIntoView());
+      return true;
+    },
+    'leave-code': () => exitCode,
+  },
+  on: {
+    heading: (state, value) => {
+      const { parent } = state.selection.$from;
+      return parent.type.name === 'heading' && parent.attrs.level === levelOf(value);
+    },
+    quote: (state) => around(state, 'quote') !== null,
+    'code-block': (state) => state.selection.$from.parent.type.name === 'code_block',
+  },
+  keys: { 'Shift-Enter': 'line-break', 'Mod-Enter': 'leave-code' },
+};
+
+const listCommand = (name: string) => (): Command => (state, dispatch) => {
+  const list = nodeOf(state, name);
+  const item = nodeOf(state, 'list_item');
+  if (list === undefined || item === undefined) return false;
+  const { $from } = state.selection;
+  /** In a list of this kind it is taken off; in one of the other kind it changes kind. */
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type === list) return liftListItem(item)(state, dispatch);
+    if (node.type.spec.group?.split(' ').includes('list') === true) {
+      dispatch?.(state.tr.setNodeMarkup($from.before(depth), list));
+      return true;
+    }
+  }
+  return wrapInList(list)(state, dispatch);
+};
+const inList = (name: string) => (state: EditorState): boolean => {
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) if ($from.node(depth).type.spec.group?.split(' ').includes('list') === true) return $from.node(depth).type.name === name;
+  return false;
+};
+const itemCommand = (make: (type: NodeType) => Command) => (): Command => (state, dispatch) => {
+  const item = nodeOf(state, 'list_item');
+  return item !== undefined && make(item)(state, dispatch);
+};
+
+export const lists: RichTextPlugin = {
+  name: 'lists',
+  nodes: {
+    bullet_list: { content: 'list_item+', group: 'block list', parseDOM: [{ tag: 'ul' }], toDOM: () => ['ul', 0] },
+    ordered_list: {
+      attrs: { start: { default: 1, validate: (value: unknown) => {
+        if (typeof value !== 'number' || !Number.isInteger(value)) throw new RangeError('[vera] a list starts at a whole number');
+      } } },
+      content: 'list_item+',
+      group: 'block list',
+      parseDOM: [{ tag: 'ol', getAttrs: (dom) => ({ start: dom.hasAttribute('start') ? Math.trunc(Number(dom.getAttribute('start'))) || 1 : 1 }) }],
+      toDOM: (node) => (node.attrs.start === 1 ? ['ol', 0] : ['ol', { start: node.attrs.start as number }, 0]),
+    },
+    list_item: { content: 'paragraph block*', defining: true, parseDOM: [{ tag: 'li' }], toDOM: () => ['li', 0] },
+  },
+  commands: {
+    bullets: listCommand('bullet_list'),
+    numbers: listCommand('ordered_list'),
+    indent: itemCommand(sinkListItem),
+    outdent: itemCommand(liftListItem),
+    'split-item': itemCommand(splitListItem),
+  },
+  on: { bullets: inList('bullet_list'), numbers: inList('ordered_list') },
+  keys: { Enter: 'split-item' },
+};
+
+export const undoing: RichTextPlugin = {
+  name: 'history',
+  commands: { undo: () => undo, redo: () => redo },
+  keys: { 'Mod-z': 'undo', 'Mod-Shift-z': 'redo', 'Mod-y': 'redo' },
+  proseMirror: [history()],
+};
+
+/** Ours, in the schema's order: a page's come after them. */
+export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, undoing];
+
+/** ProseMirror's own keys for what any text does (Enter, Backspace, select all), asked after every plugin's. No name of ours is in it. */
+export const BASE_KEYS: Readonly<Record<string, Command>> = baseKeymap;
