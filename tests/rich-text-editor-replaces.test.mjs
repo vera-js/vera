@@ -71,7 +71,7 @@ test('with replaces, the page\'s command and its active answer by our name', () 
   assert.deepEqual(runs, [null]);
   assert.equal(field.value, '<p>abc</p>', 'our bold did not run');
   assert.equal(live.format('italic'), true, 'the rest of ours is still ours');
-  assert.match(field.value, /<em>b/);
+  assert.equal(field.value, '<p><em>ab</em>c</p>');
   done();
 });
 
@@ -87,7 +87,7 @@ test('a link mark of the page\'s, with a title, keeps its place and works with o
   plain.done();
   const { field, live, view, done } = make('<p><a href="https://x.test/" title="X">xy</a></p>', [{ name: 'page-link', replaces: true, marks: { link } }], 2);
   assert.deepEqual(Object.keys(view.state.schema.marks), order, 'the marks in our order: link where ours was');
-  assert.equal(view.state.schema.marks.link.spec, link);
+  assert.deepEqual(Object.keys(view.state.schema.marks.link.spec.attrs), ['href', 'rel', 'newTab', 'title'], "the page's attributes, title among them");
   assert.equal(live.format('link-rel', 'nofollow'), true);
   assert.match(field.value, /<a href="https:\/\/x\.test\/" title="X" rel="nofollow">xy<\/a>/);
   done();
