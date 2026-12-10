@@ -436,3 +436,142 @@ describe('rich-text-editor', () => {
     expect(field.value, ON).to.equal('<p>one</p><p></p>');
   });
 });
+
+/**
+ * **toolbar="floating"**, with the rule the look writes (position-area against the engine's anchor) standing in for the look: the engine's part is
+ * the popover, the stand-in on the selection's box and the custom property naming it.
+ */
+describe('rich-text-editor: the floating toolbar', () => {
+  let sheet;
+  before(() => {
+    sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent =
+      '[data-vera-part="toolbar"]:popover-open { position-anchor: var(--_vera-rich-text-editor-anchor); position-area: top; position-try-fallbacks: flip-block; inset: auto; margin: 0 0 6px; }';
+  });
+  after(() => sheet.remove());
+
+  const floating = (html, { attributes = 'toolbar="floating"', toolbar = '' } = {}) => {
+    box.innerHTML = `<form><vera-rich-text-editor load="eager" ${attributes}><div role="toolbar" aria-label="Formatting" ${toolbar}>${BUTTONS}</div><textarea aria-label="Text" rows="6"></textarea></vera-rich-text-editor></form>`;
+    const host = box.querySelector('vera-rich-text-editor');
+    host.querySelector('textarea').value = html;
+    return { host, bar: host.querySelector('[role="toolbar"]') };
+  };
+  const isOpen = (node) => node.matches(':popover-open');
+  /** The selected word's box, as the engine draws it. */
+  const wordBox = () => getSelection().getRangeAt(0).getBoundingClientRect();
+
+  it('is shown above a selected word, centered on it, and hidden when the selection is empty', async () => {
+    const { host, bar } = floating('<p>one two three</p>');
+    host.style.display = 'block';
+    host.style.margin = '120px 200px';
+    await settled(host);
+    await frame();
+    expect([bar.getAttribute('data-vera-part'), bar.getAttribute('popover'), isOpen(bar)], `${ON}: at rest`).to.deep.equal(['toolbar', 'manual', false]);
+    selectText(host, 'two');
+    await until(() => isOpen(bar), 'the toolbar shown on the selection', 2000);
+    await frame();
+    const word = wordBox();
+    const at = bar.getBoundingClientRect();
+    const stand = host.querySelector('[data-vera-part="selection-anchor"]');
+    const anchor = stand?.getBoundingClientRect();
+    const seen = `the bar ${JSON.stringify(at)}, the anchor ${JSON.stringify(anchor)} written at ${stand?.style.top}, position-area ${CSS.supports('position-area', 'top')}`;
+    expect(Math.abs(at.bottom + 6 - word.top) < 2, `${ON}: its bottom ${at.bottom} + 6 at the word's top ${word.top}; ${seen}`).to.equal(true);
+    expect(Math.abs(at.left + at.width / 2 - (word.left + word.width / 2)) < 2, `${ON}: centered on the word; ${seen}`).to.equal(true);
+    caretAfter(host, 'three');
+    await until(() => !isOpen(bar), 'hidden with nothing selected', 2000);
+  });
+
+  /**
+   * A behavior check, not the instrument for the write that hides the closed toolbar: once the page has shown a popover, Playwright's WebKit
+   * 27 on Windows lays closed ones out of the flow by itself, so this row stays green with that write taken out of the close (measured).
+   * The first row, the first open on its page, is the one that is red without it.
+   */
+  it('a second selection after the first is let go is placed as well as the first (the closed toolbar is out of the flow again)', async () => {
+    const { host, bar } = floating('<p>one two three</p><p>four five six</p>');
+    host.style.display = 'block';
+    host.style.margin = '120px 200px';
+    await settled(host);
+    selectText(host, 'two');
+    await until(() => isOpen(bar), 'CONTROL: shown on the first selection', 2000);
+    caretAfter(host, 'three');
+    await until(() => !isOpen(bar), 'CONTROL: hidden with nothing selected', 2000);
+    await frame();
+    expect(bar.getBoundingClientRect().height, `${ON}: closed, it takes no room`).to.equal(0);
+    selectText(host, 'five');
+    await until(() => isOpen(bar), 'shown on the second selection', 2000);
+    await frame();
+    const word = wordBox();
+    const at = bar.getBoundingClientRect();
+    expect(Math.abs(at.bottom + 6 - word.top) < 2, `${ON}: its bottom ${at.bottom} + 6 at the second word's top ${word.top}`).to.equal(true);
+  });
+
+  it('stays while Tab takes focus into it from a selection', async () => {
+    const { host, bar } = floating('<p>one two three</p>');
+    host.style.display = 'block';
+    host.style.margin = '120px 200px';
+    await settled(host);
+    selectText(host, 'two');
+    await until(() => isOpen(bar), 'CONTROL: the toolbar shown', 2000);
+    await sendKeys({ press: 'Shift+Tab' });
+    await until(() => bar.contains(document.activeElement), 'CONTROL: focus in the toolbar', 2000);
+    await frame();
+    expect(isOpen(bar), `${ON}: still shown with focus in it`).to.equal(true);
+  });
+
+  it('in a scrolled pane, is hidden while the selection is scrolled out and shown at it again when it is back', async () => {
+    const { host, bar } = floating(Array.from({ length: 40 }, (_, i) => `<p>p${i} word${i}</p>`).join(''));
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    const pane = host.closest('form');
+    pane.style.cssText = 'display: block; height: 240px; overflow-y: auto; margin-top: 120px';
+    try {
+      await settled(host);
+      pane.scrollTop = 0;
+      selectText(host, 'word2');
+      await until(() => isOpen(bar), 'CONTROL: the toolbar shown on the selection', 2000);
+      pane.scrollTop = 600;
+      await until(() => !isOpen(bar), 'hidden with the selection out of the pane', 2000);
+      pane.scrollTop = 0;
+      await until(() => isOpen(bar), 'shown again with the selection back', 2000);
+      await frame();
+      const word = wordBox();
+      const at = bar.getBoundingClientRect();
+      expect(Math.abs(at.bottom + 6 - word.top) < 2, `${ON}: back at the word: ${at.bottom} + 6, ${word.top}`).to.equal(true);
+    } finally {
+      pane.style.cssText = '';
+    }
+  });
+
+  it('back at rest when floating is taken off: no popover, nothing of ours in its style', async () => {
+    const { host, bar } = floating('<p>one two three</p>');
+    host.style.display = 'block';
+    host.style.margin = '120px 200px';
+    await settled(host);
+    selectText(host, 'two');
+    await until(() => isOpen(bar), 'CONTROL: the toolbar shown', 2000);
+    host.removeAttribute('toolbar');
+    await until(() => !bar.hasAttribute('popover'), 'the popover given back', 2000);
+    expect([isOpen(bar), bar.getAttribute('style') ?? '', bar.getBoundingClientRect().height > 0], ON).to.deep.equal([false, '', true]);
+  });
+
+  it('a toolbar that is the page\'s own popover stays the page\'s, and development says so (CONTROL: without floating it says nothing)', async () => {
+    const said = [];
+    const { warn } = console;
+    console.warn = (...args) => said.push(args.join(' '));
+    try {
+      const quiet = floating('<p>one two</p>', { attributes: '', toolbar: 'popover' });
+      await settled(quiet.host);
+      selectText(quiet.host, 'two');
+      await frame();
+      await frame();
+      expect(said, 'CONTROL').to.deep.equal([]);
+      const { host, bar } = floating('<p>one two</p>', { toolbar: 'popover' });
+      await settled(host);
+      selectText(host, 'two');
+      await until(() => said.length > 0, 'the note', 2000);
+      expect([bar.getAttribute('popover'), isOpen(bar), said.length, /rich-text-editor-own-popover/.test(said[0])], ON).to.deep.equal(['', false, 1, true]);
+    } finally {
+      console.warn = warn;
+    }
+  });
+});

@@ -14,6 +14,7 @@ import type { RichTextPlugin } from '../element.js';
 import { BASE_KEYS, FEATURES } from './features.js';
 import { inserter } from './inserter.js';
 import { blockMarks, redraw } from './marks.js';
+import { scrollerOf, shownOf } from './scroller.js';
 import { tools } from './tools.js';
 import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
@@ -47,6 +48,12 @@ export type Live = LiveField & {
   has: (name: string) => boolean;
   /** Draws the placeholder and prompt again. */
   redraw: () => void;
+  /**
+   * Where the selection is drawn, in viewport pixels: the box around its two ends, or null where nothing is selected, the editor has no focus,
+   * or the selection is out of what its scroller shows. Where a floating toolbar goes: in the top layer no pane clips it, so it is shown only
+   * while what it is for is seen.
+   */
+  selectionBox: () => { left: number; right: number; top: number; bottom: number } | null;
 };
 
 /** A transaction that came from the textarea, which is not written back to it. */
@@ -193,6 +200,16 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
     },
     has: (name) => commandOf(name) !== null,
     redraw: () => redraw(view),
+    selectionBox: () => {
+      const { from, to, empty } = view.state.selection;
+      if (empty || !view.hasFocus()) return null;
+      const start = view.coordsAtPos(from, 1);
+      const end = view.coordsAtPos(to, -1);
+      const box = { left: Math.min(start.left, end.left), right: Math.max(start.right, end.right), top: Math.min(start.top, end.top), bottom: Math.max(start.bottom, end.bottom) };
+      const win = view.dom.ownerDocument.defaultView as Window;
+      const shown = shownOf(scrollerOf(view.dom, win), win);
+      return box.bottom > shown.top && box.top < shown.bottom ? box : null;
+    },
   };
   return live;
 };

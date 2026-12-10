@@ -374,6 +374,13 @@ from another machine, or after that is undone, has a variable changed.
   WebKit. Consequence: the autoloader's retry adds a query, not a fragment (a fragment would have needed no `new URL`
   and left signed URLs intact), and keeps an integrity-pinned page's URL as it is. (Chromium, Firefox, WebKit,
   headless, a scratch probe on the `failOnce` fixture route, 2026-11-22.)
+- **WebKit lays a closed popover out in the flow until the page's first `showPopover()`.** Playwright's WebKit 27 on Windows 11: a
+  `<div>` 18 px tall in the flow, given `popover="manual"` by script, still computed `display: block` and 18 px, also a frame later;
+  once any popover on the page had been shown and hidden, it and a second one made the same way computed `display: none` and 0 px.
+  Chromium 159 and Firefox 159 computed `display: none` from the start. macOS WebKit and Safari not measured. Consequence: the rich
+  text editor's floating toolbar writes `display: none` on itself while closed (borrowed, given back, cleared before it is shown),
+  since the selection it is placed on was measured a toolbar's height low on that WebKit; its browser row is red there without it.
+  (2026-12-10.)
 - **Firefox and WebKit fire `contextmenu` on the press, so a popover shown from it is light-dismissed at the release.**
   A right click on an element whose `contextmenu` handler calls `showPopover()` on a `popover="auto"`: Chromium 159
   fires `contextmenu` after `pointerup`, and the popover stays open; Firefox 159 and WebKit 27.2 fire it between

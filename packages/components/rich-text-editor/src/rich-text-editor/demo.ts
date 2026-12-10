@@ -33,6 +33,7 @@ export const richTextEditorDemo = {
     },
   ],
   interactive: [
+    { part: 'selection-anchor', how: 'In the floating toolbar\'s editor, select a word: the toolbar is anchored to this node, made then.' },
     { part: 'handle', how: 'Point at a block, or put the caret in one: the handle is in the gutter beside it.' },
     { part: 'inserter', how: 'Point at a block, or put the caret in one: the + is beside its handle.' },
     { part: 'drop-line', how: 'Drag a block by its handle: the line shows where it would go.' },

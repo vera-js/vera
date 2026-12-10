@@ -27,6 +27,10 @@ export const PROSE: Record<string, Prose> = {
     'was handed a document no window shows, so it cannot read a paste or a value.',
     'Give the editor a field in a page\'s document: one made by createHTMLDocument, or a server\'s, has no window to parse with.',
   ],
+  'rich-text-editor-own-popover': () => [
+    'has toolbar="floating" on a toolbar that is a popover of the page\'s own, so it stays where the page shows it.',
+    'Take popover off the toolbar to let it float beside the selection, or take toolbar="floating" off to keep it yours.',
+  ],
   'rich-text-editor-name-taken': (kind, name, had, owner) => [`the ${kind} "${name}" is ${had}'s and ${owner}'s.`, 'A name is one plugin\'s: rename one of them.'],
   'rich-text-editor-refused-drawing': (owner, name, why) => [
     `drew ${name} (${owner}) as a plain box: ${why}.`,

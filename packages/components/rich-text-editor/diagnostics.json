@@ -57,6 +57,12 @@
       "fix": "What runs, loads or reaches outside the element can never be named: draw it with a node view through proseMirror, which is your page's own code."
     },
     {
+      "code": "rich-text-editor-own-popover",
+      "params": [],
+      "message": "has toolbar=\"floating\" on a toolbar that is a popover of the page's own, so it stays where the page shows it.",
+      "fix": "Take popover off the toolbar to let it float beside the selection, or take toolbar=\"floating\" off to keep it yours."
+    },
+    {
       "code": "rich-text-editor-refused-drawing",
       "params": [
         "owner",

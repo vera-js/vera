@@ -60,6 +60,12 @@ document.body.innerHTML = `
   its handle never hides the handle: the block is let go only when the pointer leaves the element.
 - **The placeholder:** the textarea's own `placeholder` while the document is empty; else the `prompt` property ("Type / for blocks" without
   one) on the empty block the caret is in. It is drawn by the block's `::before` from `data-placeholder`, and is never part of the value.
+- **The toolbar:** the first `role="toolbar"` in the element is the `toolbar` part, where the page put it. With `toolbar="floating"` it
+  floats above the selection instead: shown while text is selected and seen, hidden when the selection is empty or scrolled out of what
+  shows it, and kept while focus is in it (Shift+Tab from a selection reaches it). It goes in the top layer as a `popover="manual"`, so a
+  scrolled pane or a transformed ancestor never clips or moves it, anchored to a node of ours on the selection's box (the
+  `selection-anchor` part); the look places it with `position-anchor: var(--_vera-rich-text-editor-anchor)`. A toolbar that is already
+  a popover of the page's stays the page's, and development says so. Where the engine has no popovers, it stays where the page put it.
 
 ## Plugins
 

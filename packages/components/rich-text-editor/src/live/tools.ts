@@ -12,6 +12,7 @@ import { NodeSelection, Plugin, Selection } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
 import { dropAt, moved } from './features.js';
 import { hoveredOf, isFocused, letGo, setLifted } from './marks.js';
+import { scrollerOf, shownOf } from './scroller.js';
 
 /** The start of the top-level block the tools are for: the hovered one, else the selection's while the editor has focus, or null. */
 const blockOf = (state: EditorState): number | null => {
@@ -28,19 +29,6 @@ const isElement = (node: Node | null | undefined): node is HTMLElement => node?.
 
 /** How near the seen edge, in pixels, a dragged block scrolls the page. */
 const EDGE = 56;
-
-/**
- * The editor, or the nearest box around it, that scrolls up and down now, or null for the page: an editor in a scrolled pane (a CMS's
- * usual layout) has its blocks out of sight in the pane, which the page's scroll never brings in. Read once, at the lift.
- */
-const scrollerOf = (from: Element, win: Window): Element | null => {
-  /** From the editor itself: one given a height of its own (a form's editor box) scrolls its own blocks. */
-  for (let node: Element | null = from; node !== null && node !== from.ownerDocument.documentElement; node = node.parentElement) {
-    const { overflowY } = win.getComputedStyle(node);
-    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) return node;
-  }
-  return null;
-};
 
 export type ToolsOptions = {
   /** Where the pointer is let go: the host, which it leaves only when it leaves both the text and the gutter. */
@@ -123,13 +111,9 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
       const edgeScroll = (): void => {
         scrolling = 0;
         if (lift === null || last === null) return;
-        /** What the viewport shows, cut to the pane's box. */
-        const seen = win.visualViewport;
-        const shownTop = seen?.offsetTop ?? 0;
-        const shownBottom = shownTop + (seen?.height ?? win.innerHeight);
-        const box = pane?.getBoundingClientRect();
-        const top = Math.max(shownTop, box?.top ?? shownTop) + EDGE;
-        const bottom = Math.min(shownBottom, box?.bottom ?? shownBottom) - EDGE;
+        const shown = shownOf(pane, win);
+        const top = shown.top + EDGE;
+        const bottom = shown.bottom - EDGE;
         const by = last.y < top ? -Math.ceil((top - last.y) / 4) : last.y > bottom ? Math.ceil((last.y - bottom) / 4) : 0;
         if (by === 0) return;
         /**

@@ -24,7 +24,7 @@ if (SCENARIO === 'ssr') {
   /** This DOM has no layout, and ProseMirror measures. */
   dom.window.Range.prototype.getClientRects = () => [];
   dom.window.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
-  const MARKUP = (text = '') => `<button type="button" data-format="bold">Bold</button><button type="button" data-format="insert">Insert</button><textarea aria-label="Text" placeholder="Write">${text}</textarea>`;
+  const MARKUP = (text = '') => `<div role="toolbar" aria-label="Formatting"><button type="button" data-format="bold">Bold</button><button type="button" data-format="insert">Insert</button></div><textarea aria-label="Text" placeholder="Write">${text}</textarea>`;
   const said = [];
   console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
@@ -78,6 +78,24 @@ if (SCENARIO === 'ssr') {
     flush();
     await Promise.resolve();
     out.states['with the / list open'] = parts();
+    /** Floating, on a word: this DOM has neither popovers nor layout, so the toolbar's popover is a stub, as menu's is, and the word has a box. */
+    const floating = await placed(TAG, '<p>one</p>');
+    floating.setAttribute('toolbar', 'floating');
+    await floating.ready();
+    const bar = floating.querySelector('[role="toolbar"]');
+    bar.showPopover = () => {};
+    bar.hidePopover = () => {};
+    dom.window.Range.prototype.getClientRects = () => [{ left: 10, right: 30, top: 10, bottom: 20, width: 20, height: 10 }];
+    const editor = floating.querySelector('[data-vera-part="editor"]');
+    editor.tabIndex = 0;
+    editor.focus();
+    const word = editor.querySelector('p').firstChild;
+    getSelection().setBaseAndExtent(word, 0, word, 3);
+    document.dispatchEvent(new dom.window.Event('selectionchange'));
+    for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    flush();
+    out.states['floating, on a selected word'] = [...new Set([...floating.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
+    dom.window.Range.prototype.getClientRects = () => [];
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
