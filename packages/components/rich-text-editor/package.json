@@ -32,6 +32,11 @@
       "types": "./dist/development/vera-rich-text-editor-live.d.ts",
       "development": "./dist/development/vera-rich-text-editor-live.js",
       "default": "./dist/vera-rich-text-editor-live.min.js"
+    },
+    "./list-view": {
+      "types": "./dist/development/vera-rich-text-editor-list-view.d.ts",
+      "development": "./dist/development/vera-rich-text-editor-list-view.js",
+      "default": "./dist/vera-rich-text-editor-list-view.min.js"
     }
   },
   "sideEffects": [

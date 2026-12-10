@@ -25,4 +25,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
   /** `./live`: ProseMirror over the textarea, loaded by the element when it is near. */
   defaultRollupConfig(`${pkg.filename}-live`, external, mangle, { input: 'src/live/live.ts', alwaysExternal: external }),
+  /** `./list-view`: the List View plugin a page gives the editor; `./live` by its name, so the move is the editor's own copy. */
+  defaultRollupConfig(`${pkg.filename}-list-view`, external, mangle, { input: 'src/list-view/list-view.ts', alwaysExternal: external }),
 ];
