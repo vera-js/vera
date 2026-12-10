@@ -411,12 +411,8 @@ export const turning: RichTextPlugin = {
 };
 
 /**
- * The top-level block the selection starts in changes place with the one before or after it, as one step of undo, and the selection goes with
- * it: a node selection stays one, a caret keeps its place in the text.
- */
-/**
- * The top blocks the selection touches, past the one above or below them, in one step: a selection across three paragraphs moves all three.
- * The selection goes with them, as it was (a range stays that range), by the size of the block they passed.
+ * The top blocks the selection touches, past the one above or below them, as one step of undo: a selection across three paragraphs moves
+ * all three. The selection goes with them, as it was (a node selection stays one, a range that range), by the size of the block they passed.
  */
 const move = (by: 1 | -1) => (): Command => (state, dispatch) => {
   const { selection, doc } = state;
