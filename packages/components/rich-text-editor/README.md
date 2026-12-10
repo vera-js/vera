@@ -119,3 +119,31 @@ editor.plugins = [{
   paste is read in a document that loads and runs nothing, with only what is allowed.
 - **`harmless`** names elements of the plugin's own `parseDOM`, or wrappers around them, that may go without the text being kept.
 - **`proseMirror`** takes ProseMirror's own plugins as they are. It is the line where these promises end: they are your page's code.
+
+## List View
+
+Every block of the document as a tree, as Gutenberg's List View is: the way to see a long document whole and move a block far, and on a
+phone the comfortable one. It is a plugin in its own file, `./list-view`, drawn into a `<nav>` of yours, wherever it is: a sidebar, a
+drawer, a sheet.
+
+```js
+import { listView } from '@vera-components/rich-text-editor/list-view';
+
+editor.plugins = [listView(document.querySelector('#blocks'))];
+```
+
+- **The rows:** the top blocks, and one level in for the blocks a container holds (a quote's paragraphs, a list's items). A row says the
+  block's kind and its first words; an empty block's row says its kind alone and has `data-empty`. `listView(nav, { names })` names a kind in
+  your words, by node name: `{ paragraph: 'Texte' }`.
+- **A tree a screen reader reads:** `role="tree"` named by the nav's `aria-label`, each row a `treeitem` with its level and its place among
+  its own; the row whose block holds the caret has `aria-selected="true"`. One Tab stop: the arrows, Home and End walk the rows.
+- **Choosing:** a press, Enter or Space puts the caret in the row's block and the focus in the editor. Shift and a press chooses every block
+  from the chosen row's to that one, among one parent.
+- **Moving:** Alt+↑ and Alt+↓ move the row's block among its own, as the editor's keys do. The row's handle slid moves it anywhere the
+  document takes it, an item into another list too: a line shows where it goes first, Escape puts it back. Each move is the editor's own
+  move: one step of undo, one `input`.
+- **Kept cheap:** a row is kept while its block is unchanged, so typing in a block rewrites its row alone, and the caret moving to another
+  block is two attribute writes, however long the document.
+- **Yours again after:** the nav carries `data-vera-list-view` while the editor is live, for the look to key on; when the editor goes, the
+  tree and the mark go, and the nav is as you wrote it.
+- **Parts:** `list-view-tree`, `list-view-item`, `list-view-handle`, `list-view-line`; the nav has `data-moving` while a row is held.
