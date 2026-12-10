@@ -27,7 +27,7 @@ document.body.innerHTML = `
   a textarea, and the buttons do nothing.
 - **The live editor** takes the textarea's place to the eye. It is ProseMirror, in an entry of its own, `@vera-components/rich-text-editor/live`,
   which the element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`.
-- **Install it** with `prosemirror-model`, `state`, `view`, `commands`, `history`, `keymap` and `schema-list`. With no bundler, map
+- **Install it** with `prosemirror-model`, `state`, `view`, `transform`, `commands`, `history`, `keymap` and `schema-list`. With no bundler, map
   those and the `live` entry in the page's import map.
 - **The host says where it is** in `data-vera-state`: `loading` while the textarea shows, `live` once the editor is in its place, `kept` where the
   text is kept in the textarea (below), and `failed` where the editor could not load. Kept and failed, the `data-format` buttons are hidden, and
@@ -52,7 +52,8 @@ document.body.innerHTML = `
   after it narrows the list, arrows move in it, Enter or Tab makes the block (taking the slash and its text away), and Escape closes it and keeps
   what was typed. Focus stays in the editor, which names the list in `aria-controls` and the chosen row in `aria-activedescendant`.
 - **The handle and the `+`,** for the pointer, in the gutter beside the block under it (else the caret's, while the editor has focus): a
-  press on the handle selects the block and a drag moves it; the `+` makes a paragraph after it with the `/` list open (the `insert` command,
+  press on the handle selects the block, and a drag, by a mouse, a pen or a finger, moves it anywhere the schema takes it (into a note, among
+  another list's items), in one undo step, with a line where it would go and Escape to put it back; the `+` makes a paragraph after it with the `/` list open (the `insert` command,
   which a toolbar button can run too). Neither is in the Tab order: Alt and an arrow move a block, and `/` opens the list. Moving from a block to
   its handle never hides the handle: the block is let go only when the pointer leaves the element.
 - **The placeholder:** the textarea's own `placeholder` while the document is empty; else the `prompt` property ("Type / for blocks" without

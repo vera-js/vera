@@ -7,8 +7,10 @@
  * block: the hovered block is let go only when the pointer leaves the host, which holds both, since a handle that went on the way to it could
  * never be pressed. Shown by taking `[hidden]` off and placed in the same frame: a hidden box has no size to place.
  */
+import type { Node as ProseNode } from 'prosemirror-model';
 import { NodeSelection, Plugin, Selection } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
+import { dropAt, moved } from './features.js';
 import { hoveredOf, isFocused, letGo } from './marks.js';
 
 /** The start of the top-level block the tools are for: the hovered one, else the selection's while the editor has focus, or null. */
@@ -61,21 +63,100 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
         run('insert');
         view.focus();
       });
-      /** The handle drags its block, by ProseMirror's own drop: a node selection's slice, moved. */
-      handle.draggable = true;
-      handle.addEventListener('dragstart', (event) => {
-        if (at === null || event.dataTransfer === null) return;
-        const selection = NodeSelection.create(view.state.doc, at);
-        view.dispatch(view.state.tr.setSelection(selection));
-        const slice = selection.content();
-        const { dom, text } = view.serializeForClipboard(slice);
-        event.dataTransfer.clearData();
-        event.dataTransfer.setData('text/html', dom.innerHTML);
-        event.dataTransfer.setData('text/plain', text);
-        event.dataTransfer.effectAllowed = 'copyMove';
-        event.dataTransfer.setDragImage(view.nodeDOM(at) as Element, 0, 0);
-        view.dragging = { slice, move: true };
+      /**
+       * The handle drags its block by the pointer, for a mouse, a pen and a finger alike: the platform's drag and drop is mostly missing on
+       * touch screens. Pressed and slid past a few pixels it lifts the block; a line shows where it would go, where the schema takes it (into
+       * a note, among another list's items); let go, it moves there in one step. Escape puts it back. Only the handle takes the finger from
+       * the page's scrolling.
+       */
+      handle.style.touchAction = 'none';
+      const line = doc.createElement('div');
+      line.hidden = true;
+      line.setAttribute('data-vera-part', 'drop-line');
+      line.setAttribute('aria-hidden', 'true');
+      let pressed: { x: number; y: number; id: number } | null = null;
+      let lift: { from: number; node: ProseNode; target: number | null } | null = null;
+      let slid = false;
+      const stop = (): void => {
+        lift = null;
+        line.hidden = true;
+      };
+      const follow = (x: number, y: number): void => {
+        if (lift === null) return;
+        const box = view.dom.getBoundingClientRect();
+        const found = view.posAtCoords({ left: Math.max(box.left + 4, Math.min(x, box.right - 4)), top: Math.max(box.top + 1, Math.min(y, box.bottom - 1)) });
+        lift.target = found === null ? null : dropAt(view.state, lift.from, lift.node, found.pos);
+        if (lift.target === null) {
+          line.hidden = true;
+          return;
+        }
+        /** Between the blocks on either side, as wide as the place it goes into. */
+        const $pos = view.state.doc.resolve(lift.target);
+        const rectOf = (pos: number): DOMRect | null => {
+          const dom = view.nodeDOM(pos);
+          return dom instanceof win.HTMLElement ? dom.getBoundingClientRect() : null;
+        };
+        const before = $pos.nodeBefore === null ? null : rectOf(lift.target - $pos.nodeBefore.nodeSize);
+        const after = $pos.nodeAfter === null ? null : rectOf(lift.target);
+        const edge = after ?? before;
+        if (edge === null) {
+          line.hidden = true;
+          return;
+        }
+        line.hidden = false;
+        const y0 = before !== null && after !== null ? (before.bottom + after.top) / 2 : after !== null ? after.top - 4 : (before?.bottom ?? 0) + 4;
+        const parent = (line.offsetParent ?? doc.documentElement).getBoundingClientRect();
+        line.style.position = 'absolute';
+        line.style.left = `${edge.left - parent.left}px`;
+        line.style.top = `${y0 - parent.top}px`;
+        line.style.width = `${edge.width}px`;
+      };
+      handle.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || at === null) return;
+        pressed = { x: event.clientX, y: event.clientY, id: event.pointerId };
+        handle.setPointerCapture(event.pointerId);
       });
+      handle.addEventListener('pointermove', (event) => {
+        if (pressed === null || event.pointerId !== pressed.id) return;
+        if (lift === null) {
+          const node = at === null ? null : view.state.doc.nodeAt(at);
+          if (at === null || node === null || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 6) return;
+          lift = { from: at, node, target: null };
+        }
+        follow(event.clientX, event.clientY);
+      });
+      handle.addEventListener('pointerup', (event) => {
+        if (pressed === null || event.pointerId !== pressed.id) return;
+        pressed = null;
+        if (lift === null) return;
+        slid = true;
+        const { from, target } = lift;
+        stop();
+        const tr = target === null ? null : moved(view.state, from, target);
+        if (tr !== null) view.dispatch(tr);
+        view.focus();
+      });
+      handle.addEventListener('pointercancel', () => {
+        pressed = null;
+        stop();
+      });
+      /** A slide is not a press: the block is not selected by it. */
+      handle.addEventListener(
+        'click',
+        (event) => {
+          if (!slid) return;
+          slid = false;
+          event.stopImmediatePropagation();
+        },
+        true,
+      );
+      const onKey = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape' && lift !== null) {
+          pressed = null;
+          stop();
+        }
+      };
+      doc.addEventListener('keydown', onKey);
 
       const place = (state: EditorState): void => {
         at = view.editable ? blockOf(state) : null;
@@ -86,17 +167,17 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
           return;
         }
         /** The editor is put in the page after it is made: the buttons join it at their first showing. */
-        if (handle.parentNode === null) view.dom.after(handle, plus);
+        if (handle.parentNode === null) view.dom.after(handle, plus, line);
         handle.hidden = false;
         plus.hidden = false;
         /** Centred on the block's first line, in the gutter before it. */
         const box = (handle.offsetParent ?? doc.documentElement).getBoundingClientRect();
         const { top, left, height: whole } = block.getBoundingClientRect();
-        const line = Number.parseFloat(win.getComputedStyle(block).lineHeight) || whole;
+        const firstLine = Number.parseFloat(win.getComputedStyle(block).lineHeight) || whole;
         for (const [made, step] of [[handle, 1], [plus, 2]] as const) {
           const { width, height } = made.getBoundingClientRect();
           made.style.position = 'absolute';
-          made.style.top = `${top - box.top + (line - height) / 2}px`;
+          made.style.top = `${top - box.top + (firstLine - height) / 2}px`;
           made.style.left = `${left - box.left - step * (width + 2)}px`;
         }
       };
@@ -107,6 +188,8 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
         update: (updated) => place(updated.state),
         destroy: () => {
           host.removeEventListener('pointerleave', onLeave);
+          doc.removeEventListener('keydown', onKey);
+          line.remove();
           handle.remove();
           plus.remove();
         },

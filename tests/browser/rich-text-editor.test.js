@@ -182,6 +182,32 @@ describe('rich-text-editor', () => {
     await until(() => editorOf(host).querySelector('[data-vera-block="hovered"]') === null, 'the hover let go', 2000);
   });
 
+  it('a block dragged by its handle below another moves there in one step, and one undo puts it back', async () => {
+    const { host, field } = place('<p>one</p><p>two</p><p>three</p>');
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    const [first, , third] = editorOf(host).children;
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const middle = (node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return [Math.round(left + width / 2), Math.round(top + height / 2)];
+    };
+    await sendMouse({ type: 'move', position: middle(first) });
+    await until(() => handle() !== null && !handle().hidden && first.getAttribute('data-vera-block') === 'hovered', 'the handle on the first block', 2000);
+    const [hx, hy] = middle(handle());
+    await sendMouse({ type: 'move', position: [hx, hy] });
+    await sendMouse({ type: 'down' });
+    const below = third.getBoundingClientRect().bottom + 2;
+    for (let y = hy; y <= below; y += 6) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+    await sendMouse({ type: 'move', position: [hx + 40, Math.round(below)] });
+    await until(() => !host.querySelector('[data-vera-part="drop-line"]').hidden, 'the line where it would go', 2000);
+    await sendMouse({ type: 'up' });
+    await until(() => field.value === '<p>two</p>\n<p>three</p>\n<p>one</p>', 'moved below three', 2000);
+    await sendKeys({ press: `${MOD}+z` });
+    await until(() => field.value === '<p>one</p>\n<p>two</p>\n<p>three</p>', 'one undo, back', 2000);
+  });
+
   it('the prompt is on the empty block the caret is in, never in the value', async () => {
     const { host, field } = place('<p>one</p><p></p>');
     await settled(host);

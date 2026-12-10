@@ -292,3 +292,40 @@ test('a block moves up and down by name, the caret with it, and the ends answer 
   assert.equal(live.format('move-down'), false, 'at the bottom');
   live.release();
 });
+
+test('a block dragged into a note and out again: one transaction each, an emptied note goes with it, and one undo gives the first value back', async () => {
+  const { dropAt, moved } = await import(new URL('live/features.ts', SRC).href);
+  const note = { name: 'note', nodes: { note: { content: 'block+', group: 'block', defining: true, parseDOM: [{ tag: 'aside[data-note]' }], toDOM: () => ['aside', { 'data-note': '' }, 0] } } };
+  const field = fieldOf('<p>a</p><aside data-note=""><p>b</p></aside>');
+  const live = make(field, { plugins: [note] });
+  const view = viewOf(live);
+  /** The document as it is written back: blocks joined by a line break, as the textarea had it after any change. */
+  const first = '<p>a</p>\n<aside data-note=""><p>b</p></aside>';
+  /** Into the note, after its paragraph: position 3 + 1 (the note) + 3 (its paragraph). */
+  const a = view.state.doc.child(0);
+  const target = dropAt(view.state, 0, a, 7);
+  assert.notEqual(target, null, 'CONTROL: the note takes a paragraph');
+  view.dispatch(moved(view.state, 0, target));
+  assert.equal(field.value, '<aside data-note=""><p>b</p><p>a</p></aside>');
+  assert.equal(live.format('undo'), true);
+  assert.equal(field.value, first, 'one undo, the first value');
+  /** The note's only paragraph out: the note goes in the same step, and one undo brings both back. */
+  view.dispatch(moved(view.state, 4, 0));
+  assert.equal(field.value, '<p>b</p>\n<p>a</p>');
+  assert.equal(live.format('undo'), true);
+  assert.equal(field.value, first);
+  /** Not inside itself. */
+  assert.equal(dropAt(view.state, 3, view.state.doc.child(1), 5), null);
+  live.release();
+});
+
+test('a note with two paragraphs keeps the other when one is dragged out', async () => {
+  const { moved } = await import(new URL('live/features.ts', SRC).href);
+  const note = { name: 'note', nodes: { note: { content: 'block+', group: 'block', defining: true, parseDOM: [{ tag: 'aside[data-note]' }], toDOM: () => ['aside', { 'data-note': '' }, 0] } } };
+  const field = fieldOf('<p>a</p><aside data-note=""><p>b</p><p>c</p></aside>');
+  const live = make(field, { plugins: [note] });
+  const view = viewOf(live);
+  view.dispatch(moved(view.state, 4, 0));
+  assert.equal(field.value, '<p>b</p>\n<p>a</p>\n<aside data-note=""><p>c</p></aside>');
+  live.release();
+});

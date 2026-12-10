@@ -6,10 +6,12 @@
  */
 import { baseKeymap, exitCode, lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
 import { history, redo, undo } from 'prosemirror-history';
-import type { MarkType, NodeType } from 'prosemirror-model';
+import { Fragment, Slice } from 'prosemirror-model';
+import type { MarkType, Node as ProseNode, NodeType } from 'prosemirror-model';
 import { NodeSelection, Selection } from 'prosemirror-state';
-import type { Command, EditorState } from 'prosemirror-state';
+import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
+import { dropPoint } from 'prosemirror-transform';
 import type { RichTextPlugin } from '../element.js';
 import { inserting } from './inserter.js';
 import { misuse } from '@verajs/shared-utils';
@@ -267,6 +269,28 @@ const move = (by: 1 | -1) => (): Command => (state, dispatch) => {
     dispatch(tr.scrollIntoView());
   }
   return true;
+};
+
+/** Where the block `node` at `from` would go for a document position, or null: a place the schema takes it, and not inside itself. */
+export const dropAt = (state: EditorState, from: number, node: ProseNode, pos: number): number | null => {
+  const at = dropPoint(state.doc, pos, new Slice(Fragment.from(node), 0, 0));
+  return at === null || (at >= from && at <= from + node.nodeSize) ? null : at;
+};
+
+/**
+ * The block at `from` put in at `target`, then its old place taken out, in ONE transaction: one undo step, one `input`. `deleteRange` widens
+ * over a container the move empties, so a note's only paragraph taken out takes the note, and no content the schema refuses is left. The
+ * selection follows the block: in its text where it has text, else on it.
+ */
+export const moved = (state: EditorState, from: number, target: number): Transaction | null => {
+  const node = state.doc.nodeAt(from);
+  if (node === null) return null;
+  const tr = state.tr.insert(target, node);
+  const gone = tr.mapping.map(from);
+  tr.deleteRange(gone, gone + node.nodeSize);
+  const now = tr.mapping.slice(1).map(target);
+  tr.setSelection(node.inlineContent ? Selection.near(tr.doc.resolve(now + 1)) : NodeSelection.isSelectable(node) ? NodeSelection.create(tr.doc, now) : Selection.near(tr.doc.resolve(now)));
+  return tr.scrollIntoView();
 };
 
 export const moving: RichTextPlugin = {

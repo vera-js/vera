@@ -14,6 +14,7 @@ const external = [
   'prosemirror-model',
   'prosemirror-schema-list',
   'prosemirror-state',
+  'prosemirror-transform',
   'prosemirror-view',
 ];
 const mangle = /^_[a-z]/;
