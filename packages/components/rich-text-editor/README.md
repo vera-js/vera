@@ -27,8 +27,8 @@ document.body.innerHTML = `
   a textarea, and the buttons do nothing.
 - **The live editor** takes the textarea's place to the eye. It is ProseMirror, in an entry of its own, `@vera-components/rich-text-editor/live`,
   which the element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then
-  nothing of the element's is in the page's first paint: it watches the textarea from after that paint, and `ready()` or `format()` called
-  sooner start it at once.
+  the page's first paint has only what a page styles (the host's `data-vera-state="loading"` and the toolbar's part): the element watches the
+  textarea from after that paint, and `ready()` or `format()` called sooner start it at once.
 - **Install it** with `prosemirror-model`, `state`, `view`, `transform`, `commands`, `history`, `keymap` and `schema-list`. With no bundler, map
   those and the `live` entry in the page's import map.
 - **The host says where it is** in `data-vera-state`: `loading` while the textarea shows, `live` once the editor is in its place, `kept` where the

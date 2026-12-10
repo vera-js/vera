@@ -918,14 +918,23 @@ describe('rich-text-editor wiring after the first paint', () => {
   };
   const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
 
-  it('its first paint is the page\'s textarea, wired after it, and an editor in view then loads', async () => {
-    const host = plain();
-    expect(host.hasAttribute('data-vera-state'), `${ON}: not wired in the insertion task`).to.equal(false);
-    await frame();
-    expect(host.hasAttribute('data-vera-state'), `${ON}: not wired at the first frame`).to.equal(false);
-    await until(() => host.getAttribute('data-vera-state') !== null, 'wired after the paint', 2000);
-    await settled(host);
-    expect(host.getAttribute('data-vera-state'), `${ON}: in view, it loads`).to.equal('live');
+  it('its first paint has what a page styles (loading, the toolbar part), and an editor in view then loads', async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = '[data-vera-state="loading"] { outline: 3px solid rgb(1, 2, 3) } [data-vera-part="toolbar"] { outline: 2px solid rgb(4, 5, 6) }';
+    try {
+      box.innerHTML = `<vera-rich-text-editor><div role="toolbar" aria-label="Formatting">${BUTTONS}</div><textarea aria-label="Text" rows="4"></textarea></vera-rich-text-editor>`;
+      const host = box.querySelector('vera-rich-text-editor');
+      const toolbar = host.querySelector('[role="toolbar"]');
+      expect(host.getAttribute('data-vera-state'), `${ON}: loading from the insertion task`).to.equal('loading');
+      await frame();
+      /** CONTROL: the sheet applies, and only where the attributes are: the box around the editor has none. */
+      expect(getComputedStyle(box).outlineColor !== 'rgb(1, 2, 3)', `${ON}: CONTROL, the rule is the attribute's`).to.equal(true);
+      expect([getComputedStyle(host).outlineColor, getComputedStyle(toolbar).outlineColor], `${ON}: the page's rules in the first frame`).to.deep.equal(['rgb(1, 2, 3)', 'rgb(4, 5, 6)']);
+      await settled(host);
+      expect(host.getAttribute('data-vera-state'), `${ON}: in view, it loads`).to.equal('live');
+    } finally {
+      sheet.remove();
+    }
   });
 
   it('ready() right after insertion wires it at once and loads', async () => {

@@ -293,7 +293,7 @@ export const setup = (host: RichTextHost) => {
   if (isServer()) return undefined;
   const win = host.ownerDocument.defaultView as Window & typeof globalThis;
   /**
-   * The editor is the page's textarea until it goes live, so nothing of ours is in its first paint: the wiring (the textarea found and
+   * The editor is the page's textarea until it goes live, so of ours only what a page styles is in its first paint: the wiring (the textarea found and
    * watched, the in-view observer, the buttons, the toolbar attribute) is made two frames on, clear of that paint. At insertion it was
    * 1.3 ms of a 1.4 ms cost over an empty element on WebKit (macOS, headed, 40 pages an arm), against an allowance of 0.35; a frame then a
    * task was not clear of it (the task ran before the frame's next message), and a signal with two effects waiting on it still cost
@@ -322,6 +322,17 @@ export const setup = (host: RichTextHost) => {
         unserve();
       };
     };
+    /**
+     * What a page styles is there for its first paint, as the README promises: the host's mark and `loading`, and the toolbar's part,
+     * where there is a textarea. The wiring writes the same, and gives back to these, so `live`, `kept` and `failed` are as before.
+     */
+    const marked = borrow();
+    if (fieldOf(host) !== null) {
+      marked.write(host, 'data-vera-rich-text-editor', '');
+      marked.write(host, 'data-vera-state', 'loading');
+      const toolbar = /*@__NOINLINE__*/ toolbarOf(host);
+      if (toolbar !== null) marked.write(toolbar, 'data-vera-part', 'toolbar');
+    }
     if (host.getAttribute('load') === 'eager') wire();
     else {
       frame = win.requestAnimationFrame(() => (frame = win.requestAnimationFrame(wire)));
@@ -334,6 +345,7 @@ export const setup = (host: RichTextHost) => {
       win.cancelAnimationFrame(frame);
       host[WAKE] = undefined;
       undo?.();
+      marked.giveBack();
     };
   });
   return undefined;
