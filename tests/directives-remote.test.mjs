@@ -616,6 +616,69 @@ test('a same-origin address that redirects to another site: its markup and its J
   await settled();
 });
 
+test('stream: a reconnect is judged again, so a reconnect redirected to another origin is refused', async () => {
+  /** Scripted, not served: the order is the one Chromium, Firefox and WebKit give a reconnect (error with readyState 0,
+   *  then open, then the new connection's first message), so the origin is judged once a connection, and again after. */
+  const opened = [];
+  globalThis.EventSource = class {
+    constructor() { this.readyState = 0; this._listeners = {}; opened.push(this); }
+    addEventListener(name, fn) { (this._listeners[name] ??= []).push(fn); }
+    close() { this.readyState = 2; }
+    send(data, origin) { for (const fn of this._listeners.message ?? []) fn({ data, origin }); }
+  };
+  try {
+    const host = await mount(`
+      <div data-vd-state="{ total: 0, link: '' }"><b data-vd-text="total"></b><i data-vd-text="link"></i>
+        <div id="s" data-vd-stream="{ url: '${ORIGIN}/sse-scripted', status: 'link' }"></div></div>`);
+    await until(() => opened.length === 1, 'the source opened');
+    const source = opened[0];
+    source.readyState = 1; source.onopen?.();
+    source.send('{ "total": 1 }', location.origin);
+    await until(() => host.querySelector('b').textContent === '1', 'CONTROL: this origin patches');
+    source.send('{ "total": 2 }', location.origin);
+    await until(() => host.querySelector('b').textContent === '2', 'CONTROL: and keeps patching on the judged connection');
+    source.readyState = 0; source.onerror?.();
+    source.readyState = 1; source.onopen?.();
+    source.send('{ "total": 666 }', 'http://elsewhere.example');
+    await until(() => rejections(host.querySelector('#s')).some((r) => r.code === 'stream-url-refused'), 'the reconnect was judged: refused');
+    assert.equal(host.querySelector('b').textContent, '2', 'nothing from the other origin was patched');
+    assert.equal(source.readyState, 2, 'the source was ended');
+    host.remove();
+    await settled();
+  } finally {
+    globalThis.EventSource = TestEventSource;
+  }
+});
+
+test('stream: the error alone re-judges, so a message after an error with no open is judged again', async () => {
+  /** No engine was seen to skip `open` on a reconnect, but the judgment must not depend on it: `error` resets it too. */
+  const opened = [];
+  globalThis.EventSource = class {
+    constructor() { this.readyState = 0; this._listeners = {}; opened.push(this); }
+    addEventListener(name, fn) { (this._listeners[name] ??= []).push(fn); }
+    close() { this.readyState = 2; }
+    send(data, origin) { for (const fn of this._listeners.message ?? []) fn({ data, origin }); }
+  };
+  try {
+    const host = await mount(`
+      <div data-vd-state="{ total: 0 }"><b data-vd-text="total"></b>
+        <div id="s" data-vd-stream="{ url: '${ORIGIN}/sse-scripted-error' }"></div></div>`);
+    await until(() => opened.length === 1, 'the source opened');
+    const source = opened[0];
+    source.readyState = 1; source.onopen?.();
+    source.send('{ "total": 1 }', location.origin);
+    await until(() => host.querySelector('b').textContent === '1', 'CONTROL: this origin patches');
+    source.readyState = 0; source.onerror?.();
+    source.send('{ "total": 666 }', 'http://elsewhere.example');
+    await until(() => rejections(host.querySelector('#s')).some((r) => r.code === 'stream-url-refused'), 'judged again after the error: refused');
+    assert.equal(host.querySelector('b').textContent, '1', 'nothing from the other origin was patched');
+    host.remove();
+    await settled();
+  } finally {
+    globalThis.EventSource = TestEventSource;
+  }
+});
+
 test('a redirect to an ALLOWLISTED origin: its JSON passes, its markup does not', async () => {
   const host = await mount(`
     <div data-vd-state="{ total: 1 }">
