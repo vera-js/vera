@@ -9,7 +9,7 @@
 import type { MarkSpec, NodeSpec } from 'prosemirror-model';
 import type { Command, EditorState, Plugin } from 'prosemirror-state';
 import { effect, isServer } from '@verajs/core';
-import { borrow, borrowStyle, createStandIn, isPopoverOpen, nextId, serveFound, type StandIn } from '@verajs/components-utils';
+import { borrow, borrowStyle, isPopoverOpen, nextId, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import type { Live } from './live/live.js';
@@ -127,12 +127,11 @@ const toolbarOf = (host: Element): HTMLElement | null => {
 };
 const ownButtons = (host: Element, selector: string): HTMLElement[] => [...host.querySelectorAll<HTMLElement>(selector)].filter((button) => button.closest(host.localName) === host);
 
-/** A floating toolbar: the author's, as a manual popover, anchored to a stand-in on the selection's box. */
+/** A floating toolbar: the author's, as a manual popover, anchored to a node of ours on the selection's box. */
 type Floating = { place: (box: { left: number; right: number; top: number; bottom: number } | null) => void; release: () => void };
 
 /**
- * `toolbar="floating"`: the toolbar goes in the top layer, where no scrolled pane clips it and no transformed ancestor moves it (the stand-in's
- * measured path), anchored to the selection's box so that the look's `flip-block` puts it below the selection, never on it. Shown only while
+ * `toolbar="floating"`: the toolbar goes in the top layer, where no scrolled pane clips it and no transformed ancestor moves it, anchored to the selection's box so that the look's `flip-block` puts it below the selection, never on it. Shown only while
  * the selection is seen (`selectionBox` is null otherwise), so to the eye it is clipped as the text is. The look places it, by
  * `position-anchor: var(--_vera-rich-text-editor-anchor)`. Null where the author made the toolbar a popover of their own: it is theirs.
  */
@@ -146,22 +145,27 @@ const floatingOf = (host: HTMLElement, toolbar: HTMLElement): Floating | null =>
   const lent = borrow();
   const look = borrowStyle(toolbar);
   lent.write(toolbar, 'popover', 'manual');
-  const stand: StandIn = /*@__NOINLINE__*/ createStandIn({
-    popup: toolbar,
-    trigger: null,
-    parent: host,
-    name: `--${nextId('vera-rich-text-editor-')}`,
-    use: (name) => look.write('--_vera-rich-text-editor-anchor', name),
-    part: 'selection-anchor',
-  });
+  /**
+   * The anchor: a node of ours in the top layer on the selection's box. Not the shared stand-in: in the top layer no transformed ancestor
+   * moves it, so it needs none of the stand-in's measuring, and the components that share that one carry nothing of this. Shown before the
+   * toolbar, since one shown after its popup anchors nothing, on all three engines.
+   */
+  const name = `--${nextId('vera-rich-text-editor-')}`;
+  const anchor = host.ownerDocument.createElement('span');
+  anchor.setAttribute('aria-hidden', 'true');
+  anchor.setAttribute('data-vera-part', 'selection-anchor');
+  anchor.setAttribute('popover', 'manual');
+  anchor.style.cssText = `position:fixed;inset:auto;margin:0;padding:0;border:0;min-width:0;min-height:0;overflow:hidden;background:none;pointer-events:none;anchor-name:${name}`;
+  host.append(anchor);
+  look.write('--_vera-rich-text-editor-anchor', name);
   /**
    * Closed, it is out of sight by our own word, not only the engine's: Playwright's WebKit 27 on Windows lays a closed popover out in the
    * flow, `display: block`, until the page's first `showPopover()`, so the selection was measured with the text a toolbar's height lower.
    */
   const hide = (): void => {
     if (isPopoverOpen(toolbar)) toolbar.hidePopover();
+    if (isPopoverOpen(anchor)) anchor.hidePopover();
     look.write('display', 'none');
-    stand.closed();
   };
   look.write('display', 'none');
   return {
@@ -171,16 +175,20 @@ const floatingOf = (host: HTMLElement, toolbar: HTMLElement): Floating | null =>
         if (!toolbar.contains(toolbar.ownerDocument.activeElement)) hide();
         return;
       }
-      const at = [box.left, box.top, box.right - box.left, box.bottom - box.top] as const;
-      /** Open already, only the anchor moves: the stand-in says so itself. */
-      stand.at(...at);
+      const { style } = anchor;
+      style.left = `${box.left}px`;
+      style.top = `${box.top}px`;
+      style.width = `${box.right - box.left}px`;
+      style.height = `${box.bottom - box.top}px`;
+      /** Open already, only the anchor moved. */
       if (isPopoverOpen(toolbar)) return;
+      if (!isPopoverOpen(anchor)) anchor.showPopover();
       look.write('display', '');
       toolbar.showPopover();
     },
     release: () => {
       hide();
-      stand.release();
+      anchor.remove();
       look.giveBack();
       lent.giveBack();
     },

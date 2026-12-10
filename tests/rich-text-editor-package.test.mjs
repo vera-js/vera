@@ -78,13 +78,12 @@ if (SCENARIO === 'ssr') {
     flush();
     await Promise.resolve();
     out.states['with the / list open'] = parts();
-    /** Floating, on a word: this DOM has neither popovers nor layout, so the toolbar's popover is a stub, as menu's is, and the word has a box. */
+    /** Floating, on a word: this DOM has neither popovers nor layout, so popovers are stubbed for every element (an engine with them has them on all), and the word has a box. */
     const floating = await placed(TAG, '<p>one</p>');
+    dom.window.HTMLElement.prototype.showPopover = () => {};
+    dom.window.HTMLElement.prototype.hidePopover = () => {};
     floating.setAttribute('toolbar', 'floating');
     await floating.ready();
-    const bar = floating.querySelector('[role="toolbar"]');
-    bar.showPopover = () => {};
-    bar.hidePopover = () => {};
     dom.window.Range.prototype.getClientRects = () => [{ left: 10, right: 30, top: 10, bottom: 20, width: 20, height: 10 }];
     const editor = floating.querySelector('[data-vera-part="editor"]');
     editor.tabIndex = 0;

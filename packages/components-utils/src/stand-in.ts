@@ -31,11 +31,8 @@ export type StandIn = {
   readonly trigger: HTMLElement | null;
   /** Before the popup opens from its trigger: placed over the trigger, where a transform makes that necessary. */
   over(): void;
-  /**
-   * Before the popup opens at a point, or at a box (a selection's), in viewport pixels. With the popup already open there (a scroll moved
-   * the point), only the stand-in moves: shown again it would come after the popup in the top layer and anchor nothing, on all three engines.
-   */
-  at(x: number, y: number, width?: number, height?: number): void;
+  /** Before the popup opens at a point, in viewport pixels. */
+  at(x: number, y: number): void;
   /** The popup closed: hidden once its exit transition is over, so a fading popup does not jump. */
   closed(): void;
   /** Hides it and takes its node out. */
@@ -226,13 +223,11 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part, mark }:
         root.addEventListener('animationend', follow);
       }
     },
-    at(x, y, width = 0, height = 0) {
-      if (node === null || !isPopoverOpen(node) || !isPopoverOpen(popup)) {
-        hide();
-        /*@__NOINLINE__*/ show();
-        use(own);
-      }
-      put(x, y, width, height);
+    at(x, y) {
+      hide();
+      show();
+      put(x, y, 0, 0);
+      use(own);
     },
     closed() {
       if (observer === null) return;
