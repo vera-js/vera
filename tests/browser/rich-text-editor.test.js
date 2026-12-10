@@ -424,6 +424,32 @@ describe('rich-text-editor', () => {
     expect(asked.count - 1 <= 2, `${ON}: ${asked.count - 1} frames asked for while held still at the end`).to.equal(true);
   });
 
+  it('a Turn into control: its item for the block\'s kind is checked and named in the label as the caret moves; a press turns the block; the label\'s words come back at the end', async () => {
+    const { host, field } = place('<h1>one</h1><p>two</p><ul><li><p>three</p></li></ul>');
+    const group = document.createElement('span');
+    group.innerHTML =
+      '<span data-vera-part="turn-label">Turn into</span><span role="radiogroup" aria-label="Turn into">' +
+      [['paragraph', 'Text'], ['heading-1', 'Title'], ['quote', 'Quote'], ['bullets', 'Bulleted list']].map(([value, words]) => `<button type="button" role="radio" aria-checked="false" data-format="turn" value="${value}">${words}</button>`).join('') +
+      '</span>';
+    host.prepend(group);
+    await settled(host);
+    const label = group.querySelector('[data-vera-part="turn-label"]');
+    const checked = () => [...group.querySelectorAll('[aria-checked="true"]')].map((item) => item.getAttribute('value'));
+    for (const [text, kind, words] of [['one', 'heading-1', 'Title'], ['two', 'paragraph', 'Text'], ['three', 'bullets', 'Bulleted list']]) {
+      caretAfter(host, text);
+      await until(() => checked().join() === kind, `${kind} checked`, 2000);
+      expect(label.textContent, `${ON}: ${kind}`).to.equal(words);
+    }
+    caretAfter(host, 'two');
+    await until(() => checked().join() === 'paragraph', 'CONTROL: on the paragraph', 2000);
+    await press(group.querySelector('[value="quote"]'));
+    await until(() => field.value.includes('<blockquote><p>two</p></blockquote>'), 'the paragraph turned into a quote', 2000);
+    await until(() => label.textContent === 'Quote', 'the label says so', 2000);
+    host.remove();
+    await frame();
+    expect(label.textContent, `${ON}: the page's words back`).to.equal('Turn into');
+  });
+
   it('the prompt is on the empty block the caret is in, never in the value', async () => {
     const { host, field } = place('<p>one</p><p></p>');
     await settled(host);

@@ -4,7 +4,13 @@ const button = (name: string, label: string, more = ''): string => `<button type
 const BAR =
   '<div role="toolbar" aria-label="Formatting">' +
   ['bold', 'italic', 'strike', 'code', 'bullets', 'numbers', 'quote'].map((name) => button(name, name[0].toUpperCase() + name.slice(1), ' aria-pressed="false"')).join(' ') +
-  ` ${button('heading', 'Heading', ' value="2" aria-pressed="false"')} ${button('divider', 'Divider')} ${button('insert', 'Add block')} ${button('undo', 'Undo')} ${button('redo', 'Redo')}</div>`;
+  ` ${button('heading', 'Heading', ' value="2" aria-pressed="false"')} ${button('divider', 'Divider')} ${button('insert', 'Add block')} ${button('undo', 'Undo')} ${button('redo', 'Redo')}` +
+  /** Turn into as radios (a page's menu takes the same items as menuitemradio): the checked one is the block's kind, its words in the label. */
+  ` <span data-vera-part="turn-label">Text</span> <span role="radiogroup" aria-label="Turn into">` +
+  [['paragraph', 'Text'], ['heading-1', 'Title'], ['heading-2', 'Heading'], ['quote', 'Quote'], ['bullets', 'Bulleted list']]
+    .map(([value, label]) => button('turn', label, ` value="${value}" role="radio" aria-checked="false"`))
+    .join(' ') +
+  '</span></div>';
 const TEXT = '<h2>A heading</h2>\n<p>Some <strong>bold</strong> words, and a <a href="https://example.com/">link</a>.</p>\n<ul><li><p>One</p></li><li><p>Two</p></li></ul>\n<blockquote><p>A quote.</p></blockquote>';
 
 /**

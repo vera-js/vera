@@ -179,12 +179,15 @@ export const blocks: RichTextPlugin = {
       return parent.type.name === 'heading' && parent.attrs.level === levelOf(value);
     },
     quote: (state) => around(state, 'quote') !== null,
+    /** Text only where it is a block of its own, not the paragraph inside a list item or a quote. */
+    paragraph: (state) => kindOf(state) === 'paragraph',
     'code-block': (state) => state.selection.$from.parent.type.name === 'code_block',
   },
   keys: { 'Shift-Enter': 'line-break', 'Mod-Enter': 'leave-code' },
   insert: [
     { label: 'Text', words: ['paragraph'], description: 'Plain writing.', command: 'paragraph', group: 'Text' },
-    { label: 'Heading', words: ['h2', 'title'], description: 'A section title.', command: 'heading', value: '2', group: 'Text' },
+    { label: 'Title', words: ['h1'], description: 'The title of the whole text.', command: 'heading', value: '1', group: 'Text' },
+    { label: 'Heading', words: ['h2'], description: 'A section title.', command: 'heading', value: '2', group: 'Text' },
     { label: 'Subheading', words: ['h3'], description: 'A title inside a section.', command: 'heading', value: '3', group: 'Text' },
     { label: 'Quote', words: ['blockquote', 'citation'], description: 'Words from someone else.', command: 'quote', group: 'Text' },
     { label: 'Code', words: ['pre', 'snippet'], description: 'Text as typed, in a fixed-width font.', command: 'code-block', group: 'Text' },
@@ -249,6 +252,64 @@ export const lists: RichTextPlugin = {
 };
 
 /**
+ * What the block the selection starts in is, by `turn`'s names: the nearest list or quote around it, else its own kind; null for one of a
+ * page's own. Every heading level has its name, so a Turn into menu has a checked item for any heading a document holds.
+ */
+const kindOf = (state: EditorState): string | null => {
+  const { $from } = state.selection;
+  for (let depth = $from.depth - 1; depth > 0; depth--) {
+    const { name } = $from.node(depth).type;
+    if (name === 'bullet_list') return 'bullets';
+    if (name === 'ordered_list') return 'numbers';
+    if (name === 'quote') return 'quote';
+  }
+  const { parent } = $from;
+  if (parent.type.name === 'heading') return `heading-${parent.attrs.level as number}`;
+  if (parent.type.name === 'code_block') return 'code-block';
+  return parent.type.name === 'paragraph' ? 'paragraph' : null;
+};
+
+/**
+ * **Turn into**: the block becomes `value`'s kind (paragraph, heading-1 … heading-6, quote, code-block, bullets, numbers), and never back, as a
+ * press on a single button toggles. Out of any list or quote first, so a list item turned into a heading is a heading among the blocks, not
+ * one inside the item; then its type; then the list or quote around it: one transaction, one step of undo. False where it already is that
+ * kind, or a node it needs is not in the schema.
+ */
+const turn = (value?: string): Command => (state, dispatch) => {
+  const kind = value ?? '';
+  const level = /^heading-([1-6])$/.exec(kind)?.[1];
+  const wraps = kind === 'quote' || kind === 'bullets' || kind === 'numbers';
+  const target = nodeOf(state, level !== undefined ? 'heading' : kind === 'code-block' ? 'code_block' : kind === 'paragraph' || wraps ? 'paragraph' : '');
+  const wrap = wraps ? nodeOf(state, kind === 'quote' ? 'quote' : kind === 'bullets' ? 'bullet_list' : 'ordered_list') : null;
+  if (target === undefined || wrap === undefined || kindOf(state) === kind) return false;
+  const item = nodeOf(state, 'list_item');
+  const tr = state.tr;
+  let now = state;
+  /** Each command on the state the last one left, its steps gathered into the one transaction. */
+  const run = (command: Command): boolean =>
+    command(now, (next) => {
+      for (const step of next.steps) tr.step(step);
+      now = now.apply(next);
+    });
+  for (let left = 32; left > 0; left--) {
+    const inside = kindOf(now);
+    const lifted = inside === 'quote' ? run(lift) : (inside === 'bullets' || inside === 'numbers') && item !== undefined && run(liftListItem(item));
+    if (!lifted) break;
+  }
+  run(setBlockType(target, level === undefined ? undefined : { level: Number(level) }));
+  if (wrap !== null && !run(wrap === nodeOf(state, 'quote') ? wrapIn(wrap) : wrapInList(wrap))) return false;
+  if (tr.steps.length === 0) return false;
+  dispatch?.(tr.setSelection(now.selection.getBookmark().resolve(tr.doc)).scrollIntoView());
+  return true;
+};
+
+export const turning: RichTextPlugin = {
+  name: 'turning',
+  commands: { turn },
+  active: { turn: (state, value) => kindOf(state) === (value ?? '') },
+};
+
+/**
  * The top-level block the selection starts in changes place with the one before or after it, as one step of undo, and the selection goes with
  * it: a node selection stays one, a caret keeps its place in the text.
  */
@@ -307,7 +368,7 @@ export const undoing: RichTextPlugin = {
 };
 
 /** Ours, in the schema's order: a page's come after them. */
-export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, undoing, moving, inserting];
+export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, turning, undoing, moving, inserting];
 
 /** ProseMirror's own keys for what any text does (Enter, Backspace, select all), asked after every plugin's. No name of ours is in it. */
 export const BASE_KEYS: Readonly<Record<string, Command>> = baseKeymap;

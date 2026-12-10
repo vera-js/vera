@@ -160,6 +160,63 @@ test('a later plugin\'s key is asked first, and passes it on by answering false'
   }
 });
 
+/** Every kind `turn` names, as the document writes it with "one" as its text. */
+const KINDS = {
+  paragraph: '<p>one</p>',
+  'heading-1': '<h1>one</h1>',
+  'heading-2': '<h2>one</h2>',
+  'heading-3': '<h3>one</h3>',
+  'heading-4': '<h4>one</h4>',
+  'heading-5': '<h5>one</h5>',
+  'heading-6': '<h6>one</h6>',
+  quote: '<blockquote><p>one</p></blockquote>',
+  'code-block': '<pre><code>one</code></pre>',
+  bullets: '<ul><li><p>one</p></li></ul>',
+  numbers: '<ol><li><p>one</p></li></ol>',
+};
+
+test('turn makes the block each kind from each kind, never toggles back, is on for exactly one kind, and one undo gives the first back', () => {
+  const kinds = Object.keys(KINDS);
+  assert.equal(kinds.length, 11, 'CONTROL: every kind is in the table');
+  for (const from of kinds)
+    for (const to of kinds) {
+      const field = fieldOf(KINDS[from]);
+      const live = make(field);
+      selectText(live, 'one');
+      assert.deepEqual(kinds.filter((kind) => live.isOn('turn', kind)), [from], `${from}: on for exactly its own kind`);
+      assert.equal(live.format('turn', to), from !== to, `${from} → ${to}: done, or nothing to do`);
+      assert.equal(field.value, KINDS[to], `${from} → ${to}`);
+      assert.deepEqual(kinds.filter((kind) => live.isOn('turn', kind)), [to], `${from} → ${to}: on for the new kind alone`);
+      /** Pressed again on the kind it is, it stays: Turn into never toggles. */
+      assert.equal(live.format('turn', to), false, `${to} again`);
+      assert.equal(field.value, KINDS[to], `${to} again changes nothing`);
+      if (from !== to) {
+        assert.equal(live.format('undo'), true, `${from} → ${to}: undo`);
+        assert.equal(field.value, KINDS[from], `${from} → ${to}: one undo gives the first back`);
+      }
+      live.release();
+    }
+});
+
+test('turn takes a block out of a nested list and a list in a quote, and refuses a kind it does not have', () => {
+  const nested = fieldOf('<ul><li><p>a</p><ul><li><p>one</p></li></ul></li></ul>');
+  const live = make(nested);
+  selectText(live, 'one');
+  assert.equal(live.format('turn', 'heading-2'), true);
+  assert.equal(nested.value, '<ul><li><p>a</p></li></ul>\n<h2>one</h2>');
+  live.release();
+  const quoted = fieldOf('<blockquote><ul><li><p>one</p></li></ul></blockquote>');
+  const other = make(quoted);
+  selectText(other, 'one');
+  assert.equal(other.isOn('turn', 'bullets'), true, 'the nearest around it names it');
+  assert.equal(other.format('turn', 'paragraph'), true);
+  assert.equal(quoted.value, '<p>one</p>');
+  assert.equal(other.format('turn', 'heading-7'), false);
+  assert.equal(other.format('turn'), false);
+  assert.equal(quoted.value, '<p>one</p>');
+  other.release();
+});
+
 test('commands by name: heading by its level and back, lists, and what is on', () => {
   const field = fieldOf('<p>one</p>');
   const live = make(field);

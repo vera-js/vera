@@ -24,7 +24,7 @@ if (SCENARIO === 'ssr') {
   /** This DOM has no layout, and ProseMirror measures. */
   dom.window.Range.prototype.getClientRects = () => [];
   dom.window.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
-  const MARKUP = (text = '') => `<div role="toolbar" aria-label="Formatting"><button type="button" data-format="bold">Bold</button><button type="button" data-format="insert">Insert</button></div><textarea aria-label="Text" placeholder="Write">${text}</textarea>`;
+  const MARKUP = (text = '') => `<div role="toolbar" aria-label="Formatting"><button type="button" data-format="bold">Bold</button><button type="button" data-format="insert">Insert</button><span data-vera-part="turn-label">Text</span><button type="button" data-format="turn" value="paragraph" role="radio" aria-checked="false">Text</button></div><textarea aria-label="Text" placeholder="Write">${text}</textarea>`;
   const said = [];
   console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));

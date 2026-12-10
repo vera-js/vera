@@ -90,6 +90,10 @@
               "description": "The author's role=\"toolbar\", named so: at the editor's top, or beside the selection with toolbar=\"floating\"."
             },
             {
+              "name": "turn-label",
+              "description": "Written by the page in a Turn into control's trigger: the editor writes the checked item's words in it, the kind the block is, and gives the page's own back."
+            },
+            {
               "name": "selection-anchor",
               "description": "With toolbar=\"floating\", the one node of ours on the selection's box that the toolbar is anchored to, made when it first floats."
             },

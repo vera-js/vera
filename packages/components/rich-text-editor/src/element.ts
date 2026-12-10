@@ -139,13 +139,24 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
   /** Named for the look, fixed or floating: it is the author's, so the name is given back. */
   const toolbar = /*@__NOINLINE__*/ toolbarOf(host);
   if (toolbar !== null) lent.write(toolbar, 'data-vera-part', 'toolbar');
-  /** Whether each button's command is on at the selection, for those with `aria-pressed`. */
+  /** A `turn-label`'s own words, given back at the end. */
+  const labels = new Map<HTMLElement, string>();
+  /** Whether each button's command is on at the selection, for those with `aria-pressed` (and `aria-checked`). */
   const mark = (): void => {
     frame = 0;
     const { live } = swap;
     if (live === null) return;
     for (const button of ownButtons(host, '[data-format][aria-pressed]'))
       pressed.write(button, 'aria-pressed', String(live.isOn(button.getAttribute('data-format') ?? '', button.getAttribute('value') ?? undefined)));
+    /** A Turn into menu's items (menuitemradio): the one whose kind the block is, checked; its words in the trigger's `turn-label`. */
+    for (const item of ownButtons(host, '[data-format][aria-checked]'))
+      pressed.write(item, 'aria-checked', String(live.isOn(item.getAttribute('data-format') ?? '', item.getAttribute('value') ?? undefined)));
+    const checked = ownButtons(host, '[data-format="turn"][aria-checked="true"]')[0];
+    for (const label of ownButtons(host, '[data-vera-part="turn-label"]')) {
+      if (!labels.has(label)) labels.set(label, label.textContent ?? '');
+      const text = checked?.textContent?.trim() ?? labels.get(label) ?? '';
+      if (label.textContent !== text) label.textContent = text;
+    }
     /** Floating, on the selection, or back where the page put it: the live editor does it, since it floats only on a live selection. */
     live.float(toolbar !== null && host.toolbar === 'floating' ? toolbar : null);
   };
@@ -215,6 +226,7 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
     host.removeEventListener('mousedown', onMouseDown);
     host.removeEventListener('click', onClick);
     pressed.giveBack();
+    for (const [label, text] of labels) label.textContent = text;
     lent.giveBack();
   };
 };

@@ -43,8 +43,8 @@ document.body.innerHTML = `
   submitted.
 - **Commands,** by a button's `data-format` anywhere in the element, with markdown-editor's names: `bold`, `italic`, `strike`, `code`, `link`
   (`value` is the address; with none the link at the caret goes), `heading` (`value` is the level, 2 without one; the same level again is a
-  paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets`, `numbers`, `indent`, `outdent`, `move-up`, `move-down` (the block the selection is in changes place with its neighbor), `insert` (the `/` list on a new paragraph), `undo` and `redo`. A button with
-  `aria-pressed` says whether its command is on at the selection. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
+  paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets`, `numbers`, `indent`, `outdent`, `move-up`, `move-down` (the block the selection is in changes place with its neighbor), `insert` (the `/` list on a new paragraph), `turn` (below), `undo` and `redo`. A button with
+  `aria-pressed` says whether its command is on at the selection, and an item with `aria-checked` the same. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
   before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
 - **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block), Alt-ArrowUp and Alt-ArrowDown (move the block).
   Mod is Meta on Apple platforms and Control elsewhere.
@@ -66,6 +66,25 @@ document.body.innerHTML = `
   scrolled pane or a transformed ancestor never clips or moves it, anchored to a node of ours on the selection's box (the
   `selection-anchor` part); the look places it with `position-anchor: var(--_vera-rich-text-editor-anchor)`. A toolbar that is already
   a popover of the page's stays the page's, and development says so. Where the engine has no popovers, it stays where the page put it.
+- **Turn into:** `turn` makes the block one kind, with these values of its own: `paragraph`, `heading-1` … `heading-6`, `quote`,
+  `code-block`, `bullets`, `numbers`. It never toggles (the single buttons do): on the kind the block already is, it does nothing. Out of
+  any list or quote first, so a list item turned into a heading is a heading among the blocks; all of it is one step of undo. The kind is
+  the nearest list or quote around the block, else its own. The control is the page's: its items carry `data-format="turn"`, a value and
+  `aria-checked`, which the editor sets on the one whose kind the block is; a `data-vera-part="turn-label"` in it gets that item's words,
+  and its own are given back when the element is done.
+
+  ```html
+  <vera-menu>
+    <button slot="trigger">Turn into: <span data-vera-part="turn-label">Text</span></button>
+    <div slot="menu" popover="auto">
+      <button role="menuitemradio" aria-checked="false" data-format="turn" value="paragraph">Text</button>
+      <button role="menuitemradio" aria-checked="false" data-format="turn" value="heading-1">Title</button>
+      <button role="menuitemradio" aria-checked="false" data-format="turn" value="heading-2">Heading</button>
+      <button role="menuitemradio" aria-checked="false" data-format="turn" value="quote">Quote</button>
+      <button role="menuitemradio" aria-checked="false" data-format="turn" value="bullets">Bulleted list</button>
+    </div>
+  </vera-menu>
+  ```
 
 ## Plugins
 
