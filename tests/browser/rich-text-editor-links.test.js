@@ -90,7 +90,10 @@ describe('rich-text-editor link card', () => {
       it(`${dir}, ${words}${wrapped ? ', wrapped' : ''}: the card's anchor spans the link's lowest line`, async () => {
         box.style.width = wrapped ? '14em' : '';
         const text = wrapped ? LONG[words] : LONG[words].split(' ').slice(0, 2).join(' ');
-        const { host, editor, caretIn, shown } = await place(`<p>x <a href="https://a.b/">${text}</a> y</p>`, ` dir="${dir}"`);
+        /** The editor's text is dir=auto, so a paragraph takes its direction from its first letter: a right-to-left one opens in Hebrew. */
+        const [before, after] = dir === 'rtl' ? ['לפני', 'אחרי'] : ['x', 'y'];
+        const { host, editor, caretIn, shown } = await place(`<p>${before} <a href="https://a.b/">${text}</a> ${after}</p>`, ` dir="${dir}"`);
+        expect(getComputedStyle(editor.querySelector('p')).direction, `${ON}: CONTROL, the paragraph's direction`).to.equal(dir);
         caretIn(text.slice(0, 4));
         await until(shown, 'the card', 2000);
         const boxes = [...editor.querySelector('a[href]').getClientRects()].filter((line) => line.width > 0);
