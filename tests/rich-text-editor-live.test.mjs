@@ -200,6 +200,50 @@ test('turn makes the block each kind from each kind, never toggles back, is on f
     }
 });
 
+/** A selection from the start of "one" to the end of "two", across the blocks that hold them. */
+const selectAcross = (live, one, two) => {
+  const view = viewOf(live);
+  const at = (text) => {
+    let found = -1;
+    view.state.doc.descendants((node, pos) => {
+      if (found === -1 && node.isText && node.text.includes(text)) found = pos + node.text.indexOf(text);
+    });
+    assert.ok(found >= 0, `CONTROL: "${text}" is in the document`);
+    return found;
+  };
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at(one), at(two) + two.length)));
+};
+
+test('a selection across blocks of one kind is that kind; across two kinds it is mixed, on for no kind, and turn makes them all one', () => {
+  const kinds = Object.keys(KINDS);
+  const same = make(fieldOf('<h2>one</h2><p>x</p><h2>two</h2>'));
+  selectAcross(same, 'one', 'two');
+  assert.deepEqual(kinds.filter((kind) => same.isOn('turn', kind)), [], 'a paragraph between two headings: mixed');
+  same.release();
+  const twin = make(fieldOf('<h2>one</h2><h2>two</h2>'));
+  selectAcross(twin, 'one', 'two');
+  assert.deepEqual(kinds.filter((kind) => twin.isOn('turn', kind)), ['heading-2'], 'CONTROL: two headings of one level are that level');
+  assert.equal(twin.format('turn', 'heading-2'), false, 'CONTROL: already that kind, nothing to do');
+  twin.release();
+  for (const [html, mixedOf, back] of [
+    ['<h2>one</h2><p>two</p>', 'a heading and a paragraph', '<h2>one</h2>\n<p>two</p>'],
+    ['<p>one</p><ul><li><p>two</p></li></ul>', 'a paragraph and a list item', '<p>one</p>\n<ul><li><p>two</p></li></ul>'],
+    ['<ul><li><p>one</p></li></ul><p>two</p>', 'a list item and a paragraph', '<ul><li><p>one</p></li></ul>\n<p>two</p>'],
+    ['<blockquote><p>one</p></blockquote><p>two</p>', 'a quote and a paragraph', '<blockquote><p>one</p></blockquote>\n<p>two</p>'],
+  ]) {
+    const field = fieldOf(html);
+    const live = make(field);
+    selectAcross(live, 'one', 'two');
+    assert.deepEqual(kinds.filter((kind) => live.isOn('turn', kind)), [], `${mixedOf}: mixed`);
+    assert.equal(live.format('turn', 'heading-3'), true, `${mixedOf}: turned`);
+    assert.equal(field.value, '<h3>one</h3>\n<h3>two</h3>', `${mixedOf}: both headings, out of any list or quote`);
+    assert.deepEqual(kinds.filter((kind) => live.isOn('turn', kind)), ['heading-3'], `${mixedOf}: now one kind`);
+    assert.equal(live.format('undo'), true, `${mixedOf}: undo`);
+    assert.equal(field.value, back, `${mixedOf}: one undo gives it back`);
+    live.release();
+  }
+});
+
 test('turn takes a block out of a nested list and a list in a quote, and refuses a kind it does not have', () => {
   const nested = fieldOf('<ul><li><p>a</p><ul><li><p>one</p></li></ul></li></ul>');
   const live = make(nested);

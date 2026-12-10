@@ -7,11 +7,11 @@
 import { baseKeymap, exitCode, lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
 import { history, redo, undo } from 'prosemirror-history';
 import { Fragment, Slice } from 'prosemirror-model';
-import type { MarkType, Node as ProseNode, NodeType } from 'prosemirror-model';
+import type { MarkType, NodeRange, Node as ProseNode, NodeType, ResolvedPos } from 'prosemirror-model';
 import { NodeSelection, Selection } from 'prosemirror-state';
 import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
-import { dropPoint } from 'prosemirror-transform';
+import { dropPoint, liftTarget } from 'prosemirror-transform';
 import type { RichTextPlugin } from '../element.js';
 import { inserting } from './inserter.js';
 import { misuse } from '@verajs/shared-utils';
@@ -270,28 +270,64 @@ export const lists: RichTextPlugin = {
 };
 
 /**
- * What the block the selection starts in is, by `turn`'s names: the nearest list or quote around it, else its own kind; null for one of a
- * page's own. Every heading level has its name, so a Turn into menu has a checked item for any heading a document holds.
+ * What the block at `$at` is, by `turn`'s names: the nearest list or quote around it, else its own kind; null for one of a page's own.
+ * Every heading level has its name, so a Turn into menu has a checked item for any heading a document holds.
  */
-const kindOf = (state: EditorState): string | null => {
-  const { $from } = state.selection;
-  for (let depth = $from.depth - 1; depth > 0; depth--) {
-    const { name } = $from.node(depth).type;
+const kindAt = ($at: ResolvedPos): string | null => {
+  for (let depth = $at.depth - 1; depth > 0; depth--) {
+    const { name } = $at.node(depth).type;
     if (name === 'bullet_list') return 'bullets';
     if (name === 'ordered_list') return 'numbers';
     if (name === 'quote') return 'quote';
   }
-  const { parent } = $from;
+  const { parent } = $at;
   if (parent.type.name === 'heading') return `heading-${parent.attrs.level as number}`;
   if (parent.type.name === 'code_block') return 'code-block';
   return parent.type.name === 'paragraph' ? 'paragraph' : null;
 };
 
 /**
+ * What every block the selection touches is, when they are all one kind; null when they differ (a mixed selection), so a Turn into menu
+ * checks no item and its label says its own words, as Google Docs and Notion show a mixed selection. One textblock is read at its start.
+ */
+const kindOf = (state: EditorState): string | null => {
+  const { $from, $to, from, to } = state.selection;
+  const first = kindAt($from);
+  if ($from.sameParent($to)) return first;
+  let mixed = false;
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (mixed || node.isTextblock) {
+      if (!mixed) mixed = kindAt(state.doc.resolve(pos + 1)) !== first;
+      return false;
+    }
+    return true;
+  });
+  return mixed ? null : first;
+};
+
+/** One level out for the first block in the selection that is in a list or a quote; false when none is. */
+const liftOut: Command = (state, dispatch) => {
+  const { from, to } = state.selection;
+  let range = null as NodeRange | null;
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (range !== null) return false;
+    if (!node.isTextblock) return true;
+    const $in = state.doc.resolve(pos + 1);
+    const kind = kindAt($in);
+    if (kind === 'quote' || kind === 'bullets' || kind === 'numbers') range = $in.blockRange();
+    return false;
+  });
+  const target = range === null ? null : liftTarget(range);
+  if (range === null || target === null) return false;
+  dispatch?.(state.tr.lift(range, target));
+  return true;
+};
+
+/**
  * **Turn into**: the block becomes `value`'s kind (paragraph, heading-1 … heading-6, quote, code-block, bullets, numbers), and never back, as a
- * press on a single button toggles. Out of any list or quote first, so a list item turned into a heading is a heading among the blocks, not
- * one inside the item; then its type; then the list or quote around it: one transaction, one step of undo. False where it already is that
- * kind, or a node it needs is not in the schema.
+ * press on a single button toggles. Every block the selection touches, out of any list or quote first, so a list item turned into a heading
+ * is a heading among the blocks, not one inside the item, in a mixed selection too; then its type; then the list or quote around them: one
+ * transaction, one step of undo. False where they already are all that kind, or a node it needs is not in the schema.
  */
 const turn = (value?: string): Command => (state, dispatch) => {
   const kind = value ?? '';
@@ -300,7 +336,6 @@ const turn = (value?: string): Command => (state, dispatch) => {
   const target = nodeOf(state, level !== undefined ? 'heading' : kind === 'code-block' ? 'code_block' : kind === 'paragraph' || wraps ? 'paragraph' : '');
   const wrap = wraps ? nodeOf(state, kind === 'quote' ? 'quote' : kind === 'bullets' ? 'bullet_list' : 'ordered_list') : null;
   if (target === undefined || wrap === undefined || kindOf(state) === kind) return false;
-  const item = nodeOf(state, 'list_item');
   const tr = state.tr;
   let now = state;
   /** Each command on the state the last one left, its steps gathered into the one transaction. */
@@ -309,11 +344,7 @@ const turn = (value?: string): Command => (state, dispatch) => {
       for (const step of next.steps) tr.step(step);
       now = now.apply(next);
     });
-  for (let left = 32; left > 0; left--) {
-    const inside = kindOf(now);
-    const lifted = inside === 'quote' ? run(lift) : (inside === 'bullets' || inside === 'numbers') && item !== undefined && run(liftListItem(item));
-    if (!lifted) break;
-  }
+  for (let left = 32; left > 0 && run(liftOut); left--);
   run(setBlockType(target, level === undefined ? undefined : { level: Number(level) }));
   if (wrap !== null && !run(wrap === nodeOf(state, 'quote') ? wrapIn(wrap) : wrapInList(wrap))) return false;
   if (tr.steps.length === 0) return false;

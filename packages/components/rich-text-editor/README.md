@@ -68,10 +68,11 @@ document.body.innerHTML = `
   a popover of the page's stays the page's, and development says so. Where the engine has no popovers, it stays where the page put it.
 - **Turn into:** `turn` makes the block one kind, with these values of its own: `paragraph`, `heading-1` … `heading-6`, `quote`,
   `code-block`, `bullets`, `numbers`. It never toggles (the single buttons do): on the kind the block already is, it does nothing. Out of
-  any list or quote first, so a list item turned into a heading is a heading among the blocks; all of it is one step of undo. The kind is
-  the nearest list or quote around the block, else its own. The control is the page's: its items carry `data-format="turn"`, a value and
-  `aria-checked`, which the editor sets on the one whose kind the block is; a `data-vera-part="turn-label"` in it gets that item's words,
-  and its own are given back when the element is done.
+  any list or quote first, so a list item turned into a heading is a heading among the blocks; all of it is one step of undo. A selection
+  across blocks turns every one of them. The kind is the nearest list or quote around the block, else its own; across blocks of different
+  kinds it is none (mixed). The control is the page's: its items carry `data-format="turn"`, a value and `aria-checked`, which the editor
+  sets on the one whose kind the block is, and on none for a mixed selection; a `data-vera-part="turn-label"` in it gets that item's words,
+  or its own while none is checked, and its own are given back when the element is done.
 
   ```html
   <vera-menu>
