@@ -450,6 +450,30 @@ describe('rich-text-editor', () => {
     expect(label.textContent, `${ON}: the page's words back`).to.equal('Turn into');
   });
 
+  it('Enter three times at the end of a code block leaves it: the code keeps its text, and a paragraph after it has the caret', async () => {
+    const { host, field } = place('<pre><code>let a = 1;</code></pre>');
+    await settled(host);
+    caretAfter(host, 'let a = 1;');
+    await sendKeys({ press: 'Enter' });
+    await sendKeys({ press: 'Enter' });
+    await until(() => field.value === '<pre><code>let a = 1;\n\n</code></pre>', 'CONTROL: two Enters are new lines in the code', 2000);
+    await sendKeys({ press: 'Enter' });
+    await until(() => field.value === '<pre><code>let a = 1;</code></pre>\n<p></p>', 'out of the code, its empty lines gone', 2000);
+    await sendKeys({ type: 'b' });
+    await until(() => field.value === '<pre><code>let a = 1;</code></pre>\n<p>b</p>', 'typing goes on in the paragraph', 2000);
+  });
+
+  it('a slash in a code block is a slash: the / list does not open', async () => {
+    const { host, field } = place('<pre><code>a</code></pre>');
+    await settled(host);
+    caretAfter(host, 'a');
+    await sendKeys({ type: '/' });
+    await until(() => field.value === '<pre><code>a/</code></pre>', 'the slash is in the code', 2000);
+    await frame();
+    const menu = host.querySelector('[data-vera-part="inserter-menu"]');
+    expect(menu === null || menu.hidden, `${ON}: no list`).to.equal(true);
+  });
+
   it('the prompt is on the empty block the caret is in, never in the value', async () => {
     const { host, field } = place('<p>one</p><p></p>');
     await settled(host);

@@ -172,6 +172,24 @@ export const blocks: RichTextPlugin = {
       return true;
     },
     'leave-code': () => exitCode,
+    /**
+     * Enter at the end of a code block whose text ends in two empty lines: those two go, and the text goes on in a paragraph after it (as
+     * Tiptap's code block does), so there is a way out by Enter alone; anywhere else Enter is a new line in the code. One step of undo.
+     */
+    'code-enter': () => (state, dispatch) => {
+      const { $from, empty } = state.selection;
+      const { parent } = $from;
+      if (!empty || parent.type.spec.code !== true || $from.parentOffset !== parent.content.size || !parent.textContent.endsWith('\n\n')) return false;
+      const paragraph = state.schema.nodes.paragraph;
+      if (paragraph === undefined) return false;
+      if (dispatch !== undefined) {
+        const tr = state.tr.delete($from.pos - 2, $from.pos);
+        const after = tr.mapping.map($from.after());
+        tr.insert(after, paragraph.create());
+        dispatch(tr.setSelection(Selection.near(tr.doc.resolve(after + 1))).scrollIntoView());
+      }
+      return true;
+    },
   },
   active: {
     heading: (state, value) => {
@@ -183,7 +201,7 @@ export const blocks: RichTextPlugin = {
     paragraph: (state) => kindOf(state) === 'paragraph',
     'code-block': (state) => state.selection.$from.parent.type.name === 'code_block',
   },
-  keys: { 'Shift-Enter': 'line-break', 'Mod-Enter': 'leave-code' },
+  keys: { 'Shift-Enter': 'line-break', 'Mod-Enter': 'leave-code', Enter: 'code-enter' },
   insert: [
     { label: 'Text', words: ['paragraph'], description: 'Plain writing.', command: 'paragraph', group: 'Text' },
     { label: 'Title', words: ['h1'], description: 'The title of the whole text.', command: 'heading', value: '1', group: 'Text' },

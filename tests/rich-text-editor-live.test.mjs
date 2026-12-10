@@ -219,6 +219,29 @@ test('turn takes a block out of a nested list and a list in a quote, and refuses
   other.release();
 });
 
+test('Enter at the end of a code block after two empty lines leaves it for a paragraph, and nowhere else', () => {
+  const field = fieldOf('<pre><code>a\n\n</code></pre>');
+  const live = make(field);
+  const view = viewOf(live);
+  const end = view.state.doc.firstChild.nodeSize - 1;
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, end)));
+  assert.equal(live.format('code-enter'), true);
+  assert.equal(field.value, '<pre><code>a</code></pre>\n<p></p>');
+  assert.equal(view.state.selection.$from.parent.type.name, 'paragraph', 'the caret goes on in the paragraph');
+  assert.equal(live.format('undo'), true);
+  assert.equal(field.value, '<pre><code>a\n\n</code></pre>', 'one undo gives the code back');
+  live.release();
+  /** CONTROL: one empty line, or the caret not at the end, is Enter's own new line. */
+  for (const [html, at] of [['<pre><code>a\n</code></pre>', -1], ['<pre><code>a\n\nb</code></pre>', -2]]) {
+    const other = fieldOf(html);
+    const code = make(other);
+    const otherView = viewOf(code);
+    otherView.dispatch(otherView.state.tr.setSelection(TextSelection.create(otherView.state.doc, otherView.state.doc.firstChild.nodeSize + at)));
+    assert.equal(code.format('code-enter'), false, html);
+    code.release();
+  }
+});
+
 test('commands by name: heading by its level and back, lists, and what is on', () => {
   const field = fieldOf('<p>one</p>');
   const live = make(field);
