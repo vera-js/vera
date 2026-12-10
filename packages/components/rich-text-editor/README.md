@@ -48,6 +48,9 @@ document.body.innerHTML = `
   before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
 - **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block).
   Mod is Meta on Apple platforms and Control elsewhere.
+- **The `/` list:** a slash typed at the start of an empty paragraph opens a list of blocks, from every plugin's `insert`; what you type
+  after it narrows the list, arrows move in it, Enter or Tab makes the block (taking the slash and its text away), and Escape closes it and keeps
+  what was typed. Focus stays in the editor, which names the list in `aria-controls` and the chosen row in `aria-activedescendant`.
 - **The placeholder:** the textarea's own `placeholder` while the document is empty; else the `prompt` property ("Type / for blocks" without
   one) on the empty block the caret is in. It is drawn by the block's `::before` from `data-placeholder`, and is never part of the value.
 
@@ -71,6 +74,8 @@ editor.plugins = [{
 - **`nodes` and `marks` are ProseMirror's own specs**, `parseDOM` and `toDOM` included. The order of `plugins` is the order in the schema,
   after ours.
 - **A command** is made for the button's `value`: `(value) => (state, dispatch, view) => boolean`, ProseMirror's own command inside.
+- **`insert`** lists what the plugin offers in the `/` list: `{ label, words?, description?, command, value?, group? }`, a command by its
+  name and value as a button has them, under `group` or the plugin's name.
 - **`active`**, by a command's name, answers whether it is on, for `aria-pressed`.
 - **`keys`** name a command by its keys. A later plugin is asked first, and passes a key on by answering false.
 - **A name is one plugin's**: a node, mark or command named twice is refused, with both plugins named, and the textarea stays.

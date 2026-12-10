@@ -176,6 +176,14 @@ export const blocks: RichTextPlugin = {
     'code-block': (state) => state.selection.$from.parent.type.name === 'code_block',
   },
   keys: { 'Shift-Enter': 'line-break', 'Mod-Enter': 'leave-code' },
+  insert: [
+    { label: 'Text', words: ['paragraph'], command: 'paragraph', group: 'Text' },
+    { label: 'Heading', words: ['h2', 'title'], command: 'heading', value: '2', group: 'Text' },
+    { label: 'Subheading', words: ['h3'], command: 'heading', value: '3', group: 'Text' },
+    { label: 'Quote', words: ['blockquote', 'citation'], command: 'quote', group: 'Text' },
+    { label: 'Code', words: ['pre', 'snippet'], command: 'code-block', group: 'Text' },
+    { label: 'Divider', words: ['hr', 'separator', 'line'], command: 'divider', group: 'Layout' },
+  ],
 };
 
 const listCommand = (name: string) => (): Command => (state, dispatch) => {
@@ -228,6 +236,10 @@ export const lists: RichTextPlugin = {
   },
   active: { bullets: inList('bullet_list'), numbers: inList('ordered_list') },
   keys: { Enter: 'split-item' },
+  insert: [
+    { label: 'Bulleted list', words: ['ul', 'unordered'], command: 'bullets', group: 'Lists' },
+    { label: 'Numbered list', words: ['ol', 'ordered'], command: 'numbers', group: 'Lists' },
+  ],
 };
 
 export const undoing: RichTextPlugin = {

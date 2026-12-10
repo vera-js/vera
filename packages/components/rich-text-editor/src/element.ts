@@ -16,6 +16,18 @@ import type { Live } from './live/live.js';
 import type { MarkupElement } from './live/markup-check.js';
 import { swapping } from './rich-text-editor/swap.js';
 
+/** One row of the `/` list: a command by its name, and its `value`, as a button has them. */
+export type RichTextInsert = {
+  label: string;
+  /** Other words it is found by. */
+  words?: string[];
+  description?: string;
+  command: string;
+  value?: string;
+  /** The heading it is listed under: the plugin's name without one. */
+  group?: string;
+};
+
 /**
  * **A plugin, ours among them.** `nodes` and `marks` are ProseMirror's own specs, `parseDOM` and `toDOM` included; what they draw is walked by the
  * markup check. A command is ProseMirror's own, made for the button's `value`.
@@ -32,6 +44,8 @@ export type RichTextPlugin = {
   active?: Record<string, (state: EditorState, value?: string) => boolean>;
   /** A command's name by its keys: `Mod-Shift-h`. A later plugin is asked first, and passes on by answering false. */
   keys?: Record<string, string>;
+  /** What it offers in the `/` list, in its order. */
+  insert?: RichTextInsert[];
   /** Elements of its own `parseDOM`, or wrappers around them, that may go from a text without its being kept. */
   harmless?: string[];
   /** ProseMirror's own plugins, as they are: the line where our promises end. */

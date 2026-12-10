@@ -12,6 +12,7 @@ import { tellField, writeField } from '@verajs/components-utils';
 import type { LiveField } from '@verajs/components-utils';
 import type { RichTextPlugin } from '../element.js';
 import { BASE_KEYS, FEATURES } from './features.js';
+import { inserter } from './inserter.js';
 import { blockMarks, redraw } from './marks.js';
 import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
@@ -112,6 +113,7 @@ export const createLive = ({ field, label, plugins: given, lossy, prompt, before
         keymap(BASE_KEYS),
         ...plugins.flatMap((plugin) => plugin.proseMirror ?? []),
         blockMarks({ placeholder: () => field.placeholder, prompt }),
+        inserter(plugins.flatMap((plugin) => (plugin.insert ?? []).map((item) => ({ ...item, group: item.group ?? plugin.name }))), run),
       ],
     }),
     attributes: attributesOf,

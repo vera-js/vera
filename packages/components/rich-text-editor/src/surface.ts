@@ -28,6 +28,11 @@ export const richTextEditorSurface = {
   parts: [
     { name: 'editor', description: 'The live editor, in the place of the textarea.' },
     { name: 'placeholder', description: 'The empty block that shows the textarea\'s placeholder or the prompt, in data-placeholder.' },
+    { name: 'inserter-menu', description: 'The / list of blocks, a listbox after the editor, hidden while closed.' },
+    { name: 'inserter-group', description: 'A heading in the / list.' },
+    { name: 'inserter-option', description: 'One block in the / list; aria-selected on the chosen one.' },
+    { name: 'inserter-label', description: 'An option\'s name.' },
+    { name: 'inserter-description', description: 'An option\'s line under its name, where it has one.' },
   ],
   states: [
     { on: 'host', attribute: 'data-vera-state', values: ['loading', 'live', 'kept', 'failed'] },

@@ -229,3 +229,46 @@ test('a value the page wrote is taken in, and is no change of the user\'s', () =
   assert.equal(inputs, 0);
   live.release();
 });
+
+test('a slash at the start of an empty paragraph opens the list, the text after it narrows it, and Enter makes the block', () => {
+  const field = fieldOf('<p>one</p><p></p>');
+  const live = make(field);
+  const view = viewOf(live);
+  const key = (name) => view.dom.dispatchEvent(new win.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  const type = (text) => {
+    for (const letter of text) {
+      const { from, to } = view.state.selection;
+      if (!view.someProp('handleTextInput', (handle) => handle(view, from, to, letter))) view.dispatch(view.state.tr.insertText(letter, from, to));
+    }
+  };
+  const list = () => live.view.dom.parentNode?.querySelector('[data-vera-part="inserter-menu"]') ?? null;
+  const labels = () => [...list().querySelectorAll('[role="option"]')].map((option) => option.textContent);
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 6)));
+  type('/');
+  assert.equal(list()?.hidden, false, 'open');
+  assert.ok(labels().length >= 8, 'CONTROL: every item before a query');
+  assert.equal(view.dom.getAttribute('aria-controls'), list().id);
+  type('sub');
+  assert.deepEqual(labels(), ['Subheading']);
+  assert.equal(view.dom.getAttribute('aria-activedescendant'), list().querySelector('[aria-selected="true"]').id);
+  key('Enter');
+  assert.equal(field.value, '<p>one</p>\n<h3></h3>');
+  assert.equal(list().hidden, true, 'closed after the choice');
+  assert.equal(view.dom.hasAttribute('aria-activedescendant'), false);
+  live.release();
+});
+
+test('a slash inside text is a slash, and Escape closes the list and keeps what was typed', () => {
+  const field = fieldOf('<p>a</p><p></p>');
+  const live = make(field);
+  const view = viewOf(live);
+  const typed = (at, letter) => view.someProp('handleTextInput', (handle) => handle(view, at, at, letter)) === true;
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2)));
+  assert.equal(typed(2, '/'), false, 'after a letter, nothing opens');
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 4)));
+  assert.equal(typed(4, '/'), true, 'CONTROL: in the empty paragraph it opens');
+  view.dom.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  assert.equal(live.view.dom.parentNode.querySelector('[data-vera-part="inserter-menu"]').hidden, true);
+  assert.equal(field.value, '<p>a</p>\n<p>/</p>');
+  live.release();
+});
