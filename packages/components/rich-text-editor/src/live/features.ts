@@ -34,6 +34,35 @@ const hasMark = (name: string) => (state: EditorState): boolean => {
   return empty ? type.isInSet(state.storedMarks ?? $from.marks()) !== undefined : state.doc.rangeHasMark(from, to, type);
 };
 
+/**
+ * **The link the caret is in**: the run of that one link (the same mark, address included) around the caret, across the text nodes other
+ * marks split it into, as positions and its address; null for a range or a caret outside any link. Unlink at the caret and the link card
+ * both act on it, so a link with a bold word inside goes whole. `Mark#isInSet` answers a boolean, where `MarkType#isInSet` gives the mark.
+ */
+export const linkAt = (state: EditorState): { from: number; to: number; href: string } | null => {
+  const type = markOf(state, 'link');
+  const { $from, empty } = state.selection;
+  const at = type === undefined || !empty ? undefined : type.isInSet($from.marks());
+  if (at === undefined) return null;
+  const caret = $from.parentOffset;
+  let from = -1;
+  let to = -1;
+  let found = false;
+  $from.parent.forEach((child, offset) => {
+    if (found) return;
+    if (at.isInSet(child.marks)) {
+      if (from < 0) from = offset;
+      to = offset + child.nodeSize;
+    } else if (from >= 0) {
+      if (caret >= from && caret <= to) found = true;
+      else from = -1;
+    }
+  });
+  if (from < 0 || caret < from || caret > to) return null;
+  const base = $from.start();
+  return { from: base + from, to: base + to, href: at.attrs.href as string };
+};
+
 /** The innermost ancestor of the selection's start of `name`, with its depth, or null. */
 const around = (state: EditorState, name: string): { depth: number; level: unknown } | null => {
   const { $from } = state.selection;
@@ -77,28 +106,16 @@ export const inline: RichTextPlugin = {
     link: (value) => (state, dispatch) => {
       const type = markOf(state, 'link');
       if (type === undefined) return false;
-      const { from, to, empty, $from } = state.selection;
+      const { from, to, empty } = state.selection;
       if (value === undefined || value === '') {
-        const at = empty ? $from.marks().find((mark) => mark.type === type) : undefined;
         if (!empty) {
           if (!state.doc.rangeHasMark(from, to, type)) return false;
           dispatch?.(state.tr.removeMark(from, to, type));
           return true;
         }
-        if (at === undefined) return false;
-        /** The whole run the caret is in. */
-        const { parent, parentOffset } = $from;
-        let start = parentOffset;
-        let end = parentOffset;
-        const base = $from.start();
-        parent.forEach((child, offset) => {
-          if (!at.isInSet(child.marks)) return;
-          if (offset <= parentOffset && offset + child.nodeSize >= parentOffset) {
-            start = Math.min(start, offset);
-            end = Math.max(end, offset + child.nodeSize);
-          }
-        });
-        dispatch?.(state.tr.removeMark(base + start, base + end, type));
+        const run = linkAt(state);
+        if (run === null) return false;
+        dispatch?.(state.tr.removeMark(run.from, run.to, type));
         return true;
       }
       if (empty || !isSafeAddress(value)) return false;

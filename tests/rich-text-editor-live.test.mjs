@@ -368,6 +368,35 @@ test('a link takes an address that is safe, and only that', () => {
   live.release();
 });
 
+test('unlink at the caret takes the whole link, across the text nodes another mark splits it into', () => {
+  /** The caret one letter into `text`: an empty selection, as a press in the link leaves it. */
+  const caretIn = (live, text) => {
+    selectText(live, text);
+    const view = viewOf(live);
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, view.state.selection.from + 1)));
+  };
+  const one = fieldOf('<p>a <a href="https://a.b/">link</a> b</p>');
+  const plain = make(one);
+  caretIn(plain, 'link');
+  assert.equal(plain.format('link'), true);
+  assert.equal(one.value, '<p>a link b</p>', 'CONTROL: a link of one text node goes');
+  plain.release();
+
+  const split = fieldOf('<p>a <a href="https://a.b/">foo <strong>bar</strong> baz</a> b</p>');
+  const live = make(split);
+  caretIn(live, 'foo');
+  assert.equal(live.format('link'), true);
+  assert.equal(split.value, '<p>a foo <strong>bar</strong> baz b</p>', 'the whole link goes, not the node the caret is in');
+  /** A link beside it, of another address, stays. */
+  const next = fieldOf('<p><a href="https://a.b/">one</a><a href="https://c.d/">two</a></p>');
+  const two = make(next);
+  caretIn(two, 'one');
+  assert.equal(two.format('link'), true);
+  assert.equal(next.value, '<p>one<a href="https://c.d/">two</a></p>');
+  live.release();
+  two.release();
+});
+
 test('the empty document shows the textarea\'s placeholder; without one, the prompt once focused', () => {
   const field = fieldOf('', { placeholder: 'Write here' });
   const live = make(field);
