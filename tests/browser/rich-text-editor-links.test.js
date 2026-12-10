@@ -1,7 +1,7 @@
 /**
  * **The link card in a real engine**: the page's card floats under the link the caret is in, with its address, and goes when the caret
  * leaves; its Unlink takes a link a bold word splits, whole; link-edit chooses the whole link; Escape in the card goes back to the text.
- * Right to left, the card is under the link too, on one line and wrapped. The paste and the link run are the jsdom file's.
+ * Right to left, and an English address in right-to-left text, the card is under the link too, on one line and wrapped. The paste and the link run are the jsdom file's.
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
@@ -79,27 +79,29 @@ describe('rich-text-editor link card', () => {
   });
 
   /**
-   * The card's anchor spans the link's last line: on one line the link itself, its ends in either order; wrapped, from the editor's edge
-   * on the side the host's direction starts to the link's end. Left to right is the CONTROL that the instrument reads the anchor.
+   * The card's anchor spans the link's lowest line, where the link is drawn there: read from the link's own boxes, in English left to
+   * right, Hebrew right to left, and an English address in a right-to-left editor (its line runs left to right inside the paragraph, so
+   * its end is drawn where a right-to-left link's start would be), each on one line and wrapped. English left to right is the CONTROL
+   * that the instrument reads the anchor.
    */
-  for (const dir of ['ltr', 'rtl'])
+  const LONG = { en: 'a long link that goes on over two lines or more', he: 'קישור ארוך שממשיך על פני שתי שורות או יותר' };
+  for (const [dir, words] of [['ltr', 'en'], ['rtl', 'he'], ['rtl', 'en']])
     for (const wrapped of [false, true])
-      it(`${dir}${wrapped ? ', wrapped' : ''}: the card's anchor spans the link's last line`, async () => {
+      it(`${dir}, ${words}${wrapped ? ', wrapped' : ''}: the card's anchor spans the link's lowest line`, async () => {
         box.style.width = wrapped ? '14em' : '';
-        const text = wrapped ? 'a long link that goes on over two lines or more' : 'the link';
+        const text = wrapped ? LONG[words] : LONG[words].split(' ').slice(0, 2).join(' ');
         const { host, editor, caretIn, shown } = await place(`<p>x <a href="https://a.b/">${text}</a> y</p>`, ` dir="${dir}"`);
         caretIn(text.slice(0, 4));
         await until(shown, 'the card', 2000);
-        const link = editor.querySelector('a[href]');
-        const lines = link.getClientRects();
-        expect(lines.length > 1, `${ON}: CONTROL, the link is ${wrapped ? '' : 'not '}wrapped`).to.equal(wrapped);
-        const last = lines[lines.length - 1];
-        const edge = editor.getBoundingClientRect();
-        const want = !wrapped ? [last.left, last.right] : dir === 'rtl' ? [last.left, edge.right] : [edge.left, last.right];
+        const boxes = [...editor.querySelector('a[href]').getClientRects()].filter((line) => line.width > 0);
+        const lowest = boxes.reduce((low, line) => (line.top > low.top ? line : low));
+        const last = boxes.filter((line) => line.bottom > lowest.top);
+        const want = [Math.min(...last.map((line) => line.left)), Math.max(...last.map((line) => line.right))];
+        expect(boxes.some((line) => line.bottom <= lowest.top), `${ON}: CONTROL, the link is ${wrapped ? '' : 'not '}wrapped`).to.equal(wrapped);
         await until(() => {
           const anchor = host.querySelector('[data-vera-part="selection-anchor"]:popover-open')?.getBoundingClientRect();
-          return anchor !== undefined && Math.abs(anchor.left - want[0]) <= 2 && Math.abs(anchor.right - want[1]) <= 2;
+          if (anchor !== undefined && Math.abs(anchor.left - want[0]) <= 2 && Math.abs(anchor.right - want[1]) <= 2) return true;
+          throw new Error(`the anchor at [${anchor === undefined ? 'none' : [anchor.left, anchor.right].map(Math.round)}]`);
         }, `${ON}: the anchor at [${want.map(Math.round)}]`, 2000);
-        box.style.width = '';
       });
 });

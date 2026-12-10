@@ -57,23 +57,31 @@ export const linking = ({ host, run, lend }: LinkingOptions): Plugin =>
       /** Shown and hidden by the floater from here on: the page's `hidden` kept it out of sight until the editor was live. */
       lent.write(card, 'hidden', null);
       /** The link's box, where the caret is in a link that is seen and the focus is in the editor or the card; else none. */
+      const range = doc.createRange();
       const boxOf = (): { left: number; right: number; top: number; bottom: number } | null => {
         const found = linkAt(view.state);
         if (found === null || !(view.hasFocus() || card.contains(doc.activeElement))) return null;
-        const start = view.coordsAtPos(found.from, 1);
-        const end = view.coordsAtPos(found.to, -1);
         /**
-         * On one line, the link's two ends in either order: right to left, its start is the right one. Wrapped over lines, the card goes
-         * under the link's last line, from the line's start (the editor's edge on the side the host's direction starts) to the link's end.
+         * The link's own line boxes, not its two ends: an English address in a right-to-left paragraph runs left to right inside its line,
+         * so where its end is drawn says nothing of where the rest is (an anchor from the end to the line's start missed the link by its
+         * width, on Chromium, Firefox and WebKit). The card goes under the lowest line, as wide as the link is there; its top is the link's.
          */
-        const edge = end.top >= start.bottom ? view.dom.getBoundingClientRect() : null;
-        const rtl = edge !== null && win.getComputedStyle(host).direction === 'rtl';
-        const box = {
-          left: edge === null ? Math.min(start.left, end.left) : rtl ? end.left : edge.left,
-          right: edge === null ? Math.max(start.right, end.right) : rtl ? edge.right : end.right,
-          top: Math.min(start.top, end.top),
-          bottom: end.bottom,
-        };
+        const from = view.domAtPos(found.from);
+        const to = view.domAtPos(found.to);
+        range.setStart(from.node, from.offset);
+        range.setEnd(to.node, to.offset);
+        const lines = range.getClientRects();
+        let box: { left: number; right: number; top: number; bottom: number } | null = null;
+        let top = Infinity;
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (line.width === 0) continue;
+          top = Math.min(top, line.top);
+          if (box === null || line.top >= box.bottom) box = { left: line.left, right: line.right, top: line.top, bottom: line.bottom };
+          else if (line.bottom > box.top) box = { left: Math.min(box.left, line.left), right: Math.max(box.right, line.right), top: box.top, bottom: Math.max(box.bottom, line.bottom) };
+        }
+        if (box === null) return null;
+        box.top = top;
         const shown = shownOf(scrollerOf(view.dom, win), win);
         return box.bottom > shown.top && box.top < shown.bottom ? box : null;
       };
