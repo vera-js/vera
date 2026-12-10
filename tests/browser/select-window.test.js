@@ -108,6 +108,32 @@ it('rows above the view grow in five steps: the row at the top edge stays within
   expect(Math.abs(now - at) <= 1, `${ON}: moved from ${at} to ${now} over five steps`).to.equal(true);
 });
 
+it('a search from far down the list starts the results at their top; with no search the view stays', async () => {
+  const { select, list, row, root } = await place(many(1500));
+  select.setAttribute('searchable', '');
+  select.open();
+  await frames(2);
+  list.scrollTop = 26400;
+  await frames(4);
+  const l = list.getBoundingClientRect();
+  const held = [...root.querySelectorAll('[part="option"]')].find((option) => option.getBoundingClientRect().bottom > l.top);
+  const index = Number(held.getAttribute('data-index'));
+  expect(index >= 100 && index < 1000, `${ON}: CONTROL: a row far down is at the top edge (${index})`).to.equal(true);
+  const far = list.scrollTop;
+  expect(far > 10000, `${ON}: CONTROL: far down (${far})`).to.equal(true);
+  await frames(6);
+  expect(Math.abs(list.scrollTop - far) <= 1, `${ON}: CONTROL: no search, the view stays (${far} -> ${list.scrollTop})`).to.equal(true);
+  /** The held row's label less its last digit: "Option 82" and "Option 820" to "Option 829", 11 rows, the held one among them. */
+  const query = `Option ${Math.floor(index / 10)}`;
+  const search = root.querySelector('[part="search"]');
+  search.value = query;
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  await until(() => root.querySelectorAll('[part="option"]').length === 11, 'the 11 matches', 4000);
+  await frames(4);
+  expect(list.scrollTop, `${ON}: at the top`).to.equal(0);
+  expect(row(0) !== null && row(0).textContent.includes(query), `${ON}: the first match drawn`).to.equal(true);
+});
+
 it('grouped: down to the end and back, the first row is at the top again, and a group has its heading where its first row is drawn', async () => {
   const { select, list, row, root } = await place(many(1500, 3));
   select.open();
