@@ -151,13 +151,15 @@ test('the chosen row is the innermost block around the caret, and it alone', () 
   done();
 });
 
-test('a press chooses its block: the caret goes into it and the editor has the focus', () => {
+test('a press chooses its block: the caret into a block of text, a container chosen whole; the editor has the focus', () => {
   const { view, items, done } = make();
-  items()[5].click();
+  items()[6].click();
   assert.equal(view.state.selection.$from.parent.textContent, 'said');
   assert.equal(win.document.activeElement, view.dom);
   items()[1].click();
   assert.equal(view.state.selection.$from.parent.textContent, 'one');
+  items()[5].click();
+  assert.equal(view.state.selection.node?.type.name, 'quote', 'the quote row chooses the quote, as Gutenberg chooses a block');
   done();
 });
 
@@ -169,8 +171,8 @@ test('Shift and a press: every block from the chosen row to this one; across lev
   assert.deepEqual([$from.parent.textContent, $to.parent.textContent], ['Title', 'said']);
   caret('Title');
   items()[3].dispatchEvent(new win.MouseEvent('click', { bubbles: true, shiftKey: true }));
-  assert.equal(view.state.selection.empty, true, 'a row one level in is chosen alone');
-  assert.equal(view.state.selection.$from.parent.textContent, 'a');
+  assert.equal(view.state.selection.node?.type.name, 'list_item', 'a row one level in is chosen alone');
+  assert.equal(view.state.selection.node?.textContent, 'a');
   done();
 });
 
@@ -192,14 +194,15 @@ test('the keys walk the rows with one Tab stop; Enter chooses', () => {
 
 test('Alt+↓ moves a block among its own, its row keeps the focus, and one undo puts it back', () => {
   const { field, live, items, labels, key, done } = make();
-  const before = field.value;
+  const flat = () => field.value.replace(/\n/g, '');
+  const before = flat();
   items()[1].focus();
   key(items()[1], 'ArrowDown', { altKey: true });
   assert.deepEqual(labels().slice(0, 3), ['1 Heading 2: Title', '1 Bulleted list: ab', '2 Item: a']);
   assert.equal(win.document.activeElement?.getAttribute('aria-label'), 'Paragraph: one', 'the moved block\'s row has the focus');
-  assert.notEqual(field.value, before);
+  assert.notEqual(flat(), before);
   live.format('undo');
-  assert.equal(field.value, before, 'one undo');
+  assert.equal(flat(), before, 'one undo');
   done();
 });
 

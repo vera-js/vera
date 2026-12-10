@@ -143,7 +143,7 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
           let hi = rows.length - 1;
           let at = -1;
           while (lo <= hi) {
-            const mid = (lo + hi) >> 1;
+            const mid = Math.floor((lo + hi) / 2);
             if ((rows[mid] as Row).pos <= from) {
               at = mid;
               lo = mid + 1;

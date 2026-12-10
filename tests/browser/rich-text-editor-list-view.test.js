@@ -70,7 +70,7 @@ describe('rich-text-editor List View', () => {
     await until(() => field.value === before, 'one undo', 2000);
   });
 
-  it('a list item slid below another list's item goes into that list', async () => {
+  it('a list item slid below another list\'s item goes into that list', async () => {
     const { labels, items } = await place('<ul><li><p>a</p></li><li><p>b</p></li></ul><p>mid</p><ul><li><p>x</p></li></ul>');
     /** Rows: the first list, a, b, mid, the second list, x. */
     expect(labels(), `${ON}: CONTROL, the rows`).to.have.length(6);
