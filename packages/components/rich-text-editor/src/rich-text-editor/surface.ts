@@ -18,6 +18,7 @@ export const richTextEditorSurface = {
     { name: 'prompt', type: 'string', description: 'Shown on the empty block the caret is in. "Type / for blocks" without one.' },
     { name: 'keptNote', type: 'string', description: 'What the host says, and the textarea\'s description, where the text is kept in the textarea.' },
     { name: 'failedNote', type: 'string', description: 'What the host says, and the textarea\'s description, where the live editor could not load.' },
+    { name: 'upload', type: '(file: File) => Promise<string>', description: 'An image file pasted or dropped on the text is sent here; the address it answers is put in as a figure. Without it, a pasted file is the engine\'s.' },
   ],
   events: [{ name: 'beforeformat', detail: '{ name: string; value: string | undefined }', description: 'Bubbling, cancelable, before a command changes the text.' }],
   methods: [

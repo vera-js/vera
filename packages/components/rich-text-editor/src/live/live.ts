@@ -19,6 +19,7 @@ import { floater, type Lend } from './floating.js';
 import { tools } from './tools.js';
 import { linking } from './linking.js';
 import { keyTable } from './key-table.js';
+import { uploading } from './image.js';
 import { schemaOf } from './schema.js';
 import { valueOf } from './value.js';
 
@@ -44,6 +45,8 @@ export type LiveOptions = {
   onMove: () => void;
   /** The element's borrow helpers, for the floating toolbar's writes on the page's nodes. */
   lend: Lend;
+  /** The page's upload for an image file pasted or dropped, read when one comes: null where the page has none. */
+  upload?: (file: File) => Promise<string> | null;
 };
 
 export type Live = LiveField & {
@@ -70,7 +73,7 @@ export type Live = LiveField & {
 /** A transaction that came from the textarea, which is not written back to it. */
 const FROM_FIELD = 'vera-from-field';
 
-export const createLive = ({ field, host, label, plugins: given, lossy, prompt, before, onMove, lend }: LiveOptions): Live => {
+export const createLive = ({ field, host, label, plugins: given, lossy, prompt, before, onMove, lend, upload = () => null }: LiveOptions): Live => {
   const doc = field.ownerDocument;
   const plugins = [...FEATURES, ...given];
   const { schema, check, harmless } = schemaOf(plugins);
@@ -148,6 +151,7 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
         tools({ host, run }),
         /*@__NOINLINE__*/ linking({ host, run, lend }),
         /*@__NOINLINE__*/ keyTable(plugins),
+        /*@__NOINLINE__*/ uploading({ upload, run }),
       ],
     }),
     attributes: attributesOf,

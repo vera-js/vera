@@ -1,0 +1,147 @@
+/**
+ * **Images**: a figure, its picture and a caption the user writes, with alt text, as Gutenberg's Image block is. In the HTML it is
+ * `<figure><img src alt><figcaption>…</figcaption></figure>`; a bare `<img>` read from a text or a paste becomes one with no caption. The
+ * address is held to a link's rules (http, https or relative), so a document can never make the picture load a script.
+ *
+ * `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one, with the caret in its
+ * caption; `image-alt` (its value is the words) sets the alt text of the figure chosen or the caret is in. The page's own picker or field
+ * runs them, as it does `link`.
+ *
+ * **Uploads** are the page's: `editor.upload = (file) => Promise<address>`. An image file pasted or dropped on the text is handed to it,
+ * and the address it answers is put in by `image`, so the page is asked as for a button. Without `upload`, a pasted file is the engine's.
+ */
+import { Plugin, TextSelection } from 'prosemirror-state';
+import type { EditorState } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
+import type { Node as ProseNode } from 'prosemirror-model';
+import { misuse } from '@verajs/shared-utils';
+import type { RichTextPlugin } from '../element.js';
+import { PROSE } from '../diagnostics.js';
+import { isSafeAddress } from './markup-check.js';
+
+/** An address a picture may load: a link's rules, less mailto and tel, which load nothing. */
+const isPictureAddress = (value: string): boolean => value.trim() !== '' && isSafeAddress(value) && !/^\s*(?:mailto|tel):/i.test(value);
+
+const SRC = {
+  validate: (value: unknown) => {
+    if (typeof value !== 'string' || !isPictureAddress(value)) throw new RangeError(misuse('src', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a picture loads from http, https or a relative address')));
+  },
+};
+const ALT = {
+  default: '',
+  validate: (value: unknown) => {
+    if (typeof value !== 'string') throw new RangeError(misuse('alt', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('alt text is text')));
+  },
+};
+
+/** The picture's address and words from an `<img>`, or false where it has none a picture may load. */
+const pictureOf = (img: Element | null): { src: string; alt: string } | false => {
+  const src = img?.getAttribute('src') ?? '';
+  return img !== null && src !== '' && isPictureAddress(src) ? { src, alt: img.getAttribute('alt') ?? '' } : false;
+};
+
+/** The figure the selection is on or in, with its position, or null. */
+const figureAt = (state: EditorState): { pos: number; node: ProseNode } | null => {
+  const { selection } = state;
+  const chosen = (selection as { node?: ProseNode }).node;
+  if (chosen?.type.name === 'figure') return { pos: selection.from, node: chosen };
+  const { $from } = selection;
+  return $from.parent.type.name === 'figure' ? { pos: $from.before(), node: $from.parent } : null;
+};
+
+export const image: RichTextPlugin = {
+  name: 'image',
+  nodes: {
+    figure: {
+      group: 'block',
+      content: 'inline*',
+      attrs: { src: SRC, alt: ALT },
+      defining: true,
+      selectable: true,
+      draggable: true,
+      parseDOM: [
+        {
+          tag: 'figure',
+          getAttrs: (dom) => pictureOf((dom as HTMLElement).querySelector('img')),
+          /** The caption is the content; a figure with none has an empty one. */
+          contentElement: (dom) => (dom as HTMLElement).querySelector('figcaption') ?? (dom as HTMLElement).ownerDocument.createElement('figcaption'),
+        },
+        { tag: 'img', getAttrs: (dom) => pictureOf(dom as HTMLElement) },
+      ],
+      toDOM: (node) => ['figure', ['img', { src: node.attrs.src as string, alt: node.attrs.alt as string }], ['figcaption', 0]],
+    },
+  },
+  commands: {
+    image: (value) => (state, dispatch) => {
+      const type = state.schema.nodes.figure;
+      if (type === undefined || value === undefined || !isPictureAddress(value)) return false;
+      const { $from } = state.selection;
+      if ($from.depth === 0) return false;
+      const top = $from.before(1);
+      const block = state.doc.child($from.index(0));
+      /** An empty paragraph is taken; else the figure goes after the block. */
+      const empty = block.type.name === 'paragraph' && block.content.size === 0;
+      const at = empty ? top : top + block.nodeSize;
+      if (dispatch !== undefined) {
+        const figure = type.create({ src: value });
+        const tr = empty ? state.tr.replaceWith(at, at + block.nodeSize, figure) : state.tr.insert(at, figure);
+        dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView());
+      }
+      return true;
+    },
+    'image-alt': (value) => (state, dispatch) => {
+      const found = figureAt(state);
+      if (found === null || value === undefined || found.node.attrs.alt === value) return false;
+      dispatch?.(state.tr.setNodeAttribute(found.pos, 'alt', value));
+      return true;
+    },
+  },
+  active: { image: (state) => figureAt(state) !== null },
+  /** The caption's wrapper: read as the figure's content, by no rule of its own. */
+  harmless: ['figcaption'],
+};
+
+export type UploadingOptions = {
+  /** The page's upload, read when a file comes: null where it has none. */
+  upload: (file: File) => Promise<string> | null;
+  /** A command by its name, as a button's press runs it: the page is asked first. */
+  run: (name: string, value?: string) => boolean;
+};
+
+/** The image files of a paste or a drop. */
+const picturesOf = (data: DataTransfer | null): File[] => [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
+
+/** Each file to the page's upload, in order; each address it answers put in by `image`, where the caret is then. */
+const send = (files: readonly File[], { upload, run }: UploadingOptions): boolean => {
+  const first = files[0] === undefined ? null : upload(files[0]);
+  if (first === null) return false;
+  let chain = first.then((address) => {
+    run('image', address);
+  });
+  for (const file of files.slice(1))
+    chain = chain.then(() => upload(file)?.then((address) => {
+      run('image', address);
+    }));
+  /** A refused upload is the page's to say; nothing is put in. */
+  chain.catch(() => {});
+  return true;
+};
+
+export const uploading = (options: UploadingOptions): Plugin =>
+  new Plugin({
+    props: {
+      handlePaste: (_view, event) => {
+        const files = picturesOf(event.clipboardData);
+        return files.length > 0 && send(files, options);
+      },
+      handleDrop: (view: EditorView, event) => {
+        const files = picturesOf(event.dataTransfer);
+        if (files.length === 0) return false;
+        /** Where it was let go: the figure goes after the block there. */
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        if (at !== null) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at.pos))));
+        return send(files, options);
+      },
+    },
+  });
+

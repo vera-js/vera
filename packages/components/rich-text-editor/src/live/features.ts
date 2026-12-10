@@ -17,6 +17,7 @@ import { inserting } from './inserter.js';
 import { misuse } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { isSafeAddress } from './markup-check.js';
+import { image } from './image.js';
 
 const markOf = (state: EditorState, name: string): MarkType | undefined => state.schema.marks[name];
 const nodeOf = (state: EditorState, name: string): NodeType | undefined => state.schema.nodes[name];
@@ -470,7 +471,7 @@ export const undoing: RichTextPlugin = {
 };
 
 /** Ours, in the schema's order: a page's come after them. */
-export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, turning, undoing, moving, inserting];
+export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, turning, undoing, moving, image, inserting];
 
 /** ProseMirror's own keys for what any text does (Enter, Backspace, select all), asked after every plugin's. No name of ours is in it. */
 export const BASE_KEYS: Readonly<Record<string, Command>> = baseKeymap;

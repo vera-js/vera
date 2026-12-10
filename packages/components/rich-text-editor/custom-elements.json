@@ -60,6 +60,14 @@
               "description": "What the host says, and the textarea's description, where the live editor could not load."
             },
             {
+              "kind": "field",
+              "name": "upload",
+              "type": {
+                "text": "(file: File) => Promise<string>"
+              },
+              "description": "An image file pasted or dropped on the text is sent here; the address it answers is put in as a figure. Without it, a pasted file is the engine's."
+            },
+            {
               "kind": "method",
               "name": "ready",
               "description": "ready() loads the live editor. A promise of true once it is in the textarea's place, false where the textarea stays."

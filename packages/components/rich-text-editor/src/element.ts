@@ -75,6 +75,8 @@ export type RichTextEditor = HTMLElement & Controls & {
   keptNote?: string;
   /** Said where the live editor could not load. */
   failedNote?: string;
+  /** An image file pasted or dropped, sent where the page keeps pictures: the address it answers is put in as a figure. */
+  upload?: (file: File) => Promise<string>;
   toolbar: string | null;
 };
 
@@ -83,6 +85,7 @@ export interface RichTextHost extends HTMLElement {
   prompt?: string;
   keptNote?: string;
   failedNote?: string;
+  upload?: (file: File) => Promise<string>;
   toolbar: string | null;
   [CONTROLS]?: Controls;
 }
@@ -170,6 +173,7 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
     plugins: host.plugins ?? [],
     lossy: () => host.hasAttribute('lossy'),
     prompt: () => host.prompt ?? PROMPT,
+    upload: (file) => host.upload?.(file) ?? null,
     before: (name, value) => {
       const detail: RichTextFormatDetail = { name, value };
       return host.dispatchEvent(new win.CustomEvent('beforeformat', { detail, bubbles: true, cancelable: true }));
