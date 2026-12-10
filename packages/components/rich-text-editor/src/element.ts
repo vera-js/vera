@@ -8,7 +8,7 @@
  */
 import type { MarkSpec, NodeSpec } from 'prosemirror-model';
 import type { Command, EditorState, Plugin } from 'prosemirror-state';
-import { effect, isServer } from '@verajs/core';
+import { effect, flush, isServer, signal } from '@verajs/core';
 import { borrow, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
@@ -59,11 +59,19 @@ export type RichTextFormatDetail = { name: string; value: string | undefined };
 
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraRichText$';
+/** Not mangled either: wires the element now, where a method is called before its first paint. */
+const WAKE = '_$veraRichTextWake$';
 export type Controls = {
   format: (name: string, value?: string) => boolean;
   ready: () => Promise<boolean>;
   /** The toolbar attribute changed: the toolbar is placed again, at the next frame. */
   moved: () => void;
+};
+
+/** The element's controls, wired now where a script asks before its first paint. */
+const controlsOf = (host: RichTextHost): Controls | undefined => {
+  if (host[CONTROLS] === undefined) host[WAKE]?.();
+  return host[CONTROLS];
 };
 
 /** The element as a page has it. */
@@ -88,6 +96,7 @@ export interface RichTextHost extends HTMLElement {
   upload?: (file: File) => Promise<string>;
   toolbar: string | null;
   [CONTROLS]?: Controls;
+  [WAKE]?: () => void;
 }
 
 /** The tag, its declared attribute and its methods, handed to core's `define` by `register.ts`. */
@@ -98,11 +107,11 @@ export const options = {
   methods: {
     /** Loads the live editor. True once it is in the textarea's place, false where the textarea stays. */
     ready(this: RichTextHost): Promise<boolean> {
-      return this[CONTROLS]?.ready() ?? Promise.resolve(false);
+      return controlsOf(this)?.ready() ?? Promise.resolve(false);
     },
     /** Runs a command as a press on its button does. False where it has nothing to do, the page refused it, or the live editor is not there yet. */
     format(this: RichTextHost, name: string, value?: string): boolean {
-      return this[CONTROLS]?.format(name, value) ?? false;
+      return controlsOf(this)?.format(name, value) ?? false;
     },
   },
 } as const;
@@ -276,23 +285,40 @@ const check = (host: RichTextHost, live: Live): void => {
 /** The setup: no render (the children are the author's), and no look. */
 export const setup = (host: RichTextHost) => {
   if (isServer()) return undefined;
+  /**
+   * The editor is the page's textarea until it goes live, so nothing of ours is needed for its first paint: its wiring (the textarea found and
+   * watched, the in-view observer, the buttons) waits for that paint, a frame and then a task. Done in the insertion task it was 1.3 ms of a
+   * 1.4 ms cost over an empty element on WebKit (macOS, headed, 24 pages an arm), against an allowance of 0.35. The effects are the host's from
+   * the start, so a removal in that frame stops them as it does any.
+   */
+  const win = host.ownerDocument.defaultView as Window;
+  /** `load="eager"` asked for the live editor at once: it waits for nothing. */
+  const painted = signal(host.getAttribute('load') === 'eager');
+  if (!painted.value) win.requestAnimationFrame(() => win.setTimeout(() => (painted.value = true), 0));
+  /** A `ready()` or `format()` in that frame wires it at once: the effects run in the flush. */
+  host[WAKE] = () => {
+    painted.value = true;
+    flush();
+  };
   /** The toolbar attribute, apart from the field's effect: a change moves the toolbar and never reloads the editor. */
   effect(() => {
     /**
      * A comparison, so the read is kept: a bare `void host.toolbar` is deleted by the production minifier (select's `tick` was). Taken off,
      * the attribute reads null, so this runs then too.
      */
-    if (host.toolbar !== undefined) host[CONTROLS]?.moved();
+    if (painted.value && host.toolbar !== undefined) host[CONTROLS]?.moved();
   });
   effect(() =>
-    serveFound(
-      host,
-      () => ({ field: fieldOf(host) }),
-      ({ field }) => (field === null ? null : serve(host, field)),
-      ({ field }) => {
-        if (__DEV__ && field === null) console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-no-textarea', __DEV__ && PROSE['rich-text-editor-no-textarea']()));
-      },
-    ),
+    painted.value
+      ? serveFound(
+          host,
+          () => ({ field: fieldOf(host) }),
+          ({ field }) => (field === null ? null : serve(host, field)),
+          ({ field }) => {
+            if (__DEV__ && field === null) console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-no-textarea', __DEV__ && PROSE['rich-text-editor-no-textarea']()));
+          },
+        )
+      : undefined,
   );
   return undefined;
 };
