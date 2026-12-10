@@ -154,7 +154,18 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let bound: HTMLElement | null = null;
 
   const range = (count: number) => {
-    if (rows.count !== count) rows = createVirtualRange({ count, estimate: mean });
+    /**
+     * Other rows (a search narrowed them, or new options): the list starts again at its top, as a filtered list shows its
+     * first match first. The held row is let go: drawn again by value at another index, holding it would keep the view
+     * where that option went, thousands of pixels into the results.
+     */
+    if (rows.count !== count) {
+      rows = createVirtualRange({ count, estimate: mean });
+      anchor = null;
+      ended = false;
+      top = 0;
+      showing = true;
+    }
     const seen = height > 0 ? height : VIEW;
     /** About one view more on each side: a fling over short rows does not show blank. */
     return rows.range({ top: Math.max(0, top - seen), height: seen * 3 });
