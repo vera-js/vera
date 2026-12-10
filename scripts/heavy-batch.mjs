@@ -37,6 +37,22 @@ const pressure = () => Number(spawnSync('notifyutil', ['-g', 'com.apple.system.t
 const pauseS = (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
 
 /**
+ * **The per-sample thermal gate** for a tool that times its own samples (a race): on the macOS laptop it waits a minute at
+ * a time while thermal pressure is above 0, and refuses when the level cannot be read; elsewhere it does nothing. The
+ * one wait loop: `heavyBatch`'s per-step check is this same function. Unlike that check it is never skipped inside
+ * another batch, because a batch gates its steps and a race times many samples within one step (a race tool copied
+ * without a per-sample check sampled at pressure 1, 2026-12-10). Call it before each sample's launch and before its t0.
+ */
+export const thermalWait = () => {
+  if (!LOCAL) return;
+  for (let level = pressure(); level !== 0; level = pressure()) {
+    if (!Number.isInteger(level)) throw new Error('the thermal pressure level could not be read — refusing to sample ungated');
+    process.stdout.write(`  (thermal ${level}: pausing 60 s)\n`);
+    pauseS(60);
+  }
+};
+
+/**
  * Whether a `tasklist /FI "IMAGENAME eq LogonUI.exe" /NH` listing shows the lock screen: `true` when `LogonUI.exe` is
  * listed, `false` when tasklist answered with no such task, `undefined` when the listing is neither (unreadable).
  *
@@ -108,10 +124,5 @@ export const heavyBatch = (name, { pause = true } = {}) => {
     process.stdout.write(`  (batch pause: ${batchPause} s before the first step)\n`);
     pauseS(batchPause);
   }
-  return () => {
-    while (pressure() > 0) {
-      process.stdout.write(`  (thermal ${pressure()}: pausing 60 s)\n`);
-      pauseS(60);
-    }
-  };
+  return () => thermalWait();
 };
