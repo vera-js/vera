@@ -1,4 +1,5 @@
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { playwrightLauncher } from '@web/test-runner-playwright';
 import { extendSeeds } from './tests/fuzz-seeds.mjs';
@@ -88,6 +89,61 @@ const launchOptionsFor = (product) => {
   return undefined;
 };
 
+/**
+ * **The production pass** (`VERA_DIST=production`, the node suites' switch): the same rows against the `.min` bundles,
+ * where `__DEV__` is baked false and the minifier has run, so a difference between the two builds in what the DOM does
+ * shows here and not only on a user's page. A bare specifier resolves through `default` (a condition no package
+ * declares replaces the runner's `development`), a test's own `dist/development/<name>.js` import is rewritten to
+ * `dist/<name>.min.js` (an error where there is none), and any request that still reaches a development bundle is
+ * refused with a 404, so nothing falls back to it. It runs a
+ * declared list of files, `tests/browser/production/` first, whose control reads that each module loaded is the
+ * minified one, core's included; a normal run leaves that folder out.
+ */
+const production = process.env.VERA_DIST === 'production';
+/**
+ * **The rows the production pass leaves out, by name**: each asserts what only the development build does, by design.
+ * Served at `/production-skips` (the titles in this pass, none in any other) to `tests/browser/production-skips.js`,
+ * which the row's file imports first and which makes each a mocha `it.skip`, reported skipped. Not mocha's `grep`: the
+ * runner counts a row grep leaves unrun as failed. `tests/browser-production-skips.test.mjs` holds this list's count and
+ * finds each title once in its file, which imports the helper, so a renamed row fails there instead of dropping out.
+ */
+export const PRODUCTION_SKIPS = [
+  { file: 'tests/browser/motion-host.test.js', title: 'reduced motion shows the played state; enableMotion() (development) lets the author see the animation', why: "the host's enableMotion() forces roots only under __DEV__" },
+  { file: 'tests/browser/motion-host.test.js', title: 'a shadow root created after enableMotion() is forced too', why: "the host's enableMotion() forces roots only under __DEV__" },
+  { file: 'tests/browser/motion-host.test.js', title: 'every reduced-motion rule carries the force exclusion, and the no-script rules do not', why: "the host writes the force exclusion only under __DEV__: in production a reduced rule is its bare selector, so nothing can unset it (host/deliver.ts unforced)" },
+];
+const productionSkips = async (ctx, next) => {
+  if (ctx.path !== '/production-skips') return next();
+  ctx.set('cache-control', 'no-store');
+  ctx.type = 'application/json';
+  ctx.body = JSON.stringify(production ? PRODUCTION_SKIPS.map(({ title }) => title) : []);
+  return undefined;
+};
+export const PRODUCTION_FILES = ['tests/browser/production/**/*.test.js', 'tests/browser/motion-*.test.js', 'tests/browser/select.test.js'];
+const ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)));
+/**
+ * Rewritten where the import is resolved, not where the file is served, so a page that reaches one bundle both by its
+ * bare specifier and by its `dist/development/` path still loads one module: two URLs would be two copies, and a
+ * component's second copy throws at `define`.
+ */
+const minifiedImports = {
+  name: 'vera-production-imports',
+  resolveImport({ source, context }) {
+    if (!production || !source.includes('/dist/development/') || !source.endsWith('.js')) return undefined;
+    const path = new URL(source, `http://pass${context.path}`).pathname;
+    const min = path.replace('/dist/development/', '/dist/').replace(/\.js$/, '.min.js');
+    if (!existsSync(join(ROOT, decodeURIComponent(min)))) throw new Error(`[vera] production pass: ${source} has no minified bundle at ${min}`);
+    return min;
+  },
+};
+/** Whatever still asks for a development file in the production pass is refused, so nothing falls back to it unseen. */
+const refuseDevelopment = async (ctx, next) => {
+  if (!production || !ctx.path.includes('/dist/development/') || !ctx.path.endsWith('.js')) return next();
+  ctx.status = 404;
+  ctx.body = `[vera] production pass: ${ctx.path} is a development bundle`;
+  return undefined;
+};
+
 export default {
   /**
    * **The root in its canonical spelling, not the launching shell's.** On Windows the drive letter's case follows how the
@@ -97,9 +153,12 @@ export default {
    * `realpathSync.native` answers the file system's own spelling, whichever shell launched the run, and the config's own
    * directory, not the cwd, is the checkout, so a run with `--config` from another directory roots here too.
    */
-  rootDir: realpathSync.native(fileURLToPath(new URL('.', import.meta.url))),
-  files: defaultLimits ? 'tests/browser/limits/**/*.test.js' : ['tests/browser/**/*.test.js', '!tests/browser/limits/**'],
-  nodeResolve: true,
+  rootDir: ROOT,
+  files: defaultLimits ? 'tests/browser/limits/**/*.test.js'
+    : production ? PRODUCTION_FILES
+    : ['tests/browser/**/*.test.js', '!tests/browser/limits/**', '!tests/browser/production/**'],
+  nodeResolve: production ? { exportConditions: ['production'] } : true,
+  plugins: [minifiedImports],
   /**
    * A real SSE wire for the stream suite: the runner's own server pushes one JSON patch and one
    * named markup event per connection, then holds until the client closes — a real EventSource
@@ -108,6 +167,8 @@ export default {
    * reconnect — is transport-independent.)
    */
   middleware: [
+    refuseDevelopment,
+    productionSkips,
     async (ctx, next) => {
       if (ctx.path !== '/wtr-sse') return next();
       ctx.respond = false;
