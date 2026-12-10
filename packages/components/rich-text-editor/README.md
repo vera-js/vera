@@ -43,10 +43,10 @@ document.body.innerHTML = `
   submitted.
 - **Commands,** by a button's `data-format` anywhere in the element, with markdown-editor's names: `bold`, `italic`, `strike`, `code`, `link`
   (`value` is the address; with none the link at the caret goes), `heading` (`value` is the level, 2 without one; the same level again is a
-  paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets`, `numbers`, `indent`, `outdent`, `undo` and `redo`. A button with
+  paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets`, `numbers`, `indent`, `outdent`, `move-up`, `move-down` (the block the selection is in changes place with its neighbor), `undo` and `redo`. A button with
   `aria-pressed` says whether its command is on at the selection. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
   before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
-- **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block).
+- **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block), Alt-ArrowUp and Alt-ArrowDown (move the block).
   Mod is Meta on Apple platforms and Control elsewhere.
 - **The `/` list:** a slash typed at the start of an empty paragraph opens a list of blocks, from every plugin's `insert`; what you type
   after it narrows the list, arrows move in it, Enter or Tab makes the block (taking the slash and its text away), and Escape closes it and keeps

@@ -272,3 +272,18 @@ test('a slash inside text is a slash, and Escape closes the list and keeps what 
   assert.equal(field.value, '<p>a</p>\n<p>/</p>');
   live.release();
 });
+
+test('a block moves up and down by name, the caret with it, and the ends answer false', () => {
+  const field = fieldOf('<p>one</p><p>two</p><p>three</p>');
+  const live = make(field);
+  selectText(live, 'tw');
+  assert.equal(live.format('move-up'), true);
+  assert.equal(field.value, '<p>two</p>\n<p>one</p>\n<p>three</p>');
+  assert.equal(viewOf(live).state.selection.$from.parent.textContent, 'two', 'the selection went with it');
+  assert.equal(live.format('move-up'), false, 'at the top');
+  assert.equal(live.format('move-down'), true);
+  assert.equal(live.format('move-down'), true);
+  assert.equal(field.value, '<p>one</p>\n<p>three</p>\n<p>two</p>');
+  assert.equal(live.format('move-down'), false, 'at the bottom');
+  live.release();
+});

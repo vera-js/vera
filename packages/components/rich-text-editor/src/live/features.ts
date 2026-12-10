@@ -7,6 +7,7 @@
 import { baseKeymap, exitCode, lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
 import { history, redo, undo } from 'prosemirror-history';
 import type { MarkType, NodeType } from 'prosemirror-model';
+import { NodeSelection, Selection } from 'prosemirror-state';
 import type { Command, EditorState } from 'prosemirror-state';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
 import type { RichTextPlugin } from '../element.js';
@@ -242,6 +243,35 @@ export const lists: RichTextPlugin = {
   ],
 };
 
+/**
+ * The top-level block the selection starts in changes place with the one before or after it, as one step of undo, and the selection goes with
+ * it: a node selection stays one, a caret keeps its place in the text.
+ */
+const move = (by: 1 | -1) => (): Command => (state, dispatch) => {
+  const { selection, doc } = state;
+  const index = selection.$from.index(0);
+  const to = index + by;
+  if (to < 0 || to >= doc.childCount) return false;
+  if (dispatch !== undefined) {
+    const node = doc.child(index);
+    const other = doc.child(to);
+    let start = 0;
+    for (let at = 0; at < Math.min(index, to); at++) start += doc.child(at).nodeSize;
+    const tr = state.tr.replaceWith(start, start + node.nodeSize + other.nodeSize, by < 0 ? [node, other] : [other, node]);
+    const at = by < 0 ? start : start + other.nodeSize;
+    const inside = selection.from - (by < 0 ? start + other.nodeSize : start);
+    tr.setSelection(selection instanceof NodeSelection ? NodeSelection.create(tr.doc, at) : Selection.near(tr.doc.resolve(at + inside)));
+    dispatch(tr.scrollIntoView());
+  }
+  return true;
+};
+
+export const moving: RichTextPlugin = {
+  name: 'moving',
+  commands: { 'move-up': move(-1), 'move-down': move(1) },
+  keys: { 'Alt-ArrowUp': 'move-up', 'Alt-ArrowDown': 'move-down' },
+};
+
 export const undoing: RichTextPlugin = {
   name: 'history',
   commands: { undo: () => undo, redo: () => redo },
@@ -250,7 +280,7 @@ export const undoing: RichTextPlugin = {
 };
 
 /** Ours, in the schema's order: a page's come after them. */
-export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, undoing];
+export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, undoing, moving];
 
 /** ProseMirror's own keys for what any text does (Enter, Backspace, select all), asked after every plugin's. No name of ours is in it. */
 export const BASE_KEYS: Readonly<Record<string, Command>> = baseKeymap;
