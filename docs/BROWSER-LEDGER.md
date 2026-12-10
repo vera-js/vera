@@ -987,7 +987,8 @@ from another machine, or after that is undone, has a variable changed.
   0.66 and 0.30 ms. A frame then a task did not clear it (1.35 ms: the task ran before the frame's next message), and a
   signal with two effects waiting on it two frames on still read 0.44. Consequence: the editor, which is the page's textarea
   until it goes live, makes one effect at connect and its wiring two frames on, and `ready()` or `format()` before then wire
-  it at once. (2026-12-10)
+  it at once: 0.27 ms over the empty element on WebKit (32 pages an arm; setup returning at once read 0.08 in the same run).
+  (2026-12-10)
 
 ## Process and garbage
 
