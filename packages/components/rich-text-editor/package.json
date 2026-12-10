@@ -37,6 +37,11 @@
       "types": "./dist/development/vera-rich-text-editor-list-view.d.ts",
       "development": "./dist/development/vera-rich-text-editor-list-view.js",
       "default": "./dist/vera-rich-text-editor-list-view.min.js"
+    },
+    "./outline": {
+      "types": "./dist/development/vera-rich-text-editor-outline.d.ts",
+      "development": "./dist/development/vera-rich-text-editor-outline.js",
+      "default": "./dist/vera-rich-text-editor-outline.min.js"
     }
   },
   "sideEffects": [

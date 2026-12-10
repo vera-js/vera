@@ -147,3 +147,28 @@ editor.plugins = [listView(document.querySelector('#blocks'))];
 - **Yours again after:** the nav carries `data-vera-list-view` while the editor is live, for the look to key on; when the editor goes, the
   tree and the mark go, and the nav is as you wrote it.
 - **Parts:** `list-view-tree`, `list-view-item`, `list-view-handle`, `list-view-line`; the nav has `data-moving` while a row is held.
+
+## Outline
+
+The document's headings, in a nav of yours, kept as the text changes: a plugin in an entry of its own, so a page without it loads none of it.
+
+```js
+import { outline } from '@vera-components/rich-text-editor/outline';
+
+editor.plugins = [outline(document.querySelector('#outline'))];
+```
+
+```html
+<nav id="outline" aria-label="Outline"><h2>Contents</h2></nav>
+```
+
+- **Where you like:** beside the editor, in a sidebar or a drawer. What the nav already holds stays first; the list goes after it, and the
+  nav is given back as it was found when the editor goes. While live it carries `data-vera-outline`.
+- **An ordered list, nested by level.** Each heading is a `<button type="button" data-vera-part="outline-item" data-level="2">` with its
+  words; a deeper heading is in a list inside the item before it, and a skipped level makes no empty item (an `h3` after an `h1` is in the
+  `h1`'s list, `data-level="3"`). An empty heading's item says "Empty heading" and carries `data-empty`; `outline(nav, { empty })` gives the
+  words in your language.
+- **The heading the caret is under** has `aria-current="location"`, and only it; above the first heading, none does.
+- **A press** puts the caret at the start of that heading, in view, with focus in the editor. Items are buttons, not links: there is no
+  address to go to.
+- **Typing writes nothing** in the nav unless a heading's words or level changed; the current mark is written only when it moves.

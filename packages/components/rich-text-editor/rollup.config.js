@@ -27,4 +27,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-live`, external, mangle, { input: 'src/live/live.ts', alwaysExternal: external }),
   /** `./list-view`: the List View plugin a page gives the editor; `./live` by its name, so the move is the editor's own copy. */
   defaultRollupConfig(`${pkg.filename}-list-view`, external, mangle, { input: 'src/list-view/list-view.ts', alwaysExternal: external }),
+  /** `./outline`: the headings, written into a nav the page gives; a plugin the page adds. */
+  defaultRollupConfig(`${pkg.filename}-outline`, external, mangle, { input: 'src/outline/outline.ts', alwaysExternal: external }),
 ];

@@ -8,6 +8,7 @@ import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/rich-text-editor/dist/development/vera-rich-text-editor.js';
 import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
+import { outline } from '../../packages/components/rich-text-editor/dist/development/vera-rich-text-editor-outline.js';
 
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control';
 const BUTTONS = '<button type="button" data-format="bold" aria-pressed="false">B</button><button type="button" data-format="heading" value="3" aria-pressed="false">H</button>';
@@ -555,6 +556,38 @@ describe('rich-text-editor', () => {
  * **toolbar="floating"**, with the rule the look writes (position-area against the engine's anchor) standing in for the look: the engine's part is
  * the popover, the stand-in on the selection's box and the custom property naming it.
  */
+describe('rich-text-editor: the outline', () => {
+  it('a press on a heading far below puts it in view with the caret at its start and focus in the editor (CONTROL: out of view before)', async () => {
+    const nav = box.appendChild(document.createElement('nav'));
+    nav.setAttribute('aria-label', 'Outline');
+    nav.style.position = 'fixed';
+    nav.style.top = '0';
+    nav.style.right = '0';
+    /** The plugins are read as the element is set up: given before it is in the page. */
+    const host = document.createElement('vera-rich-text-editor');
+    host.setAttribute('load', 'eager');
+    host.plugins = [outline(nav)];
+    const field = host.appendChild(document.createElement('textarea'));
+    field.setAttribute('aria-label', 'Text');
+    const filler = Array.from({ length: 80 }, (_, index) => `<p>line ${index}</p>`).join('');
+    field.value = `<h2>near</h2>${filler}<h2>far away</h2><p>end</p>`;
+    box.append(host);
+    await settled(host);
+    await until(() => nav.querySelectorAll('[data-vera-part="outline-item"]').length === 2, 'the two headings listed', 2000);
+    window.scrollTo(0, 0);
+    const far = [...editorOf(host).querySelectorAll('h2')].find((heading) => heading.textContent === 'far away');
+    expect(far.getBoundingClientRect().top > innerHeight, `${ON}: CONTROL: out of view before, at ${far.getBoundingClientRect().top}`).to.equal(true);
+    await press(nav.querySelectorAll('[data-vera-part="outline-item"]')[1]);
+    await until(() => document.activeElement === editorOf(host), 'focus in the editor', 2000);
+    await frame();
+    const { top, bottom } = far.getBoundingClientRect();
+    expect(top >= 0 && bottom <= innerHeight, `${ON}: in view, at ${top}..${bottom} of ${innerHeight}`).to.equal(true);
+    const selection = getSelection();
+    expect(far.contains(selection.anchorNode) && selection.anchorOffset === 0, `${ON}: the caret at the start of the heading`).to.equal(true);
+    expect(nav.querySelectorAll('[data-vera-part="outline-item"]')[1].getAttribute('aria-current'), `${ON}: it is the current one`).to.equal('location');
+  });
+});
+
 describe('rich-text-editor: the floating toolbar', () => {
   let sheet;
   before(() => {

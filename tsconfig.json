@@ -56,6 +56,9 @@
       "@vera-components/*/list-view": [
         "./packages/components/*/src/list-view/list-view.ts"
       ],
+      "@vera-components/*/outline": [
+        "./packages/components/*/src/outline/outline.ts"
+      ],
       "@vera-components/*/stepper": [
         "./packages/components/*/src/stepper.ts"
       ],
