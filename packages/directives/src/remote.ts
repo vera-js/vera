@@ -454,6 +454,14 @@ type SharedStream = {
   timer: ReturnType<typeof setTimeout> | null;
   /** sse only: event name → the attached dispatcher, so a stale name can be detached. */
   readonly listening: Map<string, (event: Event) => void>;
+  /**
+   * sse only: whether this connection's messages come from the page's own origin; `undefined` until its first message
+   * is judged. Every message of one connection comes from one response, so one judgment holds until the source
+   * reconnects, and a reconnect fires `error` and then `open` before the new connection's first message (Chromium,
+   * Firefox and WebKit, a reconnect answered 302 to another origin included): both reset it. Reading `origin` once a
+   * connection instead of once a message is what the stream row's cost was (26 to 70 ns a message).
+   */
+  own: boolean | undefined;
 };
 
 const streams = new Map<string, SharedStream>();
@@ -538,17 +546,21 @@ const ensureListening = (shared: SharedStream, names: readonly string[]): void =
        * an opaque origin reads "null", which resolves to an address of this page. A refused origin ends the source, since
        * every later message of it is refused too; `status` says so, and the next subscriber opens a new one.
        */
-      const { origin, data } = event as MessageEvent;
-      const own = origin === here;
-      if (!own && !allowedOrigins.includes(origin)) {
-        for (const sub of shared.subs) sub.context.reject('stream-url-refused', [origin]);
-        statusAll(shared, 'error');
-        source.close();
-        shared.source = null;
-        shared.listening.clear();
-        return;
+      let own = shared.own;
+      if (own === undefined) {
+        const origin = (event as MessageEvent).origin;
+        own = origin === here;
+        if (!own && !allowedOrigins.includes(origin)) {
+          for (const sub of shared.subs) sub.context.reject('stream-url-refused', [origin]);
+          statusAll(shared, 'error');
+          source.close();
+          shared.source = null;
+          shared.listening.clear();
+          return;
+        }
+        shared.own = own;
       }
-      for (const sub of shared.subs) if (sub.events.includes(name)) deliver(sub, String(data), own);
+      for (const sub of shared.subs) if (sub.events.includes(name)) deliver(sub, String((event as MessageEvent).data), own);
     };
     shared.listening.set(name, dispatch);
     source.addEventListener(name, dispatch);
@@ -568,9 +580,16 @@ const connectStream = (href: string, shared: SharedStream): void => {
     /** EventSource reconnects ITSELF — the whole reason SSE is the http transport here. */
     const source = new EventSource(href);
     shared.source = source;
-    source.onopen = () => statusAll(shared, 'open');
-    source.onerror = () =>
+    shared.own = undefined;
+    /** A new connection is judged again by its first message (see `own`). */
+    source.onopen = () => {
+      shared.own = undefined;
+      statusAll(shared, 'open');
+    };
+    source.onerror = () => {
+      shared.own = undefined;
       statusAll(shared, source.readyState === 2 /* CLOSED */ ? 'error' : 'connecting');
+    };
     const wanted = new Set<string>();
     for (const sub of shared.subs) for (const name of sub.events) wanted.add(name);
     ensureListening(shared, [...wanted]);
@@ -613,7 +632,7 @@ const subscribeStream = (
   let shared = streams.get(target.href);
   if (!shared) {
     shared = { transport: target.transport, sameOrigin: target.sameOrigin, subs: new Set(),
-      source: null, queue: [], retry: 0, timer: null, listening: new Map() };
+      source: null, queue: [], retry: 0, timer: null, listening: new Map(), own: undefined };
     streams.set(target.href, shared);
   }
   shared.subs.add(sub);
