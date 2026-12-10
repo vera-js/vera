@@ -23,6 +23,10 @@ export const PROSE: Record<string, Prose> = {
     `refuses a plugin's elements: ${what}.`,
     'What runs, loads or reaches outside the element can never be named: draw it with a node view through proseMirror, which is your page\'s own code.',
   ],
+  'rich-text-editor-no-window': () => [
+    'was handed a document no window shows, so it cannot read a paste or a value.',
+    'Give the editor a field in a page\'s document: one made by createHTMLDocument, or a server\'s, has no window to parse with.',
+  ],
   'rich-text-editor-name-taken': (kind, name, had, owner) => [`the ${kind} "${name}" is ${had}'s and ${owner}'s.`, 'A name is one plugin\'s: rename one of them.'],
   'rich-text-editor-refused-drawing': (owner, name, why) => [
     `drew ${name} (${owner}) as a plain box: ${why}.`,

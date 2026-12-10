@@ -43,6 +43,12 @@
       "fix": "Write one in it, with its label: its HTML is the editor's text, and the form's."
     },
     {
+      "code": "rich-text-editor-no-window",
+      "params": [],
+      "message": "was handed a document no window shows, so it cannot read a paste or a value.",
+      "fix": "Give the editor a field in a page's document: one made by createHTMLDocument, or a server's, has no window to parse with."
+    },
+    {
       "code": "rich-text-editor-not-allowed",
       "params": [
         "what"

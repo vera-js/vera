@@ -237,6 +237,51 @@ describe('rich-text-editor', () => {
     expect(field.value, ON).to.equal('<p>one</p>\n<p>two</p>\n<p>threeX</p>');
   });
 
+  it('a document change that takes the editor down mid-drag ends it with nothing thrown or said', async () => {
+    const { host, field } = place('<p>one</p><p>two</p><p>three</p>');
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    const [first, , third] = editorOf(host).children;
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const middle = (node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return [Math.round(left + width / 2), Math.round(top + height / 2)];
+    };
+    caretAfter(host, 'three');
+    await sendMouse({ type: 'move', position: middle(first) });
+    await until(() => handle() !== null && !handle().hidden && first.getAttribute('data-vera-block') === 'hovered', 'the handle on the first block', 2000);
+    const [hx, hy] = middle(handle());
+    await sendMouse({ type: 'move', position: [hx, hy] });
+    await sendMouse({ type: 'down' });
+    const below = Math.round(third.getBoundingClientRect().bottom + 2);
+    for (let y = hy; y <= below; y += 6) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+    await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
+    /** The page answers the change by taking the editor away, in the same task as the change: the drag's stop comes after. */
+    const thrown = [];
+    const said = [];
+    const onError = (event) => thrown.push(String(event.message ?? event.reason));
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onError);
+    const { error, warn } = console;
+    console.error = (...args) => said.push(args.join(' '));
+    console.warn = (...args) => said.push(args.join(' '));
+    try {
+      field.addEventListener('input', () => host.remove(), { once: true });
+      await sendKeys({ type: 'X' });
+      await until(() => !host.isConnected, 'CONTROL: the editor was taken down', 2000);
+      await frame();
+      await frame();
+    } finally {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onError);
+      console.error = error;
+      console.warn = warn;
+    }
+    await sendMouse({ type: 'up' });
+    expect([thrown, said], ON).to.deep.equal([[], []]);
+  });
+
   it('a block held at the bottom edge scrolls the page, and lands past what was seen', async () => {
     const { host, field } = place(Array.from({ length: 60 }, (_, i) => `<p>p${i}</p>`).join(''));
     host.style.display = 'block';

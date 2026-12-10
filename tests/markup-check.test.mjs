@@ -120,6 +120,17 @@ test('4. a paste is read in a document that runs nothing (CONTROL: in the page t
   assert.deepEqual([body.ownerDocument.defaultView, body.innerHTML], [null, '<img src="x"><p>a</p>']);
 });
 
+test('a document no window shows is refused by name, never parsed by another realm (CONTROL: the page\'s document parses)', () => {
+  assert.equal(plain.clean('<p>a</p>', document).innerHTML, '<p>a</p>', 'CONTROL');
+  /** A global parser present, as a page has one: refused all the same. */
+  globalThis.DOMParser = window.DOMParser;
+  try {
+    assert.throws(() => plain.clean('<p>a</p>', document.implementation.createHTMLDocument('')), /rich-text-editor-no-window/);
+  } finally {
+    delete globalThis.DOMParser;
+  }
+});
+
 test('an unknown element goes and its text stays, at any depth; comments go', () => {
   assert.equal(cleaned('<font color="red">a<o:p>b<blink><em>c</em></blink></o:p></font><!--[if mso]>d<![endif]-->'), 'ab<em>c</em>');
   assert.equal(cleaned(`<font>${'<b></b>'.repeat(150_000)}</font>`).length, 7 * 150_000, 'more children than a call takes arguments');

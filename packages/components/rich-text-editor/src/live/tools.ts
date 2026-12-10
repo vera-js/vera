@@ -89,7 +89,8 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
       /** From a view update, the mark is let go after it: a transaction is not dispatched inside another's update. */
       const stop = (later = false): void => {
         if (lift !== null) {
-          if (later) win.queueMicrotask(() => setLifted(view, null));
+          /** The change that ended the drag may also have taken the editor down: a page answering its input by removing it. */
+          if (later) win.queueMicrotask(() => view.isDestroyed || setLifted(view, null));
           else setLifted(view, null);
         }
         lift = null;

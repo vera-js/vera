@@ -201,6 +201,18 @@ const RICH_TEXT = [
       }
     },
   ],
+  [
+    'rich-text-editor: a paste read in a document no window shows',
+    () => {
+      const live = richText([]);
+      const windowless = document.implementation.createHTMLDocument('');
+      try {
+        live.prose.someProp('transformPastedHTML', (clean) => clean('<p>a</p>', { dom: windowless.body }));
+      } finally {
+        live.release();
+      }
+    },
+  ],
 ];
 
 const REJECTING = [...CROPS, ...SIGNATURES, ...RICH_TEXT, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice]];

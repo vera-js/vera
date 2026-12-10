@@ -147,7 +147,10 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
       return null;
     },
     clean: (html, doc) => {
-      const { body } = new (doc.defaultView as Window & typeof globalThis).DOMParser().parseFromString(html, 'text/html');
+      /** Never the global parser instead: that is another realm's in a frame, the very thing parsing by `doc` is for. */
+      const win = doc.defaultView as (Window & typeof globalThis) | null;
+      if (win === null) throw new Error(misuse('clean', 'rich-text-editor-no-window', __DEV__ && PROSE['rich-text-editor-no-window']()));
+      const { body } = new win.DOMParser().parseFromString(html, 'text/html');
       for (const { name } of [...body.attributes]) body.removeAttribute(name);
       for (const node of [...body.querySelectorAll('*')]) {
         const tag = node.localName;
