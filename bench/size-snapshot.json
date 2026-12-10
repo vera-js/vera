@@ -191,12 +191,12 @@
       "gzip": 366
     },
     "components/select": {
-      "raw": 34310,
-      "gzip": 10897
+      "raw": 34354,
+      "gzip": 10916
     },
     "select-elements": {
-      "raw": 34119,
-      "gzip": 10814
+      "raw": 34163,
+      "gzip": 10834
     },
     "select-fonts": {
       "raw": 1894,
