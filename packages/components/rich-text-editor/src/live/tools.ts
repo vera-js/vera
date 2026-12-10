@@ -11,17 +11,20 @@ import type { Node as ProseNode } from 'prosemirror-model';
 import { NodeSelection, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
 import { dropAt, moved } from './features.js';
-import { hoveredOf, isFocused, letGo, setLifted } from './marks.js';
+import { hoveredOf, isFocused, letGo, movableAt, setLifted } from './marks.js';
 import { scrollerOf, shownOf } from './scroller.js';
 
-/** The start of the top-level block the tools are for: the hovered one, else the selection's while the editor has focus, or null. */
+/**
+ * The start of the block the tools are for: the hovered one, else, while the editor has focus, the node a node selection holds or the block
+ * the caret is in (the innermost that can leave its holder whole: `movableAt`), or null.
+ */
 const blockOf = (state: EditorState): number | null => {
   const hovered = hoveredOf(state);
   if (hovered !== null) return hovered;
   if (!isFocused(state)) return null;
   const { selection } = state;
-  if (selection.$from.depth > 0) return selection.$from.before(1);
-  return selection instanceof NodeSelection ? selection.from : null;
+  if (selection instanceof NodeSelection) return selection.from;
+  return selection.$from.depth > 0 ? movableAt(selection.$from) : null;
 };
 
 /** By its structure, not by a class: a node adopted from another document keeps its own realm's prototype. */

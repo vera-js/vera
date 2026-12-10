@@ -241,6 +241,36 @@ describe('rich-text-editor', () => {
     await until(() => field.value === '<p>one</p>\n<p>two</p>\n<p>three</p>', 'one undo, back', 2000);
   });
 
+  it("a quote in a list's item has its own handle, and dragged by it below the list it leaves the list (CONTROL: a top paragraph's handle is its own)", async () => {
+    const { host } = place('<ol><li><p>soak</p><blockquote><p>ten minutes</p></blockquote></li><li><p>flatten</p></li></ol><p>after</p>');
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    await settled(host);
+    const editor = editorOf(host);
+    const handle = () => host.querySelector('[data-vera-part="handle"]');
+    const middle = (node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return [Math.round(left + width / 2), Math.round(top + height / 2)];
+    };
+    const after = editor.lastElementChild;
+    await sendMouse({ type: 'move', position: middle(after) });
+    await until(() => after.getAttribute('data-vera-block') === 'hovered', `${ON}: CONTROL, a top paragraph is its own block`, 2000);
+    const quote = editor.querySelector('ol blockquote');
+    await sendMouse({ type: 'move', position: middle(quote.firstElementChild) });
+    await until(() => quote.getAttribute('data-vera-block') === 'hovered' && editor.querySelector('ol').getAttribute('data-vera-block') !== 'hovered', `${ON}: the quote is hovered, not the list`, 2000);
+    await until(() => handle() !== null && !handle().hidden && Math.abs(handle().getBoundingClientRect().top - quote.getBoundingClientRect().top) < quote.getBoundingClientRect().height, `${ON}: the handle beside the quote`, 2000);
+    const [hx, hy] = middle(handle());
+    await sendMouse({ type: 'move', position: [hx, hy] });
+    await sendMouse({ type: 'down' });
+    const below = after.getBoundingClientRect().bottom + 2;
+    for (let y = hy; y <= below; y += 6) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+    await sendMouse({ type: 'move', position: [hx + 40, Math.round(below)] });
+    await until(() => !host.querySelector('[data-vera-part="drop-line"]').hidden, 'the line where it would go', 2000);
+    await sendMouse({ type: 'up' });
+    await until(() => editor.querySelector('ol blockquote') === null && editor.lastElementChild.tagName === 'BLOCKQUOTE', `${ON}: out of the list, below the paragraph`, 2000);
+    await sendMouse({ type: 'move', position: [2, 2] });
+  });
+
   /** A right-to-left editor's gutter is on its right, its start side, where the look reserves the room. */
   const gutterOf = async (html, dir) => {
     const { host, field } = place(html);
