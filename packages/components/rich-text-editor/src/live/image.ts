@@ -123,7 +123,8 @@ const send = (view: EditorView, first: Promise<string>, rest: readonly File[], {
     if (!view.isDestroyed) run('image', address);
   };
   let chain = first.then(put, ignore);
-  for (const file of rest) chain = chain.then(() => (view.isDestroyed ? undefined : upload(file)?.then(put, ignore)));
+  /** Each step caught on its own: an upload that throws for one file, the page's own bug, leaves the next and no rejection unhandled. */
+  for (const file of rest) chain = chain.then(() => (view.isDestroyed ? undefined : upload(file)?.then(put, ignore))).then(undefined, ignore);
 };
 
 /** The page's upload for the first file, then the rest: false, and nothing done, where the page has no upload. */

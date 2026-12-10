@@ -205,3 +205,23 @@ test('each file is its own upload: one the page refuses leaves the next to come 
   assert.equal(field.value, '<p>one</p>\n<figure><img src="https://pictures.example/b.png" alt=""><figcaption></figcaption></figure>');
   done();
 });
+
+test('an upload that throws for a later file leaves no rejection unhandled, and the files before it are in', async () => {
+  let unhandled = 0;
+  const count = () => unhandled++;
+  process.on('unhandledRejection', count);
+  const files = ['a.png', 'b.png'].map((name) => new win.File(['x'], name, { type: 'image/png' }));
+  const { view, field, caretAfter, done } = make('<p>one</p>', {
+    upload: (file) => {
+      if (file.name === 'b.png') throw new Error('the page\'s own bug');
+      return Promise.resolve('https://pictures.example/a.png');
+    },
+  });
+  caretAfter('one');
+  view.someProp('handlePaste', (paste) => paste(view, { clipboardData: { files, getData: () => '' } }, null));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  process.off('unhandledRejection', count);
+  assert.equal(field.value, '<p>one</p>\n<figure><img src="https://pictures.example/a.png" alt=""><figcaption></figcaption></figure>');
+  assert.equal(unhandled, 0);
+  done();
+});
