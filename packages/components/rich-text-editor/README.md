@@ -102,6 +102,9 @@ document.body.innerHTML = `
     <a data-vera-part="link-address" target="_blank" rel="noopener noreferrer"></a>
     <button type="button" data-format="link-edit">Edit</button>
     <button type="button" data-format="link">Unlink</button>
+    <button type="button" data-format="link-new-tab" aria-pressed="false">New tab</button>
+    <button type="button" data-format="link-rel" value="nofollow" aria-pressed="false">Nofollow</button>
+    <button type="button" data-format="link-rel" value="sponsored" aria-pressed="false">Sponsored</button>
   </div>
   ```
 - **Turn into:** `turn` makes the block one kind, with these values of its own: `paragraph`, `heading-1` … `heading-6`, `quote`,
