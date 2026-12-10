@@ -1,0 +1,102 @@
+/**
+ * **A long select in the three engines** (`@vera-components/select/window`): the rows drawn, the end reached by scrolling,
+ * the view held still while rows above it change size, and no drift through a grouped list. Booleans and numbers only.
+ */
+import { expect } from '@esm-bundle/chai';
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '../../packages/components/select/dist/development/vera-select.js';
+import { ON } from './engine.js';
+import { frames, until } from './until.js';
+
+wire([renderer, styles]);
+
+const many = (count, groups = 0) =>
+  Array.from({ length: count }, (_, i) => ({
+    label: `Option ${i}`,
+    value: `v${i}`,
+    ...(groups > 0 ? { group: `Group ${Math.floor(i / (count / groups))}` } : {}),
+  }));
+
+let box;
+beforeEach(() => {
+  box = document.body.appendChild(document.createElement('div'));
+});
+afterEach(() => box.remove());
+
+const place = async (options) => {
+  const select = box.appendChild(document.createElement('vera-select'));
+  select.options = options;
+  const root = select.shadowRoot;
+  await until(() => root.querySelector('[part="gap"]') !== null, 'the window drew', 4000);
+  const list = root.querySelector('[part="list"]');
+  const drawn = () => [...root.querySelectorAll('[part="option"]')];
+  const row = (index) => root.querySelector(`[part="option"][data-index="${index}"]`);
+  return { select, root, list, drawn, row };
+};
+
+it('1,500 options: the first open draws a window, and the list is as tall as every row', async () => {
+  const { select, list, drawn } = await place(many(1500));
+  select.open();
+  await frames(1);
+  const first = drawn().length;
+  await frames(3);
+  expect(first > 0 && first <= 100, `${ON}: drew ${first} rows on the first frame`).to.equal(true);
+  expect(drawn().length <= 100, `${ON}: drew ${drawn().length} rows`).to.equal(true);
+  /** CONTROL: the gaps stand for the rows not drawn. */
+  expect(list.scrollHeight > 1500 * 10, `${ON}: scrollHeight ${list.scrollHeight}`).to.equal(true);
+});
+
+it('scrolling to the end draws the last row, in view', async () => {
+  const { select, list, row } = await place(many(1500));
+  select.open();
+  await frames(2);
+  for (let i = 0; i < 10 && row(1499) === null; i++) {
+    list.scrollTop = list.scrollHeight;
+    await frames(3);
+  }
+  const last = row(1499);
+  expect(last !== null, `${ON}: the last row is drawn`).to.equal(true);
+  const r = last.getBoundingClientRect();
+  const l = list.getBoundingClientRect();
+  expect(r.bottom <= l.bottom + 1 && r.top >= l.top - 1, `${ON}: in view (${r.top}..${r.bottom} in ${l.top}..${l.bottom})`).to.equal(true);
+});
+
+it('rows above the view grow: the row at the top of the view stays within 1 px', async () => {
+  const { select, list, drawn } = await place(many(1500));
+  select.open();
+  await frames(2);
+  list.scrollTop = 8000;
+  await frames(4);
+  const l = list.getBoundingClientRect();
+  const seen = drawn().find((option) => option.getBoundingClientRect().top >= l.top);
+  const index = Number(seen.getAttribute('data-index'));
+  const above = drawn().filter((option) => Number(option.getAttribute('data-index')) < index);
+  expect(above.length > 0, `${ON}: CONTROL: drawn rows above the view`).to.equal(true);
+  const at = seen.getBoundingClientRect().top;
+  for (const option of above) option.style.minHeight = '80px';
+  await frames(4);
+  /** CONTROL: they did grow. */
+  expect(above[0].getBoundingClientRect().height >= 79, `${ON}: grew`).to.equal(true);
+  const now = seen.isConnected ? seen.getBoundingClientRect().top : Number.NaN;
+  expect(Math.abs(now - at) <= 1, `${ON}: moved from ${at} to ${now}`).to.equal(true);
+});
+
+it('grouped: down to the end and back, the first row is at the top again and every drawn group has its heading', async () => {
+  const { select, list, row, root } = await place(many(1500, 3));
+  select.open();
+  await frames(2);
+  for (let top = 0; top < list.scrollHeight; top += 3000) {
+    list.scrollTop = top;
+    await frames(2);
+    for (const group of root.querySelectorAll('[part="group"]'))
+      expect(group.querySelector('[part="group-label"]') !== null, `${ON}: a heading at ${top}`).to.equal(true);
+  }
+  list.scrollTop = 0;
+  await until(() => row(0) !== null, 'the first row again', 4000);
+  await frames(2);
+  const first = row(0).getBoundingClientRect().top;
+  const label = root.querySelector('[part="group-label"]').getBoundingClientRect().bottom;
+  expect(Math.abs(first - label) <= 1, `${ON}: the first row sits under its heading (${first} vs ${label})`).to.equal(true);
+});

@@ -49,6 +49,68 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     return rows.range({ top: Math.max(0, top - seen), height: seen * 3 });
   };
 
+  /** Draws again where the rows now in view are not the rows drawn. */
+  const follow = (): void => {
+    const next = rows.range({ top: Math.max(0, top - height), height: height * 3 });
+    if (next.start !== drawn.start || next.end !== drawn.end) redraw();
+  };
+
+  /**
+   * Rows change size without a draw (a font preview grows as its face loads): each drawn row is watched, once, and a
+   * change settles the list in the frame it is seen, before it paints. Rows no longer drawn are let go.
+   */
+  let sizes: ResizeObserver | null = null;
+  const watched = new Set<Element>();
+
+  const settle = (list: HTMLElement): void => {
+    height = list.clientHeight;
+    if (showing) {
+      showing = false;
+      list.scrollTop = top;
+    }
+    top = list.scrollTop;
+    const seen = rows.indexAt(top);
+    const before = rows.offsetOf(seen);
+    const drawnRows = list.querySelectorAll<HTMLElement>('[part="option"][data-index]:not([data-create])');
+    let sum = 0;
+    let measured = 0;
+    for (let i = 0; i < drawnRows.length; i++) {
+      const row = drawnRows[i];
+      const index = Number(row.dataset['index']);
+      const next = drawnRows[i + 1];
+      const rect = row.getBoundingClientRect();
+      /** Top to the next row's top where the next row is the next index; the row's own height otherwise. */
+      const size = next !== undefined && Number(next.dataset['index']) === index + 1 ? next.getBoundingClientRect().top - rect.top : rect.height;
+      if (size > 0) {
+        rows.measure(index, size);
+        sum += size;
+        measured++;
+      }
+    }
+    if (measured > 0) mean = sum / measured;
+    /** Rows above the view grew or shrank: the view moves with them, so what was in view stays. */
+    const moved = rows.offsetOf(seen) - before;
+    if (moved !== 0) {
+      list.scrollTop = top + moved;
+      top = list.scrollTop;
+    }
+    const Observer = list.ownerDocument.defaultView?.ResizeObserver;
+    if (Observer !== undefined) {
+      sizes ??= new Observer(() => settle(list));
+      for (const row of watched)
+        if (!row.isConnected) {
+          sizes.unobserve(row);
+          watched.delete(row);
+        }
+      for (let i = 0; i < drawnRows.length; i++)
+        if (!watched.has(drawnRows[i])) {
+          watched.add(drawnRows[i]);
+          sizes.observe(drawnRows[i]);
+        }
+    }
+    if (height > 0) follow();
+  };
+
   return {
     span: (count, keep) => {
       const { start, end } = range(count);
@@ -67,47 +129,14 @@ export const createWindow = (redraw: () => void): SelectWindow => {
         tail: total - rows.offsetOf(secondEnd),
       };
     },
-    settle: (list) => {
-      height = list.clientHeight;
-      if (showing) {
-        showing = false;
-        list.scrollTop = top;
-      }
-      top = list.scrollTop;
-      const seen = rows.indexAt(top);
-      const before = rows.offsetOf(seen);
-      const drawnRows = list.querySelectorAll<HTMLElement>('[part="option"][data-index]:not([data-create])');
-      let sum = 0;
-      let measured = 0;
-      for (let i = 0; i < drawnRows.length; i++) {
-        const row = drawnRows[i];
-        const index = Number(row.dataset['index']);
-        const next = drawnRows[i + 1];
-        const rect = row.getBoundingClientRect();
-        /** Top to the next row's top where the next row is the next index; the row's own height otherwise. */
-        const size = next !== undefined && Number(next.dataset['index']) === index + 1 ? next.getBoundingClientRect().top - rect.top : rect.height;
-        if (size > 0) {
-          rows.measure(index, size);
-          sum += size;
-          measured++;
-        }
-      }
-      if (measured > 0) mean = sum / measured;
-      /** Rows above the view grew or shrank: the view moves with them, so what was in view stays. */
-      const moved = rows.offsetOf(seen) - before;
-      if (moved !== 0) {
-        list.scrollTop = top + moved;
-        top = list.scrollTop;
-      }
-    },
+    settle,
     scrolled: (list) => {
       if (frame !== 0) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         top = list.scrollTop;
         height = list.clientHeight;
-        const next = rows.range({ top: Math.max(0, top - height), height: height * 3 });
-        if (next.start !== drawn.start || next.end !== drawn.end) redraw();
+        follow();
       });
     },
     show: (index) => {
