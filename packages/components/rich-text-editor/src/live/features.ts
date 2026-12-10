@@ -64,6 +64,58 @@ export const linkAt = (state: EditorState): { from: number; to: number; href: st
   return { from: base + from, to: base + to, href: at.attrs.href as string };
 };
 
+/**
+ * **What a link tells the reader's browser and search engines**, beyond its address: the `rel` words a page may set (`nofollow`,
+ * `sponsored`, `ugc` for search engines; `noopener`, `noreferrer` for the opened page), and `target="_blank"` for a new tab. Any other
+ * `rel` word in served markup is dropped, as `opener` is refused by the markup check.
+ */
+const RELS = ['nofollow', 'sponsored', 'ugc', 'noopener', 'noreferrer'];
+const relOf = (value: string | null | undefined): string | null => {
+  if (typeof value !== 'string') return null;
+  const words = value.toLowerCase().split(/\s+/);
+  const kept = RELS.filter((word) => words.includes(word));
+  return kept.length === 0 ? null : kept.join(' ');
+};
+
+/** The links the command acts on: the whole link at the caret, else the chosen range. */
+const linkRange = (state: EditorState): { from: number; to: number } | null => {
+  const { from, to, empty } = state.selection;
+  return empty ? linkAt(state) : { from, to };
+};
+
+/** Each link's own attributes in the range, changed by `next` (given the mark's attributes), one step; false where there is no link. */
+const relink = (state: EditorState, next: (attrs: Record<string, unknown>) => Record<string, unknown>, dispatch?: (tr: Transaction) => void): boolean => {
+  const type = markOf(state, 'link');
+  const range = type === undefined ? null : linkRange(state);
+  if (type === undefined || range === null) return false;
+  const tr = state.tr;
+  state.doc.nodesBetween(range.from, range.to, (node, pos) => {
+    const mark = node.isText ? type.isInSet(node.marks) : undefined;
+    if (mark !== undefined) tr.addMark(Math.max(pos, range.from), Math.min(pos + node.nodeSize, range.to), type.create(next(mark.attrs)));
+  });
+  if (!tr.docChanged) return false;
+  dispatch?.(tr);
+  return true;
+};
+
+/** Whether every link in the range says `has` of its attributes; false where there is none. */
+const everyLink = (state: EditorState, has: (attrs: Record<string, unknown>) => boolean): boolean => {
+  const type = markOf(state, 'link');
+  const range = type === undefined ? null : linkRange(state);
+  if (type === undefined || range === null) return false;
+  let any = false;
+  let all = true;
+  state.doc.nodesBetween(range.from, range.to, (node) => {
+    const mark = node.isText ? type.isInSet(node.marks) : undefined;
+    if (mark === undefined) return;
+    any = true;
+    if (!has(mark.attrs)) all = false;
+  });
+  return any && all;
+};
+
+const relHas = (word: string) => (attrs: Record<string, unknown>): boolean => (attrs.rel as string | null)?.split(' ').includes(word) === true;
+
 /** The innermost ancestor of the selection's start of `name`, with its depth, or null. */
 const around = (state: EditorState, name: string): { depth: number; level: unknown } | null => {
   const { $from } = state.selection;
@@ -83,15 +135,26 @@ export const inline: RichTextPlugin = {
   name: 'inline',
   marks: {
     link: {
-      attrs: { href: { validate: (value: unknown) => {
-        if (typeof value !== 'string' || !isSafeAddress(value)) throw new RangeError(misuse('href', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a link goes to http, https, mailto or tel')));
-      } } },
+      attrs: {
+        href: { validate: (value: unknown) => {
+          if (typeof value !== 'string' || !isSafeAddress(value)) throw new RangeError(misuse('href', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a link goes to http, https, mailto or tel')));
+        } },
+        rel: { default: null, validate: (value: unknown) => {
+          if (value !== null && (typeof value !== 'string' || relOf(value) !== value)) throw new RangeError(misuse('rel', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']("a link's rel is nofollow, sponsored, ugc, noopener and noreferrer, in that order")));
+        } },
+        newTab: { default: false, validate: 'boolean' },
+      },
       inclusive: false,
       parseDOM: [{ tag: 'a[href]', getAttrs: (dom) => {
         const href = dom.getAttribute('href') ?? '';
-        return isSafeAddress(href) ? { href } : false;
+        return isSafeAddress(href) ? { href, rel: relOf(dom.getAttribute('rel')), newTab: dom.getAttribute('target')?.toLowerCase() === '_blank' } : false;
       } }],
-      toDOM: (mark) => ['a', { href: mark.attrs.href as string }, 0],
+      toDOM: (mark) => {
+        const attrs: Record<string, string> = { href: mark.attrs.href as string };
+        if (mark.attrs.rel !== null) attrs.rel = mark.attrs.rel as string;
+        if (mark.attrs.newTab === true) attrs.target = '_blank';
+        return ['a', attrs, 0];
+      },
     },
     strong: { parseDOM: [{ tag: 'strong' }, { tag: 'b' }], toDOM: () => ['strong', 0] },
     em: { parseDOM: [{ tag: 'em' }, { tag: 'i' }], toDOM: () => ['em', 0] },
@@ -120,7 +183,13 @@ export const inline: RichTextPlugin = {
         return true;
       }
       if (empty || !isSafeAddress(value)) return false;
-      dispatch?.(state.tr.addMark(from, to, type.create({ href: value })));
+      /** A new address for a link keeps what it tells (its `rel`, its new tab): `link-edit` then `link` changes only the address. */
+      let kept: Record<string, unknown> = {};
+      state.doc.nodesBetween(from, to, (node) => {
+        const mark = node.isText ? type.isInSet(node.marks) : undefined;
+        if (mark !== undefined && kept.href === undefined) kept = mark.attrs;
+      });
+      dispatch?.(state.tr.addMark(from, to, type.create({ ...kept, href: value })));
       return true;
     },
     /** The whole link the caret is in, chosen: what a page's address field, opened on `beforeformat`, then changes in place. */
@@ -130,8 +199,23 @@ export const inline: RichTextPlugin = {
       dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, run.from, run.to)));
       return true;
     },
+    /** One `rel` word on the links at the caret or in the selection, or off where every one has it, as Bold toggles. */
+    'link-rel': (value) => (state, dispatch) => {
+      if (value === undefined || !RELS.includes(value)) return false;
+      const on = !everyLink(state, relHas(value));
+      return relink(state, (attrs) => ({ ...attrs, rel: relOf(on ? `${attrs.rel ?? ''} ${value}` : ((attrs.rel as string | null) ?? '').split(' ').filter((word) => word !== value).join(' ')) }), dispatch);
+    },
+    /** The links open in a new tab, or not where every one does. */
+    'link-new-tab': () => (state, dispatch) => {
+      const on = !everyLink(state, (attrs) => attrs.newTab === true);
+      return relink(state, (attrs) => ({ ...attrs, newTab: on }), dispatch);
+    },
   },
-  active: { bold: hasMark('strong'), italic: hasMark('em'), strike: hasMark('strike'), code: hasMark('code'), link: hasMark('link') },
+  active: {
+    bold: hasMark('strong'), italic: hasMark('em'), strike: hasMark('strike'), code: hasMark('code'), link: hasMark('link'),
+    'link-rel': (state, value) => value !== undefined && everyLink(state, relHas(value)),
+    'link-new-tab': (state) => everyLink(state, (attrs) => attrs.newTab === true),
+  },
   keys: { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-Shift-x': 'strike', 'Mod-e': 'code' },
   labels: { bold: 'Bold', italic: 'Italic', strike: 'Strikethrough', code: 'Inline code' },
 };

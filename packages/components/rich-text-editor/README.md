@@ -43,7 +43,9 @@ document.body.innerHTML = `
   submitted.
 - **Commands,** by a button's `data-format` anywhere in the element, with markdown-editor's names: `bold`, `italic`, `strike`, `code`, `link`
   (`value` is the address; with none the whole link at the caret goes, a bold word inside it too), `link-edit` (the whole link at the caret
-  chosen, for the page's own address field to change), `heading` (`value` is the level, 2 without one; the same level again is a
+  chosen, for the page's own address field to change; a new address keeps the link's `rel` and new tab), `link-rel` (`value` is one of `nofollow`,
+  `sponsored`, `ugc`, `noopener`, `noreferrer`: on for the link at the caret, or every link chosen, and off where each has it), `link-new-tab`
+  (`target="_blank"`, toggled the same way; a served link keeps these, any other `rel` word or `target` is dropped), `heading` (`value` is the level, 2 without one; the same level again is a
   paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets` and `numbers` (off in a list of that kind, the other kind in the other; blocks of different kinds, or a heading, become one list, as Turn into makes it), `indent`, `outdent`, `move-up`, `move-down` (the blocks the selection touches change place with the one above or below, the selection with them), `insert` (the `/` list on a new paragraph), `turn` (below), `image` and `image-alt` (below), `undo` and `redo`. A button with
   `aria-pressed` says whether its command is on at the selection, and an item with `aria-checked` the same. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
   before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
