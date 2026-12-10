@@ -310,6 +310,42 @@ describe('rich-text-editor', () => {
     window.scrollTo(0, 0);
   });
 
+  it('a block held at the bottom edge of a scrolled pane scrolls the pane, and lands past its fold', async () => {
+    const { host, field } = place(Array.from({ length: 60 }, (_, i) => `<p>p${i}</p>`).join(''));
+    host.style.display = 'block';
+    host.style.paddingInlineStart = '4rem';
+    /** The pane, as a CMS lays an editor out: a fixed height, scrolled by itself, with the page short of a scroll. */
+    const pane = host.closest('form');
+    pane.style.cssText = 'display: block; height: 400px; overflow-y: auto';
+    try {
+      await settled(host);
+      window.scrollTo(0, 0);
+      pane.scrollTop = 0;
+      await frame();
+      const first = editorOf(host).children[0];
+      const handle = () => host.querySelector('[data-vera-part="handle"]');
+      const { left, top, width, height } = first.getBoundingClientRect();
+      await sendMouse({ type: 'move', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+      await until(() => handle() !== null && !handle().hidden, 'the handle on the first block', 2000);
+      const box = handle().getBoundingClientRect();
+      const [hx, hy] = [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+      await sendMouse({ type: 'move', position: [hx, hy] });
+      await sendMouse({ type: 'down' });
+      const fold = pane.getBoundingClientRect().bottom;
+      for (let y = hy; y <= fold - 6; y += 12) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+      const seenBefore = [...editorOf(host).children].filter((node) => node.getBoundingClientRect().top < fold).length;
+      /** CONTROL: the pane scrolled, from its top, before where the block lands is read. */
+      await until(() => pane.scrollTop > 800, 'the pane scrolled while held at its edge', 8000);
+      await sendMouse({ type: 'up' });
+      await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
+      const order = field.value.split('\n');
+      expect(order.indexOf('<p>p0</p>') > seenBefore, `${ON}: landed at ${order.indexOf('<p>p0</p>')}, ${seenBefore} were seen`).to.equal(true);
+    } finally {
+      pane.style.cssText = '';
+      window.scrollTo(0, 0);
+    }
+  });
+
   it('the prompt is on the empty block the caret is in, never in the value', async () => {
     const { host, field } = place('<p>one</p><p></p>');
     await settled(host);

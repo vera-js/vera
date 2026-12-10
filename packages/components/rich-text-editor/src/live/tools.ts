@@ -29,6 +29,18 @@ const isElement = (node: Node | null | undefined): node is HTMLElement => node?.
 /** How near the seen edge, in pixels, a dragged block scrolls the page. */
 const EDGE = 56;
 
+/**
+ * The nearest box around the editor that scrolls up and down now, or null for the page: an editor in a scrolled pane (a CMS's usual
+ * layout) has its blocks out of sight in the pane, which the page's scroll never brings in. Read once, at the lift.
+ */
+const scrollerOf = (from: Element, win: Window): Element | null => {
+  for (let node = from.parentElement; node !== null && node !== from.ownerDocument.documentElement; node = node.parentElement) {
+    const { overflowY } = win.getComputedStyle(node);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) return node;
+  }
+  return null;
+};
+
 export type ToolsOptions = {
   /** Where the pointer is let go: the host, which it leaves only when it leaves both the text and the gutter. */
   host: HTMLElement;
@@ -86,6 +98,8 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
       /** The pointer's last place while a block is lifted, and the frame that scrolls the page at an edge. */
       let last: { x: number; y: number } | null = null;
       let scrolling = 0;
+      /** The pane that scrolls at its edges during this drag, or null for the page. */
+      let pane: Element | null = null;
       /** From a view update, the mark is let go after it: a transaction is not dispatched inside another's update. */
       const stop = (later = false): void => {
         if (lift !== null) {
@@ -95,23 +109,31 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
         }
         lift = null;
         last = null;
+        pane = null;
         line.hidden = true;
         win.cancelAnimationFrame(scrolling);
         scrolling = 0;
       };
       /**
-       * Near the top or the bottom of what is seen, the page scrolls, faster the nearer, so a block can go where the screen does not yet show:
-       * on a long page and on a phone that is most of it. Each frame then finds the place under the pointer again.
+       * Near the top or the bottom of what is seen, the pane the editor is in scrolls, or the page, faster the nearer, so a block can go
+       * where the screen does not yet show: on a long page and on a phone that is most of it. Each frame then finds the place under the
+       * pointer again.
        */
       const edgeScroll = (): void => {
         scrolling = 0;
         if (lift === null || last === null) return;
+        /** What the viewport shows, cut to the pane's box. */
         const seen = win.visualViewport;
-        const top = (seen?.offsetTop ?? 0) + EDGE;
-        const bottom = (seen?.offsetTop ?? 0) + (seen?.height ?? win.innerHeight) - EDGE;
+        const shownTop = seen?.offsetTop ?? 0;
+        const shownBottom = shownTop + (seen?.height ?? win.innerHeight);
+        const box = pane?.getBoundingClientRect();
+        const top = Math.max(shownTop, box?.top ?? shownTop) + EDGE;
+        const bottom = Math.min(shownBottom, box?.bottom ?? shownBottom) - EDGE;
         const by = last.y < top ? -Math.ceil((top - last.y) / 4) : last.y > bottom ? Math.ceil((last.y - bottom) / 4) : 0;
         if (by === 0) return;
-        win.scrollBy(0, by);
+        /** A pane at its end hands on to the page, as a wheel does. */
+        if (pane !== null && (by < 0 ? pane.scrollTop > 0 : pane.scrollTop + pane.clientHeight < pane.scrollHeight)) pane.scrollTop += by;
+        else win.scrollBy(0, by);
         follow(last.x, last.y);
       };
       const follow = (x: number, y: number): void => {
@@ -157,6 +179,8 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
           const node = at === null ? null : view.state.doc.nodeAt(at);
           if (at === null || node === null || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 6) return;
           lift = { from: at, node, target: null };
+          /** Once per drag: a call, not pasted into the pointer handler. */
+          pane = /*@__NOINLINE__*/ scrollerOf(view.dom, win);
           setLifted(view, at);
         }
         follow(event.clientX, event.clientY);
@@ -193,11 +217,11 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
         }
       };
       doc.addEventListener('keydown', onKey);
-      /** A wheel's scroll mid-drag moves what is under the pointer. */
+      /** A wheel's scroll mid-drag moves what is under the pointer: the page's, or a pane's, which does not bubble, so heard on the way down. */
       const onScroll = (): void => {
         if (last !== null) follow(last.x, last.y);
       };
-      win.addEventListener('scroll', onScroll, { passive: true });
+      doc.addEventListener('scroll', onScroll, { passive: true, capture: true });
 
       const place = (state: EditorState): void => {
         at = view.editable ? blockOf(state) : null;
@@ -237,7 +261,7 @@ export const tools = ({ host, run }: ToolsOptions): Plugin =>
         destroy: () => {
           host.removeEventListener('pointerleave', onLeave);
           doc.removeEventListener('keydown', onKey);
-          win.removeEventListener('scroll', onScroll);
+          doc.removeEventListener('scroll', onScroll, { capture: true });
           win.cancelAnimationFrame(scrolling);
           line.remove();
           handle.remove();
