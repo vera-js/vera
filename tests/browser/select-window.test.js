@@ -64,14 +64,15 @@ it('scrolling to the end draws the last row, in view', async () => {
   expect(r.bottom <= l.bottom + 1 && r.top >= l.top - 1, `${ON}: in view (${r.top}..${r.bottom} in ${l.top}..${l.bottom})`).to.equal(true);
 });
 
-it('rows above the view grow: the row at the top of the view stays within 1 px', async () => {
+it('rows above the view grow: the row at the top edge of the view stays within 1 px', async () => {
   const { select, list, drawn } = await place(many(1500));
   select.open();
   await frames(2);
   list.scrollTop = 8000;
   await frames(4);
   const l = list.getBoundingClientRect();
-  const seen = drawn().find((option) => option.getBoundingClientRect().top >= l.top);
+  /** The row the top edge cuts, as scroll anchoring keeps it: its own growth moves the rows below it, not it. */
+  const seen = drawn().find((option) => option.getBoundingClientRect().bottom > l.top);
   const index = Number(seen.getAttribute('data-index'));
   const above = drawn().filter((option) => Number(option.getAttribute('data-index')) < index);
   expect(above.length > 0, `${ON}: CONTROL: drawn rows above the view`).to.equal(true);
