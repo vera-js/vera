@@ -44,7 +44,7 @@ document.body.innerHTML = `
 - **Commands,** by a button's `data-format` anywhere in the element, with markdown-editor's names: `bold`, `italic`, `strike`, `code`, `link`
   (`value` is the address; with none the whole link at the caret goes, a bold word inside it too), `link-edit` (the whole link at the caret
   chosen, for the page's own address field to change), `heading` (`value` is the level, 2 without one; the same level again is a
-  paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets` and `numbers` (off in a list of that kind, the other kind in the other; blocks of different kinds, or a heading, become one list, as Turn into makes it), `indent`, `outdent`, `move-up`, `move-down` (the block the selection is in changes place with its neighbor), `insert` (the `/` list on a new paragraph), `turn` (below), `undo` and `redo`. A button with
+  paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets` and `numbers` (off in a list of that kind, the other kind in the other; blocks of different kinds, or a heading, become one list, as Turn into makes it), `indent`, `outdent`, `move-up`, `move-down` (the block the selection is in changes place with its neighbor), `insert` (the `/` list on a new paragraph), `turn` (below), `image` and `image-alt` (below), `undo` and `redo`. A button with
   `aria-pressed` says whether its command is on at the selection, and an item with `aria-checked` the same. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
   before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
 - **Keys:** Mod-B, Mod-I, Mod-Shift-X, Mod-E (code), Mod-Z, Mod-Shift-Z and Mod-Y, Shift-Enter (a line break), Mod-Enter (out of a code block), Enter at the end of a code block after two empty lines (out of it, the two lines gone: the `code-enter` command), Alt-ArrowUp and Alt-ArrowDown (move the block), Alt-F10 (to the toolbar, while it is shown: at its `tabindex="0"` control if it roves, as Tab enters it, else its first) and Escape in the toolbar (back to the text, unless a control in it used the Escape).
@@ -67,6 +67,22 @@ document.body.innerHTML = `
   scrolled pane or a transformed ancestor never clips or moves it, anchored to a node of ours on the selection's box (the
   `selection-anchor` part); the look places it with `position-anchor: var(--_vera-rich-text-editor-anchor)`. A toolbar that is already
   a popover of the page's stays the page's, and development says so. Where the engine has no popovers, it stays where the page put it.
+- **Images:** a figure, its picture and a caption the user writes, as `<figure><img src alt><figcaption>…</figcaption></figure>`; a bare
+  `<img>` in a text is read as one with no caption. Its address loads from http, https or a relative path, and a text with any other is
+  kept in the textarea. `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one,
+  with the caret in its caption; `image-alt` (its value is the words) sets the alt text of the figure the caret is in or that is chosen. Your
+  picker or field runs them, as for `link`. **Uploads are yours:** an image file pasted or dropped on the text goes to `editor.upload`,
+  and the address it answers is put in by `image`, so `beforeformat` is asked; one it refuses puts nothing in. Without `upload`, a pasted
+  file is the engine's.
+
+  ```js
+  editor.upload = async (file) => {
+    const body = new FormData();
+    body.append('picture', file);
+    const response = await fetch('/pictures', { method: 'POST', body });
+    return (await response.json()).address;
+  };
+  ```
 - **Links:** an address (http, https, mailto, tel) pasted over chosen text links it, rather than taking its place, by the `link` command,
   so `beforeformat` is asked; any other paste is a paste. A `data-vera-part="link-card"` of the page's in the element, marked `hidden`,
   is the link card: while the caret is in a link and the editor or the card has the focus, it floats under the link (in the top layer, like
