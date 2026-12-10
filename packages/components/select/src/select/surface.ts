@@ -277,5 +277,6 @@ export const selectSurface = {
     '--vera-focus',
     '--vera-danger',
     '--vera-shadow',
+    '--vera-select-font-failed-opacity',
   ],
 } as const satisfies ComponentSurface;
