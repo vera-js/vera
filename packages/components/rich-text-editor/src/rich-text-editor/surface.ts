@@ -30,6 +30,8 @@ export const richTextEditorSurface = {
     { name: 'toolbar', description: 'The author\'s role="toolbar", named so: at the editor\'s top, or beside the selection with toolbar="floating".' },
     { name: 'turn-label', description: 'Written by the page in a Turn into control\'s trigger: the editor writes the checked item\'s words in it, the kind the block is, and gives the page\'s own back.' },
     { name: 'selection-anchor', description: 'With toolbar="floating", the one node of ours on the selection\'s box that the toolbar is anchored to, made when it first floats.' },
+    { name: 'link-card', description: 'The page\'s card for the link the caret is in, marked hidden: floated under the link while the caret is in it, with the page\'s own buttons.' },
+    { name: 'link-address', description: 'The anchor in the link card: the editor gives it the link\'s address and its words, and gives the page\'s back.' },
     { name: 'placeholder', description: 'The empty block that shows the textarea\'s placeholder or the prompt, in data-placeholder.' },
     { name: 'handle', description: 'A button in the gutter beside the block under the pointer, or the caret\'s: a press selects the block, a drag moves it.' },
     { name: 'inserter', description: 'The + beside the handle: a new paragraph after the block, with the / list open on it.' },

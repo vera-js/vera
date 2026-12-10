@@ -98,6 +98,14 @@
               "description": "With toolbar=\"floating\", the one node of ours on the selection's box that the toolbar is anchored to, made when it first floats."
             },
             {
+              "name": "link-card",
+              "description": "The page's card for the link the caret is in, marked hidden: floated under the link while the caret is in it, with the page's own buttons."
+            },
+            {
+              "name": "link-address",
+              "description": "The anchor in the link card: the editor gives it the link's address and its words, and gives the page's back."
+            },
+            {
               "name": "placeholder",
               "description": "The empty block that shows the textarea's placeholder or the prompt, in data-placeholder."
             },

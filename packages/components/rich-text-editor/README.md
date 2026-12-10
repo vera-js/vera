@@ -42,7 +42,8 @@ document.body.innerHTML = `
   An empty document is an empty value. A value your script writes on it is taken in when the editor is focused, a command runs or the form is
   submitted.
 - **Commands,** by a button's `data-format` anywhere in the element, with markdown-editor's names: `bold`, `italic`, `strike`, `code`, `link`
-  (`value` is the address; with none the link at the caret goes), `heading` (`value` is the level, 2 without one; the same level again is a
+  (`value` is the address; with none the whole link at the caret goes, a bold word inside it too), `link-edit` (the whole link at the caret
+  chosen, for the page's own address field to change), `heading` (`value` is the level, 2 without one; the same level again is a
   paragraph), `paragraph`, `quote`, `divider`, `code-block`, `bullets`, `numbers`, `indent`, `outdent`, `move-up`, `move-down` (the block the selection is in changes place with its neighbor), `insert` (the `/` list on a new paragraph), `turn` (below), `undo` and `redo`. A button with
   `aria-pressed` says whether its command is on at the selection, and an item with `aria-checked` the same. `beforeformat` (bubbling, cancelable, `detail: { name, value }`) is asked
   before a command changes the text, and only when it would. `format(name, value?)` runs one from a script.
@@ -66,6 +67,20 @@ document.body.innerHTML = `
   scrolled pane or a transformed ancestor never clips or moves it, anchored to a node of ours on the selection's box (the
   `selection-anchor` part); the look places it with `position-anchor: var(--_vera-rich-text-editor-anchor)`. A toolbar that is already
   a popover of the page's stays the page's, and development says so. Where the engine has no popovers, it stays where the page put it.
+- **Links:** an address (http, https, mailto, tel) pasted over chosen text links it, rather than taking its place, by the `link` command,
+  so `beforeformat` is asked; any other paste is a paste. A `data-vera-part="link-card"` of the page's in the element, marked `hidden`,
+  is the link card: while the caret is in a link and the editor or the card has the focus, it floats under the link (in the top layer, like
+  the floating toolbar, and placed by the look the same way), and its `data-vera-part="link-address"` anchor gets the link's address
+  (shown without its scheme or `www.`). Its buttons are the page's, by command name: `link` with no value unlinks, `link-edit` chooses the
+  link. Escape in it goes back to the text. The page's `hidden`, address and text are given back when the editor goes.
+
+  ```html
+  <div data-vera-part="link-card" hidden>
+    <a data-vera-part="link-address" target="_blank" rel="noopener noreferrer"></a>
+    <button type="button" data-format="link-edit">Edit</button>
+    <button type="button" data-format="link">Unlink</button>
+  </div>
+  ```
 - **Turn into:** `turn` makes the block one kind, with these values of its own: `paragraph`, `heading-1` … `heading-6`, `quote`,
   `code-block`, `bullets`, `numbers`. It never toggles (the single buttons do): on the kind the block already is, it does nothing. Out of
   any list or quote first, so a list item turned into a heading is a heading among the blocks; all of it is one step of undo. A selection
