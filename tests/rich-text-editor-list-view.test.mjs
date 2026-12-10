@@ -120,6 +120,22 @@ test('a keystroke rewrites its own row only: every other row is the same element
   const touched = new Set(records.map((record) => (record.target.nodeType === 1 ? record.target : record.target.parentElement).closest('[data-vera-part="list-view-item"]')));
   assert.deepEqual([...touched].map((item) => item?.getAttribute('aria-label')), ['Paragraph: one!'], 'only the typed row is written');
   for (let i = 0; i < before.length; i++) assert.equal(after[i], before[i], `row ${i} is the same element`);
+  assert.equal(records.filter((record) => record.attributeName === 'aria-selected' || record.attributeName === 'tabindex').length, 0, 'no chosen-row or Tab-stop write');
+  done();
+});
+
+test('the caret moving to another block moves aria-selected by two writes, whatever the length of the document', () => {
+  const { nav, caret, done } = make(`<p>first</p>${'<p>more</p>'.repeat(200)}<p>last</p>`);
+  caret('first');
+  const seen = new win.MutationObserver(() => {});
+  seen.observe(nav, { subtree: true, attributes: true });
+  caret('last');
+  const records = seen.takeRecords();
+  seen.disconnect();
+  assert.deepEqual(records.map((record) => `${record.target.getAttribute('aria-label')} ${record.attributeName}=${record.target.getAttribute(record.attributeName)}`), [
+    'Paragraph: first aria-selected=false',
+    'Paragraph: last aria-selected=true',
+  ]);
   done();
 });
 

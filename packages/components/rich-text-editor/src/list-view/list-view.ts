@@ -6,7 +6,8 @@
  * the rows (one Tab stop); Enter or Space chooses; Alt+↑ and Alt+↓ move the row's block among its own, as the editor's own keys do. A row's
  * handle slid moves its block, into a container or among another list's items too, by the editor's own move: one transaction, one undo.
  *
- * A row is kept while its block is the same node, so a keystroke rewrites the one row whose text changed. The nav is given back as it was
+ * A row is kept while its block is the same node, so typing in a block rewrites its row alone, and the chosen row and the Tab stop move by
+ * two attribute writes each. The nav is given back as it was
  * found when the editor goes.
  */
 import { Plugin, NodeSelection, Selection, TextSelection } from 'prosemirror-state';
@@ -80,7 +81,10 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
         let rows: Row[] = [];
         let items: HTMLLIElement[] = [];
         let drawn: ProseNode | null = null;
+        /** The chosen row's index, its element (the one with aria-selected="true"), and the row with the one Tab stop. */
         let chosen = -1;
+        let selected: HTMLLIElement | null = null;
+        let roving: HTMLLIElement | null = null;
 
         const itemOf = (row: Row, old: HTMLLIElement | undefined): HTMLLIElement => {
           const item = old ?? doc.createElement('li');
@@ -88,6 +92,7 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
             item.setAttribute('role', 'treeitem');
             item.setAttribute('data-vera-part', 'list-view-item');
             item.tabIndex = -1;
+            item.setAttribute('aria-selected', 'false');
             const handle = doc.createElement('span');
             handle.setAttribute('data-vera-part', 'list-view-handle');
             handle.innerHTML = GRIP;
@@ -113,7 +118,7 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
           drawn = now;
           const before = rows;
           const had = items;
-          const focused = had.indexOf(doc.activeElement as HTMLLIElement);
+          const focused = tree.contains(doc.activeElement) ? had.indexOf(doc.activeElement as HTMLLIElement) : -1;
           rows = rowsOf(now);
           items = rows.map((row, i) => {
             const old = had[i];
@@ -125,27 +130,44 @@ export const listView = (nav: HTMLElement, { names = {} }: ListViewOptions = {})
           for (let i = items.length; i < had.length; i++) had[i]?.remove();
           for (let i = 0; i < items.length; i++) if (tree.children[i] !== items[i]) tree.insertBefore(items[i] as Node, tree.children[i] ?? null);
           if (focused >= 0 && focused < items.length && doc.activeElement !== items[focused]) items[focused]?.focus();
-          chosen = -1;
         };
 
-        /** The chosen row: the innermost row whose block holds the selection's start; it alone has `aria-selected`. */
+        /**
+         * The chosen row: the innermost row whose block holds the selection's start; it alone has `aria-selected`. The rows are in position
+         * order, a container's own between it and the next top block, so it is the last row at or before the start (a binary search), or
+         * that row's container where the start is past it.
+         */
         const mark = (): void => {
           const { from } = view.state.selection;
+          let lo = 0;
+          let hi = rows.length - 1;
           let at = -1;
-          for (let i = 0; i < rows.length; i++) {
-            const row = rows[i] as Row;
-            if (from >= row.pos && from <= row.pos + row.node.nodeSize) at = i;
+          while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            if ((rows[mid] as Row).pos <= from) {
+              at = mid;
+              lo = mid + 1;
+            } else hi = mid - 1;
           }
-          if (at === chosen) return;
+          while (at >= 0 && from > (rows[at] as Row).pos + (rows[at] as Row).node.nodeSize) at = (rows[at] as Row).level === 1 ? -1 : at - 1;
           chosen = at;
-          for (let i = 0; i < items.length; i++) items[i]?.setAttribute('aria-selected', String(i === at));
-          if (tree.querySelector('[tabindex="0"]') === null) (items[at] ?? items[0])?.setAttribute('tabindex', '0');
+          const item = items[at] ?? null;
+          if (item !== selected) {
+            if (selected?.isConnected === true) selected.setAttribute('aria-selected', 'false');
+            item?.setAttribute('aria-selected', 'true');
+            selected = item;
+          }
+          if (roving === null || !roving.isConnected) {
+            roving = item ?? items[0] ?? null;
+            if (roving !== null) roving.tabIndex = 0;
+          }
         };
 
         const rove = (to: number): void => {
           const next = items[Math.max(0, Math.min(items.length - 1, to))];
           if (next === undefined) return;
-          for (const item of items) item.tabIndex = -1;
+          if (roving !== null) roving.tabIndex = -1;
+          roving = next;
           next.tabIndex = 0;
           next.focus();
         };
