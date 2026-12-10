@@ -34,6 +34,8 @@ export type LiveOptions = {
 };
 
 export type Live = LiveField & {
+  /** The engine's own view, for this package's tests: the element never hands it out. */
+  prose: EditorView;
   /** Runs a command by its name; false where none has that name, it had nothing to do, the page refused it, or nothing may be written. */
   format: (name: string, value?: string) => boolean;
   /** Whether `name` is on at the selection, by the plugin that knows; false where none does. */
@@ -109,11 +111,12 @@ export const createLive = ({ field, label, plugins: given, lossy, prompt, before
       doc: first,
       schema,
       plugins: [
+        /** First: while the list is open, its keys are its own. */
+        inserter(plugins.flatMap((plugin) => (plugin.insert ?? []).map((item) => ({ ...item, group: item.group ?? plugin.name }))), run),
         ...keys,
         keymap(BASE_KEYS),
         ...plugins.flatMap((plugin) => plugin.proseMirror ?? []),
         blockMarks({ placeholder: () => field.placeholder, prompt }),
-        inserter(plugins.flatMap((plugin) => (plugin.insert ?? []).map((item) => ({ ...item, group: item.group ?? plugin.name }))), run),
       ],
     }),
     attributes: attributesOf,
@@ -139,11 +142,13 @@ export const createLive = ({ field, label, plugins: given, lossy, prompt, before
         write(value.write(view.state.doc));
         tellField(field, 'input');
       }
-      onMove();
+      /** A hover or a redraw changes nothing a button says. */
+      if (tr.docChanged || tr.selectionSet || tr.storedMarksSet) onMove();
     },
   });
 
   const live: Live = {
+    prose: view,
     view: {
       dom: view.dom,
       scrollDOM: view.dom,

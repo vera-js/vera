@@ -23,6 +23,15 @@ const spaceless = (text: string): string => text.replace(/\s+/g, '');
 
 /** The attributes whose loss loses meaning while the tag and the text stay. `colspan` and `rowspan` join them with tables. */
 const MEANING = ['href', 'src', 'alt'];
+/** Elements whose text is not prose: a paste from a word processor or a whole document brings them. */
+const NO_PROSE = 'style, script, template, noscript, title, meta, link';
+
+/**
+ * Each `<pre>`'s text, to the space. One newline right after `<pre>` is dropped by the HTML parser and not by a tree drawn from nodes, so it is
+ * dropped on both sides.
+ */
+const preformatted = (root: Element): string => [...root.querySelectorAll('pre')].map((pre) => (pre.textContent ?? '').replace(/^\n/, '')).join('\u0000');
+
 /** How many times each value of `name` is in `root`. */
 const valuesOf = (root: Element, name: string): Map<string, number> => {
   const counted = new Map<string, number>();
@@ -53,16 +62,13 @@ export const valueOf = (schema: Schema, check: MarkupCheck, harmless: ReadonlySe
       const tag = element.localName;
       if (!known.has(tag) && !harmless.has(tag)) lost.add(`<${tag}>`);
     }
+    /** What is in a style or a script is no prose: its element is counted above, by its tag, and its text is not. */
+    for (const element of raw.querySelectorAll(NO_PROSE)) element.remove();
     if (spaceless(raw.textContent ?? '') !== spaceless(read.textContent)) lost.add('text');
-    const preformatted = (root: Element): string => [...root.querySelectorAll('pre')].map((pre) => pre.textContent).join('\u0000');
     if (preformatted(raw) !== preformatted(box)) lost.add('<pre> spacing');
     for (const name of MEANING) {
       const kept = valuesOf(box, name);
-      for (const value of valuesOf(raw, name)) {
-        const left = kept.get(value) ?? 0;
-        if (left === 0) lost.add(name);
-        else kept.set(value, left - 1);
-      }
+      for (const [value, count] of valuesOf(raw, name)) if ((kept.get(value) ?? 0) < count) lost.add(name);
     }
     box.replaceChildren();
     return [...lost];

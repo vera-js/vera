@@ -44,8 +44,8 @@ const make = (field, given = {}) => {
   field.after(live.view.dom);
   return live;
 };
-/** The view itself, from its node: the live answer hands out only what swapField asks for. */
-const viewOf = (live) => live.view.dom.pmViewDesc.view ?? live.view.dom.pmView;
+/** The engine's view, which the live module keeps for tests. */
+const viewOf = (live) => live.prose;
 const selectText = (live, text) => {
   const view = viewOf(live);
   let found = -1;
@@ -80,8 +80,9 @@ test('one empty paragraph is no text: the field is as empty as it began', () => 
 
 test('a text the schema would lose part of is kept in the textarea, unless lossy', () => {
   for (const [html, lost] of [
-    ['<p>a</p><video src="https://a.b/v.mp4"></video>', ['<video>']],
-    ['<p>a<script>b()</script></p>', ['<script>', 'text']],
+    ['<p>a</p><video src="https://a.b/v.mp4"></video>', ['<video>', 'src']],
+    ['<p>a<script>b()</script></p>', ['<script>']],
+    ['<p>a</p><style>p{margin:0}</style>', ['<style>']],
     ['<p>a</p><table><tr><td>x</td></tr></table>', ['<table>', '<tbody>', '<tr>', '<td>']],
     /** The tag and the text come back, the address does not. */
     ['<p><a href="javascript:go()">a</a></p>', ['href']],
@@ -98,7 +99,9 @@ test('a text the schema would lose part of is kept in the textarea, unless lossy
     live.release();
   }
   /** CONTROL: what the schema reads whole is never kept. */
-  make(fieldOf('<h3>a</h3><ul><li><p>b</p></li></ul><blockquote><p><em>c</em></p></blockquote><p><a href="https://a.b/">d</a></p><pre>  e\n    f</pre>')).release();
+  make(fieldOf('<h3>a</h3><ul><li><p>b</p></li></ul><blockquote><p><em>c</em></p></blockquote><p><a href="https://a.b/">d</a></p><pre>  e\n    f</pre><pre>\n\ng</pre>')).release();
+  /** A style a plugin calls harmless goes without the text being kept: its rules are not prose. */
+  make(fieldOf('<p>a</p><style>p{margin:0}</style>'), { plugins: [{ name: 'word', harmless: ['style'] }] }).release();
 });
 
 test('a drawing that is not allowed is drawn as a plain box, and development names the plugin', () => {
