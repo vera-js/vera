@@ -1,15 +1,21 @@
 /**
  * **A long select draws only the rows in view.** Loaded the first time a select's options pass the threshold, so a short
- * select never fetches it. `@vera-hooks/virtual-range` does the arithmetic; this file reads the list's scroll and the
- * drawn rows' sizes, and says which rows to draw.
+ * select never fetches it, and everything only a long list needs is here: its rows, its gaps and its measuring.
+ * `@vera-hooks/virtual-range` does the arithmetic; this file reads the list's scroll and the drawn rows' sizes, says which
+ * rows to draw, and draws them.
  *
  * A row's size is its top to the next drawn row's top, so a margin, and a group heading drawn between two rows, count to
  * the row above it. The active row is always drawn, since `aria-activedescendant` must name a node: when it is outside
  * the rows in view it is drawn on its own, between two gaps, where its offset says.
  */
+import { html } from '@verajs/core';
+import { keyed } from '@verajs/renderer/keyed';
+import type { SelectOption } from '@vera-hooks/listbox';
 import { createVirtualRange } from '@vera-hooks/virtual-range';
 import type { VirtualRange } from '@vera-hooks/virtual-range';
 
+/** Consecutive options that share a group, with each one's index in the filtered rows. */
+export type Segment = { group: string | null; rows: { option: SelectOption; index: number }[] };
 /** Rows `start` to `end` (not included), drawn after `gap` pixels of empty list. */
 export type Run = { gap: number; start: number; end: number };
 /** What to draw: one or two runs, then `tail` pixels of empty list. */
@@ -18,10 +24,10 @@ export type Span = { runs: Run[]; tail: number };
 export type SelectWindow = {
   /** The rows to draw for `count` rows; `keep` (the active row, or -1) is among them. */
   span: (count: number, keep: number) => Span;
+  /** The span's rows in their segments, between gaps. `uid` prefixes the ids, as a short list's rows do. */
+  draw: (segments: Segment[], span: Span, active: number, uid: string, chosen: (option: SelectOption) => boolean) => unknown[];
   /** After a draw: measures the rows drawn and keeps the first row in view where it was. */
   settle: (list: HTMLElement) => void;
-  /** The list scrolled: draws again on the next frame if other rows are now in view. */
-  scrolled: (list: HTMLElement) => void;
   /** Moves the view to `index`'s row, as an open does with the chosen row before the menu paints. */
   show: (index: number) => void;
 };
@@ -29,6 +35,68 @@ export type SelectWindow = {
 /** A row's size before any is measured, and the list's height before it is laid out (a closed menu has none). */
 const ROW = 32;
 const VIEW = 320;
+
+/**
+ * A long list's row: the short one's, with its place in its set ("37 of 1,500"), which a reader cannot count from a
+ * window. Its own template, so a short list's rows carry no extra parts.
+ */
+const longRow = (option: SelectOption, index: number, active: number, size: number, place: number, uid: string, chosen: boolean) =>
+  keyed(option.value, html`
+  <div
+    id=${`${uid}-opt-${index}`}
+    part="option"
+    role="option"
+    data-index=${index}
+    ?data-active=${index === active}
+    aria-selected=${String(chosen)}
+    aria-disabled=${String(option.disabled === true)}
+    aria-setsize=${size}
+    aria-posinset=${place}
+  >
+    ${option.iconBefore != null ? html`<span part="option-icon" aria-hidden="true">${option.iconBefore}</span>` : null}
+    <span part="option-label">
+      ${option.label}${option.description ? html`<span part="option-description">${option.description}</span>` : null}
+    </span>
+    ${option.iconAfter != null ? html`<span part="option-icon" aria-hidden="true">${option.iconAfter}</span>` : null}
+  </div>
+`);
+
+/** Empty list where rows are not drawn, as tall as they would be. */
+const gap = (height: number) => (height > 0 ? html`<div part="gap" aria-hidden="true" style=${`height:${height}px`}></div>` : null);
+
+/**
+ * The rows a window draws, in their segments. Each row's set is its whole segment (a grouped listbox counts per group), so
+ * the place is the row's in the segment. A heading's height is in the size of the row above it (top to next top), so a
+ * heading is drawn only where that row is: inside a run, or at the very top. A group a run starts in keeps its name
+ * (`aria-label` is what a reader hears entering it); its heading, aria-hidden, would sit a view above what is seen.
+ */
+const draw: SelectWindow['draw'] = (segments, span, active, uid, chosen) => {
+  const out: unknown[] = [];
+  let s = 0;
+  for (const run of span.runs) {
+    out.push(gap(run.gap));
+    while (s < segments.length && segments[s].rows[segments[s].rows.length - 1].index < run.start) s++;
+    for (let t = s; t < segments.length && segments[t].rows[0].index < run.end; t++) {
+      const segment = segments[t];
+      const first = segment.rows[0].index;
+      const drawn = segment.rows
+        .slice(Math.max(0, run.start - first), Math.max(0, run.end - first))
+        .map((row) => longRow(row.option, row.index, active, segment.rows.length, row.index - first + 1, uid, chosen(row.option)));
+      out.push(
+        segment.group === null
+          ? drawn
+          : html`
+              <div part="group" role="group" aria-label=${segment.group}>
+                ${run.start > 0 && run.start >= first ? null : html`<span part="group-label" aria-hidden="true">${segment.group}</span>`}
+                ${drawn}
+              </div>
+            `
+      );
+    }
+  }
+  out.push(gap(span.tail));
+  return out;
+};
 
 export const createWindow = (redraw: () => void): SelectWindow => {
   let rows: VirtualRange = createVirtualRange({ count: 0, estimate: ROW });
@@ -41,6 +109,8 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let mean = ROW;
   /** An open asked for a row: the next settle scrolls the list there instead of reading where it is. */
   let showing = false;
+  /** The list this window listens to: the one the last settle was given. */
+  let bound: HTMLElement | null = null;
 
   const range = (count: number) => {
     if (rows.count !== count) rows = createVirtualRange({ count, estimate: mean });
@@ -55,14 +125,44 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     if (next.start !== drawn.start || next.end !== drawn.end) redraw();
   };
 
+  const scrolled = (): void => {
+    if (frame !== 0 || bound === null) return;
+    const list = bound;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      top = list.scrollTop;
+      height = list.clientHeight;
+      follow();
+    });
+  };
+
   /**
    * Rows change size without a draw (a font preview grows as its face loads): each drawn row is watched, once, and a
-   * change settles the list in the frame it is seen, before it paints. Rows no longer drawn are let go.
+   * change settles the list in the frame it is seen, before it paints. A row's first report, which every newly watched
+   * row gets, is the size the settle just measured, so it settles nothing. Rows no longer drawn are let go.
    */
   let sizes: ResizeObserver | null = null;
   const watched = new Set<Element>();
+  const known = new WeakMap<Element, number>();
+  const resized = (entries: ResizeObserverEntry[]): void => {
+    let changed = false;
+    for (const entry of entries) if (known.get(entry.target) !== entry.target.getBoundingClientRect().height) changed = true;
+    if (changed && bound !== null) settle(bound);
+  };
+
+  const bind = (list: HTMLElement): void => {
+    bound?.removeEventListener('scroll', scrolled);
+    bound = list;
+    list.addEventListener('scroll', scrolled, { passive: true });
+    /** The window keeps the view still as rows above it change size; the engine's own anchoring would move it twice. */
+    list.style.overflowAnchor = 'none';
+    sizes?.disconnect();
+    sizes = null;
+    watched.clear();
+  };
 
   const settle = (list: HTMLElement): void => {
+    if (list !== bound) bind(list);
     height = list.clientHeight;
     if (showing) {
       showing = false;
@@ -79,6 +179,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       const index = Number(row.dataset['index']);
       const next = drawnRows[i + 1];
       const rect = row.getBoundingClientRect();
+      known.set(row, rect.height);
       /** Top to the next row's top where the next row is the next index; the row's own height otherwise. */
       const size = next !== undefined && Number(next.dataset['index']) === index + 1 ? next.getBoundingClientRect().top - rect.top : rect.height;
       if (size > 0) {
@@ -96,7 +197,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     }
     const Observer = list.ownerDocument.defaultView?.ResizeObserver;
     if (Observer !== undefined) {
-      sizes ??= new Observer(() => settle(list));
+      sizes ??= new Observer(resized);
       for (const row of watched)
         if (!row.isConnected) {
           sizes.unobserve(row);
@@ -129,16 +230,8 @@ export const createWindow = (redraw: () => void): SelectWindow => {
         tail: total - rows.offsetOf(secondEnd),
       };
     },
+    draw,
     settle,
-    scrolled: (list) => {
-      if (frame !== 0) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        top = list.scrollTop;
-        height = list.clientHeight;
-        follow();
-      });
-    },
     show: (index) => {
       top = index > 0 ? rows.offsetOf(index) : 0;
       showing = true;

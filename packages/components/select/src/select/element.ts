@@ -36,7 +36,7 @@ import { contentName, createStandIn, nextId, ownLabel, type StandIn, words } fro
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
-import type { SelectWindow, Span } from '../window/window.js';
+import type { Segment, SelectWindow } from '../window/window.js';
 
 /**
  * **Past this many options a select draws only the rows in view**, and loads `./window` to do it. Most selects have a
@@ -45,8 +45,27 @@ import type { SelectWindow, Span } from '../window/window.js';
  */
 const LONG = 200;
 
-/** Consecutive options that share a group, with each one's index in the filtered rows. */
-type Segment = { group: string | null; rows: { option: SelectOption; index: number }[] };
+/**
+ * Loads the window the first time a select's options pass `LONG`, so the first open finds it there. Its store is made
+ * here, on the long path only: a short select's setup makes nothing for it. A load that fails (a page without the file, a
+ * dropped network) is said once, and the list draws whole, as a short one does.
+ */
+const longList = (entry: Internal, host: Element): void => {
+  if (entry.win !== undefined) return;
+  entry.win = null;
+  const tick = (entry.tick = createStore({ frame: 0 }));
+  import('@vera-components/select/window').then(
+    ({ createWindow }) => {
+      entry.win = createWindow(() => tick.frame++);
+      tick.frame++;
+    },
+    (error: unknown) => {
+      entry.win = false;
+      tick.frame++;
+      console.warn(diagnostic('select', `<${host.localName}>`, 'select-window-failed', __DEV__ && PROSE['select-window-failed'](String(error))));
+    }
+  );
+};
 
 /**
  * A shadow root is its own ID scope; a LIGHT host's ids land in the page document beside everyone
@@ -99,10 +118,15 @@ type Internal = {
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
   slottedTrigger: boolean;
   /**
-   * The long list's window (`./window`): undefined until the options first pass `LONG`, null while it loads. Decided by
-   * the whole count, never the filtered one, so a search that narrows a long list keeps the same list and rows.
+   * The long list's window (`./window`): undefined until the options first pass `LONG`, null while it loads, false where
+   * it could not load. Decided by the whole count, never the filtered one, so a search that narrows a long list keeps the
+   * same list and rows.
    */
-  win?: SelectWindow | null;
+  win?: SelectWindow | null | false;
+  /** Read by a long list's draw, so its load and a scroll that brings other rows into view draw again. */
+  tick?: { frame: number };
+  /** Whether the long list's last draw was open: an open shows the chosen row. */
+  wasOpen?: boolean;
   /** The close-animation timer before hidePopover(). */
   hideTimer: number | undefined;
   /** While open: re-chooses the list's side after a scroll or resize, once a frame (`follow`). */
@@ -1013,85 +1037,6 @@ export class VeraSelect extends HTMLElement {
       </div>
     `);
 
-      /**
-       * A long list's row: the short one's, with its place in its set ("37 of 1,500"), which a reader cannot count from a
-       * window. Its own template, so a short list's rows carry no extra parts.
-       */
-      const longRow = (option: SelectOption, index: number, active: number, size: number, place: number) => keyed(option.value, html`
-      <div
-        id=${`${entry.uid}-opt-${index}`}
-        part="option"
-        role="option"
-        data-index=${index}
-        ?data-active=${index === active}
-        aria-selected=${String(select.chosen(option))}
-        aria-disabled=${String(option.disabled === true)}
-        aria-setsize=${size}
-        aria-posinset=${place}
-      >
-        ${option.iconBefore != null ? html`<span part="option-icon" aria-hidden="true">${option.iconBefore}</span>` : null}
-        <span part="option-label">
-          ${option.label}${option.description ? html`<span part="option-description">${option.description}</span>` : null}
-        </span>
-        ${option.iconAfter != null ? html`<span part="option-icon" aria-hidden="true">${option.iconAfter}</span>` : null}
-      </div>
-    `);
-
-      /** Empty list where rows are not drawn, as tall as they would be. */
-      const gap = (height: number) => (height > 0 ? html`<div part="gap" aria-hidden="true" style=${`height:${height}px`}></div>` : null);
-
-      /**
-       * The rows a window draws, in their segments: a group cut by the window is drawn with its heading, and each row's
-       * set is its whole segment (a grouped listbox counts per group), so the place is the row's in the segment.
-       */
-      const drawSpan = (segments: Segment[], span: Span, active: number) => {
-        const out: unknown[] = [];
-        let s = 0;
-        for (const run of span.runs) {
-          out.push(gap(run.gap));
-          while (s < segments.length && segments[s].rows[segments[s].rows.length - 1].index < run.start) s++;
-          for (let t = s; t < segments.length && segments[t].rows[0].index < run.end; t++) {
-            const segment = segments[t];
-            const first = segment.rows[0].index;
-            const drawn = segment.rows
-              .slice(Math.max(0, run.start - first), Math.max(0, run.end - first))
-              .map((entry) => longRow(entry.option, entry.index, active, segment.rows.length, entry.index - first + 1));
-            out.push(
-              segment.group === null
-                ? drawn
-                : html`
-                    <div part="group" role="group" aria-label=${segment.group}>
-                      <span part="group-label" aria-hidden="true">${segment.group}</span>
-                      ${drawn}
-                    </div>
-                  `
-            );
-          }
-        }
-        out.push(gap(span.tail));
-        return out;
-      };
-
-      /** Loads the window the first time the options pass `LONG`, so the first open finds it here. */
-      const longList = () => {
-        if (entry.win !== undefined) return;
-        entry.win = null;
-        void import('@vera-components/select/window').then(({ createWindow }) => {
-          const win = createWindow(() => tick.frame++);
-          entry.win = win;
-          const list = root.querySelector?.('[part="list"]') as HTMLElement | null | undefined;
-          if (list) {
-            list.addEventListener('scroll', () => win.scrolled(list), { passive: true });
-            /** The window keeps the view still as rows above it change size; the engine's own anchoring would move it twice. */
-            list.style.overflowAnchor = 'none';
-          }
-          tick.frame++;
-        });
-      };
-      /** Read by a long list's draw, so a scroll that brings other rows into view draws again. */
-      const tick = createStore({ frame: 0 });
-      let wasOpen = false;
-
       return () => {
         const rows = select.matches();
         const creating = select.createLabel();
@@ -1165,14 +1110,21 @@ export class VeraSelect extends HTMLElement {
           if (last && last.group === group) last.rows.push({ option, index });
           else segments.push({ group, rows: [{ option, index }] });
         });
-        /** The path is the whole count's: the window loads as the options pass LONG, open or not. */
-        if (state.options.length > LONG) longList();
-        const win = entry.win;
-        /** The chosen row is in view at the open, in the same draw as the menu shows. */
-        if (win && state.open && !wasOpen) win.show(Math.max(0, active < rows.length ? active : 0));
-        wasOpen = state.open;
-        const span = win && tick.frame >= 0 ? win.span(rows.length, active < rows.length ? active : -1) : null;
-        if (span && win) queueMicrotask(() => {
+        /**
+         * The path is the whole count's: the window loads as the options pass LONG, open or not. `tick` is read before the
+         * window is there, so the draw that follows its load is this one's.
+         */
+        if (state.options.length > LONG) longList(entry, this);
+        const win = state.options.length > LONG && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
+        let span = null;
+        if (win) {
+          /** The chosen row is in view at the open, in the same draw as the menu shows. */
+          if (state.open && !entry.wasOpen) win.show(Math.max(0, active < rows.length ? active : 0));
+          entry.wasOpen = state.open;
+          span = win.span(rows.length, active < rows.length ? active : -1);
+        }
+        /** Measured once drawn, and only open: a closed list has no layout. */
+        if (span && win && state.open) queueMicrotask(() => {
           const list = root.querySelector?.('[part="list"]');
           if (list) win.settle(list as HTMLElement);
         });
@@ -1238,7 +1190,7 @@ export class VeraSelect extends HTMLElement {
             @pointermove=${handlers.onListHover}
             @pointerleave=${handlers.onListLeave}
           >
-            ${span ? drawSpan(segments, span, active) : segments.map((segment) =>
+            ${span && win ? win.draw(segments, span, active, entry.uid, select.chosen) : segments.map((segment) =>
               segment.group === null
                 ? segment.rows.map((entry) => row(entry.option, entry.index, active))
                 : html`
