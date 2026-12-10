@@ -232,7 +232,9 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   /**
    * **Peers and dependencies are exactly what `src/` imports, both ways** (d7, 2026-11-20): a peer nothing imports makes
    * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils, field-editor) are
-   * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it.
+   * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it. So is
+   * any other package whose manifest says `"private": true` (select's `./window` inlines @vera-hooks/virtual-range): a
+   * published package that named one in `dependencies` would not install, since npm has no such package.
    */
   const imported = new Set();
   for (const [, text] of sources)
@@ -240,13 +242,16 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
       /** Its own lazy entry, by the name an app's bundler reads. */
       if (match[1] === own) continue;
       else if (match[1] === '@verajs/field-editor') for (const peer of regs.fieldEditor ?? []) imported.add(peer);
-      else if (!/^@verajs\/(?:shared-|components-utils$)/.test(match[1])) imported.add(match[1]);
+      else if (!/^@verajs\/(?:shared-|components-utils$)/.test(match[1]) && !regs.private?.has(match[1])) imported.add(match[1]);
   const peers = Object.keys(manifest.peerDependencies ?? {});
   const dependencies = Object.keys(manifest.dependencies ?? {});
   for (const peer of peers)
     if ((FRAMEWORK_PEER.test(peer) || (component && COMPONENT_PEER.test(peer))) && !imported.has(peer)) say('unimported-peer', `peer ${peer} is not imported by src/`);
   for (const dependency of dependencies)
     if (dependency.startsWith('@vera-hooks/') && !imported.has(dependency)) say('unimported-dependency', `dependency ${dependency} is not imported by src/`);
+  /** A private package is never on npm, so a package that depends on it does not install: it is inlined instead. */
+  for (const dependency of [...dependencies, ...peers])
+    if (regs.private?.has(dependency)) say('private-dependency', `${dependency} is private (never published), so it cannot be a dependency or a peer: inline it`);
   for (const specifier of imported)
     if (!peers.includes(specifier) && !dependencies.includes(specifier)) say('undeclared-import', `src/ imports ${specifier}, which is neither a peer nor a dependency`);
 
@@ -281,6 +286,8 @@ const regs = {
   paths: tsconfig.compilerOptions?.paths ?? {},
   tests: readdirSync(ROOT + 'tests'),
   fieldEditor: Object.keys(JSON.parse(read('packages/field-editor/package.json')).peerDependencies),
+  /** The workspace's private packages, by name: inlined where they are imported, never installed. */
+  private: new Set(packageDirs().map((dir) => JSON.parse(read(`${dir}/package.json`))).filter((manifest) => manifest.private === true).map((manifest) => manifest.name)),
   ...Object.fromEntries(Object.entries(REGISTRIES).map(([key, file]) => [key, code(read(file))])),
 };
 const nested = packageDirs().filter((dir) => /^packages\/(?:components|hooks)\/[^/]+$/.test(dir));
