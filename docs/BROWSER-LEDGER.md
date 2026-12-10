@@ -899,7 +899,21 @@ from another machine, or after that is undone, has a variable changed.
   three engines. An earlier build was reported on Chromium too; a removed row still observed was taken for the cause, and
   that was never run on its own. Consequence: `<vera-virtual-list>`'s callback measures and writes its spacers only, tells
   the page a frame later, and unobserves a row as it leaves. (Playwright's Chromium 159, Firefox 159 and WebKit 27,
-  headless, Windows 11, 2026-12-02.)
+  headless, Windows 11, 2026-12-02.) A long `<vera-select>` met it again: a callback that watched newly drawn rows and
+  drew others raised "ResizeObserver loop completed with undelivered notifications" on all three; its callback now
+  measures and moves the view only, and watches and draws a frame later. (Same engines and OS, 2026-12-10.)
+- **A fractional `scrollTop` is kept by Firefox, rounded to the nearest pixel by Chromium and truncated by WebKit**, and
+  each reads back where the list then sits: written 900.2, 900.5, 900.7 and 900.9, Chromium read 900, 901, 901 and 901,
+  Firefox the values written, WebKit 900 each time, the rows moving with the read value. A correction computed from a
+  model of the row sizes also missed on WebKit by 1.15 px in one step and 1.29 px over five, where its layout units are
+  1/64 px. Consequence: `<vera-select>`'s window keeps the view still by the row the top edge cuts, moving by how far
+  that row really moved, back to where the reader left it, and takes the next pixel after a truncation of half a pixel
+  or more. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, device pixel ratio 1, 2026-12-10.)
+- **`document.fonts.load()` of a family the page declares no face of resolves to none on all three engines**, and
+  `check()` answers yes for such a family, as the spec has it. A select of fonts that marked a preview failed on an
+  empty result marked `serif` failed on Chromium, Firefox and WebKit. Consequence: `@vera-components/select/fonts`
+  marks a preview failed only on a rejected load or a face whose status is "error", never on an empty result or on
+  `check()`. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-10.)
 - **A box has a highest height, and Firefox's is lower.** Chromium and WebKit stop at 33,554,428 px; Firefox held
   17,000,000 px and gave a box of 20,000,000 px no height at all. The exact Firefox limit between the two was not looked for.
   Consequence: `<vera-virtual-list>`'s spacer stops at 17,000,000 px on every engine. (Playwright's Chromium 159, Firefox 159
