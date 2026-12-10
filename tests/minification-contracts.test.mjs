@@ -75,6 +75,8 @@ const EXTERNAL_CORE = {
   listbox: 'packages/hooks/listbox/dist/vera-listbox.min.js',
   select: 'packages/components/select/dist/vera-select.min.js',
   'select-elements': 'packages/components/select/dist/vera-select-elements.min.js',
+  /** Its rows are drawn into select's own template, so it must be the core select's is. */
+  'select-window': 'packages/components/select/dist/vera-select-window.min.js',
   'directives-reactivity': 'packages/directives/dist/vera-directives-reactivity.min.js',
 };
 
