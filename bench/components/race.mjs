@@ -21,7 +21,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox|dialog|dialog-open> [samples per arm|auto] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox|select-long|select-long-grouped|select-long-fonts|dialog|dialog-open> [samples per arm|auto] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
@@ -314,6 +314,78 @@ const TOOL_BUTTONS = TOOL_NAMES.map((name) => `<button type="button">${name}</bu
  * plain inputs alone hold the role and name), the competitors' entries, and the floor's markup (`§` is the element's index, for ids
  * and names, in the floor and in a Vera arm's markup alike: 200 radio groups sharing one name would be one group).
  */
+/**
+ * **A long select against its own base** (`vsBase`): no floor, no empty element, no competitors, so bar (a) and bar (b)
+ * are not read; the verdict is the candidate's CAND line against the base. One select of 1,500 options, built and settled
+ * before the clock; the timed sample is one sequence, each step to its own stop, summed: (1) the open, to row 0 shown;
+ * (2) the list scrolled to its end, to row 1499 shown; (3) "z" typed, to the one "Zeta" row (index 1200) active and shown,
+ * its `aria-activedescendant` naming that row; (4) with `searchable` set between steps, off the clock, "Row 14" searched,
+ * to its first match shown at index 0. Each step's time is kept and its median printed under the verdict, read, not
+ * judged: a sum can hide a step that loses beside one that wins. A step that never arrives gives up after 5 s and the
+ * CONTROL reads it; a wrong active row is a page error, which the CONTROL also reads.
+ */
+const LONG_COUNT = 1500;
+const LONG_ZETA = 1200;
+const longSelect = (variant) => ({
+  n: 1,
+  role: null,
+  atStop: '[role="option"][data-index="0"]',
+  visible: true,
+  name: null,
+  look: false,
+  vsBase: true,
+  competitors: {},
+  vera: {
+    [`vera select (${variant})`]: {
+      load: variant === 'fonts' ? ['select', 'select/fonts'] : ['select'],
+      ran: [],
+      mountOwn: true,
+      define: `${OPEN_TIMING}
+document.body.insertAdjacentHTML('beforeend', '<vera-select aria-label="Rows"></vera-select>');
+const select = document.querySelector('vera-select');
+let options = Array.from({ length: ${LONG_COUNT} }, (_, i) => ({ label: i === ${LONG_ZETA} ? 'Zeta' : 'Row ' + i, value: 'r' + i${variant === 'grouped' ? ", group: 'Group ' + Math.floor(i / 500)" : ''} }));
+${variant === 'fonts' ? "const { fontOptions } = await import('@vera-components/select/fonts');\noptions = fontOptions(options.map((option) => ({ ...option, value: '\"Vera ' + option.value + '\", serif' })));" : ''}
+select.options = options;
+flush();
+/** Off the clock: the window (a candidate's) loads and draws, and the page settles. */
+await new Promise((settled) => setTimeout(settled, 300));
+await new Promise((framed) => requestAnimationFrame(() => requestAnimationFrame(framed)));
+const root = select.shadowRoot;
+const row = (at) => () => root.querySelector('[role="option"][data-index="' + at + '"]');
+const list = () => root.querySelector('[part="list"]');
+const trigger = () => root.querySelector('[part="trigger"]');
+const step = async (act, ready, into) => {
+  const t = performance.now();
+  act();
+  await until(ready);
+  void document.body.offsetHeight;
+  into.push(performance.now() - t);
+};
+window.mount = async () => {
+  const steps = [];
+  await step(() => select.open(), () => shown(row(0)), steps);
+  await step(() => { list().scrollTop = list().scrollHeight; }, () => shown(row(${LONG_COUNT - 1})), steps);
+  await step(
+    () => trigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true })),
+    () => row(${LONG_ZETA})()?.hasAttribute('data-active') === true && shown(row(${LONG_ZETA})),
+    steps,
+  );
+  const zeta = row(${LONG_ZETA})();
+  if (zeta === null || trigger().getAttribute('aria-activedescendant') !== zeta.id)
+    reportError(new Error('[race] type-ahead: the active row is not Zeta (' + trigger().getAttribute('aria-activedescendant') + ')'));
+  select.setAttribute('searchable', '');
+  await new Promise((framed) => requestAnimationFrame(() => requestAnimationFrame(framed)));
+  const search = root.querySelector('[part="search"]');
+  await step(() => { search.value = 'Row 14'; search.dispatchEvent(new Event('input', { bubbles: true })); }, () => shown(row(0)) && row(0)().textContent.includes('Row 14'), steps);
+  window.raceSteps = steps;
+  return steps.reduce((sum, ms) => sum + ms, 0);
+};`,
+    },
+  },
+});
+/** What each step of a long-select sample times, for its medians. */
+const LONG_STEPS = ['open', 'scroll to end', 'type-ahead', 'search'];
+
 const RACES = {
   field: {
     n: 300,
@@ -1023,6 +1095,9 @@ const FLAVORS = ${JSON.stringify(FLAVORS)};`,
     },
     floor: `<select aria-label="Flavor">${NATIVE_OPTIONS}</select>`,
   },
+  'select-long': longSelect('plain'),
+  'select-long-grouped': longSelect('grouped'),
+  'select-long-fonts': longSelect('fonts'),
   /**
    * Opening one select of 200 options: each page builds and settles its select before the clock, and the timed mount
    * opens it. The clock stops once the 200 options are drawn (`visible`: a closed list may hold its options in the DOM,
@@ -2022,7 +2097,8 @@ ${race.shell.replace('document.body.append(box);', 'document.body.append(box); f
  * VERA_RACE_VERA_ONLY=1: no competitor arms, for a diagnosis run that reads a candidate against its base (the shell, the
  * floor, the empty element and every Vera arm stay). Bar (b) has nothing to read then, and says so.
  */
-const VERA_ONLY = process.env.VERA_RACE_VERA_ONLY === '1';
+/** A race against its own base (`vsBase`) has no competitors to read, as VERA_RACE_VERA_ONLY=1 runs any race. */
+const VERA_ONLY = process.env.VERA_RACE_VERA_ONLY === '1' || race.vsBase === true;
 const RIVALS = VERA_ONLY ? {} : race.competitors;
 /** A race with no rivals yet would read bar (b) against nothing ("BEATS" at Infinity): it runs Vera-only or not at all. */
 if (!VERA_ONLY && Object.keys(RIVALS).length === 0) throw new Error(`${RACE} has no rivals: run it with VERA_RACE_VERA_ONLY=1`);
@@ -2044,9 +2120,26 @@ for (const [arm, source] of Object.entries(BUILT)) {
 /** Vera's page: the checkout's components-page import map, renderer and styles wired, the arm's components loaded. */
 const mapOf = (root) => /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(root, 'examples/components/index.html'), 'utf8'))[1];
 const veraMap = mapOf(VERA_ROOT);
-/** The candidate's page is served the base's map, rewritten under /cand/: right only while the two maps are the same. */
-if (CANDIDATE !== undefined && mapOf(CANDIDATE) !== veraMap)
-  throw new Error(`the candidate's examples/components import map differs from the base's: ${CANDIDATE} cannot be raced against ${VERA_ROOT}`);
+/**
+ * The candidate's (and the planted build's) own map: every entry of the base's, unchanged, and any it adds beside them (a
+ * lazy module the candidate loads, select's `./window`). Served the base's map, a candidate that adds one loads it from
+ * nowhere and races its failure path. An entry that changed is refused: then the two pages would load different files
+ * under one name.
+ */
+const mapAdding = (root, what) => {
+  const base = JSON.parse(veraMap).imports;
+  const own = mapOf(root);
+  const imports = JSON.parse(own).imports;
+  const changed = Object.keys(base).filter((name) => imports[name] !== base[name]);
+  if (changed.length) throw new Error(`the ${what}'s examples/components import map changes the base's ${changed.join(', ')}: ${root} cannot be raced against ${VERA_ROOT}`);
+  const added = Object.keys(imports).filter((name) => !(name in base));
+  if (added.length) console.log(`MAP: the ${what} adds ${added.join(', ')} to the base's import map`);
+  return own;
+};
+const candMap = CANDIDATE === undefined ? null : mapAdding(CANDIDATE, 'candidate');
+const plantMap = PLANTED === undefined ? null : mapAdding(PLANTED, 'planted build');
+/** The map a page under `root` is served. */
+const mapAt = (root) => (root === '/cand' ? candMap : root === '/plant' ? plantMap : veraMap);
 /** `root` is '' for the base's bundles and '/cand' for the candidate's: every Vera URL on the page moves under it. */
 const veraScript = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, mountOwn = false }, root = '') =>
   `${direct ? `const { wire, flush } = await import(new URL('${root}/packages/core/dist/vera.min.js', import.meta.url).href);
@@ -2069,7 +2162,7 @@ ${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount
 window.ready = true;
 `;
 const veraPage = (spec, root = '') =>
-  `<!DOCTYPE html>${spec.noMap ? '' : `<script type="importmap">${veraMap.replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
+  `<!DOCTYPE html>${spec.noMap ? '' : `<script type="importmap">${mapAt(root).replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
 ${veraScript(spec, root)}</script>`;
 const competitorPage = (arm) =>
   arm.startsWith('shoelace')
@@ -2110,9 +2203,9 @@ const mapPlugin = (mapped) => ({
   },
 });
 const fromMap = mapPlugin(MAPPED);
-/** The candidate's checkout behind the same import map (the maps are asserted equal above). */
+/** The candidate's checkout behind its own map (the base's entries, and any it adds). */
 const fromCandidate =
-  CANDIDATE === undefined ? null : mapPlugin(Object.fromEntries(Object.entries(JSON.parse(veraMap).imports).map(([name, url]) => [name, join(CANDIDATE, url)])));
+  CANDIDATE === undefined ? null : mapPlugin(Object.fromEntries(Object.entries(JSON.parse(candMap).imports).map(([name, url]) => [name, join(CANDIDATE, url)])));
 const bundleArm = (name, plugin) =>
   esbuild.build({
     entryPoints: [join(OUT, `${fileOf(name)}.entry.js`)],
@@ -2142,16 +2235,19 @@ for (const [arm, spec] of Object.entries(race.vera)) {
     throw new Error(`${cand}: the same bytes as ${name}; the candidate's bundles did not reach it`);
   VERA[cand] = { spec, root: '', bundled: true };
 }
+/** A race with no floor would race a page that writes "undefined" N times: only a race against its own base has none. */
+if (race.vsBase !== true && race.floor === undefined && race.floorPage === undefined) throw new Error(`[vera] ${RACE}: no floor, and not a race against its own base (vsBase)`);
+if (race.vsBase === true && (race.floor !== undefined || race.floorPage !== undefined || race.empty !== undefined || race.shell !== undefined)) throw new Error(`[vera] ${RACE}: a race against its own base has no floor, empty element or shell`);
 /** The empty Vera element (bar (a)'s base, Brian 2026-12-05), raced in every race that names one. */
 const EMPTY_ARM = 'vera empty element';
 if (race.empty) VERA[EMPTY_ARM] = { spec: { load: [], ran: ['x-vera-empty:defined'], ...race.empty }, root: '' };
 const PAGES = {
   ...Object.fromEntries(Object.entries(VERA).map(([arm, { spec, root, bundled }]) => [arm, bundled ? competitorPage(arm) : veraPage(spec, root)])),
   ...Object.fromEntries(Object.keys(BUILT).map((arm) => [arm, competitorPage(arm)])),
-  'html floor': race.floorPage ? `<!DOCTYPE html><body><script type="module">\n${race.floorPage}\n</script>` : `<!DOCTYPE html><body><script type="module">
+  ...(race.vsBase ? {} : { 'html floor': race.floorPage ? `<!DOCTYPE html><body><script type="module">\n${race.floorPage}\n</script>` : `<!DOCTYPE html><body><script type="module">
 window.mount = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ${JSON.stringify(race.floor)}.replaceAll('§', i); const box = document.createElement('div'); box.innerHTML = s; document.body.append(box); };
 window.ready = true;
-</script>`,
+</script>` }),
 };
 if (PLANT_MS > 0) {
   if (Object.values(race.vera).some((spec) => spec.mountOwn)) throw new Error(`VERA_RACE_PLANT_MS: ${RACE} has an arm with its own mount, which the plant does not reach`);
@@ -2505,6 +2601,8 @@ const engine = { chromium, firefox, webkit }[ENGINE];
 const times = Object.fromEntries(Object.keys(PAGES).map((arm) => [arm, []]));
 /** Per Vera-page arm, each sample's [innerHTML, append, flush, layout] in ms (printed under VERA_RACE_STEPS=1). */
 const stepTimes = {};
+/** A long-select sample's own steps (`window.raceSteps`), per arm. */
+const ownSteps = {};
 /** Per arm, the sheets its first sample's page carried before t0 (printed under VERA_RACE_SHEETS=1). */
 const sheetsSeen = {};
 /** Per arm, a second timed mount on the same page (VERA_RACE_SECOND=1). */
@@ -2558,7 +2656,7 @@ try {
     page.on('pageerror', (e) => said.push(e.message));
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-    const { ms, seen, isolated, tick, steps, sheets, second } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
+    const { ms, seen, isolated, tick, steps, sheets, second, raceSteps } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
       await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settled, settle))));
       const ramped = performance.now() + ramp;
       while (performance.now() < ramped);
@@ -2602,7 +2700,7 @@ try {
       }
       /** The mount's own steps where the page records them (Vera's page): innerHTML, append, flush, then the forced layout. */
       const steps = Array.isArray(s) ? [s[1] - s[0], s[2] - s[1], s[3] - s[2], t1 - s[3]] : null;
-      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second };
+      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second, raceSteps: window.raceSteps ?? null };
     }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1', race.visible === true]);
     if (!isolated) failed.push(`${arm}: the page is not cross-origin isolated`);
     ticks.push(tick);
@@ -2631,6 +2729,7 @@ try {
     times[arm].push(ms);
     if (second !== null) (secondTimes[arm] ??= []).push(second);
     if (steps) (stepTimes[arm] ??= []).push(steps);
+    if (raceSteps) (ownSteps[arm] ??= []).push(raceSteps);
     if (process.env.VERA_RACE_SHEETS === '1' && !(arm in sheetsSeen)) sheetsSeen[arm] = sheets;
     await page.close();
     if (ENGINE === 'firefox') await browser.close();
@@ -2671,6 +2770,11 @@ if (!VERA_ONLY)
   console.log(
     `BAR ${arm} <= fastest competitor (${fastest.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : m[arm] <= fastest ? 'BEATS' : 'LOSES'} (${(fastest / m[arm]).toFixed(1)}x)`,
   );
+if (race.vsBase === true) {
+  console.log('BAR(a): not read (cand vs base only)');
+  for (const [arm, rows] of Object.entries(ownSteps))
+    console.log(`  steps ${arm.padEnd(30)} ${LONG_STEPS.map((name, k) => `${name} ${median(rows.map((r) => r[k])).toFixed(2)}`).join('  ')} (medians; read, not judged)`);
+}
 if (BASE) {
   const limitOf = 0.1 * m[BASE];
   const planted = m[BAR_PLANT] - m[BASE];
