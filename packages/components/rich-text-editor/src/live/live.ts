@@ -13,6 +13,7 @@ import type { LiveField } from '@verajs/components-utils';
 import type { RichTextPlugin } from '../element.js';
 import { BASE_KEYS, FEATURES } from './features.js';
 import { inserter } from './inserter.js';
+import { recentOf } from './recent.js';
 import { blockMarks, redraw } from './marks.js';
 import { scrollerOf, shownOf } from './scroller.js';
 import { floater, type Lend } from './floating.js';
@@ -47,6 +48,8 @@ export type LiveOptions = {
   lend: Lend;
   /** The page's upload for an image file pasted or dropped, read when one comes: null where the page has none. */
   upload?: (file: File) => Promise<string> | null;
+  /** Where the editor keeps its durable preferences (the blocks used last), read when one is read or written: null where the page names none. */
+  remember?: () => string | null;
 };
 
 export type Live = LiveField & {
@@ -73,7 +76,7 @@ export type Live = LiveField & {
 /** A transaction that came from the textarea, which is not written back to it. */
 const FROM_FIELD = 'vera-from-field';
 
-export const createLive = ({ field, host, label, plugins: given, lossy, prompt, before, onMove, lend, upload = () => null }: LiveOptions): Live => {
+export const createLive = ({ field, host, label, plugins: given, lossy, prompt, before, onMove, lend, upload = () => null, remember = () => null }: LiveOptions): Live => {
   const doc = field.ownerDocument;
   const plugins = [...FEATURES, ...given];
   const { schema, check, harmless } = schemaOf(plugins);
@@ -143,7 +146,11 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
       schema,
       plugins: [
         /** First: while the list is open, its keys are its own. */
-        inserter(plugins.flatMap((plugin) => (plugin.insert ?? []).map((item) => ({ ...item, group: item.group ?? plugin.name }))), run),
+        inserter(
+          plugins.flatMap((plugin) => (plugin.insert ?? []).map((item) => ({ ...item, group: item.group ?? plugin.name }))),
+          run,
+          /*@__NOINLINE__*/ recentOf(doc.defaultView, remember)
+        ),
         ...keys,
         keymap(BASE_KEYS),
         ...plugins.flatMap((plugin) => plugin.proseMirror ?? []),

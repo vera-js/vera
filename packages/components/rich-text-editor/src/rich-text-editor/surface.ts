@@ -11,6 +11,7 @@ export const richTextEditorSurface = {
   attributes: [
     { name: 'toolbar', description: '"floating" shows the formatting toolbar beside the selection. Otherwise it is fixed at the editor\'s top.' },
     { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
+    { name: 'remember', description: 'A name for the editor\'s durable preferences (the blocks used last), kept in localStorage under it. Without it nothing is stored.' },
     { name: 'lossy', description: 'Opens a text the editor would lose part of. Without it such a text stays in the textarea, and the host says why.' },
   ],
   properties: [

@@ -11,12 +11,18 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { nextId, revealIn } from '@verajs/components-utils';
 import type { RichTextInsert, RichTextPlugin } from '../element.js';
+import type { Recent } from './recent.js';
 
 /** Open: where the slash is, and which row is chosen. */
 type Opened = { at: number; index: number } | null;
 const key = new PluginKey<Opened>('vera-inserter');
 
 export type Item = RichTextInsert & { group: string };
+
+/** The first group of a bare `/` list. */
+const RECENT = 'Recently used';
+/** An item by what it does, so a block used last is found again in a list made anew. */
+const keyOf = (item: Item): string => `${item.command}\u0000${item.value ?? ''}`;
 
 /** The text typed after the slash, or null where the caret has left it. */
 const queryOf = (state: EditorState, at: number): string | null => {
@@ -64,14 +70,33 @@ export const inserting: RichTextPlugin = {
   },
 };
 
-export const inserter = (items: readonly Item[], run: (name: string, value?: string) => boolean): Plugin<Opened> => {
+export const inserter = (items: readonly Item[], run: (name: string, value?: string) => boolean, recent: Recent): Plugin<Opened> => {
   const listId = nextId('vera-rte-list-');
+  /**
+   * The bare list's first group, the blocks used last, made again only when they change: the same rows each draw, so an open list is not
+   * redrawn by every keystroke.
+   */
+  let recentFor = '';
+  let recentRows: Item[] = [];
+  const firstRows = (): Item[] => {
+    const keys = recent.keys();
+    const said = keys.join('\n');
+    if (said !== recentFor) {
+      recentFor = said;
+      recentRows = [];
+      for (const key of keys) {
+        const found = items.find((item) => keyOf(item) === key);
+        if (found !== undefined) recentRows.push({ ...found, group: RECENT });
+      }
+    }
+    return recentRows;
+  };
   const shown = (state: EditorState): { opened: NonNullable<Opened>; rows: Item[]; query: string } | null => {
     const opened = key.getState(state) ?? null;
     if (opened === null) return null;
     const query = queryOf(state, opened.at);
     if (query === null) return null;
-    const rows = matching(items, query);
+    const rows = query.trim() === '' ? [...firstRows(), ...items] : matching(items, query);
     return rows.length === 0 ? null : { opened, rows, query };
   };
   const choose = (view: EditorView, item: Item): void => {
@@ -79,7 +104,8 @@ export const inserter = (items: readonly Item[], run: (name: string, value?: str
     if (opened === null || opened === undefined) return;
     /** The slash and its text go, as one step with the block it becomes. */
     view.dispatch(view.state.tr.delete(opened.at, view.state.selection.from).setMeta(key, null));
-    run(item.command, item.value);
+    /** Used only where it ran: a block the page refused is not one used. */
+    if (run(item.command, item.value)) recent.use(keyOf(item));
     view.focus();
   };
 

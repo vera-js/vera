@@ -52,6 +52,10 @@ document.body.innerHTML = `
 - **The `/` list:** a slash typed at the start of an empty paragraph opens a list of blocks, from every plugin's `insert`; what you type
   after it narrows the list, arrows move in it, Enter or Tab makes the block (taking the slash and its text away), and Escape closes it and keeps
   what was typed. Focus stays in the editor, which names the list in `aria-controls` and the chosen row in `aria-activedescendant`.
+- **Recently used:** a bare `/` list opens with the last three blocks made, newest first (a block your `beforeformat` refused is not one
+  made). They last across visits only where you name a place for the editor's durable preferences: `remember="notes"` keeps them in
+  `localStorage` under `vera-rich-text-editor:notes`, beside any other preference stored there, and editors given the same name share them.
+  Without `remember` nothing is stored; storage the browser refuses leaves them to the visit.
 - **The handle and the `+`,** for the pointer, in the gutter beside the block under it (else the caret's, while the editor has focus), on the element's start side, so on its right in a right-to-left page: a
   press on the handle selects the block, Shift and a press every block from the chosen ones to it, and a drag, by a mouse, a pen or a finger, moves it anywhere the schema takes it (into a note, among
   another list's items), in one undo step, with a line where it would go and Escape to put it back. Held near the top or bottom of what is

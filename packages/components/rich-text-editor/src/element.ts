@@ -183,6 +183,7 @@ const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => 
     lossy: () => host.hasAttribute('lossy'),
     prompt: () => host.prompt ?? PROMPT,
     upload: (file) => host.upload?.(file) ?? null,
+    remember: () => host.getAttribute('remember'),
     before: (name, value) => {
       const detail: RichTextFormatDetail = { name, value };
       return host.dispatchEvent(new win.CustomEvent('beforeformat', { detail, bubbles: true, cancelable: true }));
