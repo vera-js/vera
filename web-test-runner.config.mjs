@@ -1,5 +1,5 @@
-import { existsSync, realpathSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultReporter } from '@web/test-runner';
 import { playwrightLauncher } from '@web/test-runner-playwright';
@@ -161,6 +161,45 @@ const refuseDevelopment = async (ctx, next) => {
   return undefined;
 };
 
+/**
+ * **A bundle older than its source is not built** (2026-12-10): a rebase or checkout rewrites the source files it
+ * changes, and a pass that then serves the bundles built before it reads the old code as if it were the new, red rows
+ * that are not the code's (a stale motion bundle read as a production-only bug once, by this pass, and was disproved by
+ * a clean build). So in the production pass a bundle is served only when it is newer than every file its own source map
+ * names: the map's `sources` are exactly what the build read, its own package's and every package it inlines (core's
+ * lists inserts; a component's, components-utils and shared-utils), so no list here can drift from the rollup configs. A
+ * source the map names that is gone is stale too, and a bundle with no map is refused: a production build always writes
+ * one. The request fails naming the file, and the package to rebuild. The gate builds first, so there it never refuses.
+ */
+/** The package a served path belongs to (`components/menu`, `hooks/roving-focus`, `core`), for the message; or null. */
+export const packageOf = (path) => /^\/packages\/((?:components|hooks)\/[^/]+|[^/]+)\/dist\//.exec(path)?.[1] ?? null;
+/** What a bundle is older than, by its map: a source newer than it, a source that is gone, or the map itself missing; null when built. */
+export const staleAgainst = (bundle) => {
+  const map = `${bundle}.map`;
+  if (!existsSync(map)) return `${posix(relative(ROOT, map))} (missing: a production build writes one)`;
+  const built = statSync(bundle).mtimeMs;
+  for (const source of JSON.parse(readFileSync(map, 'utf8')).sources) {
+    const path = resolve(dirname(map), source);
+    if (!existsSync(path)) return `${posix(relative(ROOT, path))} (gone)`;
+    if (statSync(path).mtimeMs > built) return posix(relative(ROOT, path));
+  }
+  return null;
+};
+/** Each bundle's answer, once a run: its map can be large, and a page asks for the same bundle many times. */
+const staleness = new Map();
+const refuseStale = async (ctx, next) => {
+  const pkg = production && ctx.path.endsWith('.js') ? packageOf(ctx.path) : null;
+  const file = pkg === null ? null : join(ROOT, decodeURIComponent(ctx.path));
+  if (file === null || !existsSync(file)) return next();
+  if (!staleness.has(file)) staleness.set(file, staleAgainst(file));
+  const source = staleness.get(file);
+  if (source === null) return next();
+  ctx.status = 409;
+  ctx.body = `[vera] production pass: ${ctx.path} is older than ${source}: not built at this checkout; rebuild ${pkg}`;
+  console.error(ctx.body);
+  return undefined;
+};
+
 export default {
   /**
    * **The root in its canonical spelling, not the launching shell's.** On Windows the drive letter's case follows how the
@@ -186,6 +225,7 @@ export default {
    */
   middleware: [
     refuseDevelopment,
+    refuseStale,
     productionSkips,
     async (ctx, next) => {
       if (ctx.path !== '/wtr-sse') return next();
