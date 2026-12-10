@@ -495,10 +495,6 @@ export const turning: RichTextPlugin = {
 };
 
 /**
- * The top blocks the selection touches, past the one above or below them, as one step of undo: a selection across three paragraphs moves
- * all three; a nested block a node selection holds moves inside its holder (`moveInside`). The selection goes with them, as it was (a node selection stays one, a range that range), by the size of the block they passed.
- */
-/**
  * A nested block its handle chose (a node selection below the top), one place up or down among its holder's children: a list's item among
  * the items, a quote's paragraph among the quote's. Not where the holder would refuse the new order (a list item starts with its paragraph,
  * so a quote in an item does not go above it): then nothing moves, and the command says so.
@@ -523,6 +519,10 @@ const moveInside = (state: EditorState, selection: NodeSelection, by: 1 | -1, di
   return true;
 };
 
+/**
+ * The top blocks the selection touches, past the one above or below them, as one step of undo: a selection across three paragraphs moves
+ * all three; a nested block a node selection holds moves inside its holder (`moveInside`). The selection goes with them, as it was (a node selection stays one, a range that range), by the size of the block they passed.
+ */
 const move = (by: 1 | -1) => (): Command => (state, dispatch) => {
   const { selection, doc } = state;
   if (selection instanceof NodeSelection && selection.$from.depth > 0) return /*@__NOINLINE__*/ moveInside(state, selection, by, dispatch);

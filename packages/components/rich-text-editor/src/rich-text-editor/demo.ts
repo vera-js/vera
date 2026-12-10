@@ -29,8 +29,8 @@ export const richTextEditorDemo = {
       markup: `<label for="rte-one">Text</label> <vera-rich-text-editor load="eager">${BAR}${CARD}<textarea id="rte-one" rows="10" cols="60">${TEXT}</textarea></vera-rich-text-editor>`,
     },
     {
-      title: 'An empty one, with its placeholder',
-      markup: `<label for="rte-two">Text</label> <vera-rich-text-editor load="eager">${BAR}<textarea id="rte-two" rows="6" cols="60" placeholder="Write something"></textarea></vera-rich-text-editor>`,
+      title: 'An empty one, with its placeholder; remember keeps the blocks it was given last, for the / list',
+      markup: `<label for="rte-two">Text</label> <vera-rich-text-editor remember="demo-notes" load="eager">${BAR}<textarea id="rte-two" rows="6" cols="60" placeholder="Write something"></textarea></vera-rich-text-editor>`,
     },
     {
       title: 'The toolbar floats beside the selection',
