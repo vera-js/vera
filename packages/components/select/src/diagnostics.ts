@@ -6,10 +6,6 @@ export const PROSE: Record<string, Prose> = {
     `has debounce="${asked}", which is not a whole number of milliseconds, so it waits ${fallback}.`,
     'Write the milliseconds to wait after the last key: debounce="300".',
   ],
-  'select-window-failed': (error) => [
-    `has more options than it draws at once, and @vera-components/select/window, which draws them, did not load (${error}), so every option is drawn.`,
-    'Serve the window file beside the select (on a CDN page, map @vera-components/select/window in the importmap).',
-  ],
   'select-duplicate': (value) => [
     `options contain duplicate value ${value} — selection is by value, so these rows will mirror each other.`,
     'Give every option a value of its own.',

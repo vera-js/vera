@@ -17,14 +17,6 @@
       ],
       "message": "options contain duplicate value {value} — selection is by value, so these rows will mirror each other.",
       "fix": "Give every option a value of its own."
-    },
-    {
-      "code": "select-window-failed",
-      "params": [
-        "error"
-      ],
-      "message": "has more options than it draws at once, and @vera-components/select/window, which draws them, did not load ({error}), so every option is drawn.",
-      "fix": "Serve the window file beside the select (on a CDN page, map @vera-components/select/window in the importmap)."
     }
   ]
 }

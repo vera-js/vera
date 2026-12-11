@@ -8,7 +8,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { load } from './dist.mjs';
@@ -82,17 +81,9 @@ test('observedAttributes and the registered tag stay inside the declaration', ()
   assert.equal(dom.window.customElements.get(selectSurface.tag), VeraSelect);
 });
 
-/**
- * The look is the stylesheet and one inline value: `./fonts` dims a preview whose face failed, inside the shadow root, with
- * its own token (a rule in the sheet would cost every select its bytes). Its source is read as text, comments and all: a
- * token named only in a comment would pass, so the read is `var(<token>`.
- */
-const FONTS = readFileSync(fileURLToPath(new URL('../packages/components/select/src/fonts.ts', import.meta.url)), 'utf8');
-
-test('every declared token appears in the look (the stylesheet, or ./fonts), and the stylesheet uses no undeclared --vera token', () => {
+test('every declared token appears in the stylesheet, and the stylesheet uses no undeclared --vera token', () => {
   const css = VeraSelect.styles.cssText;
-  for (const token of selectSurface.tokens)
-    assert.ok(css.includes(`var(${token}`) || FONTS.includes(`var(${token}`), `${token} is declared but unused`);
+  for (const token of selectSurface.tokens) assert.ok(css.includes(`var(${token}`), `${token} is declared but unused`);
   for (const used of new Set(css.match(/--vera-[a-z-]+/g)))
     assert.ok(selectSurface.tokens.includes(used), `stylesheet uses undeclared token ${used}`);
 });

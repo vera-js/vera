@@ -206,7 +206,6 @@ const PACKAGES = {
   '@vera-components/select': 'vera-components/select',
   '@vera-components/select/elements': 'vera-components/select/elements',
   '@vera-components/select/fonts': 'vera-components/select/fonts',
-  '@vera-components/select/window': 'vera-components/select/window',
 };
 
 /** Packages resolved from source rather than a bundle — see below. */

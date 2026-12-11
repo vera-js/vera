@@ -130,7 +130,6 @@ const PINS = {
   'packages/components/repeater/dist/vera-repeater-element.min.js': 9,
   'packages/components/repeater/dist/vera-repeater.min.js': 9,
   'packages/components/select/dist/vera-select-fonts.min.js': 1,
-  'packages/components/select/dist/vera-select-window.min.js': 4,
   'packages/components/signature-pad/dist/vera-signature-pad-element.min.js': 6,
   'packages/components/signature-pad/dist/vera-signature-pad.min.js': 6,
   'packages/components/signature-pad/dist/vera-signature-pad-export.min.js': 0,

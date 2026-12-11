@@ -34,11 +34,6 @@
       "types": "./dist/development/vera-select-fonts.d.ts",
       "development": "./dist/development/vera-select-fonts.js",
       "default": "./dist/vera-select-fonts.min.js"
-    },
-    "./window": {
-      "types": "./dist/development/vera-select-window.d.ts",
-      "development": "./dist/development/vera-select-window.js",
-      "default": "./dist/vera-select-window.min.js"
     }
   },
   "peerDependencies": {

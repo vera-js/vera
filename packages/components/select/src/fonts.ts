@@ -81,26 +81,7 @@ export const fontOptions = (options: readonly SelectOption[], { sample, preview,
   const win = document.defaultView;
   if (win === null) return all;
   const families = new WeakMap<HTMLElement, string>();
-  /**
-   * A face that did not load shows the fallback under the family's name, and a reader would pick a font they never saw: its
-   * preview is marked `data-font="failed"` and dimmed (`--vera-select-font-failed-opacity`, 0.5), and its name stays. Judged by the faces the load asked for (a
-   * rejection, or one whose status is "error"), never by `check()`, which says yes for a family the page declares no face
-   * of. A family with no face of the page's (one of the computer's) loads to none and is not ours to judge. A loaded face
-   * writes nothing.
-   */
-  const show = whenSeen(win, (node) => {
-    const family = families.get(node) as string;
-    node.style.setProperty('font-family', family);
-    const failed = () => {
-      node.setAttribute('data-font', 'failed');
-      /** A custom property, which reaches through the shadow root: a page sets it on the select, or on :root. */
-      node.style.opacity = 'var(--vera-select-font-failed-opacity, 0.5)';
-    };
-    /** A document with no face set (a test's) has nothing to load. */
-    void (win.document.fonts as FontFaceSet | undefined)?.load(`1em ${family}`, node.textContent ?? undefined).then((faces) => {
-      if (faces.some((face) => face.status === 'error')) failed();
-    }, failed);
-  });
+  const show = whenSeen(win, (node) => node.style.setProperty('font-family', families.get(node) as string));
   return all.map((option) => {
     const family = option.iconAfter == null ? (preview === undefined ? option.value : preview(option)) : null;
     if (family === null || family === '') return option;

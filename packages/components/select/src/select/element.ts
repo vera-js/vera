@@ -36,38 +36,6 @@ import { contentName, createStandIn, nextId, ownLabel, type StandIn, words } fro
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
-import type { Segment, SelectWindow } from '../window/window.js';
-
-/**
- * **Past this many options a select draws only the rows in view**, and loads `./window` to do it. Most selects have a
- * dozen options and pay one comparison. Proposed 200 from the design; the race sets it at the count where drawing a
- * window starts to win the open.
- */
-const LONG = 200;
-/** The rows a long select draws while its window loads: about one view of them. */
-const WAITING = 40;
-
-/**
- * Loads the window the first time a select's options pass `LONG`, so the first open finds it there. Its store is made
- * here, on the long path only: a short select's setup makes nothing for it. A load that fails (a page without the file, a
- * dropped network) is said once, and the list draws whole, as a short one does.
- */
-const longList = (entry: Internal, host: Element): void => {
-  if (entry.win !== undefined) return;
-  entry.win = null;
-  const tick = (entry.tick = createStore({ frame: 0 }));
-  import('@vera-components/select/window').then(
-    ({ createWindow }) => {
-      entry.win = createWindow(() => tick.frame++);
-      tick.frame++;
-    },
-    (error: unknown) => {
-      entry.win = false;
-      tick.frame++;
-      console.warn(diagnostic('select', `<${host.localName}>`, 'select-window-failed', __DEV__ && PROSE['select-window-failed'](String(error))));
-    }
-  );
-};
 
 /**
  * A shadow root is its own ID scope; a LIGHT host's ids land in the page document beside everyone
@@ -119,14 +87,6 @@ type Internal = {
   /** A slotted trigger opts out of the anchor tier: anchor names are tree-scoped, and whether a
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
   slottedTrigger: boolean;
-  /**
-   * The long list's window (`./window`): undefined until the options first pass `LONG`, null while it loads, false where
-   * it could not load. Decided by the whole count, never the filtered one, so a search that narrows a long list keeps the
-   * same list and rows.
-   */
-  win?: SelectWindow | null | false;
-  /** Read by a long list's draw, so its load and a scroll that brings other rows into view draw again. */
-  tick?: { frame: number };
   /** The close-animation timer before hidePopover(). */
   hideTimer: number | undefined;
   /** While open: re-chooses the list's side after a scroll or resize, once a frame (`follow`). */
@@ -1098,31 +1058,18 @@ export class VeraSelect extends HTMLElement {
         const loading = attrs()['loading'] != null;
         const overflow = attrs()['overflow-message'] ?? null;
         /**
-         * The path is the whole count's: the window loads as the options pass LONG, open or not. `tick` is read before the
-         * window is there, so the draw that follows its load is this one's. Until it is there (one promise, even when its file
-         * is already loaded) only the first rows are drawn: drawing all of them first cost a 1,500-option select its whole
-         * list once, 7.7 s of a jsdom frame. Where it cannot load, the list is drawn whole. The active row is drawn too, so
-         * `aria-activedescendant` names a node: an open on a font chosen far down is a font picker's common case.
-         */
-        const long = state.options.length > LONG;
-        if (long) /*@__NOINLINE__*/ longList(entry, this);
-        const waiting = long && entry.win === null;
-        /**
          * Consecutive options sharing a `group` render inside one labeled role="group" — a real
          * group (never a heading faked as an option), invisible to the keyboard model because rows
          * keep their flat data-index and ids. The visible heading is aria-hidden; the group's
          * aria-label is what announces.
          */
-        const segments: Segment[] = [];
-        (waiting ? rows.slice(0, WAITING) : rows).forEach((option, index) => {
+        const segments: { group: string | null; rows: { option: SelectOption; index: number }[] }[] = [];
+        rows.forEach((option, index) => {
           const group = option.group ?? null;
           const last = segments[segments.length - 1];
           if (last && last.group === group) last.rows.push({ option, index });
           else segments.push({ group, rows: [{ option, index }] });
         });
-        if (waiting && active >= WAITING && active < rows.length) segments.push({ group: rows[active].group ?? null, rows: [{ option: rows[active], index: active }] });
-        const win = long && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
-        const span = win ? win.view(rows.length, active, state.open, root) : null;
         const loadingMessage = attrs()['loading-message'] ?? 'Loading…';
         const status = !state.open
           ? ''
@@ -1185,7 +1132,7 @@ export class VeraSelect extends HTMLElement {
             @pointermove=${handlers.onListHover}
             @pointerleave=${handlers.onListLeave}
           >
-            ${span && win ? win.draw(segments, span, active, entry.uid, select.chosen) : segments.map((segment) =>
+            ${segments.map((segment) =>
               segment.group === null
                 ? segment.rows.map((entry) => row(entry.option, entry.index, active))
                 : html`

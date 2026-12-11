@@ -348,7 +348,6 @@ import { VeraSelect } from '@vera-components/select';
 import { VeraSelect as SelectClass } from '@vera-components/select/elements';
 import type { SelectOption } from '@vera-components/select';
 import { fontOptions, quoteFamily, firstFamily, type FontOptions } from '@vera-components/select/fonts';
-import { createWindow, type SelectWindow } from '@vera-components/select/window';
 import { listbox, type SelectConfig, type SelectController } from '@vera-hooks/listbox';
 import { lightDismiss, type DismissController, type LifecycleElement } from '@vera-hooks/light-dismiss';
 
@@ -358,9 +357,6 @@ selectElement.options = flavors;
 selectElement.value = 'vanilla';
 const chosenFlavors: readonly SelectOption[] = selectElement.selectedOptions;
 void chosenFlavors;
-/** Select's own lazy module: its types compile for a consumer too. */
-const selectWindow: SelectWindow = createWindow(() => undefined);
-void selectWindow;
 // @ts-expect-error an option needs a value
 selectElement.options = [{ label: 'Vanilla' }];
 class OwnSelect extends SelectClass {}

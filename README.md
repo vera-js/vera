@@ -55,15 +55,14 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/presets` | 1.32 KB | 490 B |
 | `@verajs/motion/springs` | 523 B | 389 B |
 | `@verajs/motion/stagger` | 552 B | 366 B |
-| `@vera-components/select` | 34.15 KB | 10.91 KB |
-| `@vera-components/select/elements` | 33.95 KB | 10.85 KB |
-| `@vera-components/select/fonts` | 2.08 KB | 1.16 KB |
-| `@vera-components/select/window` | 5.29 KB | 2.38 KB |
+| `@vera-components/select` | 33.55 KB | 10.66 KB |
+| `@vera-components/select/elements` | 33.36 KB | 10.58 KB |
+| `@vera-components/select/fonts` | 1.85 KB | 1.06 KB |
 | `@vera-hooks/listbox` | 4.75 KB | 2.09 KB |
 | `@vera-hooks/light-dismiss` | 717 B | 438 B |
 <!--/size:table.modules-->
 
-Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@vera-hooks/listbox`.
+Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements` and `@vera-hooks/listbox`.
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->13.1 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.
