@@ -1,3 +1,4 @@
+export * from './after-paint.js';
 export * from './begins-alone.js';
 export * from './borrow.js';
 export * from './composing.js';

@@ -8,7 +8,7 @@
  */
 import type { Extension } from '@codemirror/state';
 import { effect, isServer } from '@verajs/core';
-import { borrow, composing, letterOf, platformOf, serveFound } from '@verajs/components-utils';
+import { afterPaint, borrow, composing, letterOf, platformOf, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { COMMANDS, entered, formatted, marksAt, pastedLink } from './markdown-editor/commands.js';
@@ -42,6 +42,7 @@ export type MarkdownEditor = HTMLElement & { plugins?: MarkdownPlugin[] } & Cont
 
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraMarkdown$';
+const WAKE = '_$veraMarkdownWake$';
 export type Controls = {
   format: (name: string, value?: string) => boolean;
   insert: (text: string, at?: number) => boolean;
@@ -50,6 +51,8 @@ export type Controls = {
 export interface MarkdownHost extends HTMLElement {
   plugins?: MarkdownPlugin[];
   [CONTROLS]?: Controls;
+  /** Wires it now, where it waits for the first paint to pass. */
+  [WAKE]?: () => void;
 }
 
 /** The tag and the methods, handed to core's `define` by `register.ts`. No declared attribute: each is read when it is used. */
@@ -59,6 +62,7 @@ export const options = {
   methods: {
     /** Loads the live editor. True once it is in the textarea's place, false where the textarea stays. */
     ready(this: MarkdownHost): Promise<boolean> {
+      if (this[CONTROLS] === undefined) this[WAKE]?.();
       return this[CONTROLS]?.ready() ?? Promise.resolve(false);
     },
     /** Runs a command as a press on its button does. False where it has nothing to do, the page refused it, or the live editor is not there yet. */
@@ -289,15 +293,23 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
 /** The setup: no render (the children are the author's), and no look. */
 export const setup = (host: MarkdownHost) => {
   if (isServer()) return undefined;
-  effect(() =>
-    serveFound(
-      host,
-      () => ({ field: fieldOf(host) }),
-      ({ field }) => (field === null ? null : serve(host, field)),
-      ({ field }) => {
-        if (__DEV__) check(host, field);
-      },
-    ),
-  );
+  /** Until it loads it is the page's textarea, so the wiring waits for the first paint to pass (`afterPaint`); `ready()` wires it sooner. */
+  effect(() => {
+    const later = afterPaint(host, host.getAttribute('load') === 'eager', () =>
+      serveFound(
+        host,
+        () => ({ field: fieldOf(host) }),
+        ({ field }) => (field === null ? null : serve(host, field)),
+        ({ field }) => {
+          if (__DEV__) check(host, field);
+        },
+      ),
+    );
+    host[WAKE] = later.wake;
+    return () => {
+      host[WAKE] = undefined;
+      later.release();
+    };
+  });
   return undefined;
 };

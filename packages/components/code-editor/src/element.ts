@@ -7,7 +7,7 @@
  */
 import type { Extension } from '@codemirror/state';
 import { effect, isServer } from '@verajs/core';
-import { composing, serveFound, swapField } from '@verajs/components-utils';
+import { afterPaint, composing, serveFound, swapField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import type { CodeProblem, Live, Shown } from './live/live.js';
@@ -31,10 +31,13 @@ export type CodeEditor = HTMLElement & {
 
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraCode$';
+const WAKE = '_$veraCodeWake$';
 const PROBLEMS = '_$veraCodeProblems$';
 export interface CodeHost extends HTMLElement {
   plugins?: CodePlugin[];
   [CONTROLS]?: { ready: () => Promise<boolean>; live: () => Live | null; replug: () => void };
+  /** Wires it now, where it waits for the first paint to pass. */
+  [WAKE]?: () => void;
   [PROBLEMS]?: readonly CodeProblem[];
 }
 
@@ -45,6 +48,7 @@ export const options = {
   methods: {
     /** Loads the live editor. True once it is in the textarea's place, false where the textarea stays. */
     ready(this: CodeHost): Promise<boolean> {
+      if (this[CONTROLS] === undefined) this[WAKE]?.();
       return this[CONTROLS]?.ready() ?? Promise.resolve(false);
     },
     /** Marks problems in the text, in place of those before. Kept until the live editor is there. */
@@ -136,15 +140,23 @@ const serve = (host: CodeHost, field: HTMLTextAreaElement): (() => void) => {
 /** The setup: no render (the children are the author's). The look comes with the live editor. */
 export const setup = (host: CodeHost) => {
   if (isServer()) return undefined;
-  effect(() =>
-    serveFound(
-      host,
-      () => ({ field: fieldOf(host) }),
-      ({ field }) => (field === null ? null : serve(host, field)),
-      ({ field }) => {
-        if (__DEV__ && field === null) console.warn(diagnostic('code-editor', `<${host.localName}>`, 'code-editor-no-textarea', __DEV__ && PROSE['code-editor-no-textarea']()));
-      },
-    ),
-  );
+  /** Until it loads it is the page's textarea, so the wiring waits for the first paint to pass (`afterPaint`); `ready()` wires it sooner. */
+  effect(() => {
+    const later = afterPaint(host, host.getAttribute('load') === 'eager', () =>
+      serveFound(
+        host,
+        () => ({ field: fieldOf(host) }),
+        ({ field }) => (field === null ? null : serve(host, field)),
+        ({ field }) => {
+          if (__DEV__ && field === null) console.warn(diagnostic('code-editor', `<${host.localName}>`, 'code-editor-no-textarea', __DEV__ && PROSE['code-editor-no-textarea']()));
+        },
+      ),
+    );
+    host[WAKE] = later.wake;
+    return () => {
+      host[WAKE] = undefined;
+      later.release();
+    };
+  });
   return undefined;
 };
