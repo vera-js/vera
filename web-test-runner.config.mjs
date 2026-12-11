@@ -192,7 +192,10 @@ export const staleAgainst = (bundle) => {
   }
   return null;
 };
-/** Each bundle's answer, once a run: its map can be large, and a page asks for the same bundle many times. */
+/**
+ * Each bundle's answer, once a run: its map can be large, and a page asks for the same bundle many times. So a long
+ * `--watch` session keeps its first answer across a rebuild in the middle of it: restart the runner after a build.
+ */
 const staleness = new Map();
 const refuseStale = async (ctx, next) => {
   const pkg = production && ctx.path.endsWith('.js') ? packageOf(ctx.path) : null;
