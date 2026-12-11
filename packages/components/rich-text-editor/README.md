@@ -26,9 +26,11 @@ document.body.innerHTML = `
 - **The textarea stays the form's.** Its text is HTML, and the form, the label, validation, reset and restore are its own. With no script it is
   a textarea, and the buttons do nothing.
 - **The live editor** takes the textarea's place to the eye. It is ProseMirror, in an entry of its own, `@vera-components/rich-text-editor/live`,
-  which the element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then
-  the page's first paint has only what a page styles (the host's `data-vera-state="loading"` and the toolbar's part): the element watches the
-  textarea from after that paint, and `ready()` or `format()` called sooner start it at once.
+  which the element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. At connect
+  it writes only what a page styles (the host's `data-vera-state="loading"`, its mark, the toolbar's part), so the first paint is the styled
+  one. The rest waits two frames, each part for what it cost that paint on WebKit (macOS, over an empty element): the buttons' and keys'
+  listeners with the textarea's own (about 0.3 ms; a press cannot come sooner), the in-view observer (0.45 ms), and the observers of a
+  textarea put in later and of the toolbar attribute (0.12 ms together). `ready()` or `format()` called sooner start it all at once.
 - **Install it** with `prosemirror-model`, `state`, `view`, `transform`, `commands`, `history`, `keymap` and `schema-list`. With no bundler, map
   those and the `live` entry in the page's import map.
 - **The host says where it is** in `data-vera-state`: `loading` while the textarea shows, `live` once the editor is in its place, `kept` where the
