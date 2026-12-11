@@ -97,6 +97,8 @@ it('a press before the editor is there waits for it, is one press however often,
   const host = box.querySelector('vera-markdown-editor');
   const field = host.querySelector('textarea');
   await until(() => typeof host.ready === 'function', 'the element', 3000);
+  /** The buttons listen from two frames on, clear of the first paint: no hand presses sooner. */
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   const bold = host.querySelector('[data-format="bold"]');
   field.setSelectionRange(0, 3);
   expect(host.querySelector('[data-vera-part="editor"]'), `${ON}: CONTROL`).to.equal(null);
