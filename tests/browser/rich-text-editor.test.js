@@ -354,21 +354,29 @@ describe('rich-text-editor', () => {
     await sendMouse({ type: 'down' });
     const below = Math.round(third.getBoundingClientRect().bottom + 2);
     for (let y = hy; y <= below; y += 6) await sendMouse({ type: 'move', position: [hx + 40, Math.round(y)] });
+    let changed = '';
     try {
       await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
       /**
        * The page changes the document under the drag, at the caret's block: the element's own command, which needs neither focus nor the
        * page's selection. Not a key sent while the button is held (Playwright's WebKit on Linux did not deliver it, CI 2026-12-10), and not
-       * insertText, which acts where the focus is: in a full run WebKit took it and nothing came in.
+       * insertText, which acts where the focus is: in a full run WebKit took it and nothing came in. The block it lands on is the one the
+       * selection is on, which the press on the handle may have moved to the lifted block (a gate on WebKit timed out waiting for "three"),
+       * so the row asks that the document changed, not where.
        */
+      const before = field.value;
       expect(host.format('heading', '3'), `${ON}: CONTROL, the command ran`).to.equal(true);
-      await until(() => field.value.includes('<h3>three</h3>'), 'the change in', 2000);
+      await until(() => field.value !== before, 'the change in', 2000);
+      changed = field.value;
       await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') === null, 'the drag ended', 2000);
     } finally {
       await sendMouse({ type: 'up' });
     }
     await frame();
-    expect(field.value, ON).to.equal('<p>one</p>\n<p>two</p>\n<h3>three</h3>');
+    /** One heading among the three, in their order: the command's change, and letting go moved nothing. */
+    expect(changed.match(/<h3>/g)?.length, `${ON}: CONTROL, one block a heading (${changed})`).to.equal(1);
+    expect(field.value.replace(/h3/g, 'p'), ON).to.equal('<p>one</p>\n<p>two</p>\n<p>three</p>');
+    expect(field.value, ON).to.equal(changed);
   });
 
   it('a document change that takes the editor down mid-drag ends it with nothing thrown or said', async () => {
