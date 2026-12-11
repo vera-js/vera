@@ -9,7 +9,7 @@
 import type { MarkSpec, NodeSpec } from 'prosemirror-model';
 import type { Command, EditorState, Plugin } from 'prosemirror-state';
 import { effect, isServer } from '@verajs/core';
-import { borrow, serveFound } from '@verajs/components-utils';
+import { afterPaint, borrow, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import type { Live } from './live/live.js';
@@ -318,11 +318,7 @@ export const setup = (host: RichTextHost) => {
    * effect is. `load="eager"` waits for nothing, and `ready()` or `format()` before then wire it at once.
    */
   effect(() => {
-    let frame = 0;
-    let undo: (() => void) | null = null;
-    const wire = (): void => {
-      frame = 0;
-      host[WAKE] = undefined;
+    const wire = (): (() => void) => {
       const unserve = serveFound(
         host,
         () => ({ field: fieldOf(host) }),
@@ -334,7 +330,7 @@ export const setup = (host: RichTextHost) => {
       /** The toolbar attribute: a change, its removal too, moves the toolbar and never reloads the editor. */
       const moves = new win.MutationObserver(() => host[CONTROLS]?.moved());
       moves.observe(host, { attributeFilter: ['toolbar'] });
-      undo = () => {
+      return () => {
         moves.disconnect();
         unserve();
       };
@@ -356,18 +352,12 @@ export const setup = (host: RichTextHost) => {
       host.setAttribute('data-vera-state', 'loading');
       toolbar?.setAttribute('data-vera-part', 'toolbar');
     }
-    if (host.getAttribute('load') === 'eager') wire();
-    else {
-      frame = win.requestAnimationFrame(() => (frame = win.requestAnimationFrame(wire)));
-      host[WAKE] = () => {
-        win.cancelAnimationFrame(frame);
-        wire();
-      };
-    }
+    /** After the marks: `load="eager"` wires at once, and the wiring writes over them. */
+    const later = /*@__NOINLINE__*/ afterPaint(host, host.getAttribute('load') === 'eager', wire);
+    host[WAKE] = later.wake;
     return () => {
-      win.cancelAnimationFrame(frame);
       host[WAKE] = undefined;
-      undo?.();
+      later.release();
       if (was !== null) {
         giveBack(host, 'data-vera-rich-text-editor', '', was[0]);
         giveBack(host, 'data-vera-state', 'loading', was[1]);
