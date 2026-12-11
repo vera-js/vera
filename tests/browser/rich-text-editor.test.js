@@ -357,17 +357,18 @@ describe('rich-text-editor', () => {
     try {
       await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') !== null, 'CONTROL: the block is lifted', 2000);
       /**
-       * The page changes the document under the drag, at the caret: insertText, as an input of the user's would. Not a key sent while the
-       * button is held: Playwright's WebKit on Linux did not deliver it to the editor (CI, 2026-12-10), and what this row holds is the change.
+       * The page changes the document under the drag, at the caret's block: the element's own command, which needs neither focus nor the
+       * page's selection. Not a key sent while the button is held (Playwright's WebKit on Linux did not deliver it, CI 2026-12-10), and not
+       * insertText, which acts where the focus is: in a full run WebKit took it and nothing came in.
        */
-      expect(document.execCommand('insertText', false, 'X'), `${ON}: CONTROL, the engine took the insert`).to.equal(true);
-      await until(() => field.value.includes('threeX'), 'the letter in', 2000);
+      expect(host.format('heading', '3'), `${ON}: CONTROL, the command ran`).to.equal(true);
+      await until(() => field.value.includes('<h3>three</h3>'), 'the change in', 2000);
       await until(() => editorOf(host).querySelector('[data-vera-block="lifted"]') === null, 'the drag ended', 2000);
     } finally {
       await sendMouse({ type: 'up' });
     }
     await frame();
-    expect(field.value, ON).to.equal('<p>one</p>\n<p>two</p>\n<p>threeX</p>');
+    expect(field.value, ON).to.equal('<p>one</p>\n<p>two</p>\n<h3>three</h3>');
   });
 
   it('a document change that takes the editor down mid-drag ends it with nothing thrown or said', async () => {
@@ -406,8 +407,8 @@ describe('rich-text-editor', () => {
     console.warn = (...args) => said.push(args.join(' '));
     try {
       field.addEventListener('input', () => host.remove(), { once: true });
-      /** The change is the page's insert at the caret, as in the row above. */
-      document.execCommand('insertText', false, 'X');
+      /** The change is the element's own command, as in the row above. */
+      host.format('heading', '3');
       await until(() => !host.isConnected, 'CONTROL: the editor was taken down', 2000);
       await frame();
       await frame();
