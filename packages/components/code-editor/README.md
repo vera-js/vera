@@ -22,7 +22,8 @@ document.body.innerHTML = `
   written before the page hears of a change, so read it, and listen to its `input` and `change`, as before. A value your script writes on it is
   taken in when the editor is focused or the form is submitted.
 - **The live editor** takes its place to the eye. It is CodeMirror 6, in an entry of its own, `@vera-components/code-editor/live`, which the element
-  imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. `await editor.ready()` loads it, and is
+  imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then nothing of the element's is in
+  the page's first paint: it watches the textarea from two frames on. `await editor.ready()` starts it at once and loads it, and is
   false where the textarea stays. Where it cannot load, development warns (`code-editor-no-live`).
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lint` and `@lezer/highlight`. With no bundler, map those and the
   `live` entry in the page's import map.

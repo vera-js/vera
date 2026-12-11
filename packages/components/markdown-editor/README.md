@@ -27,8 +27,9 @@ document.body.innerHTML = `
   script it is a textarea, and the buttons do nothing.
 - **The live editor** takes the textarea's place to the eye, and styles the text as you write: bold is bold, and the signs are out of sight but where
   the caret is (`symbols` keeps them in sight). It is CodeMirror 6, in an entry of its own, `@vera-components/markdown-editor/live`, which the
-  element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. A press on a button before it
-  is there waits for it: each button once, in the order they were pressed.
+  element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then nothing of the
+  element's is in the page's first paint: it watches the textarea and its buttons from two frames on, and `ready()` called sooner starts it at
+  once. A press on a button before the editor is there waits for it: each button once, in the order they were pressed.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
   `live` entry in the page's import map.
 - **Where it cannot load** the textarea stays as a plain one, the `data-format` buttons are hidden, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
