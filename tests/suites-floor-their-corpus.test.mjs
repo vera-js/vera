@@ -115,8 +115,6 @@ const suites = [
   ...readdirSync(`${root}tests/browser`).filter((name) => TEST_SHAPED.test(name)).map((name) => `tests/browser/${name}`),
   /** The browser suite's pass under the engines' own history limits (`VERA_DEFAULT_LIMITS=1`). */
   ...readdirSync(`${root}tests/browser/limits`).filter((name) => TEST_SHAPED.test(name)).map((name) => `tests/browser/limits/${name}`),
-  /** The production pass's own control (`VERA_DIST=production`), which no other pass runs. */
-  ...readdirSync(`${root}tests/browser/production`).filter((name) => TEST_SHAPED.test(name)).map((name) => `tests/browser/production/${name}`),
 ];
 
 

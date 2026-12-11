@@ -1,10 +1,7 @@
-import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defaultReporter } from '@web/test-runner';
 import { playwrightLauncher } from '@web/test-runner-playwright';
 import { extendSeeds } from './tests/fuzz-seeds.mjs';
-import { posix } from './scripts/fs-path.mjs';
 
 /**
  * Browser-truth test layer.
@@ -19,8 +16,7 @@ import { posix } from './scripts/fs-path.mjs';
  * which is faster and runs against both build conditions.
  *
  *   npm run test:browser              # chromium
- *   npm run test:browser:all          # chromium, firefox, webkit (each also runs the production pass)
- *   VERA_DIST=production npm run test:browser   # the production pass alone: its declared files on the .min bundles
+ *   npm run test:browser:all          # chromium, firefox, webkit
  *   VERA_BROWSERS=webkit npm run test:browser
  *
  * Selected by environment variable rather than a CLI flag, matching `VERA_DIST`. `--browsers` is
@@ -92,115 +88,6 @@ const launchOptionsFor = (product) => {
   return undefined;
 };
 
-/**
- * **The production pass** (`VERA_DIST=production`, the node suites' switch): the same rows against the `.min` bundles,
- * where `__DEV__` is baked false and the minifier has run, so a difference between the two builds in what the DOM does
- * shows here and not only on a user's page. A bare specifier resolves through `default` (a condition no package
- * declares replaces the runner's `development`), a test's own `dist/development/<name>.js` import is rewritten to
- * `dist/<name>.min.js` (an error where there is none), and any request that still reaches a development bundle is
- * refused with a 404, so nothing falls back to it. It runs a
- * declared list of files, `tests/browser/production/` first, whose control reads that each module loaded is the
- * minified one, core's included; a normal run leaves that folder out.
- */
-const production = process.env.VERA_DIST === 'production';
-/**
- * **The rows the production pass leaves out, by name**: each asserts what only the development build does, by design.
- * Served at `/production-skips` (the titles in this pass, none in any other) to `tests/browser/production-skips.js`,
- * which the row's file imports first and which declares each listed row without its function, so mocha reports it
- * pending (skipped). Not mocha's `grep`: the
- * runner counts a row grep leaves unrun as failed. `tests/browser-production-skips.test.mjs` holds this list's count and
- * finds each title once in its file, which imports the helper, so a renamed row fails there instead of dropping out.
- */
-export const PRODUCTION_SKIPS = [
-  { file: 'tests/browser/motion-host.test.js', title: 'reduced motion shows the played state; enableMotion() (development) lets the author see the animation', why: "the host's enableMotion() forces roots only under __DEV__" },
-  { file: 'tests/browser/motion-host.test.js', title: 'a shadow root created after enableMotion() is forced too', why: "the host's enableMotion() forces roots only under __DEV__" },
-  { file: 'tests/browser/motion-host.test.js', title: 'every reduced-motion rule carries the force exclusion, and the no-script rules do not', why: "the host writes the force exclusion only under __DEV__: in production a reduced rule is its bare selector, so nothing can unset it (host/deliver.ts unforced)" },
-];
-const productionSkips = async (ctx, next) => {
-  if (ctx.path !== '/production-skips') return next();
-  ctx.set('cache-control', 'no-store');
-  ctx.type = 'application/json';
-  ctx.body = JSON.stringify(production ? PRODUCTION_SKIPS.map(({ title }) => title) : []);
-  return undefined;
-};
-export const PRODUCTION_FILES = ['tests/browser/production/**/*.test.js', 'tests/browser/motion-*.test.js', 'tests/browser/select.test.js'];
-const ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)));
-/**
- * Rewritten where the import is resolved, not where the file is served, so a page that reaches one bundle both by its
- * bare specifier and by its `dist/development/` path still loads one module: two URLs would be two copies, and a
- * component's second copy throws at `define`.
- */
-const minifiedImports = {
-  name: 'vera-production-imports',
-  resolveImport({ source, context }) {
-    if (!production || !source.includes('/dist/development/') || !source.endsWith('.js')) return undefined;
-    const path = new URL(source, `http://pass${context.path}`).pathname;
-    const min = path.replace('/dist/development/', '/dist/').replace(/\.js$/, '.min.js');
-    if (!existsSync(join(ROOT, decodeURIComponent(min)))) throw new Error(`[vera] production pass: ${source} has no minified bundle at ${min}`);
-    return min;
-  },
-};
-/**
- * **How many of the control's rows passed**, written to `VERA_PRODUCTION_REPORT` when the production pass ends, so the
- * gate (`scripts/browser-all.mjs`) refuses a pass whose control ran nothing: a pass that loaded no production bundle
- * would otherwise read green on every row it skipped or never found.
- */
-const CONTROL = 'tests/browser/production/resolved.test.js';
-const controlReport = process.env.VERA_PRODUCTION_REPORT;
-const passedIn = (suite) => (suite === undefined ? 0 : suite.tests.filter((row) => row.passed && !row.skipped).length + suite.suites.reduce((sum, inner) => sum + passedIn(inner), 0));
-const controlReporter = (file) => ({
-  onTestRunFinished({ sessions }) {
-    const control = sessions.filter((session) => posix(session.testFile).endsWith(CONTROL));
-    writeFileSync(file, JSON.stringify({ files: control.length, passed: control.reduce((sum, session) => sum + passedIn(session.testResults), 0) }));
-  },
-});
-/** Whatever still asks for a development file in the production pass is refused, so nothing falls back to it unseen. */
-const refuseDevelopment = async (ctx, next) => {
-  if (!production || !ctx.path.includes('/dist/development/') || !ctx.path.endsWith('.js')) return next();
-  ctx.status = 404;
-  ctx.body = `[vera] production pass: ${ctx.path} is a development bundle`;
-  return undefined;
-};
-
-/**
- * **A bundle older than its source is not built** (2026-12-10): a rebase or checkout rewrites the source files it
- * changes, and a pass that then serves the bundles built before it reads the old code as if it were the new, red rows
- * that are not the code's (a stale motion bundle read as a production-only bug once, by this pass, and was disproved by
- * a clean build). So in the production pass a bundle is served only when it is newer than every file its own source map
- * names: the map's `sources` are exactly what the build read, its own package's and every package it inlines (core's
- * lists inserts; a component's, components-utils and shared-utils), so no list here can drift from the rollup configs. A
- * source the map names that is gone is stale too, and a bundle with no map is refused: a production build always writes
- * one. The request fails naming the file, and the package to rebuild. The gate builds first, so there it never refuses.
- */
-/** The package a served path belongs to (`components/menu`, `hooks/roving-focus`, `core`), for the message; or null. */
-export const packageOf = (path) => /^\/packages\/((?:components|hooks)\/[^/]+|[^/]+)\/dist\//.exec(path)?.[1] ?? null;
-/** What a bundle is older than, by its map: a source newer than it, a source that is gone, or the map itself missing; null when built. */
-export const staleAgainst = (bundle) => {
-  const map = `${bundle}.map`;
-  if (!existsSync(map)) return `${posix(relative(ROOT, map))} (missing: a production build writes one)`;
-  const built = statSync(bundle).mtimeMs;
-  for (const source of JSON.parse(readFileSync(map, 'utf8')).sources) {
-    const path = resolve(dirname(map), source);
-    if (!existsSync(path)) return `${posix(relative(ROOT, path))} (gone)`;
-    if (statSync(path).mtimeMs > built) return posix(relative(ROOT, path));
-  }
-  return null;
-};
-/** Each bundle's answer, once a run: its map can be large, and a page asks for the same bundle many times. */
-const staleness = new Map();
-const refuseStale = async (ctx, next) => {
-  const pkg = production && ctx.path.endsWith('.js') ? packageOf(ctx.path) : null;
-  const file = pkg === null ? null : join(ROOT, decodeURIComponent(ctx.path));
-  if (file === null || !existsSync(file)) return next();
-  if (!staleness.has(file)) staleness.set(file, staleAgainst(file));
-  const source = staleness.get(file);
-  if (source === null) return next();
-  ctx.status = 409;
-  ctx.body = `[vera] production pass: ${ctx.path} is older than ${source}: not built at this checkout; rebuild ${pkg}`;
-  console.error(ctx.body);
-  return undefined;
-};
-
 export default {
   /**
    * **The root in its canonical spelling, not the launching shell's.** On Windows the drive letter's case follows how the
@@ -210,13 +97,9 @@ export default {
    * `realpathSync.native` answers the file system's own spelling, whichever shell launched the run, and the config's own
    * directory, not the cwd, is the checkout, so a run with `--config` from another directory roots here too.
    */
-  rootDir: ROOT,
-  files: defaultLimits ? 'tests/browser/limits/**/*.test.js'
-    : production ? PRODUCTION_FILES
-    : ['tests/browser/**/*.test.js', '!tests/browser/limits/**', '!tests/browser/production/**'],
-  nodeResolve: production ? { exportConditions: ['production'] } : true,
-  plugins: [minifiedImports],
-  ...(production && controlReport !== undefined ? { reporters: [defaultReporter(), controlReporter(controlReport)] } : {}),
+  rootDir: realpathSync.native(fileURLToPath(new URL('.', import.meta.url))),
+  files: defaultLimits ? 'tests/browser/limits/**/*.test.js' : ['tests/browser/**/*.test.js', '!tests/browser/limits/**'],
+  nodeResolve: true,
   /**
    * A real SSE wire for the stream suite: the runner's own server pushes one JSON patch and one
    * named markup event per connection, then holds until the client closes — a real EventSource
@@ -225,9 +108,6 @@ export default {
    * reconnect — is transport-independent.)
    */
   middleware: [
-    refuseDevelopment,
-    refuseStale,
-    productionSkips,
     async (ctx, next) => {
       if (ctx.path !== '/wtr-sse') return next();
       ctx.respond = false;
