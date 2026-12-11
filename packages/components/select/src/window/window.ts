@@ -228,7 +228,12 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     for (const entry of entries) {
       /** The border box, as the settle's rect reads it for an untransformed row, delivered with the entry. */
       const size = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height;
-      if (known.get(entry.target) !== size) changed = true;
+      /**
+       * A change is a size apart by more than rounding: Firefox gives the observer's border box and the settle's rect
+       * different fractions of a pixel for one row, so rows of a fractional height read as changed when first watched, and
+       * every scroll settled twice more (Windows, rows padded to fractional heights, as Linux's fonts draw them).
+       */
+      if (Math.abs((known.get(entry.target) ?? -1) - size) > 0.1) changed = true;
     }
     if (changed && bound !== null) settle(bound, true);
   };
@@ -277,8 +282,14 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       left = list.scrollTop;
       shown = -1;
     }
-    /** The reader scrolled since the window last moved the view (its frame has not come yet): that place is the reader's. */
-    const theirs = Math.abs(list.scrollTop - left) >= 1;
+    /**
+     * The reader scrolled since the window last moved the view (its frame has not come yet): that place is the reader's.
+     * Not when the list got shorter under the view and the engine pulled the view up to its new end: a search whose matches
+     * overflow the view by a few pixels left it there, at 8, not at its first match (Chromium, Firefox and WebKit; rows of a
+     * fractional height, as Linux's fonts draw them, where 11 rows overflow the view; at 32 px they fit, and nothing clamps).
+     */
+    const clamped = list.scrollTop < left && list.scrollTop >= list.scrollHeight - list.clientHeight - 1;
+    const theirs = !clamped && Math.abs(list.scrollTop - left) >= 1;
     /**
      * The rows changed under the held row (a search, options replaced): it is at another index, or gone. The list starts
      * again at its top, as a filtered list shows its first match first; holding it would keep the view where that option

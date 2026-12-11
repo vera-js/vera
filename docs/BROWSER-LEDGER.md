@@ -909,6 +909,28 @@ from another machine, or after that is undone, has a variable changed.
   1/64 px. Consequence: `<vera-select>`'s window keeps the view still by the row the top edge cuts, moving by how far
   that row really moved, back to where the reader left it, and takes the next pixel after a truncation of half a pixel
   or more. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, device pixel ratio 1, 2026-12-10.)
+- **A list that gets shorter under the view pulls `scrollTop` up to its new end, and the read cannot tell that from the
+  reader's scroll.** Chromium, Firefox and WebKit: 1,500 options scrolled far down, then a search with 11 matches on rows
+  padded to a fractional height, 11 rows that overflow the view by a few pixels: the list read 8, not the 0 the window
+  set for a new list, because the read value differed from the one it last left and so counted as the reader's. On rows
+  of the built-in 32 px the 11 rows fit, nothing is pulled, and every engine passed; on Linux's fonts (29.29 px rows, CI)
+  the same row read 22. Consequence: `<vera-select>`'s window takes a read below the value it left and at the list's new
+  end for the engine's own pull, not a scroll. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows
+  11, rows padded 4.355 px; the Linux reading from CI, 2026-12-11.)
+- **On Firefox, a row of a fractional height reports a resize to a `ResizeObserver` when first watched, though nothing
+  changed.** The window records each row's `getBoundingClientRect().height` and compares the observer's
+  `borderBoxSize` with it: on rows padded to a fractional height, Firefox's first report differed from the record, so
+  every row read as resized and each scroll settled four times, not one or two; with a comparison that allows 0.1 px it
+  is one or two again. Chromium and WebKit settled once or twice either way, and on rows of a whole-pixel height so did
+  Firefox. The two values were not printed: the evidence is the count, red on Firefox only, by its own message, with the
+  exact comparison planted back. Consequence: `<vera-select>`'s window counts a size as changed only beyond 0.1 px.
+  (Playwright's Firefox 159, headless, Windows 11, rows padded 2.645, 4.355 and 6.17 px; f5's macOS Firefox counted 4
+  settles on its own fonts, 2026-12-11.)
+- **A menu is still moving on the page a few frames after it opens.** WebKit: a long `<vera-select>`'s list top read
+  48.2 px six frames after the open, then 49, while no row moved within the list; a test that read a row from the
+  page's top saw it move 0.78 px with the view held still (and, with the window's own half-pixel, past 1 px).
+  Consequence: the window's browser rows read a row's place from the list's top edge, as the reader sees it. (Playwright's
+  WebKit 27, headless, Windows 11, 2026-12-11.)
 - **`document.fonts.load()` of a family the page declares no face of resolves to none on all three engines**, and
   `check()` answers yes for such a family, as the spec has it. A select of fonts that marked a preview failed on an
   empty result marked `serif` failed on Chromium, Firefox and WebKit. Consequence: `@vera-components/select/fonts`

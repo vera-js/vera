@@ -20,6 +20,24 @@ const many = (count, groups = 0) =>
     ...(groups > 0 ? { group: `Group ${Math.floor(i / (count / groups))}` } : {}),
   }));
 
+/**
+ * Rows of a fractional height, as Linux's fonts draw them (29.29 px on CI): every case below that ran only on rows of the
+ * built-in 32 px also runs on these, where 11 search results overflow the view by a few pixels and Firefox's observer
+ * and rect give a row's size as different fractions. The padding is through `::part`, so it adds to whatever the
+ * element writes. null: the built-in size.
+ */
+const HEIGHTS = [null, '4.355px'];
+const padded = async (pad, run) => {
+  const style = pad === null ? null : document.head.appendChild(document.createElement('style'));
+  if (style !== null) style.textContent = `vera-select::part(option) { padding-block: ${pad} }`;
+  try {
+    await run();
+  } finally {
+    style?.remove();
+  }
+};
+const sized = (pad) => (pad === null ? '' : `, rows of a fractional height (padded ${pad}, as Linux draws them)`);
+
 let box;
 beforeEach(() => {
   box = document.body.appendChild(document.createElement('div'));
@@ -34,7 +52,13 @@ const place = async (options) => {
   const list = root.querySelector('[part="list"]');
   const drawn = () => [...root.querySelectorAll('[part="option"]')];
   const row = (index) => root.querySelector(`[part="option"][data-index="${index}"]`);
-  return { select, root, list, drawn, row };
+  /**
+   * Where a row is in the view: from the list's top edge, as the reader sees it, not from the page's. The menu may still be
+   * settling on the page a few frames after it opens: on WebKit its top read 48.2 px, then 49, while no row moved in the
+   * list, and a row read from the page's top "moved" 0.78 px with the view held still (Windows, rows of a fractional height).
+   */
+  const inView = (option) => option.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  return { select, root, list, drawn, row, inView };
 };
 
 it('1,500 options: the first open draws a window, and the list is as tall as every row', async () => {
@@ -65,7 +89,7 @@ it('scrolling to the end draws the last row, in view', async () => {
 });
 
 it('rows above the view grow: the row at the top edge of the view stays within 1 px', async () => {
-  const { select, list, drawn } = await place(many(1500));
+  const { select, list, drawn, inView } = await place(many(1500));
   select.open();
   await frames(2);
   list.scrollTop = 8000;
@@ -76,17 +100,17 @@ it('rows above the view grow: the row at the top edge of the view stays within 1
   const index = Number(seen.getAttribute('data-index'));
   const above = drawn().filter((option) => Number(option.getAttribute('data-index')) < index);
   expect(above.length > 0, `${ON}: CONTROL: drawn rows above the view`).to.equal(true);
-  const at = seen.getBoundingClientRect().top;
+  const at = inView(seen);
   for (const option of above) option.style.minHeight = '80px';
   await frames(4);
   /** CONTROL: they did grow. */
   expect(above[0].getBoundingClientRect().height >= 79, `${ON}: grew`).to.equal(true);
-  const now = seen.isConnected ? seen.getBoundingClientRect().top : Number.NaN;
+  const now = seen.isConnected ? inView(seen) : Number.NaN;
   expect(Math.abs(now - at) <= 1, `${ON}: moved from ${at} to ${now}`).to.equal(true);
 });
 
 it('rows above the view grow in five steps: the row at the top edge stays within 1 px (WebKit scrolls in whole pixels)', async () => {
-  const { select, list, drawn } = await place(many(1500));
+  const { select, list, drawn, inView } = await place(many(1500));
   select.open();
   await frames(2);
   list.scrollTop = 8000;
@@ -96,7 +120,7 @@ it('rows above the view grow in five steps: the row at the top edge stays within
   const index = Number(seen.getAttribute('data-index'));
   const above = drawn().filter((option) => Number(option.getAttribute('data-index')) < index);
   expect(above.length > 0, `${ON}: CONTROL: drawn rows above the view`).to.equal(true);
-  const at = seen.getBoundingClientRect().top;
+  const at = inView(seen);
   const base = above[0].getBoundingClientRect().height;
   /** Fractional steps, so each correction has a fraction for a whole-pixel scroll to round. */
   for (let step = 1; step <= 5; step++) {
@@ -104,11 +128,12 @@ it('rows above the view grow in five steps: the row at the top edge stays within
     await frames(3);
   }
   expect(above[0].getBoundingClientRect().height >= base + 50, `${ON}: CONTROL: grew`).to.equal(true);
-  const now = seen.isConnected ? seen.getBoundingClientRect().top : Number.NaN;
+  const now = seen.isConnected ? inView(seen) : Number.NaN;
   expect(Math.abs(now - at) <= 1, `${ON}: moved from ${at} to ${now} over five steps`).to.equal(true);
 });
 
-it('a search from far down the list starts the results at their top; with no search the view stays', async () => {
+for (const pad of HEIGHTS)
+it(`a search from far down the list starts the results at their top; with no search the view stays${sized(pad)}`, () => padded(pad, async () => {
   const { select, list, row, root } = await place(many(1500));
   select.setAttribute('searchable', '');
   select.open();
@@ -132,7 +157,7 @@ it('a search from far down the list starts the results at their top; with no sea
   await frames(4);
   expect(list.scrollTop, `${ON}: at the top`).to.equal(0);
   expect(row(0) !== null && row(0).textContent.includes(query), `${ON}: the first match drawn`).to.equal(true);
-});
+}));
 
 it('a second search with as many matches as the first starts its results at their top too', async () => {
   const { select, list, row, root } = await place(many(1500));
@@ -164,18 +189,18 @@ it('a second search with as many matches as the first starts its results at thei
 });
 
 it('options added at the end, as a list that loads more does: the view stays where the reader is', async () => {
-  const { select, list, root } = await place(many(1500));
+  const { select, list, root, inView } = await place(many(1500));
   select.open();
   await frames(2);
   list.scrollTop = 20000;
   await frames(4);
   const l = list.getBoundingClientRect();
   const held = [...root.querySelectorAll('[part="option"]')].find((option) => option.getBoundingClientRect().bottom > l.top);
-  const at = held.getBoundingClientRect().top;
+  const at = inView(held);
   select.options = many(1600);
   await frames(6);
   expect(held.isConnected, `${ON}: CONTROL: the held row is still drawn`).to.equal(true);
-  expect(Math.abs(held.getBoundingClientRect().top - at) <= 1, `${ON}: moved from ${at} to ${held.getBoundingClientRect().top}`).to.equal(true);
+  expect(Math.abs(inView(held) - at) <= 1, `${ON}: moved from ${at} to ${inView(held)}`).to.equal(true);
 });
 
 it('options added at the end, rows taller than the built-in estimate (as Linux draws them): the view stays where the reader is', async () => {
@@ -183,7 +208,7 @@ it('options added at the end, rows taller than the built-in estimate (as Linux d
   const tall = document.head.appendChild(document.createElement('style'));
   tall.textContent = 'vera-select::part(option) { min-height: 40px }';
   try {
-    const { select, list, root } = await place(many(1500));
+    const { select, list, root, inView } = await place(many(1500));
     select.open();
     await frames(2);
     list.scrollTop = 20000;
@@ -191,11 +216,11 @@ it('options added at the end, rows taller than the built-in estimate (as Linux d
     const l = list.getBoundingClientRect();
     const held = [...root.querySelectorAll('[part="option"]')].find((option) => option.getBoundingClientRect().bottom > l.top);
     expect(held.getBoundingClientRect().height >= 39, `${ON}: CONTROL: rows are taller (${held.getBoundingClientRect().height})`).to.equal(true);
-    const at = held.getBoundingClientRect().top;
+    const at = inView(held);
     select.options = many(1600);
     await frames(6);
     expect(held.isConnected, `${ON}: the held row is still drawn`).to.equal(true);
-    expect(Math.abs(held.getBoundingClientRect().top - at) <= 1, `${ON}: moved from ${at} to ${held.getBoundingClientRect().top}`).to.equal(true);
+    expect(Math.abs(inView(held) - at) <= 1, `${ON}: moved from ${at} to ${inView(held)}`).to.equal(true);
   } finally {
     tall.remove();
   }
@@ -222,7 +247,8 @@ it('grouped: down to the end and back, the first row is at the top again, and a 
   expect(Math.abs(first - label) <= 1, `${ON}: the first row sits under its heading (${first} vs ${label})`).to.equal(true);
 });
 
-it('a scroll redraw measures once or twice, and an idle list not at all', async () => {
+for (const pad of HEIGHTS)
+it(`a scroll redraw measures once or twice, and an idle list not at all${sized(pad)}`, () => padded(pad, async () => {
   const { select, list } = await place(many(1500));
   select.open();
   await frames(4);
@@ -239,7 +265,7 @@ it('a scroll redraw measures once or twice, and an idle list not at all', async 
   /** CONTROL: the scroll drew other rows, so it measured. */
   expect(settles >= 1 && settles <= 2, `${ON}: ${settles} settles`).to.equal(true);
   delete list.querySelectorAll;
-});
+}));
 
 it('grouped: a row chosen far down is in view at the open', async () => {
   const { select, list, row } = await place(many(1500, 3));
