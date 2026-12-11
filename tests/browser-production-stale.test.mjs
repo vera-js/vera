@@ -1,34 +1,33 @@
 /**
- * **The production pass refuses a bundle older than what it was built from** (`staleAgainst` in
+ * **The production pass refuses a bundle built from other sources than the checkout's** (`staleAgainst` in
  * `web-test-runner.config.mjs`), read from the bundle's own source map, so a run after a rebase or checkout without a
  * build reads as "not built" and not as red rows. Read in a temporary tree laid out as the repository is (a bundle in
- * `packages/core/dist`, its map naming `../src` and another package's `../../inserts/src`), with every file's age set
- * here, so the answer does not depend on when this checkout was last built.
+ * `packages/core/dist`, its map naming `../src` and another package's `../../inserts/src`, with the text each held at
+ * the build). Every source is written AFTER the bundle, as CI's fresh checkout is newer than the bundles it unpacks, so
+ * an answer read from file times would call every bundle here stale.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const { packageOf, staleAgainst } = await import(new URL('../web-test-runner.config.mjs', import.meta.url));
 
-/** A file with its age: `seconds` after a fixed instant. */
-const at = (path, seconds, text = '') => {
-  writeFileSync(path, text);
-  const when = new Date(Date.UTC(2026, 0, 1) + seconds * 1000);
-  utimesSync(path, when, when);
-};
+const BUILT = { core: 'export const core = 1;\n', inserts: 'export const inserts = 1;\n' };
 
-/** core's bundle and map, own source `../src/core.ts` and inlined `../../inserts/src/inserts.ts`; the bundle at 10 s. */
-const tree = (own, inserts) => {
+/**
+ * core's bundle and map, built from BUILT; then its sources as the checkout now holds them (`null`: not there), and
+ * `recorded` as the map's `sourcesContent` (the build's, unless a case says otherwise).
+ */
+const tree = (own, inserts, recorded = [BUILT.core, BUILT.inserts]) => {
   const root = mkdtempSync(join(tmpdir(), 'vera-stale-'));
   for (const dir of ['packages/core/dist', 'packages/core/src', 'packages/inserts/src']) mkdirSync(join(root, dir), { recursive: true });
-  if (own !== null) at(join(root, 'packages/core/src/core.ts'), own);
-  if (inserts !== null) at(join(root, 'packages/inserts/src/inserts.ts'), inserts);
   const bundle = join(root, 'packages/core/dist/vera.min.js');
-  at(bundle, 10);
-  at(`${bundle}.map`, 10, JSON.stringify({ version: 3, sources: ['../src/core.ts', '../../inserts/src/inserts.ts'] }));
+  writeFileSync(bundle, '');
+  writeFileSync(`${bundle}.map`, JSON.stringify({ version: 3, sources: ['../src/core.ts', '../../inserts/src/inserts.ts'], sourcesContent: recorded }));
+  if (own !== null) writeFileSync(join(root, 'packages/core/src/core.ts'), own);
+  if (inserts !== null) writeFileSync(join(root, 'packages/inserts/src/inserts.ts'), inserts);
   return { root, bundle };
 };
 
@@ -39,33 +38,35 @@ test('a served path names its package, nested components and hooks included', ()
   assert.equal(packageOf('/tests/browser/until.js'), null, 'not a bundle: not checked');
 });
 
-test('a bundle newer than every source its map names is built; one older than its own source is stale', () => {
-  const fresh = tree(0, 0);
-  const own = tree(20, 0);
+test('a bundle whose sources hold the text it was built from is built, though they are newer; one whose own source changed is stale', () => {
+  const fresh = tree(BUILT.core, BUILT.inserts);
+  const own = tree('export const core = 2;\n', BUILT.inserts);
   try {
-    assert.equal(staleAgainst(fresh.bundle), null, 'CONTROL: built after both sources, it is served');
-    assert.match(staleAgainst(own.bundle) ?? '', /core\/src\/core\.ts$/, 'its own source changed after it was built');
+    assert.equal(staleAgainst(fresh.bundle), null, 'CONTROL: the same text, written after the bundle as a fresh checkout is: served');
+    assert.match(staleAgainst(own.bundle) ?? '', /core\/src\/core\.ts \(changed\)$/, 'its own source changed after it was built');
   } finally {
     for (const { root } of [fresh, own]) rmSync(root, { recursive: true, force: true });
   }
 });
 
 test("a bundle is stale when a source from ANOTHER package it inlines changed, as core's inserts does", () => {
-  const other = tree(0, 20);
+  const other = tree(BUILT.core, 'export const inserts = 2;\n');
   try {
-    assert.match(staleAgainst(other.bundle) ?? '', /inserts\/src\/inserts\.ts$/, "core's own source is older, inserts' is newer: stale, naming inserts");
+    assert.match(staleAgainst(other.bundle) ?? '', /inserts\/src\/inserts\.ts \(changed\)$/, "core's own source is the same, inserts' changed: stale, naming inserts");
   } finally {
     rmSync(other.root, { recursive: true, force: true });
   }
 });
 
-test('a source the map names that is gone is stale, and a bundle with no map is refused', () => {
-  const gone = tree(0, null);
+test('a source the map names that is gone, or that the map recorded no text for, is stale, and a bundle with no map is refused', () => {
+  const gone = tree(BUILT.core, null);
+  const untold = tree(BUILT.core, BUILT.inserts, [BUILT.core]);
   try {
     assert.match(staleAgainst(gone.bundle) ?? '', /inserts\/src\/inserts\.ts \(gone\)$/, 'a deleted source: stale, naming it');
+    assert.match(staleAgainst(untold.bundle) ?? '', /inserts\/src\/inserts\.ts \(no text in the map\)$/, 'no recorded text: nothing to compare, stale');
     rmSync(`${gone.bundle}.map`);
     assert.match(staleAgainst(gone.bundle) ?? '', /vera\.min\.js\.map \(missing/, 'no map: refused');
   } finally {
-    rmSync(gone.root, { recursive: true, force: true });
+    for (const { root } of [gone, untold]) rmSync(root, { recursive: true, force: true });
   }
 });

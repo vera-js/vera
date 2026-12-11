@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultReporter } from '@web/test-runner';
@@ -163,26 +163,32 @@ const refuseDevelopment = async (ctx, next) => {
 };
 
 /**
- * **A bundle older than its source is not built** (2026-12-10): a rebase or checkout rewrites the source files it
- * changes, and a pass that then serves the bundles built before it reads the old code as if it were the new, red rows
- * that are not the code's (a stale motion bundle read as a production-only bug once, by this pass, and was disproved by
- * a clean build). So in the production pass a bundle is served only when it is newer than every file its own source map
- * names: the map's `sources` are exactly what the build read, its own package's and every package it inlines (core's
- * lists inserts; a component's, components-utils and shared-utils), so no list here can drift from the rollup configs. A
- * source the map names that is gone is stale too, and a bundle with no map is refused: a production build always writes
- * one. The request fails naming the file, and the package to rebuild. The gate builds first, so there it never refuses.
+ * **A bundle built from other sources than the checkout's is not built** (2026-12-10): a rebase or checkout rewrites the
+ * source files it changes, and a pass that then serves the bundles built before it reads the old code as if it were the
+ * new, red rows that are not the code's (a stale motion bundle read as a production-only bug once, by this pass, and was
+ * disproved by a clean build). So in the production pass a bundle is served only when every file its own source map
+ * names still holds the text the map recorded: the map's `sources` and `sourcesContent` are exactly what the build
+ * read, its own package's and every package it inlines (core's lists inserts; a component's, components-utils and
+ * shared-utils), so no list here can drift from the rollup configs. Text, not file times: CI builds in one job and
+ * tests in another, its fresh checkout newer than the unpacked bundles, and an age check refused every bundle there
+ * (all three engines red at import, 2026-12-10); a source restored to its old text is equal again, not newer. A source
+ * the map names that is gone or recorded no text is stale too, and a bundle with no map is refused: a production build
+ * always writes one, with every source's text. The request fails naming the file, and the package to rebuild. The gate
+ * builds first, so there it never refuses.
  */
 /** The package a served path belongs to (`components/menu`, `hooks/roving-focus`, `core`), for the message; or null. */
 export const packageOf = (path) => /^\/packages\/((?:components|hooks)\/[^/]+|[^/]+)\/dist\//.exec(path)?.[1] ?? null;
-/** What a bundle is older than, by its map: a source newer than it, a source that is gone, or the map itself missing; null when built. */
+/** What a bundle was not built from, by its map: a source whose text changed, one that is gone or has no recorded text, or the map itself missing; null when built. */
 export const staleAgainst = (bundle) => {
   const map = `${bundle}.map`;
   if (!existsSync(map)) return `${posix(relative(ROOT, map))} (missing: a production build writes one)`;
-  const built = statSync(bundle).mtimeMs;
-  for (const source of JSON.parse(readFileSync(map, 'utf8')).sources) {
-    const path = resolve(dirname(map), source);
-    if (!existsSync(path)) return `${posix(relative(ROOT, path))} (gone)`;
-    if (statSync(path).mtimeMs > built) return posix(relative(ROOT, path));
+  const { sources, sourcesContent = [] } = JSON.parse(readFileSync(map, 'utf8'));
+  for (let i = 0; i < sources.length; i++) {
+    const path = resolve(dirname(map), sources[i]);
+    const name = posix(relative(ROOT, path));
+    if (!existsSync(path)) return `${name} (gone)`;
+    if (typeof sourcesContent[i] !== 'string') return `${name} (no text in the map)`;
+    if (readFileSync(path, 'utf8') !== sourcesContent[i]) return `${name} (changed)`;
   }
   return null;
 };
@@ -196,7 +202,7 @@ const refuseStale = async (ctx, next) => {
   const source = staleness.get(file);
   if (source === null) return next();
   ctx.status = 409;
-  ctx.body = `[vera] production pass: ${ctx.path} is older than ${source}: not built at this checkout; rebuild ${pkg}`;
+  ctx.body = `[vera] production pass: ${ctx.path} was built from other sources than ${source}: not built at this checkout; rebuild ${pkg}`;
   console.error(ctx.body);
   return undefined;
 };
