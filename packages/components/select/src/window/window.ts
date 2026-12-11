@@ -113,6 +113,13 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let mean = ROW;
   /** An open asked for a row: the next settle scrolls the list there instead of reading where it is. */
   let showing = false;
+  /**
+   * The row an open shows, until the settle after it has measured the rows drawn: the open scrolls to the row's estimated
+   * offset, and the rows drawn above it (about a view) then measure their real size, which moves it by however much they
+   * differ from the estimate. Rows of the built-in size move it by nothing (Windows); taller or shorter ones (Linux's fonts,
+   * a page's own rows) left it below or above the view. -1: none.
+   */
+  let shown = -1;
   /** Whether the last draw was open: an open shows the active row. */
   let wasOpen = false;
   /**
@@ -264,6 +271,12 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       }
     }
     if (measured > 0) mean = sum / measured;
+    /** Measured: the open's row where it now begins. Ours, so the next lines do not read it as the reader's scroll. */
+    if (shown >= 0 && measured > 0) {
+      list.scrollTop = rows.offsetOf(shown);
+      left = list.scrollTop;
+      shown = -1;
+    }
     /** The reader scrolled since the window last moved the view (its frame has not come yet): that place is the reader's. */
     const theirs = Math.abs(list.scrollTop - left) >= 1;
     /**
@@ -335,6 +348,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       if (open && !wasOpen) {
         top = keep > 0 ? rows.offsetOf(keep) : 0;
         showing = true;
+        shown = keep > 0 ? keep : -1;
       }
       wasOpen = open;
       const span = this.span(count, keep);

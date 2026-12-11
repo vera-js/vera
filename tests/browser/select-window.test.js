@@ -253,6 +253,26 @@ it('grouped: a row chosen far down is in view at the open', async () => {
   expect(r.top >= l.top - 1 && r.bottom <= l.bottom + 1, `${ON}: ${r.top}..${r.bottom} in ${l.top}..${l.bottom}`).to.equal(true);
 });
 
+it('grouped, rows taller than the built-in estimate (as Linux draws them): a row chosen far down is in view at the open', async () => {
+  /** The open places the row from estimated sizes; rows drawn above it then measure their own, which must not move it out. */
+  const tall = document.head.appendChild(document.createElement('style'));
+  tall.textContent = 'vera-select::part(option) { min-height: 44px }';
+  try {
+    const { select, list, row } = await place(many(1500, 3));
+    select.value = 'v1200';
+    await frames(2);
+    select.open();
+    await until(() => row(1200) !== null, 'the chosen row', 4000);
+    await frames(3);
+    expect(row(1200).getBoundingClientRect().height >= 43, `${ON}: CONTROL: rows are taller (${row(1200).getBoundingClientRect().height})`).to.equal(true);
+    const r = row(1200).getBoundingClientRect();
+    const l = list.getBoundingClientRect();
+    expect(r.top >= l.top - 1 && r.bottom <= l.bottom + 1, `${ON}: ${r.top}..${r.bottom} in ${l.top}..${l.bottom}`).to.equal(true);
+  } finally {
+    tall.remove();
+  }
+});
+
 it('a long select of fonts: the open asks only for faces in sight, and the last once it is scrolled to', async () => {
   const COUNT = 400;
   const id = Math.random().toString(36).slice(2);
