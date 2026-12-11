@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-10",
+  "taken": "2026-12-11",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -15,8 +15,8 @@
       "gzip": 1777
     },
     "renderer": {
-      "raw": 15430,
-      "gzip": 6452
+      "raw": 15767,
+      "gzip": 6585
     },
     "router": {
       "raw": 11249,
@@ -291,8 +291,8 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer",
-      "raw": 32958,
-      "gzip": 13247,
+      "raw": 33318,
+      "gzip": 13402,
       "deps": 1,
       "depsThirdParty": 0,
       "depsThirdPartyNames": [],
@@ -367,16 +367,16 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer + /keyed",
-      "raw": 34358,
-      "gzip": 13847
+      "raw": 34719,
+      "gzip": 13991
     }
   ],
   "variants": [
     {
       "name": "VeraJS, no reactive state",
       "note": "core + @verajs/renderer, tree-shaken — renders once, updates nothing",
-      "raw": 32961,
-      "gzip": 13251
+      "raw": 33321,
+      "gzip": 13404
     }
   ]
 }

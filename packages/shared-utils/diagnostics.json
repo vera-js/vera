@@ -152,6 +152,22 @@
       "fix": "Align the versions, or import {pkg}/{entry} and define it under your own tag."
     },
     {
+      "code": "duplicate-attribute",
+      "params": [
+        "name"
+      ],
+      "message": "writes `{name}` after an attribute of the same name, so it is dropped: the first one wins, as in HTML.",
+      "fix": "Write the name once: a static part and a value share one attribute (`class=\"a ${x}\"`)."
+    },
+    {
+      "code": "duplicate-binding",
+      "params": [
+        "name"
+      ],
+      "message": "writes `{name}` after a binding of the same name: each binding is written in order, so the last one wins.",
+      "fix": "Bind the name once, choosing its value in the expression (`title=${a ?? b}`)."
+    },
+    {
       "code": "event-name-typo",
       "params": [
         "name",

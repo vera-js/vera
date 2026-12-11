@@ -11,7 +11,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/core` | 21.39 KB | **8.22 KB** |
 | `@verajs/lite` | 9.68 KB | 4.21 KB |
 | `@verajs/static` | 3.50 KB | 1.74 KB |
-| `@verajs/renderer` | 15.07 KB | 6.30 KB |
+| `@verajs/renderer` | 15.40 KB | 6.43 KB |
 | `@verajs/router` | 10.99 KB | 4.53 KB |
 | `@verajs/autoloader` | 4.29 KB | 1.87 KB |
 | `@verajs/styles` | 3.20 KB | 1.53 KB |
@@ -65,12 +65,12 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 
 Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@vera-hooks/listbox`.
 
-A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->12.9 KB<!--/size:app.kb--> gzipped**. For
+A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->13.1 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.
 
 `@verajs/core` ships **no renderer of its own** — a component without one warns (in every build) and
 displays nothing. A renderer is the one module every app needs, which is why
-<!--size:app.kb-->12.9 KB<!--/size:app.kb--> is quoted for core *plus* a renderer rather than for core alone.
+<!--size:app.kb-->13.1 KB<!--/size:app.kb--> is quoted for core *plus* a renderer rather than for core alone.
 Reproduce it with `cd bench && npm install`, then `npm run build && node bench/size.mjs` from the
 repository root.
 

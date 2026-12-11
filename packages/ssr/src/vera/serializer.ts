@@ -79,6 +79,55 @@ const FORM_ELEMENTS = new Set(['input', 'textarea', 'select', 'option']);
  * larger part of what asking cost a compile.
  */
 const isSigil = (c: number): boolean => c === 46 || c === 63 || c === 64 || c === 38 || c === 33;
+/**
+ * **Whether the tag may have written `name` before it** (the first-wins rule, Brian 2026-12-10), asked of the template's
+ * own text from the tag's `<` (`strings[from]` at `at`) to this name (`strings[to]` at `nameAt`): the tag's text only,
+ * never the template's. Every name the tokenizer reads there is a substring of it, ASCII-folded where the region holds
+ * a capital, so this never misses one; a word inside a value answers yes too, and `writtenBefore` settles it. It is
+ * the whole cost of the rule on a template with no repeat: reading the tag exactly at every binding cost a compile
+ * 3–4% (the ssr compile window), and folding every static of the template once per compile cost 13% where the
+ * statics are long text (the ssr race's compile-steady cell, 2026-12-10).
+ */
+const mayHold = (strings: readonly string[], from: number, at: number, to: number, nameAt: number, name: string): boolean => {
+  for (let k = from; k <= to; k++) {
+    const text = strings[k]!;
+    const start = k === from ? at : 0;
+    const end = k === to ? nameAt : text.length;
+    if (end - start < name.length) continue;
+    const hit = text.indexOf(name, start);
+    if (hit !== -1 && hit + name.length <= end) return true;
+    for (let c = start; c < end; c++) {
+      const code = text.charCodeAt(c);
+      if (code >= 65 && code <= 90) {
+        if (asciiLower(text.slice(start, end)).includes(name)) return true;
+        break;
+      }
+    }
+  }
+  return false;
+};
+/** A hole in the tag's text `writtenBefore` reads: U+FFFF, a noncharacter, so no author's static holds one. */
+const HOLE = '\uFFFF';
+/**
+ * **What the tag wrote of `name` before it**, read as the tokenizer reads the tag (`readTag`), each hole a `HOLE`:
+ * `1` a static of the name (the binding writes nothing), `2` only a plain binding of it (both write, the last wins),
+ * `0` neither (a sigil's `.name` is another name, and an `onName=${fn}` writes nothing). Only when `mayHold` says yes.
+ */
+const writtenBefore = (strings: readonly string[], from: number, at: number, to: number, nameAt: number, name: string): 0 | 1 | 2 => {
+  let text = strings[from]!.slice(at, from === to ? nameAt : undefined);
+  for (let k = from + 1; k <= to; k++) text += HOLE + (k === to ? strings[k]!.slice(0, nameAt) : strings[k]!);
+  const spans: number[] = [];
+  readTag(text, 0, spans);
+  let found: 0 | 2 = 0;
+  for (let k = 0; k < spans.length; k += 6) {
+    if (!nameIs(text, spans[k + 1]!, spans[k + 2]!, name)) continue;
+    const hole = spans[k + 3] === -1 ? -1 : text.indexOf(HOLE, spans[k + 3]!);
+    if (hole === -1 || hole >= spans[k + 4]!) return 1;
+    if (!isEventName(text.slice(spans[k + 1], spans[k + 2]))) found = 2;
+  }
+  return found;
+};
+
 /** Whether a name is an `onX` event binding's (`on`, then an ASCII capital), by codes for the same reason. */
 const isEventName = (name: string): boolean => {
   /** The length first: a read past the end is `NaN` to the language and a deoptimization to V8 (measured). */
@@ -592,6 +641,11 @@ const compile = (strings: unknown, depth: number): Plan | null => {
   let elementOrdinal = 0;
   /** Names written so far in the tag being built — statics and earlier bindings alike. */
   let written = new Set<string>();
+  /** Where the open tag's `<` is: its static and the offset in it (`mayHold`, `writtenBefore`). */
+  let tagFrom = 0;
+  let tagFromAt = 0;
+  /** Per event binding written `on` + a capital and first of its name: that name, which a later static loses (see below). Made only when one exists, so a compile without one allocates nothing for it. */
+  let onEvents: Map<number, string> | undefined;
   /** A spread's keys are runtime values, so a tag holding one can never be settled here. */
   let dynamicTag = false;
   let owner = '';
@@ -699,7 +753,11 @@ const compile = (strings: unknown, depth: number): Plan | null => {
     if (opensTag || (!inTag && wasInTag)) {
       written = new Set<string>();
       dynamicTag = false;
-      if (opensTag) elementOrdinal++;
+      if (opensTag) {
+        elementOrdinal++;
+        tagFrom = i;
+        tagFromAt = tagState.tagAt;
+      }
     }
     wasInTag = inTag;
     /** The tag a binding belongs to, by the name the tokenizer reads — the element's `localName` on the client. */
@@ -818,10 +876,27 @@ const compile = (strings: unknown, depth: number): Plan | null => {
 
     openQuote = undefined;
 
-    /** `onClick=${fn}` — the React-shaped event binding, named as the client names it: a client concern, dropped like `@`. */
-    if (first && isEventName(tagState.attrRaw)) {
+    /** The tokenizer's own fold of the name (`attrName`), not a second one. */
+    const lowerName = first ? tagState.attrName : '';
+    /**
+     * What the tag wrote of this name before it (`writtenBefore`): read only when the template's text could hold it
+     * (`mayHold`), so a tag with no repeat pays one search of its own text.
+     */
+    const prior =
+      first && mayHold(strings, tagFrom, tagFromAt, i, tagState.nameAt, lowerName)
+        ? writtenBefore(strings, tagFrom, tagFromAt, i, tagState.nameAt, lowerName)
+        : 0;
+    /**
+     * `onClick=${fn}` — the React-shaped event binding, named as the client names it: a client concern, dropped like `@`.
+     * So is a binding of a name the tag wrote before (the first wins, as in HTML): either writes nothing, its name and
+     * static value cut with it. A spread's keys are runtime data.
+     */
+    if (first && (isEventName(tagState.attrRaw) || (!dynamicTag && prior === 1))) {
       const before = beforeBinding(part.slice(0, tagState.nameAt - shift).replace(/ $/, ''));
       record(before);
+      if (prior === 1) {
+        if (once('duplicate-attribute', `${owner} ${tagState.attrRaw}`)) console.warn(ssrWarning(`<${owner}>`, 'duplicate-attribute', TWINS.duplicateAttribute(tagState.attrRaw)));
+      } else (onEvents ??= new Map()).set(kinds.length, lowerName);
       parts.push(before);
       openQuote = tagState.quote;
       kinds.push(DROPPED);
@@ -891,6 +966,8 @@ const compile = (strings: unknown, depth: number): Plan | null => {
           decodedSuffix: '',
         };
         written.add(lower);
+        if (prior === 2 && !dynamicTag && once('duplicate-binding', `${owner} ${tagState.attrRaw}`))
+          console.warn(ssrWarning(`<${owner}>`, 'duplicate-binding', TWINS.duplicateBinding(tagState.attrRaw)));
         leads[kinds.length] = forDoubleQuotes(prefix, group.quote);
         decodedLeads[kinds.length] = decodeSchemeReferences(prefix);
       }
@@ -997,17 +1074,31 @@ const compile = (strings: unknown, depth: number): Plan | null => {
    * only bytes the parser would discard when the binding does write. A static BEFORE a binding of its name is the
    * other order, which the binding's `strip` already handles; a spread's keys are runtime data and are not seen here.
    */
-  for (let i = 0, element = -1, bound: string[] = []; i < kinds.length; i++) {
+  for (let i = 0, element = -1, bound: string[] = [], quiet = 0, quietPast: string[] | undefined; i < kinds.length; i++) {
     const kind = kinds[i];
-    if (kind !== ATTRIBUTE && kind !== BOOLEAN) continue;
+    /** An `onClick=${fn}` writes nothing, but its name is the tag's first `onclick` (Brian, 2026-12-10). */
+    const event = onEvents === undefined ? undefined : onEvents.get(i);
+    if (kind !== ATTRIBUTE && kind !== BOOLEAN && event === undefined) continue;
     /** An attribute's earlier holes sit inside its value: only after its last one does the next static continue the tag. */
     if (kind === ATTRIBUTE && groups[i]!.last !== i) continue;
     if (elements[i] !== element) {
       element = elements[i]!;
       bound = [];
+      quiet = 0;
+      quietPast = undefined;
     }
-    bound.push(asciiLower(names[i]!));
-    if (mayRepeat(parts[i + 1]!, bound)) parts[i + 1] = withoutNames(parts[i + 1]!, bound);
+    bound.push(event ?? asciiLower(names[i]!));
+    /**
+     * A `?x` binding's cut is the old behavior of a sigil, outside the first-wins rule: not named (as the client does not).
+     * Marked as a bit of `quiet` by its place in `bound`, not kept in a list: a list made per compile was all of this
+     * pass's added allocation (+212 B a compile, on a template holding a `?x`). Past bit 30 a lazy list keeps it exact.
+     */
+    if (kind === BOOLEAN) {
+      // eslint-disable-next-line no-bitwise -- a bit per bound name IS bitwise; the rule guards `|`-for-`||` typos
+      if (bound.length <= QUIET_BITS) quiet |= 1 << (bound.length - 1);
+      else (quietPast ??= []).push(bound[bound.length - 1]!);
+    }
+    if (mayRepeat(parts[i + 1]!, bound)) parts[i + 1] = withoutNames(parts[i + 1]!, bound, owners[i]!, quiet, quietPast);
   }
 
   /**
@@ -1921,11 +2012,21 @@ const mayRepeat = (part: string, names: readonly string[]): boolean => {
   return false;
 };
 
+/** How many of an element's bound names `quiet` marks by bit (31: bit 31 is the sign); the rest go in `quietPast`. */
+const QUIET_BITS = 31;
+
+/** Whether `name` is a `?x` binding's of `names` (`quiet`'s bits mark the first 31 of them, `quietPast` holds the rest). */
+const isQuiet = (names: readonly string[], name: string, quiet: number, quietPast: readonly string[] | undefined): boolean => {
+  // eslint-disable-next-line no-bitwise -- reading `quiet`'s bit m (set in `compile`)
+  for (let m = 0; m < names.length && m < QUIET_BITS; m++) if (((quiet >>> m) & 1) === 1 && names[m] === name) return true;
+  return quietPast !== undefined && quietPast.includes(name);
+};
+
 /**
  * `part` — a static that continues an open tag — without any attribute of the tag named in `names`, read up to the
  * tag's end; the rest of the static is kept as it is (see `compile`, where a binding's own name was written first).
  */
-const withoutNames = (part: string, names: readonly string[]): string => {
+const withoutNames = (part: string, names: readonly string[], owner: string, quiet: number, quietPast: readonly string[] | undefined): string => {
   const tag = '<' + part;
   const spans: number[] = [];
   readTag(tag, 0, spans);
@@ -1933,6 +2034,9 @@ const withoutNames = (part: string, names: readonly string[]): string => {
   for (let k = spans.length - 6; k >= 0; k -= 6)
     for (let n = 0; n < names.length; n++)
       if (nameIs(tag, spans[k + 1]!, spans[k + 2]!, names[n]!)) {
+        const written = tag.slice(spans[k + 1], spans[k + 2]);
+        /** Named, as every attribute the first-wins rule drops is (Brian, 2026-12-10). */
+        if (!isQuiet(names, names[n]!, quiet, quietPast) && once('duplicate-attribute', `${owner} ${written}`)) console.warn(ssrWarning(`<${owner}>`, 'duplicate-attribute', TWINS.duplicateAttribute(written)));
         out = out.slice(0, spans[k]) + out.slice(spans[k + 5]);
         break;
       }

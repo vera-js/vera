@@ -1,6 +1,6 @@
 # @verajs/renderer
 
-The DOM renderer for VeraJS — <!--size:renderer.gzip-->6.30 KB<!--/size:renderer.gzip--> gzipped,
+The DOM renderer for VeraJS — <!--size:renderer.gzip-->6.43 KB<!--/size:renderer.gzip--> gzipped,
 no dependencies, no build step required.
 
 Tagged templates parse once and clone; every render after the first walks only the value slots, so
@@ -101,6 +101,13 @@ render instead). Both were public and both were documented, so a reader who knew
 | `<input ${fn}>` | element ref: a function is called with the element |
 | `<input ${obj}>` | element ref: an object gets the element assigned to `.value`, so core's `signal()` works here |
 | `<input ${spread(props)}>` | names resolved at runtime — see [`/spread`](#verajsrendererspread) |
+
+**A name written twice in one tag, a static among them: the first one wins, as in HTML** (compared by ASCII case, so
+`onClick` is `onclick`). A binding after a static of its name (`<p class="a" class=${x}>`) or `onClick=${fn}` after a
+static `onclick="…"` no longer applies, and a static after a binding of its name is dropped. **Two bindings of one
+name both write, in order, so the last wins** (`title=${a} title=${b}` renders `b`, development says `duplicate-binding`).
+The server serves the same, and development names each dropped one (`duplicate-attribute`). Put a static part and a value in one attribute: `class="a ${x}"`.
+A sigil keeps its sigil in its name: `.value` is not `value`, and two `@click`s are two listeners.
 
 A ref runs once per **distinct value**, not once per render — and **after its render pass**, once the
 pass's DOM exists: the element is inserted, a custom element is upgraded, and it belongs to its own

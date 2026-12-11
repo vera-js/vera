@@ -33,7 +33,8 @@ test('a bound duplicate after a static value holding `<` stays inside its own qu
   for (const [label, draw, name, expected] of [
     ['a bound attribute', (v) => html`<input title="a <i value=1" value=${v}>`, 'title', 'a <i value=1'],
     ['a form property', (v) => html`<input title="a <i value=1" .value=${v}>`, 'title', 'a <i value=1'],
-    ['a duplicate name', (v) => html`<b title="a <i title=1" title=${v}>x</b>`, 'title', VALUE],
+    /** The first of a name wins (2026-12-10): the bound duplicate writes nothing, and nothing goes live. */
+    ['a duplicate name', (v) => html`<b title="a <i title=1" title=${v}>x</b>`, 'title', 'a <i title=1'],
     ['single quotes', (v) => html`<input title='a <i value=1' value=${v}>`, 'title', 'a <i value=1'],
     ['an unquoted value', (v) => html`<input title=a<i value=1 value=${v}>`, 'title', 'a<i'],
     ['a spread key', (v) => html`<b title="a <i x=1" ${spread({ x: v })}>x</b>`, 'title', 'a <i x=1'],
@@ -68,19 +69,19 @@ test('CONTROL: a static value without `<` is served as written, and a name insid
 
 /**
  * **A `<` in a static NAME or unquoted value** has no other spelling here, so the plan keeps where the open tag starts
- * instead (`tagBacks`): by the last `<`, `<b id=a title=x<c id=${v}>` read `<c id=` as the tag, the earlier `id=a` stayed
- * and was served first, so the page read `a` where the client's `setAttribute` makes it the bound value (Chromium,
- * Firefox and WebKit). A spread key and a form property take the same edit.
+ * instead (`tagBacks`): by the last `<`, `<b id=a title=x<c ${spread({ id })}>` read `<c ` as the tag, the earlier `id=a`
+ * stayed and was served first, so the page read `a` where the client's spread makes it the key's value (Chromium,
+ * Firefox and WebKit). A form property takes the same edit. A PLAIN binding of a name written before writes nothing
+ * (the first wins, 2026-12-10), so the edit is carried by a spread key in these rows; the plain rows are below.
  */
-test('a `<` in a static name or unquoted value: the bound write replaces the earlier one', () => {
+test('a `<` in a static name or unquoted value: a spread key replaces the earlier write', () => {
   for (const [label, draw, check] of [
-    ['an unquoted value', (v) => html`<b id=a title=x<c id=${v}>t</b>`, (e) => e.getAttribute('title') === 'x<c'],
-    ['a name', (v) => html`<b id=a x<c=1 id=${v}>t</b>`, (e) => e.getAttribute('x<c') === '1'],
-    ['a spread key', (v) => html`<b id=a title=x<c ${spread({ id: v })}>t</b>`, (e) => e.getAttribute('title') === 'x<c'],
-    ['two tags, the second holding it', (v) => html`<i id=q>${v}</i><b id=a x<c=1 id=${v}>t</b>`, (e) => e.getAttribute('x<c') === '1'],
-    ['across two holes', (v) => html`<b id=a x<c=${v} id=${v}>t</b>`, (e) => e.getAttribute('x<c') === 'B'],
+    ['an unquoted value', (v) => html`<b id=a title=x<c ${spread({ id: v })}>t</b>`, (e) => e.getAttribute('title') === 'x<c'],
+    ['a name', (v) => html`<b id=a x<c=1 ${spread({ id: v })}>t</b>`, (e) => e.getAttribute('x<c') === '1'],
+    ['two tags, the second holding it', (v) => html`<i id=q>${v}</i><b id=a x<c=1 ${spread({ id: v })}>t</b>`, (e) => e.getAttribute('x<c') === '1'],
+    ['across two holes', (v) => html`<b id=a x<c=${v} ${spread({ id: v })}>t</b>`, (e) => e.getAttribute('x<c') === 'B'],
     /** Escaped first (the quoted `<`), then compiled again to keep where its tag starts (the unquoted one). */
-    ['a quoted one and an unquoted one', (v) => html`<b id=a title="p <q" t=x<c id=${v}>t</b>`, (e) => e.getAttribute('title') === 'p <q' && e.getAttribute('t') === 'x<c'],
+    ['a quoted one and an unquoted one', (v) => html`<b id=a title="p <q" t=x<c ${spread({ id: v })}>t</b>`, (e) => e.getAttribute('title') === 'p <q' && e.getAttribute('t') === 'x<c'],
   ]) {
     const served = serializeTemplate(draw('B'));
     const element = parsed(served.replace(/^<i[^]*?<\/i>/, ''));
@@ -91,6 +92,19 @@ test('a `<` in a static name or unquoted value: the bound write replaces the ear
 });
 
 /** The shapes around it: a later static, a boolean, the first of two tags, and a nested template's two elements. */
+test('a `<` in a static name or unquoted value: a plain binding of a name written before writes nothing (first wins)', () => {
+  for (const [label, template] of [
+    ['an unquoted value', html`<b id=a title=x<c id=${'B'}>t</b>`],
+    ['a name', html`<b id=a x<c=1 id=${'B'}>t</b>`],
+    ['across two holes', html`<b id=a x<c=${'B'} id=${'B'}>t</b>`],
+  ]) {
+    const served = serializeTemplate(template);
+    const element = parsed(served);
+    assert.equal(element.getAttribute('id'), 'a', `${label}: ${served}`);
+    assert.equal(element.getAttributeNames().filter((n) => n === 'id').length, 1, label);
+  }
+});
+
 test('a `<` in a name: a later static of the tag, a boolean, two tags, a nested template', () => {
   const ids = (markup) => {
     const holder = parser.createElement('template');
@@ -98,10 +112,10 @@ test('a `<` in a name: a later static of the tag, a boolean, two tags, a nested 
     return [...holder.content.querySelectorAll('*')].map((e) => `${e.localName}#${e.getAttribute('id')}`).join(' ');
   };
   for (const [label, template, expected] of [
-    ['a later static of the same tag', html`<b id=a data-x=${'v'} x<c id=${'B'}>t</b>`, 'b#B'],
+    ['a later static of the same tag', html`<b id=a data-x=${'v'} x<c ${spread({ id: 'B' })}>t</b>`, 'b#B'],
     ['a boolean', html`<b id=a title=x<c ?id=${true}>t</b>`, 'b#'],
-    ['the first of two tags', html`<b id=a x<c=1 id=${'B'}>t</b><i id=q id=${'C'}>u</i>`, 'b#B i#C'],
-    ['a nested template, outer and inner', html`<b id=a title=x<c id=${'B'}>${html`<i id=a t=x<y id=${'C'}>u</i>`}</b>`, 'b#B i#C'],
+    ['the first of two tags', html`<b id=a x<c=1 ${spread({ id: 'B' })}>t</b><i id=q ${spread({ id: 'C' })}>u</i>`, 'b#B i#C'],
+    ['a nested template, outer and inner', html`<b id=a title=x<c ${spread({ id: 'B' })}>${html`<i id=a t=x<y ${spread({ id: 'C' })}>u</i>`}</b>`, 'b#B i#C'],
   ]) {
     const served = serializeTemplate(template);
     assert.equal(ids(served), expected, `${label}: ${served}`);
@@ -109,7 +123,7 @@ test('a `<` in a name: a later static of the tag, a boolean, two tags, a nested 
 });
 
 test('CONTROL: the same tags without a `<` are edited as before', () => {
-  const served = serializeTemplate(html`<b id=a title=xc id=${'B'}>t</b>`);
+  const served = serializeTemplate(html`<b id=a title=xc ${spread({ id: 'B' })}>t</b>`);
   assert.equal(parsed(served).getAttribute('id'), 'B', served);
   assert.equal(parsed(serializeTemplate(html`<b id=a title=x<c>t</b>`)).getAttribute('title'), 'x<c');
 });

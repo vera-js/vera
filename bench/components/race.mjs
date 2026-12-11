@@ -207,6 +207,27 @@ if (POPOVER_FLOOR_PARTS.split('style=').length !== 3) throw new Error('[vera] th
  * A package with no element, imported by its bundle's URL beside core's (the import map lists only packages with a
  * demo), so a candidate's page, whose map moves core under /cand/, loads the candidate's bundle too.
  */
+/** renderer-prepare's attribute counts per tag, each its own row (L190's bar). */
+const PREP_COUNTS = [1, 10, 40];
+/** The names a tag's `<p>` carries: distinct, `a0` … `a<A-1>`. */
+const PREP_NAMES = (a) => Array.from({ length: a }, (_, j) => `a${j}`);
+/** A name is bound when it is odd, or the only one; the rest are static. */
+const prepBound = (a, j) => a === 1 || j % 2 === 1;
+/** The `<p>` as it renders (bound values are 'b', static 's'): the floor's markup. */
+const prepParagraph = (a) => `<p ${PREP_NAMES(a).map((name, j) => `${name}="${prepBound(a, j) ? 'b' : 's'}"`).join(' ')}>x</p>`;
+/**
+ * The arm's setup, off the clock: n tags, each with its own template literal source (a `new Function` apiece, so each has
+ * its own strings and prepares once), defined as light elements whose render is that literal.
+ */
+const prepDefine = (a, n) => {
+  const literal = `<p ${PREP_NAMES(a).map((name, j) => (prepBound(a, j) ? `${name}=\${v}` : `${name}="s"`)).join(' ')}>x</p>`;
+  return `const { define, html } = await import('@verajs/core');
+const LITERAL = ${JSON.stringify(literal)};
+for (let i = 0; i < ${n}; i++) {
+  const draw = new Function('html', 'v', 'return html\`' + LITERAL + '\`;');
+  define('x-prep-' + i, () => () => draw(html, 'b'));
+}`;
+};
 const bundleOf = (name) => `await import(new URL('../../components/${name}/dist/vera-${name}.min.js', import.meta.resolve('@verajs/core')).href);`;
 /**
  * An open race's page body: `count` copies of `parts` (`§` their index), then each trigger opened once, in order, each
@@ -2065,6 +2086,39 @@ ${"/**\n * Checked in each frame and once a task after it (a tight task poll sta
 window.mount = () => timedOpens(() => dialog.showModal(), () => dialog.close(), () => dialog);
 window.ready = true;`,
   },
+  /**
+   * **The renderer's template prepare** (the parse and the walk after it, once per template literal): N light elements,
+   * `x-prep-0` … `x-prep-<N-1>`, each rendering its OWN template literal of one `<p>` carrying A attributes, so every
+   * element's first render prepares a template, and the mount times N prepares plus N first renders. Three arms by
+   * attributes per tag (1, 10, 40): every name distinct (`a0` …), the odd ones bound and the even ones static, a lone
+   * attribute bound, as real templates are. Each literal is its own `new Function` source, so its strings are its own
+   * (one source called twice would share one template); the tags are defined before t0. The CONTROL counts, at the
+   * stop, the `<p>` holding every one of its A names, N of them: an arm that rendered nothing fails, not reads cheap.
+   * Vera-only (no rival prepares a Vera template): run it with VERA_RACE_VERA_ONLY=1. The floor is the rendered markup
+   * written as HTML, no script. Each count is its own row.
+   */
+  'renderer-prepare': {
+    n: 200,
+    role: null,
+    name: null,
+    look: false,
+    atStop: PREP_COUNTS.map((a) => `.x-prep-a${a} > p${PREP_NAMES(a).map((name) => `[${name}]`).join('')}`).join(', '),
+    vera: Object.fromEntries(
+      PREP_COUNTS.map((a) => [
+        `vera prepare ${a} attr${a === 1 ? '' : 's'}`,
+        {
+          load: [],
+          ran: [],
+          get define() {
+            return prepDefine(a, N);
+          },
+          markup: `<x-prep-§ class="x-prep-a${a}"></x-prep-§>`,
+        },
+      ]),
+    ),
+    competitors: {},
+    floor: `<div class="x-prep-a40">${prepParagraph(40)}</div>`,
+  },
 };
 const race = RACES[RACE];
 if (race === undefined) throw new Error(`usage: node components/race.mjs <${Object.keys(RACES).join('|')}> [samples] [engine] [n]`);
@@ -2620,6 +2674,8 @@ if (!balance.equal) throw new Error('[vera] the page order is not balanced: the 
 
 const engine = { chromium, firefox, webkit }[ENGINE];
 const times = Object.fromEntries(Object.keys(PAGES).map((arm) => [arm, []]));
+/** Per P arm, the burn its plant timed in place, each sample (a plant that times itself: `window.__veraPlantMs`). */
+const burns = {};
 /** Per Vera-page arm, each sample's [innerHTML, append, flush, layout] in ms (printed under VERA_RACE_STEPS=1). */
 const stepTimes = {};
 /** A long-select sample's own steps (`window.raceSteps`), per arm. */
@@ -2679,12 +2735,14 @@ try {
     page.on('pageerror', (e) => said.push(e.message));
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-    const { ms, seen, isolated, tick, steps, sheets, second, raceSteps, raceWindowed, raceCalls } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
+    const { ms, seen, isolated, tick, steps, sheets, second, raceSteps, raceWindowed, raceCalls, burnt } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
       await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settled, settle))));
       const ramped = performance.now() + ramp;
       while (performance.now() < ramped);
       const rules = (sheet) => { try { return [...sheet.cssRules].map((rule) => rule.cssText).join(' '); } catch { return '(unreadable)'; } };
       const sheets = `adopted ${document.adoptedStyleSheets?.length ?? 0} [${[...(document.adoptedStyleSheets ?? [])].map(rules).join(' | ').slice(0, 400)}] styleSheets ${document.styleSheets.length} [${[...document.styleSheets].map(rules).join(' | ').slice(0, 400)}]`;
+      /** A plant that times its own burn adds it here, so the burn this sample's work ran is read below. */
+      delete window.__veraPlantMs;
       const t0 = performance.now();
       /** A mount that times its own work (opens summed, closes off the clock) returns the sum, which is then the sample. */
       const own = await window.mount(n);
@@ -2692,6 +2750,7 @@ try {
       const t1 = performance.now();
       /** Read before a second mount, which would record its own steps over these. */
       const s = window.steps;
+      const burnt = typeof window.__veraPlantMs === 'number' ? window.__veraPlantMs : null;
       let second = null;
       if (again) {
         /** Where the second mount's box goes: a child a component appends later (announce's live region) sits after it. */
@@ -2723,7 +2782,7 @@ try {
       }
       /** The mount's own steps where the page records them (Vera's page): innerHTML, append, flush, then the forced layout. */
       const steps = Array.isArray(s) ? [s[1] - s[0], s[2] - s[1], s[3] - s[2], t1 - s[3]] : null;
-      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second, raceSteps: window.raceSteps ?? null, raceWindowed: window.raceWindowed ?? null, raceCalls: window.raceCalls ?? null };
+      return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second, raceSteps: window.raceSteps ?? null, raceWindowed: window.raceWindowed ?? null, raceCalls: window.raceCalls ?? null, burnt };
     }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1', race.visible === true]);
     if (!isolated) failed.push(`${arm}: the page is not cross-origin isolated`);
     ticks.push(tick);
@@ -2750,6 +2809,7 @@ try {
       if (set !== N) failed.push(`${arm}: ${set} of ${mark}, so its setup did not run on every element`);
     }
     times[arm].push(ms);
+    if (burnt !== null) (burns[arm] ??= []).push(burnt);
     if (second !== null) (secondTimes[arm] ??= []).push(second);
     if (steps) (stepTimes[arm] ??= []).push(steps);
     if (raceSteps) (ownSteps[arm] ??= []).push(raceSteps);
@@ -2866,11 +2926,18 @@ if (PLANTED !== undefined)
       console.log(`PLANT ${base} (ZERO CONTROL): P - cand = ${p.point.toFixed(2)} [95% ${p.lo.toFixed(2)}, ${p.hi.toFixed(2)}]; A/A - base ${(m[`${base} A/A`] - m[base]).toFixed(2)}: P must read as cand`);
       continue;
     }
-    const arrived = p.point >= plantPlannedMs / 2 && p.point <= plantPlannedMs * 1.5;
+    /**
+     * What the burn cost where it ran: a plant inside code that runs once per call (a template prepare) runs its loop cold,
+     * ~2× the calibration's warm steps (Chromium, 2026-12-10), so a plant that times itself is read against its own
+     * median burn, and one timed in every sample; else against the calibration's plan.
+     */
+    const own = burns[arm]?.length === times[arm].length ? median(burns[arm]) : null;
+    const planned = own ?? plantPlannedMs;
+    const arrived = p.point >= planned / 2 && p.point <= planned * 1.5;
     const loses = p.lo > CAP_MS;
     if (!arrived || !loses) plantVoid.add(base);
     console.log(
-      `PLANT ${base}: P - cand = ${p.point.toFixed(2)} [95% ${p.lo.toFixed(2)}, ${p.hi.toFixed(2)}] of ${plantPlannedMs.toFixed(2)} planned: ${arrived ? 'arrived' : 'DID NOT ARRIVE (x0.5 to x1.5)'}, ${loses ? 'FAILS, as it must' : 'DOES NOT FAIL'}; P - /aa = ${vsAa.point.toFixed(2)} [95% ${vsAa.lo.toFixed(2)}, ${vsAa.hi.toFixed(2)}]; P - base ${vsBase.toFixed(2)}`,
+      `PLANT ${base}: P - cand = ${p.point.toFixed(2)} [95% ${p.lo.toFixed(2)}, ${p.hi.toFixed(2)}] of ${planned.toFixed(2)} ${own === null ? 'planned' : `burnt in place (median; ${plantPlannedMs.toFixed(2)} planned)`}: ${arrived ? 'arrived' : 'DID NOT ARRIVE (x0.5 to x1.5)'}, ${loses ? 'FAILS, as it must' : 'DOES NOT FAIL'}; P - /aa = ${vsAa.point.toFixed(2)} [95% ${vsAa.lo.toFixed(2)}, ${vsAa.hi.toFixed(2)}]; P - base ${vsBase.toFixed(2)}`,
     );
   }
 if (CANDIDATE !== undefined)

@@ -1,6 +1,6 @@
 /**
  * **The `@verajs/ssr` README's Security section, example by example.** Each row is a promise that section makes in
- * words — "inside `<svg>` a `<style>` … every value is escaped", "`<a title=x title=${null}>` serves `<a>`", "a bound
+ * words — "inside `<svg>` a `<style>` … every value is escaped", "`<a title=x title=${null}>` serves `<a title=x>`", "a bound
  * `srcdoc` attribute … is never served" — run through the server and checked against what the browser would parse. The
  * README has no runnable recipe, so before this file nothing executed those sentences, and a change that broke one
  * would have left the documentation promising it. A row's message names the sentence it holds the server to.
@@ -52,7 +52,7 @@ const ROWS = [
   ['a `<template shadowrootmode>` in `.innerHTML` cannot attach a shadow root', html(['<div .innerHTML=', '></div>'], '<template shadowrootmode=open><b>s</b></template>'), (o) => attribute(o, 'template', 'shadowrootmode') === undefined],
   ['a `{"strings": [...]}` from `JSON.parse` … is served as `[object Object]`', html(['<p>', '</p>'], JSON.parse('{"_$litType$":1,"strings":["<img id=pwn>"],"values":[]}')), (o) => o === '<p>[object Object]</p>'],
   ['Every bound attribute value is served double-quoted, whatever quoting the template used', html(["<b title='", "'>x</b>"], 'a"b\' c=d'), (o) => attribute(o, 'b', 'title') === 'a"b\' c=d' && attribute(o, 'b', 'c') === undefined],
-  ['`<a title=x title=${null}>` serves `<a>`', html(['<a title=x title=', '>y</a>'], null), (o) => o.startsWith('<a>')],
+  ['`<a title=x title=${null}>` serves `<a title=x>`', html(['<a title=x title=', '>y</a>'], null), (o) => o.startsWith('<a title=x>')],
   ['`?hidden="x${false}"` is the truthy `"xfalse"`', html(['<b ?hidden="x', '">y</b>'], false), (o) => attribute(o, 'b', 'hidden') === ''],
   ['`.value="${first} ${last}"` serves the whole name as the control\'s value', html(['<input .value="', ' ', '">'], 'Ada', 'Lovelace'), (o) => attribute(o, 'input', 'value') === 'Ada Lovelace'],
   ['A bound `javascript:` URL is never served', html(['<a href=', '>x</a>'], 'javascript:alert(1)'), (o) => attribute(o, 'a', 'href') === undefined],

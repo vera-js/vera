@@ -289,7 +289,8 @@ test('a sigil binding with statics in its value is still the binding, and its va
     [['<input type=checkbox .checked="', '', '">'], [0, ''], '<input type=checkbox checked="">'],
     /** Trusted markup is served as written, as a lone hole's is; `<p><i>b</p>` parses to the client's `<p><i>b</i></p>`. */
     [['<p .innerHTML="&lt;i&gt;', '"></p>'], ['b'], '<p><i>b</p>'],
-    [['<p title=x title=', '>1</p>'], [null], '<p>1</p>'],
+    /** The first of a name wins (2026-12-10): the static stays and the binding writes nothing. */
+    [['<p title=x title=', '>1</p>'], [null], '<p title=x>1</p>'],
   ];
   const wrong = rows
     .map(([statics, values, expected]) => [serializeTemplate(template(statics, ...values)), expected, JSON.stringify(statics)])

@@ -314,11 +314,13 @@ neither may carry anything from a request unsanitized. Everything else is checke
   shares its attribute with any statics and other holes around it — `title=pre${x}`, `title=${a}${b}`,
   `title = ${x}`, single or double quotes — and the server writes that whole attribute once, the way the
   client's `setAttribute` stores it, so nothing a value holds can end the attribute or start another.
-  A hole that is the whole value omits the attribute for `null` and `undefined`, as the client does — an
-  earlier static write of the same name included (`<a title=x title=${null}>` serves `<a>`); a hole joined
-  with statics contributes empty text. A static of the same name AFTER a binding is never served, in any case
-  (`<a title=${null} TITLE=x>` serves `<a>`, `?hidden=${false} hidden` no `hidden`): the client's parse of the
-  template keeps only the first of a name, the bound one.
+  A hole that is the whole value omits the attribute for `null` and `undefined`, as the client does; a hole
+  joined with statics contributes empty text. **The first attribute of a name wins over a static**, as the
+  client's parse of the template keeps it: a binding after a static of its name writes nothing
+  (`<a title=x title=${null}>` serves `<a title=x>`), and a static of the name AFTER a binding is never served, in
+  any case (`<a title=${null} TITLE=x>` serves `<a>`, `?hidden=${false} hidden` no `hidden`; `onClick=${fn}` drops a
+  later static `onclick`). Two bindings of one name both write, in order, so the last wins, as on the client
+  (`<a title=${'a'} title=${'b'}>` serves `<a title="b">`, named `duplicate-binding`). Each dropped one is named (`duplicate-attribute`).
 - **A sigil binding is read by its attribute's name, whatever its value holds.** `@click="x${fn}"` and
   `&="x${r}"` are still the binding (the client ignores their statics), so nothing is written for them. A
   `?bool`, `.prop` or `!live` value with statics or several holes is one string, joined as the client joins

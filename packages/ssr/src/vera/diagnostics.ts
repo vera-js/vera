@@ -139,6 +139,14 @@ export const TWINS = {
     `\`${name}\` was given a javascript: URL — refused, and the attribute removed.`,
     'A bound URL is data, and data must never become code.',
   ] as const,
+  duplicateAttribute: (name: string) => [
+    `writes \`${name}\` after an attribute of the same name, so it is dropped: the first one wins, as in HTML.`,
+    'Write the name once: a static part and a value share one attribute (`class="a ${x}"`).',
+  ] as const,
+  duplicateBinding: (name: string) => [
+    `writes \`${name}\` after a binding of the same name: each binding is written in order, so the last one wins.`,
+    'Bind the name once, choosing its value in the expression (`title=${a ?? b}`).',
+  ] as const,
   scriptProperty: (written: string) => [
     `binds \`${written}\` on a <script>, which takes no property binding (its content is code) — refused, a JSON data block's too.`,
     'Bind its attribute instead (`?async=${…}`, `type=${…}`, `nonce=${…}`); for data, a text hole in a JSON block, `<script type="application/json">${data}</script>`, escaped as JSON; for code, load a module.',

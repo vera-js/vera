@@ -67,6 +67,11 @@ export type { TemplateResult } from './types.js';
  * outside `[a-zA-Z0-9._-]`. Fixed rather than random, so the parse is deterministic.
  */
 const MARKER = '\uFFFF';
+/**
+ * A name as HTML folds it: A–Z only (`toLowerCase` folds the Kelvin sign into `k`, a name the parser keeps apart). A name
+ * `toLowerCase` leaves as it is has nothing to fold, and skips the replace: nearly every name, and the walk runs cold.
+ */
+const asciiLower = (name: string) => (name.toLowerCase() === name ? name : name.replace(/[A-Z]/g, (c) => c.toLowerCase()));
 /** Every marker as a nested `<template>` serializes it: an addressed attribute, a child comment, a raw-text pair. */
 const INERT_MARKERS = / \d+\uFFFF(?:="[^"]*")?|<!--\?\uFFFF\d+-->|\uFFFF\d+\uFFFF/g;
 
@@ -394,7 +399,31 @@ class Template {
         (el as HTMLTemplateElement).innerHTML = held.replace(INERT_MARKERS, '');
       }
       if (local.includes('-') || el.hasAttribute('is')) this._plain = false;
-      for (const attribute of el.getAttributeNames()) {
+      /**
+       * **The first attribute of a name wins over a static** (Brian, 2026-12-10), as the HTML parser keeps the template
+       * as written: the scan renamed each binding to its address, so the parser saw no repeat. Two statics the parser
+       * settled itself, so a static costs the walk nothing: only a plain binding looks for its name among the statics
+       * (the DOM's own lookup; `listed`, in source order, says which came first: one before refuses the binding, one
+       * after is removed). Two bindings of one name both write, in order, so the last wins; development names it from
+       * the plain bindings before it (`seen`). The walk runs cold, once per template, so its cost is per attribute it
+       * touches: keeping `seen` in production cost a template of 40 bindings +0.47 ms on Chromium and +0.82 ms on WebKit
+       * over the base, without it +0.23 and +0.08 (the renderer-prepare race cell).
+       */
+      const seen: string[] = [];
+      const listed = el.getAttributeNames();
+      /**
+       * A foreign element's statics as HTML folds them (`viewBox`), folded once, when a plain binding first asks; `false`
+       * on an HTML element (`tagName` is the local name only off HTML), whose `hasAttribute` folds the name itself.
+       */
+      let folded: string[] | false | undefined;
+      /**
+       * The statics a binding before them drops, removed once the walk ends: removed at once, a later binding of the name
+       * found no static and wrote (`title=${a} title="s" title=${b}` rendered `b`), where the server serves `a` — each
+       * pair is decided by its own order, and that static stands before the second binding.
+       */
+      let gone: string[] | undefined;
+      for (let at = 0; at < listed.length; at++) {
+        const attribute = listed[at]!;
         if (!attribute.endsWith(MARKER)) continue;
         const i = parseInt(attribute, 10);
         const value = el.getAttribute(attribute)!.split(MARKER);
@@ -410,6 +439,37 @@ class Template {
         }
         let kind =
           first === '.' ? PROPERTY : first === '?' ? BOOLEAN : first === '@' ? EVENT : first === '!' ? LIVE : ATTR;
+        /**
+         * The name as the template is written (`onClick` and `onclick` are one). Only a PLAIN binding is ever a repeat: a
+         * sigil's name keeps its sigil (`.value`, `@click`), which no plain name holds, so two `@click`s stay two listeners
+         * and `.value` is not `value`.
+         */
+        let repeated = false;
+        if (kind === ATTR) {
+          /**
+           * A static of the name, asked of the DOM: the bindings are renamed, so only a static answers. Where it stands
+           * decides, read only then: written before, the binding is refused; after, the static goes.
+           */
+          folded ??= el.tagName === local && listed.map(asciiLower);
+          if (folded ? folded.includes(asciiLower(written)) : el.hasAttribute(written)) {
+            const twin = (folded || listed).indexOf(asciiLower(written));
+            if (twin < at) repeated = true;
+            else if (!(gone ??= []).includes(listed[twin]!)) {
+              if (__DEV__) console.warn(diagnostic('renderer', `<${local}>`, 'duplicate-attribute', __DEV__ && SHARED.duplicateAttribute(listed[twin]!)));
+              gone.push(listed[twin]!);
+            }
+          }
+          /**
+           * Two bindings of one name both write, in order: the last wins, as the server serves it (Brian, 2026-12-10).
+           * Development names it among the bindings that write; production keeps no list, so a template with many
+           * attributes prepares at no cost for a case it does not change.
+           */
+          if (__DEV__ && !repeated) {
+            const lower = asciiLower(written);
+            if (seen.includes(lower)) console.warn(diagnostic('renderer', `<${local}>`, 'duplicate-binding', __DEV__ && SHARED.duplicateBinding(written)));
+            seen.push(lower);
+          }
+        }
         /** The parser lowercases attribute names; the scan kept the author's case (`.someProp`). */
         let real = kind === ATTR ? written : written.slice(1);
         /** React muscle memory, buildless: `onClick=${fn}` is `@click`. Strictly `on` + a capital — `onclick` stays an attribute. */
@@ -429,11 +489,15 @@ class Template {
         /** Whether the name is a URL a browser loads or navigates (captured) or an animation value (not) — asked once. */
         const sink = URL_SINK.exec(real);
         /**
+         * The refusals. A plain binding after a static of its name is dropped: the first one wins (above). And
          * `el.__proto__ = v` is not a property write: it replaces the element's prototype and destroys it.
          * No use is legitimate, so the binding is refused — the deliberate twin of spread's `refusedSink`
          * (`tests/dangerous-binding-matrix.test.mjs` holds the two together).
          */
-        if ((kind === PROPERTY || kind === LIVE) && real === '__proto__') {
+        if (repeated) {
+          kind = REFUSED;
+          if (__DEV__) console.warn(diagnostic('renderer', `<${local}>`, 'duplicate-attribute', __DEV__ && SHARED.duplicateAttribute(written)));
+        } else if ((kind === PROPERTY || kind === LIVE) && real === '__proto__') {
           kind = REFUSED;
           if (__DEV__)
             console.warn(diagnostic('renderer', `<${local}>`, 'proto-binding', __DEV__ && SHARED.protoBinding(written)));
@@ -497,6 +561,7 @@ class Template {
                 ? 2
                 : 3;
       }
+      if (gone !== undefined) for (const name of gone) el.removeAttribute(name);
       /**
        * A raw-text element's markers arrived as characters: rebuild its content with anchors in their place. A
        * never-shown element is read as its MARKUP when the parser built elements in it (Chromium and WebKit parse a

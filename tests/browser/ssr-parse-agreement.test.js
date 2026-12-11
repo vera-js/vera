@@ -26,15 +26,16 @@ it('a bound value after a static value holding `<` stays inside its quotes', () 
 });
 
 /**
- * A `<` in a static unquoted value or name has no escape, so the server keeps where the tag starts: a bound `id` then
- * replaces the static one, as the client's `setAttribute` does. By the last `<`, the static `id=a` was served first.
+ * A `<` in a static unquoted value or name has no escape, so the server keeps where the tag starts: the tag's first
+ * write of a name is found past it. A bound `id` after the static `id=a` writes nothing (the first attribute of a name
+ * wins, as in HTML, and as the client renders it); read by the last `<`, the earlier write was missed.
  */
-it('a bound name written again replaces the earlier write past a `<` in an unquoted value or a name', () => {
+it('a static name keeps its first write past a `<` in an unquoted value or a name', () => {
   for (const [key, name, value] of [['unquotedLt', 'title', 'x<c'], ['nameLt', 'x<c', '1']]) {
     const b = parsed(PARSE_AGREEMENT[key]).querySelector('b');
     expect(b, `CONTROL: the element was served (${key})`).to.not.equal(null);
     expect(b.getAttribute(name)).to.equal(value, PARSE_AGREEMENT[key]);
-    expect(b.id).to.equal('B', PARSE_AGREEMENT[key]);
+    expect(b.id).to.equal('a', PARSE_AGREEMENT[key]);
   }
 });
 

@@ -50,8 +50,10 @@ const NEEDS_A_SCAN = {
   'a plain attribute needs no scan': [() => html`<b title=${'v'}>t</b>`, false],
   'a boolean needs no scan': [() => html`<b ?hidden=${true}>t</b>`, false],
   'a form property needs no scan': [() => html`<input .value=${'v'} />`, false],
-  'a static of the same name does': [() => html`<b title="a" title=${'v'}>t</b>`, true],
+  /** The first of a name wins (2026-12-10): settled when the template compiles, so the render scans nothing. */
+  'a static of the same name settles at compile': [() => html`<b title="a" title=${'v'}>t</b>`, false],
   'a bare boolean of the same name does': [() => html`<b hidden ?hidden=${false}>t</b>`, true],
+  /** Two bindings of one name both write, the last replacing the first at render (Brian, 2026-12-10): a scan. */
   'two bindings of the same name do': [() => html`<b title=${'a'} title=${'b'}>t</b>`, true],
   'a spread makes the whole tag dynamic': [() => html`<b ${spread({ title: 'a' })} title=${'b'}>t</b>`, true],
 };

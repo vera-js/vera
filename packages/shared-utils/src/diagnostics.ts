@@ -137,6 +137,22 @@ export const scriptProperty: Prose = (written) => [
   `binds \`${written}\` on a <script>, which takes no property binding (its content is code) — refused, a JSON data block's too.`,
   'Bind its attribute instead (`?async=${…}`, `type=${…}`, `nonce=${…}`); for data, a text hole in a JSON block, `<script type="application/json">${data}</script>`, escaped as JSON; for code, load a module.',
 ];
+/**
+ * An attribute name written twice in one tag, compared lowercased: the HTML parser keeps the FIRST and drops the rest, and
+ * the renderer and the server do the same with a binding among them (Brian, 2026-12-10), so the dropped one is named.
+ */
+export const duplicateAttribute: Prose = (name) => [
+  `writes \`${name}\` after an attribute of the same name, so it is dropped: the first one wins, as in HTML.`,
+  'Write the name once: a static part and a value share one attribute (`class="a ${x}"`).',
+];
+/**
+ * A plain attribute bound twice in one tag (`title=${a} title=${b}`): each binding writes in order, so the LAST one wins
+ * (Brian, 2026-12-10: bindings keep their order, every other repeat keeps the first). Named, as it is rarely meant.
+ */
+export const duplicateBinding: Prose = (name) => [
+  `writes \`${name}\` after a binding of the same name: each binding is written in order, so the last one wins.`,
+  'Bind the name once, choosing its value in the expression (`title=${a ?? b}`).',
+];
 /** The renderer and spread: a bound inline-handler attribute (`onclick`). `event` is the emitter's event spelling(s). */
 export const handlerAttribute: Prose = (name, event) => [
   `binds the \`${name}\` attribute, which runs its value as code — refused.`,

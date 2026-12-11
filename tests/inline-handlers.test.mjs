@@ -54,14 +54,22 @@ test('a spread key is refused by the same rule', () => {
   assert.equal(host.querySelector('button').getAttribute('onclick'), null);
 });
 
-test('a STATIC handler is the author\'s own, and a function still binds as an event', () => {
-  const host = dom.window.document.createElement('div');
-  let clicks = 0;
-  renderInto(raw(['<button onclick="window.__static = 1" onClick=', '>b</button>'], () => clicks++), host);
-  const button = host.querySelector('button');
-  assert.equal(button.getAttribute('onclick'), 'window.__static = 1', 'static handler untouched');
-  button.dispatchEvent(new dom.window.Event('click'));
-  assert.equal(clicks, 1, 'onClick=${fn} is an event');
+/**
+ * `onClick` and `onclick` are one name, and the first one written wins, as in HTML (Brian, 2026-12-10): a static handler
+ * before `onClick=${fn}` is kept and the event is not bound; `onClick=${fn}` first binds and the later static is dropped.
+ */
+test('a STATIC handler is the author\'s own; onClick and a static onclick are one name, and the first one wins', () => {
+  const clicked = (strings) => {
+    const host = dom.window.document.createElement('div');
+    let clicks = 0;
+    quietly(() => renderInto(raw(strings, () => clicks++), host));
+    const button = host.querySelector('button');
+    button.dispatchEvent(new dom.window.Event('click'));
+    return [button.getAttribute('onclick'), clicks];
+  };
+  assert.deepEqual(clicked(['<button onclick="window.__static = 1" onClick=', '>b</button>']), ['window.__static = 1', 0], 'the static came first');
+  assert.deepEqual(clicked(['<button onClick=', ' onclick="window.__static = 1">b</button>']), [null, 1], 'onClick came first');
+  assert.deepEqual(clicked(['<button onClick=', '>b</button>']), [null, 1], 'CONTROL: onClick=${fn} alone is an event');
 });
 
 test("the server's twin is the same rule as shared-utils'", () => {

@@ -76,6 +76,31 @@ export const genuine = (strings: TemplateStringsArray): TemplateStringsArray => 
 };
 
 /**
+ * **Development: a name a tag writes twice, a binding among them** (Brian, 2026-12-10). The parser keeps the FIRST, as
+ * core and the server do over a static: a binding written after a static of its name is dropped by the parser (and the
+ * template refused, its hole unseen), and a static after a binding is dropped silently. Two bindings of one name, which
+ * core and the server write in order (the last wins), lite cannot write: the parser drops the second hole, so the
+ * template is refused, as two sigils of one name are. Each is named here, before the parse.
+ * Read on the template's source, tag by tag, each value whole (a name inside a value is never one).
+ */
+export const sayDuplicates = (source: string) => {
+  const attribute = /([\t\n\f\r /]*)([^\t\n\f\r "'>/=][^\t\n\f\r "'>/=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >]*))?/y;
+  for (const tag of source.matchAll(/<([a-zA-Z][^\t\n\f\r />]*)/g)) {
+    /** Each name the tag wrote, and whether a binding wrote it. */
+    const seen = new Map<string, boolean>();
+    let at = tag.index + tag[0].length;
+    for (let m: RegExpExecArray | null; (attribute.lastIndex = at), (m = attribute.exec(source)) !== null; at = attribute.lastIndex) {
+      /** A–Z only, as HTML folds (`toLowerCase` folds the Kelvin sign into `k`). */
+      const name = m[2]!.replace(/[A-Z]/g, (c) => c.toLowerCase());
+      const bound = m[0].includes('\u0002');
+      if (!seen.has(name)) seen.set(name, bound);
+      else if (bound || seen.get(name))
+        console.warn(diagnostic('lite', `<${tag[1]!.toLowerCase()}>`, 'duplicate-attribute', __DEV__ && SHARED.duplicateAttribute(m[2]!)));
+    }
+  }
+};
+
+/**
  * **Development: a binding refused, said as core's renderer says it** (its codes and `SHARED`'s words; lite's own label,
  * as its other diagnostics) — a refusal nobody is told about reads as a bug (CODE-PRINCIPLES §11: `onclick=${fn}` doing
  * nothing). Said at preparation, once per call site and name, as core decides it when it prepares a template: `bound`

@@ -7,7 +7,7 @@
  */
 import { JSON_BLOCK, SCRIPT_URL, SHARED, checkForeign, closedRawText, landing, misuse, tagShape } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { IN_TAG, RAW, SCRIPT_START, TEXT_MARK, TEXT_MARKS, TEXT_ONLY, VALUE_MARK, WRITTEN_NAME, genuine, literal, onlyCore, refusedName, sayAttributeValue, sayBooleanChild, sayListener, sayRefused, sayScriptUrl, urlCheck } from './markup.js';
+import { IN_TAG, RAW, SCRIPT_START, TEXT_MARK, TEXT_MARKS, TEXT_ONLY, VALUE_MARK, WRITTEN_NAME, genuine, literal, onlyCore, refusedName, sayAttributeValue, sayBooleanChild, sayDuplicates, sayListener, sayRefused, sayScriptUrl, urlCheck } from './markup.js';
 import type { TemplateResult, LiteRoot } from './types.js';
 
 /**
@@ -188,6 +188,7 @@ const prepare = (strings: TemplateStringsArray, doc: Document, type: number): Pr
     source += (tag ? `\u0002${i - 1}\u0002${tag[1] || !strings[i]!.startsWith('/>') ? '' : ' '}` : `<!--\u0001${i - 1}-->`) + strings[i];
   }
   written.push(null);
+  if (__DEV__) sayDuplicates(source);
   const template = doc.createElement('template');
   /**
    * An `svg` or `mathml` template parses inside its root element, as core's renderer parses it; one more marker after
