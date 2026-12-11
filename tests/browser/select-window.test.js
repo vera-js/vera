@@ -138,7 +138,8 @@ it(`a search from far down the list starts the results at their top; with no sea
   select.setAttribute('searchable', '');
   select.open();
   await frames(2);
-  list.scrollTop = 26400;
+  /** Far enough for a three-digit row at the top edge on rows from 25 px to 44 px (indexes 100 to 999 give an 11-row query). */
+  list.scrollTop = 20000;
   await frames(4);
   const l = list.getBoundingClientRect();
   const held = [...root.querySelectorAll('[part="option"]')].find((option) => option.getBoundingClientRect().bottom > l.top);

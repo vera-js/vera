@@ -31,9 +31,10 @@ export type SelectWindow = {
   /**
    * The draw's span, with the select's bookkeeping kept here so the eager bundle carries one call: at an open, the view
    * moves to `active` (the chosen row) before the menu paints; while open, the rows are measured once drawn. `active`
-   * past the rows (the create row) keeps none. `root` is where the list is.
+   * past the rows (the create row) keeps none. `options` are the rows, in order (a search's matches); `root` is where the
+   * list is.
    */
-  view: (count: number, active: number, open: boolean, root: ParentNode) => Span;
+  view: (options: readonly SelectOption[], active: number, open: boolean, root: ParentNode) => Span;
 };
 
 /** A row's size before any is measured, and the list's height before it is laid out (a closed menu has none). */
@@ -102,6 +103,30 @@ const draw: SelectWindow['draw'] = (segments, span, active, uid, chosen) => {
   return out;
 };
 
+/**
+ * Measures the rows drawn into `rows`, each from its top to the next row's top where that row is the next index (so a
+ * heading counts in the row above it), its own height otherwise, and records each row's height for the observer. Answers
+ * the mean of the sizes measured, or -1 when none had a size (a menu not yet laid out).
+ */
+const measureRows = (rows: VirtualRange, drawnRows: NodeListOf<HTMLElement>, known: WeakMap<Element, number>): number => {
+  let sum = 0;
+  let measured = 0;
+  for (let i = 0; i < drawnRows.length; i++) {
+    const row = drawnRows[i];
+    const index = Number(row.dataset['index']);
+    const next = drawnRows[i + 1];
+    const rect = row.getBoundingClientRect();
+    known.set(row, rect.height);
+    const size = next !== undefined && Number(next.dataset['index']) === index + 1 ? next.getBoundingClientRect().top - rect.top : rect.height;
+    if (size > 0) {
+      rows.measure(index, size);
+      sum += size;
+      measured++;
+    }
+  }
+  return measured > 0 ? sum / measured : -1;
+};
+
 export const createWindow = (redraw: () => void): SelectWindow => {
   let rows: VirtualRange = createVirtualRange({ count: 0, estimate: ROW });
   let top = 0;
@@ -111,6 +136,23 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let drawn = { start: 0, end: 0 };
   /** The mean measured size, the estimate a new count starts from (a filter changes which row is at each index). */
   let mean = ROW;
+  /**
+   * **Rows not yet measured are priced at what the first rows measured.** The range starts at the built-in 32 px; rows of
+   * another size left every row not drawn priced wrong, so a scroll far down drew a span that came up short once its rows
+   * measured, and drew again, and again, as each new row measured: three draws for one scroll on Linux's 27.69 px rows
+   * (Chromium, Firefox and WebKit, rows padded 4.355 px), against one or two on Windows, where those rows measure about
+   * the estimate. So the first rows a range measures set the price of the rest, once: later means differ row to row (a
+   * description, a heading), and pricing again at each would throw away the sizes measured. Within half a pixel of the
+   * estimate, nothing changes.
+   */
+  let priced = false;
+  /**
+   * Priced again since the rows on the page were drawn: their gaps are the old prices until the next draw, so an offset read
+   * from the range does not match the page. The open's row waits for that draw: placed over the old layout, a chosen row far
+   * down landed 1,200 px from the view (Linux, Chromium, Firefox and WebKit) and 18,600 px on rows padded taller (macOS
+   * Firefox). The draw waits for a settle outside the observer, which may not draw.
+   */
+  let stale = false;
   /** An open asked for a row: the next settle scrolls the list there instead of reading where it is. */
   let showing = false;
   /**
@@ -138,6 +180,12 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let anchorAt = 0;
   /** The held row's index when it was held: drawn again by value, a row the rows changed under keeps its node. */
   let anchorIndex = '';
+  /**
+   * The rows the last view drew, and the value at the held row's index when it was held: by value, as rows are drawn, since
+   * a page that loads more builds its options anew (another object, the same option).
+   */
+  let options: readonly SelectOption[] = [];
+  let anchorValue: unknown;
   /** The scrollTop the window last left: a scroll to anywhere else is the reader's. */
   let left = -1;
 
@@ -151,6 +199,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
         anchor = drawnRows[i];
         anchorAt = rect.top - edge;
         anchorIndex = anchor.dataset['index'] ?? '';
+        anchorValue = options[Number(anchorIndex)]?.value;
         return;
       }
     }
@@ -180,7 +229,10 @@ export const createWindow = (redraw: () => void): SelectWindow => {
      * sizes it had, which its rows re-measure as they are drawn.
      */
     if (rows.count < count) rows.splice(rows.count, 0, count - rows.count);
-    else if (rows.count !== count) rows = createVirtualRange({ count, estimate: mean });
+    else if (rows.count !== count) {
+      rows = createVirtualRange({ count, estimate: mean });
+      priced = true;
+    }
     const seen = height > 0 ? height : VIEW;
     /** About one view more on each side: a fling over short rows does not show blank. */
     return rows.range({ top: Math.max(0, top - seen), height: seen * 3 });
@@ -259,28 +311,39 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       list.scrollTop = top;
     }
     const drawnRows = list.querySelectorAll<HTMLElement>('[part="option"][data-index]:not([data-create])');
-    let sum = 0;
-    let measured = 0;
-    for (let i = 0; i < drawnRows.length; i++) {
-      const row = drawnRows[i];
-      const index = Number(row.dataset['index']);
-      const next = drawnRows[i + 1];
-      const rect = row.getBoundingClientRect();
-      known.set(row, rect.height);
-      /** Top to the next row's top where the next row is the next index; the row's own height otherwise. */
-      const size = next !== undefined && Number(next.dataset['index']) === index + 1 ? next.getBoundingClientRect().top - rect.top : rect.height;
-      if (size > 0) {
-        rows.measure(index, size);
-        sum += size;
-        measured++;
+    const found = measureRows(rows, drawnRows, known);
+    const measured = found > 0;
+    if (measured) {
+      mean = found;
+      if (!priced) {
+        priced = true;
+        if (Math.abs(mean - ROW) >= 0.5) {
+          rows = createVirtualRange({ count: rows.count, estimate: mean });
+          measureRows(rows, drawnRows, known);
+          stale = true;
+        }
       }
     }
-    if (measured > 0) mean = sum / measured;
-    /** Measured: the open's row where it now begins. Ours, so the next lines do not read it as the reader's scroll. */
-    if (shown >= 0 && measured > 0) {
+    /**
+     * Measured: the open's row where it now begins. Ours, so the next lines do not read it as the reader's scroll; and the row
+     * held before is let go, so they hold one from this place: held before a draw that replaced it (the draw after a
+     * re-price), it read as rows changed under it, as a search does, and the list went back to its top (macOS Firefox).
+     */
+    if (shown >= 0 && measured && !stale) {
       list.scrollTop = rows.offsetOf(shown);
+      /**
+       * Then by where the row is drawn: the offset is the range's model of the rows (a heading counted in the row above it),
+       * and in a grouped list on Linux's fonts the chosen row opened 11 px above the view by it (CI, and Chromium, Firefox and
+       * WebKit in a Linux VM).
+       */
+      for (let i = 0; i < drawnRows.length; i++)
+        if (Number(drawnRows[i].dataset['index']) === shown) {
+          move(list, drawnRows[i].getBoundingClientRect().top - list.getBoundingClientRect().top);
+          break;
+        }
       left = list.scrollTop;
       shown = -1;
+      anchor = null;
     }
     /**
      * The reader scrolled since the window last moved the view (its frame has not come yet): that place is the reader's.
@@ -291,12 +354,23 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     const clamped = list.scrollTop < left && list.scrollTop >= list.scrollHeight - list.clientHeight - 1;
     const theirs = !clamped && Math.abs(list.scrollTop - left) >= 1;
     /**
-     * The rows changed under the held row (a search, options replaced): it is at another index, or gone. The list starts
+     * The rows changed under the held row (a search, options replaced): another value is at its index now. The list starts
      * again at its top, as a filtered list shows its first match first; holding it would keep the view where that option
      * went, far into the results. A scroll cannot do it, since the reader's frame holds a row in view first; options added
-     * at the end leave it where it is, so a list that loads more as it is read stays put.
+     * at the end leave the option where it is, so a list that loads more as it is read stays put. Read from the options,
+     * not from the row's node: a grouped list's draw can make the held row's node again with the same option at the same
+     * index, and a node gone read as rows changed and sent a chosen row, just placed at the open, back to the top
+     * (Chromium, Firefox and WebKit, Windows). The same row drawn anew is held as the old one was.
      */
-    const other = !theirs && anchor !== null && (!anchor.isConnected || anchor.dataset['index'] !== anchorIndex);
+    const other = !theirs && anchor !== null && options[Number(anchorIndex)]?.value !== anchorValue;
+    if (!other && anchor !== null && !anchor.isConnected) {
+      anchor = null;
+      for (let i = 0; i < drawnRows.length; i++)
+        if (drawnRows[i].dataset['index'] === anchorIndex) {
+          anchor = drawnRows[i];
+          break;
+        }
+    }
     if (other) {
       list.scrollTop = 0;
       ended = false;
@@ -331,11 +405,13 @@ export const createWindow = (redraw: () => void): SelectWindow => {
           sizes.observe(drawnRows[i]);
         }
     }
-    if (height > 0) follow();
+    if (stale) redraw();
+    else if (height > 0) follow();
   };
 
   return {
     span: (count, keep) => {
+      stale = false;
       const { start, end } = range(count);
       drawn = { start, end };
       const total = rows.total();
@@ -354,7 +430,9 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     },
     draw,
     settle,
-    view(count, active, open, root) {
+    view(rowsNow, active, open, root) {
+      options = rowsNow;
+      const count = rowsNow.length;
       const keep = active < count ? active : -1;
       if (open && !wasOpen) {
         top = keep > 0 ? rows.offsetOf(keep) : 0;

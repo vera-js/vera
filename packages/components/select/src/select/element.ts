@@ -1122,7 +1122,7 @@ export class VeraSelect extends HTMLElement {
         });
         if (waiting && active >= WAITING && active < rows.length) segments.push({ group: rows[active].group ?? null, rows: [{ option: rows[active], index: active }] });
         const win = long && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
-        const span = win ? win.view(rows.length, active, state.open, root) : null;
+        const span = win ? win.view(rows, active, state.open, root) : null;
         const loadingMessage = attrs()['loading-message'] ?? 'Loading…';
         const status = !state.open
           ? ''
