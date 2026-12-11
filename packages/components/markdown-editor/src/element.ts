@@ -295,7 +295,7 @@ export const setup = (host: MarkdownHost) => {
   if (isServer()) return undefined;
   /** Until it loads it is the page's textarea, so the wiring waits for the first paint to pass (`afterPaint`); `ready()` wires it sooner. */
   effect(() => {
-    const later = afterPaint(host, host.getAttribute('load') === 'eager', () =>
+    const later = /*@__NOINLINE__*/ afterPaint(host, host.getAttribute('load') === 'eager', () =>
       serveFound(
         host,
         () => ({ field: fieldOf(host) }),
