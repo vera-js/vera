@@ -66,6 +66,47 @@ if (SCENARIO === 'ssr') {
     out.state = element.getAttribute('data-vera-state');
     out.note = element.querySelector('textarea').getAttribute('aria-description');
     out.hidden = [...element.querySelectorAll('[data-format]')].every((button) => button.hidden);
+  } else if (SCENARIO === 'marks') {
+    await load('vera-components/rich-text-editor');
+    const marks = (node) => [node.getAttribute('data-vera-rich-text-editor'), node.getAttribute('data-vera-state'), node.querySelector('[role="toolbar"]')?.getAttribute('data-vera-part') ?? null];
+    /** What a page styles, from connect; given back at disconnect, to what the page had. */
+    const plain = await placed(TAG);
+    out.connected = marks(plain);
+    plain.setAttribute('data-vera-state', 'draft');
+    plain.remove();
+    flush();
+    await Promise.resolve();
+    out.away = marks(plain);
+    /** A page that wrote the state itself has it back. */
+    const authored = document.createElement(TAG);
+    authored.setAttribute('data-vera-state', 'draft');
+    authored.innerHTML = MARKUP();
+    document.body.append(authored);
+    flush();
+    await Promise.resolve();
+    out.authoredConnected = authored.getAttribute('data-vera-state');
+    authored.remove();
+    flush();
+    await Promise.resolve();
+    out.authoredAway = authored.getAttribute('data-vera-state');
+    /**
+     * An editor in another's light DOM, after the outer's own textarea: the first toolbar is the inner's. Moved out, the inner keeps its
+     * toolbar's part when the outer goes.
+     */
+    const outer = document.createElement(TAG);
+    outer.innerHTML = `<textarea aria-label="Outer"></textarea><${TAG}>${MARKUP()}</${TAG}>`;
+    document.body.append(outer);
+    flush();
+    await Promise.resolve();
+    const inner = outer.querySelector(TAG);
+    out.innerConnected = marks(inner);
+    document.body.append(inner);
+    flush();
+    await Promise.resolve();
+    outer.remove();
+    flush();
+    await Promise.resolve();
+    out.innerKept = marks(inner);
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/rich-text-editor');
     const element = await placed(TAG);
@@ -162,6 +203,17 @@ if (SCENARIO === 'ssr') {
    * **The surface stays true** (the drift row): every part any driven state renders is declared in `surface.ts`, every declared part renders in
    * some state, and every attribute the element observes is declared.
    */
+  test('what a page styles is there from connect, and goes back to what the page had at disconnect, an inner editor\'s toolbar included', () => {
+    const { connected, away, authoredConnected, authoredAway, innerConnected, innerKept, said } = run('marks');
+    assert.deepEqual(connected, ['', 'loading', 'toolbar'], 'CONTROL: the marks at connect');
+    /** The state the page wrote since is the page's: it stays. */
+    assert.deepEqual(away, [null, 'draft', null]);
+    assert.deepEqual([authoredConnected, authoredAway], ['loading', 'draft']);
+    assert.deepEqual(innerConnected, ['', 'loading', 'toolbar'], 'CONTROL: the inner is marked');
+    assert.deepEqual(innerKept, ['', 'loading', 'toolbar'], 'the outer took nothing of the inner\'s');
+    assert.deepEqual(said, []);
+  });
+
   test('every part the element renders is declared and every declared part renders; no attribute it observes is undeclared', async () => {
     const { richTextEditorSurface } = await import('../packages/components/rich-text-editor/src/rich-text-editor/surface.ts');
     const { states, observed, said } = run('surface');

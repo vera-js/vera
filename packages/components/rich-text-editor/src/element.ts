@@ -146,6 +146,13 @@ const toolbarOf = (host: Element): HTMLElement | null => {
 };
 const ownButtons = (host: Element, selector: string): HTMLElement[] => [...host.querySelectorAll<HTMLElement>(selector)].filter((button) => button.closest(host.localName) === host);
 
+/** An attribute written at connect goes back to what the page had, unless the page wrote it since. */
+const giveBack = (node: Element, name: string, ours: string, was: string | null): void => {
+  if (node.getAttribute(name) !== ours) return;
+  if (was === null) node.removeAttribute(name);
+  else node.setAttribute(name, was);
+};
+
 const serve = (host: RichTextHost, field: HTMLTextAreaElement): (() => void) => {
   const win = field.ownerDocument.defaultView as Window & typeof globalThis;
   const lent = borrow();
@@ -324,14 +331,20 @@ export const setup = (host: RichTextHost) => {
     };
     /**
      * What a page styles is there for its first paint, as the README promises: the host's mark and `loading`, and the toolbar's part,
-     * where there is a textarea. The wiring writes the same, and gives back to these, so `live`, `kept` and `failed` are as before.
+     * where the first textarea is the host's own. The wiring writes the same, and gives back to these, so `live`, `kept` and `failed` are
+     * as before. Direct writes and one lookup each, not the wiring's borrow and its walk over every textarea: those cost 0.14 ms of this
+     * paint on WebKit (macOS, over an empty element), the writes 0.04. Where a nested editor's textarea or toolbar comes first, the marks
+     * wait for the wiring, as before.
      */
-    const marked = borrow();
-    if (fieldOf(host) !== null) {
-      marked.write(host, 'data-vera-rich-text-editor', '');
-      marked.write(host, 'data-vera-state', 'loading');
-      const toolbar = /*@__NOINLINE__*/ toolbarOf(host);
-      if (toolbar !== null) marked.write(toolbar, 'data-vera-part', 'toolbar');
+    const first = host.querySelector('textarea');
+    const own = first !== null && first.closest(host.localName) === host;
+    const bar = own ? host.querySelector<HTMLElement>('[role="toolbar"]') : null;
+    const toolbar = bar !== null && bar.closest(host.localName) === host ? bar : null;
+    const was: [string | null, string | null, string | null] | null = own ? [host.getAttribute('data-vera-rich-text-editor'), host.getAttribute('data-vera-state'), toolbar?.getAttribute('data-vera-part') ?? null] : null;
+    if (own) {
+      host.setAttribute('data-vera-rich-text-editor', '');
+      host.setAttribute('data-vera-state', 'loading');
+      toolbar?.setAttribute('data-vera-part', 'toolbar');
     }
     if (host.getAttribute('load') === 'eager') wire();
     else {
@@ -345,7 +358,11 @@ export const setup = (host: RichTextHost) => {
       win.cancelAnimationFrame(frame);
       host[WAKE] = undefined;
       undo?.();
-      marked.giveBack();
+      if (was !== null) {
+        giveBack(host, 'data-vera-rich-text-editor', '', was[0]);
+        giveBack(host, 'data-vera-state', 'loading', was[1]);
+        if (toolbar !== null) giveBack(toolbar, 'data-vera-part', 'toolbar', was[2]);
+      }
     };
   });
   return undefined;
