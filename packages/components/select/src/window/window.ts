@@ -163,7 +163,17 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let bound: HTMLElement | null = null;
 
   const range = (count: number) => {
-    if (rows.count !== count) rows = createVirtualRange({ count, estimate: mean });
+    /**
+     * **Rows added at the end keep the sizes measured above them.** A list that loads more as it is read grows under the
+     * reader; starting the range again, at the measured mean, moved every row not yet measured by the difference between
+     * the mean and the estimate it was placed at, so the view landed elsewhere and the row being read was no longer drawn.
+     * Rows measure the built-in estimate on Windows, where that difference is 0; on Linux's fonts, or with a page's taller
+     * rows, it is not (CI, Chromium, Firefox and WebKit). Fewer rows is another list (a search, options replaced), whose
+     * rows are other options at each index: that one starts again. A list that grows back (a search cleared) keeps the few
+     * sizes it had, which its rows re-measure as they are drawn.
+     */
+    if (rows.count < count) rows.splice(rows.count, 0, count - rows.count);
+    else if (rows.count !== count) rows = createVirtualRange({ count, estimate: mean });
     const seen = height > 0 ? height : VIEW;
     /** About one view more on each side: a fling over short rows does not show blank. */
     return rows.range({ top: Math.max(0, top - seen), height: seen * 3 });

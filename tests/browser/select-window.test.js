@@ -178,6 +178,29 @@ it('options added at the end, as a list that loads more does: the view stays whe
   expect(Math.abs(held.getBoundingClientRect().top - at) <= 1, `${ON}: moved from ${at} to ${held.getBoundingClientRect().top}`).to.equal(true);
 });
 
+it('options added at the end, rows taller than the built-in estimate (as Linux draws them): the view stays where the reader is', async () => {
+  /** Rows of the estimate's own size pass whatever a new count does to the sizes measured: these are not that size. */
+  const tall = document.head.appendChild(document.createElement('style'));
+  tall.textContent = 'vera-select::part(option) { min-height: 40px }';
+  try {
+    const { select, list, root } = await place(many(1500));
+    select.open();
+    await frames(2);
+    list.scrollTop = 20000;
+    await frames(4);
+    const l = list.getBoundingClientRect();
+    const held = [...root.querySelectorAll('[part="option"]')].find((option) => option.getBoundingClientRect().bottom > l.top);
+    expect(held.getBoundingClientRect().height >= 39, `${ON}: CONTROL: rows are taller (${held.getBoundingClientRect().height})`).to.equal(true);
+    const at = held.getBoundingClientRect().top;
+    select.options = many(1600);
+    await frames(6);
+    expect(held.isConnected, `${ON}: the held row is still drawn`).to.equal(true);
+    expect(Math.abs(held.getBoundingClientRect().top - at) <= 1, `${ON}: moved from ${at} to ${held.getBoundingClientRect().top}`).to.equal(true);
+  } finally {
+    tall.remove();
+  }
+});
+
 it('grouped: down to the end and back, the first row is at the top again, and a group has its heading where its first row is drawn', async () => {
   const { select, list, row, root } = await place(many(1500, 3));
   select.open();
