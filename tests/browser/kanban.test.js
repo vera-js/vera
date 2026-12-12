@@ -5,12 +5,13 @@
  * finger is not here: `sendMouse` has none, so touch is read from the computed `touch-action` alone.
  */
 import { expect } from '@esm-bundle/chai';
-import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
+import { resetMouse, sendKeys } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/kanban';
 import '@vera-components/sortable-list';
 import { ON } from './engine.js';
+import { mouseIn } from './mouse-in.js';
 
 wire([renderer]);
 
@@ -56,10 +57,15 @@ const middle = (node, by = 0) => {
   const box = node.getBoundingClientRect();
   return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2 + by)];
 };
-const move = (position) => sendMouse({ type: 'move', position });
+/** Each mouse step must reach the page exactly once (mouse-in.js): a step lost under load fails as that, with the page's log. */
+const step = async (what) => {
+  const seen = await mouseIn(document, what);
+  expect(seen, `${ON}: the ${what.type}${what.position ? ` to ${what.position}` : ''} reached the page ${seen} times; heard ${pointers.join(' ')}`).to.equal(1);
+};
+const move = (position) => step({ type: 'move', position });
 const grab = async (name) => {
   await move(middle(handle(name)));
-  await sendMouse({ type: 'down' });
+  await step({ type: 'down' });
 };
 /** In two steps: the first starts the drag. */
 const dragTo = async ([x, y]) => {
@@ -69,7 +75,7 @@ const dragTo = async ([x, y]) => {
   await frame();
 };
 const release = async () => {
-  await sendMouse({ type: 'up' });
+  await step({ type: 'up' });
   await frame();
 };
 /**
