@@ -999,13 +999,18 @@ export class VeraSelect extends HTMLElement {
 
       /**
        * Keyboard travel, and the open, keep the active row visible: inside the list only, never the page. A long list's
-       * window places the open a frame or more later; where the list is now, after this reveal (or with none to make), is
-       * read for it, so a scroll the reader makes in between is told from the open's own (window.ts).
+       * window places the open a frame or more later; where the list is after the open's own reveal (or with none to make)
+       * is read for it once, at the open, so a scroll the reader makes in between is told from the open's own (window.ts).
+       * Not again as the active row moves: a row the pointer or a key makes active after the reader scrolled would read the
+       * reader's place as the open's. A key's reveal before that settle moves the list from the read, so the list stays
+       * where the reveal put it, as it should.
        */
+      let opened = false;
       effect(() => {
-        if (!state.open) return;
+        if (!state.open) return void (opened = false);
         if (state.active >= 0) /*@__NOINLINE__*/ reveal(root.querySelector?.('[part="option"][data-active]') ?? null);
-        if (entry.mark !== undefined) entry.mark.$at = root.querySelector?.<HTMLElement>('[part="list"]')?.scrollTop ?? 0;
+        if (!opened && entry.mark !== undefined) entry.mark.$at = root.querySelector?.<HTMLElement>('[part="list"]')?.scrollTop ?? 0;
+        opened = true;
       }, { owner: this });
 
       const isDisabled = () => attrs()['disabled'] != null || entry.host.formDisabled;

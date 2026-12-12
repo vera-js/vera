@@ -210,6 +210,10 @@ const refuseStale = async (ctx, next) => {
   return undefined;
 };
 
+/** The held `./window` load, while a row holds it (see the middleware). */
+let heldWindow = null;
+let releaseWindow;
+
 export default {
   /**
    * **The root in its canonical spelling, not the launching shell's.** On Windows the drive letter's case follows how the
@@ -237,6 +241,24 @@ export default {
     refuseDevelopment,
     refuseStale,
     productionSkips,
+    /**
+     * A held load of select's long-list window (`./window`), for the rows that must act before it arrives: `/wtr-hold-window?on`
+     * holds every request for its bundle until `/wtr-hold-window?off`, so a select's first open runs its first frames on the
+     * element's own draw, as a slow network gives it.
+     */
+    async (ctx, next) => {
+      if (ctx.path === '/wtr-hold-window') {
+        if ('on' in ctx.query) heldWindow ??= new Promise((release) => (releaseWindow = release));
+        else {
+          releaseWindow?.();
+          heldWindow = null;
+        }
+        ctx.body = 'ok';
+        return;
+      }
+      if (heldWindow !== null && /\/vera-select-window\.(min\.)?js$/.test(ctx.path)) await heldWindow;
+      return next();
+    },
     async (ctx, next) => {
       if (ctx.path !== '/wtr-sse') return next();
       ctx.respond = false;

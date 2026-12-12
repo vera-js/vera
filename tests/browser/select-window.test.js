@@ -312,11 +312,47 @@ it('nothing chosen: a 10 px scroll in the open\'s first frame holds', async () =
   await holds(select, list, row, 0, 10);
 });
 
+it('nothing chosen: a 10 px scroll in the open\'s first frame, then the active row moves, holds', async () => {
+  /** The open's read is taken once, at the open: an active row moving after the reader scrolled does not take it again. */
+  const { select, root, list, row } = await place(many(1500));
+  select.open();
+  await until(() => row(0)?.checkVisibility() === true, 'row 0', 4000);
+  list.scrollTop += 10;
+  const read = list.scrollTop;
+  const activeIndex = () => root.querySelector('[part="option"][data-active]')?.dataset.index ?? 'none';
+  const before = activeIndex();
+  root.querySelector('[part="trigger"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+  await Promise.resolve();
+  expect(read > 0 && activeIndex() !== before, `${ON}: CONTROL: scrolled to ${read}, the active row moved (${before} to ${activeIndex()})`).to.equal(true);
+  await frames(6);
+  expect(Math.abs(list.scrollTop - read) <= 1, `${ON}: the reader's place holds (${list.scrollTop}, scrolled to ${read})`).to.equal(true);
+});
+
 it('a row chosen mid-list: a 60 px scroll up in the open\'s first frame holds', async () => {
   const { select, list, row } = await place(many(1500));
   select.value = 'v700';
   await frames(2);
   await holds(select, list, row, 700, -60);
+});
+
+it('a list that goes long while open stays where the reader left it', async () => {
+  /** The window first sees this list open; where it is is the reader's, not an open to place. */
+  const select = box.appendChild(document.createElement('vera-select'));
+  select.options = many(150);
+  const root = select.shadowRoot;
+  const row = (index) => root.querySelector(`[part="option"][data-index="${index}"]`);
+  select.open();
+  await until(() => row(0)?.checkVisibility() === true, 'the short list', 4000);
+  await frames(2);
+  const list = root.querySelector('[part="list"]');
+  list.scrollTop = 100;
+  const read = list.scrollTop;
+  await frames(2);
+  select.options = many(1500);
+  await until(() => root.querySelector('[part="gap"]') !== null, 'the window drew', 4000);
+  await frames(6);
+  expect(read > 0, `${ON}: CONTROL: the short list scrolled (${read})`).to.equal(true);
+  expect(Math.abs(root.querySelector('[part="list"]').scrollTop - read) <= 1, `${ON}: the list stays (${root.querySelector('[part="list"]').scrollTop}, the reader at ${read})`).to.equal(true);
 });
 
 it('a row chosen far down is placed again at a reopen after the reader scrolled elsewhere and closed', async () => {
