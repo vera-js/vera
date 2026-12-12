@@ -665,7 +665,13 @@ export const beginRuntimeElement = (
   const element: RuntimeElement = {
     node,
     parsed,
-    ...PHASED_DEFAULTS,
+    /**
+     * The fields the batch's flush completes (`PHASED_DEFAULTS`' values), written out rather than spread in: a spread
+     * builds the record by a slower path than a plain literal, and together with the frame pass's flush call it cost
+     * Firefox's pass at 10 elements ~5% (measured 2026-12-12; written out with the call guarded, the loss was gone).
+     */
+    generated: null, lowestStart: 0, highestEnd: 1, rangeStart: 0, rangeSize: 0, exitAt: null,
+    unfinishable: false, pinBlocked: null, flatBlocked: null,
     restore,
     displaced,
     /** Both readings carry the correction, here and on every re-measure. */

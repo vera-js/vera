@@ -346,7 +346,14 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
   /* ── the frame loop ── */
   const update = (): void => {
     if (!enabled) return;
-    flushBatch();
+    /**
+     * The pending batch is finished before the pass reads it, so no pass ever walks an unfinished record. A pass can
+     * run inside an add's own task, before the batch's queued flush: adding an element with a pointer chain resolves
+     * the chain and runs this pass (`resolvePointer`). Defensive: no visible failure was found without it (the cases
+     * tried kept unfinished records out of reach), so this keeps the order by construction rather than fixing a seen
+     * bug. Guarded at the call, so the pass carries a length check, not a call, when nothing is pending.
+     */
+    if (batch.length) flushBatch();
     const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
     /** Tier C: ONE write per scroller per pass — every cascade-driven element derives its own
      *  progress from this in CSS, so the per-frame cost stops scaling with element count. None
