@@ -320,7 +320,7 @@ for (const [key, target, label] of [['z', 1200, 'type-ahead'], ['Home', 0, 'Home
     const { select, root, list, row } = await place(options);
     select.open();
     await frames(2);
-    /** The active row off row 0 first, so Home moves it (a key that leaves the active row where it is reveals nothing). */
+    /** The active row off row 0 first, so Home moves it; Home on the row already active is the next row's case. */
     root.querySelector('[part="trigger"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
     await frames(2);
     for (let i = 0; i < 10 && row(1499) === null; i++) {
@@ -330,6 +330,39 @@ for (const [key, target, label] of [['z', 1200, 'type-ahead'], ['Home', 0, 'Home
     expect(row(1499) !== null && row(target)?.hasAttribute('data-active') !== true, `${ON}: CONTROL: at the end, the last row drawn, row ${target} not active yet`).to.equal(true);
     root.querySelector('[part="trigger"]').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     await until(() => row(target)?.hasAttribute('data-active') === true, `row ${target} active`, 4000);
+    await frames(6);
+    const r = row(target)?.getBoundingClientRect();
+    const l = list.getBoundingClientRect();
+    expect(r !== undefined && r.bottom <= l.bottom + 1 && r.top >= l.top - 1, `${ON}: row ${target} in view (${r?.top}..${r?.bottom} in ${l.top}..${l.bottom}, scrollTop ${list.scrollTop})`).to.equal(true);
+  });
+
+/**
+ * **Home and End show the first and last row when it is already the active one.** Setting the active row to the row it
+ * was is no change, so the reveal that follows the active row did not run: scrolled to the end with nothing chosen, Home
+ * left the list at the end, row 0 active and out of view. End is the mirror: the last row active, the reader back at the
+ * top. Each key goes to the trigger, which keeps focus while a list with no search line is open.
+ */
+for (const [key, target] of [['Home', 0], ['End', 1499]])
+  it(`${key} on the row already active: row ${target} is in the list's view`, async () => {
+    const { select, root, list, row } = await place(many(1500));
+    const trigger = root.querySelector('[part="trigger"]');
+    select.open();
+    await frames(2);
+    if (key === 'End') {
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+      await until(() => row(1499)?.hasAttribute('data-active') === true, 'row 1499 active', 4000);
+      for (let i = 0; i < 10 && list.scrollTop > 0; i++) {
+        list.scrollTop = 0;
+        await frames(3);
+      }
+    } else
+      for (let i = 0; i < 10 && row(1499) === null; i++) {
+        list.scrollTop = list.scrollHeight;
+        await frames(3);
+      }
+    const far = key === 'End' ? list.scrollTop === 0 : row(1499) !== null;
+    expect(far && row(target)?.hasAttribute('data-active') === true && !within(list, row(target)), `${ON}: CONTROL: row ${target} active and out of view (scrollTop ${list.scrollTop})`).to.equal(true);
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     await frames(6);
     const r = row(target)?.getBoundingClientRect();
     const l = list.getBoundingClientRect();

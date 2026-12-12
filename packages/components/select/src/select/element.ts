@@ -1026,8 +1026,11 @@ export class VeraSelect extends HTMLElement {
        * it exists still matches the list nobody scrolled (-1 would drop the place of every such open).
        */
       let opened = false;
+      /** The active row this effect last revealed: a Home or End that leaves it there changes no state (`afterKey`). */
+      let seen = -1;
       effect(() => {
         if (!state.open) return void (opened = false);
+        seen = state.active;
         if (state.active >= 0) /*@__NOINLINE__*/ reveal(root.querySelector?.('[part="option"][data-active]') ?? null);
         if (!opened && entry.mark !== undefined) entry.mark.$at = root.querySelector?.<HTMLElement>('[part="list"]')?.scrollTop ?? 0;
         opened = true;
@@ -1038,6 +1041,21 @@ export class VeraSelect extends HTMLElement {
       /** A key on a button inside the trigger is that button's; Tab still closes an open list on its way out. */
       const onTriggerKeydown = (event: KeyboardEvent) => {
         if (event.key === 'Tab' || !(event.target as Element).closest?.('[part="pill-remove"],[part="clear"]')) handlers.onTriggerKeydown(event);
+      };
+
+      /**
+       * Home and End show the first and last row even when it is already the active one (Brian, 2026-12-12): scrolled to
+       * the end with nothing chosen, Home left the list at the end, since setting the active row to the one it was is no
+       * change and the reveal above never ran. Read after the key's own handler (the trigger's slot, a slotted trigger's
+       * key included, and the menu); a key that moved the row is the effect's, which has not run for it yet.
+       */
+      const afterKey = (event: KeyboardEvent) => {
+        if ((event.key === 'Home' || event.key === 'End') && event.defaultPrevented && state.open && state.active >= 0 && state.active === seen)
+          /*@__NOINLINE__*/ reveal(root.querySelector?.('[part="option"][data-active]') ?? null);
+      };
+      const onMenuKeydown = (event: KeyboardEvent) => {
+        handlers.onMenuKeydown(event);
+        afterKey(event);
       };
 
       /** A pill by its own button: the button goes with it, so focus it had goes to the next one's, else the one before, else the trigger. */
@@ -1166,7 +1184,7 @@ export class VeraSelect extends HTMLElement {
               ? (words(this, 'results-message', ['{count} option', '{count} options'], { count }))
               : '';
         return html`
-        <slot name="trigger" @slotchange=${refresh}>
+        <slot name="trigger" @slotchange=${refresh} @keydown=${afterKey}>
           <div
             part="trigger"
             role="combobox"
@@ -1192,7 +1210,7 @@ export class VeraSelect extends HTMLElement {
           popover=${ANCHOR_TIER && !entry.slottedTrigger ? 'manual' : null}
           style=${ANCHOR_TIER && !entry.slottedTrigger ? `position-anchor: --_vera-anchor-${entry.uid}` : null}
           data-state=${state.open ? 'open' : 'closed'}
-          @keydown=${handlers.onMenuKeydown}
+          @keydown=${onMenuKeydown}
           @input=${handlers.onSearchInput}
         >
           <slot name="search" @slotchange=${refresh}>
