@@ -57,6 +57,22 @@ afterEach(async () => {
 });
 
 describe('the scroll driver in a real engine', () => {
+  it("an element edited before its activation finishes still gives the author's inline styles back when it goes", async () => {
+    const host = page(`<div id="e" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', inertia: 0, pin: '0px' }" style="height:100px;transform-origin:10% 20%">x</div>`);
+    const el = host.querySelector('#e');
+    /** As this engine serializes it (Firefox adds the z component). */
+    const authored = el.style.transformOrigin;
+    /** Edited in the task it joined, so the kernel's one callback connects it (its activation is begun) and then rebuilds
+     *  it before the batch finishes: the begun element is torn down and begun again, and that second begin must capture
+     *  the author's styles again. */
+    el.setAttribute('data-vd-motion', "{ keyframes: { opacity: '0% 0.2, 100% 1' }, play: 'scroll', inertia: 0, pin: '0px' }");
+    await settle();
+    expect(el.style.position, 'control: the pin holds').to.equal('sticky');
+    el.removeAttribute('data-vd-motion');
+    await settle();
+    expect([el.style.position, el.style.transformOrigin], "the author's inline styles, and none of the driver's").to.deep.equal(['', authored]);
+  });
+
   it('the timeline follows scroll: clamped start below the fold, mid-flight between, clamped end above', async () => {
     const host = page(`<div id="t" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 40px, 100% 0px' }, play: 'scroll', inertia: 0 }" style="height:100px">x</div>`);
     const el = host.querySelector('#t');
