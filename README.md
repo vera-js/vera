@@ -58,7 +58,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@vera-components/select` | 34.35 KB | 10.99 KB |
 | `@vera-components/select/elements` | 34.15 KB | 10.93 KB |
 | `@vera-components/select/fonts` | 2.08 KB | 1.16 KB |
-| `@vera-components/select/window` | 6.28 KB | 2.76 KB |
+| `@vera-components/select/window` | 6.34 KB | 2.77 KB |
 | `@vera-hooks/listbox` | 4.75 KB | 2.09 KB |
 | `@vera-hooks/light-dismiss` | 717 B | 438 B |
 <!--/size:table.modules-->

@@ -203,8 +203,8 @@
       "gzip": 1188
     },
     "select-window": {
-      "raw": 6429,
-      "gzip": 2825
+      "raw": 6492,
+      "gzip": 2837
     },
     "hooks/listbox": {
       "raw": 4868,

@@ -172,7 +172,7 @@ describing the bytes honestly.)*
 | `@vera-components/select` | 11 254 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox |
 | `@vera-components/select/elements` | 11 190 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 188 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |
-| `@vera-components/select/window` | 2 825 B | a long select's rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module |
+| `@vera-components/select/window` | 2 837 B | a long select's rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module |
 | `@vera-hooks/listbox` | 2 144 B | the select behavior, headless; its own file, which imports core and @vera-hooks/light-dismiss |
 | `@vera-hooks/light-dismiss` | 438 B | outside-press and Escape dismissal, headless |
 <!--/size:table.permodule-->
