@@ -59,8 +59,8 @@ const middle = (node, by = 0) => {
 };
 /** Each mouse step must reach the page exactly once (mouse-in.js): a step lost under load fails as that, with the page's log. */
 const step = async (what) => {
-  const seen = await mouseIn(document, what);
-  expect(seen, `${ON}: the ${what.type}${what.position ? ` to ${what.position}` : ''} reached the page ${seen} times; heard ${pointers.join(' ')}`).to.equal(1);
+  const { seen, others, sent } = await mouseIn(document, what);
+  expect(seen, `${ON}: the ${what.type}${what.position ? ` to ${what.position}` : ''} reached the page ${seen} times (other pointer events ${others}, sent ${sent}); heard ${pointers.join(' ')}`).to.equal(1);
 };
 const move = (position) => step({ type: 'move', position });
 const grab = async (name) => {
