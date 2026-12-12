@@ -335,8 +335,8 @@ it('a row chosen mid-list: a 60 px scroll up in the open\'s first frame holds', 
   await holds(select, list, row, 700, -60);
 });
 
-it('a list that goes long while open stays where the reader left it', async () => {
-  /** The window first sees this list open; where it is is the reader's, not an open to place. */
+/** A short list (no window) scrolled to 100, then made long while open; `readAfterSwap` adds one layout read right after the swap. */
+const goesLong = async (readAfterSwap) => {
   const select = box.appendChild(document.createElement('vera-select'));
   select.options = many(150);
   const root = select.shadowRoot;
@@ -349,10 +349,29 @@ it('a list that goes long while open stays where the reader left it', async () =
   const read = list.scrollTop;
   await frames(2);
   select.options = many(1500);
+  const forced = readAfterSwap ? list.scrollTop : null;
   await until(() => root.querySelector('[part="gap"]') !== null, 'the window drew', 4000);
   await frames(6);
   expect(read > 0, `${ON}: CONTROL: the short list scrolled (${read})`).to.equal(true);
-  expect(Math.abs(root.querySelector('[part="list"]').scrollTop - read) <= 1, `${ON}: the list stays (${root.querySelector('[part="list"]').scrollTop}, the reader at ${read})`).to.equal(true);
+  expect(root.querySelector('[part="list"]') === list, `${ON}: CONTROL: the list is the same node`).to.equal(true);
+  return { read, at: list.scrollTop, forced };
+};
+
+it('a list that goes long while open stays where the reader left it', async () => {
+  /** The window first sees this list open; where it is is the reader's, not an open to place. */
+  const { read, at } = await goesLong(false);
+  expect(Math.abs(at - read) <= 1, `${ON}: the list stays (${at}, the reader at ${read})`).to.equal(true);
+});
+
+it('CONTROL: with one layout read in the page right after the swap, a list that goes long while open stays, on every engine', async () => {
+  /**
+   * Windows Playwright WebKit drops a list's place when its content is replaced and nothing reads its layout first
+   * (BROWSER-LEDGER); one read keeps it. This row shows that read keeping it on every engine, so the row above, red there
+   * without the select's own read, is reading that behavior and not another loss.
+   */
+  const { read, at, forced } = await goesLong(true);
+  expect(forced === read, `${ON}: CONTROL: the place right after the swap (${forced}) is the reader's (${read})`).to.equal(true);
+  expect(Math.abs(at - read) <= 1, `${ON}: the list stays (${at}, the reader at ${read})`).to.equal(true);
 });
 
 it('a row chosen far down is placed again at a reopen after the reader scrolled elsewhere and closed', async () => {

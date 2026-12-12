@@ -917,6 +917,21 @@ from another machine, or after that is undone, has a variable changed.
   the same row read 22. Consequence: `<vera-select>`'s window takes a read below the value it left and at the list's new
   end for the engine's own pull, not a scroll. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows
   11, rows padded 4.355 px; the Linux reading from CI, 2026-12-11.)
+- **Windows Playwright WebKit 27 drops a list's `scrollTop` when the list's content is replaced and no layout is read
+  before the new content is first laid out; one read keeps it.** Windows 11, Playwright 1.65.1, headless: a select of 150
+  options open, its list scrolled to 100 (read back 100), then given 1,500 options while open (its rows replaced by the
+  window's gaps and rows; the list node the same, compared by identity). Six frames after the window draws, the list
+  reads 0: 3 runs of 3 on one build, and on each of five builds of the window before the read. The same steps with one
+  synchronous `list.scrollTop` read right after the options are set read 100 at every frame (2 runs of 2; the content
+  goes 4,956 → 1,326 → 49,506 px, so 100 is in range throughout and nothing clamps it). Chromium 159 and Firefox 159 on
+  the same machine keep 100 with or without the read, and macOS Playwright WebKit kept it without the read. An
+  instrumented build showed the window's first look at the list already reading 0, before any of its own code ran.
+  Consequence: a select that goes long while open reads the list's `scrollTop` at that crossing, before the first render
+  of the new options, and stores it on the element's entry: the read is what keeps the place on this engine, and the
+  store is what keeps the read in the built bundles (the build's minifier treats property reads as free of effects and
+  drops an unused one). A node test reads the store in both bundles, and
+  `tests/browser/select-window.test.js` pins it ("a list that goes long while open stays where the reader left it"),
+  red on Windows WebKit with the read removed (2026-12-12).
 - **On Firefox, a row of a fractional height reports a resize to a `ResizeObserver` when first watched, though nothing
   changed.** The window records each row's `getBoundingClientRect().height` and compares the observer's
   `borderBoxSize` with it: on rows padded to a fractional height, Firefox's first report differed from the record, so

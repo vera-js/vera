@@ -52,9 +52,17 @@ const WAITING = 40;
  * here, on the long path only: a short select's setup makes nothing for it. A load that fails (a page without the file, a
  * dropped network) is said once, and the list draws whole, as a short one does.
  */
-const longList = (entry: Internal, host: Element): void => {
+const longList = (entry: Internal, host: Element, open: ParentNode | null): void => {
   if (entry.win !== undefined) return;
   entry.win = null;
+  /**
+   * **A list that goes long while open keeps its place** by being read here, as its options cross into the window and
+   * before their first draw: WebKit on Windows otherwise dropped the list to its top at that draw, every time (Playwright's
+   * WebKit, 2026-12-12; Chromium and Firefox there, and every engine on macOS and Linux, kept it), and one read of where
+   * it is before that draw kept it on all three. The read is stored, not dropped: the bundles are minified with
+   * `pure_getters`, which removes a property read whose value is unused (a test reads the built files for this store).
+   */
+  if (open !== null) entry.crossedAt = open.querySelector?.<HTMLElement>('[part="list"]')?.scrollTop ?? -1;
   const tick = (entry.tick = createStore({ frame: 0 }));
   /**
    * -1 until an open reads it: a list that goes long while open has no open of its own to place, so the window, which
@@ -132,6 +140,11 @@ type Internal = {
   win?: SelectWindow | null | false;
   /** A long list's open, as the element saw it (see window.ts `createWindow`); made with the window's store. */
   mark?: { $at: number };
+  /**
+   * Where an open list was as its options crossed into the window: kept only so the read that takes it stays in the
+   * built file (see `longList`); nothing reads it.
+   */
+  crossedAt?: number;
   /** Read by a long list's draw, so its load and a scroll that brings other rows into view draw again. */
   tick?: { frame: number };
   /** The close-animation timer before hidePopover(). */
@@ -1124,7 +1137,7 @@ export class VeraSelect extends HTMLElement {
          * `aria-activedescendant` names a node: an open on a font chosen far down is a font picker's common case.
          */
         const long = state.options.length > LONG;
-        if (long) /*@__NOINLINE__*/ longList(entry, this);
+        if (long) /*@__NOINLINE__*/ longList(entry, this, state.open ? root : null);
         const waiting = long && entry.win === null;
         /**
          * Consecutive options sharing a `group` render inside one labeled role="group" — a real
