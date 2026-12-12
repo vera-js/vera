@@ -193,10 +193,20 @@ const started = (driver: MotionDriver): void => {
  * sets the page's and answers the connector. The kernel calls a connector with its seams, which carry the
  * `_$seams$` mark; that mark is how the two calls are told apart.
  */
-export const motion = (options: MotionHostOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
+export const motion = ((options: MotionHostOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
   if ((options as MotionKernelSeams)._$seams$) return connect(options as MotionKernelSeams);
   settings = options as MotionHostOptions;
   return connect;
+}) as MotionHost;
+
+/**
+ * The two call forms, typed apart: called with options, `motion` answers the connector; called by the kernel with its
+ * seams, nothing. One union return left `wireDirectives([motion({ play: 0.6 }), transition])`, the line this README
+ * leads with, failing to compile in a strict project (`void` is not wirable). Types only: the emitted code is the same.
+ */
+type MotionHost = {
+  (options?: MotionHostOptions): (seams: MotionKernelSeams) => void;
+  (seams: MotionKernelSeams): void;
 };
 
 /**

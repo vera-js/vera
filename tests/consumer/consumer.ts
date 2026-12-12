@@ -421,3 +421,17 @@ strict();
 void wireKernel;
 // @ts-expect-error a state is read from an element
 stateOf('menu');
+
+/**
+ * **`@verajs/motion`: the reveal page, both ways**, each as its README writes it. `motion({ play })` must answer a
+ * connector the kernel accepts: typed as one union return, the README's own first line failed to compile here.
+ */
+import { wireDirectives as wireReveal, motion as revealMotion, transition as revealTransition, presets as revealPresets } from '@verajs/motion/starter';
+import { motion as hostMotion } from '@verajs/motion/host';
+import { transition as hostTransition } from '@verajs/motion/transition';
+import { springs } from '@verajs/motion/springs';
+wireReveal([revealMotion({ play: 0.6 }), revealTransition, revealPresets, springs]);
+wireKernel([hostMotion({ play: 0.6 }), hostTransition]);
+wireKernel([hostMotion, hostTransition]);
+// @ts-expect-error play is seconds, a number
+revealMotion({ play: 'slow' });
