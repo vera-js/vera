@@ -507,6 +507,53 @@ it('grouped, rows taller than the built-in estimate (as Linux draws them): a row
   }
 });
 
+/**
+ * **The rows in sight are read before any is drawn**: a draw sets a font, and a read after it lays the page out again
+ * with that font. Interleaved, a jump far down a list of fonts ran 16 forced layouts in one callback (7.4 ms before the
+ * frame, 4.1 ms of it looking up fonts; Chromium, macOS). Every read of a preview's visibility and every font written are
+ * logged in order, each observer callback opened by a mark: in one callback, no read follows a write (a write in one callback
+ * and a read in the next are separate tasks, and right).
+ */
+it('a long select of fonts: in one sight callback every row is read before any font is written', async () => {
+  const log = [];
+  const read = Element.prototype.checkVisibility;
+  const write = CSSStyleDeclaration.prototype.setProperty;
+  const Observer = window.IntersectionObserver;
+  window.IntersectionObserver = class extends Observer {
+    constructor(callback, options) {
+      super((...args) => {
+        log.push('|');
+        return callback(...args);
+      }, options);
+    }
+  };
+  Element.prototype.checkVisibility = function (...args) {
+    if (this.tagName === 'SPAN') log.push('R');
+    return read.apply(this, args);
+  };
+  CSSStyleDeclaration.prototype.setProperty = function (name, ...args) {
+    if (name === 'font-family') log.push('W');
+    return write.call(this, name, ...args);
+  };
+  try {
+    const { select } = await place(fontOptions(many(400).map((option) => ({ ...option, value: `"Vera ${option.value}", serif` }))));
+    await frames(2);
+    log.length = 0;
+    select.open();
+    await until(() => log.includes('W'), 'CONTROL: a font written', 4000);
+    await frames(4);
+    const order = log.join('');
+    const callbacks = order.split('|');
+    const busy = callbacks.filter((one) => one.split('R').length - 1 > 3 && one.split('W').length - 1 > 3);
+    expect(busy.length > 0, `${ON}: CONTROL: a callback with more than 3 reads and 3 writes (${order})`).to.equal(true);
+    expect(callbacks.filter((one) => /W+R/.test(one)).length, `${ON}: callbacks with a read after a write (${order})`).to.equal(0);
+  } finally {
+    window.IntersectionObserver = Observer;
+    Element.prototype.checkVisibility = read;
+    CSSStyleDeclaration.prototype.setProperty = write;
+  }
+});
+
 it('a long select of fonts: the open asks only for faces in sight, and the last once it is scrolled to', async () => {
   const COUNT = 400;
   const id = Math.random().toString(36).slice(2);
