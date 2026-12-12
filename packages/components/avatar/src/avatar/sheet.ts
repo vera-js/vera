@@ -57,8 +57,11 @@ export const LOOK =
   'color:var(--vera-avatar-fg,light-dark(oklch(.38 .09 var(--_vera-avatar-hue)),oklch(.9 .05 var(--_vera-avatar-hue))))}' +
   Array.from({ length: HUES }, (_, hue) => `${fallback(`="${hue}"`)}{--_vera-avatar-hue:${(hue * 360) / HUES}}`).join('') +
   `${inside('[data-vera-avatar-fallback]>svg')}{inline-size:1.5em;block-size:1.5em}` +
-  /** The dot's text is the author's words for a screen reader, moved out of the dot's box and cut off by it. */
-  `${status()}{position:absolute;inset-block-end:0;inset-inline-end:0;box-sizing:border-box;` +
+  /**
+   * The dot's text is the author's words for a screen reader, moved out of the dot's box and cut off by it. `z-index` keeps
+   * the dot over the fallback, which is positioned too and written after the author's dot, so it painted over it.
+   */
+  `${status()}{position:absolute;z-index:1;inset-block-end:0;inset-inline-end:0;box-sizing:border-box;` +
   `inline-size:max(10px,calc(${SIZE}*.28));block-size:max(10px,calc(${SIZE}*.28));border-radius:50%;` +
   'overflow:hidden;white-space:nowrap;text-indent:200%;' +
   `--_vera-avatar-hole:${SURFACE};--_vera-avatar-dot:var(--vera-avatar-status,${ACCENT});background:${DOT};box-shadow:0 0 0 2px ${HOLE}}` +
