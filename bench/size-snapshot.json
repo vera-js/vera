@@ -199,8 +199,8 @@
       "gzip": 11190
     },
     "select-fonts": {
-      "raw": 2128,
-      "gzip": 1188
+      "raw": 2203,
+      "gzip": 1216
     },
     "select-window": {
       "raw": 6492,

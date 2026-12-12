@@ -57,7 +57,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/stagger` | 552 B | 366 B |
 | `@vera-components/select` | 34.35 KB | 10.99 KB |
 | `@vera-components/select/elements` | 34.15 KB | 10.93 KB |
-| `@vera-components/select/fonts` | 2.08 KB | 1.16 KB |
+| `@vera-components/select/fonts` | 2.15 KB | 1.19 KB |
 | `@vera-components/select/window` | 6.34 KB | 2.77 KB |
 | `@vera-hooks/listbox` | 4.75 KB | 2.09 KB |
 | `@vera-hooks/light-dismiss` | 717 B | 438 B |
