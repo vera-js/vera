@@ -21,7 +21,7 @@ for the lean host's elements).
 | --- | --- | --- |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 399 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 299 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
-| `./transition` | <!--size:motion-transition.gzip.bytes-->873 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
+| `./transition` | <!--size:motion-transition.gzip.bytes-->911 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
 | `./scroll` | <!--size:motion-scroll.gzip.bytes-->22 626 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
 | `./paint` | <!--size:motion-paint.gzip.bytes-->452 B<!--/size:motion-paint.gzip.bytes--> | the paint vocabulary on scroll elements (colors, gradients and other paint-valued keys, blended by the browser), handed to the scroll driver's runtime |
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
@@ -31,7 +31,7 @@ for the lean host's elements).
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
-| `./starter` | <!--size:motion-starter.gzip.bytes-->5 972 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./transition` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
+| `./starter` | <!--size:motion-starter.gzip.bytes-->6 006 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./transition` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.

@@ -143,8 +143,8 @@
       "gzip": 3299
     },
     "motion-transition": {
-      "raw": 1704,
-      "gzip": 873
+      "raw": 1811,
+      "gzip": 911
     },
     "motion-scroll": {
       "raw": 68787,
@@ -179,8 +179,8 @@
       "gzip": 389
     },
     "motion-starter": {
-      "raw": 14478,
-      "gzip": 5972
+      "raw": 14586,
+      "gzip": 6006
     },
     "motion-stagger": {
       "raw": 552,

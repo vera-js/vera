@@ -157,7 +157,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/remote` | 4 141 B | the remote pack — server-driven interactions |
 | `@verajs/motion/ssr` | 13 399 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion` | 3 299 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
-| `@verajs/motion/transition` | 873 B | the play-once driver — the trigger and the transition rules |
+| `@verajs/motion/transition` | 911 B | the play-once driver — the trigger and the transition rules |
 | `@verajs/motion/scroll` | 22 626 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
 | `@verajs/motion/paint` | 452 B | the paint vocabulary for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |
@@ -166,7 +166,7 @@ describing the bytes honestly.)*
 | `@verajs/motion/host-ssr` | 4 933 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
 | `@verajs/motion/presets` | 490 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
-| `@verajs/motion/starter` | 5 972 B | the reveal page in one file: the kernel, the lean host, play-once and presets |
+| `@verajs/motion/starter` | 6 006 B | the reveal page in one file: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 366 B | staggered children for the lean host |
 | `@vera-components/select` | 11 254 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox |
 | `@vera-components/select/elements` | 11 190 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
