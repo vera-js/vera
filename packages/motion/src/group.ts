@@ -30,7 +30,7 @@ import { forgetSticky, forgetDirection } from './dom.js';
 import { supports, prefersReducedMotion, prefersCoarsePointer, onReducedMotionChange, onCoarsePointerChange } from './supports.js';
 
 import {
-  createRuntimeElement, updateElement, resetElement, clearElement,
+  beginRuntimeElement, finishRuntimeElements, abandonRuntimeElement, updateElement, resetElement, resetElements, clearElement,
   setElementStyles, readRootFontSize, writeScrollVar,
 } from './runtime.js';
 import { insert, pageProblem } from './schema.js';
@@ -38,6 +38,7 @@ import { setForcing, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registr
 
 import { forgetStagger } from './parse.js';
 import type { DroppedElement, InsertMap, Range, Region, RegionParseContext, RuntimeElement, RuntimeSettings } from './types.js';
+import type { PendingElement } from './runtime.js';
 
 /** Whether `motion-module-threw` has been reported: once per page, in every build, through motion's reporter seam (a warning that ships to production keeps its memory at its site: the shared memory costs +80–145 B gz per bundle, measured 2026-11-12). */
 let printedModuleThrew = false;
@@ -216,6 +217,15 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
    * Firefox and WebKit (WebKit, 100 native elements: 4.0 → 0.78 ms per step).
    */
   let scrollReaders = 0;
+  /**
+   * The activations begun since the last flush: their reads are done, their writes wait. One engine callback adds
+   * every element it found, and the flush (a microtask, queued before the first paint) finishes them together, so a
+   * batch forces two layouts instead of one per element (see `finishRuntimeElements`). Anything that reads a record
+   * flushes first; `pendingSet` names the records whose phased fields are not complete yet.
+   */
+  let batch: PendingElement[] = [];
+  const pendingSet = new Set<RuntimeElement>();
+  let flushQueued = false;
   let enabled = animationOn();
   let destroyed = false;
   const teardown: Array<() => void> = [];
@@ -230,8 +240,43 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
   const unpainted = new Set<RuntimeElement>();
   let painting = false;
 
+  /** An element refused at the flush (its rule collided) leaves the region as remove() would take it. */
+  const dropRefused = (element: RuntimeElement): void => {
+    byNode.delete(element.node);
+    elements = elements.filter((e) => e !== element);
+    boxes?.unobserve(element.node);
+    unpainted.delete(element);
+    elementLeft();
+  };
+
+  const flushBatch = (): void => {
+    flushQueued = false;
+    if (!batch.length) return;
+    const list = batch;
+    batch = [];
+    pendingSet.clear();
+    finishRuntimeElements(list, runtimeSettings);
+    let rebuild = false;
+    for (const pending of list) {
+      const element = pending.element;
+      if (pending.refused) { dropRefused(element); continue; }
+      if (readsScroll(element)) scrollReaders++;
+      /** The tracker's rootMargin is fixed at construction: rebuilt only when an element reaches further. */
+      if (!visible || !visible.covers(element)) rebuild = true;
+      else visible.observe(element);
+    }
+    if (rebuild) retrack();
+  };
+
+  const queueFlush = (): void => {
+    if (flushQueued) return;
+    flushQueued = true;
+    queueMicrotask(flushBatch);
+  };
+
   const paintPending = (): void => {
     painting = false;
+    flushBatch();
     if (!unpainted.size || !enabled) return;
     const list = [...unpainted];
     unpainted.clear();
@@ -301,6 +346,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
   /* ── the frame loop ── */
   const update = (): void => {
     if (!enabled) return;
+    flushBatch();
     const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
     /** Tier C: ONE write per scroller per pass — every cascade-driven element derives its own
      *  progress from this in CSS, so the per-frame cost stops scaling with element count. None
@@ -318,6 +364,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
    */
   const updateState = (force = false): void => {
     if (!enabled) return;
+    flushBatch();
     const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
     for (const element of elements) {
       if (element.when) updateElement(element, win, runtimeSettings, force);
@@ -373,12 +420,13 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
 
   /** Re-measure only: animated styles cleared, configuration left in place. */
   const measure = (): void => {
+    flushBatch();
     const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
     readRootFontSize();
     forgetSticky();
     forgetDirection();
     forgetStagger();
-    for (const element of elements) resetElement(element, runtimeSettings, win);
+    resetElements(elements, runtimeSettings, win);
     if (!enabled) stripRanges();
     retrack();
   };
@@ -462,6 +510,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
   };
 
   const clear = (): void => {
+    flushBatch();
 
     unpainted.clear();
     for (const element of elements) {
@@ -471,7 +520,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     if (elements.length) {
       try {
         const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
-        for (const element of elements) resetElement(element, runtimeSettings, win);
+        resetElements(elements, runtimeSettings, win);
       } catch {
         /* geometry unreadable; the teardown above already stands */
       }
@@ -491,22 +540,19 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       start();
       const already = byNode.get(parsed.node);
       if (already) return already;
-      const element = createRuntimeElement(parsed, runtimeSettings, rejectFor);
+      /** Its reads now; its writes, cession and tracking at the batch's flush (queued before the paint). */
+      const pending = beginRuntimeElement(parsed, runtimeSettings, rejectFor);
       /** An inexpressible value refused in construction; its rejection is already recorded. */
-      if (!element) return null;
+      if (!pending) return null;
+      const element = pending.element;
       elements.push(element);
       byNode.set(parsed.node, element);
-      if (readsScroll(element)) scrollReaders++;
+      batch.push(pending);
+      pendingSet.add(element);
+      queueFlush();
       if (element.pointerChain) resolvePointer();
       elementJoined();
       boxes?.observe(element.node);
-      /**
-       * A new element can animate further outside the viewport than the
-       * tracker was built for, and rootMargin is fixed at construction.
-       * Rebuilt only when one actually reaches further.
-       */
-      if (!visible || !visible.covers(element)) retrack();
-      else visible.observe(element);
       unpainted.add(element);
       queuePaint();
       return element;
@@ -517,6 +563,16 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       if (!element) return;
       byNode.delete(node);
       elements = elements.filter((e) => e !== element);
+      /** Begun but not finished: nothing was written, so only the begin's own holds are released. */
+      if (pendingSet.delete(element)) {
+        batch = batch.filter((pending) => pending.element !== element);
+        elementLeft();
+        boxes?.unobserve(node);
+        unpainted.delete(element);
+        runInserts('release', node);
+        /*@__NOINLINE__*/ abandonRuntimeElement(element);
+        return;
+      }
       /** Read before clearElement below strips the native mark the predicate reads. While disabled the count is not
        *  maintained: clear() already stripped that mark, so a native element leaving reads as a reader and the count
        *  can go negative. Nothing reads it then (every pass returns on `!enabled`), and enabling recounts. */
@@ -542,6 +598,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
 
     updateWhen(node) {
       if (!enabled) return;
+      flushBatch();
       const element = byNode.get(node);
       if (!element?.when) return;
       updateElement(element, getWindowSize(runtimeSettings.scrollDirection, scroller), runtimeSettings, false);
@@ -557,16 +614,17 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     refreshGroup(host) {
       forgetStagger();
       const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
-      for (const element of elements) {
-        if (!host.contains(element.node) || element.node === host) continue;
-        resetElement(element, runtimeSettings, win);
-        unpainted.add(element);
-      }
+      /** A member still in the batch reads its index live when the flush refreshes its curves. */
+      const members: RuntimeElement[] = [];
+      for (const e of elements) if (host.contains(e.node) && e.node !== host && !pendingSet.has(e)) members.push(e);
+      resetElements(members, runtimeSettings, win);
+      for (const element of members) unpainted.add(element);
       if (unpainted.size) queuePaint();
     },
 
     _setEnabled(on) {
       if (on === enabled || destroyed) return;
+      flushBatch();
       enabled = on;
       if (!on) clear();
       else {
@@ -587,18 +645,26 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
          *   resolved again below and rests until the pointer moves; the gate's oscillation breaker starts a new window,
          *   as on a fresh load.
          */
+        /** One batch for every element, through the same phases as first registration. */
+        const fresh: PendingElement[] = [];
+        const owners: RuntimeElement[] = [];
         for (const element of [...elements]) {
-          const fresh = createRuntimeElement(element.parsed, runtimeSettings, element.reject);
+          const pending = beginRuntimeElement(element.parsed, runtimeSettings, element.reject);
+          if (pending) {
+            fresh.push(pending);
+            owners.push(element);
+          } else dropRefused(element);
+        }
+        finishRuntimeElements(fresh, runtimeSettings);
+        for (let i = 0; i < fresh.length; i++) {
+          const element = owners[i]!;
           /** Refused now (its rejection is recorded): it leaves the region, as remove() would take it. */
-          if (!fresh) {
-            byNode.delete(element.node);
-            elements = elements.filter((e) => e !== element);
-            boxes?.unobserve(element.node);
-            elementLeft();
+          if (fresh[i]!.refused) {
+            dropRefused(element);
             continue;
           }
           const { runOnceRan, timelinePosition } = element;
-          Object.assign(element, fresh, { runOnceRan, timelinePosition });
+          Object.assign(element, fresh[i]!.element, { runOnceRan, timelinePosition });
           unpainted.add(element);
         }
         /** Counted after the refresh: the readers are what the new cessions made them. */
@@ -611,6 +677,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
 
     destroy() {
       if (destroyed) return;
+      flushBatch();
       destroyed = true;
       for (const off of teardown.splice(0)) off();
       visible = null;

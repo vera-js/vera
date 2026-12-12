@@ -132,24 +132,28 @@ export const readRootFontSize = (): void => {
  * already the right size, so this allocates nothing beyond the sort scratch —
  * and on a page whose positions are all `%` it is skipped entirely.
  */
+const staggerOffset = (element: RuntimeElement, win: WindowSize): number => {
+  const stagger = element.parsed.stagger;
+  return stagger ? normalizePosition({ ...stagger, value: 0, unit: '' }, element.size + win.size, win, rootFontSize) : 0;
+};
+
+/**
+ * The generated path consumes the stagger offset as its CONSTANT var, re-written at construction AND on every
+ * re-measure that refreshes the curves: a geometry stagger (px) renormalizes against the new scroll window exactly as
+ * the old curve shift did. A write, so it runs in a write pass, after every element's reads.
+ */
+const writeStagger = (element: RuntimeElement, win: WindowSize): void => {
+  if (!element.generated) return;
+  const offset = staggerOffset(element, win);
+  if (offset !== 0) element.node.style.setProperty(STAGGER_PROPERTY, String(offset));
+  else element.node.style.removeProperty(STAGGER_PROPERTY);
+};
+
+/** Reads and derives only; `writeStagger` writes what it shifts by. */
 const refreshCurves = (element: RuntimeElement, win: WindowSize): void => {
   const scrollWindow = element.size + win.size;
   const root = rootFontSize;
-
-  const stagger = element.parsed.stagger;
-  const offset = stagger
-    ? normalizePosition({ ...stagger, value: 0, unit: '' }, scrollWindow, win, root)
-    : 0;
-
-  /**
-   * The generated path consumes the offset as its CONSTANT var, re-written here because this is
-   * the one place that runs at construction AND on every re-measure — a geometry stagger (px)
-   * renormalizes against the new scroll window exactly as the old curve shift did.
-   */
-  if (element.generated) {
-    if (offset !== 0) element.node.style.setProperty(STAGGER_PROPERTY, String(offset));
-    else element.node.style.removeProperty(STAGGER_PROPERTY);
-  }
+  const offset = staggerOffset(element, win);
 
   /**
    * Timeline BOUNDS only — run-once and the unfinishable check read these. The curve refill
@@ -453,7 +457,47 @@ const pinTrouble = (element: RuntimeElement, settings: RuntimeSettings): string 
 
 
 /**
- * Builds the runtime representation of one parsed element.
+ * Activation runs in PHASES across a batch (every element of one engine callback), because one element at a time
+ * interleaved its own writes with its own reads: each read after a write forced a full style and layout of a document
+ * that grew with every element, so n elements cost O(n²) (Chromium, 1,000 elements 632 ms, 2,000 2.76 s, 5,000 ~22 s;
+ * hoisting a single read only moved the forced layout to the next one). Now every element's reads come first
+ * (`beginRuntimeElement`), then every element's writes, ONE page-level read after them, every cession, and the
+ * geometry that follows (`finishRuntimeElements`).
+ */
+export type PendingElement = {
+  readonly element: RuntimeElement;
+  readonly generatedCss: NonNullable<ReturnType<typeof generateSimple>>;
+  readonly tick: ((progress: number) => void) | null;
+  acquiredKeys: string[];
+  /** Its rule was refused at delivery: it leaves the batch unmarked, and its caller drops it. */
+  refused: boolean;
+};
+
+/** The record's fields a batch completes, with the values they start from. Until the batch finishes, the development
+ *  build makes each one throw on read, so code that reads an activation before it is done fails in tests. */
+const PHASED_DEFAULTS = {
+  generated: null, lowestStart: 0, highestEnd: 1, rangeStart: 0, rangeSize: 0, exitAt: null,
+  unfinishable: false, pinBlocked: null, flatBlocked: null,
+} as const satisfies Partial<RuntimeElement>;
+
+/** Development only: the phased fields throw until `settlePhased` gives them their starting values. */
+const markPhased = (element: RuntimeElement): void => {
+  for (const key of Object.keys(PHASED_DEFAULTS)) {
+    Object.defineProperty(element, key, {
+      configurable: true, enumerable: true,
+      get() { throw new Error(`[vera] motion: ${key} was read before its activation batch finished`); },
+    });
+  }
+};
+
+const settlePhased = (element: RuntimeElement): void => {
+  for (const [key, value] of Object.entries(PHASED_DEFAULTS)) {
+    Object.defineProperty(element, key, { value, writable: true, configurable: true, enumerable: true });
+  }
+};
+
+/**
+ * Builds the runtime representation of one parsed element (with `finishRuntimeElements`).
  *
  * This is where the per-frame cost is paid down: animations are grouped by
  * category, sorted into apply order, given pre-allocated value buffers, and
@@ -463,11 +507,16 @@ const pinTrouble = (element: RuntimeElement, settings: RuntimeSettings): string 
  * @param parsed the element's attributes, already validated
  * @param settings instance-level defaults the element may override
  */
-export const createRuntimeElement = (
+/**
+ * Phase 1 of an activation: the element's reads (its geometry and the window), its generated CSS, the inline styles
+ * it will restore, and its tick. Writes nothing to the document, so the next element's reads find the layout clean.
+ * The record it returns is the region's from here on; `finishRuntimeElements` completes it.
+ */
+export const beginRuntimeElement = (
   parsed: ParsedElement,
   settings: RuntimeSettings,
   rejectFor: (code: string, args?: readonly string[]) => void
-): RuntimeElement | null => {
+): PendingElement | null => {
   const node = parsed.node as HTMLElement;
 
   /**
@@ -613,133 +662,17 @@ export const createRuntimeElement = (
     };
   }
 
-  let generated: RuntimeElement['generated'] = null;
-  let acquiredKeys: string[] = [];
-  if (generatedCss) {
-    /** Every seek variable — the base, plus a per-category one per inertia override.
-     *  Transition mode has none: no variable, no registration, no drives. */
-    for (const v of generatedCss.vars) ensureProperty(v.name, node);
-    /** A TICK-ONLY element generated no CSS — zero groups, nothing to deliver — and rides this
-     *  path for the drive machinery alone: the same chase, ramp and variable write, aimed at its
-     *  function instead of a rule. */
-    if (generatedCss.groups.length || generatedCss.mode === 'transition') {
-      if (settings.inline === true) {
-        /** Inline mode: no shared sheet, so no global tails either — the per-hash copies ride
-         *  inside the child (inlineCssFor). Nothing to release at teardown; the child goes. */
-        inlineDeliver(node, generatedCss);
-      } else {
-        const delivered = deliverGenerated(node, generatedCss);
-        acquiredKeys = delivered.keys;
-        setTails(NEUTRALIZERS);
-        /**
-         * **A REFUSED rule means this element must go unmarked, not merely unstyled.** The marker
-         * IS the selector every generated rule matches on, so writing it while a rule was refused
-         * hands the element the rule that legitimately owns that name — it would animate, with
-         * someone else's animation. Unstyled beats wrongly styled. Hand back whatever this element
-         * did acquire (or those rules outlive the only reference to them) and take the early exit;
-         * `acquire` has already reported the collision by name.
-         */
-        if (delivered.refused) {
-          for (const key of acquiredKeys) release(key);
-          return null;
-        }
-      }
-    }
-    /**
-     * The mark, AFTER acquire — the invariant. It is the observable "this element rides the
-     * generated path": devtools reads it, the suites read it (jsdom drops the `animation`
-     * shorthand, so the attribute is the honest surface there), and stage 6's rule-based
-     * delivery will select on it.
-     */
-    node.setAttribute('data-vm-motion', generatedCss.hash);
-    /** The cascade-override instrument (dev only — the call folds away): an author rule that
-     *  outranks the generated one leaves the element silently still, and the cascade is the one
-     *  place this package's refusal story could not reach until delivery learned to verify
-     *  itself. See verify.ts for the environment mute that keeps fake DOMs honest. */
-    if (__DEV__) verifyDelivered(node as HTMLElement, generatedCss);
-    /**
-     * ARM the transition only after the BASE state is committed. Activation-time rule injection
-     * is itself a style change, so longhands live at delivery would animate every element in
-     * from its natural state (measured: 0.91 sampled en route to a 0.1 base). The forced read
-     * here makes the engine resolve the un-armed base as its own style state; arming then adds
-     * longhands with no value change, so nothing fires and no frame-race exists — a gate that
-     * matches at activation still snaps to base first, exactly as a server-rendered page does
-     * (which arrives pre-armed, its first paint already base).
-     *
-     * The read is a CONDITION, never a statement: the production build's terser runs `pure_getters`, which deletes a
-     * statement that only reads a property, and `getComputedStyle()` alone resolves nothing. A `void …transitionProperty;`
-     * here was dropped from every min, so the base was never resolved in production. No property is ever the NUL
-     * string, so the condition always holds; the min cannot know that, so it keeps the read.
-     */
-    if (
-      generatedCss.mode === 'transition' &&
-      !node.hasAttribute('data-vm-armed') &&
-      getComputedStyle(node as Element).transitionProperty !== '\0'
-    )
-      node.setAttribute('data-vm-armed', '');
-    /**
-     * THE CESSION DISPATCH — every tier condition is a NAMED GUARD in cede.ts's table, and this
-     * call is the whole decision. New folds (new CSS capabilities) add ROWS there, never `&&`
-     * clauses here; the refusal strings are inspector-ready ("tier J because inertia is 0.12").
-     */
-    const ceded = cessions({
-      parsed, generated: generatedCss, settings, node,
-      env: {
-        supportsViewTimeline: supportsViewTimeline(node),
-        scrollerScrolls: scrollerScrolls(settings),
-        unobstructed: nativeViewUnobstructed(node, settings),
-        hasFunction: tick !== null,
-      },
-    });
-    const cascade = ceded.cascade === null;
-    if (ceded.native === null) node.setAttribute('data-vm-native', '');
-    generated = {
-      hash: generatedCss.hash,
-      transition: generatedCss.mode === 'transition',
-      inline: settings.inline === true,
-      cascade,
-      geometric: parsed.animations.some((a) =>
-        a.keyframes.some((f) => f.positionUnit !== '%') ||
-        a.bands.some((b) => b.keyframes.some((f) => f.positionUnit !== '%'))),
-      /** One driver slice per seek variable, each timed by ITS setting — `--vm-p-transform`
-       *  chases at `transform-inertia`'s rate while the base follows `inertia`. */
-      drives: generatedCss.vars.map((v) => ({
-        driven: {
-          node: node as HTMLElement, varName: v.name,
-          written: null, target: 0, mode: 'idle' as const,
-          tau: 0, rampFrom: 0, rampStart: 0, rampDuration: 0,
-          /** The tick rides the BASE variable's writes — the author-visible number, after
-           *  whatever chase or ramp is shaping it — never a per-category one. */
-          run: v.name === generatedCss.varName ? tick : null,
-        },
-        tau: Number(parsed.settings[v.inertiaKey] ?? settings.inertia),
-      })),
-      hashes: acquiredKeys,
-      /** No reduced-motion pin here, deliberately: under `reduce` the region disables before
-       *  any play can trigger (always-respected since the audit), and emission covers paint
-       *  with JS off — a pin at activation was dead code between two live layers. */
-      play: typeof parsed.settings['play'] === 'number' ? parsed.settings['play'] : null,
-    };
-  }
-    const element: RuntimeElement = {
+  const element: RuntimeElement = {
     node,
     parsed,
-    generated,
+    ...PHASED_DEFAULTS,
     restore,
     displaced,
     /** Both readings carry the correction, here and on every re-measure. */
     start: start + displaced,
-    rangeStart: 0,
-    rangeSize: 0,
     playing: parsed.settings['play'] !== undefined,
-    exitAt: null,
     end: end + displaced,
     size,
-    lowestStart: 0,
-    highestEnd: 1,
-    unfinishable: false,
-    pinBlocked: null,
-    flatBlocked: null,
     /**
      * A stagger in anything but `%` moves with the viewport, exactly as a
      * position does — and a width band moves with it by definition.
@@ -762,18 +695,171 @@ export const createRuntimeElement = (
     reject: rejectFor,
   };
 
+  if (__DEV__) markPhased(element);
+  return { element, generatedCss, tick, acquiredKeys: [], refused: false };
+};
+
+/**
+ * Phases 2 to 5 of a batch's activations, in this order across EVERY element: the writes (registered properties, the
+ * rules, the mark); the forced read that commits each transition base, then the arming; ONE read of whether the scroller
+ * scrolls, after the writes, because a batch's own rules can make a page scroll that did not; every cession and its
+ * native mark; then the geometry that follows, against one window reading.
+ */
+export const finishRuntimeElements = (batch: readonly PendingElement[], settings: RuntimeSettings): void => {
+  for (const pending of batch) {
+    const { element, generatedCss } = pending;
+    const node = element.node;
+    if (__DEV__) settlePhased(element);
+    /** Every seek variable — the base, plus a per-category one per inertia override.
+     *  Transition mode has none: no variable, no registration, no drives. */
+    for (const v of generatedCss.vars) ensureProperty(v.name, node);
+    /** A TICK-ONLY element generated no CSS — zero groups, nothing to deliver — and rides this
+     *  path for the drive machinery alone: the same chase, ramp and variable write, aimed at its
+     *  function instead of a rule. */
+    if (generatedCss.groups.length || generatedCss.mode === 'transition') {
+      if (settings.inline === true) {
+        /** Inline mode: no shared sheet, so no global tails either — the per-hash copies ride
+         *  inside the child (inlineCssFor). Nothing to release at teardown; the child goes. */
+        inlineDeliver(node, generatedCss);
+      } else {
+        const delivered = deliverGenerated(node, generatedCss);
+        const acquiredKeys = delivered.keys;
+        pending.acquiredKeys = acquiredKeys;
+        setTails(NEUTRALIZERS);
+        /**
+         * **A REFUSED rule means this element must go unmarked, not merely unstyled.** The marker
+         * IS the selector every generated rule matches on, so writing it while a rule was refused
+         * hands the element the rule that legitimately owns that name — it would animate, with
+         * someone else's animation. Unstyled beats wrongly styled. Hand back whatever this element
+         * did acquire (or those rules outlive the only reference to them) and take the early exit;
+         * `acquire` has already reported the collision by name.
+         */
+        if (delivered.refused) {
+          for (const key of acquiredKeys) release(key);
+          pending.refused = true;
+          continue;
+        }
+      }
+    }
+    /**
+     * The mark, AFTER acquire — the invariant. It is the observable "this element rides the
+     * generated path": devtools reads it, the suites read it (jsdom drops the `animation`
+     * shorthand, so the attribute is the honest surface there), and stage 6's rule-based
+     * delivery will select on it.
+     */
+    node.setAttribute('data-vm-motion', generatedCss.hash);
+  }
+  if (__DEV__) for (const pending of batch) if (!pending.refused) verifyDelivered(pending.element.node, pending.generatedCss);
+  /**
+   * ARM the transition only after the BASE state is committed. Activation-time rule injection
+   * is itself a style change, so longhands live at delivery would animate every element in
+   * from its natural state (measured: 0.91 sampled en route to a 0.1 base). The forced read
+   * here makes the engine resolve the un-armed base as its own style state; arming then adds
+   * longhands with no value change, so nothing fires and no frame-race exists — a gate that
+   * matches at activation still snaps to base first, exactly as a server-rendered page does
+   * (which arrives pre-armed, its first paint already base).
+   *
+   * The read is a CONDITION, never a statement: the production build's terser runs `pure_getters`, which deletes a
+   * statement that only reads a property, and `getComputedStyle()` alone resolves nothing. A `void …transitionProperty;`
+   * here was dropped from every min, so the base was never resolved in production. No property is ever the NUL
+   * string, so the condition always holds; the min cannot know that, so it keeps the read.
+   */
+  const armed: HTMLElement[] = [];
+  for (const pending of batch) {
+    const node = pending.element.node;
+    if (
+      !pending.refused &&
+      pending.generatedCss.mode === 'transition' &&
+      !node.hasAttribute('data-vm-armed') &&
+      getComputedStyle(node as Element).transitionProperty !== '\0'
+    )
+      armed.push(node);
+  }
+  for (const node of armed) node.setAttribute('data-vm-armed', '');
+  /** One reading for the whole batch, taken after every write above. */
+  const scrolls = scrollerScrolls(settings);
+  const natives: HTMLElement[] = [];
+  for (const pending of batch) {
+    if (pending.refused) continue;
+    const { element, generatedCss, tick } = pending;
+    const { node, parsed } = element;
+    /**
+     * THE CESSION DISPATCH — every tier condition is a NAMED GUARD in cede.ts's table, and this
+     * call is the whole decision. New folds (new CSS capabilities) add ROWS there, never `&&`
+     * clauses here; the refusal strings are inspector-ready ("tier J because inertia is 0.12").
+     */
+    const ceded = cessions({
+      parsed, generated: generatedCss, settings, node,
+      env: {
+        supportsViewTimeline: supportsViewTimeline(node),
+        scrollerScrolls: scrolls,
+        unobstructed: nativeViewUnobstructed(node, settings),
+        hasFunction: tick !== null,
+      },
+    });
+    if (ceded.native === null) natives.push(node);
+    element.generated = {
+      hash: generatedCss.hash,
+      transition: generatedCss.mode === 'transition',
+      inline: settings.inline === true,
+      cascade: ceded.cascade === null,
+      geometric: parsed.animations.some((a) =>
+        a.keyframes.some((f) => f.positionUnit !== '%') ||
+        a.bands.some((b) => b.keyframes.some((f) => f.positionUnit !== '%'))),
+      /** One driver slice per seek variable, each timed by ITS setting — `--vm-p-transform`
+       *  chases at `transform-inertia`'s rate while the base follows `inertia`. */
+      drives: generatedCss.vars.map((v) => ({
+        driven: {
+          node: node as HTMLElement, varName: v.name,
+          written: null, target: 0, mode: 'idle' as const,
+          tau: 0, rampFrom: 0, rampStart: 0, rampDuration: 0,
+          /** The tick rides the BASE variable's writes — the author-visible number, after
+           *  whatever chase or ramp is shaping it — never a per-category one. */
+          run: v.name === generatedCss.varName ? tick : null,
+        },
+        tau: Number(parsed.settings[v.inertiaKey] ?? settings.inertia),
+      })),
+      hashes: pending.acquiredKeys,
+      /** No reduced-motion pin here, deliberately: under `reduce` the region disables before
+       *  any play can trigger (always-respected since the audit), and emission covers paint
+       *  with JS off — a pin at activation was dead code between two live layers. */
+      play: typeof parsed.settings['play'] === 'number' ? parsed.settings['play'] : null,
+    };
+  }
+  for (const node of natives) node.setAttribute('data-vm-native', '');
   const win = getWindowSize(settings.scrollDirection, settings.scrollElement ?? window);
-  refreshCurves(element, win);
-  regenerateRules(element, win);
-  markUnfinishable(element, win);
-  element.pinBlocked = pinTrouble(element, settings);
-  element.flatBlocked = flatTrouble(element, settings);
+  /** Every element's reads, then every element's writes (see `resetElements`). */
+  for (const pending of batch) {
+    if (pending.refused) continue;
+    const element = pending.element;
+    refreshCurves(element, win);
+    markUnfinishable(element, win);
+    element.pinBlocked = pinTrouble(element, settings);
+    element.flatBlocked = flatTrouble(element, settings);
 
-  /** Resolve the range NOW: an element that is never re-measured would otherwise carry a zero-width
-   *  range and sit at position 0 for ever — every animation frozen at its first keyframe. */
-  resolveRange(element, settings, win);
+    /** Resolve the range NOW: an element that is never re-measured would otherwise carry a zero-width
+     *  range and sit at position 0 for ever — every animation frozen at its first keyframe. */
+    resolveRange(element, settings, win);
+  }
+  for (const pending of batch) {
+    if (pending.refused) continue;
+    const element = pending.element;
+    writeStagger(element, win);
+    regenerateRules(element, win);
+    writeRangeConstants(element);
+  }
+};
 
-  return element;
+/** One element activated on its own: a batch of one, through the same phases. */
+export const createRuntimeElement = (
+  parsed: ParsedElement,
+  settings: RuntimeSettings,
+  rejectFor: (code: string, args?: readonly string[]) => void
+): RuntimeElement | null => {
+  const pending = beginRuntimeElement(parsed, settings, rejectFor);
+  if (!pending) return null;
+  finishRuntimeElements([pending], settings);
+  return pending.refused ? null : pending.element;
 };
 
 /**
@@ -903,7 +989,6 @@ export const resolveRange = (
     element.rangeStart = from;
     element.rangeSize = to - from;
     element.exitAt = second === undefined ? null : to;
-    writeRangeConstants(element);
     return;
   }
   if (typeof selector === 'string' && selector !== '') {
@@ -922,7 +1007,6 @@ export const resolveRange = (
   element.rangeSize = to - from;
   /** Only an AUTHORED second half is an exit — see `exitAt`. */
   element.exitAt = second === undefined ? null : to;
-  writeRangeConstants(element);
 };
 
 /** Tier C's per-element constants — written at measure and every re-measure, read by the shared
@@ -1207,12 +1291,7 @@ export const setElementStyles = (element: RuntimeElement, settings: RuntimeSetti
  * left alone: they are configuration, not animation state, and stripping them
  * here is how the pin silently disappeared on the first re-measure.
  */
-export const resetElement = (
-  element: RuntimeElement,
-  settings: RuntimeSettings,
-  /** Read once by the caller when re-measuring a whole page, rather than per element. */
-  win?: WindowSize
-): void => {
+const measureElement = (element: RuntimeElement, settings: RuntimeSettings, win: WindowSize): void => {
   const { node } = element;
 
   const { start, end, size } = getElementSize(node, settings.scrollDirection, settings.scrollElement);
@@ -1220,9 +1299,9 @@ export const resetElement = (
   element.start = start + element.displaced;
   element.end = end + element.displaced;
   element.size = size;
-  resolveRange(element, settings, win ?? getWindowSize(settings.scrollDirection, settings.scrollElement ?? window));
+  resolveRange(element, settings, win);
 
-  markUnfinishable(element, win ?? getWindowSize(settings.scrollDirection, settings.scrollElement ?? window));
+  markUnfinishable(element, win);
   /** A resize is exactly when a wrapper starts or stops clipping. */
   element.pinBlocked = pinTrouble(element, settings);
   element.flatBlocked = flatTrouble(element, settings);
@@ -1243,11 +1322,46 @@ export const resetElement = (
    * An element with neither is already normalized and is left untouched, which
    * is every element on the usual page.
    */
+  if (element.geometryDependent) refreshCurves(element, win);
+};
+
+/** What `measureElement` derived, written: the range constants, and for a geometry-dependent element its stagger
+ *  constant and its rules. */
+const writeMeasured = (element: RuntimeElement, win: WindowSize): void => {
   if (element.geometryDependent) {
-    const winNow = win ?? getWindowSize(settings.scrollDirection, settings.scrollElement ?? window);
-    refreshCurves(element, winNow);
-    regenerateRules(element, winNow);
+    writeStagger(element, win);
+    regenerateRules(element, win);
   }
+  writeRangeConstants(element);
+};
+
+export const resetElement = (
+  element: RuntimeElement,
+  settings: RuntimeSettings,
+  /** Read once by the caller when re-measuring a whole page, rather than per element. */
+  win: WindowSize = getWindowSize(settings.scrollDirection, settings.scrollElement ?? window)
+): void => {
+  measureElement(element, settings, win);
+  writeMeasured(element, win);
+};
+
+/**
+ * Re-measures a list in two passes: every element's reads, then every element's writes. One element at a time, an
+ * element's range write dirtied style and the next element's offset reads forced a style and layout of the whole page,
+ * once per element: 2,004 write-then-read transitions settling 2,000 elements, against 5 in two passes at any size
+ * (motion-phases counts them).
+ *
+ * The two passes read exactly what one element at a time read, because no write here moves layout. The reads are
+ * offsets (the offsetParent chain, offsetHeight and offsetWidth, which ignore transforms), computed `position` and
+ * computed `perspective`. The writes are custom properties (`--vm-stagger`, `--vm-range-*`) and generated rules whose
+ * values are transforms, filters, border radii, paint colours and offset paths, plus `data-vm-motion` re-set on an
+ * attribute already present. A pin's `position: sticky` and `top` are written by setElementStyles in the paint pass,
+ * after any measure. **A layout-affecting write added to `writeMeasured` breaks this**: it must move to its own pass
+ * after every read, or the elements after it read a layout the serial order never showed them.
+ */
+export const resetElements = (elements: readonly RuntimeElement[], settings: RuntimeSettings, win: WindowSize): void => {
+  for (const element of elements) measureElement(element, settings, win);
+  for (const element of elements) writeMeasured(element, win);
 };
 
 /**
@@ -1267,6 +1381,17 @@ const managedStyles = (): string[] => [
    *  animated values live in generated CSS the teardown releases by key, never inline. */
   'transform-origin', 'position', 'top', 'inset-inline-start',
 ];
+
+/**
+ * Teardown of an element begun but not finished: nothing was written, so what is owed is its tick's teardown (its
+ * setup ran) and the node's release from `adopted`. Keeping the node adopted made its next activation capture no
+ * restore, so a rebuild-on-edit inside one task (teardown, then setup) lost the author's inline styles at the removal
+ * after it.
+ */
+export const abandonRuntimeElement = (element: RuntimeElement): void => {
+  element.tickTeardown?.();
+  adopted.delete(element.node);
+};
 
 /**
  * Full teardown to the element's natural state, settings styles included.
