@@ -81,7 +81,11 @@ export type RemoteOptions = {
 /** Page-level policy, set by the factory before any element activates. */
 let allowedOrigins: string[] = [];
 let headers: Record<string, string> = {};
-/** Whether a same-origin socket's markup is swapped (`remote({ socketMarkup: true })`); off, it is refused. */
+/**
+ * Whether a same-origin socket's markup is swapped (`remote({ socketMarkup: true })`); off, it is refused. Module
+ * state, like the policy above: whether a socket's endpoint is trusted is the page's decision, not an element's
+ * (Brian's ruling, 2026-12-12).
+ */
 let socketMarkup = false;
 /**
  * **How a request treats a redirect, decided once per page** (`remote(options)`, not per request): `'manual'` when the
