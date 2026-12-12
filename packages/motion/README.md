@@ -84,6 +84,11 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   `scroll: '60%'` beside `play` moves the line to 60% down the viewport, and a preset plays at 85%, as the classic
   runtime does. Any other trigger the classic runtime reads (an exit line as a second half, `scroll: '70%, 20%'`, an
   alignment, an `anchor`) is that runtime's, so the element is handed to it, which needs `./scroll` wired.
+- **A `when` selector is a state, not a trigger**: `when: '.open *'` plays the element when the selector starts matching
+  and reverses it when it stops. A gate already matching when the page loads shows its played state without animating
+  (a menu restored open does not animate open), and a change after load waits for the element to be seen once; from
+  then on it plays where it is, and scrolling past it never replays it. With no script, a gate shows its played state
+  whenever it matches.
 - **A preset is also a key:** `{ preset: 'fade-up', keyframes: { opacity: '0% 0.5, 100% 1' } }` is the preset with
   what you wrote laid over it, keyframes property by property, so it compiles exactly as the value written out in full.
 - **`play: 'scroll'` scrubs instead of playing**, with `./scroll` wired beside the host

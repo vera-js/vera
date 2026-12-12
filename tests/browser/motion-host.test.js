@@ -10,7 +10,7 @@
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
-import { until, ever } from './until.js';
+import { until, ever, frames } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion, enableMotion } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { transition } from '../../packages/motion/dist/development/vera-motion-transition.js';
@@ -138,5 +138,58 @@ describe('the lean motion host in a real engine', () => {
     expect(noScript.length, 'CONTROL: no-script rules were written').to.be.at.least(2);
     expect(reduced.filter((s) => !s.includes(':not([data-vm-force])')), 'every reduced rule excludes a forced root').to.deep.equal([]);
     expect(noScript.filter((s) => s.includes('data-vm-force')), 'no no-script rule mentions the force').to.deep.equal([]);
+  });
+
+  /**
+   * **A `when` gate is a state** (Brian, 2026-12-12), read on what is SEEN: the computed `filter` (the host's opacity),
+   * polled at every check, never an animation count (a transition from `none` to `opacity(1)` is invisible and would
+   * read as movement). `dimmed` is any opacity below 1, the only thing an animating fade can show.
+   */
+  const dimmed = (el) => { const m = /opacity\(([\d.]+)\)/.exec(filterOf(el)); return m !== null && +m[1] < 1; };
+  const gate = (below, cls) => {
+    const wrap = document.createElement('div');
+    if (cls) wrap.className = cls;
+    host.append(wrap);
+    return [mount(below, wrap, "{ keyframes: { opacity: '0, 1' }, play: 0.4, when: '.open *' }"), wrap];
+  };
+  const into = (el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - innerHeight / 2);
+
+  it('when-load-matched-rests: a gate matched at load never dims at load, nor when first seen far below', async () => {
+    const [near] = gate(0, 'open');
+    const [far] = gate(3, 'open');
+    expect(await ever(() => dimmed(near) || dimmed(far), 800), 'nothing dims while the page loads').to.equal(false);
+    await until(() => far.hasAttribute('data-vm-armed'), 'the far gate to arm', 3000);
+    into(far);
+    expect(await ever(() => dimmed(far), 800), 'first seen far below: it was already shown').to.equal(false);
+    expect(filterOf(far), 'CONTROL: it carries the host\'s played state, not no state').to.equal('opacity(1)');
+  });
+
+  it('when-load-unmatched-rests-at-start: an unmatched gate rests at its start from the first paint: no flash of its played state before it arms', async () => {
+    const [el] = gate(0);
+    const [control] = gate(0, 'open');
+    let flashed = false;
+    for (let i = 0; i < 30 && !el.hasAttribute('data-vm-armed'); i++) {
+      if (filterOf(el) !== 'none' && filterOf(el) !== 'opacity(0)') flashed = true;
+      await frames(1);
+    }
+    expect(el.hasAttribute('data-vm-armed'), 'CONTROL: it armed within the window').to.equal(true);
+    expect(filterOf(control), 'CONTROL: the matched twin shows its played state before and after arming').to.equal('opacity(1)');
+    expect(flashed, 'unmatched: never its played state before arming').to.equal(false);
+    expect(await ever(() => filterOf(el) !== 'opacity(0)', 400), 'and still at its start after').to.equal(false);
+  });
+
+  it('when-change-unseen-waits and when-seen-never-replays: a gate changed while unseen plays on first sight, and once seen never replays on scroll', async () => {
+    const [el, wrap] = gate(3);
+    await until(() => el.hasAttribute('data-vm-armed'), 'the gate to arm', 3000);
+    expect(filterOf(el), 'CONTROL: unmatched, it rests at its start').to.equal('opacity(0)');
+    wrap.className = 'open';
+    expect(await ever(() => filterOf(el) !== 'opacity(0)', 600), 'changed while unseen: it waits').to.equal(false);
+    into(el);
+    expect(await ever(() => dimmed(el) && filterOf(el) !== 'opacity(0)', 3000), 'CONTROL: seen, it plays (a mid value shows)').to.equal(true);
+    await until(() => filterOf(el) === 'opacity(1)', 'the played state', 3000);
+    window.scrollTo(0, 0);
+    await frames(4);
+    into(el);
+    expect(await ever(() => dimmed(el), 800), 'scrolled past and back: no replay').to.equal(false);
   });
 });

@@ -302,8 +302,8 @@ test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL settin
     return p.doc.getElementById('a').getAttribute('data-vm-motion');
   };
   const real = await nameWith((p) => [p.motion, p.transition]);
-  const sameShape = await nameWith((p) => [p.motion, fake('t1')]);
-  const otherShape = await nameWith((p) => [p.motion, fake('t2')]);
+  const sameShape = await nameWith((p) => [p.motion, fake('t2')]);
+  const otherShape = await nameWith((p) => [p.motion, fake('t1')]);
   const urlsAllowed = await nameWith((p) => [p.motion({ allowUrls: true }), p.transition]);
   assert.match(real, /^vm[a-z0-9]+$/, 'CONTROL: the element was named');
   assert.equal(sameShape, real, 'CONTROL: the same declarations under the same shape token give the same name');
@@ -453,4 +453,30 @@ test('production: the host builds no function per element (init and the late-sta
   assert.equal(found.inits, 1, 'the directive\'s init, found exactly once');
   assert.equal(found.late, true, 'the late-start loop, found');
   assert.deepEqual(found.arrows, [], 'no arrow built per element');
+});
+
+/**
+ * **A `when` gate is a state** (Brian, 2026-12-12): matched at load it rests (on at once, before it is armed, and never
+ * watched); unmatched it is watched until first seen; once on, nothing takes `data-vm-on` away, so scrolling past and
+ * back never replays it. A reveal (no `when`) still resets on a bottom exit: the control that the reset path runs.
+ */
+test('a `when` gate rests when matched at load, waits to be seen once otherwise, and never replays on scroll', async () => {
+  const gate = (id, when) => `<div id="${id}" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.4, when: '${when}' }"></div>`;
+  const p = await page(`<div class="open">${gate('m', '.open *')}</div>${gate('u', '.lit')}<div id="r" data-vd-motion="${FADE}"></div>`);
+  p.kernel.wireDirectives([p.motion, p.transition]);
+  const m = p.doc.getElementById('m'), u = p.doc.getElementById('u'), r = p.doc.getElementById('r');
+  assert.equal(m.hasAttribute('data-vm-on'), true, 'matched at load: on at once');
+  assert.equal(p.io.watched.has(m), false, 'and never watched: its viewport cannot replay it');
+  assert.equal(u.hasAttribute('data-vm-on'), false, 'unmatched at load: not on');
+  assert.equal(p.io.watched.has(u), true, 'watched until first seen');
+  p.enter(u, true);
+  assert.equal(u.hasAttribute('data-vm-on'), true, 'seen: on, so a change from here plays where it is');
+  assert.equal(p.io.watched.has(u), false, 'and no longer watched');
+  p.enter(r, true);
+  p.enter(r, false, 900);
+  assert.equal(r.hasAttribute('data-vm-on'), false, 'CONTROL: a reveal still resets on a bottom exit');
+  const name = m.getAttribute('data-vm-motion');
+  const text = p.rules().join('\n');
+  assert.ok(text.includes(`:where(.open *)[data-vm-motion="${name}"]:is([data-vm-on],:not([data-vm-armed]))`),
+    `the played state needs the gate AND (on, or not yet armed): ${text}`);
 });

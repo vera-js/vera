@@ -17,7 +17,7 @@ import type { MotionCompiled, MotionDelivery, MotionDriver, MotionKernelSeams, M
  */
 const observers = new Map<number, IntersectionObserver>();
 
-/** Elements that play once and never reverse, held off the element; their attribute already says `run-once`. */
+/** Elements whose `data-vm-on` is never taken away, held off the element: a `run-once` element, and every `when` gate. */
 const latched = new WeakSet<Element>();
 
 /** Elements started this task, armed together once their resting state has landed. */
@@ -68,8 +68,16 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
     ...(compiled.staggered ? [['transition-delay', `calc(var(${STAGGER_PROPERTY}, 0) * ${compiled.play}s)`] as const] : []),
     ...(compiled.promote ? [['will-change', properties] as const] : []),
   ]);
-  write(sheet, compiled.when ? `:where(${compiled.when})${self}` : `${self}[data-vm-on]`, compiled.on);
-  /** With no script the trigger never fires, so a page that cannot run it shows the played state outright. */
+  /**
+   * **A `when` gate is a STATE, and a matched state rests** (Brian, 2026-12-12): an accordion restored open must not
+   * animate open on every load. Before the element is armed (the first frame, a server-rendered first paint, a page
+   * with no script) a matched gate shows its played state with no transition; once armed it also needs `data-vm-on`,
+   * so a change after load waits for the viewport. `start` sets it at once for a gate matched at load, and the
+   * observer only ever ADDS it for a gate (it never resets one), so a state seen once never replays on scroll.
+   */
+  write(sheet, compiled.when ? `:where(${compiled.when})${self}:is([data-vm-on],:not([data-vm-armed]))` : `${self}[data-vm-on]`, compiled.on);
+  /** With no script the trigger never fires, so a page that cannot run it shows the played state outright. A gate needs
+   *  no block: it is never armed there, so the rule above already shows its played state whenever it matches. */
   if (!compiled.when) {
     delivery.noJs ??= mediaBlock(sheet, '(scripting: none)');
     write(delivery.noJs, `${self}${self}`, [...compiled.on, ['transition-property', 'none']]);
@@ -84,8 +92,14 @@ const start = (element: Element, compiled: MotionCompiled, line: number): void =
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(arm);
     else arm();
   }
-  if (compiled.when) return;
-  if (compiled.once) latched.add(element);
+  /**
+   * A gate is latched (its `data-vm-on` is never taken away), and one matched now is on at once, before it is armed, so
+   * it rests rather than plays. One not matched is watched until first seen; after that a change plays where it is.
+   */
+  if (compiled.when) {
+    latched.add(element);
+    if (element.matches(compiled.when)) return element.setAttribute('data-vm-on', '');
+  } else if (compiled.once) latched.add(element);
   let observer = observers.get(line);
   if (!observer) observers.set(line, (observer = new IntersectionObserver(changed, { rootMargin: `0px 0px ${line - 100}% 0px` })));
   observer.observe(element);
@@ -100,7 +114,7 @@ const stop = (element: Element): void => {
 };
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'play', shape: 't1', rules, start, stop };
+const driver: MotionDriver = { kind: 'play', shape: 't2', rules, start, stop };
 
 /** **`transition` — wire it with the host: `wireDirectives([motion, transition])`.** */
 export const transition = (seams: MotionKernelSeams): void => {

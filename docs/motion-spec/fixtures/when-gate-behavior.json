@@ -1,0 +1,25 @@
+{
+  "about": "A `when` gate is a STATE (Brian, 2026-12-12; omni adopts the same). Observable behavior cases both engines run: each engine's browser suite has one row per case, titled by its name. Values are what is SEEN (an opacity fade from 0 to 1, play 0.4 s); 'dims' means any visible opacity below 1 while it should rest.",
+  "cases": [
+    {
+      "name": "when-load-matched-rests",
+      "setup": "A gate matched when the page loads, one in view and one three viewports below.",
+      "expect": "Neither dims at load, and the far one does not dim when first scrolled into view: it shows its end state throughout."
+    },
+    {
+      "name": "when-load-unmatched-rests-at-start",
+      "setup": "A gate not matched when the page loads, in view.",
+      "expect": "It shows its start state from the first paint, never its end state, before and after the engine arms it."
+    },
+    {
+      "name": "when-change-unseen-waits",
+      "setup": "A gate three viewports below, not matched at load; the gate is made to match while the element is unseen.",
+      "expect": "It stays at its start while unseen, and plays (a mid value shows) when first scrolled into view."
+    },
+    {
+      "name": "when-seen-never-replays",
+      "setup": "The element of when-change-unseen-waits, played; the page is scrolled back to the top and to the element again.",
+      "expect": "It does not dim again: scrolling past a gate never replays it."
+    }
+  ]
+}
