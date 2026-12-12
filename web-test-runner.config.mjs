@@ -147,6 +147,8 @@ export const PRODUCTION_SKIPS = [
   { file: 'tests/browser/motion-host.test.js', title: 'reduced motion shows the played state; enableMotion() (development) lets the author see the animation', why: "the host's enableMotion() forces roots only under __DEV__" },
   { file: 'tests/browser/motion-host.test.js', title: 'a shadow root created after enableMotion() is forced too', why: "the host's enableMotion() forces roots only under __DEV__" },
   { file: 'tests/browser/motion-host.test.js', title: 'every reduced-motion rule carries the force exclusion, and the no-script rules do not', why: "the host writes the force exclusion only under __DEV__: in production a reduced rule is its bare selector, so nothing can unset it (host/deliver.ts unforced)" },
+  { file: 'tests/browser/motion-starter.test.js', title: 'one kernel on the page: no kernel-twice said', why: 'kernel-twice is said only under __DEV__ (directives/src/kernel.ts reportTwice): in production nothing is said either way' },
+  { file: 'tests/browser/motion-starter.test.js', title: 'CONTROL: directives-core loaded beside the starter is a second kernel, and says kernel-twice', why: 'kernel-twice is said only under __DEV__ (directives/src/kernel.ts reportTwice): in production the second kernel is silent' },
 ];
 const productionSkips = async (ctx, next) => {
   if (ctx.path !== '/production-skips') return next();

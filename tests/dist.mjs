@@ -251,6 +251,7 @@ export const ENTRY = {
   'motion/split': ['motion', 'vera-motion-split'],
   'motion/host-ssr': ['motion', 'vera-motion-host-ssr'],
   'motion/presets': ['motion', 'vera-motion-presets'],
+  'motion/starter': ['motion', 'vera-motion-starter'],
   'motion/springs': ['motion', 'vera-motion-springs'],
   'motion/stagger': ['motion', 'vera-motion-stagger'],
   'directives/remote': ['directives', 'vera-directives-remote'],
