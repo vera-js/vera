@@ -251,6 +251,7 @@ const PINS = {
   'packages/motion/dist/vera-motion-internal.min.js': 34, // 33 → 34 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, its one caller here, run once per render; 34 → 33 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
   'packages/motion/dist/vera-motion-presets.min.js': 0,
   'packages/motion/dist/vera-motion-springs.min.js': 0,
+  'packages/motion/dist/vera-motion-starter.min.js': 11, // the kernel's 2 + the host's 9 + transition's and presets' 0: one file pastes no new site
   'packages/motion/dist/vera-motion-ssr.min.js': 16, // 15 → 16 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, run once per render
   'packages/motion/dist/vera-motion-stagger.min.js': 0,
   'packages/motion/dist/vera-motion-transition.min.js': 0,

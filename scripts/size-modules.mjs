@@ -67,6 +67,7 @@ export const MODULES = [
   { pkg: 'motion-host-ssr', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host-ssr.min.js', what: 'the lean host on a server — play elements served, scroll elements handed to renderMotion' },
   { pkg: 'motion-presets', dir: 'motion', dist: 'packages/motion/dist/vera-motion-presets.min.js', what: 'named motions for the lean host' },
   { pkg: 'motion-springs', dir: 'motion', dist: 'packages/motion/dist/vera-motion-springs.min.js', what: 'spring easings for the lean host' },
+  { pkg: 'motion-starter', dir: 'motion', dist: 'packages/motion/dist/vera-motion-starter.min.js', what: 'the reveal page in one file: the kernel, the lean host, play-once and presets' },
   { pkg: 'motion-stagger', dir: 'motion', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },
   /** The components and hooks that are public, by directory; a package joins when it is published (`tests/package-structure.test.mjs`). */
   { pkg: 'components/select', dist: 'packages/components/select/dist/vera-select.min.js', what: '`<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox' },

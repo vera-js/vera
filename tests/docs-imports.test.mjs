@@ -200,6 +200,7 @@ const PACKAGES = {
   '@verajs/motion/ssr': 'motion/ssr',
   '@verajs/motion/presets': 'motion/presets',
   '@verajs/motion/springs': 'motion/springs',
+  '@verajs/motion/starter': 'motion/starter',
   '@verajs/motion/stagger': 'motion/stagger',
   '@verajs/hot': 'hot',
   '@verajs/hot/vite': 'hot/vite',

@@ -3,6 +3,9 @@
   "include": [
     "src/**/*",
     "../shared-utils/src/**/*",
-    "../shared-types/src/**/*"
+    "../shared-types/src/**/*",
+    "../directives/src/kernel.ts",
+    "../directives/src/diagnostics.ts",
+    "../directives/src/types.ts"
   ]
 }

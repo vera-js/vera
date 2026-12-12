@@ -48,6 +48,11 @@ for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'cust
 /** jsdom has no layout, and the router scrolls on navigation. */
 dom.window.scrollTo = () => {};
 globalThis.scrollTo = () => {};
+/**
+ * jsdom has no `IntersectionObserver`, and motion's play-once driver watches through one. This one never reports, so
+ * a played element arms and waits, as one below the fold does in a browser; the recipe reads what the host compiled.
+ */
+globalThis.IntersectionObserver = dom.window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } };
 
 const noise = [];
 console.warn = (...args) => noise.push(`warn: ${args.join(' ')}`);

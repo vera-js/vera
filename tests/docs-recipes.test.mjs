@@ -173,6 +173,7 @@ const PACKAGES = {
   '@verajs/directives/expressions': 'directives/expressions',
   '@verajs/directives/query': 'directives/query',
   '@verajs/directives/remote': 'directives/remote',
+  '@verajs/motion/starter': 'motion/starter',
 };
 
 /**
@@ -455,7 +456,7 @@ const EXPECTED_RECIPES = {
   'packages/router/README.md': 2,
   'packages/styles/README.md': 2,
   /** The AI-facing spec, now executed like every other recipe surface — see `recipeSources`. */
-  'llms.txt': 3, // 2 → 3: the lite tier (2026-11-17)
+  'llms.txt': 4, // 2 → 3: the lite tier (2026-11-17); 3 → 4: @verajs/motion/starter
 };
 
 /**
