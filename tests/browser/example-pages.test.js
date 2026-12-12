@@ -134,6 +134,10 @@ const platesOf = (doc) => [...doc.querySelectorAll('section.plate')].map((plate)
  * does (a dialog's open and close) keeps its tight wait.
  */
 const PAGE_MS = 10000;
+/** An element's ancestors, nearest first, up to the document's root element. */
+const ancestors = function* (el) {
+  for (let at = el.parentElement; at !== null; at = at.parentElement) yield at;
+};
 
 it('components: every plate\'s component upgrades (the page load, then up to 10 s)', async function () {
   this.timeout(15000);
@@ -142,6 +146,63 @@ it('components: every plate\'s component upgrades (the page load, then up to 10 
   const names = platesOf(doc);
   expect(names.length >= 9, `the page has its plates (${names.length})`).to.equal(true);
   await until(() => names.every((name) => win.customElements.get(name)), `every component defined within ${PAGE_MS} ms of the load (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, PAGE_MS);
+});
+
+/**
+ * The page's own rules for plain controls must never win over a component's look. They were (0,1,0) and every look is
+ * (0,0,0), so they restyled the controls inside eleven components (every <vera-button> looked the same, and an icon
+ * button's padding left its icon 0 px). In a cascade layer they lose to any unlayered rule, whatever its specificity.
+ */
+it('components: a component\'s look wins over the page\'s plain-control rules, which still dress a plain demo button (the page load, then up to 10 s)', async function () {
+  this.timeout(15000);
+  const { doc, win } = await openPage(COMPONENTS);
+  await until(() => win.customElements.get('vera-button') !== undefined, `vera-button defined within ${PAGE_MS} ms of the load`, PAGE_MS);
+  const control = (selector) => doc.querySelector(`${selector} button`);
+  const brand = control('vera-button[variant="brand"][appearance="filled"]');
+  const neutral = control('vera-button:not([variant]):not([appearance]):not([shape]):not([scale]):not([data-vera-look])');
+  const icon = control('vera-button[shape="square"]:not([scale])');
+  for (const [what, el] of [['brand filled', brand], ['neutral', neutral], ['square icon', icon]]) expect(el !== null, `CONTROL: the page has a ${what} vera-button`).to.equal(true);
+  await until(() => brand.hasAttribute('data-vera-variant'), 'the brand button served', 4000);
+  /** A plain demo button no component holds: the page's look is still its own. */
+  const plain = [...doc.querySelectorAll('.preview button')].find((b) => !b.matches('[slot],[data-vera-part],[part],[role]') && ![...ancestors(b)].some((at) => at.localName.startsWith('vera-')));
+  expect(plain !== undefined, 'CONTROL: the page has a plain demo button').to.equal(true);
+  const bg = (el) => win.getComputedStyle(el).backgroundColor;
+  expect(bg(brand), `the brand filled button is its own color, not the neutral one's (${bg(brand)})`).to.not.equal(bg(neutral));
+  expect(win.getComputedStyle(plain).minHeight, 'CONTROL: the page still dresses its plain demo button').to.equal('38px');
+  const box = icon.getBoundingClientRect();
+  const svg = icon.querySelector('svg').getBoundingClientRect();
+  expect(Math.round(box.width), `the square icon button is square (${box.width} x ${box.height})`).to.equal(Math.round(box.height));
+  expect(svg.width > 0, `the icon is drawn (${svg.width} px wide)`).to.equal(true);
+});
+
+/** The nav lists every plate, so it is taller than the window: held to the window, it scrolls by itself and shows the current link. */
+it('components: at the last plate the side nav is still in view, scrolls on its own, and shows the current link (the page load, then up to 10 s)', async function () {
+  this.timeout(15000);
+  const { doc, win } = await openPage(COMPONENTS);
+  /** The page hides the nav at 900 px and below, the frame's width: this row widens its own frame. */
+  frame.style.width = '1200px';
+  await until(() => win.innerWidth > 900, 'the frame wider than 900 px', 2000);
+  const side = doc.querySelector('.side');
+  expect(side !== null && win.getComputedStyle(side).display !== 'none', 'CONTROL: the side nav is shown at this width').to.equal(true);
+  expect(side.scrollHeight > side.clientHeight, `the nav scrolls on its own: its list is taller than its box (${side.scrollHeight} > ${side.clientHeight})`).to.equal(true);
+  const plates = doc.querySelectorAll('section.plate');
+
+  const last = doc.querySelector(`.side a[href="#${plates[plates.length - 1].id}"]`);
+  const where = () => `scrollY ${Math.round(win.scrollY)}, window ${win.innerHeight}, page ${doc.documentElement.scrollHeight}, last plate top ${Math.round(plates[plates.length - 1].getBoundingClientRect().top)}, current ${doc.querySelector('.side a[aria-current="true"]')?.getAttribute('href') ?? 'none'}`;
+  try {
+    /** Plates above still grow as their components load, pushing the end down: keep going to the bottom, as a reader does. */
+    await until(() => {
+      win.scrollTo(0, doc.documentElement.scrollHeight);
+      return last.getAttribute('aria-current') === 'true';
+    }, 'the last plate marked current', PAGE_MS);
+  } catch (error) {
+    throw new Error(`${error.message} (${where()})`);
+  }
+  await until(() => side.getBoundingClientRect().top >= 0 && side.getBoundingClientRect().top < win.innerHeight, 'the nav in the window at the last plate', 2000);
+  const link = last.getBoundingClientRect();
+  const box = side.getBoundingClientRect();
+  expect(link.top >= box.top - 1 && link.bottom <= box.bottom + 1, `the current link inside the nav's view (${link.top}..${link.bottom} in ${box.top}..${box.bottom})`).to.equal(true);
+  win.scrollTo(0, 0);
 });
 
 it('components: the editors are live, CodeMirror loaded by the page\'s import map (the page load, then up to 10 s for both)', async function () {
