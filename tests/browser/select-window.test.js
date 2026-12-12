@@ -3,7 +3,7 @@
  * the view held still while rows above it change size, and no drift through a grouped list. Booleans and numbers only.
  */
 import { expect } from '@esm-bundle/chai';
-import { wire } from '@verajs/core';
+import { microtask, setRenderScheduler, wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '../../packages/components/select/dist/development/vera-select.js';
@@ -446,4 +446,55 @@ it('a long select of fonts: the open asks only for faces in sight, and the last 
   } finally {
     for (const face of faces) document.fonts.delete(face);
   }
+});
+
+/**
+ * **A scroll is read against the prices it was made in.** A list of fonts draws rows taller than the built-in estimate (40
+ * px on macOS, 32 estimated), so the open's first measure prices every row again, and the list takes its new total only
+ * when the draw after that runs. A page busy enough to put that draw off (as the race's page did, on Chromium) lets a
+ * reader scroll the old list in between. These rows put the draw off with a scheduler that holds it, scroll, then let it
+ * run; each says first that the draw was held and the list still had its old total (CONTROL).
+ */
+const fontList = (count) => fontOptions(Array.from({ length: count }, (_, i) => ({ label: `Row ${i}`, value: `"Vera gap ${i}", serif` })));
+/** Answers the row the old list had at the reader's place: the rows drawn, as they measured, then the gap below them at
+ *  the built-in 32 px a row not yet measured is priced at. */
+const scrollInGap = async (select, root, list, to) => {
+  select.open();
+  const before = list.scrollHeight;
+  const held = [];
+  let cut = -1;
+  setRenderScheduler((run) => held.push(run));
+  try {
+    await frames(2);
+    expect(held.length > 0 && list.scrollHeight === before, `${ON}: CONTROL: the re-price's draw was held (${held.length}) and the list kept ${before} (${list.scrollHeight})`).to.equal(true);
+    list.scrollTop = to(before);
+    const rows = [...root.querySelectorAll('[part="option"][data-index]')];
+    const last = rows.at(-1);
+    const below = list.scrollTop - (last.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop);
+    cut = below < 0 ? -1 : Number(last.dataset.index) + 1 + Math.floor(below / 32);
+  } finally {
+    setRenderScheduler(microtask);
+    for (const run of held) run();
+  }
+  await frames(3);
+  expect(list.scrollHeight !== before, `${ON}: CONTROL: the list took its new total (${list.scrollHeight})`).to.equal(true);
+  return cut;
+};
+
+it('fonts: a scroll to the end made while the re-priced list waits for its draw reaches the end, the last row in view', async () => {
+  const { select, root, list, row, inView } = await place(fontList(1500));
+  await scrollInGap(select, root, list, (height) => height);
+  await until(() => row(1499) !== null, 'row 1499 drawn', 4000);
+  const at = inView(row(1499));
+  expect(at >= 0 && at + row(1499).getBoundingClientRect().height <= list.clientHeight + 1, `${ON}: row 1499 at ${at} of ${list.clientHeight}`).to.equal(true);
+});
+
+it('fonts: a scroll to the middle made while the re-priced list waits for its draw shows the row the reader\'s place cut, not the row the new prices put there', async () => {
+  const { select, root, list, drawn, inView } = await place(fontList(1500));
+  const cut = await scrollInGap(select, root, list, (height) => Math.round(height / 2));
+  /** CONTROL: the reader's place is near the middle, far from where the new prices alone put it (about 600). */
+  expect(cut > 700 && cut < 800, `${ON}: CONTROL: the old list had row ${cut} at the middle`).to.equal(true);
+  const top = drawn().find((option) => inView(option) + option.getBoundingClientRect().height > 0);
+  const index = Number(top?.dataset.index);
+  expect(Math.abs(index - cut) <= 2, `${ON}: the row at the top edge is ${index}, not ${cut}, the row the reader's place cut`).to.equal(true);
 });

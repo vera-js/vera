@@ -200,6 +200,17 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
   let anchorValue: unknown;
   /** The scrollTop the window last left: a scroll to anywhere else is the reader's. */
   let left = -1;
+  /**
+   * **A scroll is read against the prices it was made in.** A re-price changes every row's offset, and the list takes the
+   * new total only when the draw after it lands, a frame later. A reader who scrolls in that frame scrolls the old list: a
+   * drag to its end clamped at the old end (47,928 px of a list about to be 60,006), and read in the new prices that place
+   * is row 1198 of 1,500, not the end; a drag to the middle (row 750 at 32 px) read in 40 px rows is row 600 (Chromium,
+   * macOS, a list of fonts whose rows measure 40 px). The old prices and the old height are kept until the list has the
+   * new total, and a reader's place is read through them: the row their top edge cut, placed where the new prices put it,
+   * or the end. null: no re-price waits for its draw.
+   */
+  let prior: VirtualRange | null = null;
+  let priorHeight = 0;
 
   /** The first drawn row the top edge cuts, and where it is. A settle gives the rows it has already found. */
   const hold = (list: HTMLElement, drawnRows: NodeListOf<HTMLElement> = list.querySelectorAll<HTMLElement>('[part="option"]:not([data-create])')): void => {
@@ -338,6 +349,8 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
       if (!priced) {
         priced = true;
         if (Math.abs(mean - ROW) >= 0.5) {
+          prior = rows;
+          priorHeight = list.scrollHeight;
           rows = createVirtualRange({ count: rows.count, estimate: mean });
           measureRows(rows, drawnRows, known);
           stale = true;
@@ -395,6 +408,17 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
     if (other) {
       list.scrollTop = 0;
       ended = false;
+    }
+    /** The list has its new total: a reader's scroll made before it is read through the prices it was made in. */
+    if (prior !== null && list.scrollHeight !== priorHeight) {
+      if (theirs) {
+        if (list.scrollTop + list.clientHeight >= priorHeight - 1) ended = true;
+        else {
+          const at = prior.indexAt(list.scrollTop);
+          move(list, rows.offsetOf(at) - prior.offsetOf(at));
+        }
+      }
+      prior = null;
     }
     /** Rows above the view grew or shrank, or a draw changed the gap above it: the view moves so what was in view stays. */
     if (ended) list.scrollTop = list.scrollHeight;

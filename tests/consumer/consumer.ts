@@ -359,7 +359,7 @@ selectElement.value = 'vanilla';
 const chosenFlavors: readonly SelectOption[] = selectElement.selectedOptions;
 void chosenFlavors;
 /** Select's own lazy module: its types compile for a consumer too. */
-const selectWindow: SelectWindow = createWindow(() => undefined);
+const selectWindow: SelectWindow = createWindow(() => undefined, { $at: -1 });
 void selectWindow;
 // @ts-expect-error an option needs a value
 selectElement.options = [{ label: 'Vanilla' }];
