@@ -162,28 +162,33 @@ differs` or `allowed, unchanged`, so an entry that no longer matches a real chan
 such a change moves, each with its reason beside it; the date-picker race lists the input's `anchor-name`, the
 popover's `--_vera-date-picker-anchor` and its `position-anchor`, which a picker writes at its first opening.
 
-Measured 2026-11-26, Windows 11, Playwright's engines, 15 settled pages per arm, every control held, medians in ms
-(React 19.2.8, MUI 9.6.0, Chakra 3.38.0, Shoelace 2.20.1; Firefox and WebKit report whole milliseconds):
+Measured 2026-12-12 with the harness as it is (the busy spin, cross-origin isolated pages), Windows 11, Playwright's
+engines headed, 16 settled pages per arm for the fields and 18 for the checkboxes, every control held, medians in ms
+(React 19.2.8, MUI 9.6.0, Chakra 3.38.0, Shoelace 2.20.1). Firefox's column waits 2 s after load before each page is
+timed, Chromium's and WebKit's 100 ms: on Windows, Firefox finishes work for up to 2 s after loading a page that
+imports ES modules, and a shorter wait times that work along with the mount. The Firefox column was taken about an
+hour before the other two. Playwright's WebKit on Windows is not Safari's engine build.
 
 | 300 fields | Chromium 159 | Firefox 159 | WebKit 27.2 |
 | --- | --- | --- | --- |
-| HTML, no script (floor) | 26.6 | 35 | 17 |
-| Vera field, plain input | 36.4 | 59 | 31 |
-| Vera field + Vera input | 48.6 | 69 | 46 |
-| Shoelace `sl-input` | 110.6 | 127 | 90 |
-| Chakra `Field` | 173.8 | 320 | 159 |
-| MUI `TextField` | 180.4 | 251 | 154 |
+| HTML, no script (floor) | 17.72 | 10.70 | 12.70 |
+| Vera field, plain input | 24.37 | 21.12 | 23.84 |
+| Vera field + Vera input | 31.82 | 31.89 | 34.64 |
+| Shoelace `sl-input` | 66.09 | 59.18 | 70.46 |
+| MUI `TextField` | 109.75 | 113.64 | 127.22 |
+| Chakra `Field` | 127.53 | 120.68 | 132.72 |
 
 | 200 checkboxes | Chromium 159 | Firefox 159 | WebKit 27.2 |
 | --- | --- | --- | --- |
-| HTML, no script (floor) | 12.3 | 5 | 6 |
-| Vera `vera-checkbox` | 17.9 | 25 | 15 |
-| Shoelace `sl-checkbox` | 47.4 | 75 | 49 |
-| MUI `Checkbox` | 93.3 | 166 | 96 |
-| Chakra `Checkbox` | 181.7 | 281 | 169 |
+| HTML, no script (floor) | 8.52 | 3.06 | 4.62 |
+| Vera `vera-checkbox` | 12.87 | 10.09 | 11.94 |
+| Shoelace `sl-checkbox` | 32.54 | 37.98 | 36.18 |
+| MUI `Checkbox` | 68.74 | 76.05 | 75.16 |
+| Chakra `Checkbox` | 118.18 | 126.65 | 139.45 |
 
-Both tables were taken by the harness as it was before the busy spin and the isolation (2026-11-27): settled pages, and
-Firefox and WebKit on whole milliseconds.
+The 2026-11-26 tables these replace were taken before the busy spin and the isolation, on whole milliseconds in
+Firefox and WebKit, and with Firefox timed 100 ms after load; their Firefox column read 59 ms for the Vera field and
+25 ms for the checkbox.
 
 Measured 2026-12-01 with the harness as it is (the busy spin, cross-origin isolated pages, so every engine times to
 a fraction of a millisecond), Windows 11, Playwright's engines, 40 settled pages per arm, every control held, medians
@@ -196,6 +201,12 @@ raced). A second, byte-identical Vera arm read 42.28, 33.89 and 48.57: the noise
 | Vera `vera-tree` | 41.23 | 33.94 | 47.18 |
 | Shoelace `sl-tree` | 169.11 | 254.49 | 195.74 |
 | Chakra `TreeView` | 206.98 | 300.68 | 277.18 |
+
+The Firefox column was timed 100 ms after load, inside the work Firefox finishes for up to 2 s after loading a page
+that imports ES modules (the field tables above). Two re-reads with a 2 s wait (2026-12-12, 42 pages per arm) read
+Vera's tree at about 22 ms median (22.14 and 21.92; Shoelace 180.03 and 164.91, Chakra 208.07 and 197.35), but
+neither met its steadiness check, a slowest page within 3 times the fastest for the floor and every Vera arm, so the
+column above stands until one does.
 
 The first run of this table read Vera's tree at 129.42 ms on Firefox, 7.6x the floor: its chevron was the character
 U+25B8 in generated content, and Firefox paid a font fallback for each of the 150. Drawn as a clipped shape instead,
