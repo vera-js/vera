@@ -19,11 +19,11 @@ if (unknown.length > 0 || engines.length === 0) {
 }
 
 const failed = [];
-/** Each engine three times: the suite under Playwright's launch, `tests/browser/limits/` under the engine's own history limits, and the production pass. */
+/** Each engine four times: the suite under Playwright's launch, `tests/browser/limits/` under the engine's own history limits, `tests/browser/held/` with select's window held, and the production pass. */
 for (const engine of engines) {
-  for (const limits of ['0', '1']) {
-    const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', `VERA_BROWSERS=${engine}`, `VERA_DEFAULT_LIMITS=${limits}`, 'web-test-runner', '--config', 'web-test-runner.config.mjs'], { stdio: 'inherit' });
-    if (run.status !== 0) failed.push(`${engine}${limits === '1' ? ' (default limits)' : ''} (${run.status ?? run.signal})`);
+  for (const [limits, held] of [['0', '0'], ['1', '0'], ['0', '1']]) {
+    const run = spawnSync(process.execPath, ['scripts/test-batch.mjs', '--light', `VERA_BROWSERS=${engine}`, `VERA_DEFAULT_LIMITS=${limits}`, `VERA_HELD_WINDOW=${held}`, 'web-test-runner', '--config', 'web-test-runner.config.mjs'], { stdio: 'inherit' });
+    if (run.status !== 0) failed.push(`${engine}${limits === '1' ? ' (default limits)' : held === '1' ? ' (window held)' : ''} (${run.status ?? run.signal})`);
   }
   /**
    * Then the production pass (`VERA_DIST=production`: the declared files against the `.min` bundles). Red as well when

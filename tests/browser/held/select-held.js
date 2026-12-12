@@ -7,9 +7,9 @@ import { expect } from '@esm-bundle/chai';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
-import '../../packages/components/select/dist/development/vera-select.js';
-import { ON } from './engine.js';
-import { frames, until } from './until.js';
+import '../../../packages/components/select/dist/development/vera-select.js';
+import { ON } from '../engine.js';
+import { frames, until } from '../until.js';
 
 wire([renderer, styles]);
 

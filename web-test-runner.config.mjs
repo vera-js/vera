@@ -84,6 +84,38 @@ const hops = [];
  * alone, with both restored; a normal run leaves them out. `scripts/browser-all.mjs` runs both passes on every engine.
  */
 const defaultLimits = process.env.VERA_DEFAULT_LIMITS === '1';
+/**
+ * **A select's long-list window held back, for the suites under `tests/browser/held/`** (2026-12-12). Their rows act in a
+ * select's first frames before `@vera-components/select/window` arrives, as a slow network gives it, so the runner holds
+ * that bundle while a row asks it to (`/wtr-hold-window?on`, until `?off`). The hold cannot be scoped to the page that asked
+ * (the select's own bare import carries no page), so it lives only in a pass of its own: `VERA_HELD_WINDOW=1` runs those
+ * suites alone, one file at a time, and only that pass has the route; a normal run leaves them out, and no other file's
+ * window can wait on it. A hold left on (a row that failed before its release) lets go by itself after `releaseAfter` ms.
+ * `scripts/browser-all.mjs` runs the pass on every engine.
+ */
+const heldWindow = process.env.VERA_HELD_WINDOW === '1';
+export const createHoldWindow = ({ releaseAfter }) => {
+  let held = null;
+  let release = () => {};
+  let timer;
+  const off = () => {
+    clearTimeout(timer);
+    release();
+    held = null;
+  };
+  return async (ctx, next) => {
+    if (ctx.path === '/wtr-hold-window') {
+      if ('on' in ctx.query && held === null) {
+        held = new Promise((done) => (release = done));
+        timer = setTimeout(off, releaseAfter);
+      } else if (!('on' in ctx.query)) off();
+      ctx.body = 'ok';
+      return;
+    }
+    if (held !== null && /\/vera-select-window\.(min\.)?js$/.test(ctx.path)) await held;
+    return next();
+  };
+};
 const launchOptionsFor = (product) => {
   const chromiumArgs = { args: ['--js-flags=--expose-gc'] };
   if (!defaultLimits) return product === 'chromium' ? chromiumArgs : undefined;
@@ -210,10 +242,6 @@ const refuseStale = async (ctx, next) => {
   return undefined;
 };
 
-/** The held `./window` load, while a row holds it (see the middleware). */
-let heldWindow = null;
-let releaseWindow;
-
 export default {
   /**
    * **The root in its canonical spelling, not the launching shell's.** On Windows the drive letter's case follows how the
@@ -224,9 +252,10 @@ export default {
    * directory, not the cwd, is the checkout, so a run with `--config` from another directory roots here too.
    */
   rootDir: ROOT,
-  files: defaultLimits ? 'tests/browser/limits/**/*.test.js'
+  files: heldWindow ? 'tests/browser/held/**/*.test.js'
+    : defaultLimits ? 'tests/browser/limits/**/*.test.js'
     : production ? PRODUCTION_FILES
-    : ['tests/browser/**/*.test.js', '!tests/browser/limits/**', '!tests/browser/production/**'],
+    : ['tests/browser/**/*.test.js', '!tests/browser/limits/**', '!tests/browser/production/**', '!tests/browser/held/**'],
   nodeResolve: production ? { exportConditions: ['production'] } : true,
   plugins: [minifiedImports],
   ...(production && controlReport !== undefined ? { reporters: [defaultReporter(), controlReporter(controlReport)] } : {}),
@@ -241,24 +270,7 @@ export default {
     refuseDevelopment,
     refuseStale,
     productionSkips,
-    /**
-     * A held load of select's long-list window (`./window`), for the rows that must act before it arrives: `/wtr-hold-window?on`
-     * holds every request for its bundle until `/wtr-hold-window?off`, so a select's first open runs its first frames on the
-     * element's own draw, as a slow network gives it.
-     */
-    async (ctx, next) => {
-      if (ctx.path === '/wtr-hold-window') {
-        if ('on' in ctx.query) heldWindow ??= new Promise((release) => (releaseWindow = release));
-        else {
-          releaseWindow?.();
-          heldWindow = null;
-        }
-        ctx.body = 'ok';
-        return;
-      }
-      if (heldWindow !== null && /\/vera-select-window\.(min\.)?js$/.test(ctx.path)) await heldWindow;
-      return next();
-    },
+    ...(heldWindow ? [createHoldWindow({ releaseAfter: 3000 })] : []),
     async (ctx, next) => {
       if (ctx.path !== '/wtr-sse') return next();
       ctx.respond = false;
@@ -376,7 +388,7 @@ addEventListener('fetch', (e) => {
    * in-flight files keeps WebKit reliably able to open pages; the wall-clock cost on the full
    * suite measured under a second per engine.
    */
-  concurrency: Number(process.env.VERA_WTR_CONCURRENCY ?? 3),
+  concurrency: heldWindow ? 1 : Number(process.env.VERA_WTR_CONCURRENCY ?? 3),
   /**
    * **2026-09-18: the same symptom appeared again and is NOT load, and not concurrency.** Measured,
    * because the two paragraphs above would have sent the next person the wrong way:

@@ -1,6 +1,6 @@
 /** A long select's window held: a 10 px scroll before it arrives is the reader's, and holds (select-held.js). */
 import { expect } from '@esm-bundle/chai';
-import { ON } from './engine.js';
+import { ON } from '../engine.js';
 import { many, openHeld } from './select-held.js';
 
 it('nothing chosen, the window held: a 10 px scroll before it arrives holds', async () => {

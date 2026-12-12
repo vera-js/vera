@@ -1,6 +1,6 @@
 /** A long select's window held: a 10 px scroll, then a key moves the active row, before it arrives: the scroll holds. */
 import { expect } from '@esm-bundle/chai';
-import { ON } from './engine.js';
+import { ON } from '../engine.js';
 import { many, openHeld } from './select-held.js';
 
 it('nothing chosen, the window held: a 10 px scroll, then the active row moves by a key, before it arrives: the scroll holds', async () => {

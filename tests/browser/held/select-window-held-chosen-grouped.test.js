@@ -5,7 +5,7 @@
  * the open took, or the window reads it as the reader's.
  */
 import { expect } from '@esm-bundle/chai';
-import { ON } from './engine.js';
+import { ON } from '../engine.js';
 import { many, openHeld } from './select-held.js';
 
 it('a row chosen far down (grouped), rows of a fractional height, the window held, nobody scrolling: the row ends at its place', async () => {
