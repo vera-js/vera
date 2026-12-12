@@ -58,6 +58,29 @@ test('the vertical slice: state + show + class + on-click, live on a page', asyn
   host.remove();
 });
 
+/**
+ * Activation runs an element's directives in PRIORITY order, not attribute order: `state` (10) must exist before a
+ * reflection on the same element reads it. Written here with every reader BEFORE the state, on elements carrying one,
+ * two and three directives, so the single-match path, the two-match list and a longer sorted list are each crossed.
+ */
+test('activation: priority order beats attribute order on one element (one, two and three directives)', async () => {
+  const host = mount(`
+    <p data-vd-state="{ open: true }"></p>
+    <i data-vd-show="open" data-vd-state="{ open: true }"></i>
+    <b data-vd-class="{ lit: open }" data-vd-show="open" data-vd-state="{ open: false }"></b>`);
+  await settled();
+  const [p, i, b] = ['p', 'i', 'b'].map((tag) => host.querySelector(tag));
+  assert.deepEqual({ ...stateOf(p) }, { open: true }, 'one directive: the state is live');
+  assert.equal(i.hidden, false, 'two directives, show written first: it read the state its own element declares (open)');
+  assert.equal(b.hidden, true, 'three directives, state written last: show read open = false');
+  assert.equal(b.classList.contains('lit'), false, 'and class read it too');
+  stateOf(b).open = true;
+  await settled();
+  assert.equal(b.hidden, false, 'a write re-runs both readers: they subscribed to the state, not to a missing key');
+  assert.equal(b.classList.contains('lit'), true, 'class re-ran too');
+  host.remove();
+});
+
 test('per-key owner resolution: shadowing, and a key the inner state does not own', async () => {
   const host = mount(`
     <div data-vd-state="{ theme: 'dark', open: false }">
