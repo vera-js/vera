@@ -191,20 +191,20 @@
       "gzip": 366
     },
     "components/select": {
-      "raw": 35081,
-      "gzip": 11230
+      "raw": 35171,
+      "gzip": 11254
     },
     "select-elements": {
-      "raw": 34879,
-      "gzip": 11167
+      "raw": 34969,
+      "gzip": 11190
     },
     "select-fonts": {
       "raw": 2128,
       "gzip": 1188
     },
     "select-window": {
-      "raw": 6404,
-      "gzip": 2820
+      "raw": 6429,
+      "gzip": 2825
     },
     "hooks/listbox": {
       "raw": 4868,
