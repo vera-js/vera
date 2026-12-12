@@ -68,11 +68,21 @@ export type RemoteOptions = {
    * redirects, and nothing the page does after the answer can take it back.
    */
   readonly redirects?: boolean;
+  /**
+   * Swap markup a same-origin WebSocket pushes. Without it, a socket's messages patch state only and a markup message is
+   * refused (`stream-socket-markup`): pushed markup runs with the page's authority, and nothing on a WebSocket names the
+   * origin that answered its handshake, so a socket's markup is judged only by the address asked for. A page whose ws
+   * endpoint it controls end to end opts in here; an EventSource's markup needs no opt-in, since each message names its
+   * origin.
+   */
+  readonly socketMarkup?: boolean;
 };
 
 /** Page-level policy, set by the factory before any element activates. */
 let allowedOrigins: string[] = [];
 let headers: Record<string, string> = {};
+/** Whether a same-origin socket's markup is swapped (`remote({ socketMarkup: true })`); off, it is refused. */
+let socketMarkup = false;
 /**
  * **How a request treats a redirect, decided once per page** (`remote(options)`, not per request): `'manual'` when the
  * page sends headers of its OWN and has not opted in with `redirects: true`, else `'follow'`. The pack's own
@@ -486,10 +496,11 @@ const statusAll = (shared: SharedStream, value: string): void => {
  * object is a state patch (`_vd` reserved, reflections update themselves), anything unparseable
  * is MARKUP swapped into `into` (same-origin ONLY, absolute — a long-lived channel is a richer
  * injection target than a one-shot fetch, not a lesser one), and a JSON scalar or array is a
- * refusal. A pushed swap rides the flip door: discrete by definition, and never establishment —
- * the page rendered its own establishment before the stream opened.
+ * refusal. `refusal` is the code a markup message gets instead of a swap, or null when the connection may swap: another
+ * origin's markup never is, nor a socket's unless the page opted in. A pushed swap rides the flip door: discrete by
+ * definition, and never establishment — the page rendered its own establishment before the stream opened.
  */
-const deliver = (sub: StreamSub, data: string, sameOrigin: boolean): void => {
+const deliver = (sub: StreamSub, data: string, refusal: string | null): void => {
   let parsed: unknown;
   let isJson = true;
   try {
@@ -508,8 +519,8 @@ const deliver = (sub: StreamSub, data: string, sameOrigin: boolean): void => {
     sub.context.reject('stream-json-not-object');
     return;
   }
-  if (!sameOrigin) {
-    sub.context.reject('stream-foreign-markup');
+  if (refusal) {
+    sub.context.reject(refusal);
     return;
   }
   const into = swapTarget(sub.element, sub.into);
@@ -560,7 +571,8 @@ const ensureListening = (shared: SharedStream, names: readonly string[]): void =
         }
         shared.own = own;
       }
-      for (const sub of shared.subs) if (sub.events.includes(name)) deliver(sub, String((event as MessageEvent).data), own);
+      const refusal = own ? null : 'stream-foreign-markup';
+      for (const sub of shared.subs) if (sub.events.includes(name)) deliver(sub, String((event as MessageEvent).data), refusal);
     };
     shared.listening.set(name, dispatch);
     source.addEventListener(name, dispatch);
@@ -605,9 +617,10 @@ const connectStream = (href: string, shared: SharedStream): void => {
   socket.onmessage = (event) => {
     /**
      * A socket's messages are judged by the address ASKED for: nothing on a WebSocket says where its handshake ended, so
-     * a ws endpoint must not redirect (the docs say so).
+     * a ws endpoint must not redirect (the docs say so), and its markup is swapped only when the page opted in.
      */
-    for (const sub of shared.subs) deliver(sub, String(event.data), shared.sameOrigin);
+    const refusal = !shared.sameOrigin ? 'stream-foreign-markup' : socketMarkup ? null : 'stream-socket-markup';
+    for (const sub of shared.subs) deliver(sub, String(event.data), refusal);
   };
   socket.onerror = () => statusAll(shared, 'error');
   /**
@@ -741,9 +754,9 @@ const streamDirective: Directive = {
 };
 
 /**
- * `wireDirectives([remote])` uses same-origin defaults; `wireDirectives([remote({ allowedOrigins,
- * headers })])` configures. The dual dispatches on the engine's sigiled seams mark, implemented
- * locally so this pack imports nothing from the engine.
+ * `wireDirectives([remote])` uses same-origin defaults; `wireDirectives([remote({ allowedOrigins, headers, redirects,
+ * socketMarkup })])` configures. The dual dispatches on the engine's sigiled seams mark, implemented locally so this
+ * pack imports nothing from the engine.
  */
 const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
   /** An option this pack does not have is a mistake, and silence about it is the bug (the
@@ -751,8 +764,8 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
    *  were the two silent ones; motion already warned). */
   if (__DEV__ && options) {
     for (const key of Object.keys(options))
-      if (key !== 'allowedOrigins' && key !== 'headers' && key !== 'redirects')
-        console.warn(diagnostic('directives', 'remote()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'allowedOrigins, headers, redirects')));
+      if (key !== 'allowedOrigins' && key !== 'headers' && key !== 'redirects' && key !== 'socketMarkup')
+        console.warn(diagnostic('directives', 'remote()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'allowedOrigins, headers, redirects, socketMarkup')));
   }
   allowedOrigins = [];
   for (const entry of options?.allowedOrigins ?? []) {
@@ -764,6 +777,7 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
   }
   headers = { ...(options?.headers ?? {}) };
   redirectMode = options?.redirects !== true && Object.keys(headers).length ? 'manual' : 'follow';
+  socketMarkup = options?.socketMarkup === true;
   seams.directive(fetchDirective);
   seams.directive(streamDirective);
 };

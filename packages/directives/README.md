@@ -170,7 +170,10 @@ designed page.
   cadence: a live connection opened at activation (`http(s)` URL → server-sent events, with the
   platform's own reconnect; `ws(s)` → WebSocket, with this pack's capped-backoff reconnect —
   the one reconnect loop in the framework), each pushed JSON message a state patch, anything
-  else markup swapped into `into`, where it runs with your page's authority. Connections are
+  else markup swapped into `into`, where it runs with your page's authority. A socket's markup
+  is refused (`stream-socket-markup`) unless the page opts in with `remote({ socketMarkup: true })`:
+  nothing on a WebSocket names the origin that answered its handshake, so by default its
+  messages patch state only. Connections are
   SHARED per URL — five live regions on one
   feed hold one wire. `status` reports `connecting/open/error`; `event: 'score'` names SSE
   events; on a socket, `send: 'outbox'` makes writes to that key transmit (queued until open,

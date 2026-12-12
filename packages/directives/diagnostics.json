@@ -608,6 +608,12 @@
       "fix": "State sync keeps the newest; if every message matters, gate writes on the status key."
     },
     {
+      "code": "stream-socket-markup",
+      "params": [],
+      "message": "a WebSocket pushed markup, refused: a socket's messages patch state unless the page opts in.",
+      "fix": "Push JSON state patches, or opt in with remote({ socketMarkup: true }) when this page's ws endpoint is yours end to end."
+    },
+    {
       "code": "stream-sse-send",
       "params": [],
       "message": "an http(s) stream is receive-only — SSE has no client channel.",
