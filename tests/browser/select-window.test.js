@@ -307,6 +307,73 @@ const holds = async (select, list, row, index, by) => {
   expect(Math.abs(list.scrollTop - read) <= 1, `${ON}: the reader's place holds (${list.scrollTop}, scrolled to ${read})`).to.equal(true);
 };
 
+/**
+ * **A key that moves the active row far from the end, after the reader scrolled to the end, brings the row into view.**
+ * The end is kept as rows near it change size; a move the reader's key made is not the window's, and is where the list
+ * is now. Kept at the end instead, the list stayed there and the active row was 11,645 px above the view (Chromium, macOS,
+ * a list of fonts; every engine). The row is checked by its rect against the list's, since a row clipped by the list's
+ * scroll still reads as visible.
+ */
+for (const [key, target, label] of [['z', 1200, 'type-ahead'], ['Home', 0, 'Home']])
+  it(`scrolled to the end, then ${label}: the active row is in the list's view`, async () => {
+    const options = many(1500).map((option, i) => (i === 1200 ? { ...option, label: 'Zeta' } : option));
+    const { select, root, list, row } = await place(options);
+    select.open();
+    await frames(2);
+    /** The active row off row 0 first, so Home moves it (a key that leaves the active row where it is reveals nothing). */
+    root.querySelector('[part="trigger"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    await frames(2);
+    for (let i = 0; i < 10 && row(1499) === null; i++) {
+      list.scrollTop = list.scrollHeight;
+      await frames(3);
+    }
+    expect(row(1499) !== null && row(target)?.hasAttribute('data-active') !== true, `${ON}: CONTROL: at the end, the last row drawn, row ${target} not active yet`).to.equal(true);
+    root.querySelector('[part="trigger"]').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await until(() => row(target)?.hasAttribute('data-active') === true, `row ${target} active`, 4000);
+    await frames(6);
+    const r = row(target)?.getBoundingClientRect();
+    const l = list.getBoundingClientRect();
+    expect(r !== undefined && r.bottom <= l.bottom + 1 && r.top >= l.top - 1, `${ON}: row ${target} in view (${r?.top}..${r?.bottom} in ${l.top}..${l.bottom}, scrollTop ${list.scrollTop})`).to.equal(true);
+  });
+
+/** At the end, the list's own changes keep the end: options added there leave the reader at the new end (the window's
+ * move, not the reader's, so the end is not read again). A guard beside the rows above. */
+it('scrolled to the end, then options added at the end: the new last row is in the list\'s view', async () => {
+  const { select, list, row } = await place(many(1500));
+  select.open();
+  await frames(2);
+  for (let i = 0; i < 10 && row(1499) === null; i++) {
+    list.scrollTop = list.scrollHeight;
+    await frames(3);
+  }
+  expect(row(1499) !== null, `${ON}: CONTROL: at the end, the last row drawn`).to.equal(true);
+  select.options = many(1600);
+  await frames(8);
+  const r = row(1599)?.getBoundingClientRect();
+  const l = list.getBoundingClientRect();
+  expect(r !== undefined && r.bottom <= l.bottom + 1 && r.top >= l.top - 1, `${ON}: row 1599 in view (${r?.top}..${r?.bottom} in ${l.top}..${l.bottom})`).to.equal(true);
+});
+
+it('scrolled to the end and closed, then a row far up chosen: the reopen shows it in the list\'s view', async () => {
+  const { select, list, row } = await place(many(1500));
+  select.open();
+  await frames(2);
+  for (let i = 0; i < 10 && row(1499) === null; i++) {
+    list.scrollTop = list.scrollHeight;
+    await frames(3);
+  }
+  expect(row(1499) !== null, `${ON}: CONTROL: at the end, the last row drawn`).to.equal(true);
+  select.close();
+  await frames(2);
+  select.value = 'v300';
+  select.open();
+  await until(() => row(300) !== null, 'row 300 drawn', 4000);
+  await frames(6);
+  const r = row(300).getBoundingClientRect();
+  const l = list.getBoundingClientRect();
+  expect(r.bottom <= l.bottom + 1 && r.top >= l.top - 1, `${ON}: row 300 in view (${r.top}..${r.bottom} in ${l.top}..${l.bottom}, scrollTop ${list.scrollTop})`).to.equal(true);
+});
+
 it('nothing chosen: a 10 px scroll in the open\'s first frame holds', async () => {
   const { select, list, row } = await place(many(1500));
   await holds(select, list, row, 0, 10);

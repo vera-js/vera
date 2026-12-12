@@ -336,6 +336,8 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
       if (list.scrollTop === mark.$at) {
         list.scrollTop = top;
         placed = list.scrollTop;
+        /** The open places its own row: a list left at its end before a close is not at its end now. */
+        ended = false;
       } else {
         /** The reader's place: read now, before a re-price moves the end, whether it is the list's end, which it stays at. */
         shown = -1;
@@ -388,6 +390,12 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
      */
     const clamped = list.scrollTop < left && list.scrollTop >= list.scrollHeight - list.clientHeight - 1;
     const theirs = !clamped && Math.abs(list.scrollTop - left) >= 1;
+    /**
+     * A move that is not the window's is where the list is now, at its end or not. Read only in the reader's scroll frame,
+     * the end outlived a key's move: scrolled to the end, a type-ahead to a row far up (or Home) put the list back at its
+     * end, the active row 11,645 px above the view in a list of fonts (Chromium, macOS; the same on Firefox and WebKit).
+     */
+    if (theirs) ended = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
     /**
      * The rows changed under the held row (a search, options replaced): another value is at its index now. The list starts
      * again at its top, as a filtered list shows its first match first; holding it would keep the view where that option
