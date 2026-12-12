@@ -36,6 +36,15 @@ const PREVIEW = 'display:block;block-size:1.75em;line-height:1.75;max-inline-siz
 /** Whether it is drawn. A menu that is closed by `visibility` has boxes, and its fonts would load. */
 const isSeen = (node: HTMLElement): boolean => node.checkVisibility?.({ visibilityProperty: true }) ?? true;
 
+/**
+ * Marks a preview whose face did not load: `data-font="failed"`, and dimmed by a custom property, which reaches through
+ * the shadow root (a page sets it on the select, or on :root).
+ */
+const markFailed = (node: HTMLElement): void => {
+  node.setAttribute('data-font', 'failed');
+  node.style.opacity = 'var(--vera-select-font-failed-opacity, 0.5)';
+};
+
 /** Draws each node once it is near the eye, with one observer for all. */
 const whenSeen = (win: Window & typeof globalThis, draw: (node: HTMLElement) => void): ((node: HTMLElement) => void) => {
   if (win.IntersectionObserver === undefined) return draw;
@@ -87,19 +96,31 @@ export const fontOptions = (options: readonly SelectOption[], { sample, preview,
    * rejection, or one whose status is "error"), never by `check()`, which says yes for a family the page declares no face
    * of. A family with no face of the page's (one of the computer's) loads to none and is not ours to judge. A loaded face
    * writes nothing.
+   *
+   * **Each family is judged once.** A long list draws its rows anew as it is read, so a row seen again is a new node, and
+   * a load for each node took about 0.4 ms of every type-ahead jump across a list of 1,500 fonts (Chromium, macOS), where
+   * the eager list, which kept its nodes, loaded each once. The verdict is kept for the list's options, and a node of a family
+   * judged is marked as it is drawn. The first row's text picks which subset of a family's faces loads: a face that fails
+   * only for another subset goes unmarked.
    */
+  const judged = new Map<string, boolean | Promise<boolean>>();
   const show = whenSeen(win, (node) => {
     const family = families.get(node) as string;
     node.style.setProperty('font-family', family);
-    const failed = () => {
-      node.setAttribute('data-font', 'failed');
-      /** A custom property, which reaches through the shadow root: a page sets it on the select, or on :root. */
-      node.style.opacity = 'var(--vera-select-font-failed-opacity, 0.5)';
-    };
-    /** A document with no face set (a test's) has nothing to load. */
-    void (win.document.fonts as FontFaceSet | undefined)?.load(`1em ${family}`, node.textContent ?? undefined).then((faces) => {
-      if (faces.some((face) => face.status === 'error')) failed();
-    }, failed);
+    let verdict = judged.get(family);
+    if (verdict === undefined) {
+      /** A document with no face set (a test's) has nothing to load. */
+      const loading = (win.document.fonts as FontFaceSet | undefined)?.load(`1em ${family}`, node.textContent ?? undefined);
+      if (loading === undefined) return;
+      verdict = loading.then(
+        (faces) => !faces.some((face) => face.status === 'error'),
+        () => false
+      );
+      judged.set(family, verdict);
+      void verdict.then((loaded) => judged.set(family, loaded));
+    }
+    if (verdict === false) markFailed(node);
+    else if (verdict !== true) void verdict.then((loaded) => loaded || markFailed(node));
   });
   return all.map((option) => {
     const family = option.iconAfter == null ? (preview === undefined ? option.value : preview(option)) : null;
