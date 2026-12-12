@@ -159,6 +159,21 @@
       "message": "motion-group {key}: is a selector matching one element on the page."
     },
     {
+      "code": "motion-group-translate-z-fix",
+      "params": [
+        "key"
+      ],
+      "message": "motion-group {key}: is true or false; using the page's value."
+    },
+    {
+      "code": "motion-group-unknown-key",
+      "params": [
+        "key"
+      ],
+      "message": "motion-group has no key {key}; it is ignored.",
+      "fix": "A group takes axis, scroller, inertia, inertia-ease, ease and translate-z-fix."
+    },
+    {
       "code": "motion-inertia-ease-at-zero",
       "params": [],
       "message": "inertia-ease does nothing at inertia: 0 — it shapes the catch-up, and 0 means the values track scroll exactly with no transition to shape.",

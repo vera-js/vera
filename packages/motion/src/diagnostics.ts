@@ -105,6 +105,11 @@ export const PROSE: Record<string, Prose> = {
   'motion-group-axis': (key) => [`motion-group ${key}: is 'vertical' or 'horizontal'.`],
   'motion-group-scroller': (key) => [`motion-group ${key}: is a selector matching one element on the page.`],
   'motion-group-duration': (key) => [`motion-group ${key}: must be a number from 0 to 3600.`],
+  'motion-group-unknown-key': (key) => [
+    `motion-group has no key ${key}; it is ignored.`,
+    'A group takes axis, scroller, inertia, inertia-ease, ease and translate-z-fix.',
+  ],
+  'motion-group-translate-z-fix': (key) => [`motion-group ${key}: is true or false; using the page's value.`],
   'motion-breakpoint-unusable': (name) => [`breakpoint ${name} is not a usable [min, max]; ignoring it.`],
   'motion-option-not-boolean': (key, given) => [`${key} must be true or false, not ${given}; using the default.`],
   'motion-option-unusable': (name, given, fallback) => [

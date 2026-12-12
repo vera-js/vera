@@ -189,6 +189,19 @@ const regions = new WeakMap<Element, Region>();
 let pageRegion: Region | null = null;
 
 const regionOptions = (config: Readonly<Record<string, unknown>>, reportKey: (key: string, code: string) => void): RegionOptions => {
+  /**
+   * Development only, the way `scroll()`'s own unknown option is named: a misspelled key (`intertia`) was ignored in
+   * silence and the group ran on the page's value with nothing said. The six keys are the ones read below; omni's
+   * `data-omni-motion-group` raises the same code.
+   */
+  if (__DEV__) {
+    for (const key of Object.keys(config)) {
+      if (!['axis', 'scroller', 'inertia', 'inertia-ease', 'ease', 'translate-z-fix'].includes(key)) reportKey(key, 'motion-group-unknown-key');
+    }
+    if (config['translate-z-fix'] !== undefined && typeof config['translate-z-fix'] !== 'boolean') {
+      reportKey('translate-z-fix', 'motion-group-translate-z-fix');
+    }
+  }
   let axis: 'vertical' | 'horizontal' = 'vertical';
   const axisGiven = config['axis'];
   if (axisGiven !== undefined) {

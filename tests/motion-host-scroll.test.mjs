@@ -263,3 +263,19 @@ test('a played value with two scroll halves waits for the scroll driver, then st
   });
   assert.match(p.el('t').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'started by classic once the driver is wired');
 });
+
+test('a group names a key it does not have and a translate-z-fix that is not a boolean (development only), beside the axis refusal both builds raise', async () => {
+  const group = `{ axis: 'diagonal', intertia: 1, 'translate-z-fix': 'yes', inertia: 0.2 }`;
+  const p = await page(`<div data-vd-motion-group="${group}"><div id="s" data-vd-motion="${SCROLLED}"></div></div>`);
+  const seen = await quiet(async () => {
+    p.kernel.wireDirectives([p.motion, p.transition, p.scroll]);
+    await tick();
+  });
+  const raised = (code) => seen.filter((line) => line.includes(code));
+  assert.equal(raised('motion-group-axis').length, 1, `CONTROL: the axis refusal is raised in both builds: ${seen}`);
+  const dev = !isProduction;
+  assert.equal(raised('motion-group-unknown-key').length, dev ? 1 : 0, `the misspelled key: ${seen}`);
+  if (dev) assert.match(raised('motion-group-unknown-key')[0], /intertia/, 'named by the key');
+  assert.equal(raised('motion-group-translate-z-fix').length, dev ? 1 : 0, `the non-boolean: ${seen}`);
+  assert.equal(seen.length, dev ? 3 : 1, `nothing else, and the known keys (inertia) say nothing: ${seen}`);
+});
