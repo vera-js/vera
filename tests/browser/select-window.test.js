@@ -449,12 +449,25 @@ it('a long select of fonts: the open asks only for faces in sight, and the last 
 });
 
 /**
- * **A scroll is read against the prices it was made in.** A list of fonts draws rows taller than the built-in estimate (40
- * px on macOS, 32 estimated), so the open's first measure prices every row again, and the list takes its new total only
+ * **A scroll is read against the prices it was made in.** A list of fonts whose rows are taller than the built-in estimate
+ * (40 px on macOS, 32 estimated; pinned here at 40 px, so they are on every OS) has the open's first
+ * measure price every row again, and the list takes its new total only
  * when the draw after that runs. A page busy enough to put that draw off (as the race's page did, on Chromium) lets a
  * reader scroll the old list in between. These rows put the draw off with a scheduler that holds it, scroll, then let it
  * run; each says first that the draw was held and the list still had its old total (CONTROL).
  */
+/**
+ * Rows of 40 px on every OS, whatever its fonts draw: the open's first measure always prices them again (32 is the estimate).
+ */
+const tall = async (run) => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = 'vera-select::part(option) { box-sizing: border-box; block-size: 40px; overflow: hidden }';
+  try {
+    await run();
+  } finally {
+    style.remove();
+  }
+};
 const fontList = (count) => fontOptions(Array.from({ length: count }, (_, i) => ({ label: `Row ${i}`, value: `"Vera gap ${i}", serif` })));
 /** Answers the row the old list had at the reader's place: the rows drawn, as they measured, then the gap below them at
  *  the built-in 32 px a row not yet measured is priced at. */
@@ -481,15 +494,15 @@ const scrollInGap = async (select, root, list, to) => {
   return cut;
 };
 
-it('fonts: a scroll to the end made while the re-priced list waits for its draw reaches the end, the last row in view', async () => {
+it('fonts: a scroll to the end made while the re-priced list waits for its draw reaches the end, the last row in view', () => tall(async () => {
   const { select, root, list, row, inView } = await place(fontList(1500));
   await scrollInGap(select, root, list, (height) => height);
   await until(() => row(1499) !== null, 'row 1499 drawn', 4000);
   const at = inView(row(1499));
   expect(at >= 0 && at + row(1499).getBoundingClientRect().height <= list.clientHeight + 1, `${ON}: row 1499 at ${at} of ${list.clientHeight}`).to.equal(true);
-});
+}));
 
-it('fonts: a scroll to the middle made while the re-priced list waits for its draw shows the row the reader\'s place cut, not the row the new prices put there', async () => {
+it('fonts: a scroll to the middle made while the re-priced list waits for its draw shows the row the reader\'s place cut, not the row the new prices put there', () => tall(async () => {
   const { select, root, list, drawn, inView } = await place(fontList(1500));
   const cut = await scrollInGap(select, root, list, (height) => Math.round(height / 2));
   /** CONTROL: the reader's place is near the middle, far from where the new prices alone put it (about 600). */
@@ -497,4 +510,64 @@ it('fonts: a scroll to the middle made while the re-priced list waits for its dr
   const top = drawn().find((option) => inView(option) + option.getBoundingClientRect().height > 0);
   const index = Number(top?.dataset.index);
   expect(Math.abs(index - cut) <= 2, `${ON}: the row at the top edge is ${index}, not ${cut}, the row the reader's place cut`).to.equal(true);
-});
+}));
+
+it('fonts: a search typed while the re-priced list waits for its draw starts the results at their top', () => tall(async () => {
+  const { select, root, list, row } = await place(fontList(1500));
+  select.setAttribute('searchable', '');
+  await frames(2);
+  select.open();
+  const before = list.scrollHeight;
+  const held = [];
+  setRenderScheduler((run) => held.push(run));
+  try {
+    await frames(2);
+    expect(held.length > 0 && list.scrollHeight === before, `${ON}: CONTROL: the re-price's draw was held (${held.length}) and the list kept ${before}`).to.equal(true);
+    const search = root.querySelector('[part="search"]');
+    search.value = 'Row 14';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+  } finally {
+    setRenderScheduler(microtask);
+    for (const run of held) run();
+  }
+  await until(() => row(0)?.textContent.includes('Row 14'), 'the first match drawn', 4000);
+  await frames(3);
+  expect(list.scrollTop < 1 && row(0).textContent.includes('Row 14'), `${ON}: scrollTop ${list.scrollTop}, row 0 ${row(0)?.textContent.trim()}`).to.equal(true);
+}));
+
+/** Closed before the re-priced list is drawn, then opened again with nobody scrolling: the open's own place is exact. */
+const closeInGap = async (select, list, scrollTo) => {
+  select.open();
+  const held = [];
+  setRenderScheduler((run) => held.push(run));
+  try {
+    await frames(2);
+    expect(held.length > 0, `${ON}: CONTROL: the re-price's draw was held (${held.length})`).to.equal(true);
+    if (scrollTo !== undefined) list.scrollTop = scrollTo(list.scrollHeight);
+    await frames(1);
+    select.close();
+  } finally {
+    setRenderScheduler(microtask);
+    for (const run of held) run();
+  }
+  await frames(3);
+  select.open();
+};
+
+it('fonts: closed before the re-priced list is drawn, the next open places the chosen row exactly', () => tall(async () => {
+  const { select, list, row, inView } = await place(fontList(1500));
+  select.value = '"Vera gap 1200", serif';
+  await frames(2);
+  await closeInGap(select, list);
+  await until(() => row(1200) !== null, 'row 1200 drawn', 4000);
+  await frames(4);
+  expect(Math.abs(inView(row(1200))) <= 1, `${ON}: row 1200 at ${inView(row(1200))}`).to.equal(true);
+}));
+
+it('fonts: scrolled and closed before the re-priced list is drawn, with nothing chosen the next open starts at the top', () => tall(async () => {
+  const { select, list, row } = await place(fontList(1500));
+  await closeInGap(select, list, (height) => Math.round(height / 2));
+  await until(() => row(0) !== null, 'row 0 drawn', 4000);
+  await frames(4);
+  expect(list.scrollTop < 1, `${ON}: scrollTop ${list.scrollTop}`).to.equal(true);
+}));
