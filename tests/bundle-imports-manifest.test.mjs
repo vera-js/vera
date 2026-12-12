@@ -86,15 +86,29 @@ const allowedFor = (p) => {
   }
   return allowed;
 };
+/**
+ * **One bundle inlines another package by design**, named here with the one package it may carry, by bundle file (both
+ * builds): `vera-motion-starter` is the reveal page in one file, the directives kernel built in beside the motion host,
+ * so a page loads it alone (`packages/motion/src/starter-entry.ts`). Declaring `@verajs/directives` instead would keep
+ * the kernel external in the development build, which would then be two files. Every other motion bundle is held to the
+ * rule above, and an allowance no bundle uses fails, so it cannot outlive the bundle.
+ */
+const INLINES = { 'vera-motion-starter': 'directives' };
+const bundleName = (file) => file.split('/').pop().replace(/(?:\.min)?\.js$/, '');
 for (const p of packages)
   test(`${p.name}: its bundles carry only its own, the shared packages' and its dependencies' source`, () => {
     const allowed = allowedFor(p);
     const foreign = new Set();
+    const used = new Set();
     for (const file of [...p.dev, ...p.prod].filter((f) => existsSync(`${f}.map`)))
       for (const source of JSON.parse(readFileSync(`${file}.map`, 'utf8')).sources) {
         /** `../src/x.ts` is the package's own; `../../<dir>/src/x.ts` another package's. */
         const dir = /^(?:\.\.\/)+([a-z-]+)\/src\//.exec(source)?.[1];
-        if (dir !== undefined && !source.startsWith('../src/') && !allowed.has(dir)) foreign.add(`${dir} (${source})`);
+        if (dir === undefined || source.startsWith('../src/') || allowed.has(dir)) continue;
+        if (INLINES[bundleName(file)] === dir) used.add(bundleName(file));
+        else foreign.add(`${dir} (${source})`);
       }
     assert.deepEqual([...foreign], [], `${p.name}'s bundles were built from another package's source`);
+    const mine = Object.keys(INLINES).filter((name) => [...p.dev, ...p.prod].some((f) => bundleName(f) === name));
+    assert.deepEqual(mine.filter((name) => !used.has(name)), [], `${p.name}: an INLINES allowance no bundle uses: remove it`);
   });
