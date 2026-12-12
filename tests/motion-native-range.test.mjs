@@ -9,7 +9,7 @@ import { JSDOM } from 'jsdom';
 import { load } from './dist.mjs';
 
 const dom = new JSDOM('<body><div id="x">r</div></body>');
-const { parseMotion, generateSimple } = await load('motion');
+const { parseMotion, writePath: { generateSimple } } = await load('motion/internal');
 
 const rangeFor = (extra) => {
   const parsed = parseMotion(dom.window.document.getElementById('x'),

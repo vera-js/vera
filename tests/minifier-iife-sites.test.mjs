@@ -245,7 +245,6 @@ const PINS = {
   'packages/inserts/dist/vera-inserts.min.js': 0,
   'packages/jsx/dist/vera-jsx-standalone.min.js': 6,
   'packages/jsx/dist/vera-jsx.min.js': 3,
-  'packages/motion/dist/vera-motion-client.min.js': 5,
   'packages/motion/dist/vera-motion-host.min.js': 9, // the lean host, new: raced with its page (kernel, host, transition)
   'packages/motion/dist/vera-motion-host-ssr.min.js': 6, // the lean host on a server, new: runs once per rendered page, never in a browser
   'packages/motion/dist/vera-motion-internal.min.js': 34, // 33 → 34 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, its one caller here, run once per render; 34 → 33 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
@@ -260,7 +259,6 @@ const PINS = {
   'packages/motion/dist/vera-motion-path.min.js': 1, // a pack: rows handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-sequence.min.js': 16, // a pack: its rows and classic's frame drawer (frames.ts), handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-split.min.js': 13, // the retired split as a kernel directive, carried as is: classic's parse + schema reporting it reads (2026-12-07)
-  'packages/motion/dist/vera-motion.min.js': 16,
   'packages/renderer/dist/vera-renderer-elements.min.js': 4,
   'packages/renderer/dist/vera-renderer-hydrate-slots.min.js': 0,
   'packages/renderer/dist/vera-renderer-hydration.min.js': 2,

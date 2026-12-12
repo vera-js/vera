@@ -73,8 +73,8 @@ export const contentHash = (text: string): string => {
 
 /**
  * There is deliberately NO hex twin of the above. One existed briefly, to check this function
- * against the shared cross-engine corpus — and it shipped in `vera-motion.min.js` and
- * `vera-motion-client.min.js`, verification-only code in every consumer's bundle. The corpus check
+ * against the shared cross-engine corpus — and it was shipped in `vera-motion.min.js` and
+ * `vera-motion-client.min.js` (both bundles since retired), verification-only code in every consumer's bundle. The corpus check
  * now DECODES a name back to its 64 bits (`tests/motion-registry-hash.test.mjs`), which costs
  * nothing here and tests strictly more: a hex twin shares the hash but bypasses the encoding, so a
  * mis-packed name would pass while every generated rule name was wrong.

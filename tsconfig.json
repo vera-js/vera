@@ -106,14 +106,8 @@
       "@verajs/motion": [
         "./packages/motion/src/host-entry.ts"
       ],
-      "@verajs/motion/core": [
-        "./packages/motion/src/core-entry.ts"
-      ],
       "@verajs/motion/ssr": [
         "./packages/motion/src/ssr-entry.ts"
-      ],
-      "@verajs/motion/client": [
-        "./packages/motion/src/client-entry.ts"
       ],
       "@verajs/motion/internal": [
         "./packages/motion/src/internal-entry.ts"

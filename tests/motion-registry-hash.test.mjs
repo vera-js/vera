@@ -45,8 +45,8 @@ test('the hash is pure string math — no environment in it', () => {
  * before the widening, and a vector file is the one place that record costs nothing.
  *
  * **The name is DECODED here rather than asked for in hex, and that is deliberate twice over.**
- * A `contentHashHex` existed for exactly this assertion and shipped in `vera-motion.min.js` and
- * `vera-motion-client.min.js` — verification-only code in every user's bundle. Decoding also tests
+ * A `contentHashHex` existed for exactly this assertion and was shipped in `vera-motion.min.js` and
+ * `vera-motion-client.min.js` (both bundles since retired) — verification-only code in every user's bundle. Decoding also tests
  * strictly more: a hex twin shares the hash function but bypasses the ENCODING, so a bug that spelled
  * the 64 bits wrongly would pass here while every generated name was wrong. This route fails on
  * either.

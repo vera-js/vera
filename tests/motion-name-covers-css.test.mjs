@@ -35,7 +35,7 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame'])
   globalThis[key] = key === 'window' ? dom.window : dom.window[key];
 
-const { fromAttribute } = await load('motion');
+const { fromAttribute } = (await load('motion/internal')).writePath;
 const { settings } = await load('motion/internal');
 
 /** A body that generates real rules under every variant, so each row actually has CSS to compare.

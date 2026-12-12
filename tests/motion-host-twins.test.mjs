@@ -69,7 +69,7 @@ test('paint\'s landed check and the lean host\'s refusesUrl refuse the same valu
 });
 
 test('the lean stagger property, in the transition driver and the stagger module, is the full engine\'s STAGGER_PROPERTY', async () => {
-  const { STAGGER_PROPERTY } = await load('motion');
+  const { STAGGER_PROPERTY } = (await load('motion/internal')).keyframeRegistry;
   assert.match(STAGGER_PROPERTY, /^--vm-/, 'CONTROL: the full engine must export its stagger property');
   /** Read from the BUILT driver, in this build: the bundle is what a page runs, and both builds must carry the name. */
   for (const bundle of ['motion/transition', 'motion/stagger']) {

@@ -52,10 +52,8 @@ export const MODULES = [
   { pkg: 'directives-query', dir: 'directives', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },
   { pkg: 'directives-sensors', dir: 'directives', dist: 'packages/directives/dist/vera-directives-sensors.min.js', what: 'the sensors pack — environment to state' },
   { pkg: 'directives-remote', dir: 'directives', dist: 'packages/directives/dist/vera-directives-remote.min.js', what: 'the remote pack — server-driven interactions' },
-  /** The @verajs/motion package (the cut, 2026-09-10) — the three adoption entries. */
-  { pkg: 'motion', dist: 'packages/motion/dist/vera-motion.min.js', what: 'the motion engine — compiler + writer, no directives engine, no packs' },
+  /** The @verajs/motion package: the server emitter, then the lean host and its modules. */
   { pkg: 'motion-ssr', dir: 'motion', dist: 'packages/motion/dist/vera-motion-ssr.min.js', what: 'renderMotion — mark a server document, emit its sheet' },
-  { pkg: 'motion-client', dir: 'motion', dist: 'packages/motion/dist/vera-motion-client.min.js', what: 'the reader — delivery, drive and functions, no compiler' },
   /** The lean host on the directives kernel, its play-once driver and its opt-in modules. */
   { pkg: 'motion-host', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host.min.js', what: 'the lean host — data-vd-motion compiled into content-named rules, on the kernel' },
   { pkg: 'motion-transition', dir: 'motion', dist: 'packages/motion/dist/vera-motion-transition.min.js', what: 'the play-once driver — the trigger and the transition rules' },

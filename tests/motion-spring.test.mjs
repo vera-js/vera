@@ -11,7 +11,7 @@ import { load } from './dist.mjs';
 
 const dom = new JSDOM('<body><div id="x">r</div></body>');
 globalThis.document = dom.window.document;
-const { parseMotion, generateSimple } = await load('motion');
+const { parseMotion, writePath: { generateSimple } } = await load('motion/internal');
 const ctx = () => ({ rejected: [], dropped: [], windowSize: { width: 900, height: 800 } });
 const gen = (v) => generateSimple(parseMotion(dom.window.document.getElementById('x'), v, ctx()));
 

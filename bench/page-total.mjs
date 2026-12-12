@@ -225,7 +225,7 @@ if (!unmet.length && naive !== total.gzip) {
  *
  * **WHAT IT CANNOT CATCH, measured rather than assumed.** An import that is never EXERCISED is not
  * necessarily tree-shaken: replacing motion's `use` with a bare
- * `import { parseMotion } from '@verajs/motion/core';` still produced a large marginal cost, because
+ * `import { parseMotion } from '@verajs/motion/internal';` still produced a large marginal cost, because
  * esbuild keeps a module it cannot prove side-effect-free. So the guard catches "this part
  * contributed nothing", which is the symptom that makes the TOTAL wrong — it does not catch "this
  * part was imported but not used", which makes the total right and the *attribution* generous.

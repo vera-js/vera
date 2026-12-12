@@ -29,7 +29,9 @@
  * its `<style>` fallback there and a node-side pin would observe a different code path.
  */
 import { expect } from '@esm-bundle/chai';
-import { contentHash, acquire, release } from '../../packages/motion/dist/development/vera-motion.js';
+import { keyframeRegistry } from '../../packages/motion/dist/development/vera-motion-internal.js';
+
+const { contentHash, acquire, release } = keyframeRegistry;
 
 /** The pair that collided at 32 bits, kept as DATA rather than recomputed — a search is not a spec,
  *  and the point of keeping them is that they must no longer collide. */

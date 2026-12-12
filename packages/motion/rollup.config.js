@@ -2,14 +2,11 @@ import { defaultRollupConfig } from '../../defaultRollupConfig.js';
 import pkg from './package.json' with { type: 'json' };
 
 /**
- * Eleven builds: three of them the ADOPTION surface (the lean entries the embedder calculus was
- * run on), one first-party seam, and the lean host with its driver and modules:
+ * Fourteen builds: the server emitter, one first-party seam, and the lean host with its drivers and modules.
+ * The bare name `vera-motion` was retired with `./core` and `./client` (2026-12-12) and no build takes it: a stale
+ * `vera-motion.min.js` must never resolve to a different bundle.
  *
- * - `vera-motion` — `./core` (and the package root): compiler + writer, no engine, no packs.
- *   The bundle whose published size the adoption story quotes.
  * - `vera-motion-ssr` — `renderMotion` for a server document; what the CLI drives.
- * - `vera-motion-client` — the READER: delivery + drive + functions, NO compiler — the
- *   front-end cost for embedders whose server generates everything.
  * - `vera-motion-internal` — the first-party embedder surface (directives' retired September motion
  *   pack wired it); no stability promise beyond the two first parties.
  * - `vera-motion-host` — `./host`: the lean host for the directives kernel (`data-vd-motion` compiled into
@@ -25,9 +22,7 @@ import pkg from './package.json' with { type: 'json' };
  * other (its registries are its own), so the CDN two-bundle rule holds by construction.
  */
 export default [
-  defaultRollupConfig(pkg.filename, [], /^_[a-z]/, { input: 'src/core-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-ssr`, [], /^_[a-z]/, { input: 'src/ssr-entry.ts' }),
-  defaultRollupConfig(`${pkg.filename}-client`, [], /^_[a-z]/, { input: 'src/client-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-internal`, [], /^_[a-z]/, { input: 'src/internal-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-host`, [], /^_[a-z]/, { input: 'src/host-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-transition`, [], /^_[a-z]/, { input: 'src/transition-entry.ts' }),

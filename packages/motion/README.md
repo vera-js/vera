@@ -13,15 +13,13 @@ intended adoption end state and is **under review**, not a committed plan. (This
 described that package as existing. It does not: Packagist returns 404 for `verajs/motion`, and there
 is no `Vera\Motion` namespace.)
 
-On a vera page, wire the lean host and a driver into the directives kernel (see [The lean host](#the-lean-host)). The
-other entries are the **embedder surface** — for platforms that generate motion CSS server-side, drive timelines from
-their own runtime, or emit first frames at build time.
+On a vera page, wire the lean host and a driver into the directives kernel (see [The lean host](#the-lean-host)). A
+platform that generates motion CSS on a server, or emits first frames at build time, uses `./ssr` (or `./host-ssr`
+for the lean host's elements).
 
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
-| `./core` | <!--size:motion.gzip.bytes-->13 257 B<!--/size:motion.gzip.bytes--> | compiler + writer: parse the attribute, generate the CSS, name it deterministically |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 399 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
-| `./client` | <!--size:motion-client.gzip.bytes-->3 401 B<!--/size:motion-client.gzip.bytes--> | the reader: delivery, drive and registered functions, **no compiler** — the front-end cost when a server generated everything |
 | `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 299 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./transition` | <!--size:motion-transition.gzip.bytes-->873 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
 | `./scroll` | <!--size:motion-scroll.gzip.bytes-->22 626 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
@@ -36,7 +34,7 @@ their own runtime, or emit first frames at build time.
 | `./starter` | <!--size:motion-starter.gzip.bytes-->5 972 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./transition` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
-third-party embedder belongs on `./core`.
+third-party embedder uses `./ssr` on the server and the lean host on the page.
 
 ## One file for a reveal page
 

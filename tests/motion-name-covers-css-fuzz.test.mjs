@@ -32,7 +32,7 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame'])
   globalThis[key] = key === 'window' ? dom.window : dom.window[key];
 
-const { fromAttribute } = await load('motion');
+const { fromAttribute } = (await load('motion/internal')).writePath;
 const { settings } = await load('motion/internal');
 
 const SEEDS = extendSeeds([0x5eed01, 0x5eed02, 0x5eed03, 0x5eed04, 0x5eed05]);

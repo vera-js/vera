@@ -60,8 +60,8 @@ const fnv1a32 = (text) => {
 test('a rule name is a function of its content, never of what was named before it', async () => {
   /** Two independent module instances, so each carries its own registry state. The query string is
    *  what makes the second import a separate module rather than a cache hit. */
-  const first = await load('motion', '?order=left-first');
-  const second = await load('motion', '?order=right-first');
+  const first = (await load('motion/internal', '?order=left-first')).keyframeRegistry;
+  const second = (await load('motion/internal', '?order=right-first')).keyframeRegistry;
 
   assert.equal(
     fnv1a32(LEFT),

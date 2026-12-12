@@ -26,20 +26,10 @@
       "development": "./dist/development/vera-motion-host.js",
       "default": "./dist/vera-motion-host.min.js"
     },
-    "./core": {
-      "types": "./dist/development/vera-motion.d.ts",
-      "development": "./dist/development/vera-motion.js",
-      "default": "./dist/vera-motion.min.js"
-    },
     "./ssr": {
       "types": "./dist/development/vera-motion-ssr.d.ts",
       "development": "./dist/development/vera-motion-ssr.js",
       "default": "./dist/vera-motion-ssr.min.js"
-    },
-    "./client": {
-      "types": "./dist/development/vera-motion-client.d.ts",
-      "development": "./dist/development/vera-motion-client.js",
-      "default": "./dist/vera-motion-client.min.js"
     },
     "./internal": {
       "types": "./dist/development/vera-motion-internal.d.ts",
