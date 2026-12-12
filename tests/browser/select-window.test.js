@@ -587,7 +587,12 @@ it('fonts: closed before the re-priced list is drawn, the next open places the c
   expect(Math.abs(inView(row(1200))) <= 1, `${ON}: row 1200 at ${inView(row(1200))}`).to.equal(true);
 }));
 
-it('fonts: scrolled and closed before the re-priced list is drawn, with nothing chosen the next open starts at the top', () => tall(async () => {
+/**
+ * Not a stale-prices row: the settle the held draw's layout reports reads the old prices before the next open, and the
+ * reader's scroll frame has already made their place the window's own (measured on Chromium, macOS). It pins that a
+ * reopen with nothing chosen, after a scroll and a close in that frame, starts at the top.
+ */
+it('fonts: after a scroll and a close while the re-priced list waits for its draw, a reopen with nothing chosen starts at the top', () => tall(async () => {
   const { select, list, row } = await place(fontList(1500));
   await closeInGap(select, list, (height) => Math.round(height / 2));
   await until(() => row(0) !== null, 'row 0 drawn', 4000);

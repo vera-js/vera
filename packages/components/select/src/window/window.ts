@@ -158,8 +158,8 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
   /**
    * The row an open shows, until the settle after it has measured the rows drawn: the open scrolls to the row's estimated
    * offset, and the rows drawn above it (about a view) then measure their real size, which moves it by however much they
-   * differ from the estimate. Rows of the built-in size move it by nothing (Windows); taller or shorter ones (Linux's fonts,
-   * a page's own rows) left it below or above the view. -1: none.
+   * differ from the estimate. Rows of the built-in size would move it by nothing, but few measure it (33 px on Windows,
+   * 30.5 on macOS Chromium, Linux's fonts, a page's own rows), and those left it below or above the view. -1: none.
    */
   let shown = -1;
   /**
@@ -247,8 +247,9 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
      * **Rows added at the end keep the sizes measured above them.** A list that loads more as it is read grows under the
      * reader; starting the range again, at the measured mean, moved every row not yet measured by the difference between
      * the mean and the estimate it was placed at, so the view landed elsewhere and the row being read was no longer drawn.
-     * Rows measure the built-in estimate on Windows, where that difference is 0; on Linux's fonts, or with a page's taller
-     * rows, it is not (CI, Chromium, Firefox and WebKit). Fewer rows is another list (a search, options replaced), whose
+     * Rows seldom measure the built-in estimate, so that difference is seldom 0: Windows draws them at 33 px (plain and
+     * grouped; a list of fonts at 40, Chromium, Firefox and WebKit), macOS Chromium at 30.5, and Linux's fonts and a page's
+     * own rows at their own sizes (CI, Chromium, Firefox and WebKit). Fewer rows is another list (a search, options replaced), whose
      * rows are other options at each index: that one starts again. A list that grows back (a search cleared) keeps the few
      * sizes it had, which its rows re-measure as they are drawn.
      */
@@ -414,10 +415,10 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
      * a re-price leaves moves by at least half a pixel a row over more than 200 rows, so it never equals the old one by
      * chance. Two paths reach here with `prior` from another moment, and need no guard (each has a row): a list started
      * again while it waits (a search) has no reader's scroll to read, so `theirs` is false, and an old index is clamped to
-     * the new count by `offsetOf`; a close before the draw is read at the next open, whose own place sets `left` first
-     * when a row is chosen, and with none chosen places the view at 0, where the old and new prices agree, so the move
-     * is 0. That is harmless only because the open's place with nothing chosen is 0: an open place other than 0 would make
-     * the stale `prior` live.
+     * the new count by `offsetOf`; a close before the draw is read by the settle the draw's own layout reports, before
+     * any later open (the rows resize as they take their new prices; measured on Chromium, macOS): a reader who scrolled
+     * had their scroll frame make that place the window's own first, so `theirs` is false there, and the next open
+     * places its view itself (its chosen row, or the list's top), which a row checks with a row chosen.
      */
     if (prior !== null && list.scrollHeight !== priorHeight) {
       if (theirs) {
