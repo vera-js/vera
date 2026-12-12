@@ -240,6 +240,42 @@ describe('vera-avatar: the look', () => {
     wrap.remove();
   });
 
+  /**
+   * The dot is drawn over the fallback and the picture. Both the dot and the fallback are positioned and the element writes
+   * the fallback after the author's dot, so without its own stacking the fallback painted over the dot. The fallback takes
+   * no pointer, so the row lends it one (an inline style of the test's own) to ask the engine which is on top. It asks a
+   * quarter of the way into the dot toward the avatar's middle, not at the dot's center: hit testing follows the fallback's
+   * round clip, and the dot's center sits just outside that circle (0.36 of the side from the middle on both axes, past
+   * the radius of 0.5), so a probe there found the dot whatever was painted over it. The control hides the dot and finds
+   * the fallback or the picture at the same point.
+   */
+  it('the status is drawn over the fallback and over a picture', async () => {
+    const wrap = await mount(
+      '<vera-avatar name="A B"><span data-vera-part="status">Online</span></vera-avatar>' +
+        `<vera-avatar><img alt="A B" src="${PICTURE}"><span data-vera-part="status">Online</span></vera-avatar>`,
+    );
+    const [initials, pictured] = wrap.querySelectorAll('vera-avatar');
+    await until(() => fallbackOf(initials) !== null, `${ON}: the fallback`, 2000);
+    await stateIs(pictured.querySelector('img'), 'loaded');
+    fallbackOf(initials).style.pointerEvents = 'auto';
+    for (const host of [initials, pictured]) {
+      const dot = host.querySelector('[data-vera-part="status"]');
+      const { left, top, width, height } = box(dot);
+      /** Toward the avatar's middle in both axes, whichever corner the dot sits in. */
+      const whole = box(host);
+      const x = left + width * (left + width / 2 > whole.left + whole.width / 2 ? 0.25 : 0.75);
+      const y = top + height * (top + height / 2 > whole.top + whole.height / 2 ? 0.25 : 0.75);
+      const name = (el) => `${el?.localName}${el?.getAttribute('data-vera-part') ? `[${el.getAttribute('data-vera-part')}]` : ''}`;
+      dot.style.visibility = 'hidden';
+      const beneath = host.ownerDocument.elementFromPoint(x, y);
+      dot.style.visibility = '';
+      expect(beneath !== null && beneath !== host && host.contains(beneath), `${ON}: CONTROL: with the dot hidden, the point is on the fallback or picture: ${name(beneath)}`).to.equal(true);
+      const under = host.ownerDocument.elementFromPoint(x, y);
+      expect(under === dot, `${ON}: on top inside the dot: ${name(under)}`).to.equal(true);
+    }
+    wrap.remove();
+  });
+
   it('look none drops it all: the picture at its own size, the fallback plain text; on the status alone, only the dot', async () => {
     const wrap = await mount(
       `<vera-avatar data-vera-look="none"><img src="${PICTURE}" alt="Ada"></vera-avatar><vera-avatar data-vera-look="none" name="A B"></vera-avatar>` +
