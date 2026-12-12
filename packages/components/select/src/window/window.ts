@@ -171,7 +171,8 @@ export const createWindow = (redraw: () => void): SelectWindow => {
    * list; it reads whether the list still shows what an open shows: its active row (the element reveals it, row 0 included)
    * drawn in view, or with none the list at its top. Else the place is the reader's. Each place the window writes is read back (`placed`; engines round and clamp
    * what they are given, so a read is compared with a read, never with what was written), and the chosen row's measured
-   * place is written only while the list still reads it. -1: nothing written yet.
+   * place is written only while the list still reads it. -1: nothing written yet. Not caught: a scroll in the open's first
+   * frames small enough to leave the active row in view (within a pixel) reads as the open's own and is placed over.
    */
   let placed = -1;
   /** The row the open made active (the element reveals it, row 0 included), -1: none. */
