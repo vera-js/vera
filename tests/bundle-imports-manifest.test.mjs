@@ -94,7 +94,13 @@ const allowedFor = (p) => {
  * rule above, and an allowance no bundle uses fails, so it cannot outlive the bundle.
  */
 const INLINES = { 'vera-motion-starter': 'directives' };
-const bundleName = (file) => file.split('/').pop().replace(/(?:\.min)?\.js$/, '');
+/** Split on either separator: `join` writes `\` on Windows, where splitting on `/` alone returned the whole path, so no
+ *  allowance matched and the starter's kernel read as another package's source there (green on macOS and Linux). */
+const bundleName = (file) => file.split(/[\\/]/).pop().replace(/(?:\.min)?\.js$/, '');
+test('a bundle is named from its file on either separator', () => {
+  assert.equal(bundleName('packages/motion/dist/vera-motion-starter.min.js'), 'vera-motion-starter');
+  assert.equal(bundleName('C:\\vera\\packages\\motion\\dist\\development\\vera-motion-starter.js'), 'vera-motion-starter');
+});
 for (const p of packages)
   test(`${p.name}: its bundles carry only its own, the shared packages' and its dependencies' source`, () => {
     const allowed = allowedFor(p);
