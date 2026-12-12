@@ -162,6 +162,20 @@ export const createWindow = (redraw: () => void): SelectWindow => {
    * a page's own rows) left it below or above the view. -1: none.
    */
   let shown = -1;
+  /**
+   * **A scroll made after an open wins over the open's place.** The place is written in the settle after the open, which
+   * view() queues as a microtask, and a reader (or a page) that scrolled between the open and that settle had its scroll
+   * written over: a list scrolled to its end in the open's first frame went back to its top, and its last row was never
+   * drawn (Chromium and Firefox, macOS: every windowed build). The window first sees an open a frame or more after it (the
+   * element draws its first rows, and its active row, revealed, until then), so it cannot read where the open left the
+   * list; it reads whether the list still shows what an open shows: its active row (the element reveals it, row 0 included)
+   * drawn in view, or with none the list at its top. Else the place is the reader's. Each place the window writes is read back (`placed`; engines round and clamp
+   * what they are given, so a read is compared with a read, never with what was written), and the chosen row's measured
+   * place is written only while the list still reads it. -1: nothing written yet.
+   */
+  let placed = -1;
+  /** The row the open made active (the element reveals it, row 0 included), -1: none. */
+  let opening = -1;
   /** Whether the last draw was open: an open shows the active row. */
   let wasOpen = false;
   /**
@@ -214,6 +228,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     const want = list.scrollTop + by;
     list.scrollTop = want;
     if (want - list.scrollTop >= 0.5) list.scrollTop += 1;
+    placed = list.scrollTop;
   };
   /** The list this window listens to: the one the last settle was given. */
   let bound: HTMLElement | null = null;
@@ -308,7 +323,21 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     height = list.clientHeight;
     if (showing) {
       showing = false;
-      list.scrollTop = top;
+      const chosen = opening >= 0 ? list.querySelector<HTMLElement>(`[part="option"][data-index="${opening}"]`) : null;
+      const box = chosen === null ? null : chosen.getBoundingClientRect();
+      const view = list.getBoundingClientRect();
+      const asOpened =
+        opening >= 0
+          ? box !== null && box.top >= view.top - 1 && box.bottom <= view.bottom + 1
+          : list.scrollTop < 1;
+      if (asOpened) {
+        list.scrollTop = top;
+        placed = list.scrollTop;
+      } else {
+        /** The reader's place: read now, before a re-price moves the end, whether it is the list's end, which it stays at. */
+        shown = -1;
+        ended = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+      }
     }
     const drawnRows = list.querySelectorAll<HTMLElement>('[part="option"][data-index]:not([data-create])');
     const found = measureRows(rows, drawnRows, known);
@@ -329,6 +358,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
      * held before is let go, so they hold one from this place: held before a draw that replaced it (the draw after a
      * re-price), it read as rows changed under it, as a search does, and the list went back to its top (macOS Firefox).
      */
+    if (shown >= 0 && measured && !stale && list.scrollTop !== placed) shown = -1;
     if (shown >= 0 && measured && !stale) {
       list.scrollTop = rows.offsetOf(shown);
       /**
@@ -341,7 +371,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
           move(list, drawnRows[i].getBoundingClientRect().top - list.getBoundingClientRect().top);
           break;
         }
-      left = list.scrollTop;
+      left = placed = list.scrollTop;
       shown = -1;
       anchor = null;
     }
@@ -381,6 +411,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
       const drift = anchor.getBoundingClientRect().top - list.getBoundingClientRect().top - anchorAt;
       if (Math.abs(drift) > 0.01) move(list, drift);
     }
+    if (other || ended) placed = list.scrollTop;
     left = top = list.scrollTop;
     if (theirs || other || anchor === null || !anchor.isConnected || ended) hold(list, drawnRows);
     if (reported) {
@@ -438,6 +469,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
         top = keep > 0 ? rows.offsetOf(keep) : 0;
         showing = true;
         shown = keep > 0 ? keep : -1;
+        opening = keep;
       }
       wasOpen = open;
       const span = this.span(count, keep);

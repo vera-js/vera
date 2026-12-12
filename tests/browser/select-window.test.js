@@ -268,6 +268,62 @@ it(`a scroll redraw measures once or twice, and an idle list not at all${sized(p
   delete list.querySelectorAll;
 }));
 
+/** Whether `option` lies in the list's view, within a pixel. */
+const within = (list, option) => {
+  const r = option.getBoundingClientRect();
+  const l = list.getBoundingClientRect();
+  return r.top >= l.top - 1 && r.bottom <= l.bottom + 1;
+};
+
+it('a scroll to the end in the open\'s first frame is the reader\'s: the last row is drawn in view, not the list\'s top again', async () => {
+  /**
+   * The open's place is written in the settle after it, which the window queues as a microtask: a scroll made in between,
+   * as soon as the first row shows, was written over, the list went back to its top and its last row was never drawn
+   * (Chromium and Firefox, macOS: every windowed build). No frame passes between the first row and the scroll.
+   */
+  const { select, list, row } = await place(many(1500));
+  select.open();
+  await until(() => row(0)?.checkVisibility() === true, 'the first row', 4000);
+  list.scrollTop = list.scrollHeight;
+  await until(() => row(1499)?.checkVisibility() === true, 'the last row after the reader scrolled to the end', 2000);
+  await frames(3);
+  expect(within(list, row(1499)), `${ON}: the last row is in view (scrollTop ${list.scrollTop} of ${list.scrollHeight})`).to.equal(true);
+});
+
+it('a row chosen far down is placed again at a reopen after the reader scrolled elsewhere and closed', async () => {
+  /** What the open read the last time (a reused list) must not make a reopen with no scroll read as the reader's scroll. */
+  const { select, list, row } = await place(many(1500));
+  select.value = 'v1200';
+  await frames(2);
+  select.open();
+  await until(() => row(1200) !== null && within(list, row(1200)), 'the chosen row at the first open', 4000);
+  list.scrollTop = Math.round(list.scrollHeight / 2);
+  await frames(4);
+  expect(within(list, row(1200)), `${ON}: CONTROL: the scroll moved the chosen row out of view`).to.equal(false);
+  select.close();
+  await frames(3);
+  select.open();
+  await until(() => row(1200) !== null && within(list, row(1200)), 'the chosen row at the reopen', 4000);
+  await frames(3);
+  expect(within(list, row(1200)), `${ON}: the chosen row is in view at the reopen`).to.equal(true);
+});
+
+it('with no row chosen, a reopen after the reader scrolled halfway and closed starts at the list\'s top', async () => {
+  const { select, list, row } = await place(many(1500));
+  select.open();
+  await until(() => row(0)?.checkVisibility() === true, 'the first row', 4000);
+  await frames(4);
+  list.scrollTop = Math.round(list.scrollHeight / 2);
+  await frames(4);
+  expect(list.scrollTop > 1000, `${ON}: CONTROL: the list scrolled (${list.scrollTop})`).to.equal(true);
+  select.close();
+  await frames(3);
+  select.open();
+  await until(() => row(0) !== null && within(list, row(0)), 'the first row at the reopen', 4000);
+  await frames(3);
+  expect(list.scrollTop < 1 && within(list, row(0)), `${ON}: the reopen starts at the top (scrollTop ${list.scrollTop})`).to.equal(true);
+});
+
 it('grouped: a row chosen far down is in view at the open', async () => {
   const { select, list, row } = await place(many(1500, 3));
   select.value = 'v1200';
