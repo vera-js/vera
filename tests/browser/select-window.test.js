@@ -44,10 +44,14 @@ beforeEach(() => {
 });
 afterEach(() => box.remove());
 
-const place = async (options) => {
-  const select = box.appendChild(document.createElement('vera-select'));
+/** `how`: the element's own trigger in its shadow root (the default), the page's `<button slot="trigger">`, or light mode. */
+const place = async (options, how = 'own') => {
+  const made = document.createElement('vera-select');
+  if (how === 'light') made.setAttribute('light', '');
+  if (how === 'slotted') made.innerHTML = '<button slot="trigger">Pick</button>';
+  const select = box.appendChild(made);
   select.options = options;
-  const root = select.shadowRoot;
+  const root = how === 'light' ? select : select.shadowRoot;
   await until(() => root.querySelector('[part="gap"]') !== null, 'the window drew', 4000);
   const list = root.querySelector('[part="list"]');
   const drawn = () => [...root.querySelectorAll('[part="option"]')];
@@ -340,12 +344,13 @@ for (const [key, target, label] of [['z', 1200, 'type-ahead'], ['Home', 0, 'Home
  * **Home and End show the first and last row when it is already the active one.** Setting the active row to the row it
  * was is no change, so the reveal that follows the active row did not run: scrolled to the end with nothing chosen, Home
  * left the list at the end, row 0 active and out of view. End is the mirror: the last row active, the reader back at the
- * top. Each key goes to the trigger, which keeps focus while a list with no search line is open.
+ * top. Each key goes to the trigger, which keeps focus while a list with no search line is open: the element's own, the
+ * page's slotted one (its key is handled on the page's button, then passes the trigger's slot), and light mode's.
  */
-for (const [key, target] of [['Home', 0], ['End', 1499]])
-  it(`${key} on the row already active: row ${target} is in the list's view`, async () => {
-    const { select, root, list, row } = await place(many(1500));
-    const trigger = root.querySelector('[part="trigger"]');
+for (const [key, target, how] of [['Home', 0, 'own'], ['End', 1499, 'own'], ['Home', 0, 'slotted'], ['Home', 0, 'light']])
+  it(`${key} on the row already active (${how} trigger): row ${target} is in the list's view`, async () => {
+    const { select, root, list, row } = await place(many(1500), how);
+    const trigger = how === 'slotted' ? select.querySelector('[slot="trigger"]') : root.querySelector('[part="trigger"]');
     select.open();
     await frames(2);
     if (key === 'End') {

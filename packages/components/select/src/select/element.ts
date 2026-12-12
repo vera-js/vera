@@ -1047,7 +1047,7 @@ export class VeraSelect extends HTMLElement {
        * Home and End show the first and last row even when it is already the active one (Brian, 2026-12-12): scrolled to
        * the end with nothing chosen, Home left the list at the end, since setting the active row to the one it was is no
        * change and the reveal above never ran. Read after the key's own handler (the trigger's slot, a slotted trigger's
-       * key included, and the menu); a key that moved the row is the effect's, which has not run for it yet.
+       * key included, and the menu); a key that moved the row is the effect's to reveal.
        */
       const afterKey = (event: KeyboardEvent) => {
         if ((event.key === 'Home' || event.key === 'End') && event.defaultPrevented && state.open && state.active >= 0 && state.active === seen)
