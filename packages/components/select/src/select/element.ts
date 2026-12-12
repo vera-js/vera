@@ -56,6 +56,10 @@ const longList = (entry: Internal, host: Element): void => {
   if (entry.win !== undefined) return;
   entry.win = null;
   const tick = (entry.tick = createStore({ frame: 0 }));
+  /**
+   * -1 until an open reads it: a list that goes long while open has no open of its own to place, so the window, which
+   * first sees it open, reads its place as the reader's and keeps it (a read taken now would send it to the open's place).
+   */
   const mark = (entry.mark = { $at: -1 });
   import('@vera-components/select/window').then(
     ({ createWindow }) => {
@@ -1003,7 +1007,8 @@ export class VeraSelect extends HTMLElement {
        * is read for it once, at the open, so a scroll the reader makes in between is told from the open's own (window.ts).
        * Not again as the active row moves: a row the pointer or a key makes active after the reader scrolled would read the
        * reader's place as the open's. A key's reveal before that settle moves the list from the read, so the list stays
-       * where the reveal put it, as it should.
+       * where the reveal put it, as it should. A list not drawn yet reads 0: it is drawn at its top, so an open read before
+       * it exists still matches the list nobody scrolled (-1 would drop the place of every such open).
        */
       let opened = false;
       effect(() => {
