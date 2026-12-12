@@ -134,17 +134,9 @@
       "raw": 10229,
       "gzip": 4141
     },
-    "motion": {
-      "raw": 39580,
-      "gzip": 13257
-    },
     "motion-ssr": {
       "raw": 40734,
       "gzip": 13399
-    },
-    "motion-client": {
-      "raw": 9122,
-      "gzip": 3401
     },
     "motion-host": {
       "raw": 7163,
