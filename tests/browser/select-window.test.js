@@ -290,6 +290,35 @@ it('a scroll to the end in the open\'s first frame is the reader\'s: the last ro
   expect(within(list, row(1499)), `${ON}: the last row is in view (scrollTop ${list.scrollTop} of ${list.scrollHeight})`).to.equal(true);
 });
 
+/**
+ * A small scroll in the open's first frames, the row the open shows still in view: the reader's too, so it holds. The
+ * reader scrolls the moment the row the open shows is drawn, before the window's settle has placed it, and nothing is
+ * written over the reader's place afterwards.
+ */
+const holds = async (select, list, row, index, by) => {
+  select.open();
+  await until(() => row(index)?.checkVisibility() === true, `row ${index}`, 4000);
+  list.scrollTop += by;
+  const read = list.scrollTop;
+  const r = row(index).getBoundingClientRect();
+  const l = list.getBoundingClientRect();
+  expect(r.bottom > l.top && r.top < l.bottom, `${ON}: CONTROL: the list scrolled to ${read} and row ${index} is still in view`).to.equal(true);
+  await frames(6);
+  expect(Math.abs(list.scrollTop - read) <= 1, `${ON}: the reader's place holds (${list.scrollTop}, scrolled to ${read})`).to.equal(true);
+};
+
+it('nothing chosen: a 10 px scroll in the open\'s first frame holds', async () => {
+  const { select, list, row } = await place(many(1500));
+  await holds(select, list, row, 0, 10);
+});
+
+it('a row chosen mid-list: a 60 px scroll up in the open\'s first frame holds', async () => {
+  const { select, list, row } = await place(many(1500));
+  select.value = 'v700';
+  await frames(2);
+  await holds(select, list, row, 700, -60);
+});
+
 it('a row chosen far down is placed again at a reopen after the reader scrolled elsewhere and closed', async () => {
   /** What the open read the last time (a reused list) must not make a reopen with no scroll read as the reader's scroll. */
   const { select, list, row } = await place(many(1500));

@@ -127,7 +127,7 @@ const measureRows = (rows: VirtualRange, drawnRows: NodeListOf<HTMLElement>, kno
   return measured > 0 ? sum / measured : -1;
 };
 
-export const createWindow = (redraw: () => void): SelectWindow => {
+export const createWindow = (redraw: () => void, mark: { $at: number }): SelectWindow => {
   let rows: VirtualRange = createVirtualRange({ count: 0, estimate: ROW });
   let top = 0;
   let height = 0;
@@ -164,19 +164,16 @@ export const createWindow = (redraw: () => void): SelectWindow => {
   let shown = -1;
   /**
    * **A scroll made after an open wins over the open's place.** The place is written in the settle after the open, which
-   * view() queues as a microtask, and a reader (or a page) that scrolled between the open and that settle had its scroll
-   * written over: a list scrolled to its end in the open's first frame went back to its top, and its last row was never
-   * drawn (Chromium and Firefox, macOS: every windowed build). The window first sees an open a frame or more after it (the
-   * element draws its first rows, and its active row, revealed, until then), so it cannot read where the open left the
-   * list; it reads whether the list still shows what an open shows: its active row (the element reveals it, row 0 included)
-   * drawn in view, or with none the list at its top. Else the place is the reader's. Each place the window writes is read back (`placed`; engines round and clamp
-   * what they are given, so a read is compared with a read, never with what was written), and the chosen row's measured
-   * place is written only while the list still reads it. -1: nothing written yet. Not caught: a scroll in the open's first
-   * frames small enough to leave the active row in view (within a pixel) reads as the open's own and is placed over.
+   * the window first runs a frame or more after it (the element draws its first rows, and reveals its active row, until
+   * then), and a reader (or a page) that scrolled in between had its scroll written over: a list scrolled to its end in the
+   * open's first frame went back to its top, and its last row was never drawn (Chromium and Firefox, macOS: every windowed
+   * build). The element, which sees the open in time, reads where the list is after its own reveal (`mark.$at`; `$`-named
+   * to cross the two bundles' manglers); the open's place is written only while the list still reads that, and else the
+   * place is the reader's. Each place the window writes is read back (`placed`; engines round and clamp what they are
+   * given, so a read is compared with a read, never with what was written), and the chosen row's measured place is written
+   * only while the list still reads it. -1: nothing written yet.
    */
   let placed = -1;
-  /** The row the open made active (the element reveals it, row 0 included), -1: none. */
-  let opening = -1;
   /** Whether the last draw was open: an open shows the active row. */
   let wasOpen = false;
   /**
@@ -324,14 +321,7 @@ export const createWindow = (redraw: () => void): SelectWindow => {
     height = list.clientHeight;
     if (showing) {
       showing = false;
-      const chosen = opening >= 0 ? list.querySelector<HTMLElement>(`[part="option"][data-index="${opening}"]`) : null;
-      const box = chosen === null ? null : chosen.getBoundingClientRect();
-      const view = list.getBoundingClientRect();
-      const asOpened =
-        opening >= 0
-          ? box !== null && box.top >= view.top - 1 && box.bottom <= view.bottom + 1
-          : list.scrollTop < 1;
-      if (asOpened) {
+      if (list.scrollTop === mark.$at) {
         list.scrollTop = top;
         placed = list.scrollTop;
       } else {
@@ -470,7 +460,6 @@ export const createWindow = (redraw: () => void): SelectWindow => {
         top = keep > 0 ? rows.offsetOf(keep) : 0;
         showing = true;
         shown = keep > 0 ? keep : -1;
-        opening = keep;
       }
       wasOpen = open;
       const span = this.span(count, keep);

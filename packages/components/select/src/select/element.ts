@@ -56,9 +56,10 @@ const longList = (entry: Internal, host: Element): void => {
   if (entry.win !== undefined) return;
   entry.win = null;
   const tick = (entry.tick = createStore({ frame: 0 }));
+  const mark = (entry.mark = { $at: -1 });
   import('@vera-components/select/window').then(
     ({ createWindow }) => {
-      entry.win = createWindow(() => tick.frame++);
+      entry.win = createWindow(() => tick.frame++, mark);
       tick.frame++;
     },
     (error: unknown) => {
@@ -125,6 +126,8 @@ type Internal = {
    * same list and rows.
    */
   win?: SelectWindow | null | false;
+  /** A long list's open, as the element saw it (see window.ts `createWindow`); made with the window's store. */
+  mark?: { $at: number };
   /** Read by a long list's draw, so its load and a scroll that brings other rows into view draw again. */
   tick?: { frame: number };
   /** The close-animation timer before hidePopover(). */
@@ -994,9 +997,15 @@ export class VeraSelect extends HTMLElement {
         });
       }, { owner: this });
 
-      /** Keyboard travel, and the open, keep the active row visible: inside the list only, never the page. */
+      /**
+       * Keyboard travel, and the open, keep the active row visible: inside the list only, never the page. A long list's
+       * window places the open a frame or more later; where the list is now, after this reveal (or with none to make), is
+       * read for it, so a scroll the reader makes in between is told from the open's own (window.ts).
+       */
       effect(() => {
-        if (state.open && state.active >= 0) /*@__NOINLINE__*/ reveal(root.querySelector?.('[part="option"][data-active]') ?? null);
+        if (!state.open) return;
+        if (state.active >= 0) /*@__NOINLINE__*/ reveal(root.querySelector?.('[part="option"][data-active]') ?? null);
+        if (entry.mark !== undefined) entry.mark.$at = root.querySelector?.<HTMLElement>('[part="list"]')?.scrollTop ?? 0;
       }, { owner: this });
 
       const isDisabled = () => attrs()['disabled'] != null || entry.host.formDisabled;
