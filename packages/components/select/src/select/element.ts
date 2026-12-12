@@ -61,6 +61,8 @@ const longList = (entry: Internal, host: Element, open: ParentNode | null): void
    * WebKit, 2026-12-12; Chromium and Firefox there, and every engine on macOS and Linux, kept it), and one read of where
    * it is before that draw kept it on all three. The read is stored, not dropped: the bundles are minified with
    * `pure_getters`, which removes a property read whose value is unused (a test reads the built files for this store).
+   * Only the first crossing reads: a list that goes short and long again while open has its window by then, which holds
+   * the place itself (the place was lost only before any window existed).
    */
   if (open !== null) entry.crossedAt = open.querySelector?.<HTMLElement>('[part="list"]')?.scrollTop ?? -1;
   const tick = (entry.tick = createStore({ frame: 0 }));
