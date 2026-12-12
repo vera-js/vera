@@ -457,11 +457,13 @@ it('a long select of fonts: the open asks only for faces in sight, and the last 
  * run; each says first that the draw was held and the list still had its old total (CONTROL).
  */
 /**
- * Rows of 40 px on every OS, whatever its fonts draw: the open's first measure always prices them again (32 is the estimate).
+ * Rows of `px` on every OS, whatever its fonts draw: the open's first measure always prices them again (32 is the
+ * estimate). 40 px makes the list longer; 24 px makes it shorter, and the engine pulls a reader past the new end back to
+ * it before the window reads the place (Chromium's plain rows measured 30.5 px in the race's page, and the end was lost).
  */
-const tall = async (run) => {
+const tall = async (run, px = 40) => {
   const style = document.head.appendChild(document.createElement('style'));
-  style.textContent = 'vera-select::part(option) { box-sizing: border-box; block-size: 40px; overflow: hidden }';
+  style.textContent = `vera-select::part(option) { box-sizing: border-box; block-size: ${px}px; overflow: hidden }`;
   try {
     await run();
   } finally {
@@ -494,23 +496,25 @@ const scrollInGap = async (select, root, list, to) => {
   return cut;
 };
 
-it('fonts: a scroll to the end made while the re-priced list waits for its draw reaches the end, the last row in view', () => tall(async () => {
+for (const px of [40, 24])
+  it(`fonts, rows of ${px} px: a scroll to the end made while the re-priced list waits for its draw reaches the end, the last row in view`, () => tall(async () => {
   const { select, root, list, row, inView } = await place(fontList(1500));
   await scrollInGap(select, root, list, (height) => height);
   await until(() => row(1499) !== null, 'row 1499 drawn', 4000);
   const at = inView(row(1499));
   expect(at >= 0 && at + row(1499).getBoundingClientRect().height <= list.clientHeight + 1, `${ON}: row 1499 at ${at} of ${list.clientHeight}`).to.equal(true);
-}));
+}, px));
 
-it('fonts: a scroll to the middle made while the re-priced list waits for its draw shows the row the reader\'s place cut, not the row the new prices put there', () => tall(async () => {
+for (const px of [40, 24])
+  it(`fonts, rows of ${px} px: a scroll to the middle made while the re-priced list waits for its draw shows the row the reader's place cut, not the row the new prices put there`, () => tall(async () => {
   const { select, root, list, drawn, inView } = await place(fontList(1500));
   const cut = await scrollInGap(select, root, list, (height) => Math.round(height / 2));
-  /** CONTROL: the reader's place is near the middle, far from where the new prices alone put it (about 600). */
+  /** CONTROL: the reader's place is near the middle, far from where the new prices alone put it (about 600 at 40 px, 1,000 at 24). */
   expect(cut > 700 && cut < 800, `${ON}: CONTROL: the old list had row ${cut} at the middle`).to.equal(true);
   const top = drawn().find((option) => inView(option) + option.getBoundingClientRect().height > 0);
   const index = Number(top?.dataset.index);
   expect(Math.abs(index - cut) <= 2, `${ON}: the row at the top edge is ${index}, not ${cut}, the row the reader's place cut`).to.equal(true);
-}));
+}, px));
 
 it('fonts: a search typed while the re-priced list waits for its draw starts the results at their top', () => tall(async () => {
   const { select, root, list, row } = await place(fontList(1500));

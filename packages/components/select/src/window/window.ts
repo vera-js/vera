@@ -421,7 +421,12 @@ export const createWindow = (redraw: () => void, mark: { $at: number }): SelectW
      */
     if (prior !== null && list.scrollHeight !== priorHeight) {
       if (theirs) {
-        if (list.scrollTop + list.clientHeight >= priorHeight - 1) ended = true;
+        /**
+         * At the end of either list is the end. A list priced shorter (Chromium's plain rows measured 30.5 px against the
+         * 32 estimate) has had the reader past its new end pulled back to it by the engine before this reads the place: a
+         * reader in the old list's last stretch lands at the end, not on the row they cut, since the clamp lost that place.
+         */
+        if (list.scrollTop + list.clientHeight >= Math.min(priorHeight, list.scrollHeight) - 1) ended = true;
         else {
           const at = prior.indexAt(list.scrollTop);
           move(list, rows.offsetOf(at) - prior.offsetOf(at));
