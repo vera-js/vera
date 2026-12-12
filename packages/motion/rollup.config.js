@@ -18,6 +18,8 @@ import pkg from './package.json' with { type: 'json' };
  * - `vera-motion-scroll` — `./scroll`: the scrub driver (`play: 'scroll'`), native `view()` where it can.
  * - `vera-motion-host-ssr` — `./host-ssr`: the lean host on a server (`renderHostMotion`, `scrollElements`).
  * - `vera-motion-presets`, `-springs`, `-stagger` — the lean host's opt-in vocabulary modules.
+ * - `vera-motion-starter` — `./starter`: the reveal page in one file, the directives kernel INLINED with the host,
+ *   the play-once driver and the presets; the other packs wire into its kernel.
  *
  * Everything inlines in every mode: this package deliberately shares no runtime state with any
  * other (its registries are its own), so the CDN two-bundle rule holds by construction.
@@ -38,4 +40,5 @@ export default [
   defaultRollupConfig(`${pkg.filename}-presets`, [], /^_[a-z]/, { input: 'src/presets-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-springs`, [], /^_[a-z]/, { input: 'src/springs-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-stagger`, [], /^_[a-z]/, { input: 'src/stagger-entry.ts' }),
+  defaultRollupConfig(`${pkg.filename}-starter`, [], /^_[a-z]/, { input: 'src/starter-entry.ts' }),
 ];

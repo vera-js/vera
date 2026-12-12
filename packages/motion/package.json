@@ -91,6 +91,11 @@
       "development": "./dist/development/vera-motion-presets.js",
       "default": "./dist/vera-motion-presets.min.js"
     },
+    "./starter": {
+      "types": "./dist/development/vera-motion-starter.d.ts",
+      "development": "./dist/development/vera-motion-starter.js",
+      "default": "./dist/vera-motion-starter.min.js"
+    },
     "./springs": {
       "types": "./dist/development/vera-motion-springs.d.ts",
       "development": "./dist/development/vera-motion-springs.js",
@@ -127,6 +132,7 @@
         "src/**/*{.js,.ts}",
         "../shared-types/src/**/*{.js,.ts}",
         "../shared-utils/src/**/*{.js,.ts}",
+        "../directives/src/**/*{.js,.ts}",
         "tsconfig.json",
         "../../tsconfig.json",
         "rollup.config.js",
@@ -147,6 +153,7 @@
         "src/**/*{.js,.ts}",
         "../shared-types/src/**/*{.js,.ts}",
         "../shared-utils/src/**/*{.js,.ts}",
+        "../directives/src/**/*{.js,.ts}",
         "tsconfig.json",
         "../../tsconfig.json",
         "rollup.config.js",
@@ -167,6 +174,7 @@
         "src/**/*{.js,.ts}",
         "../shared-types/src/**/*{.js,.ts}",
         "../shared-utils/src/**/*{.js,.ts}",
+        "../directives/src/**/*{.js,.ts}",
         "tsconfig.json",
         "../../tsconfig.json",
         "rollup.config.js",

@@ -96,6 +96,10 @@
       "@verajs/core": [
         "./packages/core/src/index.ts"
       ],
+      /** The kernel, for `@verajs/motion/starter`, the one bundle that carries it beside the motion host. */
+      "@verajs/directives/core": [
+        "./packages/directives/src/kernel.ts"
+      ],
       "@verajs/inserts": [
         "./packages/inserts/src/index.ts"
       ],
