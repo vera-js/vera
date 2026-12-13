@@ -191,6 +191,39 @@ const REFUSED_BIND = new Set([
 ]);
 /** A directive's own attribute in any namespace (`data-vd-x`, `data-acme-vd-x`), tested on the lower-cased name. */
 const DIRECTIVE_ATTR = /^data-(?:.+-)?vd-/;
+/**
+ * **An iframe's `allow` binds, but its DEVICE features stay within what the author wrote** (Brian, 2026-12-12, the same rule
+ * as omni's). A permission an embed gets through `allow` is granted in the TOP site's name: the browser's prompt names the
+ * page, not the embed, and a grant the visitor already gave the page reaches the embed with no prompt at all. So state, which
+ * a link's query or a server's answer can write, must not be able to hand an embed a camera. Everyday features (fullscreen,
+ * autoplay, picture-in-picture, …) bind freely; a device feature passes only when the same `<iframe>` carries a static
+ * `data-vd-allow-devices` naming it, which no bind can write (a directive's own attribute is refused as a target). A dropped
+ * feature is reported, never silent. The list: the Permissions Policy features that reach hardware or a device sensor.
+ */
+const DEVICE_FEATURES = new Set([
+  'camera', 'microphone', 'geolocation', 'display-capture', 'usb', 'serial', 'hid', 'bluetooth', 'midi', 'speaker-selection',
+  'xr-spatial-tracking', 'accelerometer', 'gyroscope', 'magnetometer', 'ambient-light-sensor',
+]);
+/** The bound `allow` with every device feature the element's cap does not name removed, each one reported. */
+const screenAllow = (el: Element, value: string, ctx: Ctx): string => {
+  const cap = el.localName === 'iframe' ? (el.getAttribute('data-vd-allow-devices') ?? '').toLowerCase().split(/\s+/) : [];
+  const kept: string[] = [];
+  for (const part of value.split(';')) {
+    const entry = part.trim();
+    if (entry === '') continue;
+    const feature = entry.split(/\s+/)[0]!.toLowerCase();
+    if (DEVICE_FEATURES.has(feature) && !cap.includes(feature)) ctx.reject('bind-allow-dropped', [feature]);
+    else kept.push(entry);
+  }
+  return kept.join('; ');
+};
+/** `data-vd-allow-devices`: the static cap `screenAllow` reads. It does nothing itself; registered so it is a known name. */
+const allowDevices: Directive = {
+  name: 'allow-devices',
+  value: 'literal',
+  docs: { summary: "The device features an iframe's bound allow may grant.", example: 'data-vd-allow-devices="camera microphone"' },
+};
+
 const bind: Directive = {
   name: {
     match: (suffix: string) => (suffix.startsWith('bind-') ? { target: suffix.slice(5) } : null),
@@ -232,7 +265,7 @@ const bind: Directive = {
         }
         if (value === false || value === null || value === undefined) element.removeAttribute(target);
         else if (value === true) element.setAttribute(target, '');
-        else element.setAttribute(target, String(value));
+        else element.setAttribute(target, name === 'allow' ? screenAllow(element, String(value), ctx) : String(value));
       },
     };
   },
@@ -843,7 +876,7 @@ const on: Directive = {
  */
 const interactionDirectives = (styleDirective: Directive): Directive[] => [
   show, classDirective, styleDirective, text, bind, init, every, watch, sync, persist,
-  focusOn, focusTrap, focusReturn, docClass, scrollLock, copy, scrollTo, on,
+  focusOn, focusTrap, focusReturn, docClass, scrollLock, copy, scrollTo, on, allowDevices,
 ];
 
 /** `interactions({ allowUrls: true })`: `data-vd-style` writes URL-loading values too. Set in author code, never markup. */

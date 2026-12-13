@@ -1,0 +1,260 @@
+{
+  "about": "The allow screen shared by vera and omni (vera: @verajs/directives interactions bind; omni: its bind deny list). A bound `allow` keeps every everyday feature; a device feature passes only when the same <iframe> carries a static cap attribute naming it (vera data-vd-allow-devices, omni data-omni-allow-devices). Each dropped feature is reported with code bind-allow-dropped. target defaults to 'allow'; cap absent means no cap attribute; refused names the code a bind of that target is refused with.",
+  "code": "bind-allow-dropped",
+  "devices": [
+    "camera",
+    "microphone",
+    "geolocation",
+    "display-capture",
+    "usb",
+    "serial",
+    "hid",
+    "bluetooth",
+    "midi",
+    "speaker-selection",
+    "xr-spatial-tracking",
+    "accelerometer",
+    "gyroscope",
+    "magnetometer",
+    "ambient-light-sensor"
+  ],
+  "cases": [
+    {
+      "name": "device feature alone, no cap: camera",
+      "element": "iframe",
+      "value": "camera",
+      "expect": "",
+      "dropped": [
+        "camera"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: microphone",
+      "element": "iframe",
+      "value": "microphone",
+      "expect": "",
+      "dropped": [
+        "microphone"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: geolocation",
+      "element": "iframe",
+      "value": "geolocation",
+      "expect": "",
+      "dropped": [
+        "geolocation"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: display-capture",
+      "element": "iframe",
+      "value": "display-capture",
+      "expect": "",
+      "dropped": [
+        "display-capture"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: usb",
+      "element": "iframe",
+      "value": "usb",
+      "expect": "",
+      "dropped": [
+        "usb"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: serial",
+      "element": "iframe",
+      "value": "serial",
+      "expect": "",
+      "dropped": [
+        "serial"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: hid",
+      "element": "iframe",
+      "value": "hid",
+      "expect": "",
+      "dropped": [
+        "hid"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: bluetooth",
+      "element": "iframe",
+      "value": "bluetooth",
+      "expect": "",
+      "dropped": [
+        "bluetooth"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: midi",
+      "element": "iframe",
+      "value": "midi",
+      "expect": "",
+      "dropped": [
+        "midi"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: speaker-selection",
+      "element": "iframe",
+      "value": "speaker-selection",
+      "expect": "",
+      "dropped": [
+        "speaker-selection"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: xr-spatial-tracking",
+      "element": "iframe",
+      "value": "xr-spatial-tracking",
+      "expect": "",
+      "dropped": [
+        "xr-spatial-tracking"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: accelerometer",
+      "element": "iframe",
+      "value": "accelerometer",
+      "expect": "",
+      "dropped": [
+        "accelerometer"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: gyroscope",
+      "element": "iframe",
+      "value": "gyroscope",
+      "expect": "",
+      "dropped": [
+        "gyroscope"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: magnetometer",
+      "element": "iframe",
+      "value": "magnetometer",
+      "expect": "",
+      "dropped": [
+        "magnetometer"
+      ]
+    },
+    {
+      "name": "device feature alone, no cap: ambient-light-sensor",
+      "element": "iframe",
+      "value": "ambient-light-sensor",
+      "expect": "",
+      "dropped": [
+        "ambient-light-sensor"
+      ]
+    },
+    {
+      "name": "a device feature inside a list is dropped, the rest kept",
+      "element": "iframe",
+      "value": "fullscreen; camera",
+      "expect": "fullscreen",
+      "dropped": [
+        "camera"
+      ]
+    },
+    {
+      "name": "everyday features bind freely",
+      "element": "iframe",
+      "value": "fullscreen; autoplay; picture-in-picture",
+      "expect": "fullscreen; autoplay; picture-in-picture",
+      "dropped": []
+    },
+    {
+      "name": "case and whitespace do not hide a device feature",
+      "element": "iframe",
+      "value": "  Camera ; FullScreen ",
+      "expect": "FullScreen",
+      "dropped": [
+        "camera"
+      ]
+    },
+    {
+      "name": "a device feature with an origin list is dropped whole",
+      "element": "iframe",
+      "value": "camera https://x.example; autoplay",
+      "expect": "autoplay",
+      "dropped": [
+        "camera"
+      ]
+    },
+    {
+      "name": "the empty value binds empty",
+      "element": "iframe",
+      "value": "",
+      "expect": "",
+      "dropped": []
+    },
+    {
+      "name": "a cap naming camera lets camera pass",
+      "element": "iframe",
+      "cap": "camera",
+      "value": "camera",
+      "expect": "camera",
+      "dropped": []
+    },
+    {
+      "name": "a cap present, a device feature it does not name is dropped",
+      "element": "iframe",
+      "cap": "camera",
+      "value": "camera; microphone",
+      "expect": "camera",
+      "dropped": [
+        "microphone"
+      ]
+    },
+    {
+      "name": "a capped feature keeps its origin list",
+      "element": "iframe",
+      "cap": "camera",
+      "value": "camera 'self' https://x.example",
+      "expect": "camera 'self' https://x.example",
+      "dropped": []
+    },
+    {
+      "name": "the cap is matched without case",
+      "element": "iframe",
+      "cap": "Camera  MICROPHONE",
+      "value": "microphone",
+      "expect": "microphone",
+      "dropped": []
+    },
+    {
+      "name": "a cap on a non-iframe is ignored",
+      "element": "div",
+      "cap": "camera",
+      "value": "camera",
+      "expect": "",
+      "dropped": [
+        "camera"
+      ]
+    },
+    {
+      "name": "a cap naming an everyday feature changes nothing",
+      "element": "iframe",
+      "cap": "fullscreen",
+      "value": "fullscreen; camera",
+      "expect": "fullscreen",
+      "dropped": [
+        "camera"
+      ]
+    },
+    {
+      "name": "the cap itself cannot be bound",
+      "element": "iframe",
+      "target": "data-vd-allow-devices",
+      "value": "camera",
+      "refused": "bind-refused-target"
+    }
+  ]
+}

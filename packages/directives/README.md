@@ -139,6 +139,10 @@ designed page.
   `http-equiv`, `sandbox`, a `type` on every `<script>`, and a `content` on an element with an `http-equiv`. `text` is refused on a `<script>` (a JSON data block too), a `<style>` (an SVG one too), `<iframe>`,
   `<noscript>`, `<xmp>`, `<noembed>`, `<noframes>` and `<plaintext>`. Write those in markup, or in a component's template, which
   follows the renderer's rules. In an XML document another prefix for the xlink namespace (`xl:href`) is not known to these rules, nor to the renderer's.
+  An iframe's `allow` binds, but a device feature in it (`camera`, `microphone`, `geolocation`, `display-capture`, `usb`,
+  `serial`, `hid`, `bluetooth`, `midi`, `speaker-selection`, `xr-spatial-tracking` and the motion and light sensors)
+  passes only when the same `<iframe>` carries `data-vd-allow-devices` naming it, written in markup (no bind can write
+  it); any other is removed and reported (`bind-allow-dropped`). A grant through `allow` is made in your page's name.
   `style`'s keys are CSS property names, as `setProperty` takes them (`'background-color'`, `'--gap'`): a camelCase key
   (`backgroundColor`) styles nothing, in the browser or in server-rendered markup, and development warns with the
   dashed name. It refuses a value that can make the browser fetch (`url(`, `image-set(` and the rest of the image

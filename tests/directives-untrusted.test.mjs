@@ -43,7 +43,7 @@ test('nothing activates on or under the marker; the same markup outside it does'
   assert.equal(text(host, 'out'), 'ON', 'CONTROL: the unmarked copy activated');
   assert.equal(text(host, 'in'), 'off', 'under the marker: not activated');
   assert.equal(text(host, 'on'), 'off', 'on the marked element itself: not activated');
-  const named = rejections().filter((r) => r.attr === 'data-vd-untrusted');
+  const named = rejections().filter((r) => r.directive === 'data-vd-untrusted');
   assert.equal(named.length, 0, 'the marker is not reported as an unknown directive');
   host.remove();
 });
