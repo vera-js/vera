@@ -7,9 +7,9 @@
  * - **The first placement is synchronous, inside `open()`**: the component shows the layer, then opens it, so no frame
  *   paints it at (0, 0).
  * - **A containing block is corrected for, not assumed away**: fixed positioning is relative to the viewport unless an
- *   ancestor has a transform, filter or paint containment. So each open places the layer at (0, 0) once, reads where it
- *   really landed and how much it was scaled, and writes every coordinate through that. Rotation and skew are out of
- *   scope.
+ *   ancestor has a transform, a filter, a backdrop filter or paint containment. So each open places the layer at (0, 0)
+ *   once, reads where it really landed and how much it was scaled, and writes every coordinate through that. Rotation
+ *   and skew are out of scope.
  *   A layer in the top layer has the window for its block, whatever transform of its own it enters by.
  * - **Scroll is not composed**: a window listener never hears a scroller inside a shadow root. So while open, it listens
  *   in capture on each ShadowRoot up the target's chain, and on the window, plus `visualViewport` (the keyboard and
@@ -23,12 +23,15 @@ import { place } from './place.js';
 import type { Anchored, AnchorOptions, Rect } from './types.js';
 
 /**
- * Whether `element` is a containing block for a fixed-position descendant: a transform, a filter, a perspective, paint
- * or layout containment, or a `will-change` naming one of those. Development only, for the clipping warning.
+ * Whether `element` is a containing block for a fixed-position descendant: a transform, a filter, a backdrop filter, a
+ * perspective, paint or layout containment, or a `will-change` naming one of those. Development only, for the clipping
+ * warning.
  */
 const isContainingBlock = (style: CSSStyleDeclaration): boolean =>
   style.transform !== 'none' ||
   style.filter !== 'none' ||
+  /** Read through `?? 'none'`: an engine that has no backdrop filter has no such block. */
+  ((style as Partial<CSSStyleDeclaration>).backdropFilter ?? 'none') !== 'none' ||
   style.perspective !== 'none' ||
   /paint|layout|strict|content/.test(style.contain) ||
   /transform|filter|perspective/.test(style.willChange);
