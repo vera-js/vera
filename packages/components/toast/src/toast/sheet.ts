@@ -35,7 +35,7 @@ export const LOOK =
   `:where(${REGION}>${TOAST}){pointer-events:auto;flex:none;touch-action:pan-y}` +
   `:where(${LOOK_ON}:not([hidden])){--_vera-toast-edge:${BORDER};display:flex;align-items:center;gap:.75em;box-sizing:border-box;` +
   `min-block-size:3rem;margin-block:.25rem;padding:.625em .75em;border:1px solid ${BORDER};` +
-  `border-inline-start:4px solid var(--_vera-toast-edge);border-radius:${RADIUS};background:${SURFACE};color:${FG};` +
+  `border-inline-start:4px solid var(--vera-toast-accent,var(--_vera-toast-edge));border-radius:${RADIUS};background:${SURFACE};color:${FG};` +
   `box-shadow:${SHADOW};overflow-wrap:anywhere}` +
   `:where(${LOOK_ON}[data-variant="success"]){--_vera-toast-edge:${SUCCESS}}` +
   `:where(${LOOK_ON}[data-variant="warning"]){--_vera-toast-edge:${WARNING}}` +

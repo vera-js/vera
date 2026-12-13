@@ -19,7 +19,7 @@ const CLOSE = '[data-vera-part="close"]';
 export const LOOK =
   ':where([data-vera-alert-word])::before{content:"" / attr(data-vera-alert-word) " "}' +
   `:where(${ON}:not([hidden])){--_vera-alert-edge:${BORDER};display:block;position:relative;box-sizing:border-box;` +
-  `padding:.75em 1em;border:1px solid ${BORDER};border-inline-start:4px solid var(--_vera-alert-edge);border-radius:${RADIUS};` +
+  `padding:.75em 1em;border:1px solid ${BORDER};border-inline-start:4px solid var(--vera-alert-accent,var(--_vera-alert-edge));border-radius:${RADIUS};` +
   `background:${SURFACE};color:${FG};overflow-wrap:anywhere}` +
   `:where(${ON}[variant="info"]){--_vera-alert-edge:${ACCENT}}` +
   `:where(${ON}[variant="success"]){--_vera-alert-edge:${SUCCESS}}` +

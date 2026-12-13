@@ -30,7 +30,7 @@ A message from the server needs no script call; it shows when the element connec
 ```
 
 - **`toast(content, options)`** takes text (written as text, never as markup) or a node. Options: `variant` (`neutral`,
-  `success`, `warning`, `danger`), `duration`, `action`, `onAction`, `onClose`, `id` (a second call updates the first),
+  `success`, `warning`, `danger`, or a preset of yours), `duration`, `action`, `onAction`, `onClose`, `id` (a second call updates the first),
   `politeness`, `in` (the region), and `until`, `done`, `failed`. It returns `{ update, close }`. With no region on the
   page it makes one on `body`. On a server it does nothing.
 - **How long:** 80 ms a character and at least 5 seconds. A toast with an action, or any control besides close, stays
@@ -55,4 +55,7 @@ A message from the server needs no script call; it shows when the element connec
   page's region shows above the modal, to read but not to press (everything outside a modal is inert).
 - **Touch:** swipe a toast sideways to close it.
 - **Placement:** `top-start`, `top`, `top-end`, `bottom-start`, `bottom`, `bottom-end` (default).
+- **Presets of your own:** `toast.with(defaults)` returns a `toast()` with those options, and a call's own options win:
+  `const saved = toast.with({ variant: 'brand', duration: 3000 })`, then `saved('Draft saved')`. Any other `variant` is
+  yours, colored by one rule setting `--vera-toast-accent`: `[data-variant="brand"]{--vera-toast-accent:rebeccapurple}`.
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.

@@ -32,4 +32,7 @@ document.body.innerHTML = `
   `alertclose`. The alert is hidden, never removed: remove yours there.
 - **Focus**, if it was inside, moves to the next focusable element in the same document or shadow root, else the one
   before, without scrolling. With none it falls to the page, as it does for any hidden element.
+- **Presets of your own:** any other `variant` is yours, colored by one rule setting `--vera-alert-accent`:
+  `vera-alert[variant="brand"]{--vera-alert-accent:rebeccapurple}`. Give it a `variant-label` too: a variant of yours has no
+  word of its own, and color is never the only sign.
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.

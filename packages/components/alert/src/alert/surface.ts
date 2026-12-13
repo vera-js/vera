@@ -33,6 +33,7 @@ export const alertSurface = {
   customStates: [],
   tokens: [
     '--vera-accent',
+    '--vera-alert-accent',
     '--vera-border',
     '--vera-danger',
     '--vera-fg',

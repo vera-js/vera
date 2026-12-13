@@ -487,3 +487,20 @@ describe("toast: what is the page's own", () => {
     await until(() => state(child) !== 'shown', 'CONTROL', 3000);
   });
 });
+
+describe('toast: presets of your own', () => {
+  it('toast.with gives its defaults, a call wins, and a variant of yours is colored by one rule (CONTROL: success keeps its own)', async () => {
+    place('<style>[data-variant="brand"]{--vera-toast-accent:rgb(1, 2, 3)}</style><vera-toast></vera-toast>');
+    const saved = toast.with({ variant: 'brand', duration: Infinity, in: region });
+    saved('Draft saved');
+    const branded = last();
+    await is(branded, 'shown');
+    expect([branded.getAttribute('data-variant'), branded.getAttribute('data-duration')]).to.deep.equal(['brand', 'none']);
+    expect(getComputedStyle(branded).borderInlineStartColor, 'the rule of yours').to.equal('rgb(1, 2, 3)');
+    saved('Published', { variant: 'success' });
+    const own = last();
+    await is(own, 'shown');
+    expect([own.getAttribute('data-variant'), own.getAttribute('data-duration')], "the call's own wins, the rest is the preset's").to.deep.equal(['success', 'none']);
+    expect(getComputedStyle(own).borderInlineStartColor, 'CONTROL').to.not.equal('rgb(1, 2, 3)');
+  });
+});

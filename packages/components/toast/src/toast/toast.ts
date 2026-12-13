@@ -6,7 +6,11 @@ import { REGION, topModal } from './dom.js';
 import { CLOSE, MADE, STATE } from './protocol.js';
 import type { ToastCloseDetail, ToastCloseReason, ToastRegion } from './protocol.js';
 
-export type ToastVariant = 'neutral' | 'success' | 'warning' | 'danger';
+/**
+ * The four the look colors, or a preset of yours: any other name is written as `data-variant` and colored by one rule of
+ * yours setting `--vera-toast-accent` (`(string & {})` keeps the four in an editor's completions).
+ */
+export type ToastVariant = 'neutral' | 'success' | 'warning' | 'danger' | (string & {});
 
 /** What a toast says: text, or a node of the caller's own. */
 export type ToastContent = string | Node;
@@ -144,3 +148,13 @@ export const toast = <T = unknown>(content: ToastContent, options: ToastOptions 
   }
   return handle;
 };
+
+/** `toast()`'s signature, without `with`: what a preset hands back. */
+export type ToastCall = <T = unknown>(content: ToastContent, options?: ToastOptions & (ToastUntil<T> | { until?: undefined })) => ToastHandle;
+
+/**
+ * **A preset: `toast()` with these defaults**, a variant of yours, a time, an action, a region. What a call passes wins
+ * over the preset's, option by option: `const saved = toast.with({ variant: 'brand', duration: 3000 })`, then
+ * `saved('Draft saved')`. Nothing is kept between calls, so a preset is a plain function and costs nothing until called.
+ */
+toast.with = (defaults: ToastOptions): ToastCall => (content, options = {}) => toast(content, { ...defaults, ...options });

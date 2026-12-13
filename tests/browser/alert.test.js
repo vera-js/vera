@@ -201,3 +201,15 @@ it('alert: what it writes on itself is given back, and the author\'s own role an
   await until(() => !own.hasAttribute('data-vera-alert'), 'the release', 3000);
   expect(own.getAttribute('role')).to.equal('note');
 });
+
+describe('alert: presets of your own', () => {
+  it('a variant of yours is colored by one rule setting --vera-alert-accent (CONTROL: a variant without the rule keeps its own)', async () => {
+    box.innerHTML =
+      '<style>vera-alert[variant="brand"]{--vera-alert-accent:rgb(1, 2, 3)}</style>' +
+      '<vera-alert variant="brand" variant-label="Brand"><h3>Mine</h3></vera-alert><vera-alert variant="warning"><h3>Theirs</h3></vera-alert>';
+    const [mine, theirs] = box.querySelectorAll('vera-alert');
+    await until(() => mine.hasAttribute('data-vera-alert') && theirs.hasAttribute('data-vera-alert'), 'both served', 3000);
+    expect(getComputedStyle(mine).borderInlineStartColor, 'the rule of yours').to.equal('rgb(1, 2, 3)');
+    expect(getComputedStyle(theirs).borderInlineStartColor, 'CONTROL').to.not.equal('rgb(1, 2, 3)');
+  });
+});

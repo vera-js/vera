@@ -7,7 +7,7 @@ import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
 
 export { toast } from './toast/toast.js';
-export type { ToastContent, ToastHandle, ToastLook, ToastOptions, ToastUntil, ToastVariant } from './toast/toast.js';
+export type { ToastCall, ToastContent, ToastHandle, ToastLook, ToastOptions, ToastUntil, ToastVariant } from './toast/toast.js';
 export type { ToastCloseDetail, ToastCloseReason } from './toast/protocol.js';
 
 if (!customElements.get(options.tag)) define(options, setup);
