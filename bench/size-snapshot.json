@@ -103,24 +103,28 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 17677,
-      "gzip": 6873
+      "raw": 17644,
+      "gzip": 6842
     },
     "directives-standalone": {
-      "raw": 34908,
-      "gzip": 12923
+      "raw": 34886,
+      "gzip": 12898
     },
     "directives-core": {
       "raw": 4350,
       "gzip": 1985
+    },
+    "directives-untrusted": {
+      "raw": 370,
+      "gzip": 274
     },
     "directives-expressions": {
       "raw": 5911,
       "gzip": 2452
     },
     "directives-interactions": {
-      "raw": 12600,
-      "gzip": 4738
+      "raw": 12799,
+      "gzip": 4815
     },
     "directives-query": {
       "raw": 7733,

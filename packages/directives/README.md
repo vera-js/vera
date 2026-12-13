@@ -52,8 +52,10 @@ console.assert(stateOf(region).open === true, 'the handler ran with no hydration
 ```
 
 **User content goes under `data-vd-untrusted`.** Put the marker on the element that holds HTML your users wrote: nothing
-on or under it activates, server-renders or runs an `on-*` handler, across shadow roots, in every entry (the engine's
-and the kernel's, below).
+on or under it activates, server-renders or runs an `on-*` handler, across shadow roots. The engine honors it once the
+`untrusted` pack is wired (`import { untrusted } from '@verajs/directives/untrusted'`; `wireDirectives([untrusted, …])`,
+before activation), so a page that marks nothing pays nothing; development warns when a marker is met with the pack not
+wired (`untrusted-not-wired`). The kernel (`@verajs/directives/core`, below) has it built in.
 
 ## Size
 
@@ -62,11 +64,11 @@ re-exports every pack, while a typical app wires the engine plus expressions and
 
 | entry | gzip | what it is |
 | --- | --- | --- |
-| `@verajs/directives/reactivity` | <!--size:directives.gzip.bytes-->6 873 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 923 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
+| `@verajs/directives/reactivity` | <!--size:directives.gzip.bytes-->6 842 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 898 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
 | `@verajs/directives/core` | <!--size:directives-core.gzip.bytes-->1 985 B<!--/size:directives-core.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 452 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
-| `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 738 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
+| `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 815 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 257 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
 | `@verajs/directives/sensors` | <!--size:directives-sensors.gzip.bytes-->3 203 B<!--/size:directives-sensors.gzip.bytes--> | environment → state |
 | `@verajs/directives/remote` | <!--size:directives-remote.gzip.bytes-->4 141 B<!--/size:directives-remote.gzip.bytes--> | server-driven interactions |
@@ -140,8 +142,10 @@ designed page.
   `<noscript>`, `<xmp>`, `<noembed>`, `<noframes>` and `<plaintext>`. Write those in markup, or in a component's template, which
   follows the renderer's rules. In an XML document another prefix for the xlink namespace (`xl:href`) is not known to these rules, nor to the renderer's.
   An iframe's `allow` binds, but a device feature in it (`camera`, `microphone`, `geolocation`, `display-capture`, `usb`,
-  `serial`, `hid`, `bluetooth`, `midi`, `speaker-selection`, `xr-spatial-tracking` and the motion and light sensors)
-  passes only when the same `<iframe>` carries `data-vd-allow-devices` naming it, written in markup (no bind can write
+  `serial`, `hid`, `bluetooth`, `midi`, `speaker-selection`, `xr-spatial-tracking` and the motion and light sensors), or
+  a credential or privacy feature (`payment`, `publickey-credentials-get`, `publickey-credentials-create`,
+  `identity-credentials-get`, `otp-credentials`, `clipboard-read`, `storage-access`, `local-fonts`, `idle-detection`,
+  `window-management`), passes only when the same `<iframe>` carries `data-vd-allow-devices` naming it, written in markup (no bind can write
   it); any other is removed and reported (`bind-allow-dropped`). A grant through `allow` is made in your page's name.
   `style`'s keys are CSS property names, as `setProperty` takes them (`'background-color'`, `'--gap'`): a camelCase key
   (`backgroundColor`) styles nothing, in the browser or in server-rendered markup, and development warns with the

@@ -180,30 +180,16 @@ const discover = (el: Element, attr: string, suffix: string): void => {
 const PREFIX = 'data-vd-';
 const CLOAK = 'data-vd-cloak';
 /**
- * **Nothing activates on or under this marker, and no handler under it runs** (ruled 2026-09-14 for the kernel, where
- * it is `UNTRUSTED`). A page puts it around HTML its users wrote. The engine ignored it until 2026-12-13: user markup
- * under it could write state, run `on-*` assignments and send same-origin requests with the page's own headers. The
- * same reach as the kernel's `status`: on the element itself or any ancestor, across shadow hosts. Strict mode and
- * `trust()` are the kernel's and are not here.
+ * **Nothing activates on or under this marker, and no handler under it runs — once the `untrusted` pack is wired**
+ * (ruled 2026-09-14 for the kernel, where it is built in). A page puts it around HTML its users wrote, and wires
+ * `@verajs/directives/untrusted` beside it. Opt-in (Brian, 2026-12-13): the check climbs to the document for every
+ * added node, every attribute record and every delegated handler, which read +2.4–5.9% mount and +2.1–7.8% act on pages
+ * of 300 shadow-root toggles; a page that never marks anything pays none of it. Development warns when a marker is
+ * seen with nothing wired (`untrusted-not-wired`).
  */
 const UNTRUSTED = 'data-vd-untrusted';
-const UNTRUSTED_SELECTOR = '[' + UNTRUSTED + ']';
-/**
- * Whether `node` sits on or under a `data-vd-untrusted` marker, climbing through shadow hosts. One native `closest`
- * per tree, then the tree's root: a shadow root (node type 11) climbs to its host, a document ends the climb. Never
- * `.host` on an element: an `<a>`'s or `<area>`'s is its URL host, a string. A climb reading two getters per ancestor
- * cost every added node and every attribute record a walk to the document: +4.5–5.9% mount and +3.4–8.7% act per page
- * of 300 shadow-root toggles, and +13.6% act on the kernel page in Firefox 159.
- */
-const refused = (node: Node): boolean => {
-  for (let n: Node | null = node; n; ) {
-    const el = n.nodeType === 1 ? (n as Element) : n.parentElement;
-    if (el && el.closest(UNTRUSTED_SELECTOR)) return true;
-    const top = n.getRootNode();
-    n = top.nodeType === 11 ? (top as ShadowRoot).host : null;
-  }
-  return false;
-};
+/** The `untrusted` pack's climb, handed in through `setRefuse`; `null` until it is wired, and every site tests that first. */
+let refused: ((node: Node) => boolean) | null = null;
 
 /**
  * **Tell core this engine is here — development only, and it is the whole missing-import story.**
@@ -298,6 +284,12 @@ const seams = (): EngineSeams => {
     directive: register,
     reject,
     action: callAction,
+    setRefuse: (fn) => {
+      refused = fn;
+      /** The marker joins the observed attributes, so a marker arriving or leaving reaches `onMutations`. */
+      attrsDirty = true;
+      attributeFilter();
+    },
   };
   /** Development only — production has no prose to register, so the member is absent and costs nothing. */
   if (__DEV__) handed.prose = registerProse;
@@ -1143,7 +1135,7 @@ const dispatch = (root: Node, event: Event) => {
     }
     if (raw === null) continue;
     if (node !== root && (root as ParentNode).contains && !(root as ParentNode).contains(el)) continue;
-    if (refused(el)) continue;
+    if (refused !== null && refused(el)) continue;
     try {
       const parsed = parseAttr(raw);
       if (isObject(parsed)) {
@@ -1186,7 +1178,8 @@ let sheet: CSSStyleSheet | null = null;
  */
 const attributeFilter = (): string[] => {
   if (attrsDirty) {
-    knownAttrs = [UNTRUSTED, ...[...byName.keys()].map((n) => PREFIX + n)];
+    knownAttrs = [...byName.keys()].map((n) => PREFIX + n);
+    if (refused !== null) knownAttrs.push(UNTRUSTED);
     attrsDirty = false;
     for (const root of roots) {
       const observer = observers.get(root);
@@ -1248,7 +1241,11 @@ const activateElement = (el: Element, root: Node) => {
   for (const { name } of el.attributes) {
     if (!name.startsWith(PREFIX)) continue;
     const suffix = name.slice(PREFIX.length);
-    if (suffix === 'cloak' || suffix === 'untrusted') continue;
+    if (suffix === 'cloak' || suffix === 'untrusted') {
+      /** A marker with no `untrusted` pack refuses nothing: development says so, once per marked element it meets. */
+      if (__DEV__ && suffix === 'untrusted' && refused === null) reject(el, name, 'untrusted-not-wired');
+      continue;
+    }
     const hit = directiveFor(suffix);
     if (!hit) {
       /** A question before a refusal — the loader seam. See `discover`. */
@@ -1282,7 +1279,7 @@ const walk = (node: Node, root: Node) => {
   if (node.nodeType !== 1) return;
   const el = node as Element;
   /** `<template>` content is inert by platform rule; a marked subtree is refused (`UNTRUSTED`). */
-  if (el.localName === 'template' || el.hasAttribute(UNTRUSTED)) return;
+  if (el.localName === 'template' || (refused !== null && el.hasAttribute(UNTRUSTED))) return;
   activateElement(el, root);
   for (let child = el.firstElementChild; child; child = child.nextElementSibling) walk(child, root);
 };
@@ -1301,12 +1298,12 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
       /** The marker arriving tears its subtree down; leaving, it lets the subtree activate unless another refuses it. */
       if (attr === UNTRUSTED) {
         if (el.hasAttribute(UNTRUSTED)) unwalk(el);
-        else if (!refused(el)) walk(el, root);
+        else if (!refused!(el)) walk(el, root);
         continue;
       }
       /** Value change = rebuild: teardown the old parse's instance, activate the new. */
       deactivateDirective(el, attr);
-      if (el.hasAttribute(attr) && !refused(el)) {
+      if (el.hasAttribute(attr) && !(refused !== null && refused(el))) {
         const hit = directiveFor(attr.slice(PREFIX.length));
         const sel = hit?.selection as { type?: string; special?: boolean } | null;
         if (hit && (!sel?.type || sel.special)) activateDirective(el, attr, hit.directive, hit.selection);
@@ -1329,7 +1326,7 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
      */
     for (const node of record.removedNodes) if (!node.isConnected) unwalk(node);
     /** A node added under a marker is refused, and a live subtree moved under one is torn down. */
-    for (const node of record.addedNodes) if (refused(node)) unwalk(node); else walk(node, root);
+    for (const node of record.addedNodes) if (refused !== null && refused(node)) unwalk(node); else walk(node, root);
   }
 };
 
@@ -1370,7 +1367,7 @@ export const activate = (root: Document | ShadowRoot | Element) => {
   const observer = new MutationObserver((records) => onMutations(root, records));
   observe(observer, target);
   observers.set(root, observer);
-  if (refused(target)) return;
+  if (refused !== null && refused(target)) return;
   if (target.nodeType === 1) walk(target, root);
   else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) walk(c, root);
 };
@@ -1499,7 +1496,7 @@ const renderElement = (el: Element): void => {
 const serverWalk = (node: Node): void => {
   if (node.nodeType !== 1) return;
   const el = node as Element;
-  if (el.localName === 'template' || el.hasAttribute(UNTRUSTED)) return;
+  if (el.localName === 'template' || (refused !== null && el.hasAttribute(UNTRUSTED))) return;
   renderElement(el);
   for (let child = el.firstElementChild; child; child = child.nextElementSibling) serverWalk(child);
 };
@@ -1518,7 +1515,7 @@ const serverWalk = (node: Node): void => {
  */
 export const renderDirectives = (root: Document | ShadowRoot | Element): void => {
   const target: Node = isDocument(root as Node) ? (root as Document).documentElement : (root as Node);
-  if (refused(target)) return;
+  if (refused !== null && refused(target)) return;
   const walk = () => {
     if (target.nodeType === 1) serverWalk(target);
     else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) serverWalk(c);

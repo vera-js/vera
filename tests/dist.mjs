@@ -260,6 +260,7 @@ export const ENTRY = {
   'directives/query': ['directives', 'vera-directives-query'],
   'directives/sensors': ['directives', 'vera-directives-sensors'],
   'directives/expressions': ['directives', 'vera-directives-expressions'],
+  'directives/untrusted': ['directives', 'vera-directives-untrusted'],
   'store/collections': ['store', 'vera-store-collections'],
   hot: ['hot', 'vera-hot'],
   /** The Vite adapter: Node-side tooling (the `node` export condition), built like every entry. */

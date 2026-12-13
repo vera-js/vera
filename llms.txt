@@ -1403,10 +1403,12 @@ vocabulary, and each pack is additive and imports nothing from the engine.
 On npm since 0.1.0. Entries: `@verajs/directives` (everything, wires nothing) · `/core` (the kernel: finds,
 wires, watches and tears down directives) · `/reactivity` (the engine: state, context, actions; core external) ·
 `/standalone` (the engine + its own store, for pages with no vera) ·
-`/interactions` `/expressions` `/query` `/remote` `/sensors` (packs).
+`/interactions` `/expressions` `/query` `/remote` `/sensors` `/untrusted` (packs).
 
 User-written HTML goes under `data-vd-untrusted`: nothing on or under it activates, server-renders or runs an
-`on-*` handler, across shadow roots, in every entry (the engine's and the kernel's).
+`on-*` handler, across shadow roots. The engine honors it with the `untrusted` pack wired before activation
+(`wireDirectives([untrusted, …])` from `@verajs/directives/untrusted`; a page that marks nothing pays nothing, and
+development warns `untrusted-not-wired` on a marker with no pack); the kernel has it built in.
 
 ```js
 import { wire } from '@verajs/core';

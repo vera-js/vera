@@ -9,6 +9,7 @@
 export { wireDirectives, activate, deactivate, settled, rejections, describeDirectives, describePayloads, wirePayloads, wireActions, describeActions, stateOf, directives, renderDirectives, takeDirectiveNames } from './engine.js';
 export { interactions } from './interactions.js';
 export { expressions, compileExpression } from './expressions.js';
+export { untrusted } from './untrusted.js';
 export { remote } from './remote.js';
 export { query } from './query.js';
 export { sensors } from './sensors.js';

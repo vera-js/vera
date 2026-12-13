@@ -35,4 +35,5 @@ export default [
   defaultRollupConfig(`${pkg.filename}-query`, [], /^_[a-z]/, { input: 'src/query.ts' }),
   defaultRollupConfig(`${pkg.filename}-sensors`, [], /^_[a-z]/, { input: 'src/sensors.ts' }),
   defaultRollupConfig(`${pkg.filename}-expressions`, [], /^_[a-z]/, { input: 'src/expressions.ts' }),
+  defaultRollupConfig(`${pkg.filename}-untrusted`, [], /^_[a-z]/, { input: 'src/untrusted.ts' }),
 ];

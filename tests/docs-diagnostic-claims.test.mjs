@@ -100,7 +100,9 @@ const CLAIMS = new Map([
   ['packages/motion/README.md#1366ed08e2', 'pinned by tests/motion-host-driver-kind.test.mjs: a scroll driver\'s key on a played element reads motion-key-other-driver in development, inertia reads motion-play-with-inertia, and scroll and anchor wait for the scroll driver'], // A scroll driver's key (pin, progress, the inertia rates) on an element without play: 'scroll' is named …
   ['packages/directives/README.md#02db4b1070', 'style-url-refused'], // style refuses a URL-loading value and names the property; interactions({ allowUrls: true }) lifts it
   ['packages/directives/README.md#962a9bb622', 'style-camel-key'], // a camelCase style key styles nothing (browser or server-rendered markup); development warns with the dashed name
-  ['packages/directives/README.md#b1a7437a97', 'bind-allow-dropped'], // a bound iframe allow keeps a device feature only when the iframe's markup-written data-vd-allow-devices names it; any other is removed and reported
+  ['packages/directives/README.md#d3d2cb5142', 'bind-allow-dropped'], // a bound iframe allow keeps a device, credential or privacy feature only when the iframe's markup-written data-vd-allow-devices names it; any other is removed and reported
+  ['packages/directives/README.md#cae13fcd9a', 'untrusted-not-wired'], // the engine refuses under the marker only with the untrusted pack wired; development warns when it is not
+  ['llms.txt#02049805cb', 'untrusted-not-wired'], // the same, in llms.txt
   ['llms.txt#13816cb5e5', 'style-camel-key'], // interaction pack: a camelCase style key styles nothing (browser or server-rendered markup); development warns with the dashed name
   ['packages/motion/README.md#7003fae277', 'motion-ease-misaligned'], // properties on different stops under one ease that can't split run linear, and the curve they lost is reported (motion-ease-misaligned)
   ['packages/motion/README.md#4f4e0ae6fb', 'pinned by tests/motion-scroll-classic.test.mjs: the host neither compiles nor key-checks a scroll element (no motion-key-other-driver or motion-scroll-not-yet line for a scroll key on it), and classic reports its own refusals'],

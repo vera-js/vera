@@ -36,6 +36,7 @@ const PINS = {
   'packages/static/dist/vera-static.min.js': 1,
   'packages/directives/dist/vera-directives-reactivity.min.js': 12, // 11 → 12 (2026-12-05): runAttrAssignments lost its export, so its one caller (runAttr) takes it inline, raced headed on three engines; 13 → 11 (2026-12-01): the engine layer on the kernel adopts the base sheet and adds the delegated listener from toKernel too, so adopt and listen have two callers each and are no longer pasted in
   'packages/directives/dist/vera-directives-expressions.min.js': 0,
+  'packages/directives/dist/vera-directives-untrusted.min.js': 0,
   'packages/directives/dist/vera-directives-interactions.min.js': 1,
   'packages/directives/dist/vera-directives-query.min.js': 6,
   'packages/directives/dist/vera-directives-remote.min.js': 2, // 3 → 2 (2026-12-03): resolveUrl judges the address that answered too, its second caller, so it is no longer pasted in

@@ -762,6 +762,12 @@
       "fix": "Did you mean {near}? This one offers {offered}."
     },
     {
+      "code": "untrusted-not-wired",
+      "params": [],
+      "message": "data-vd-untrusted is on this element, but the untrusted pack is not wired, so nothing under it is refused.",
+      "fix": "Wire it before activation: import { untrusted } from '@verajs/directives/untrusted'; wireDirectives([untrusted, ...])."
+    },
+    {
       "code": "value-bad",
       "params": [
         "raw",

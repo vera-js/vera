@@ -48,6 +48,11 @@
       "development": "./dist/development/vera-directives-interactions.js",
       "default": "./dist/vera-directives-interactions.min.js"
     },
+    "./untrusted": {
+      "types": "./dist/development/vera-directives-untrusted.d.ts",
+      "development": "./dist/development/vera-directives-untrusted.js",
+      "default": "./dist/vera-directives-untrusted.min.js"
+    },
     "./expressions": {
       "types": "./dist/development/vera-directives-expressions.d.ts",
       "development": "./dist/development/vera-directives-expressions.js",

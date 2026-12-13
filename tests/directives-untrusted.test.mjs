@@ -1,5 +1,6 @@
 /**
- * @verajs/directives — the engine honors `data-vd-untrusted`, as the kernel does (`directives-kernel.test.mjs`).
+ * @verajs/directives — with the `untrusted` pack wired, the engine honors `data-vd-untrusted`, as the kernel does
+ * (`directives-kernel.test.mjs`). The pack is opt-in; `directives-untrusted-unwired.test.mjs` pins the engine without it.
  *
  * A page puts the marker around HTML its users wrote: nothing on or under it activates, server-renders, or runs a
  * delegated handler, across shadow hosts. Until 2026-12-13 only the kernel (`@verajs/directives/core`) implemented
@@ -21,10 +22,10 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { wireDirectives, expressions, interactions, settled, rejections, activate, renderDirectives } = await load('directives');
+const { wireDirectives, expressions, interactions, untrusted, settled, rejections, activate, renderDirectives } = await load('directives');
 const doc = dom.window.document;
 /** Expressions too: a handler's `n + 1` is an expression, which interactions alone refuse to parse. */
-wireDirectives([expressions, interactions]);
+wireDirectives([untrusted, expressions, interactions]);
 
 const mount = (html) => {
   const host = doc.createElement('div');
@@ -129,6 +130,24 @@ test('a shadow root under a marked host activates nothing, including a top-level
   await settled();
   assert.equal(free.querySelector('a').textContent, 'ON', 'CONTROL: the unmarked host\'s shadow content activated');
   assert.equal(marked.querySelector('a').textContent, 'off', 'the marked host\'s shadow content did not');
+  host.remove();
+});
+
+test('the climb crosses two shadow boundaries: a host inside the shadow root of a host under a marker is refused', async () => {
+  const host = mount(`<div id="region" data-vd-untrusted><div id="o1"></div></div><div id="o2"></div>`);
+  const nest = (outerEl) => {
+    const outer = outerEl.attachShadow({ mode: 'open' });
+    outer.innerHTML = '<p><span id="inner"></span></p>';
+    const inner = outer.querySelector('#inner').attachShadow({ mode: 'open' });
+    inner.innerHTML = `<b data-vd-state="{ n: 'ON' }" data-vd-text="n">off</b>`;
+    activate(inner);
+    return inner;
+  };
+  const marked = nest(host.querySelector('#o1'));
+  const free = nest(host.querySelector('#o2'));
+  await settled();
+  assert.equal(free.querySelector('b').textContent, 'ON', 'CONTROL: two hosts deep, unmarked, activated');
+  assert.equal(marked.querySelector('b').textContent, 'off', 'two hosts deep under the marker: not activated');
   host.remove();
 });
 

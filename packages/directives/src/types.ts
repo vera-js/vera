@@ -211,6 +211,11 @@ export type EngineSeams = {
    */
   action: (name: string, args: readonly unknown[], element: Element | null) => unknown;
   /**
+   * Hand the engine the `untrusted` pack's climb: whether a node sits on or under a `data-vd-untrusted` marker, through
+   * shadow hosts. Until a pack calls this, the engine refuses nothing and runs no climb (opt-in, 2026-12-13).
+   */
+  setRefuse: (refused: (node: Node) => boolean) => void;
+  /**
    * Hand this engine a pack's prose table, so `reject()` reads its sentences by code — DEVELOPMENT ONLY, absent in
    * production. The motion pack registers `@verajs/motion`'s table here: one lookup for every route a motion code
    * reaches the engine by. It MERGES and never replaces — the engine's own table first, then the FIRST registration;

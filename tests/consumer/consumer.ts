@@ -398,12 +398,13 @@ import { directives as standaloneEngine } from '@verajs/directives/standalone';
 import { namespace, observe, strict, trust, wireDirectives as wireKernel } from '@verajs/directives/core';
 import { interactions } from '@verajs/directives/interactions';
 import { expressions } from '@verajs/directives/expressions';
+import { untrusted } from '@verajs/directives/untrusted';
 import { remote } from '@verajs/directives/remote';
 import { query } from '@verajs/directives/query';
 import { sensors } from '@verajs/directives/sensors';
 
 wire([renderer, directives]);
-wireDirectives([expressions, interactions, query, remote, sensors]);
+wireDirectives([untrusted, expressions, interactions, query, remote, sensors]);
 void [directivesEngine, standaloneEngine];
 const region2 = document.createElement('div');
 activateDirectives(region2);

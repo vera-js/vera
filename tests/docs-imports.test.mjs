@@ -189,6 +189,7 @@ const PACKAGES = {
   '@verajs/directives/standalone': 'directives/standalone',
   '@verajs/directives/interactions': 'directives/interactions',
   '@verajs/directives/expressions': 'directives/expressions',
+  '@verajs/directives/untrusted': 'directives/untrusted',
   '@verajs/directives/remote': 'directives/remote',
   '@verajs/directives/query': 'directives/query',
   '@verajs/directives/sensors': 'directives/sensors',

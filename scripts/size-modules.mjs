@@ -47,6 +47,7 @@ export const MODULES = [
   { pkg: 'directives', dist: 'packages/directives/dist/vera-directives-reactivity.min.js', what: 'the engine — registry, activation, context, delegation (core external)' },
   { pkg: 'directives-standalone', dir: 'directives', dist: 'packages/directives/dist/vera-directives-standalone.min.js', what: 'the engine with its own store, for a page running no vera' },
   { pkg: 'directives-core', dir: 'directives', dist: 'packages/directives/dist/vera-directives-core.min.js', what: 'the kernel alone: find, wire, watch, rebuild, tear down' },
+  { pkg: 'directives-untrusted', dir: 'directives', dist: 'packages/directives/dist/vera-directives-untrusted.min.js', what: 'data-vd-untrusted refuses (opt-in)' },
   { pkg: 'directives-expressions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-expressions.min.js', what: 'the expression tier — arithmetic, comparisons, calls' },
   { pkg: 'directives-interactions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-interactions.min.js', what: 'the interaction pack — events, reflections, state' },
   { pkg: 'directives-query', dir: 'directives', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },
