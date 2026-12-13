@@ -547,8 +547,10 @@ export const beginRuntimeElement = (
 
   /**
    * NO INLINE PATH remains (the sweep): a value the generator cannot express refuses BY NAME
-   * and the element drops — the two shapes are a composite target (transform/filter) whose
-   * members misalign under one non-linear ease, and a third-party discrete hold.
+   * and the element drops — two eases that would write one property (the flip cannot hold
+   * them), stops misaligned only inside a width band, and a third-party discrete hold. A
+   * misaligned composite under ONE ease is not among them: it generates linear, and its lost
+   * curve is reported below.
    */
   if (!generatedCss) {
     /**
@@ -562,6 +564,7 @@ export const beginRuntimeElement = (
     rejectFor('motion-inexpressible', []);
     return null;
   }
+  if (generatedCss.misaligned) for (const where of generatedCss.misaligned) rejectFor('motion-ease-misaligned', [where]);
 
   const { start, end, size } = measured;
   /**

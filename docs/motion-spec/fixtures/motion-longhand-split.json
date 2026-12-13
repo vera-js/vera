@@ -1,0 +1,29 @@
+{
+  "about": "Misaligned stops under ONE non-linear ease on a composite property (Brian, 2026-12-12; omni adopts the same). A transform splits per independent longhand (translate, rotate, scale) wherever the independent properties can hold it, and every entry keeps the authored ease exactly. What still misaligns (filter, one longhand, or a transform the longhands cannot hold) runs linear, and motion-ease-misaligned names the dropped curve: once at `ease` for the element's own ease, and once at `<key>.ease` per member whose own ease is dropped. Each engine asserts every arm: `groups` lists the animation entries in order, each as [the properties it writes, its timing function]; `rejected` lists the refusals in order.",
+  "arms": [
+    {
+      "name": "longhand-split-translate-scale",
+      "raw": "{ keyframes: { translate-y: '0% 40px, 50% 10px, 100% 0px', scale: '0% 0.9, 100% 1' }, ease: 'ease-out' }",
+      "rejected": [],
+      "groups": [[["translate"], "ease-out"], [["scale"], "ease-out"]]
+    },
+    {
+      "name": "longhand-filter-runs-linear",
+      "raw": "{ keyframes: { opacity: '0% 0, 50% 0.6, 100% 1', blur: '0% 8px, 100% 0px' }, ease: 'ease-out' }",
+      "rejected": [{ "code": "motion-ease-misaligned", "where": "ease" }],
+      "groups": [[["filter"], "linear"]]
+    },
+    {
+      "name": "longhand-one-longhand-runs-linear",
+      "raw": "{ keyframes: { translate-x: '0% -20px, 50% -5px, 100% 0px', translate-y: '0% 30px, 100% 0px' }, ease: 'ease-out' }",
+      "rejected": [{ "code": "motion-ease-misaligned", "where": "ease" }],
+      "groups": [[["transform"], "linear"]]
+    },
+    {
+      "name": "longhand-own-ease-names-its-key",
+      "raw": "{ keyframes: { opacity: { frames: '0% 0, 50% 0.6, 100% 1', ease: 'ease-in' }, blur: { frames: '0% 8px, 100% 0px', ease: 'ease-in' } } }",
+      "rejected": [{ "code": "motion-ease-misaligned", "where": "opacity.ease" }, { "code": "motion-ease-misaligned", "where": "blur.ease" }],
+      "groups": [[["filter"], "linear"]]
+    }
+  ]
+}

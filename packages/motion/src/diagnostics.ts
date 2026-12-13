@@ -311,9 +311,17 @@ export const PROSE: Record<string, Prose> = {
     'This should be unreachable — please report the value that did this.',
   ],
   'motion-inexpressible': () => [
-    'this value has no CSS spelling: a composite target (transform or filter) whose properties ' +
-    'misalign under one non-linear ease, or a third-party discrete hold.',
-    'Give each property its own ease (or align the stops), and CSS carries it.',
+    'this value has no CSS spelling: two eases that would both write one property (inside filter, ' +
+    'one transform longhand, or a transform with skew, perspective, two rotations or scale beside ' +
+    'scale-x/scale-y), stops that misalign only inside a width band, or a third-party discrete hold.',
+    'Give those properties one ease, or align the stops, and CSS carries it.',
+  ],
+  /** Misaligned stops on one composite property under a non-linear ease: the element still moves,
+   *  linearly, and this names the curve it lost — omni reports the same shape with the same code. */
+  'motion-ease-misaligned': (where) => [
+    `${where}: these stops misalign on one composite property (filter, one transform longhand, or a ` +
+    'transform the independent properties cannot hold), which no CSS spelling carries under this ease, so it runs linear.',
+    'Put these properties on the same stops, or give each its own ease.',
   ],
   'motion-unsupported': () => ['required APIs unavailable, animation disabled.'],
   /** Two distinct rule bodies derived one 64-bit name. The second is refused rather than allowed

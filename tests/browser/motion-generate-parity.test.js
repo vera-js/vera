@@ -182,6 +182,37 @@ it('a transform split flips to independent properties — translate and rotate, 
   done();
 });
 
+/** The shared fixture's arm 1 (`motion-longhand-split.json`, longhand-split-translate-scale), on real engines: each
+ *  longhand must read EXACTLY what the same property animated alone under the same ease reads (the control a
+ *  linear run would miss: both differ from the linear values at these places). */
+const longhandValue = (el) => {
+  const style = getComputedStyle(el);
+  return { y: Number(style.translate.split(' ')[1]?.replace('px', '') ?? NaN), s: Number(style.scale) };
+};
+it('longhand-split-translate-scale: misaligned stops under one ease split per longhand, each on the exact curve', async () => {
+  const arm = writePath.fromAttribute(document.createElement('div'),
+    "{ keyframes: { translate-y: '0% 40px, 50% 10px, 100% 0px', scale: '0% 0.9, 100% 1' }, ease: 'ease-out' }");
+  const alone = (raw) => writePath.fromAttribute(document.createElement('div'), raw);
+  const translateAlone = alone("{ keyframes: { translate-y: '0% 40px, 50% 10px, 100% 0px' }, ease: 'ease-out' }");
+  const scaleAlone = alone("{ keyframes: { scale: '0% 0.9, 100% 1' }, ease: 'ease-out' }");
+  expect(arm.groups.length, 'two entries, translate and scale').to.equal(2);
+  expect(arm.misaligned, 'no curve dropped').to.equal(undefined);
+  const mounts = [arm, translateAlone, scaleAlone].map(mountGenerated);
+  for (const p of [0.25, 0.75]) {
+    for (const { el } of mounts) el.style.setProperty('--vm-p', String(p));
+    await frame();
+    const got = longhandValue(mounts[0].el);
+    const ty = numbers(getComputedStyle(mounts[1].el).transform)[5];
+    const sc = numbers(getComputedStyle(mounts[2].el).transform)[0];
+    expect(got.y, `translate at ${p} reads the lone property under ease-out`).to.be.closeTo(ty, 0.01);
+    expect(got.s, `scale at ${p} reads the lone property under ease-out`).to.be.closeTo(sc, 0.0001);
+    /** Linear would read 25 px / 5 px and 0.925 / 0.975 here: the curve is really there. */
+    expect(Math.abs(got.y - (p === 0.25 ? 25 : 5)), 'translate is eased, not linear').to.be.above(1);
+    expect(Math.abs(got.s - (0.9 + 0.1 * p)), 'scale is eased, not linear').to.be.above(0.005);
+  }
+  for (const { done } of mounts) done();
+});
+
 it('a category inertia override seeks by its own variable, and only then', async () => {
   const generated = writePath.fromAttribute(document.createElement('div'),
     "{ keyframes: { opacity: '0% 0, 100% 1', translate-y: '0% 80px, 100% 0px' }, transform-inertia: 0.5 }");

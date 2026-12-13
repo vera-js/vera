@@ -290,6 +290,11 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
         skipped++;
         continue;
       }
+      /** A dropped curve is reported where the client reports it, so a server render and an
+       *  activation name the same places. */
+      if (generated.misaligned) {
+        for (const where of generated.misaligned) problems.push({ code: 'motion-ease-misaligned', args: [where] });
+      }
       /**
        * A `%` stagger is knowable server-side (index × step, no geometry), so frame 0 paints
        * STAGGERED — the offset var goes out inline. Geometry staggers (px/vh) need the scroll

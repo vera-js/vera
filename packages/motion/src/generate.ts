@@ -204,20 +204,6 @@ export const generateSimple = (parsed: ParsedElement, geometry?: GeometryContext
   }
 
   /**
-   * THE INDEPENDENT-TRANSFORM FLIP — the escape hatch that makes per-property ease on transforms
-   * real. When transform-category members land in more than one group, the single `transform`
-   * property cannot carry them; `translate` / `rotate` / `scale` can, because they are three CSS
-   * properties applied in a FIXED order (translate → rotate → scale) that the schema's composition
-   * order already matches — the flip is value-preserving by construction, verified by the parity
-   * suite. Engaged ONLY when a split demands it, so the common case keeps its `transform` string,
-   * its hashes and its instruments.
-   *
-   * "Where possible" (the spec's words) is checked, not assumed: `skew-*` has no independent
-   * property; `rotate` holds ONE axis; `scale` beside `scale-x`/`scale-y` would need a per-stop
-   * product, which linear interpolation between stops would then get wrong mid-interval. Each of
-   * those answers null and keeps the old path.
-   */
-  /**
    * `perspective` is a transform FUNCTION, so on the generated path it must live INSIDE the
    * composed keyframes — an inline prefix loses to the animation outright. (The inline path
    * carried it as a per-frame prefix; that path is gone, and this closes the gap the flip had
@@ -450,55 +436,109 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
   if (transitionEmission) return transitionEmission;
 
   const transformMembers = parsed.animations.filter((a) => a.property.category === 'transform');
-  const flip = new Set(transformMembers.map((a) => keyOf.get(a)!)).size > 1;
-  if (flip) {
-    if (transformPrefix) return null;
-    const fn = (a: ElementMotion): string => a.property.cssFunction!;
-    if (transformMembers.some((a) => fn(a).startsWith('skew'))) return null;
-    if (transformMembers.filter((a) => fn(a).startsWith('rotate')).length > 1) return null;
-    const hasScale = transformMembers.some((a) => a.property.key === 'scale');
-    const hasScaleAxis = transformMembers.some(
-      (a) => a.property.key === 'scale-x' || a.property.key === 'scale-y');
-    if (hasScale && hasScaleAxis) return null;
-    for (const animation of transformMembers) {
-      const target = fn(animation).startsWith('translate') ? 'translate'
-        : fn(animation).startsWith('rotate') ? 'rotate' : 'scale';
-      if (!claim(target, keyOf.get(animation)!)) return null;
-    }
-  }
+  const fn = (a: ElementMotion): string => a.property.cssFunction!;
+  const longhandOf = (a: ElementMotion): string => fn(a).startsWith('translate') ? 'translate'
+    : fn(a).startsWith('rotate') ? 'rotate' : 'scale';
+  /**
+   * Whether the independent-transform flip below CAN hold this element's transforms — its guards,
+   * read once, because two paths use them: an ease split across groups, and a misaligned split
+   * inside one group.
+   */
+  const flippable = !transformPrefix
+    && !transformMembers.some((a) => fn(a).startsWith('skew'))
+    && transformMembers.filter((a) => fn(a).startsWith('rotate')).length < 2
+    && !(transformMembers.some((a) => a.property.key === 'scale')
+      && transformMembers.some((a) => a.property.key === 'scale-x' || a.property.key === 'scale-y'));
 
   /**
    * MISALIGNED STOPS UNDER ONE NON-LINEAR EASE split per TARGET property (8d). This shape used
    * to fall back to the JS easing solver; the solver is gone, and the split is byte-honest
    * where the solver was approximate: each property becomes its own animation with its own
    * aligned stops and the same ease — `ease` applies per segment, and no property's segments
-   * gained a stop, so the curve is exactly what the author wrote. A COMPOSITE target (transform,
-   * filter) whose own members still misalign cannot split further and refuses — the one shape
-   * that genuinely has no CSS spelling.
+   * gained a stop, so the curve is exactly what the author wrote.
+   *
+   * A transform's members split further, per independent LONGHAND (`translate`, `rotate`,
+   * `scale`), wherever the flip below can hold them — `translate-y` on three stops beside
+   * `scale` on two is two animations, each exact (owner-ruled 2026-12-12; the flip was engaged
+   * only for ease splits until then, to keep the common case's `transform` string and hashes,
+   * and this shape refused outright, so no existing hash moves).
+   *
+   * What still misaligns after that — two members of ONE longhand (`translate-x` beside
+   * `translate-y`, which `translate` carries as one value), two `filter` functions, or any
+   * transform the flip cannot hold (skew, perspective, two rotations, `scale` beside
+   * `scale-x`/`scale-y`) — has no CSS spelling under that ease. It runs LINEAR, where union
+   * resampling is exact, and names the dropped curve (`motion-ease-misaligned`, at `ease` or at
+   * the property's own `<key>.ease`): moving without the curve beats not moving, and omni does
+   * the same with the same code.
    */
   const alignedIn = (members: readonly ElementMotion[]): boolean => {
     const union = new Set(members.flatMap((m) => m.keyframes.map((f) => f.position)));
     return members.every((m) => m.keyframes.length === union.size);
   };
+  const misaligned: string[] = [];
   for (let i = groups.length - 1; i >= 0; i--) {
     const group = groups[i]!;
     if (group.ease === 'linear' || group.members.length < 2 || alignedIn(group.members)) continue;
     const buckets = new Map<string, ElementMotion[]>();
     for (const member of group.members) {
-      const target = member.property.category === 'transform' ? 'transform'
+      const target = member.property.category === 'transform'
+        ? (flippable ? longhandOf(member) : 'transform')
         : member.property.category === 'filter' ? 'filter'
         : member.property.cssProperty!;
       const bucket = buckets.get(target);
       if (bucket) bucket.push(member);
       else buckets.set(target, [member]);
     }
-    if (buckets.size < 2) return null;
-    const subs = [...buckets.values()].map((members) =>
-      ({ ease: group.ease, varName: group.varName, members }));
-    for (const sub of subs) {
-      if (sub.members.length > 1 && !alignedIn(sub.members)) return null;
+    const subs: Grouped[] = [];
+    const where: string[] = [];
+    for (const members of buckets.values()) {
+      if (members.length > 1 && !alignedIn(members)) {
+        /** Each member with its OWN ease names it; the element's `ease` is named once, however
+         *  many places drop it (omni's rule, so both engines list the same places). */
+        for (const m of members) {
+          const at = m.ease !== undefined ? `${m.property.key}.ease` : 'ease';
+          if (at !== 'ease' || (!misaligned.includes('ease') && !where.includes('ease'))) where.push(at);
+        }
+        subs.push({ ease: 'linear', varName: group.varName, members });
+      } else subs.push({ ease: group.ease, varName: group.varName, members });
     }
+    /** Walking groups from the end, so each group's places go IN FRONT: author order overall. */
+    misaligned.unshift(...where);
     groups.splice(i, 1, ...subs);
+  }
+
+  /**
+   * THE INDEPENDENT-TRANSFORM FLIP — the escape hatch that makes per-property ease on transforms
+   * real. When transform-category members land in more than one group, the single `transform`
+   * property cannot carry them; `translate` / `rotate` / `scale` can, because they are three CSS
+   * properties applied in a FIXED order (translate → rotate → scale) that the schema's composition
+   * order already matches — the flip is value-preserving by construction, verified by the parity
+   * suite. Engaged ONLY when a split demands it (an ease split, or the misaligned split above), so
+   * the common case keeps its `transform` string, its hashes and its instruments.
+   *
+   * One difference from the `transform` string, named because an author can see it: an element's
+   * OWN static `transform` (from the page's CSS) is REPLACED by an animated `transform`, but
+   * composes AFTER animated `translate` / `rotate` / `scale` — so on the flip path the page's
+   * transform still applies on top.
+   *
+   * "Where possible" (the spec's words) is checked, not assumed: `skew-*` has no independent
+   * property; `rotate` holds ONE axis; `scale` beside `scale-x`/`scale-y` would need a per-stop
+   * product, which linear interpolation between stops would then get wrong mid-interval. Each of
+   * those answers null — `flippable` above. Two groups claiming one longhand collide, as two
+   * entries writing one property always do, and answer null too.
+   */
+  const flip = groups.filter((g) => g.members.some((a) => a.property.category === 'transform')).length > 1;
+  if (flip) {
+    if (!flippable) return null;
+    const longhandOwner = new Map<string, Grouped>();
+    for (const group of groups) {
+      for (const animation of group.members) {
+        if (animation.property.category !== 'transform') continue;
+        const seen = longhandOwner.get(longhandOf(animation));
+        if (seen !== undefined && seen !== group) return null;
+        longhandOwner.set(longhandOf(animation), group);
+      }
+    }
   }
 
   /**
@@ -877,6 +917,7 @@ const nativeRangeFor = (parsed: ParsedElement): string | null => {
      *  runtime skips delivery entirely on zero groups. */
     elementStyle: generatedGroups.length ? declarations : '',
     elementRule,
+    ...(misaligned.length ? { misaligned } : {}),
   };
 };
 

@@ -89,6 +89,13 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   (a menu restored open does not animate open), and a change after load waits for the element to be seen once; from
   then on it plays where it is, and scrolling past it never replays it. With no script, a gate shows its played state
   whenever it matches.
+- **Properties on different stops under one `ease`** each keep that curve exactly: every property becomes its own
+  animation, and a transform splits into the independent `translate`, `rotate` and `scale` properties
+  (`translate-y` on three stops beside `scale` on two). An element's own `transform` from the page's CSS then applies on
+  top of the animated ones, where an animated `transform` would replace it. Properties that write one value together
+  (two `filter` functions, `translate-x` beside `translate-y`, or a transform with skew, perspective, two rotations or
+  `scale` beside `scale-x`/`scale-y`) can't split, so they run linear, and the curve they lost is reported
+  (`motion-ease-misaligned`).
 - **A preset is also a key:** `{ preset: 'fade-up', keyframes: { opacity: '0% 0.5, 100% 1' } }` is the preset with
   what you wrote laid over it, keyframes property by property, so it compiles exactly as the value written out in full.
 - **`play: 'scroll'` scrubs instead of playing**, with `./scroll` wired beside the host

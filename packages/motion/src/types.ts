@@ -543,6 +543,13 @@ export type Generated = {
    */
   readonly groups: readonly GeneratedGroup[];
   /**
+   * Where a curve was dropped: a misaligned composite the per-longhand split cannot hold runs
+   * LINEAR (exact there), and each entry names the ease it gave up — `ease`, or a property's own
+   * `<key>.ease`. Absent when nothing was dropped (the common case carries no field). The caller
+   * reports each as `motion-ease-misaligned`, once per activation.
+   */
+  readonly misaligned?: readonly string[];
+  /**
    * Width-band segments beyond the base: per interval, the keyframes rules to acquire (deduped by
    * content hash — a group a band never touches re-hashes to its base rule) and the `@media` block
    * that switches the element's whole `animation-name` list. Base applies outside every band.
