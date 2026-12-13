@@ -35,6 +35,14 @@
       "fix": "Check the attribute value against the syntax for this directive."
     },
     {
+      "code": "bind-allow-dropped",
+      "params": [
+        "feature"
+      ],
+      "message": "\"{feature}\" was removed from a bound allow: a device feature passes only when the iframe's own data-vd-allow-devices names it.",
+      "fix": "Write data-vd-allow-devices=\"{feature}\" on the iframe in markup if the embed should have it."
+    },
+    {
       "code": "bind-refused-target",
       "params": [
         "target"
