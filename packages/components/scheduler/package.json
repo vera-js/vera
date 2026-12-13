@@ -49,7 +49,7 @@
     "./dist/vera-scheduler.min.js"
   ],
   "dependencies": {
-    "@vera-hooks/announce": "^0.1.0"
+    "@verajs/hooks": "^0.1.0"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.2"

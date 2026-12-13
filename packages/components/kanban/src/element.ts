@@ -3,15 +3,15 @@
  * entry registers nothing.
  *
  * The author's own headings and lists, side by side: with no script, and to a screen reader, they are lists under
- * headings. Moving a card is `@vera-hooks/sortable`'s, with every column a list; the roles, the limits, the look, what is
+ * headings. Moving a card is `@verajs/hooks/sortable`'s, with every column a list; the roles, the limits, the look, what is
  * said and the events are here.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, nameOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { announce } from '@vera-hooks/announce';
-import { sortable } from '@vera-hooks/sortable';
-import type { SortableMessage } from '@vera-hooks/sortable';
+import { announce } from '@verajs/hooks/announce';
+import { sortable } from '@verajs/hooks/sortable';
+import type { SortableMessage } from '@verajs/hooks/sortable';
 import { PROSE } from './diagnostics.js';
 import { cardsOf, columnName, columnsOf, isOver, limitOf } from './kanban/columns.js';
 import { LOOK, SHEET } from './kanban/sheet.js';

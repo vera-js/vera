@@ -2,15 +2,15 @@
  * **<vera-sortable-list>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
  * entry registers nothing.
  *
- * The author's own `<ul>` or `<ol>`, put in order by its user. The moving is `@vera-hooks/sortable`'s; the list's role, the
+ * The author's own `<ul>` or `<ol>`, put in order by its user. The moving is `@verajs/hooks/sortable`'s; the list's role, the
  * look, what is said and the events are here.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, nameOf, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { announce } from '@vera-hooks/announce';
-import { sortable } from '@vera-hooks/sortable';
-import type { SortableChange } from '@vera-hooks/sortable';
+import { announce } from '@verajs/hooks/announce';
+import { sortable } from '@verajs/hooks/sortable';
+import type { SortableChange } from '@verajs/hooks/sortable';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sortable-list/sheet.js';
 import { WORDS } from './sortable-list/words.js';

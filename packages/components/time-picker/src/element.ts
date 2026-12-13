@@ -6,13 +6,13 @@
  * in the form, and the whole field with no script. The element adds a button after it and a popover that is a listbox of
  * times, made at each opening, so a closed picker costs two nodes. Arrows move and do not choose, or each would write the
  * field; Enter, Space and a press write it once and close. The button, the popover and the write are shared-utils'
- * `createPicker`; the arrows are `@vera-hooks/roving-focus`' and the typing `@vera-hooks/typeahead`'s.
+ * `createPicker`; the arrows are `@verajs/hooks/roving-focus`' and the typing `@verajs/hooks/typeahead`'s.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, createPicker } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { rovingFocus } from '@vera-hooks/roving-focus';
-import { createTypeahead } from '@vera-hooks/typeahead';
+import { rovingFocus } from '@verajs/hooks/roving-focus';
+import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './time-picker/sheet.js';
 import { inRange, intervalOf, minutesOf, nearestOf, passesMidnight, timeOf, timesBetween } from './time-picker/times.js';

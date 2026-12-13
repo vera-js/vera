@@ -5,7 +5,7 @@ import pkg from './package.json' with { type: 'json' };
  * The framework stays external: its registry and stores must be the app's own (two copies would split them). The three
  * hooks too, so an app that uses one itself shares its copy (and one live region) with the element.
  */
-const external = ['@verajs/core', '@vera-hooks/anchor', '@vera-hooks/announce', '@vera-hooks/light-dismiss'];
+const external = ['@verajs/core', '@verajs/hooks/anchor', '@verajs/hooks/announce', '@verajs/hooks/light-dismiss'];
 const mangle = /^_[a-z]/;
 
 export default [

@@ -4,11 +4,11 @@
  *
  * A message in the page, all of it the author's markup, read where it is and never moved. **The box is never a live
  * region**: a role that arrives together with its content is the least reliable way to be heard, and no live role fits
- * links and buttons. What is added after the page was served is said once, through `@vera-hooks/announce`, which speaks
+ * links and buttons. What is added after the page was served is said once, through `@verajs/hooks/announce`, which speaks
  * from a region that was already there. The severity is a word as well as a color.
  */
 import { effect, isServer } from '@verajs/core';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, afterMotion, borrow, contentName, markEntering, messageOf, nextId, ownLabel } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

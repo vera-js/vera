@@ -9,7 +9,7 @@
  *   in the danger color, both a step smaller than the label (the survey's 14px label, 12-13px help: shadcn/ui, Mantine,
  *   Primer).
  * - **The control's edge while an error shows is the control's own**: the field marks it `aria-invalid="true"` (through
- *   `@vera-hooks/labeled`), and a control with a look draws that (`<vera-input>`'s box turns the danger color). The field
+ *   `@verajs/hooks/labeled`), and a control with a look draws that (`<vera-input>`'s box turns the danger color). The field
  *   never styles the control, nor sets a token for it: a token set on the field would reach every part inside (a
  *   `<vera-kbd>` in the hint would turn red too).
  * - **Keyed on our own mark** (`data-vera-field`) and part names, never the tag, so `defineAs('my-field')` looks the

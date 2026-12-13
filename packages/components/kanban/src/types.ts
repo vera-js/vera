@@ -1,4 +1,4 @@
-import type { SortableChange, SortablePlace, SortableReason } from '@vera-hooks/sortable';
+import type { SortableChange, SortablePlace, SortableReason } from '@verajs/hooks/sortable';
 
 /** A place in a column: its list, and the index among its cards, from 0. */
 export type KanbanPlace = SortablePlace;

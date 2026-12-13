@@ -5,7 +5,7 @@ import pkg from './package.json' with { type: 'json' };
  * The framework and the hook stay external: core's registry and stores must be the app's own (two copies would split
  * them), and `announce`, a declared dependency, is imported, never inlined, as spinner and field keep it.
  */
-const external = ['@verajs/core', '@vera-hooks/announce'];
+const external = ['@verajs/core', '@verajs/hooks/announce'];
 const mangle = /^_[a-z]/;
 
 export default [

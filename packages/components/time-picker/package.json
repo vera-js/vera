@@ -37,8 +37,7 @@
     "@verajs/core": "^0.5.1"
   },
   "dependencies": {
-    "@vera-hooks/roving-focus": "^0.1.0",
-    "@vera-hooks/typeahead": "^0.1.0"
+    "@verajs/hooks": "^0.1.0"
   },
   "files": [
     "dist",
@@ -118,8 +117,7 @@
         "dist/development/*.d.ts.map"
       ],
       "dependencies": [
-        "../../hooks/roving-focus:build:types",
-        "../../hooks/typeahead:build:types"
+        "../../hooks:build:types"
       ]
     }
   },

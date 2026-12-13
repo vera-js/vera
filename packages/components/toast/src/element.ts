@@ -5,13 +5,13 @@
  * The region for a page's toasts: **each element child is a toast**, whoever put it there (the server's markup, a
  * framework, or `toast()`), so there is one mechanism. The region is a `popover="manual"`, shown while it has a toast to
  * show, so it escapes clipping without leaving its place in the DOM and is no landmark while empty. It is not a live
- * region: each message is said once, through `@vera-hooks/announce`.
+ * region: each message is said once, through `@verajs/hooks/announce`.
  *
  * Only a node `toast()` made is ever removed. Anyone else's is hidden and `toastclose` fires, so a framework removes its
  * own node and never finds it gone; a node it reuses for a new message (changed text) shows again.
  */
 import { effect, isServer } from '@verajs/core';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, afterMotion, borrow, composing, markEntering, messageOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

@@ -9,10 +9,10 @@
  * while closed. An engine with no popovers keeps its own datalist: there this element does nothing.
  */
 import { effect, isServer } from '@verajs/core';
-import { anchor } from '@vera-hooks/anchor';
-import type { Anchored } from '@vera-hooks/anchor';
-import { announce } from '@vera-hooks/announce';
-import { lightDismiss } from '@vera-hooks/light-dismiss';
+import { anchor } from '@verajs/hooks/anchor';
+import type { Anchored } from '@verajs/hooks/anchor';
+import { announce } from '@verajs/hooks/announce';
+import { lightDismiss } from '@verajs/hooks/light-dismiss';
 import { adoptOwnSheet, flatText, fold, giveAttribute as give, isPopoverOpen as isOpen, labelName, languageOf, matching, nextId, optionNode, placeAfter, putAttribute as put, revealIn } from '@verajs/components-utils';
 import type { Suggestion as Row } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';

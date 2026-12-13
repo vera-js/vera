@@ -3,7 +3,7 @@
  * tag, so `defineAs` looks the same) and at zero specificity, so any rule of the page wins.
  *
  * - **Kept under `data-vera-look="none"`**: the list scrolls inside itself, never the page with it. Where it is placed and
- *   how tall it may be is written by `@vera-hooks/anchor` while it is open.
+ *   how tall it may be is written by `@verajs/hooks/anchor` while it is open.
  * - **The look**, dropped by it. The input keeps the page's own look, or the one `<vera-input>` gives it.
  *
  * The list's own are components-utils' `suggestionLook`, which mention-input has too.

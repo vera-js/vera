@@ -6,7 +6,7 @@
  * read from the event: during a `dragover` most engines let no data be read, and WebKit loses a type of our own (Playwright's WebKit 27.2
  * on Windows). With nothing kept, a drag is not this tree's. The clipboard is never read or written: the two keys are heard, no more.
  */
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { flatText, letterOf } from '@verajs/components-utils';
 import type { TreeDropDetail, TreeFilesDetail, TreeMoveDetail, Wired } from '../types.js';
 import { expanded, focusNear, groupOf, labelOf } from './items.js';

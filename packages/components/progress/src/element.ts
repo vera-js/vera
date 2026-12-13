@@ -9,7 +9,7 @@
  * only CSS, but a ring needs the value as a number in CSS, and typed `attr()` is not in every engine.
  */
 import { effect, isServer } from '@verajs/core';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, holdsMarkup, labelName, languageOf, ownNodes, writeText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

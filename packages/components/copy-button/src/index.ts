@@ -4,7 +4,7 @@
  * nothing is set up per button, so buttons can be added, swapped and served. `adopt(root)` adopts the sheet into a shadow
  * root, and listens there too, for a closed one. Nothing happens where there is no document (a server).
  */
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

@@ -2,7 +2,7 @@ import { defaultRollupConfig } from '../../../defaultRollupConfig.js';
 import pkg from './package.json' with { type: 'json' };
 
 /** The framework and the hook stay external: its registry and stores must be the app's own (two copies would split them). */
-const external = ['@verajs/core', '@vera-hooks/virtual-range'];
+const external = ['@verajs/core', '@verajs/hooks/virtual-range'];
 const mangle = /^_[a-z]/;
 
 export default [

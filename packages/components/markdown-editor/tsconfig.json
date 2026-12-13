@@ -10,6 +10,6 @@
     "../../field-editor/src/**/*",
     "../../shared-utils/src/**/*",
     "../../shared-types/src/**/*",
-    "../../hooks/*/src/**/*"
+    "../../hooks/src/**/*"
   ]
 }

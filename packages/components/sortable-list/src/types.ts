@@ -1,4 +1,4 @@
-import type { SortableChange } from '@vera-hooks/sortable';
+import type { SortableChange } from '@verajs/hooks/sortable';
 
 export type SortableReason = SortableChange['reason'];
 

@@ -34,8 +34,7 @@
     "./dist/vera-sortable-list.min.js"
   ],
   "dependencies": {
-    "@vera-hooks/announce": "^0.1.0",
-    "@vera-hooks/sortable": "^0.1.0"
+    "@verajs/hooks": "^0.1.0"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.1"
@@ -118,8 +117,7 @@
         "dist/development/*.d.ts.map"
       ],
       "dependencies": [
-        "../../hooks/announce:build:types",
-        "../../hooks/sortable:build:types"
+        "../../hooks:build:types"
       ]
     }
   },

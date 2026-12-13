@@ -11,8 +11,8 @@
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, labelName, ownNodes, ownValidity, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { announce } from '@vera-hooks/announce';
-import { rovingFocus } from '@vera-hooks/roving-focus';
+import { announce } from '@verajs/hooks/announce';
+import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './tag-input/sheet.js';
 import { pieces, sameAs, separates, tidy } from './tag-input/split.js';

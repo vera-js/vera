@@ -3,7 +3,7 @@
  * entry registers nothing.
  *
  * The arc is decorative (`aria-hidden`); what a screen reader hears is `label`, said once through
- * `@vera-hooks/announce`'s `want()` when the wait outlasts its settle window (~150 ms), so a fast load says nothing,
+ * `@verajs/hooks/announce`'s `want()` when the wait outlasts its settle window (~150 ms), so a fast load says nothing,
  * twenty spinners starting together say it once, and a framework that replaces its spinner every frame still says it
  * once (the hook keys a load by its label). The host never takes `role="status"`: a live region inserted with its text
  * already inside is spoken inconsistently, and a second voice beside the hook's would double it. Inside an
@@ -13,7 +13,7 @@
  * spinner shows nothing at all, so "busy" would be lost on a page that never wired styles.
  */
 import { effect, html, isServer } from '@verajs/core';
-import { underBusy, want } from '@vera-hooks/announce';
+import { underBusy, want } from '@verajs/hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

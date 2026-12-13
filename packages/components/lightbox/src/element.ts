@@ -17,7 +17,7 @@
  * - **The count follows the list**, turning at the halfway point, not at the snap's end, which felt like lag.
  */
 import { effect, isServer } from '@verajs/core';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, nextId, wheelPixels, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { LOOK, SHEET } from './lightbox/sheet.js';

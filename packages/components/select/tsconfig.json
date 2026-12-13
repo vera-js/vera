@@ -3,7 +3,7 @@
   "include": [
     "src/**/*",
     "../../renderer/src/**/*",
-    "../../hooks/*/src/**/*",
+    "../../hooks/src/**/*",
     "../../core/src/**/*",
     "../../inserts/src/**/*",
     "../../components-utils/src/**/*",

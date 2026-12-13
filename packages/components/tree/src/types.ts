@@ -1,5 +1,5 @@
 /** **@vera-components/tree's cross-file types.** */
-import type { RovingFocus } from '@vera-hooks/roving-focus';
+import type { RovingFocus } from '@verajs/hooks/roving-focus';
 
 /** The detail of `beforetreerename` and `treerename`: the item, the name it was given and the one it had. */
 export type TreeRenameDetail = { item: Element; name: string; previous: string };

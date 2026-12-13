@@ -34,7 +34,7 @@
     "./dist/vera-toolbar.min.js"
   ],
   "dependencies": {
-    "@vera-hooks/roving-focus": "^0.1.0"
+    "@verajs/hooks": "^0.1.0"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.0"
@@ -117,7 +117,7 @@
         "dist/development/*.d.ts.map"
       ],
       "dependencies": [
-        "../../hooks/roving-focus:build:types"
+        "../../hooks:build:types"
       ]
     }
   },

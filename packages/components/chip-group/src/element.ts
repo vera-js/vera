@@ -12,7 +12,7 @@
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { gridNext, rovingFocus } from '@vera-hooks/roving-focus';
+import { gridNext, rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './chip-group/sheet.js';
 

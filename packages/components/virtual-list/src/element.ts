@@ -3,7 +3,7 @@
  * entry registers nothing.
  *
  * The page renders the rows and the element says which: no row is made, moved or removed here, so a framework's list
- * works as a plain one does. The arithmetic is `@vera-hooks/virtual-range`'s. The rows are in normal flow between two
+ * works as a plain one does. The arithmetic is `@verajs/hooks/virtual-range`'s. The rows are in normal flow between two
  * spacers. When a row above the view turns out taller than its estimate the spacer above gives that much way, so what is seen stays and no
  * scroll position is written while the user scrolls; once the scroll is still the two are put right together. The engines' own scroll
  * anchoring is off: they differ in when it acts, and one path is the same on all three.
@@ -11,7 +11,7 @@
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, borrowStyle } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { createVirtualRange } from '@vera-hooks/virtual-range';
+import { createVirtualRange } from '@verajs/hooks/virtual-range';
 import { PROSE } from './diagnostics.js';
 import type { Served, VirtualListBlock, VirtualListHost, VirtualListRange } from './types.js';
 import { RULES, SHEET } from './virtual-list/sheet.js';

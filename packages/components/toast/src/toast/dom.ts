@@ -20,7 +20,7 @@ export const isToast = (el: Element): boolean => !['template', 'script', 'style'
 
 /**
  * **The topmost open modal**: the one holding focus (`showModal()` moves focus into it), else the last in the document,
- * else none. Top-layer order cannot be queried, so this is the same reading `@vera-hooks/announce` makes.
+ * else none. Top-layer order cannot be queried, so this is the same reading `@verajs/hooks/announce` makes.
  */
 export const topModal = (doc: Document): Element | null => {
   let modals: NodeListOf<Element>;

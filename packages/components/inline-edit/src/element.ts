@@ -8,7 +8,7 @@
  * that can wait for a server.
  */
 import { effect, isServer } from '@verajs/core';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, composing, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

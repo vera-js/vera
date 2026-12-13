@@ -4,16 +4,16 @@
  *
  * The field renders nothing of its own. Its children are the user's (a `<label>`, one control, and the parts
  * `[data-vera-part="hint|error|count"]`), read where they are and never moved; the field wires them through
- * `@vera-hooks/labeled`, shows the error the control's validity calls for after the user has tried, and keeps the
+ * `@verajs/hooks/labeled`, shows the error the control's validity calls for after the user has tried, and keeps the
  * count's text. Its listeners are delegated per ROOT (the document, or a user's shadow root), one handler per copy of
  * this library, so a page of a thousand fields has one set of listeners per root, not per field.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
-import { announce } from '@vera-hooks/announce';
-import { labeled } from '@vera-hooks/labeled';
-import type { LabeledWiring } from '@vera-hooks/labeled';
+import { announce } from '@verajs/hooks/announce';
+import { labeled } from '@verajs/hooks/labeled';
+import type { LabeledWiring } from '@verajs/hooks/labeled';
 import { PROSE } from './diagnostics.js';
 import { choose, VALIDITY_KEYS } from './field/choose.js';
 import type { ErrorPart, Validity } from './field/choose.js';

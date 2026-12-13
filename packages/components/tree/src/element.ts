@@ -16,9 +16,9 @@
 import { effect } from '@verajs/core';
 import { adoptOwnSheet, createRanging, nextId, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { rovingFocus } from '@vera-hooks/roving-focus';
-import { createTypeahead } from '@vera-hooks/typeahead';
-import { announce } from '@vera-hooks/announce';
+import { rovingFocus } from '@verajs/hooks/roving-focus';
+import { createTypeahead } from '@verajs/hooks/typeahead';
+import { announce } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { filterTree, settleFocus, sift, unsift } from './tree/filter.js';
 import { expanded, focusNear, groupOf, isHidden, labelOf, put } from './tree/items.js';

@@ -10,8 +10,8 @@
  * listens above it: the host's capture phase runs before any listener the author put on the control.
  */
 import { effect, isServer, signal, untrack } from '@verajs/core';
-import { want } from '@vera-hooks/announce';
-import type { Wanted } from '@vera-hooks/announce';
+import { want } from '@verajs/hooks/announce';
+import type { Wanted } from '@verajs/hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
@@ -134,7 +134,7 @@ const markIn = (control: Control): (() => void) => {
  * - A capture-phase `click` on the host refuses the press before the author's own handler on the control, since
  *   `aria-disabled` leaves the native click firing (and a link following its href). A link's middle press fires
  *   `auxclick`, not `click`, and opens it in a new tab: refused the same way. Its context menu's "Open in new tab" cannot be.
- * - Announced through `@vera-hooks/announce`, as `<vera-spinner>` is: once, only when the wait outlasts the settle
+ * - Announced through `@verajs/hooks/announce`, as `<vera-spinner>` is: once, only when the wait outlasts the settle
  *   window, with the done label (if any) when it ends.
  */
 const pendingOn = (host: ButtonHost, control: Control): (() => void) => {

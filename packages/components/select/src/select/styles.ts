@@ -130,7 +130,7 @@ export const SELECT_STYLES = /* css */ `
     cursor: default;
   }
   /*
-   * Invalid: a field that shows an error marks its control aria-invalid (@vera-hooks/labeled), here the host; the
+   * Invalid: a field that shows an error marks its control aria-invalid (@verajs/hooks/labeled), here the host; the
    * trigger, the select's visible boundary, takes the danger color. Shadow mode reads the host, light mode the scope.
    */
   :host([aria-invalid='true']) :where([part='trigger']),

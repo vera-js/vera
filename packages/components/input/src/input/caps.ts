@@ -1,4 +1,4 @@
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { place } from './place.js';
 
 /**

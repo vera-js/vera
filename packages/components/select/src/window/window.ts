@@ -1,7 +1,7 @@
 /**
  * **A long select draws only the rows in view.** Loaded the first time a select's options pass the threshold, so a short
  * select never fetches it, and everything only a long list needs is here: its rows, its gaps and its measuring.
- * `@vera-hooks/virtual-range` does the arithmetic; this file reads the list's scroll and the drawn rows' sizes, says which
+ * `@verajs/hooks/virtual-range` does the arithmetic; this file reads the list's scroll and the drawn rows' sizes, says which
  * rows to draw, and draws them.
  *
  * A row's size is its top to the next drawn row's top, so a margin, and a group heading drawn between two rows, count to
@@ -10,9 +10,9 @@
  */
 import { html } from '@verajs/core';
 import { keyed } from '@verajs/renderer/keyed';
-import type { SelectOption } from '@vera-hooks/listbox';
-import { createVirtualRange } from '@vera-hooks/virtual-range';
-import type { VirtualRange } from '@vera-hooks/virtual-range';
+import type { SelectOption } from '@verajs/hooks/listbox';
+import { createVirtualRange } from '@verajs/hooks/virtual-range';
+import type { VirtualRange } from '@verajs/hooks/virtual-range';
 
 /** Consecutive options that share a group, with each one's index in the filtered rows. */
 export type Segment = { group: string | null; rows: { option: SelectOption; index: number }[] };

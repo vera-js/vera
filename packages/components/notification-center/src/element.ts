@@ -4,13 +4,13 @@
  *
  * The author's own button, popover and lists, wired where they are. It has no state of its own: a row is an `<li>`, and it
  * is unread while it has `data-unread`. From that come the count in the button, the hidden word a reader hears, which
- * buttons show, and "mark as read". A row that arrives is said once, through `@vera-hooks/announce`. Opening, dismissing
+ * buttons show, and "mark as read". A row that arrives is said once, through `@verajs/hooks/announce`. Opening, dismissing
  * and giving focus back are the platform's popover.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, messageOf, nextId, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { announce, underBusy } from '@vera-hooks/announce';
+import { announce, underBusy } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { serveLayer } from './notification-center/layer.js';
 import { LOOK, SHEET } from './notification-center/sheet.js';

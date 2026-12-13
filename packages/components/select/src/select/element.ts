@@ -1,5 +1,5 @@
 /**
- * `<vera-select>` — the styled select over `@vera-hooks/listbox`' `listbox`.
+ * `<vera-select>` — the styled select over `@verajs/hooks/listbox`' `listbox`.
  *
  * The division of labor: this file owns markup, styles, slots, form association and events; the
  * controller owns state, the keyboard model, ARIA and dismissal. The template renders and binds
@@ -29,7 +29,7 @@
 import { createStore, effect, html, init } from '@verajs/core';
 import { spread } from '@verajs/renderer/spread';
 import { keyed } from '@verajs/renderer/keyed';
-import { listbox, type SelectOption } from '@vera-hooks/listbox';
+import { listbox, type SelectOption } from '@verajs/hooks/listbox';
 import { slotted } from '@verajs/renderer/slots';
 import { SELECT_SHEET } from './styles.js';
 import { contentName, createStandIn, nextId, ownLabel, type StandIn, words } from '@verajs/components-utils';
@@ -158,7 +158,7 @@ type Internal = {
   /** Over the trigger while open, where a transform makes the engine place the list without it; made at the first open. */
   standIn: StandIn | undefined;
   /** What `selected` attributes declared — form reset restores THIS, not emptiness. */
-  defaults: import('@vera-hooks/listbox').SelectOption[];
+  defaults: import('@verajs/hooks/listbox').SelectOption[];
 };
 
 /**

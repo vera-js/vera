@@ -7,7 +7,7 @@
  * loses nothing, and what a form sends holds path letters and numbers only.
  */
 import { effect, isServer, untrack } from '@verajs/core';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

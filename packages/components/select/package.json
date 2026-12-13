@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "VeraJS components: styled, accessible, form-associated custom elements over @vera-hooks/listbox — shadow DOM by default, light by attribute, restylable without a fight.",
+  "description": "VeraJS components: styled, accessible, form-associated custom elements over @verajs/hooks/listbox — shadow DOM by default, light by attribute, restylable without a fight.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -46,7 +46,7 @@
     "@verajs/renderer": "^0.3.5"
   },
   "dependencies": {
-    "@vera-hooks/listbox": "^0.1.1"
+    "@verajs/hooks": "^0.1.0"
   },
   "files": [
     "dist",
@@ -130,7 +130,7 @@
         "dist/development/*.d.ts.map"
       ],
       "dependencies": [
-        "../../hooks/listbox:build:types"
+        "../../hooks:build:types"
       ]
     }
   },

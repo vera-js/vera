@@ -7,7 +7,7 @@
  * cloned, moved or drawn by script.
  */
 import { effect, isServer } from '@verajs/core';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, serveFound, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { nearest, pagesOf } from './carousel/pages.js';

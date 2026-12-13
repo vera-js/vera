@@ -8,10 +8,10 @@
  * Each mention is marked by a layer over the field that holds its text laid out as the field does, transparent but for the marks.
  */
 import { effect, isServer } from '@verajs/core';
-import { anchor } from '@vera-hooks/anchor';
-import type { Anchored } from '@vera-hooks/anchor';
-import { announce } from '@vera-hooks/announce';
-import { lightDismiss } from '@vera-hooks/light-dismiss';
+import { anchor } from '@verajs/hooks/anchor';
+import type { Anchored } from '@verajs/hooks/anchor';
+import { announce } from '@verajs/hooks/announce';
+import { lightDismiss } from '@verajs/hooks/light-dismiss';
 import { adoptOwnSheet, flatText, fold, giveAttribute, isPopoverOpen, labelName, languageOf, matching, nextId, optionNode, placeAfter, putAttribute, revealIn, words } from '@verajs/components-utils';
 import type { Suggestion } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';

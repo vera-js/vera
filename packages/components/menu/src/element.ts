@@ -10,7 +10,7 @@
  *
  * Focus follows how it opened: a key (or a screen reader's click, `detail === 0`) focuses the first item, ArrowUp the
  * last; a pointer focuses the menu itself, and the first arrow then moves to an item. The arrows, Home and End move one
- * tab stop (`@vera-hooks/roving-focus`), and typing jumps (`@vera-hooks/typeahead`). A natively `disabled` or hidden item is
+ * tab stop (`@verajs/hooks/roving-focus`), and typing jumps (`@verajs/hooks/typeahead`). A natively `disabled` or hidden item is
  * skipped; an `aria-disabled="true"` item is reachable and does nothing (the APG). Choosing an item: its own `click` runs
  * first (the author's handler), then a bubbling, cancelable `menuaction` on the host (canceling keeps the menu open; it
  * cannot undo the click). Enter and a pointer close the menu; Space on a checkbox or radio item toggles it and keeps the
@@ -19,8 +19,8 @@
 import { effect } from '@verajs/core';
 import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound, shortcutModifier, type ShortcutModifier } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { rovingFocus } from '@vera-hooks/roving-focus';
-import { createTypeahead } from '@vera-hooks/typeahead';
+import { rovingFocus } from '@verajs/hooks/roving-focus';
+import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './menu/styles.js';
 

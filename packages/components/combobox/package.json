@@ -34,9 +34,7 @@
     "./dist/vera-combobox.min.js"
   ],
   "dependencies": {
-    "@vera-hooks/anchor": "^0.1.0",
-    "@vera-hooks/announce": "^0.1.0",
-    "@vera-hooks/light-dismiss": "^0.1.0"
+    "@verajs/hooks": "^0.1.0"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.1"

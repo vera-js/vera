@@ -12,7 +12,7 @@
 import { effect, isServer, untrack } from '@verajs/core';
 import { adoptOwnSheet, borrow, dateOf, dayOf, FIRST_DAY, isoOf, languageOf, LAST_DAY, letterOf, parseDay, weekdayOf, weekIn, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { clearOwn, continuing, controlsOf, eventsOf, FIELD, focusable, isOwn, listOf, ownEvent, readDays } from './scheduler/days.js';
 import { minutesOf, timeOf } from './scheduler/hours.js';

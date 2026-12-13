@@ -1,5 +1,5 @@
 /** **Which side of its target a step goes on**: the first with room for all of it, so it does not cover what it is about. */
-import type { Rect, Side, Size } from '@vera-hooks/anchor';
+import type { Rect, Side, Size } from '@verajs/hooks/anchor';
 
 /** CSS pixels between the target and the step, and kept clear of the window's edges: what `anchor` is given too. */
 export const GAP = 12;

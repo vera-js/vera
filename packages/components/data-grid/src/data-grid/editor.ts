@@ -2,7 +2,7 @@
  * **The one editor**: a field of the grid's own laid over the open cell, outside the `<table>`, so the page's renderer never meets it. It writes
  * nothing into the table: what was typed is told by an event, and the page renders its data.
  */
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { flatText, nextId } from '@verajs/components-utils';
 import { headerOf, valueOf } from './cells.js';
 import type { Cell } from './cells.js';

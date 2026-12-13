@@ -5,7 +5,7 @@
 
 /**
  * The record every copy of this package shares, under `Symbol.for('vera.relative-time')` on the document (never on
- * `globalThis`, so a popped-out window keeps its own), as `@vera-hooks/announce`'s is. A contract for life: a field is
+ * `globalThis`, so a popped-out window keeps its own), as `@verajs/hooks/announce`'s is. A contract for life: a field is
  * only ever added, and `v` raised.
  */
 type Clock = {

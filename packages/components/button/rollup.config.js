@@ -6,7 +6,7 @@ import pkg from './package.json' with { type: 'json' };
  * them), and `announce`, a declared dependency, is imported, never inlined, as spinner keeps it, so the page shares one
  * copy and one settle window.
  */
-const external = ['@verajs/core', '@vera-hooks/announce'];
+const external = ['@verajs/core', '@verajs/hooks/announce'];
 const mangle = /^_[a-z]/;
 
 export default [

@@ -534,7 +534,7 @@ const attributeMarkup = (attributes: string | Record<string, unknown>): string =
         })
         .join('');
 
-/** The id counter's cross-copy key (`@vera-hooks/labeled` and every hook that numbers ids read it; see the reset below). */
+/** The id counter's cross-copy key (`@verajs/hooks/labeled` and every hook that numbers ids read it; see the reset below). */
 const UID = Symbol.for('vera.uid');
 /** The `timeout` an asynchronous render gets when none is given (see `beginBudget` in `frames.ts`). */
 const DEFAULT_TIMEOUT = 2000;

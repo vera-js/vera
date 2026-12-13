@@ -5,7 +5,7 @@
  * The author's tabs and panels, wired in place. A direct child marked `slot="tabs"` holds the author's `<button>`s; the
  * host's other element children are the panels. Before the script runs they are buttons and sections (served markup
  * carries `hidden` on the inactive panels). After it, the element sets the roles, the ids and the `aria-*` wiring, one
- * tab stop moved by the arrows (`@vera-hooks/roving-focus`), and shows one panel. It renders nothing: the indicator
+ * tab stop moved by the arrows (`@verajs/hooks/roving-focus`), and shows one panel. It renders nothing: the indicator
  * under the selected tab is the container's own `::after`, anchored to that tab by CSS anchor positioning, so it
  * follows a tab's resize, a late font or a transform with no measurement.
  *
@@ -18,7 +18,7 @@
 import { effect } from '@verajs/core';
 import { adoptOwnSheet, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { rovingFocus } from '@vera-hooks/roving-focus';
+import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './tabs/styles.js';
 

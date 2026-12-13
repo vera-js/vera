@@ -20,7 +20,7 @@
 import { effect } from '@verajs/core';
 import { adoptOwnSheet, borrow } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { rovingFocus, type RovingFocus } from '@vera-hooks/roving-focus';
+import { rovingFocus, type RovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './toolbar/styles.js';
 

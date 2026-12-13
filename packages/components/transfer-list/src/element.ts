@@ -8,7 +8,7 @@
  * lists themselves are `<vera-listbox>`'s and `<vera-sortable-list>`'s, or plain ones: neither is imported.
  */
 import { effect, isServer } from '@verajs/core';
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, fold, labelName, languageOf, matching, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

@@ -10,8 +10,8 @@
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, isPopoverOpen, itemText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { rovingFocus } from '@vera-hooks/roving-focus';
-import { createTypeahead } from '@vera-hooks/typeahead';
+import { rovingFocus } from '@verajs/hooks/roving-focus';
+import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './menubar/sheet.js';
 

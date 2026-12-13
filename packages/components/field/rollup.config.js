@@ -7,7 +7,7 @@ import pkg from './package.json' with { type: 'json' };
  * an app that uses `labeled` or `announce` itself shares one copy with the field. The importmap resolves them on a
  * CDN page.
  */
-const external = ['@verajs/core', '@vera-hooks/announce', '@vera-hooks/labeled'];
+const external = ['@verajs/core', '@verajs/hooks/announce', '@verajs/hooks/labeled'];
 const mangle = /^_[a-z]/;
 
 export default [

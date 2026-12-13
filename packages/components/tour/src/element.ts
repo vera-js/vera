@@ -6,9 +6,9 @@
  * `popover="manual"` beside the target, and back after. The page stays usable: nothing is inert and nothing lies over it.
  */
 import { effect, isServer } from '@verajs/core';
-import { anchor } from '@vera-hooks/anchor';
-import type { Anchored } from '@vera-hooks/anchor';
-import { announce } from '@vera-hooks/announce';
+import { anchor } from '@verajs/hooks/anchor';
+import type { Anchored } from '@verajs/hooks/anchor';
+import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, composing, flatText, nextId, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';

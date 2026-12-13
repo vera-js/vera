@@ -7,7 +7,7 @@ import { PREUPGRADE } from './src/spinner/sheet.ts';
  * them), and `announce`, a declared dependency, is imported, never inlined, as field keeps it, so an app that announces
  * itself shares one copy and one settle window with the spinner. The importmap resolves them on a CDN page.
  */
-const external = ['@verajs/core', '@vera-hooks/announce'];
+const external = ['@verajs/core', '@verajs/hooks/announce'];
 const mangle = /^_[a-z]/;
 
 /**

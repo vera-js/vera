@@ -7,7 +7,7 @@
  * its value is in no form's data, and its Enter submits none. The tree's own keys act on an item that holds focus itself,
  * so they leave the field alone with nothing added to them.
  */
-import { announce } from '@vera-hooks/announce';
+import { announce } from '@verajs/hooks/announce';
 import { flatText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';

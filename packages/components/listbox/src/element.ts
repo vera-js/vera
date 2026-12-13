@@ -12,8 +12,8 @@
 import { effect, isServer, untrack } from '@verajs/core';
 import { adoptOwnSheet, createRanging, flatText, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { gridNext, rovingFocus, type RovingNext } from '@vera-hooks/roving-focus';
-import { createTypeahead } from '@vera-hooks/typeahead';
+import { gridNext, rovingFocus, type RovingNext } from '@verajs/hooks/roving-focus';
+import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './listbox/sheet.js';
 import { written } from './listbox/written.js';
