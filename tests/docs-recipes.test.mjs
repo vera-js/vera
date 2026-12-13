@@ -41,7 +41,6 @@ const PACKAGES = {
   '@verajs/hooks/listbox': 'hooks/listbox',
   '@verajs/hooks/labeled': 'hooks/labeled',
   '@verajs/hooks/roving-focus': 'hooks/roving-focus',
-  '@verajs/hooks/roving-focus/internal': 'hooks/roving-focus/internal',
   '@verajs/hooks/announce': 'hooks/announce',
   '@verajs/hooks/anchor': 'hooks/anchor',
   '@vera-components/field': 'vera-components/field',

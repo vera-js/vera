@@ -45,7 +45,12 @@ const press = (doc, key, mods = {}) => {
 const stops = (items) => items.map((item) => item.getAttribute('tabindex'));
 
 const { rovingFocus } = await load('hooks/roving-focus');
-const { nextIndex } = await load('hooks/roving-focus/internal');
+/**
+ * The pure move, read from its TypeScript source as `hook-anchor-place.test.mjs` reads anchor's placement: it is no entry
+ * of the package (Brian, 2026-12-13), and Node strips the types. `rovingFocus` imports it, so the rows below that press
+ * keys hold the built hook to the same answers in both builds.
+ */
+const { nextIndex } = await import('../packages/hooks/src/roving-focus/next-index.ts');
 
 // ---- the pure move -------------------------------------------------------------------------------------------------
 

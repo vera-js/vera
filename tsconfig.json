@@ -100,10 +100,7 @@
       "@verajs/directives/core": [
         "./packages/directives/src/kernel.ts"
       ],
-      /** One entry per hook, each its own `src/<hook>/`; roving-focus's first-party seam by its exact name. */
-      "@verajs/hooks/roving-focus/internal": [
-        "./packages/hooks/src/roving-focus/internal.ts"
-      ],
+      /** One entry per hook, each its own `src/<hook>/`. */
       "@verajs/hooks/*": [
         "./packages/hooks/src/*/index.ts"
       ],

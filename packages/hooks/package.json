@@ -48,11 +48,6 @@
       "development": "./dist/development/vera-hooks-roving-focus.js",
       "default": "./dist/vera-hooks-roving-focus.min.js"
     },
-    "./roving-focus/internal": {
-      "types": "./dist/development/vera-hooks-roving-focus-internal.d.ts",
-      "development": "./dist/development/vera-hooks-roving-focus-internal.js",
-      "default": "./dist/vera-hooks-roving-focus-internal.min.js"
-    },
     "./sortable": {
       "types": "./dist/development/vera-hooks-sortable.d.ts",
       "development": "./dist/development/vera-hooks-sortable.js",

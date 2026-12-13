@@ -398,7 +398,6 @@ import { anchor, type Anchored, type AnchorOptions } from '@verajs/hooks/anchor'
 import { announce, want, type Wanted } from '@verajs/hooks/announce';
 import { labeled, type LabeledWiring } from '@verajs/hooks/labeled';
 import { rovingFocus, type RovingFocus } from '@verajs/hooks/roving-focus';
-import { nextIndex } from '@verajs/hooks/roving-focus/internal';
 import { sortable, type SortableChange } from '@verajs/hooks/sortable';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { createVirtualRange } from '@verajs/hooks/virtual-range';
@@ -417,8 +416,6 @@ const roving: RovingFocus = rovingFocus(region, { items: () => [...region.childr
 roving.release();
 // @ts-expect-error orientation is required: the default differs by role
 rovingFocus(region, { items: () => [] });
-const moved: number | null = nextIndex(3, 0, 'ArrowRight', { orientation: 'horizontal', rtl: false, wrap: true }, () => true);
-void moved;
 const releaseSortable: () => void = sortable(region, {
   lists: () => [region],
   say: (message, item) => void [message, item],

@@ -67,7 +67,6 @@ const PACKAGES = {
   '@verajs/hooks/light-dismiss': 'hooks/light-dismiss',
   '@verajs/hooks/listbox': 'hooks/listbox',
   '@verajs/hooks/roving-focus': 'hooks/roving-focus',
-  '@verajs/hooks/roving-focus/internal': 'hooks/roving-focus/internal',
   '@verajs/hooks/sortable': 'hooks/sortable',
   '@verajs/hooks/typeahead': 'hooks/typeahead',
   '@verajs/hooks/virtual-range': 'hooks/virtual-range',

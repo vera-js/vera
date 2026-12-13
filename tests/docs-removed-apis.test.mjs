@@ -177,7 +177,7 @@ const REMOVED = {
   'vera-labeled.min.js': 'vera-hooks-labeled.min.js, in @verajs/hooks',
   'vera-light-dismiss.min.js': 'vera-hooks-light-dismiss.min.js, in @verajs/hooks',
   'vera-roving-focus.min.js': 'vera-hooks-roving-focus.min.js, in @verajs/hooks',
-  'vera-roving-focus-internal.min.js': 'vera-hooks-roving-focus-internal.min.js, in @verajs/hooks',
+  'vera-roving-focus-internal.min.js': 'nothing: roving-focus\'s pure move is no entry, and is tested from its source',
   'vera-sortable.min.js': 'vera-hooks-sortable.min.js, in @verajs/hooks',
   'vera-typeahead.min.js': 'vera-hooks-typeahead.min.js, in @verajs/hooks',
   'vera-virtual-range.min.js': 'vera-hooks-virtual-range.min.js, in @verajs/hooks',

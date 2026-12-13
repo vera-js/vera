@@ -87,7 +87,6 @@ export const MODULES = [
   { pkg: 'hooks-light-dismiss', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-light-dismiss.min.js', what: 'outside-press and Escape dismissal, headless' },
   { pkg: 'hooks-listbox', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-listbox.min.js', what: 'the select behavior, headless; its own file, which imports core and @verajs/hooks/light-dismiss' },
   { pkg: 'hooks-roving-focus', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-roving-focus.min.js', what: 'one tab stop for a group, moved by the arrow keys, Home and End' },
-  { pkg: 'hooks-roving-focus-internal', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-roving-focus-internal.min.js', what: 'the pure move roving-focus makes, for the library\'s own composites' },
   { pkg: 'hooks-sortable', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-sortable.min.js', what: 'items of one list or several put in order by drag, keys or buttons, headless' },
   { pkg: 'hooks-typeahead', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-typeahead.min.js', what: 'type to jump, pure: a buffer, the caller\'s clock and rows' },
   { pkg: 'hooks-virtual-range', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-virtual-range.min.js', what: 'which rows of a long list to render, as arithmetic over their sizes' },

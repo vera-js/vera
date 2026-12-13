@@ -13,8 +13,8 @@ import pkg from './package.json' with { type: 'json' };
  * Built in this order, one after another: light-dismiss's declarations are written before listbox's, which import them.
  */
 const mangle = /^_[a-z]/;
-const hook = (name, external = [], input = `src/${name}/index.ts`, file = `${pkg.filename}-${name}`) =>
-  defaultRollupConfig(file, external, mangle, { input, alwaysExternal: external });
+const hook = (name, external = []) =>
+  defaultRollupConfig(`${pkg.filename}-${name}`, external, mangle, { input: `src/${name}/index.ts`, alwaysExternal: external });
 
 export default [
   hook('anchor'),
@@ -23,8 +23,6 @@ export default [
   hook('light-dismiss'),
   hook('listbox', ['@verajs/core', '@verajs/hooks/light-dismiss']),
   hook('roving-focus'),
-  /** The first-party seam (`./roving-focus/internal`): the pure move, for this library's own composites. */
-  hook('roving-focus', [], 'src/roving-focus/internal.ts', `${pkg.filename}-roving-focus-internal`),
   hook('sortable'),
   hook('typeahead'),
   hook('virtual-range'),

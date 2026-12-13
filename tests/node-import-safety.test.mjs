@@ -91,7 +91,6 @@ const SAFE = [
   '@verajs/hooks/light-dismiss',
   '@verajs/hooks/listbox',
   '@verajs/hooks/roving-focus',
-  '@verajs/hooks/roving-focus/internal',
   '@verajs/hooks/sortable',
   '@verajs/hooks/typeahead',
   '@verajs/hooks/virtual-range',

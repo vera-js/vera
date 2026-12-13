@@ -201,7 +201,6 @@ export const ENTRY = {
   'vera-components/field/element': ['components/field', 'vera-field-element'],
   'hooks/labeled': ['hooks', 'vera-hooks-labeled'],
   'hooks/roving-focus': ['hooks', 'vera-hooks-roving-focus'],
-  'hooks/roving-focus/internal': ['hooks', 'vera-hooks-roving-focus-internal'],
   'hooks/announce': ['hooks', 'vera-hooks-announce'],
   'hooks/anchor': ['hooks', 'vera-hooks-anchor'],
   'vera-components/icon': ['components/icon', 'vera-icon'],
