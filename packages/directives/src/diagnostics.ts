@@ -117,7 +117,7 @@ export const PROSE: Record<string, Prose> = {
   'name-forbidden': parseFailure,
   'strict-spelling': parseFailure,
   'ternary-missing-colon': parseFailure,
-  'untrusted-not-wired': () => [`data-vd-untrusted is on this element, but the untrusted pack is not wired, so nothing under it is refused.`, `Wire it before activation: import { untrusted } from '@verajs/directives/untrusted'; wireDirectives([untrusted, ...]).`],
+  'untrusted-not-wired': () => [`data-vd-untrusted is on this element, but the untrusted pack is not wired, so nothing under it is refused.`, `Wire the untrusted pack (@verajs/directives/untrusted) before activation: wireDirectives([untrusted, ...]).`],
   'bind-allow-dropped': (feature: string) => [`"${feature}" was removed from a bound allow: a device feature passes only when the iframe's own data-vd-allow-devices names it.`, `Write data-vd-allow-devices="${feature}" on the iframe in markup if the embed should have it.`],
   'bind-refused-target': (target: string) => [`"${target}" is not bindable — it is a navigation/script sink, an instruction to the browser, an animation's value, a directive's attribute, or has its own directive.`, `Use the class/style directives, write it in markup, or bind it in a component's template.`],
   'class-not-object': () => [`data-vd-class takes a braced object of name: expression.`],
