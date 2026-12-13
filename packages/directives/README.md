@@ -51,6 +51,10 @@ await settled();
 console.assert(stateOf(region).open === true, 'the handler ran with no hydration step');
 ```
 
+**User content goes under `data-vd-untrusted`.** Put the marker on the element that holds HTML your users wrote: nothing
+on or under it activates, server-renders or runs an `on-*` handler, across shadow roots, in every entry (the engine's
+and the kernel's, below).
+
 ## Size
 
 Enrolled per ENTRY rather than as one number, because one number would mislead: the root bundle

@@ -1405,6 +1405,9 @@ wires, watches and tears down directives) · `/reactivity` (the engine: state, c
 `/standalone` (the engine + its own store, for pages with no vera) ·
 `/interactions` `/expressions` `/query` `/remote` `/sensors` (packs).
 
+User-written HTML goes under `data-vd-untrusted`: nothing on or under it activates, server-renders or runs an
+`on-*` handler, across shadow roots, in every entry (the engine's and the kernel's).
+
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';

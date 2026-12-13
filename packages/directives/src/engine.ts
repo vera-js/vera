@@ -179,6 +179,24 @@ const discover = (el: Element, attr: string, suffix: string): void => {
 
 const PREFIX = 'data-vd-';
 const CLOAK = 'data-vd-cloak';
+/**
+ * **Nothing activates on or under this marker, and no handler under it runs** (ruled 2026-09-14 for the kernel, where
+ * it is `UNTRUSTED`). A page puts it around HTML its users wrote. The engine ignored it until 2026-12-13: user markup
+ * under it could write state, run `on-*` assignments and send same-origin requests with the page's own headers. The
+ * same reach as the kernel's `status`: on the element itself or any ancestor, across shadow hosts. Strict mode and
+ * `trust()` are the kernel's and are not here.
+ */
+const UNTRUSTED = 'data-vd-untrusted';
+/**
+ * Whether `node` sits on or under a `data-vd-untrusted` marker, climbing through shadow hosts. A shadow root (node type
+ * 11) climbs to its host, anything else to its parent node: reading `.host` on an element would read an `<a>`'s or
+ * `<area>`'s URL host, a string, and end the climb there.
+ */
+const refused = (node: Node): boolean => {
+  for (let n: Node | null = node; n; n = n.nodeType === 11 ? ((n as ShadowRoot).host ?? null) : n.parentNode)
+    if (n.nodeType === 1 && (n as Element).hasAttribute(UNTRUSTED)) return true;
+  return false;
+};
 
 /**
  * **Tell core this engine is here — development only, and it is the whole missing-import story.**
@@ -1118,6 +1136,7 @@ const dispatch = (root: Node, event: Event) => {
     }
     if (raw === null) continue;
     if (node !== root && (root as ParentNode).contains && !(root as ParentNode).contains(el)) continue;
+    if (refused(el)) continue;
     try {
       const parsed = parseAttr(raw);
       if (isObject(parsed)) {
@@ -1160,7 +1179,7 @@ let sheet: CSSStyleSheet | null = null;
  */
 const attributeFilter = (): string[] => {
   if (attrsDirty) {
-    knownAttrs = [...byName.keys()].map((n) => PREFIX + n);
+    knownAttrs = [UNTRUSTED, ...[...byName.keys()].map((n) => PREFIX + n)];
     attrsDirty = false;
     for (const root of roots) {
       const observer = observers.get(root);
@@ -1222,7 +1241,7 @@ const activateElement = (el: Element, root: Node) => {
   for (const { name } of el.attributes) {
     if (!name.startsWith(PREFIX)) continue;
     const suffix = name.slice(PREFIX.length);
-    if (suffix === 'cloak') continue;
+    if (suffix === 'cloak' || suffix === 'untrusted') continue;
     const hit = directiveFor(suffix);
     if (!hit) {
       /** A question before a refusal — the loader seam. See `discover`. */
@@ -1255,8 +1274,8 @@ const deactivateElement = (el: Element) => {
 const walk = (node: Node, root: Node) => {
   if (node.nodeType !== 1) return;
   const el = node as Element;
-  /** `<template>` content is inert by platform rule. */
-  if (el.localName === 'template') return;
+  /** `<template>` content is inert by platform rule; a marked subtree is refused (`UNTRUSTED`). */
+  if (el.localName === 'template' || el.hasAttribute(UNTRUSTED)) return;
   activateElement(el, root);
   for (let child = el.firstElementChild; child; child = child.nextElementSibling) walk(child, root);
 };
@@ -1272,9 +1291,15 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
     if (record.type === 'attributes') {
       const el = record.target as Element;
       const attr = record.attributeName!;
+      /** The marker arriving tears its subtree down; leaving, it lets the subtree activate unless another refuses it. */
+      if (attr === UNTRUSTED) {
+        if (el.hasAttribute(UNTRUSTED)) unwalk(el);
+        else if (!refused(el)) walk(el, root);
+        continue;
+      }
       /** Value change = rebuild: teardown the old parse's instance, activate the new. */
       deactivateDirective(el, attr);
-      if (el.hasAttribute(attr)) {
+      if (el.hasAttribute(attr) && !refused(el)) {
         const hit = directiveFor(attr.slice(PREFIX.length));
         const sel = hit?.selection as { type?: string; special?: boolean } | null;
         if (hit && (!sel?.type || sel.special)) activateDirective(el, attr, hit.directive, hit.selection);
@@ -1296,7 +1321,8 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
      * idempotent per element and attribute.
      */
     for (const node of record.removedNodes) if (!node.isConnected) unwalk(node);
-    for (const node of record.addedNodes) walk(node, root);
+    /** A node added under a marker is refused, and a live subtree moved under one is torn down. */
+    for (const node of record.addedNodes) if (refused(node)) unwalk(node); else walk(node, root);
   }
 };
 
@@ -1337,6 +1363,7 @@ export const activate = (root: Document | ShadowRoot | Element) => {
   const observer = new MutationObserver((records) => onMutations(root, records));
   observe(observer, target);
   observers.set(root, observer);
+  if (refused(target)) return;
   if (target.nodeType === 1) walk(target, root);
   else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) walk(c, root);
 };
@@ -1410,7 +1437,7 @@ const renderElement = (el: Element): void => {
   for (const { name } of el.attributes) {
     if (!name.startsWith(PREFIX)) continue;
     const suffix = name.slice(PREFIX.length);
-    if (suffix === 'cloak') continue;
+    if (suffix === 'cloak' || suffix === 'untrusted') continue;
     seenNames.add(suffix);
     const hit = directiveFor(suffix);
     /** No refusal for an unknown name here: the client asks its loader chain, and a server that
@@ -1465,7 +1492,7 @@ const renderElement = (el: Element): void => {
 const serverWalk = (node: Node): void => {
   if (node.nodeType !== 1) return;
   const el = node as Element;
-  if (el.localName === 'template') return;
+  if (el.localName === 'template' || el.hasAttribute(UNTRUSTED)) return;
   renderElement(el);
   for (let child = el.firstElementChild; child; child = child.nextElementSibling) serverWalk(child);
 };
@@ -1484,6 +1511,7 @@ const serverWalk = (node: Node): void => {
  */
 export const renderDirectives = (root: Document | ShadowRoot | Element): void => {
   const target: Node = isDocument(root as Node) ? (root as Document).documentElement : (root as Node);
+  if (refused(target)) return;
   const walk = () => {
     if (target.nodeType === 1) serverWalk(target);
     else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) serverWalk(c);
