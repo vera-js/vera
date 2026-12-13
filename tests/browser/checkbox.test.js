@@ -1,13 +1,12 @@
 /**
- * **<vera-checkbox> and <vera-switch> in the three engines: what jsdom cannot answer.** The native switch where the
- * engine has it and `role="switch"` where it does not, never both, with the form value a checkbox's; a real click on a
- * mixed box, and one a later listener cancels; Space toggles and Enter does not; the 24px target at every size; the
- * thumb's mirror under rtl and its jump under reduced motion; look none; the forced-colors rules as the engine parsed
- * them (this runner has no forced-colors emulation); the field's label reaching the input; and axe over every state.
- * Correctness only, headless: never time with it.
+ * **<vera-checkbox> in the three engines: what jsdom cannot answer.** A real click on a mixed box, and one a later
+ * listener cancels; Space toggles and Enter does not; the 24px target at every size; look none; the forced-colors rules
+ * as the engine parsed them (this runner has no forced-colors emulation); the field's label reaching the input; and axe
+ * over every state. `<vera-switch>`, its own package, has its own file (`switch.test.js`). Correctness only, headless:
+ * never time with it.
  */
 import { expect } from '@esm-bundle/chai';
-import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/checkbox/dist/development/vera-checkbox.js';
@@ -41,41 +40,6 @@ const clickOn = async (el) => {
   await sendMouse({ type: 'click', position: [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] });
 };
 const LABELED = (attrs = '') => `<label><input type="checkbox" name="n"${attrs}> Label</label>`;
-
-describe('vera-switch: the platform switch where it exists', () => {
-  /**
-   * Which engines expose the native switch (`HTMLInputElement.prototype.switch`), measured, and it is per platform, not
-   * per engine: Playwright's WebKit 27 has it on macOS and not on Windows 11 or the Linux CI runner; Chromium 159 and
-   * Firefox 159 have it nowhere (2026-11-26). Safari 17.4 ships it. A runner that gains or loses it turns this red, so the
-   * table is updated with the browser ledger; where it is absent, the native branch is met in jsdom with it faked present.
-   */
-  /** The OS from `navigator.platform`: Playwright's WebKit says "Macintosh" in its user agent on Windows too (measured). */
-  const MAC = navigator.platform.startsWith('Mac');
-  const NATIVE = { Chromium: false, Firefox: false, WebKit: MAC };
-
-  it('the input carries exactly one of the native switch and role="switch": the switch where the engine has it, the role elsewhere', async () => {
-    const wrap = await mount(`<vera-switch>${LABELED()}</vera-switch>`);
-    const input = wrap.querySelector('input');
-    const native = 'switch' in HTMLInputElement.prototype;
-    expect(native, `${ON}: the native switch, as measured for this engine`).to.equal(NATIVE[ENGINE?.name]);
-    expect(input.hasAttribute('switch'), `${ON}: switch`).to.equal(native);
-    expect(input.getAttribute('role'), `${ON}: role`).to.equal(native ? null : 'switch');
-    wrap.remove();
-  });
-
-  it("it submits exactly as a checkbox does, and its label's text is the same in both states", async () => {
-    const wrap = await mount(`<form><vera-switch>${LABELED()}</vera-switch><input type="checkbox" name="n2" checked></form>`);
-    const form = wrap.querySelector('form');
-    const input = wrap.querySelector('vera-switch input');
-    const label = wrap.querySelector('label').textContent;
-    expect([...new FormData(form).keys()], `${ON}: off, it submits nothing`).to.deep.equal(['n2']);
-    await clickOn(input);
-    expect(input.checked, `${ON}: the click turned it on`).to.equal(true);
-    expect(new FormData(form).get('n'), `${ON}: on, the value a checkbox submits`).to.equal(new FormData(form).get('n2'));
-    expect(wrap.querySelector('label').textContent, `${ON}: the label is unchanged`).to.equal(label);
-    wrap.remove();
-  });
-});
 
 describe('vera-checkbox: mixed', () => {
   it('a real click on a mixed box checks it, clears mixed and the attribute, with one input and one change', async () => {
@@ -144,29 +108,28 @@ describe('vera-checkbox: mixed', () => {
   });
 });
 
-describe('the keyboard: Space only, on both tags', () => {
-  for (const tag of ['vera-checkbox', 'vera-switch'])
-    it(`${tag}: Space toggles, Enter changes nothing`, async () => {
-      const wrap = await mount(`<${tag}>${LABELED()}</${tag}>`);
-      const input = wrap.querySelector('input');
-      input.focus();
-      await sendKeys({ press: 'Enter' });
-      expect(input.checked, `${ON}: Enter`).to.equal(false);
-      await sendKeys({ press: 'Space' });
-      expect(input.checked, `${ON}: CONTROL: Space toggles`).to.equal(true);
-      wrap.remove();
-    });
+describe('the keyboard: Space only', () => {
+  it('Space toggles, Enter changes nothing', async () => {
+    const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox>`);
+    const input = wrap.querySelector('input');
+    input.focus();
+    await sendKeys({ press: 'Enter' });
+    expect(input.checked, `${ON}: Enter`).to.equal(false);
+    await sendKeys({ press: 'Space' });
+    expect(input.checked, `${ON}: CONTROL: Space toggles`).to.equal(true);
+    wrap.remove();
+  });
 });
 
 describe('the look', () => {
   it('the input is a target of at least 24px at the page size and at a small one, and grows with a large one; the visible box is 1.125em of the page', async () => {
     const wrap = await mount(
-      `<div style="font-size: 16px"><vera-checkbox>${LABELED()}</vera-checkbox><vera-switch>${LABELED()}</vera-switch></div>` +
-        `<div style="font-size: 12px"><vera-checkbox>${LABELED()}</vera-checkbox><vera-switch>${LABELED()}</vera-switch></div>` +
+      `<div style="font-size: 16px"><vera-checkbox>${LABELED()}</vera-checkbox></div>` +
+        `<div style="font-size: 12px"><vera-checkbox>${LABELED()}</vera-checkbox></div>` +
         `<div style="font-size: 32px"><vera-checkbox>${LABELED()}</vera-checkbox></div>`,
     );
-    const [check16, switch16, check12, switch12, check32] = wrap.querySelectorAll('input');
-    for (const [name, input] of [['checkbox 16px', check16], ['switch 16px', switch16], ['checkbox 12px', check12], ['switch 12px', switch12]]) {
+    const [check16, check12, check32] = wrap.querySelectorAll('input');
+    for (const [name, input] of [['16px', check16], ['12px', check12]]) {
       expect(box(input).width, `${ON}: ${name} width`).to.be.at.least(24);
       expect(box(input).height, `${ON}: ${name} height`).to.be.at.least(24);
     }
@@ -177,18 +140,18 @@ describe('the look', () => {
     wrap.remove();
   });
 
-  it('on paper the box and the thumb are painted: browsers leave backgrounds out by default (CONTROL: look none asks for nothing)', async () => {
-    const wrap = await mount(`<vera-checkbox>${LABELED(' checked')}</vera-checkbox><vera-switch>${LABELED(' checked')}</vera-switch><vera-checkbox data-vera-look="none">${LABELED(' checked')}</vera-checkbox>`);
+  it('on paper the box is painted: browsers leave backgrounds out by default (CONTROL: look none asks for nothing)', async () => {
+    const wrap = await mount(`<vera-checkbox>${LABELED(' checked')}</vera-checkbox><vera-checkbox data-vera-look="none">${LABELED(' checked')}</vera-checkbox>`);
     const printed = (s) => s.printColorAdjust || s.webkitPrintColorAdjust;
-    expect([...wrap.querySelectorAll('input')].map((input) => printed(style(input))), ON).to.deep.equal(['exact', 'exact', 'economy']);
+    expect([...wrap.querySelectorAll('input')].map((input) => printed(style(input))), ON).to.deep.equal(['exact', 'economy']);
     wrap.remove();
   });
 
-  it('a failed check has an edge of its own, checked or not, on both tags (CONTROL: before, the edge is the usual one)', async () => {
-    const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox><vera-checkbox>${LABELED(' checked')}</vera-checkbox><vera-switch>${LABELED()}</vera-switch><vera-switch>${LABELED(' checked')}</vera-switch>`);
+  it('a failed check has an edge of its own, checked or not (CONTROL: before, the edge is the usual one)', async () => {
+    const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox><vera-checkbox>${LABELED(' checked')}</vera-checkbox>`);
     wrap.style.setProperty('--vera-danger', 'rgb(200, 1, 2)');
     for (const input of wrap.querySelectorAll('input')) {
-      const which = `${ON}: ${input.closest('vera-switch') ? 'switch' : 'checkbox'}${input.checked ? ', checked' : ''}`;
+      const which = `${ON}: checkbox${input.checked ? ', checked' : ''}`;
       expect(style(input).boxShadow, `${which}, CONTROL`).to.not.contain('rgb(200, 1, 2)');
       input.setAttribute('aria-invalid', 'true');
       expect(style(input).boxShadow, which).to.contain('rgb(200, 1, 2)');
@@ -197,7 +160,7 @@ describe('the look', () => {
   });
 
   it("look none leaves the engine's own control", async () => {
-    const wrap = await mount(`<vera-checkbox data-vera-look="none">${LABELED()}</vera-checkbox><vera-switch data-vera-look="none">${LABELED()}</vera-switch>`);
+    const wrap = await mount(`<vera-checkbox data-vera-look="none">${LABELED()}</vera-checkbox>`);
     for (const input of wrap.querySelectorAll('input')) {
       expect(style(input).appearance, `${ON}: no look`).to.not.equal('none');
       expect(input.getAttribute('data-vera-look'), `${ON}: CONTROL: the host's opt-out reached the input`).to.equal('none');
@@ -205,35 +168,10 @@ describe('the look', () => {
     wrap.remove();
   });
 
-  it("the switch's thumb sits at the inline start off and the end on, mirrored under rtl", async () => {
-    const wrap = await mount(
-      `<vera-switch>${LABELED()}</vera-switch><vera-switch>${LABELED(' checked')}</vera-switch>` +
-        `<div dir="rtl"><vera-switch>${LABELED()}</vera-switch><vera-switch>${LABELED(' checked')}</vera-switch></div>`,
-    );
-    const [off, on, rtlOff, rtlOn] = [...wrap.querySelectorAll('input')].map((input) => style(input).backgroundPositionX.split(',')[0].trim());
-    expect(off, `${ON}: CONTROL: off and on differ`).to.not.equal(on);
-    expect(rtlOff, `${ON}: off under rtl is on's place`).to.equal(on);
-    expect(rtlOn, `${ON}: on under rtl is off's place`).to.equal(off);
-    wrap.remove();
-  });
-
-  it('the thumb slides, and under reduced motion it jumps', async () => {
-    const wrap = await mount(`<vera-switch>${LABELED()}</vera-switch>`);
-    const input = wrap.querySelector('input');
-    expect(style(input).transitionDuration, `${ON}: CONTROL: it slides`).to.not.match(/^0s(, 0s)*$/);
-    await emulateMedia({ reducedMotion: 'reduce' });
-    try {
-      expect(style(input).transitionDuration, `${ON}: reduced motion`).to.match(/^0s(, 0s)*$/);
-    } finally {
-      await emulateMedia({ reducedMotion: 'no-preference' });
-    }
-    wrap.remove();
-  });
-
-  it('forced colors: both looks keep their edge and glyph in system colors, as the engine parsed the rules', async () => {
-    const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox><vera-switch>${LABELED()}</vera-switch>`);
+  it('forced colors: the look keeps its edge and glyph in system colors, as the engine parsed the rules', async () => {
+    const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox>`);
     const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]);
-    for (const mark of ['data-vera-checkbox', 'data-vera-switch']) {
+    for (const mark of ['data-vera-checkbox']) {
       const forced = rules.filter((rule) => rule.conditionText?.includes('forced-colors') && [...rule.cssRules].some((inner) => inner.selectorText.includes(mark)));
       expect(forced.length, `${ON}: ${mark}'s forced-colors rule was kept`).to.equal(1);
       const first = forced[0].cssRules[0].style;
@@ -241,9 +179,9 @@ describe('the look', () => {
       if (CSS.supports('forced-color-adjust', 'none')) expect(first.getPropertyValue('forced-color-adjust'), `${ON}: ${mark} keeps its own drawing`).to.equal('none');
       else expect(ENGINE?.name, `${ON}: only WebKit lacks forced-color-adjust`).to.equal('WebKit');
       expect(first.getPropertyValue('box-shadow').toLowerCase(), `${ON}: ${mark}'s edge`).to.include('buttontext');
-      /** Disabled takes the track back to Canvas, so a disabled switch that is on does not keep `:checked`'s Highlight. */
+      /** Disabled keeps the box's Canvas (only the switch's track needs taking back from Highlight). */
       const disabled = [...forced[0].cssRules].find((inner) => inner.selectorText.includes(':disabled'));
-      expect(disabled?.style.getPropertyValue('background-color').toLowerCase(), `${ON}: ${mark} disabled, its background`).to.equal(mark === 'data-vera-switch' ? 'canvas' : '');
+      expect(disabled?.style.getPropertyValue('background-color').toLowerCase(), `${ON}: ${mark} disabled, its background`).to.equal('');
     }
     wrap.remove();
   });
@@ -327,11 +265,10 @@ describe('axe', () => {
     });
   });
 
-  it('no violations over every state of both tags', async () => {
+  it('no violations over every state', async () => {
     const wrap = await mount(
       `<vera-checkbox>${LABELED()}</vera-checkbox><vera-checkbox>${LABELED(' checked')}</vera-checkbox>` +
-        `<vera-checkbox indeterminate>${LABELED()}</vera-checkbox><vera-checkbox>${LABELED(' disabled')}</vera-checkbox>` +
-        `<vera-switch>${LABELED()}</vera-switch><vera-switch>${LABELED(' checked')}</vera-switch><vera-switch>${LABELED(' disabled')}</vera-switch>`,
+        `<vera-checkbox indeterminate>${LABELED()}</vera-checkbox><vera-checkbox>${LABELED(' disabled')}</vera-checkbox>`,
     );
     const result = await window.axe.run(wrap);
     expect(result.passes.length, `${ON}: CONTROL: axe checked something`).to.be.above(0);

@@ -1,8 +1,8 @@
 /**
- * **<vera-checkbox> and <vera-switch> in jsdom, through the built bundle, both builds**: the marks on the author's input
- * and their release, the switch's semantics with and without the platform's `switch`, mixed kept in step with the
- * input's property through a click and a canceled click, and the development warnings. jsdom is the regression net;
- * the engines' own answers (the native switch, paint, the accessibility tree) are the browser rows'.
+ * **<vera-checkbox> in jsdom, through the built bundle, both builds**: the marks on the author's input and their
+ * release, mixed kept in step with the input's property through a click and a canceled click, and the development
+ * warnings. jsdom is the regression net; the engines' own answers (paint, the accessibility tree) are the browser
+ * rows'. `<vera-switch>`, its own package since, has its own suite (`switch-element.test.mjs`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,14 +16,6 @@ if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
   for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
-  /** The native switch, faked present: the IDL attribute the element detects (WebKit's), reflecting the content attribute. */
-  if (SCENARIO === 'native-switch')
-    Object.defineProperty(dom.window.HTMLInputElement.prototype, 'switch', {
-      configurable: true,
-      get() {
-        return this.hasAttribute('switch');
-      },
-    });
   const said = [];
   console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
@@ -78,16 +70,6 @@ if (SCENARIO) {
     host.setAttribute('indeterminate', '');
     await settle();
     out.pageKept = attrs(d);
-  } else if (SCENARIO === 'switch' || SCENARIO === 'native-switch') {
-    document.body.innerHTML =
-      '<vera-switch><label><input type="checkbox"> A</label></vera-switch>' +
-      '<vera-switch><label><input type="checkbox" role="checkbox"> Theirs</label></vera-switch>';
-    await settle();
-    const [a, theirs] = document.querySelectorAll('input');
-    out.served = [attrs(a), attrs(theirs)];
-    a.closest('vera-switch').remove();
-    await settle();
-    out.released = attrs(a);
   } else if (SCENARIO === 'mixed') {
     document.body.innerHTML = '<vera-checkbox indeterminate><label><input type="checkbox"> All</label></vera-checkbox>';
     await settle();
@@ -147,11 +129,11 @@ if (SCENARIO) {
     document.body.innerHTML =
       '<vera-checkbox id="none"><label>No input</label></vera-checkbox>' +
       '<vera-checkbox id="empty"><label><input type="checkbox"></label></vera-checkbox>' +
-      '<vera-switch id="hidden"><label><input type="checkbox"><span hidden>Hidden text</span></label></vera-switch>' +
+      '<vera-checkbox id="hidden"><label><input type="checkbox"><span hidden>Hidden text</span></label></vera-checkbox>' +
       '<vera-checkbox><label><input type="checkbox"> Wrapped</label></vera-checkbox>' +
       '<vera-checkbox><input type="checkbox" id="f"><label for="f">For</label></vera-checkbox>' +
       '<vera-checkbox><input type="checkbox" aria-label="Aria"></vera-checkbox>' +
-      '<span id="ext">External</span><vera-switch><input type="checkbox" aria-labelledby="ext"></vera-switch>' +
+      '<span id="ext">External</span><vera-checkbox><input type="checkbox" aria-labelledby="ext"></vera-checkbox>' +
       '<vera-checkbox><label><input type="checkbox"><img alt="Image"></label></vera-checkbox>';
     await settle();
   }
@@ -183,22 +165,6 @@ if (SCENARIO) {
     );
   });
 
-  test('a switch takes role="switch" where the engine has no native switch, keeps a role the author wrote, and gives it back', () => {
-    const { served, released, said } = run('switch');
-    assert.deepEqual(served[0], { type: 'checkbox', 'data-vera-switch': '', role: 'switch' });
-    assert.deepEqual(served[1], { type: 'checkbox', role: 'checkbox', 'data-vera-switch': '' }, "the author's role is theirs");
-    assert.deepEqual(released, { type: 'checkbox' });
-    assert.deepEqual(said, []);
-  });
-
-  test('where the engine has the native switch, a switch takes the switch attribute and no role: exactly one of the two', () => {
-    const { served, released, said } = run('native-switch');
-    assert.deepEqual(served[0], { type: 'checkbox', 'data-vera-switch': '', switch: '' });
-    assert.equal(served[0].role, undefined, 'no role beside the native switch');
-    assert.deepEqual(released, { type: 'checkbox' });
-    assert.deepEqual(said, []);
-  });
-
   test('mixed follows the attribute by flush(): written, then flush(), and the input is mixed in the same task, both ways', () => {
     const { set, setLater, unset, unsetLater, said } = run('mixed-timing');
     assert.deepEqual({ setLater, unsetLater }, { setLater: true, unsetLater: false }, 'and a microtask later, both ways');
@@ -224,6 +190,6 @@ if (SCENARIO) {
     const codes = said.map((line) => /\(([a-z-]+)\)'?$/.exec(line.trim())?.[1] ?? line);
     assert.deepEqual(codes, ['checkbox-no-control', 'checkbox-no-name', 'checkbox-no-name'], said.join(' | '));
     for (const line of said) assert.match(line, /^\[vera\] /);
-    assert.ok(said[0].includes('<vera-checkbox>') && said[2].includes('<vera-switch>'), 'each names its own tag');
+    for (const line of said) assert.ok(line.includes('<vera-checkbox>'), `the line names its tag: ${line}`);
   });
 }

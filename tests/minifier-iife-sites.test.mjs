@@ -77,6 +77,13 @@ const PINS = {
   'packages/components/checkbox/dist/vera-checkbox-element.min.js': 7,
   'packages/components/checkbox/dist/vera-checkbox.min.js': 7,
   /**
+   * 5 each (2026-12-13, new): switch, split out of checkbox, with the one-caller helpers checkbox's count names less the
+   * mixed listener (the input lookup, the tracking, the marks, borrow(), the serving); once per input served, never per
+   * frame. Checkbox keeps its 7 with the switch gone: its serving now holds both its marks and mixed.
+   */
+  'packages/components/switch/dist/vera-switch-element.min.js': 5,
+  'packages/components/switch/dist/vera-switch.min.js': 5,
+  /**
    * 2 each (2026-12-01, new; 1 since 2026-12-02, "own sheet"): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
    * floor and against Shoelace and Chakra.

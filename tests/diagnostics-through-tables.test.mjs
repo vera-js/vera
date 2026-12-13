@@ -80,6 +80,7 @@ const MIGRATED = [
   ['components/date-picker', 'dist/*.min.js'],
   ['components/notification-center', 'dist/*.min.js'],
   ['components/checkbox', 'dist/*.min.js'],
+  ['components/switch', 'dist/*.min.js'],
   ['components/tree', 'dist/*.min.js'],
   ['components/toolbar', 'dist/*.min.js'],
   ['components/dialog', 'dist/*.min.js'],

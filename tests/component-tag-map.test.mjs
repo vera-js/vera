@@ -95,5 +95,5 @@ test("each package's . declaration maps exactly the tags its . bundle registers,
     assert.deepEqual(live, surfaceTags(name), `${name}: the tags its . bundle registers [${live}] are the tags its surfaces declare`);
     assert.deepEqual(mappedTags(typesOf(name, '.')), live, `${name}: its . declaration merges into HTMLElementTagNameMap exactly the tags it registers [${live}]; add the missing ones to src/register.ts`);
   }
-  assert.ok(total > packages.length, `more tags than packages (checkbox registers two); found ${total}`);
+  assert.ok(total >= packages.length, `at least one tag per package; found ${total}`);
 });

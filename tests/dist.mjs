@@ -172,6 +172,8 @@ export const ENTRY = {
   'vera-components/textarea': ['components/textarea', 'vera-textarea'],
   'vera-components/checkbox': ['components/checkbox', 'vera-checkbox'],
   'vera-components/checkbox/element': ['components/checkbox', 'vera-checkbox-element'],
+  'vera-components/switch': ['components/switch', 'vera-switch'],
+  'vera-components/switch/element': ['components/switch', 'vera-switch-element'],
   'vera-components/tree': ['components/tree', 'vera-tree'],
   'vera-components/tree/element': ['components/tree', 'vera-tree-element'],
   'vera-components/toolbar': ['components/toolbar', 'vera-toolbar'],

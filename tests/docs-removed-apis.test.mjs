@@ -58,6 +58,9 @@ const REMOVED = {
   /** Classic's object preset table, retired for the one table (2026-12-09): the presets module's text and its lines. */
   lookUpPreset: "presets from '@verajs/motion/presets'",
   lookUpMerged: "presets from '@verajs/motion/presets' (a value's own keys win over its preset's)",
+  /** Checkbox's second tag became its own package before checkbox's first publish (2026-12-12): its define and its class moved with it. */
+  defineSwitchAs: "defineAs from '@vera-components/switch/element'",
+  switchElement: "element from '@vera-components/switch'",
   PresetTable: "presets from '@verajs/motion/presets' (a table of motion texts, not objects)",
   /** Renamed before directives' first publish (2026-12-05), to the ruled names: the kernel is `/core`, the engine `/reactivity`. */
   '@verajs/directives/kernel': '@verajs/directives/core (the kernel)',

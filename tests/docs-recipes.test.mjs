@@ -55,6 +55,7 @@ const PACKAGES = {
   '@vera-components/menu': 'vera-components/menu',
   '@vera-components/dialog': 'vera-components/dialog',
   '@vera-components/checkbox': 'vera-components/checkbox',
+  '@vera-components/switch': 'vera-components/switch',
   '@vera-components/tree': 'vera-components/tree',
   '@vera-components/textarea': 'vera-components/textarea',
   '@vera-components/tooltip': 'vera-components/tooltip',
@@ -428,6 +429,7 @@ const EXPECTED_RECIPES = {
   'packages/components/tooltip/README.md': 1,
   'packages/components/textarea/README.md': 1,
   'packages/components/checkbox/README.md': 1,
+  'packages/components/switch/README.md': 1,
   'packages/components/tree/README.md': 2, // 1 -> 2 (2026-12-02): a file browser
   'packages/components/toolbar/README.md': 1,
   'packages/components/dialog/README.md': 1,

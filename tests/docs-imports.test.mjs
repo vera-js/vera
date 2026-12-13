@@ -70,6 +70,7 @@ const PACKAGES = {
   '@vera-components/menu': 'vera-components/menu',
   '@vera-components/dialog': 'vera-components/dialog',
   '@vera-components/checkbox': 'vera-components/checkbox',
+  '@vera-components/switch': 'vera-components/switch',
   '@vera-components/tree': 'vera-components/tree',
   '@vera-components/textarea': 'vera-components/textarea',
   '@vera-components/tooltip': 'vera-components/tooltip',

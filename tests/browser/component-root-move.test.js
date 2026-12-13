@@ -14,6 +14,7 @@ import { adoptOwnSheet } from '../../packages/components-utils/dist/development/
 import { hot } from '../../packages/hot/dist/development/vera-hot.js';
 import '../../packages/components/kbd/dist/development/vera-kbd.js';
 import '../../packages/components/checkbox/dist/development/vera-checkbox.js';
+import '../../packages/components/switch/dist/development/vera-switch.js';
 import '../../packages/components/input/dist/development/vera-input.js';
 import { stepper } from '../../packages/components/input/dist/development/vera-input-stepper.js';
 import { expect } from '@esm-bundle/chai';

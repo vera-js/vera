@@ -19,8 +19,8 @@ import { load } from './dist.mjs';
 const ROOT = new URL('../packages/components/', import.meta.url);
 /**
  * Every component's surface, with the package it ships in and the folder it sits in (`src/<folder>/surface.ts`). A
- * package of two tags (checkbox's `<vera-checkbox>` and `<vera-switch>`) has a folder for each, and each is held to
- * its own demo; a one-tag package's key is its name.
+ * package of two tags would have a folder for each, each held to its own demo (none has two today: the switch, once
+ * checkbox's second tag, is its own package); a one-tag package's key is its name.
  */
 const components = readdirSync(ROOT).flatMap((name) => {
   const src = new URL(`${name}/src/`, ROOT);

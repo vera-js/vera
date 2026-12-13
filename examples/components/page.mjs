@@ -66,7 +66,8 @@ const sourceValue = async (dir, file) =>
 
 /**
  * Every component with a demo, in name order, with its surface (for the description the page leads with): one per
- * `src/<folder>/demo.ts`, so a package of two tags (checkbox's `<vera-checkbox>` and `<vera-switch>`) shows both.
+ * `src/<folder>/demo.ts`, so a package of two tags would show both (none has two today: the switch, once checkbox's
+ * second tag, is its own package).
  * `name` is the package, `id` the section (the package's name, or its folder where it has several).
  */
 export const componentDemos = async (root) => {

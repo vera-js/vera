@@ -479,8 +479,8 @@ const RACES = {
     /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
     empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty><label><input type="checkbox" role="switch" name="wifi"> Wi-Fi</label></x-vera-empty>` },
     vera: {
-      'vera switch': { load: ['checkbox'], ran: ['input[data-vera-switch]'], markup: `<vera-switch><label><input type="checkbox" name="wifi"> Wi-Fi</label></vera-switch>` },
-      'vera switch (A/A)': { load: ['checkbox'], ran: ['input[data-vera-switch]'], markup: `<vera-switch><label><input type="checkbox" name="wifi"> Wi-Fi</label></vera-switch>` },
+      'vera switch': { load: ['switch'], ran: ['input[data-vera-switch]'], markup: `<vera-switch><label><input type="checkbox" name="wifi"> Wi-Fi</label></vera-switch>` },
+      'vera switch (A/A)': { load: ['switch'], ran: ['input[data-vera-switch]'], markup: `<vera-switch><label><input type="checkbox" name="wifi"> Wi-Fi</label></vera-switch>` },
     },
     shell: `customElements.define('x-switch-shell', class extends HTMLElement {});
 window.mount = (n) => {

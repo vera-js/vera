@@ -2,7 +2,7 @@
   "name": "@vera-components/checkbox",
   "version": "0.1.0",
   "private": true,
-  "description": "A checkbox and a switch around the author's own <input type=\"checkbox\">: the input stays the form participant and works before the script runs; vera-checkbox adds a mixed state kept in step with the input's indeterminate property, and vera-switch uses the native switch where the engine has it, role=switch where it does not.",
+  "description": "A checkbox around the author's own <input type=\"checkbox\">: the input stays the form participant and works before the script runs, and vera-checkbox adds a mixed state kept in step with the input's indeterminate property.",
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const html = await componentsPage(root);
 const demos = await componentDemos(root);
 
-test('every demo.ts has its plate, a package of two tags one per tag, and its states each a card', () => {
+test('every demo.ts has its plate, and its states each a card', () => {
   const withDemo = readdirSync(join(root, 'packages/components')).flatMap((name) => {
     const src = join(root, 'packages/components', name, 'src');
     return existsSync(src) ? readdirSync(src).filter((folder) => existsSync(join(src, folder, 'demo.ts'))).map(() => name) : [];
@@ -22,9 +22,9 @@ test('every demo.ts has its plate, a package of two tags one per tag, and its st
   assert.ok(withDemo.length >= 9, `positive control: the scan finds the demos (found ${withDemo.length})`);
   assert.deepEqual(demos.map(({ name }) => name), [...withDemo].sort());
   assert.deepEqual(
-    demos.filter(({ name }) => name === 'checkbox').map(({ id }) => id),
+    demos.filter(({ name }) => name === 'checkbox' || name === 'switch').map(({ id }) => id),
     ['checkbox', 'switch'],
-    'CONTROL: the two-tag package has a plate per tag',
+    'CONTROL: checkbox and switch, two packages, have a plate each',
   );
   assert.equal(new Set(demos.map(({ id }) => id)).size, demos.length, 'every plate has its own anchor');
   for (const { id, demo } of demos) {

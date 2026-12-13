@@ -68,6 +68,7 @@
         "./packages/components/menu:build",
         "./packages/components/dialog:build",
         "./packages/components/checkbox:build",
+        "./packages/components/switch:build",
         "./packages/components/tree:build",
         "./packages/components/textarea:build",
         "./packages/components/tooltip:build",
