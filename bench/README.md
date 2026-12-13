@@ -108,7 +108,10 @@ One harness, one race per component. The **field** race mounts 300 form fields (
 each arm: Vera's `<vera-field>` around a `<vera-input>`, Vera's field around a plain input, MUI's `TextField`, Chakra's
 `Field` with `Input`, Shoelace's `<sl-input>`, and hand-written HTML with no script or look as the floor. The
 **checkbox** race mounts 200 labeled checkboxes: `<vera-checkbox>`, MUI's `Checkbox` in a `FormControlLabel`,
-Chakra's `Checkbox`, Shoelace's `<sl-checkbox>`, and the floor. The **tree** race mounts 50 file trees of 17 items
+Chakra's `Checkbox`, Shoelace's `<sl-checkbox>`, and the floor. The **switch** race mounts 200 labeled switches
+named "Wi-Fi": `<vera-switch>` (its own package, `@vera-components/switch`, which loads alone), MUI's `Switch` and
+Chakra's `Switch` with `role="switch"` on their inputs, Shoelace's `<sl-switch>`, the empty element, and the floor, a
+plain checkbox with `role="switch"`. The **tree** race mounts 50 file trees of 17 items
 (three folders of four files, then two files), every folder open: `<vera-tree>` around the author's nested list,
 Chakra's `TreeView`, Shoelace's `<sl-tree>`, and the same list with its roles written by hand as the floor (the
 platform has no tree); MUI's tree is a separate package, `@mui/x-tree-view`, not installed here. The **date-picker**
