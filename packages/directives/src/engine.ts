@@ -187,14 +187,21 @@ const CLOAK = 'data-vd-cloak';
  * `trust()` are the kernel's and are not here.
  */
 const UNTRUSTED = 'data-vd-untrusted';
+const UNTRUSTED_SELECTOR = '[' + UNTRUSTED + ']';
 /**
- * Whether `node` sits on or under a `data-vd-untrusted` marker, climbing through shadow hosts. A shadow root (node type
- * 11) climbs to its host, anything else to its parent node: reading `.host` on an element would read an `<a>`'s or
- * `<area>`'s URL host, a string, and end the climb there.
+ * Whether `node` sits on or under a `data-vd-untrusted` marker, climbing through shadow hosts. One native `closest`
+ * per tree, then the tree's root: a shadow root (node type 11) climbs to its host, a document ends the climb. Never
+ * `.host` on an element: an `<a>`'s or `<area>`'s is its URL host, a string. A climb reading two getters per ancestor
+ * cost every added node and every attribute record a walk to the document: +4.5–5.9% mount and +3.4–8.7% act per page
+ * of 300 shadow-root toggles, and +13.6% act on the kernel page in Firefox 159.
  */
 const refused = (node: Node): boolean => {
-  for (let n: Node | null = node; n; n = n.nodeType === 11 ? ((n as ShadowRoot).host ?? null) : n.parentNode)
-    if (n.nodeType === 1 && (n as Element).hasAttribute(UNTRUSTED)) return true;
+  for (let n: Node | null = node; n; ) {
+    const el = n.nodeType === 1 ? (n as Element) : n.parentElement;
+    if (el && el.closest(UNTRUSTED_SELECTOR)) return true;
+    const top = n.getRootNode();
+    n = top.nodeType === 11 ? (top as ShadowRoot).host : null;
+  }
   return false;
 };
 
