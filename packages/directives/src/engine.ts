@@ -1205,8 +1205,20 @@ const applyHit = (el: Element, attr: string, hit: { directive: AnyDirective; sel
 };
 
 const activateElement = (el: Element, root: Node) => {
-  /** Collect first, then sort by priority — `state` (10) must exist before reflections read it. */
-  const found: Array<{ attr: string; directive: AnyDirective; selection: unknown }> = [];
+  /**
+   * **A bare element allocates nothing, and one match allocates no list.** Most of a page's elements carry no attribute
+   * at all, and most directive elements carry one name; every element used to pay an attributes iterator, a `found`
+   * array, a copied pair per match and a sort. A CPU profile of 300 toggle elements per page put ~4 ms of each page's GC
+   * on this path (Chromium). So: no attributes, no walk (`hasAttributes` allocates nothing; a bare element has no cloak
+   * either); the first match is held as it came from `directiveFor`; a list is made only when a second one arrives,
+   * and only then sorted (stable, so equal priorities keep attribute order). Priority order still holds: `state` (10)
+   * must exist before reflections read it. A local list, never a reused module one: `applyHit` runs a directive's setup,
+   * which can insert and activate elements synchronously, re-entering this function mid-walk.
+   */
+  if (!el.hasAttributes()) return;
+  let firstAttr = '';
+  let first: { directive: AnyDirective; selection: unknown } | null = null;
+  let more: Array<{ attr: string; hit: { directive: AnyDirective; selection: unknown } }> | null = null;
   for (const { name } of el.attributes) {
     if (!name.startsWith(PREFIX)) continue;
     const suffix = name.slice(PREFIX.length);
@@ -1217,12 +1229,22 @@ const activateElement = (el: Element, root: Node) => {
       discover(el, name, suffix);
       continue;
     }
-    found.push({ attr: name, ...hit });
+    if (!first) {
+      firstAttr = name;
+      first = hit;
+    } else (more ??= [{ attr: firstAttr, hit: first }]).push({ attr: name, hit });
   }
-  found.sort((a, b) => (a.directive.priority ?? 50) - (b.directive.priority ?? 50));
-  for (const f of found) applyHit(el, f.attr, { directive: f.directive, selection: f.selection }, root);
+  if (more) {
+    more.sort(byPriority);
+    for (const f of more) applyHit(el, f.attr, f.hit, root);
+  } else if (first) applyHit(el, firstAttr, first, root);
   if (el.hasAttribute(CLOAK)) el.removeAttribute(CLOAK);
 };
+/** An element's matches in priority order (`activateElement`); 50 when a directive names none. */
+const byPriority = (
+  a: { hit: { directive: AnyDirective } },
+  b: { hit: { directive: AnyDirective } },
+): number => (a.hit.directive.priority ?? 50) - (b.hit.directive.priority ?? 50);
 
 const deactivateElement = (el: Element) => {
   const map = instances.get(el);
