@@ -497,20 +497,16 @@ const settlePhased = (element: RuntimeElement): void => {
 };
 
 /**
- * Builds the runtime representation of one parsed element (with `finishRuntimeElements`).
- *
- * This is where the per-frame cost is paid down: animations are grouped by
- * category, sorted into apply order, given pre-allocated value buffers, and
- * had their curves built — so a frame is an evaluate loop and one style write
- * per category (principle #4).
- *
- * @param parsed the element's attributes, already validated
- * @param settings instance-level defaults the element may override
- */
-/**
  * Phase 1 of an activation: the element's reads (its geometry and the window), its generated CSS, the inline styles
  * it will restore, and its tick. Writes nothing to the document, so the next element's reads find the layout clean.
  * The record it returns is the region's from here on; `finishRuntimeElements` completes it.
+ *
+ * Together they build the runtime representation of one parsed element, and this is where the per-frame cost is paid
+ * down: animations are grouped by category, sorted into apply order, given pre-allocated value buffers, and had their
+ * curves built — so a frame is an evaluate loop and one style write per category (principle #4).
+ *
+ * @param parsed the element's attributes, already validated
+ * @param settings instance-level defaults the element may override
  */
 export const beginRuntimeElement = (
   parsed: ParsedElement,
@@ -1363,7 +1359,7 @@ export const resetElement = (
  * The two passes read exactly what one element at a time read, because no write here moves layout. The reads are
  * offsets (the offsetParent chain, offsetHeight and offsetWidth, which ignore transforms), computed `position` and
  * computed `perspective`. The writes are custom properties (`--vm-stagger`, `--vm-range-*`) and generated rules whose
- * values are transforms, filters, border radii, paint colours and offset paths, plus `data-vm-motion` re-set on an
+ * values are transforms, filters, border radii, paint colors and offset paths, plus `data-vm-motion` re-set on an
  * attribute already present. A pin's `position: sticky` and `top` are written by setElementStyles in the paint pass,
  * after any measure. **A layout-affecting write added to `writeMeasured` breaks this**: it must move to its own pass
  * after every read, or the elements after it read a layout the serial order never showed them.

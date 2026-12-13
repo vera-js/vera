@@ -651,8 +651,9 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
          *   while motion was off (motion-toggle's pin test, red when the drop is planted out). Pointer state is
          *   resolved again below and rests until the pointer moves; the gate's oscillation breaker starts a new window,
          *   as on a fresh load.
+         *
+         * One batch for every element, through the same phases as first registration.
          */
-        /** One batch for every element, through the same phases as first registration. */
         const fresh: PendingElement[] = [];
         const owners: RuntimeElement[] = [];
         for (const element of [...elements]) {
