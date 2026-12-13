@@ -155,7 +155,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/interactions` | 5 154 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
-| `@verajs/directives/remote` | 4 141 B | the remote pack — server-driven interactions |
+| `@verajs/directives/remote` | 4 185 B | the remote pack — server-driven interactions |
 | `@verajs/motion/ssr` | 13 608 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion` | 3 299 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
 | `@verajs/motion/transition` | 911 B | the play-once driver — the trigger and the transition rules |
@@ -169,8 +169,8 @@ describing the bytes honestly.)*
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
 | `@verajs/motion/starter` | 6 014 B | the reveal page in one file: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 366 B | staggered children for the lean host |
-| `@vera-components/select` | 11 254 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox |
-| `@vera-components/select/elements` | 11 190 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
+| `@vera-components/select` | 11 328 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox |
+| `@vera-components/select/elements` | 11 266 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 216 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |
 | `@vera-components/select/window` | 2 837 B | a long select's rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module |
 | `@vera-hooks/listbox` | 2 144 B | the select behavior, headless; its own file, which imports core and @vera-hooks/light-dismiss |
