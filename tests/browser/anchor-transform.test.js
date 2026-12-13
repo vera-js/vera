@@ -25,6 +25,9 @@ const CASES = {
   'transform: translate()': 'transform:translate(80px,60px)',
   'transform: scale()': 'transform:scale(1.5)',
   'the translate property': 'translate:80px 60px',
+  /** A filter and a backdrop filter make the containing block too: a fixed layer under one is placed in its box, not the viewport's. */
+  'filter, with the translate property': 'filter:blur(0px);translate:80px 60px',
+  'backdrop-filter, with the translate property': 'backdrop-filter:blur(1px);translate:80px 60px',
 };
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 /** Every transition and animation of the page has ended, shadow trees' too, and what follows them has been placed. */

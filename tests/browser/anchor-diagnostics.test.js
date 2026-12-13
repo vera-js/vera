@@ -97,6 +97,16 @@ describe('anchor, development warnings', () => {
     expect(codes(), 'an overflow below the containing block clips nothing of the layer').to.deep.equal([]);
   });
 
+  it('a backdrop filter makes a containing block too: one that clips warns anchor-clipped (CONTROL: a filter, already known)', () => {
+    const known = fixture('filter: blur(0px); overflow: hidden', 'holder');
+    opened(anchor(known.layer, known.target));
+    expect(codes(), 'CONTROL').to.deep.equal(['anchor-clipped']);
+    warned = [];
+    const backdrop = fixture('backdrop-filter: blur(1px); overflow: hidden', 'holder');
+    opened(anchor(backdrop.layer, backdrop.target));
+    expect(codes(), 'the backdrop filter clips the layer as a filter does').to.deep.equal(['anchor-clipped']);
+  });
+
   it('a popover or a modal dialog under a transformed ancestor that clips warns nothing; one that clips a layer inside itself does', () => {
     const CLIPS = 'transform: translate(0, 0); overflow: hidden';
     const popover = fixture(CLIPS, 'holder');
