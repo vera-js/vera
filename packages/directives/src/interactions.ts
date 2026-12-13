@@ -198,11 +198,15 @@ const DIRECTIVE_ATTR = /^data-(?:.+-)?vd-/;
  * a link's query or a server's answer can write, must not be able to hand an embed a camera. Everyday features (fullscreen,
  * autoplay, picture-in-picture, …) bind freely; a device feature passes only when the same `<iframe>` carries a static
  * `data-vd-allow-devices` naming it, which no bind can write (a directive's own attribute is refused as a target). A dropped
- * feature is reported, never silent. The list: the Permissions Policy features that reach hardware or a device sensor.
+ * feature is reported, never silent. The list: the Permissions Policy features that reach hardware or a device sensor, and
+ * those that reach a credential, a payment or the visitor's private data.
  */
 const DEVICE_FEATURES = new Set([
   'camera', 'microphone', 'geolocation', 'display-capture', 'usb', 'serial', 'hid', 'bluetooth', 'midi', 'speaker-selection',
   'xr-spatial-tracking', 'accelerometer', 'gyroscope', 'magnetometer', 'ambient-light-sensor',
+  /** Credential and privacy features (Brian, 2026-12-13, omni's list): a payment, a sign-in, the clipboard, storage. */
+  'payment', 'publickey-credentials-get', 'publickey-credentials-create', 'identity-credentials-get', 'otp-credentials',
+  'clipboard-read', 'storage-access', 'local-fonts', 'idle-detection', 'window-management',
 ]);
 /**
  * The bound `allow` with every device feature the element's cap does not name removed, each one reported. With nothing

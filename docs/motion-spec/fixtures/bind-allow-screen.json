@@ -1,5 +1,5 @@
 {
-  "about": "The allow screen shared by vera and omni (vera: @verajs/directives interactions bind; omni: its bind deny list). A bound `allow` keeps every everyday feature; a device feature passes only when the same <iframe> carries a static cap attribute naming it (vera data-vd-allow-devices, omni data-omni-allow-devices). Each dropped feature is reported with code bind-allow-dropped. target defaults to 'allow'; cap absent means no cap attribute; refused names the code a bind of that target is refused with.",
+  "about": "The allow screen shared by vera and omni (vera: @verajs/directives interactions bind; omni: its bind deny list). A bound `allow` keeps every everyday feature; a device, credential or privacy feature passes only when the same <iframe> carries a static cap attribute naming it (vera data-vd-allow-devices, omni data-omni-allow-devices). Each dropped feature is reported with code bind-allow-dropped. target defaults to 'allow'; cap absent means no cap attribute; refused names the code a bind of that target is refused with.",
   "code": "bind-allow-dropped",
   "devices": [
     "camera",
@@ -16,7 +16,17 @@
     "accelerometer",
     "gyroscope",
     "magnetometer",
-    "ambient-light-sensor"
+    "ambient-light-sensor",
+    "payment",
+    "publickey-credentials-get",
+    "publickey-credentials-create",
+    "identity-credentials-get",
+    "otp-credentials",
+    "clipboard-read",
+    "storage-access",
+    "local-fonts",
+    "idle-detection",
+    "window-management"
   ],
   "cases": [
     {
@@ -152,6 +162,114 @@
       "expect": "",
       "dropped": [
         "ambient-light-sensor"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: payment",
+      "element": "iframe",
+      "value": "payment",
+      "expect": "",
+      "dropped": [
+        "payment"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: publickey-credentials-get",
+      "element": "iframe",
+      "value": "publickey-credentials-get",
+      "expect": "",
+      "dropped": [
+        "publickey-credentials-get"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: publickey-credentials-create",
+      "element": "iframe",
+      "value": "publickey-credentials-create",
+      "expect": "",
+      "dropped": [
+        "publickey-credentials-create"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: identity-credentials-get",
+      "element": "iframe",
+      "value": "identity-credentials-get",
+      "expect": "",
+      "dropped": [
+        "identity-credentials-get"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: otp-credentials",
+      "element": "iframe",
+      "value": "otp-credentials",
+      "expect": "",
+      "dropped": [
+        "otp-credentials"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: clipboard-read",
+      "element": "iframe",
+      "value": "clipboard-read",
+      "expect": "",
+      "dropped": [
+        "clipboard-read"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: storage-access",
+      "element": "iframe",
+      "value": "storage-access",
+      "expect": "",
+      "dropped": [
+        "storage-access"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: local-fonts",
+      "element": "iframe",
+      "value": "local-fonts",
+      "expect": "",
+      "dropped": [
+        "local-fonts"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: idle-detection",
+      "element": "iframe",
+      "value": "idle-detection",
+      "expect": "",
+      "dropped": [
+        "idle-detection"
+      ]
+    },
+    {
+      "name": "credential or privacy feature alone, no cap: window-management",
+      "element": "iframe",
+      "value": "window-management",
+      "expect": "",
+      "dropped": [
+        "window-management"
+      ]
+    },
+    {
+      "name": "a cap naming publickey-credentials-get lets a passkey sign-in pass",
+      "element": "iframe",
+      "cap": "publickey-credentials-get",
+      "value": "publickey-credentials-get",
+      "expect": "publickey-credentials-get",
+      "dropped": []
+    },
+    {
+      "name": "payment and clipboard-read dropped, fullscreen kept",
+      "element": "iframe",
+      "value": "fullscreen; payment; clipboard-read",
+      "expect": "fullscreen",
+      "dropped": [
+        "payment",
+        "clipboard-read"
       ]
     },
     {

@@ -23,9 +23,9 @@ wireDirectives(interactions);
 
 const fixture = JSON.parse(readFileSync(new URL('../docs/motion-spec/fixtures/bind-allow-screen.json', import.meta.url), 'utf8'));
 
-test('the fixture holds its floor: the 15 device features, each alone, plus the shared cases', () => {
-  assert.equal(fixture.devices.length, 15);
-  assert.equal(fixture.cases.length, 28, 'every case is counted: a case added or lost changes this number');
+test('the fixture holds its floor: the 25 capped features, each alone, plus the shared cases', () => {
+  assert.equal(fixture.devices.length, 25);
+  assert.equal(fixture.cases.length, 40, 'every case is counted: a case added or lost changes this number');
   for (const device of fixture.devices)
     assert.ok(fixture.cases.some((c) => c.value === device && c.dropped?.[0] === device), `${device} has its own case`);
 });
