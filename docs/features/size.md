@@ -147,11 +147,11 @@ describing the bytes honestly.)*
 | `@verajs/renderer/hydration` | 3 586 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
 | `@verajs/renderer/hydrate-slots` | 1 675 B | hydrating light-DOM slots — the server's light-slot format, read only where both are used (`wire([renderer, hydration, slots, hydrateSlots])`) |
 | `@verajs/inserts` | 363 B | the extension point |
-| `@verajs/directives/reactivity` | 6 648 B | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | 12 719 B | the engine with its own store, for a page running no vera |
-| `@verajs/directives/core` | 1 976 B | the kernel alone: find, wire, watch, rebuild, tear down |
+| `@verajs/directives/reactivity` | 6 844 B | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | 12 899 B | the engine with its own store, for a page running no vera |
+| `@verajs/directives/core` | 1 980 B | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | 2 452 B | the expression tier — arithmetic, comparisons, calls |
-| `@verajs/directives/interactions` | 4 366 B | the interaction pack — events, reflections, state |
+| `@verajs/directives/interactions` | 4 714 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 4 141 B | the remote pack — server-driven interactions |
