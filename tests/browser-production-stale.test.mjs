@@ -39,10 +39,10 @@ const tree = (own, inserts, recorded = [BUILT.core, BUILT.inserts]) => {
   return { root, bundle };
 };
 
-test('a served path names its package, nested components and hooks included', () => {
+test('a served path names its package, nested components included', () => {
   assert.equal(packageOf('/packages/core/dist/vera.min.js'), 'core');
   assert.equal(packageOf('/packages/components/menu/dist/vera-menu.min.js'), 'components/menu');
-  assert.equal(packageOf('/packages/hooks/roving-focus/dist/development/vera-roving-focus.js'), 'hooks/roving-focus');
+  assert.equal(packageOf('/packages/hooks/dist/development/vera-hooks-roving-focus.js'), 'hooks');
   assert.equal(packageOf('/tests/browser/until.js'), null, 'not a bundle: not checked');
 });
 

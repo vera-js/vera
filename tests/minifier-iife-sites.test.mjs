@@ -217,8 +217,8 @@ const PINS = {
   'packages/components/mention-input/dist/vera-mention-input.min.js': 17,
   'packages/components/virtual-list/dist/vera-virtual-list-element.min.js': 8,
   'packages/components/virtual-list/dist/vera-virtual-list.min.js': 8,
-  'packages/hooks/sortable/dist/vera-sortable.min.js': 7,
-  'packages/hooks/virtual-range/dist/vera-virtual-range.min.js': 1,
+  'packages/hooks/dist/vera-hooks-sortable.min.js': 7,
+  'packages/hooks/dist/vera-hooks-virtual-range.min.js': 1,
   'packages/field-editor/dist/vera-field-editor.min.js': 2, // private, inlined into the two editors and never shipped
   'packages/components/alert/dist/vera-alert-element.min.js': 6, // 4 → 6 (2026-12-16): markEntering (the entering mark off two frames after it is written) adds both, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (alert mount, two-frame clock)
   'packages/components/alert/dist/vera-alert.min.js': 6,
@@ -247,14 +247,14 @@ const PINS = {
   'packages/components/separator/dist/vera-separator.min.js': 0,
   'packages/components/skeleton/dist/vera-skeleton.min.js': 0,
   'packages/components/stat/dist/vera-stat.min.js': 0,
-  'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js': 0,
-  'packages/hooks/typeahead/dist/vera-typeahead.min.js': 0,
-  'packages/hooks/anchor/dist/vera-anchor.min.js': 3,
-  'packages/hooks/announce/dist/vera-announce.min.js': 3,
-  'packages/hooks/labeled/dist/vera-labeled.min.js': 4,
-  'packages/hooks/roving-focus/dist/vera-roving-focus-internal.min.js': 1,
-  'packages/hooks/roving-focus/dist/vera-roving-focus.min.js': 2,
-  'packages/hooks/listbox/dist/vera-listbox.min.js': 2, // 3 → 2 with 0.1.1's listbox changes: one fewer single-use function is pasted
+  'packages/hooks/dist/vera-hooks-light-dismiss.min.js': 0,
+  'packages/hooks/dist/vera-hooks-typeahead.min.js': 0,
+  'packages/hooks/dist/vera-hooks-anchor.min.js': 3,
+  'packages/hooks/dist/vera-hooks-announce.min.js': 3,
+  'packages/hooks/dist/vera-hooks-labeled.min.js': 4,
+  'packages/hooks/dist/vera-hooks-roving-focus-internal.min.js': 1,
+  'packages/hooks/dist/vera-hooks-roving-focus.min.js': 2,
+  'packages/hooks/dist/vera-hooks-listbox.min.js': 2, // 3 → 2 with 0.1.1's listbox changes: one fewer single-use function is pasted
   'packages/hot/dist/vera-hot-vite.min.js': 0,
   'packages/hot/dist/vera-hot.min.js': 2,
   'packages/inserts/dist/vera-inserts.min.js': 0,

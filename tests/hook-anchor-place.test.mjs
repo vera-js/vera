@@ -1,5 +1,5 @@
 /**
- * **`@vera-hooks/anchor`'s placement, the pure function both paths answer to**, held exactly so either path can be judged.
+ * **`@verajs/hooks/anchor`'s placement, the pure function both paths answer to**, held exactly so either path can be judged.
  * Read from the TypeScript source, as `select-surface.test.mjs` reads select's surface: it is not public API, and
  * Node strips the types. Exact rows first, then a seeded fuzz of the model's invariants, each shown to fire on a planted
  * wrong placement before its silence counts.

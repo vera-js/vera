@@ -23,7 +23,7 @@ if (which === 'jsdom') {
     return document;
   };
 }
-const { labeled } = await load('vera-hooks/labeled');
+const { labeled } = await load('hooks/labeled');
 const said = [];
 /** Only each warning's code: the prose is development's, and both DOMs must say the same codes. */
 console.warn = (...args) => said.push(String(args[0]).match(/labeled-[a-z-]+/)?.[0] ?? String(args[0]));

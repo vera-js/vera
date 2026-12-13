@@ -31,12 +31,12 @@ test('a new version is green only when the latest one came from the trusted publ
 const CONFIRMED = { workflow: 'release.yml', read: '2026-12-03', line: 'type: github; id: x; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish' };
 
 test('a hand-published latest is green with a whole entry in the confirmed list, and red without one (CONTROL)', () => {
-  const ok = verdict('@vera-hooks/listbox', '0.1.1', record('0.1.0', BY_HAND), CONFIRMED);
+  const ok = verdict('@verajs/hooks', '0.1.1', record('0.1.0', BY_HAND), CONFIRMED);
   assert.equal(ok.verdict, 'ok', ok.why);
   assert.match(ok.why, /read on 2026-12-03 \(type: github; id: x; file: release\.yml; repository: vera-js\/vera;/);
-  const red = verdict('@vera-hooks/listbox', '0.1.1', record('0.1.0', BY_HAND));
+  const red = verdict('@verajs/hooks', '0.1.1', record('0.1.0', BY_HAND));
   assert.equal(red.verdict, 'red', 'CONTROL: the same record with no entry');
-  assert.match(red.why, /npm trust list @vera-hooks\/listbox/);
+  assert.match(red.why, /npm trust list @verajs\/hooks/);
   assert.ok(red.why.includes(CONFIRMED_LIST), 'the red line names the list');
 });
 
@@ -51,31 +51,31 @@ test('an entry that names another workflow, no day, or no binding line is red, e
     [{}, /names the workflow undefined/],
   ];
   for (const [entry, words] of faults) {
-    const red = verdict('@vera-hooks/listbox', '0.1.1', record('0.1.0', BY_HAND), entry);
+    const red = verdict('@verajs/hooks', '0.1.1', record('0.1.0', BY_HAND), entry);
     assert.equal(red.verdict, 'red', JSON.stringify(entry));
     assert.match(red.why, words);
   }
   assert.equal(confirmedFault(CONFIRMED), undefined, 'CONTROL: the whole entry has no fault');
-  const between = verdict('@vera-hooks/listbox', '0.1.0', record('0.1.0', BY_HAND), { ...CONFIRMED, workflow: 'ci.yml' });
+  const between = verdict('@verajs/hooks', '0.1.0', record('0.1.0', BY_HAND), { ...CONFIRMED, workflow: 'ci.yml' });
   assert.equal(between.verdict, 'red', 'a bad entry is red between releases too, on the commit that adds it');
-  assert.equal(verdict('@vera-hooks/listbox', '0.1.0', record('0.1.0', BY_HAND), CONFIRMED).verdict, 'skip', 'CONTROL: a whole one skips');
+  assert.equal(verdict('@verajs/hooks', '0.1.0', record('0.1.0', BY_HAND), CONFIRMED).verdict, 'skip', 'CONTROL: a whole one skips');
 });
 
 test('an entry is red once CI has published its package, released or not (the list empties itself)', () => {
   for (const version of ['0.1.2', '0.1.1']) {
-    const red = verdict('@vera-hooks/listbox', version, record('0.1.1', TRUSTED, { '0.1.0': { _npmUser: BY_HAND } }), CONFIRMED);
+    const red = verdict('@verajs/hooks', version, record('0.1.1', TRUSTED, { '0.1.0': { _npmUser: BY_HAND } }), CONFIRMED);
     assert.equal(red.verdict, 'red', version);
     assert.match(red.why, /stands for nothing now: remove it/);
   }
-  assert.equal(verdict('@vera-hooks/listbox', '0.1.2', record('0.1.1', TRUSTED)).verdict, 'ok', 'CONTROL: no entry, a trusted latest');
+  assert.equal(verdict('@verajs/hooks', '0.1.2', record('0.1.1', TRUSTED)).verdict, 'ok', 'CONTROL: no entry, a trusted latest');
 });
 
 test('an entry for no public package of this repository is red, and one for a public package is not', () => {
-  const names = new Set(['@vera-hooks/listbox']);
-  assert.deepEqual(listFaults({ '@vera-hooks/listbox': CONFIRMED }, names), [], 'CONTROL');
-  const red = listFaults({ '@vera-hooks/listbox': CONFIRMED, '@vera-hooks/gone': CONFIRMED }, names);
+  const names = new Set(['@verajs/hooks']);
+  assert.deepEqual(listFaults({ '@verajs/hooks': CONFIRMED }, names), [], 'CONTROL');
+  const red = listFaults({ '@verajs/hooks': CONFIRMED, '@verajs/gone': CONFIRMED }, names);
   assert.equal(red.length, 1);
-  assert.match(red[0].why, /an entry for @vera-hooks\/gone, which is no public package here/);
+  assert.match(red[0].why, /an entry for @verajs\/gone, which is no public package here/);
 });
 
 test('the committed list holds only whole entries', () => {

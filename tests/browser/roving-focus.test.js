@@ -10,7 +10,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import { pressIn } from './press-in.js';
-import { rovingFocus } from '../../packages/hooks/roving-focus/dist/development/vera-roving-focus.js';
+import { rovingFocus } from '../../packages/hooks/dist/development/vera-hooks-roving-focus.js';
 
 await new Promise((resolve, reject) => {
   const script = document.createElement('script');

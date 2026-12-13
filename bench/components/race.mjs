@@ -3269,7 +3269,7 @@ let plantCount = 0;
 let plantPlannedMs = 0;
 if (PLANTED !== undefined) {
   /** The planted build must differ from the candidate's, or P races the candidate against itself. */
-  const mins = (root) => Object.fromEntries(['packages', 'packages/components', 'packages/hooks'].flatMap((dir) => {
+  const mins = (root) => Object.fromEntries(['packages', 'packages/components'].flatMap((dir) => {
     try { return readdirSync(join(root, dir)).flatMap((name) => { try { return readdirSync(join(root, dir, name, 'dist')).filter((f) => f.endsWith('.min.js')).map((f) => [`${dir}/${name}/dist/${f}`, readFileSync(join(root, dir, name, 'dist', f), 'utf8')]); } catch { return []; } }); } catch { return []; }
   }));
   const planted = mins(PLANTED);

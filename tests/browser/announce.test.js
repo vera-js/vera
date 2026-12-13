@@ -5,7 +5,7 @@
  * spoken sign-off, not this suite. Correctness only, headless: never time with this suite.
  */
 import { expect } from '@esm-bundle/chai';
-import { announce } from '../../packages/hooks/announce/dist/development/vera-announce.js';
+import { announce } from '../../packages/hooks/dist/development/vera-hooks-announce.js';
 import { until } from './until.js';
 
 let fixture;

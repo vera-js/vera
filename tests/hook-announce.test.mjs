@@ -1,5 +1,5 @@
 /**
- * **`@vera-hooks/announce`: one live region per document, and the settle window a spinner speaks through.** Each row
+ * **`@verajs/hooks/announce`: one live region per document, and the settle window a spinner speaks through.** Each row
  * is one line of the sign-off sheet (the surface, and principles 1, 2, 5, 6, 8, 10, 11, 12) or one point of its reviews.
  *
  * jsdom is the regression net, never the oracle: whether a screen reader SPEAKS a write, and modals (jsdom has no
@@ -54,9 +54,9 @@ const said = (doc, politeness = 'polite') => {
   return region === null ? null : [...region.children].map((message) => message.textContent);
 };
 
-const { announce, want } = await load('vera-hooks/announce');
+const { announce, want } = await load('hooks/announce');
 /** A second copy of the hook: its own module instance, as a page with two bundles has. */
-const copy = await load('vera-hooks/announce', '?second-copy');
+const copy = await load('hooks/announce', '?second-copy');
 
 test('a polite announcement: one hidden region on body, the message added a moment later', () => {
   const { doc, run } = page('<button>b</button>');

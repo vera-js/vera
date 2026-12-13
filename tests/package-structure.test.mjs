@@ -250,7 +250,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils, field-editor) are
    * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it. In a
    * PUBLISHED package (no `"private": true`) so is any private workspace package (select's `./window` inlines
-   * @vera-hooks/virtual-range): npm has no such package, so naming one would make it uninstallable. A private package names
+   * @verajs/hooks/virtual-range): npm has no such package, so naming one would make it uninstallable. A private package names
    * its private hooks as dependencies, as it will when they are published with it.
    * (`published` is the PUBLISHED list, which the rules above hold equal to the manifest not being private.)
    */
@@ -360,12 +360,12 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
         './element': { types: './dist/development/vera-zz-plant-element.d.ts', development: './dist/development/vera-zz-plant-element.js', default: './dist/vera-zz-plant-element.min.js' },
       },
       sideEffects: [dev, min], files: ['dist', 'custom-elements.json'], customElements: 'custom-elements.json',
-      peerDependencies: { '@verajs/core': '^0.4.1' }, dependencies: { '@vera-hooks/listbox': '^0.1.0' },
+      peerDependencies: { '@verajs/core': '^0.4.1' }, dependencies: { '@verajs/hooks/listbox': '^0.1.0' },
     },
     files: {
       LICENSE: true, 'README.md': '<!-- recipe -->',
       'src/index.ts': "import { define } from '@verajs/core';\nimport { options, setup } from './element.js';\nexport const defineAs = (tag) => define({ ...options, tag }, setup);",
-      'src/element.ts': "import { listbox } from '@vera-hooks/listbox';\nexport const options = { tag: 'vera-zz-plant' };\nexport const setup = () => listbox;",
+      'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nexport const options = { tag: 'vera-zz-plant' };\nexport const setup = () => listbox;",
       'src/register.ts': "import { define } from '@verajs/core';\nimport { options, setup } from './element.js';\nif (!customElements.get(options.tag)) define(options, setup);\nelse if (__DEV__) warn('defined-twice');",
       'src/zz-plant/surface.ts': "export const zzPlantSurface = { tag: 'vera-zz-plant', description: 'A plant.' } as const;",
     },
@@ -422,13 +422,13 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['version 1.x', withManifest({ version: '1.0.0' }), registered],
     /** The 0.0.x pin (d7, 2026-11-21). */
     ['a 0.0.x version', withManifest({ version: '0.0.0' }), registered],
-    ['a caret dependency on 0.0.x', withManifest({ dependencies: { '@vera-hooks/listbox': '^0.0.3' } }), registered],
+    ['a caret dependency on 0.0.x', withManifest({ dependencies: { '@verajs/hooks/listbox': '^0.0.3' } }), registered],
     ['a caret peer on 0.0.x', withManifest({ peerDependencies: { '@verajs/core': '^0.0.9' } }), registered],
     ['an open peer', withManifest({ peerDependencies: { '@verajs/core': '>=0.4.1' } }), registered],
     ['a foreign peer', withManifest({ peerDependencies: { '@verajs/core': '^0.4.1', react: '^19.0.0' } }), registered],
     ['a hook peering on a component', { ...hook, manifest: { ...hook.manifest, peerDependencies: { '@vera-components/button': '^0.1.0' } } }, hookRegs],
-    ['a non-hook dependency', withManifest({ dependencies: { '@vera-hooks/listbox': '^0.1.0', 'left-pad': '^1.3.0' } }), registered],
-    ['an open dependency range', withManifest({ dependencies: { '@vera-hooks/listbox': '*' } }), registered],
+    ['a non-hook dependency', withManifest({ dependencies: { '@verajs/hooks/listbox': '^0.1.0', 'left-pad': '^1.3.0' } }), registered],
+    ['an open dependency range', withManifest({ dependencies: { '@verajs/hooks/listbox': '*' } }), registered],
     ['no LICENSE', withFiles({ LICENSE: undefined }), registered],
     ['exports outside dist', withManifest({ exports: { ...good.manifest.exports, '.': { types: './src/index.ts', development: dev, default: min } } }), registered],
     ['no ./element entry', withManifest({ exports: { '.': good.manifest.exports['.'] } }), registered],
@@ -452,12 +452,12 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['a listed package without public access', withManifest({ private: undefined }), { ...registered, published: [dir] }],
     ['a listed package with no size entry', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, sizes: '', published: [dir] }],
     /** The type-only forms (select's own shape, 2026-11-21). */
-    ['a type re-export', withFiles({ 'src/index.ts': "export type { SelectOption } from '@vera-hooks/listbox';" }), registered],
-    ['a type-star re-export', withFiles({ 'src/index.ts': "export type * from '@vera-hooks/listbox';" }), registered],
-    ['a two-step type re-export', withFiles({ 'src/index.ts': "import type { SelectOption } from '@vera-hooks/listbox';\nexport type { SelectOption };" }), registered],
-    ['a two-step re-export through an inline type modifier', withFiles({ 'src/index.ts': "import { type SelectOption } from '@vera-hooks/listbox';\nexport { type SelectOption };" }), registered],
-    ['an index re-exporting a hook',withFiles({ 'src/index.ts': "export { listbox } from '@vera-hooks/listbox';" }), registered],
-    ['a two-step re-export', withFiles({ 'src/index.ts': "import { listbox } from '@vera-hooks/listbox';\nexport { listbox };" }), registered],
+    ['a type re-export', withFiles({ 'src/index.ts': "export type { SelectOption } from '@verajs/hooks/listbox';" }), registered],
+    ['a type-star re-export', withFiles({ 'src/index.ts': "export type * from '@verajs/hooks/listbox';" }), registered],
+    ['a two-step type re-export', withFiles({ 'src/index.ts': "import type { SelectOption } from '@verajs/hooks/listbox';\nexport type { SelectOption };" }), registered],
+    ['a two-step re-export through an inline type modifier', withFiles({ 'src/index.ts': "import { type SelectOption } from '@verajs/hooks/listbox';\nexport { type SelectOption };" }), registered],
+    ['an index re-exporting a hook',withFiles({ 'src/index.ts': "export { listbox } from '@verajs/hooks/listbox';" }), registered],
+    ['a two-step re-export', withFiles({ 'src/index.ts': "import { listbox } from '@verajs/hooks/listbox';\nexport { listbox };" }), registered],
     ['an index that registers', withFiles({ 'src/index.ts': "customElements.define('zz-plant', X);" }), registered],
     ['an index that defines at import', withFiles({ 'src/index.ts': "import { define } from '@verajs/core';\nexport const Plant = define({ tag: 'vera-zz-plant' }, () => () => null);" }), registered],
     /** register.ts's own shape copied into an index, and two more top-level forms (d7). */
@@ -468,17 +468,17 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     /** And the shapes that define only when CALLED pass: a function block, and a method. */
     ['a define inside a function block', withFiles({ 'src/index.ts': "export function defineAs(tag) {\n  if (tag) {\n    return define({ ...options, tag }, setup);\n  }\n}" }), registered, 0],
     ['a define inside a method', withFiles({ 'src/index.ts': "export const api = {\n  defineAs(tag) { return define({ ...options, tag }, setup); },\n};" }), registered, 0],
-    ['an element that calls define', withFiles({ 'src/element.ts': "import { define } from '@verajs/core';\nimport { listbox } from '@vera-hooks/listbox';\nexport const Plant = define({ tag: 'vera-zz-plant' }, listbox);" }), registered],
+    ['an element that calls define', withFiles({ 'src/element.ts': "import { define } from '@verajs/core';\nimport { listbox } from '@verajs/hooks/listbox';\nexport const Plant = define({ tag: 'vera-zz-plant' }, listbox);" }), registered],
     ['no register.ts', withFiles({ 'src/register.ts': undefined }), registered],
     ['an unguarded register.ts', withFiles({ 'src/register.ts': "import { define } from '@verajs/core';\ndefine(options, setup);" }), registered],
     ['a register.ts on customElements.define', withFiles({ 'src/register.ts': "if (!customElements.get('vera-zz-plant')) customElements.define('vera-zz-plant', X);\nelse warn('defined-twice');" }), registered],
     /** d7's attack on the scaffold (2026-11-20). */
-    ['a <slot> in the element', withFiles({ 'src/element.ts': "import { listbox } from '@vera-hooks/listbox';\nexport const setup = () => () => html`<slot></slot>`;" }), registered],
+    ['a <slot> in the element', withFiles({ 'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nexport const setup = () => () => html`<slot></slot>`;" }), registered],
     ['a peer src/ never imports', withManifest({ peerDependencies: { '@verajs/core': '^0.4.1', '@verajs/styles': '^0.4.0' } }), registered],
-    ['an import with no peer', withFiles({ 'src/element.ts': "import { listbox } from '@vera-hooks/listbox';\nimport { css } from '@verajs/styles';\nexport const setup = () => listbox;" }), registered],
-    ['a type-only import with no peer', withFiles({ 'src/element.ts': "import { listbox } from '@vera-hooks/listbox';\nimport type { Css } from '@verajs/styles';\nexport const setup = () => listbox;" }), registered],
+    ['an import with no peer', withFiles({ 'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nimport { css } from '@verajs/styles';\nexport const setup = () => listbox;" }), registered],
+    ['a type-only import with no peer', withFiles({ 'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nimport type { Css } from '@verajs/styles';\nexport const setup = () => listbox;" }), registered],
     ['a hook import with no dependency', withManifest({ dependencies: undefined }), registered],
-    ['a dependency src/ never imports', withManifest({ dependencies: { '@vera-hooks/listbox': '^0.1.0', '@vera-hooks/anchor': '^0.1.0' } }), registered],
+    ['a dependency src/ never imports', withManifest({ dependencies: { '@verajs/hooks/listbox': '^0.1.0', '@verajs/hooks/anchor': '^0.1.0' } }), registered],
     ['a hook with a peer it never imports', { ...hook, manifest: { ...hook.manifest, peerDependencies: { '@verajs/core': '^0.4.1' } } }, hookRegs],
     ['no suite', good, { ...registered, tests: ['hook-zz-plant-package.test.mjs'] }],
     ['a hook with no suite', hook, { ...hookRegs, tests: ['zz-plant-package.test.mjs'] }],

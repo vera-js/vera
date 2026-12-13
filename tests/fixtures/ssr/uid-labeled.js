@@ -1,9 +1,9 @@
 /**
- * Three controls named through `@vera-hooks/labeled`, which gives each label a generated id from the counter every copy
+ * Three controls named through `@verajs/hooks/labeled`, which gives each label a generated id from the counter every copy
  * of the library shares (`Symbol.for('vera.uid')`): what a server render must number the same way every time.
  */
 import { define, effect, html, init } from '@verajs/core';
-import { labeled } from '@vera-hooks/labeled';
+import { labeled } from '@verajs/hooks/labeled';
 
 class SsrUidField extends HTMLElement {
   connectedCallback() {

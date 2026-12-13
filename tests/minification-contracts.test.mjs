@@ -41,7 +41,7 @@ const PROD = {
   until: 'packages/renderer/dist/vera-renderer-until.min.js',
   spread: 'packages/renderer/dist/vera-renderer-spread.min.js',
   tag: 'packages/renderer/dist/vera-renderer-tag.min.js',
-  'light-dismiss': 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js',
+  'light-dismiss': 'packages/hooks/dist/vera-hooks-light-dismiss.min.js',
   /** Plain functions over options: it takes only a type from listbox, so nothing of core's is in it. */
   'select-fonts': 'packages/components/select/dist/vera-select-fonts.min.js',
   directives: 'packages/directives/dist/vera-directives.min.js',
@@ -75,7 +75,7 @@ const EXTERNAL_CORE = {
   /** `portal` draws through one of core's effects, owned by the component being set up — it must be core's own. */
   portal: 'packages/renderer/dist/vera-renderer-portal.min.js',
   /** A controller's state is a `createStore` store its host's template reads, so both must be in one core. */
-  listbox: 'packages/hooks/listbox/dist/vera-listbox.min.js',
+  listbox: 'packages/hooks/dist/vera-hooks-listbox.min.js',
   select: 'packages/components/select/dist/vera-select.min.js',
   'select-elements': 'packages/components/select/dist/vera-select-elements.min.js',
   /** Its rows are drawn into select's own template, so it must be the core select's is. */

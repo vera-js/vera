@@ -52,12 +52,13 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
 
 /** Bare specifier -> the bundle name `tests/dist.mjs` resolves. */
 const PACKAGES = {
-  '@vera-hooks/light-dismiss': 'vera-hooks/light-dismiss',
-  '@vera-hooks/listbox': 'vera-hooks/listbox',
-  '@vera-hooks/labeled': 'vera-hooks/labeled',
-  '@vera-hooks/roving-focus': 'vera-hooks/roving-focus',
-  '@vera-hooks/announce': 'vera-hooks/announce',
-  '@vera-hooks/anchor': 'vera-hooks/anchor',
+  '@verajs/hooks/light-dismiss': 'hooks/light-dismiss',
+  '@verajs/hooks/listbox': 'hooks/listbox',
+  '@verajs/hooks/labeled': 'hooks/labeled',
+  '@verajs/hooks/roving-focus': 'hooks/roving-focus',
+  '@verajs/hooks/roving-focus/internal': 'hooks/roving-focus/internal',
+  '@verajs/hooks/announce': 'hooks/announce',
+  '@verajs/hooks/anchor': 'hooks/anchor',
   '@vera-components/field': 'vera-components/field',
   '@vera-components/icon': 'vera-components/icon',
   '@vera-components/kbd': 'vera-components/kbd',
@@ -66,7 +67,7 @@ const PACKAGES = {
   '@vera-components/input': 'vera-components/input',
   '@vera-components/input/stepper': 'vera-components/input/stepper',
   '@vera-components/tabs': 'vera-components/tabs',
-  '@vera-hooks/typeahead': 'vera-hooks/typeahead',
+  '@verajs/hooks/typeahead': 'hooks/typeahead',
   '@vera-components/menu': 'vera-components/menu',
   '@vera-components/dialog': 'vera-components/dialog',
   '@vera-components/checkbox': 'vera-components/checkbox',
@@ -135,9 +136,9 @@ const PACKAGES = {
   '@vera-components/command-palette': 'vera-components/command-palette',
   '@vera-components/transfer-list': 'vera-components/transfer-list',
   '@vera-components/mention-input': 'vera-components/mention-input',
-  '@vera-hooks/virtual-range': 'vera-hooks/virtual-range',
+  '@verajs/hooks/virtual-range': 'hooks/virtual-range',
   '@vera-components/virtual-list': 'vera-components/virtual-list',
-  '@vera-hooks/sortable': 'vera-hooks/sortable',
+  '@verajs/hooks/sortable': 'hooks/sortable',
   '@vera-components/kanban': 'vera-components/kanban',
   '@vera-components/data-grid': 'vera-components/data-grid',
   '@vera-components/resizer': 'vera-components/resizer',
@@ -264,11 +265,11 @@ test('every documented @verajs import names a real export', () => {
   for (const file of docs) {
     const text = readFileSync(file, 'utf8');
     /** A bare `import '…'` (a component's registering entry) names no export, but its package must exist. */
-    for (const [, specifier] of text.matchAll(/import '(@(?:verajs|vera-components|vera-hooks)\/[^']+)'/g))
+    for (const [, specifier] of text.matchAll(/import '(@(?:verajs|vera-components)\/[^']+)'/g))
       if (!exportsOf[specifier] && !(specifier in PACKAGES) && !SOURCE_PACKAGES.includes(specifier) && !declaresSheet(specifier))
         problems.push(`${file}: no such package "${specifier}"`);
-    /** The three scopes: the framework's, and the components' and hooks' (2026-11-21). */
-    for (const [, names, specifier] of text.matchAll(/import \{([^}]+)\} from '(@(?:verajs|vera-components|vera-hooks)\/[^']+)'/g)) {
+    /** The two scopes: the framework's (the hooks' among it since 2026-12-12), and the components' (2026-11-21). */
+    for (const [, names, specifier] of text.matchAll(/import \{([^}]+)\} from '(@(?:verajs|vera-components)\/[^']+)'/g)) {
       const module = exportsOf[specifier];
       /** An unknown specifier is itself a finding — a documented package that does not exist. */
       if (!module) {

@@ -14,7 +14,7 @@ const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/'
 const other = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
 for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
   globalThis[key] = dom.window[key];
-const { anchor } = await load('vera-hooks/anchor');
+const { anchor } = await load('hooks/anchor');
 const { document } = dom.window;
 
 /** A host whose open root holds `target`, made in `doc`, then placed in this document; the root records its listeners. */

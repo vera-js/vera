@@ -4,7 +4,7 @@
  * the `translate` property, on an ancestor and on the trigger itself, each against an untransformed control in the same row. The popup is in the top layer, where
  * an ancestor's transform does not reach it, while the trigger's painted box is moved by it. Firefox 159 on Windows
  * placed an anchored popup where the trigger would be without the transform, and sized select's list to the
- * untransformed trigger. The measured path of `@vera-hooks/anchor`, the menu at the pointer (`opener="context"`) and
+ * untransformed trigger. The measured path of `@verajs/hooks/anchor`, the menu at the pointer (`opener="context"`) and
  * `<vera-tabs>`' indicator, whose anchor shares its transformed ancestor, are held to the same cases.
  */
 import { expect } from '@esm-bundle/chai';
@@ -12,7 +12,7 @@ import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
-import { anchor } from '@vera-hooks/anchor';
+import { anchor } from '@verajs/hooks/anchor';
 import '@vera-components/menu';
 import '@vera-components/select';
 import '@vera-components/tabs';
@@ -505,7 +505,7 @@ const measured = async (box) => {
   anchored.release();
   return read;
 };
-for (const [name, css] of Object.entries(CASES)) it(`@vera-hooks/anchor, measured, under ${name}: the layer is on its target`, () => compare(measured, css));
+for (const [name, css] of Object.entries(CASES)) it(`@verajs/hooks/anchor, measured, under ${name}: the layer is on its target`, () => compare(measured, css));
 
 /** The engine placed it: an anchor named and no pixel coordinate written. */
 const engineDid = (layer) => layer.style.getPropertyValue('position-anchor') !== '' && !layer.style.getPropertyValue('left').endsWith('px');

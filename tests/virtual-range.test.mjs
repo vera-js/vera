@@ -1,5 +1,5 @@
 /**
- * **@vera-hooks/virtual-range against the plain way of doing it**: an array of sizes, summed each time. Every answer of a
+ * **@verajs/hooks/virtual-range against the plain way of doing it**: an array of sizes, summed each time. Every answer of a
  * seeded run of measures, splices and questions is compared with it. The range, the ends and an empty list have rows of
  * their own.
  */
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { extendSeeds } from './fuzz-seeds.mjs';
 import { load } from './dist.mjs';
 
-const { createVirtualRange } = await load('vera-hooks/virtual-range');
+const { createVirtualRange } = await load('hooks/virtual-range');
 
 /** mulberry32. */
 const randomFrom = (seed) => {

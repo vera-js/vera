@@ -351,8 +351,8 @@ import { VeraSelect as SelectClass } from '@vera-components/select/elements';
 import type { SelectOption } from '@vera-components/select';
 import { fontOptions, quoteFamily, firstFamily, type FontOptions } from '@vera-components/select/fonts';
 import { createWindow, type SelectWindow } from '@vera-components/select/window';
-import { listbox, type SelectConfig, type SelectController } from '@vera-hooks/listbox';
-import { lightDismiss, type DismissController, type LifecycleElement } from '@vera-hooks/light-dismiss';
+import { listbox, type SelectConfig, type SelectController } from '@verajs/hooks/listbox';
+import { lightDismiss, type DismissController, type LifecycleElement } from '@verajs/hooks/light-dismiss';
 
 const flavors: SelectOption[] = [{ label: 'Vanilla', value: 'vanilla' }, { label: 'Pistachio', value: 'pistachio', disabled: true }];
 const selectElement: VeraSelect = document.createElement('vera-select');
@@ -389,6 +389,48 @@ dismissal.activate();
 dismissal.deactivate();
 // @ts-expect-error the callback is required
 lightDismiss(region);
+
+/**
+ * **`@verajs/hooks`, every other entry**, by what its README writes: each hook's call, its options and what it hands
+ * back. One package, one entry per hook, so each entry's declarations are compiled here or nowhere.
+ */
+import { anchor, type Anchored, type AnchorOptions } from '@verajs/hooks/anchor';
+import { announce, want, type Wanted } from '@verajs/hooks/announce';
+import { labeled, type LabeledWiring } from '@verajs/hooks/labeled';
+import { rovingFocus, type RovingFocus } from '@verajs/hooks/roving-focus';
+import { nextIndex } from '@verajs/hooks/roving-focus/internal';
+import { sortable, type SortableChange } from '@verajs/hooks/sortable';
+import { createTypeahead } from '@verajs/hooks/typeahead';
+import { createVirtualRange } from '@verajs/hooks/virtual-range';
+
+const layerOptions: AnchorOptions = { placement: 'bottom-start', squeeze: true };
+const anchored: Anchored = anchor(region, selectElement, layerOptions);
+anchored.open();
+anchored.release();
+announce(region, 'Saved', { politeness: 'assertive' });
+const loading: Wanted = want(region, 'Loading', { done: 'Loaded' });
+loading.release();
+const wiring: LabeledWiring = labeled(selectElement, { host: region, label: region });
+wiring.show(null);
+wiring.release();
+const roving: RovingFocus = rovingFocus(region, { items: () => [...region.children], orientation: 'horizontal' });
+roving.release();
+// @ts-expect-error orientation is required: the default differs by role
+rovingFocus(region, { items: () => [] });
+const moved: number | null = nextIndex(3, 0, 'ArrowRight', { orientation: 'horizontal', rtl: false, wrap: true }, () => true);
+void moved;
+const releaseSortable: () => void = sortable(region, {
+  lists: () => [region],
+  say: (message, item) => void [message, item],
+  before: (change: SortableChange) => change.to.index >= 0,
+  after: (change) => void change.reason,
+});
+releaseSortable();
+const typedTo: number = createTypeahead({ doubled: true }).type('c', 0, [{ label: 'Cherry' }], 0);
+void typedTo;
+const rows = createVirtualRange({ count: 100, estimate: 40 });
+const measuredBy: number = rows.measure(3, 72);
+void [measuredBy, rows.range({ top: 0, height: 600, travel: 1 })];
 
 /**
  * **`@verajs/directives`, every entry**: the engine wired beside the renderer, packs wired into it, the state reads

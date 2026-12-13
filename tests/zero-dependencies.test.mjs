@@ -40,8 +40,8 @@ test('a dependency counts as ours only by the exact name of a package published 
     .filter((manifest) => manifest.private)
     .map((manifest) => manifest.name);
   assert.ok(unpublished.includes('@verajs/shared-utils'), 'CONTROL: a private package of this repository to plant');
-  assert.deepEqual(thirdParty(['@vera-hooks/listbox', '@verajs/core']), [], 'CONTROL: two of ours pass');
-  const planted = ['lit-html', '@vera-hooks/listbx', '@vera-hooks/someone-elses', ...unpublished];
+  assert.deepEqual(thirdParty(['@verajs/hooks', '@verajs/core']), [], 'CONTROL: two of ours pass');
+  const planted = ['lit-html', '@verajs/hook', '@verajs/someone-elses', ...unpublished];
   assert.deepEqual(thirdParty(planted), planted, 'a third party, a typo, an unknown name in our scope, and a package not published');
 });
 

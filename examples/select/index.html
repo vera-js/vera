@@ -6,7 +6,7 @@
     <title>vera-select</title>
     <!--
       The CDN shape, exactly: production bundles through an importmap, no build. @vera-components/select and
-      @vera-hooks/listbox keep core (and each other) external in every build — the map is what resolves
+      @verajs/hooks/listbox keep core (and each other) external in every build — the map is what resolves
       them, and it is why one page holds exactly one core, one store registry, one renderer.
     -->
     <script type="importmap">
@@ -18,8 +18,8 @@
           "@verajs/renderer/keyed": "/packages/renderer/dist/vera-renderer-keyed.min.js",
           "@verajs/renderer/slots": "/packages/renderer/dist/vera-renderer-slots.min.js",
           "@verajs/styles": "/packages/styles/dist/vera-styles.min.js",
-          "@vera-hooks/light-dismiss": "/packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js",
-          "@vera-hooks/listbox": "/packages/hooks/listbox/dist/vera-listbox.min.js",
+          "@verajs/hooks/light-dismiss": "/packages/hooks/dist/vera-hooks-light-dismiss.min.js",
+          "@verajs/hooks/listbox": "/packages/hooks/dist/vera-hooks-listbox.min.js",
           "@vera-components/select": "/packages/components/select/dist/vera-select.min.js"
         }
       }

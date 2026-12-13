@@ -308,11 +308,11 @@ const CLAIMS = new Map([
   ['packages/styles/README.md#ab7656278f', 'slotted-light'], // Development says so if a light component's sheet uses `::slotted()`.
   ['packages/styles/README.md#b5c13c2241', 'no-scope'], // Development says so, once.
   ['packages/styles/README.md#11305688d2', 'not a promise: the engine refuses, not vera'], // A constructed sheet can only be adopted by documents of its own window — the engine refuse
-  ['packages/hooks/roving-focus/README.md#91d68a13ba', 'roving-focus-none'], // a group with no reachable item — development warns, once until one is reachable again
-  ['packages/hooks/roving-focus/README.md#8eed053ed6', 'roving-focus-foreign'], // focus() on a skipped or foreign item — development warns
-  ['packages/hooks/labeled/README.md#c27c37ff08', 'pinned by tests/hook-labeled.test.mjs: label[for] for a labelable control, aria-labelledby otherwise, an error described only while shown — each its own row'], // **Named the native way.** A labelable control … is named by `label[for]`
-  ['packages/hooks/labeled/README.md#fc06e32758', 'pinned by tests/hook-labeled.test.mjs: a token the page already had stays at release; a form-associated element wired before its upgrade stays named through aria-labelledby'], // Wiring that was already there when the hook ran … stays. - **Wire a form-associated element after its upgrade**
-  ['packages/hooks/labeled/README.md#6523851129', 'labeled-id-token'], // **Development warns**: a part in another root, an id with whitespace, a control with no name (cross-root and unnamed are asserted by their rows too)
+  ['packages/hooks/README.md#91d68a13ba', 'roving-focus-none'], // a group with no reachable item — development warns, once until one is reachable again
+  ['packages/hooks/README.md#8eed053ed6', 'roving-focus-foreign'], // focus() on a skipped or foreign item — development warns
+  ['packages/hooks/README.md#c27c37ff08', 'pinned by tests/hook-labeled.test.mjs: label[for] for a labelable control, aria-labelledby otherwise, an error described only while shown — each its own row'], // **Named the native way.** A labelable control … is named by `label[for]`
+  ['packages/hooks/README.md#fc06e32758', 'pinned by tests/hook-labeled.test.mjs: a token the page already had stays at release; a form-associated element wired before its upgrade stays named through aria-labelledby'], // Wiring that was already there when the hook ran … stays. - **Wire a form-associated element after its upgrade**
+  ['packages/hooks/README.md#6523851129', 'labeled-id-token'], // **Development warns**: a part in another root, an id with whitespace, a control with no name (cross-root and unnamed are asserted by their rows too)
   ['packages/components/field/README.md#a4ea6d13e0', 'pinned by tests/field.test.mjs: data-when chooses the error by its ValidityState key, "server" stands until the first edit, an empty catch-all shows validationMessage — each its own row'], // `data-when` names the ValidityState key it is for …
   ['packages/components/field/README.md#28ab022f68', 'field-unknown-when'], // Development warns for a `data-when` no key matches.
   ['packages/components/select/README.md#4eec04f653', 'select-window-failed'], // Where it cannot load, the select draws every option and says so once, with the code `select-window-failed`.
@@ -386,7 +386,7 @@ const CLAIMS = new Map([
   ['packages/components/scheduler/README.md#5a4cc83999', 'pinned by tests/scheduler.test.mjs: one that goes, is hidden or is not on show is let go, and schedulerpick says so once with the reason script'],
   ['packages/components/kanban/README.md#ef90d2f581', 'pinned by tests/kanban.test.mjs: over its limit a column is marked and the move says so'], // data-limit="3": a whole number of cards; over it …
   ['packages/components/kanban/README.md#7130eae2fd', 'kanban-bad-limit'], // Any other value is no limit, and a development warning says so.
-  ['packages/hooks/sortable/README.md#0048e2c212', 'pinned by tests/kanban.test.mjs: a page whose framework makes the card anew, the one with its id is said'], // Where the page cancels and its framework makes the item anew, …
+  ['packages/hooks/README.md#0048e2c212', 'pinned by tests/kanban.test.mjs: a page whose framework makes the card anew, the one with its id is said'], // Where the page cancels and its framework makes the item anew, …
   ['packages/components/tree/README.md#2c228a1f40', 'pinned by tests/tree-verbs.test.mjs: leaving keeps a valid, changed name, and puts an invalid one back and says so'], // leaving it | keeps a name that is valid …
   ['packages/components/tree/README.md#2a9f7d8e18', 'tree-rename-label'], // A label with text in two places, or none, is not renamed: …
   ['packages/components/tree/README.md#1e92309088', 'tree-value-twice'], // Values in a form tree must be unique, since the form submits values, not items …

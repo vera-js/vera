@@ -15,7 +15,7 @@
  * (`label`, `aria-input-field-name`), each with a control that axe reports the unwired case.
  */
 import { expect } from '@esm-bundle/chai';
-import { labeled } from '../../packages/hooks/labeled/dist/development/vera-labeled.js';
+import { labeled } from '../../packages/hooks/dist/development/vera-hooks-labeled.js';
 import { ENGINE, ON } from './engine.js';
 
 await new Promise((resolve, reject) => {

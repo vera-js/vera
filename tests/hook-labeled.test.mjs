@@ -1,5 +1,5 @@
 /**
- * **`@vera-hooks/labeled`: one hook wires a control to its label, hint, count and errors, and gives back exactly what
+ * **`@verajs/hooks/labeled`: one hook wires a control to its label, hint, count and errors, and gives back exactly what
  * it found.** Each row is one line of the sign-off sheet (`labeled`'s surface and principles 1, 6, 8, 10, 11, 12).
  *
  * jsdom is the regression net here, never the oracle: the accessible name a browser computes, a label click focusing
@@ -38,7 +38,7 @@ const warnings = (run) => {
 const attrs = (el) => Object.fromEntries([...el.attributes].map((a) => [a.name, a.value]).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 /** Each copy is loaded once: `fresh` gives a second copy through a query, as two bundles on one page would be. */
-const { labeled } = await load('vera-hooks/labeled');
+const { labeled } = await load('hooks/labeled');
 
 test('a labelable control is named by label[for]; the control gets an id from the counter', () => {
   const doc = page('<label>Name</label><input>');
@@ -194,7 +194,7 @@ test('LIMIT, pinned: an author element inserted AFTER wiring with a taken id col
 });
 
 test('two copies of the hook on one page never hand out the same id', async () => {
-  const other = await load('vera-hooks/labeled', '?copy=2');
+  const other = await load('hooks/labeled', '?copy=2');
   assert.notEqual(other.labeled, labeled, 'CONTROL: a second module instance');
   const doc = page('<label>A</label><input class="a"><label>B</label><input class="b">');
   const [la, lb] = doc.querySelectorAll('label');

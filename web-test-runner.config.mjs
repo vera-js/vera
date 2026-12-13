@@ -212,8 +212,8 @@ const refuseDevelopment = async (ctx, next) => {
  * always writes one, with every source's text. The request fails naming the file, and the package to rebuild. The gate
  * builds first, so there it never refuses.
  */
-/** The package a served path belongs to (`components/menu`, `hooks/roving-focus`, `core`), for the message; or null. */
-export const packageOf = (path) => /^\/packages\/((?:components|hooks)\/[^/]+|[^/]+)\/dist\//.exec(path)?.[1] ?? null;
+/** The package a served path belongs to (`components/menu`, `hooks`, `core`), for the message; or null. */
+export const packageOf = (path) => /^\/packages\/(components\/[^/]+|[^/]+)\/dist\//.exec(path)?.[1] ?? null;
 /** What a bundle was not built from, by its map: a source whose text changed, one that is gone or has no recorded text, or the map itself missing; null when built. */
 export const staleAgainst = (bundle) => {
   const map = `${bundle}.map`;

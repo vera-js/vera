@@ -27,7 +27,7 @@ const IMPORTED = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](@[a-z][\w-]*\/[^"']+|[a-z]
 /** Every package directory, by its npm name, relative to the repo root. */
 const packageDirs = (root) => {
   const dirs = new Map();
-  for (const group of ['', 'components/', 'hooks/']) {
+  for (const group of ['', 'components/']) {
     const base = join(root, 'packages', group);
     for (const name of readdirSync(base)) {
       const file = join(base, name, 'package.json');

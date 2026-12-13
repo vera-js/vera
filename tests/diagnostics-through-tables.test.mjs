@@ -93,7 +93,8 @@ const MIGRATED = [
   ['components/input', 'dist/*.min.js'],
   ['components/kbd', 'dist/*.min.js'],
   ['components/field', 'dist/*.min.js'],
-  ['hooks/roving-focus', 'dist/*.min.js'],
+  /** Every hook's bundle: anchor, labeled and roving-focus print, through the one package's tables. */
+  ['hooks', 'dist/*.min.js'],
   ['core', 'dist/vera.min.js'],
   ['styles', 'dist/vera-styles.min.js'],
   /** Every renderer entry ships its own bundle — tag, keyed, slots… — so every one is checked. */
@@ -102,8 +103,6 @@ const MIGRATED = [
   ['router', 'dist/vera-router.min.js'],
   ['inserts', '../core/dist/vera.min.js'],
   ['components/select', 'dist/*.min.js'],
-  ['hooks/labeled', 'dist/*.min.js'],
-  ['hooks/anchor', 'dist/*.min.js'],
   ['components/icon', 'dist/*.min.js'],
   ['hot', 'dist/*.min.js'],
   ['lite', 'dist/vera-lite.min.js'],

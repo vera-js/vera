@@ -1,7 +1,7 @@
 /**
  * **Every walk over the packages goes through `scripts/packages.mjs`, so no check skips a nested package.**
  *
- * Components live at `packages/components/<name>` and hooks at `packages/hooks/<name>`, a level below the framework's
+ * Components live at `packages/components/<name>`, a level below the framework's
  * packages. A script or test that walks `packages/*` by hand finds only the first level, and every check it makes then
  * passes on the nested packages without reading them: a glob that matched nothing reports a clean tree. Thirty-four
  * files did that before the helper existed (2026-11-20). This suite holds the helper to npm's own list and refuses a
@@ -21,7 +21,7 @@ test('the helper finds the packages npm links, at every depth the workspaces nam
   assert.ok(dirs.length >= 15, `CONTROL: only ${dirs.length} packages found — the helper is broken, not the tree`);
   assert.ok(dirs.includes('packages/core'), 'core is a package');
   const { workspaces } = JSON.parse(readFileSync(ROOT + 'package.json', 'utf8'));
-  for (const level of ['packages/components/*', 'packages/hooks/*'])
+  for (const level of ['packages/components/*'])
     assert.ok(workspaces.includes(level), `the workspaces name ${level}, so npm links a package there`);
   /** Every package npm would link is one the helper returns: the same globs, read from the same file. */
   const npm = globSync(workspaces.map((pattern) => `${pattern}/package.json`), { cwd: ROOT }).map((file) => posix(file).replace(/\/package\.json$/, ''));
@@ -81,8 +81,8 @@ test('eslint.config.js gives every one-level package glob its nested twin, so co
   const config = readFileSync(ROOT + 'eslint.config.js', 'utf8');
   const single = [...config.matchAll(/'packages\/\*\/([^']+)'/g)].map((m) => m[1]);
   assert.ok(single.length >= 4, `CONTROL: only ${single.length} one-level globs found in eslint.config.js`);
-  const missing = single.filter((rest) => !config.includes(`'packages/{components,hooks}/*/${rest}'`));
-  assert.deepEqual(missing, [], 'add packages/{components,hooks}/*/… beside each — a component outside these globs gets none of the custom-element rules');
+  const missing = single.filter((rest) => !config.includes(`'packages/components/*/${rest}'`));
+  assert.deepEqual(missing, [], 'add packages/components/*/… beside each — a component outside these globs gets none of the custom-element rules');
 });
 
 test('the walk detector fires on each shape it refuses (planted)', () => {
@@ -116,17 +116,17 @@ test('the walk detector fires on each shape it refuses (planted)', () => {
 /**
  * **Output left where no package is, is found** (a branch switch removes a package's tracked files and leaves its
  * ignored `dist/`): in a planted tree, a package's own output is not an orphan, a directory the workspaces match with
- * only a `dist/` and a `.wireit/` left is, and so is one nested at the hooks depth.
+ * only a `dist/` and a `.wireit/` left is, and so is one nested at the components depth.
  */
 test('orphanOutputs finds build output in a directory that is no longer a package, and nothing in one that is', () => {
   const root = mkdtempSync(join(tmpdir(), 'orphans-')) + '/';
   try {
-    writeFileSync(root + 'package.json', JSON.stringify({ workspaces: ['packages/*', 'packages/hooks/*'] }));
-    for (const dir of ['packages/core', 'packages/hooks/kept', 'packages/gone', 'packages/hooks/renamed']) mkdirSync(root + dir + '/dist', { recursive: true });
-    for (const dir of ['packages/core', 'packages/hooks/kept']) writeFileSync(root + dir + '/package.json', '{}');
+    writeFileSync(root + 'package.json', JSON.stringify({ workspaces: ['packages/*', 'packages/components/*'] }));
+    for (const dir of ['packages/core', 'packages/components/kept', 'packages/gone', 'packages/components/renamed']) mkdirSync(root + dir + '/dist', { recursive: true });
+    for (const dir of ['packages/core', 'packages/components/kept']) writeFileSync(root + dir + '/package.json', '{}');
     mkdirSync(root + 'packages/gone/.wireit');
-    assert.deepEqual(packageDirs(root), ['packages/core', 'packages/hooks/kept'], 'CONTROL: the two with a manifest are the packages');
-    assert.deepEqual(orphanOutputs(root), ['packages/gone/.wireit', 'packages/gone/dist', 'packages/hooks/renamed/dist']);
+    assert.deepEqual(packageDirs(root), ['packages/components/kept', 'packages/core'], 'CONTROL: the two with a manifest are the packages');
+    assert.deepEqual(orphanOutputs(root), ['packages/components/renamed/dist', 'packages/gone/.wireit', 'packages/gone/dist']);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -1,5 +1,5 @@
 /**
- * **@vera-hooks/typeahead, pure** (`createTypeahead`): a letter jumps to the next enabled row with that prefix,
+ * **@verajs/hooks/typeahead, pure** (`createTypeahead`): a letter jumps to the next enabled row with that prefix,
  * starting after the current one; the same letter again cycles its matches; a real prefix narrows in place; disabled
  * rows are passed over; the buffer goes cold half a second after its last character; and `warm` says when Space is a
  * character. The caller's clock is passed in, so no row waits. Runs against both builds.
@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './dist.mjs';
 
-const { createTypeahead } = await load('vera-hooks/typeahead');
+const { createTypeahead } = await load('hooks/typeahead');
 const ROWS = [{ label: 'Apple' }, { label: 'Cherry' }, { label: 'cheese', disabled: true }, { label: 'Chestnut' }, { label: 'Coconut' }];
 
 test('a letter jumps to the next enabled row with that prefix, starting after the current row (CONTROL: no match is -1)', () => {

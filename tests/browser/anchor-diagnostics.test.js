@@ -1,9 +1,9 @@
 /**
- * **`@vera-hooks/anchor`'s development warnings in real engines**: each is printed for the case it names, by its code,
+ * **`@verajs/hooks/anchor`'s development warnings in real engines**: each is printed for the case it names, by its code,
  * and not for the case beside it that is fine. jsdom has no layout, so these are browser rows.
  */
 import { expect } from '@esm-bundle/chai';
-import { anchor } from '../../packages/hooks/anchor/dist/development/vera-anchor.js';
+import { anchor } from '../../packages/hooks/dist/development/vera-hooks-anchor.js';
 import { frames } from './until.js';
 
 let cleanup = [];

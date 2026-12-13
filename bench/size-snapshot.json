@@ -234,11 +234,11 @@
       "raw": 6492,
       "gzip": 2837
     },
-    "hooks/listbox": {
+    "hooks-listbox": {
       "raw": 4868,
       "gzip": 2144
     },
-    "hooks/light-dismiss": {
+    "hooks-light-dismiss": {
       "raw": 717,
       "gzip": 438
     }

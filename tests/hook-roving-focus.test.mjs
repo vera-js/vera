@@ -1,5 +1,5 @@
 /**
- * **`@vera-hooks/roving-focus`: one tab stop per group, moved by the arrows, Home and End.** Each row is one line of the
+ * **`@verajs/hooks/roving-focus`: one tab stop per group, moved by the arrows, Home and End.** Each row is one line of the
  * sign-off sheet (the surface, and principles 1, 2, 5, 6, 8, 10, 11, 12), or one point of its review.
  *
  * jsdom is the regression net here, never the oracle: real key presses, Tab order and axe live in the browser suite.
@@ -44,8 +44,8 @@ const press = (doc, key, mods = {}) => {
 /** Each item's tabindex, `null` where it has none. */
 const stops = (items) => items.map((item) => item.getAttribute('tabindex'));
 
-const { rovingFocus } = await load('vera-hooks/roving-focus');
-const { nextIndex } = await load('vera-hooks/roving-focus/internal');
+const { rovingFocus } = await load('hooks/roving-focus');
+const { nextIndex } = await load('hooks/roving-focus/internal');
 
 // ---- the pure move -------------------------------------------------------------------------------------------------
 

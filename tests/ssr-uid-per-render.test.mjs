@@ -2,13 +2,13 @@
  * **Generated ids restart at each server render** (`@verajs/ssr` 0.3.7). The hooks that give elements ids count through
  * one record every copy of the library shares (`globalThis[Symbol.for('vera.uid')]`, `{ n }`); in a server it lives as
  * long as the process, so the same page used to serve `vu1…` to one request and `vu4…` to the next. Each render now
- * sets `n` back to 0 as it starts. The record is mutated, never replaced: `@vera-hooks/labeled` holds the object it
+ * sets `n` back to 0 as it starts. The record is mutated, never replaced: `@verajs/hooks/labeled` holds the object it
  * found when it loaded, so it is imported here BEFORE the first render, and replacing the record would leave it counting
  * on. The trade, stated in the README: ids are unique within a render, so a page assembled from two renders repeats them.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import '@vera-hooks/labeled';
+import '@verajs/hooks/labeled';
 import { renderToString, renderToStringAsync } from '@verajs/ssr';
 
 const page = new URL('./fixtures/ssr/uid-labeled.js', import.meta.url);

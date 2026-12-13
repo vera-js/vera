@@ -42,8 +42,8 @@ for (const dir of packageDirs()) {
     declared.push(pkg.name + (key === '.' ? '' : key.slice(1)));
 }
 
-/** The three scopes a public package is named in; a row below holds every declared name to it. */
-const NAME = String.raw`@(?:verajs|vera-components|vera-hooks)\/[a-z0-9/-]+`;
+/** The two scopes a public package is named in (the hooks' among the framework's); a row below holds every declared name to it. */
+const NAME = String.raw`@(?:verajs|vera-components)\/[a-z0-9/-]+`;
 
 /** The `PACKAGES` / `SOURCE_PACKAGES` maps out of a test file, by their literal keys. */
 const specifiersIn = (file) => {
@@ -60,7 +60,7 @@ test('every declared entry is named in a scope these scans read', () => {
   const whole = new RegExp(`^${NAME}$`);
   const unread = declared.filter((specifier) => !NOT_A_MODULE_SURFACE[specifier] && !whole.test(specifier));
   assert.deepEqual(unread, [], 'a name the scan cannot match is missing from every list below, whatever the lists hold');
-  for (const name of ['@verajs/not-there', '@vera-components/not-there', '@vera-hooks/not-there'])
+  for (const name of ['@verajs/not-there', '@vera-components/not-there', '@verajs/hooks/not-there'])
     assert.ok(whole.test(name), `CONTROL: the scan reads ${name}`);
   assert.equal(whole.test('@someone-else/not-there'), false, 'CONTROL: and not any scope at all');
 });

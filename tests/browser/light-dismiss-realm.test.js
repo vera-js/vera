@@ -10,7 +10,7 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { pressIn } from './press-in.js';
-import { lightDismiss } from '../../packages/hooks/light-dismiss/dist/development/vera-light-dismiss.js';
+import { lightDismiss } from '../../packages/hooks/dist/development/vera-hooks-light-dismiss.js';
 
 /** A same-origin realm: an `about:blank` iframe's document is ready as soon as it is connected. */
 const frameRealm = () => {

@@ -21,7 +21,7 @@ const read = (file) => readFileSync(ROOT + file, 'utf8');
 const sources = (dir) => globSync(`${dir}/src/**/*.{ts,js}`, { cwd: ROOT }).map((file) => withoutComments(read(file)));
 const isComponent = (dir) => dir.startsWith('packages/components/');
 /** field-editor is the editors' own, inlined into them as components-utils is, so it is held as a hook is: it lists what it imports. */
-const isHook = (dir) => dir.startsWith('packages/hooks/') || dir === 'packages/field-editor';
+const isHook = (dir) => dir === 'packages/hooks' || dir === 'packages/field-editor';
 
 const packages = packageDirs().map((dir) => ({
   dir,
@@ -50,10 +50,10 @@ test('CONTROL: each of those rules can fail', () => {
   const unlisted = [['build:production', ['src/**/*{.js,.ts}']]];
   const count = (dir, imports, steps) => problems({ dir, imports, steps }).length;
   assert.deepEqual(
-    [count('packages/shared-utils', true, unlisted), count('packages/core', false, listed), count('packages/components/menu', false, unlisted), count('packages/hooks/anchor', true, unlisted), count('packages/field-editor', true, unlisted)],
+    [count('packages/shared-utils', true, unlisted), count('packages/core', false, listed), count('packages/components/menu', false, unlisted), count('packages/hooks', true, unlisted), count('packages/field-editor', true, unlisted)],
     [1, 1, 1, 1, 1],
   );
-  assert.deepEqual([count('packages/core', false, unlisted), count('packages/components/menu', true, listed), count('packages/hooks/anchor', false, unlisted)], [0, 0, 0]);
+  assert.deepEqual([count('packages/core', false, unlisted), count('packages/components/menu', true, listed), count('packages/hooks', false, unlisted)], [0, 0, 0]);
 });
 
 /**

@@ -21,8 +21,8 @@ for (const key of [
 }
 
 const { init } = await load('core');
-const { lightDismiss } = await load('vera-hooks/light-dismiss');
-const { listbox } = await load('vera-hooks/listbox');
+const { lightDismiss } = await load('hooks/light-dismiss');
+const { listbox } = await load('hooks/listbox');
 const frame = () => new Promise((resolve) => dom.window.requestAnimationFrame(resolve));
 
 /** A bare init()'d host — enough lifecycle for the hooks, no renderer needed. */

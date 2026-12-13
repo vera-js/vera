@@ -37,7 +37,8 @@ for (const kind of ['component', 'attribute', 'hook'])
     const { written } = scaffold(kind, 'zz-output', '0.0.0', 'A scaffolded element.');
     const { found, read } = findings(written);
     /** The floor: a scaffold that wrote nothing, or a reader that found no comment, would pass an empty list. */
-    assert.ok(Object.keys(written).length >= 5 && read >= 2, `the scaffold wrote ${Object.keys(written).length} files with ${read} comments`);
+    /** A hook is an entry of @verajs/hooks: its index and its suite, the package's own files edited in place. */
+    assert.ok(Object.keys(written).length >= (kind === 'hook' ? 2 : 5) && read >= 2, `the scaffold wrote ${Object.keys(written).length} files with ${read} comments`);
     assert.deepEqual(found, [], `state the fact instead of the label:\n  ${found.join('\n  ')}`);
   });
 

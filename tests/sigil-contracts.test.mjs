@@ -19,7 +19,7 @@ import { transformSync } from 'esbuild';
 import { ROOT, packageDirs } from '../scripts/packages.mjs';
 import { withoutComments } from './source-comments.mjs';
 
-/** Every package, nested ones included, by its path under `packages/` (`core`, `hooks/light-dismiss`). */
+/** Every package, nested ones included, by its path under `packages/` (`core`, `components/select`). */
 const PACKAGES = packageDirs().map((dir) => dir.slice('packages/'.length));
 const root = `${ROOT}packages/`;
 const walk = (dir) =>
@@ -103,11 +103,11 @@ const SHARED = {
    */
   _$r$: ['core', 'lite', 'static'],
   /**
-   * The release-on-unmount Set for OTHER packages' cleanups — @vera-hooks/light-dismiss' lightDismiss, select's element — created by the
+   * The release-on-unmount Set for OTHER packages' cleanups — @verajs/hooks/light-dismiss' lightDismiss, select's element — created by the
    * first one through `??=`. Core only READS and drains it at removal: its own effects keep their cleanups on their hooks
    * (2026-10-11), so core no longer writes it.
    */
-  _$c$: ['components/select', 'hooks/light-dismiss'],
+  _$c$: ['components/select', 'hooks'],
   /**
    * The template-result protocol (lit's interop name): core's tags, `@verajs/lite`'s and `@verajs/static`'s own tags and
    * the renderer's `tag()` build the same shape. Lite's and static's are copies of core's on purpose — shared, core's

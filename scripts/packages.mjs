@@ -1,8 +1,8 @@
 /**
  * **Every package in the tree, at any depth, from the one list npm uses.**
  *
- * Packages live at more than one depth: the framework's at `packages/<name>`, components at
- * `packages/components/<name>` and hooks at `packages/hooks/<name>`. A check that walks `packages/*` by hand finds only
+ * Packages live at more than one depth: the framework's (and the hooks') at `packages/<name>`, components at
+ * `packages/components/<name>`. A check that walks `packages/*` by hand finds only
  * the first level, and then passes on every nested package without reading it: a glob that matched no files reports a
  * clean tree. So every script and test that needs "each package" asks here, and `tests/package-dirs.test.mjs` refuses a
  * hand-written walk.

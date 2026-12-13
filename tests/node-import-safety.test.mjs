@@ -84,9 +84,17 @@ const SAFE = [
   '@verajs/ssr',
   /** The named-reference table: a string and a Map, no DOM at all. */
   '@verajs/ssr/named-references',
-  /** The published hooks read the document of the element they are handed, at each call. */
-  '@vera-hooks/light-dismiss',
-  '@vera-hooks/listbox',
+  /** The hooks read the document of the element they are handed, at each call; typeahead and virtual-range read none. */
+  '@verajs/hooks/anchor',
+  '@verajs/hooks/announce',
+  '@verajs/hooks/labeled',
+  '@verajs/hooks/light-dismiss',
+  '@verajs/hooks/listbox',
+  '@verajs/hooks/roving-focus',
+  '@verajs/hooks/roving-focus/internal',
+  '@verajs/hooks/sortable',
+  '@verajs/hooks/typeahead',
+  '@verajs/hooks/virtual-range',
   /** Its previews are built when `fontOptions` is called, in the page's own document; on a server it returns the options unchanged. */
   '@vera-components/select/fonts',
   /** Select's long list: it reads the list it is handed, and asks for a frame, only when a long select draws. */

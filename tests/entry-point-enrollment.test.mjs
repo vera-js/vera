@@ -60,8 +60,8 @@ const bundlePathsIn = (path, atLeast) => {
   return found;
 };
 
-/** The three scopes a public package is named in; the test below holds every public name to it. */
-const SPECIFIER = /@(?:verajs|vera-components|vera-hooks)\/[\w-]+(?:\/[\w-]+)?/g;
+/** The two scopes a public package is named in (the hooks' among the framework's); the test below holds every public name to it. */
+const SPECIFIER = /@(?:verajs|vera-components)\/[\w-]+(?:\/[\w-]+)?/g;
 
 /** Specifiers in those scopes named anywhere in a file. */
 const specifiersIn = (path, atLeast) => {
@@ -136,7 +136,7 @@ test('every entry that ships a bundle has its size tracked and claimed', () => {
  * The names are read from the built files, so a row that starts importing, or stops, is red until the sentence agrees.
  */
 test('the README names exactly the size rows whose file imports others', () => {
-  const importing = MODULES.filter((m) => /(?:from|import)\s*["']@(?:verajs|vera-components|vera-hooks)\//.test(read(m.dist)));
+  const importing = MODULES.filter((m) => /(?:from|import)\s*["']@(?:verajs|vera-components)\//.test(read(m.dist)));
   const sentence = /Some rows are one file that imports others[^\n]*/.exec(read('README.md'))?.[0] ?? '';
   const named = [...sentence.matchAll(/`([^`]+)`/g)].map(([, quoted]) => quoted);
   assert.ok(importing.some((m) => m.pkg === 'store') && !importing.some((m) => m.pkg === 'core'), 'CONTROL: store imports core, core imports nothing');
@@ -160,7 +160,7 @@ test('every size row names the export that resolves to its own file', () => {
 test('every public entry is named in a scope these scans read', () => {
   const unread = entryPoints().map(({ specifier }) => specifier).filter((specifier) => specifier.match(SPECIFIER)?.[0] !== specifier);
   assert.deepEqual(unread, [], 'a public name the specifier scan cannot match would read as missing from every list, or be missed');
-  assert.ok('@vera-hooks/light-dismiss'.match(SPECIFIER), 'CONTROL: the scan reads the hooks scope');
+  assert.ok('@verajs/hooks/light-dismiss'.match(SPECIFIER), 'CONTROL: the scan reads a hook entry');
   assert.equal('@someone-else/light-dismiss'.match(SPECIFIER), null, 'CONTROL: and not any scope at all');
 });
 

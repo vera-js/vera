@@ -75,13 +75,22 @@ export const MODULES = [
   { pkg: 'motion-starter', dir: 'motion', dist: 'packages/motion/dist/vera-motion-starter.min.js', what: 'the reveal page in one file: the kernel and the whole motion bundle' },
   { pkg: 'motion-starter-lite', dir: 'motion', dist: 'packages/motion/dist/vera-motion-starter-lite.min.js', what: 'the reveal page at its smallest: the kernel, the lean host, play-once and presets' },
   { pkg: 'motion-stagger', dir: 'motion', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },
-  /** The components and hooks that are public, by directory; a package joins when it is published (`tests/package-structure.test.mjs`). */
-  { pkg: 'components/select', dist: 'packages/components/select/dist/vera-select.min.js', what: '`<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox' },
+  /** The components that are public, by directory; a package joins when it is published (`tests/package-structure.test.mjs`). */
+  { pkg: 'components/select', dist: 'packages/components/select/dist/vera-select.min.js', what: '`<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/listbox' },
   { pkg: 'select-elements', dir: 'components/select', dist: 'packages/components/select/dist/vera-select-elements.min.js', what: 'the select class without registering it — for a page that defines its own tag; its own file, which imports what select\'s does' },
   { pkg: 'select-fonts', dir: 'components/select', dist: 'packages/components/select/dist/vera-select-fonts.min.js', what: 'a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing' },
   { pkg: 'select-window', dir: 'components/select', dist: 'packages/components/select/dist/vera-select-window.min.js', what: 'a long select\'s rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module' },
-  { pkg: 'hooks/listbox', dist: 'packages/hooks/listbox/dist/vera-listbox.min.js', what: 'the select behavior, headless; its own file, which imports core and @vera-hooks/light-dismiss' },
-  { pkg: 'hooks/light-dismiss', dist: 'packages/hooks/light-dismiss/dist/vera-light-dismiss.min.js', what: 'outside-press and Escape dismissal, headless' },
+  /** `@verajs/hooks`, per entry as directives is: one file per hook, and a page loads only the hooks it uses. */
+  { pkg: 'hooks-anchor', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-anchor.min.js', what: 'a layer placed on its target while open, headless' },
+  { pkg: 'hooks-announce', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-announce.min.js', what: 'what a screen reader hears, through one live region per document' },
+  { pkg: 'hooks-labeled', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-labeled.min.js', what: 'a control wired to its label, hint, count and errors by id references' },
+  { pkg: 'hooks-light-dismiss', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-light-dismiss.min.js', what: 'outside-press and Escape dismissal, headless' },
+  { pkg: 'hooks-listbox', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-listbox.min.js', what: 'the select behavior, headless; its own file, which imports core and @verajs/hooks/light-dismiss' },
+  { pkg: 'hooks-roving-focus', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-roving-focus.min.js', what: 'one tab stop for a group, moved by the arrow keys, Home and End' },
+  { pkg: 'hooks-roving-focus-internal', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-roving-focus-internal.min.js', what: 'the pure move roving-focus makes, for the library\'s own composites' },
+  { pkg: 'hooks-sortable', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-sortable.min.js', what: 'items of one list or several put in order by drag, keys or buttons, headless' },
+  { pkg: 'hooks-typeahead', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-typeahead.min.js', what: 'type to jump, pure: a buffer, the caller\'s clock and rows' },
+  { pkg: 'hooks-virtual-range', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-virtual-range.min.js', what: 'which rows of a long list to render, as arithmetic over their sizes' },
 ];
 
 /**

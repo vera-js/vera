@@ -1,5 +1,5 @@
 /**
- * **`gridNext` of `@vera-hooks/roving-focus`, over boxes planted in jsdom** (which has no layout): the nearest of the next line, the ends,
+ * **`gridNext` of `@verajs/hooks/roving-focus`, over boxes planted in jsdom** (which has no layout): the nearest of the next line, the ends,
  * what cannot take focus, and a fuzz against a plain reference that looks at every box. The engines' own lines are a browser row of the
  * first component that uses it.
  */
@@ -11,7 +11,7 @@ import { extendSeeds } from './fuzz-seeds.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
 for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'Event', 'KeyboardEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
-const { gridNext, rovingFocus } = await load('vera-hooks/roving-focus');
+const { gridNext, rovingFocus } = await load('hooks/roving-focus');
 const doc = dom.window.document;
 
 /** Items with boxes `[left, top, width, height]`; `read` counts the boxes asked for. */

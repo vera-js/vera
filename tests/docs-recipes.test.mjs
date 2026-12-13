@@ -37,12 +37,13 @@ const PACKAGES = {
   '@vera-components/select/fonts': 'vera-components/select/fonts',
   '@vera-components/select/window': 'vera-components/select/window',
   '@vera-components/select/elements': 'vera-components/select/elements',
-  '@vera-hooks/light-dismiss': 'vera-hooks/light-dismiss',
-  '@vera-hooks/listbox': 'vera-hooks/listbox',
-  '@vera-hooks/labeled': 'vera-hooks/labeled',
-  '@vera-hooks/roving-focus': 'vera-hooks/roving-focus',
-  '@vera-hooks/announce': 'vera-hooks/announce',
-  '@vera-hooks/anchor': 'vera-hooks/anchor',
+  '@verajs/hooks/light-dismiss': 'hooks/light-dismiss',
+  '@verajs/hooks/listbox': 'hooks/listbox',
+  '@verajs/hooks/labeled': 'hooks/labeled',
+  '@verajs/hooks/roving-focus': 'hooks/roving-focus',
+  '@verajs/hooks/roving-focus/internal': 'hooks/roving-focus/internal',
+  '@verajs/hooks/announce': 'hooks/announce',
+  '@verajs/hooks/anchor': 'hooks/anchor',
   '@vera-components/field': 'vera-components/field',
   '@vera-components/icon': 'vera-components/icon',
   '@vera-components/kbd': 'vera-components/kbd',
@@ -51,7 +52,7 @@ const PACKAGES = {
   '@vera-components/input': 'vera-components/input',
   '@vera-components/input/stepper': 'vera-components/input/stepper',
   '@vera-components/tabs': 'vera-components/tabs',
-  '@vera-hooks/typeahead': 'vera-hooks/typeahead',
+  '@verajs/hooks/typeahead': 'hooks/typeahead',
   '@vera-components/menu': 'vera-components/menu',
   '@vera-components/dialog': 'vera-components/dialog',
   '@vera-components/checkbox': 'vera-components/checkbox',
@@ -115,9 +116,9 @@ const PACKAGES = {
   '@vera-components/command-palette': 'vera-components/command-palette',
   '@vera-components/transfer-list': 'vera-components/transfer-list',
   '@vera-components/mention-input': 'vera-components/mention-input',
-  '@vera-hooks/virtual-range': 'vera-hooks/virtual-range',
+  '@verajs/hooks/virtual-range': 'hooks/virtual-range',
   '@vera-components/virtual-list': 'vera-components/virtual-list',
-  '@vera-hooks/sortable': 'vera-hooks/sortable',
+  '@verajs/hooks/sortable': 'hooks/sortable',
   '@vera-components/kanban': 'vera-components/kanban',
   '@vera-components/data-grid': 'vera-components/data-grid',
   '@vera-components/resizer': 'vera-components/resizer',
@@ -197,10 +198,10 @@ const resolveImports = (code, generation) =>
    * (`native-elements`, `hydrate-slots`): `[a-z/]` left the first recipe importing one bare (2026-10-21).
    */
   /**
-   * The three scopes, and the bare `import '…'` form too: a component's recipe imports its registering entry for its
+   * The two scopes, and the bare `import '…'` form too: a component's recipe imports its registering entry for its
    * side effect, and left bare it resolved nothing from the recipe's temporary directory (2026-11-21).
    */
-  code.replace(/\b(from|import) ['"](@(?:verajs|vera-components|vera-hooks)\/[a-z0-9/-]+)['"]/g, (whole, keyword, spec) => {
+  code.replace(/\b(from|import) ['"](@(?:verajs|vera-components)\/[a-z0-9/-]+)['"]/g, (whole, keyword, spec) => {
     /**
      * An unmapped specifier used to be left bare, which a `data:` module cannot resolve — so a new
      * entry appearing in a recipe failed with `ERR_UNSUPPORTED_RESOLVE_REQUEST` and a base64 blob,
@@ -447,8 +448,7 @@ const EXPECTED_RECIPES = {
   'packages/components/field/README.md': 1,
   'packages/components/icon/README.md': 1,
   'packages/components/select/README.md': 2, // the move into packages/components (2026-11-21) gave select its first recipe; 1 → 2: a select of fonts (2026-12-02)
-  'packages/hooks/light-dismiss/README.md': 1,
-  'packages/hooks/listbox/README.md': 1,
+  'packages/hooks/README.md': 2, // light-dismiss's and listbox's, one each, in the one README since the hooks became one package (2026-12-12)
   /** Newly runnable: the runner had no `MutationObserver` and executed recipes as `data:` URLs, so
    * `import.meta.url` was a base64 blob and the autoloader refused it. Both fixed, so the package's
    * quick start is executed rather than merely printed. */
