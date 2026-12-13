@@ -919,7 +919,7 @@ from another machine, or after that is undone, has a variable changed.
   1.65.1, headless, Windows 11): a fixed layer 120 px wide, `position-area: bottom span-x-end`, under an 80 px target at
   740 in an 800 px viewport (so the target ends at 820) sat at 700 on Chromium and WebKit (its right edge at 820) and at
   680 on Firefox; under a target wholly inside the viewport (at 720) all three put it at 680, inside, as
-  `@vera-hooks/anchor`'s measured path does. The anchor hook's own row, a 100 px target at 740, read 720 on Chromium and
+  `@verajs/hooks/anchor`'s measured path does. The anchor hook's own row, a 100 px target at 740, read 720 on Chromium and
   WebKit against the measured 680. Consequence: the CSS path matches the measured one at the edge only while the
   target is on screen; the row that holds it to the measured path lists a target past the edge as a difference.
   (2026-12-18.)
