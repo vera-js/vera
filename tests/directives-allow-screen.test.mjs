@@ -25,7 +25,7 @@ const fixture = JSON.parse(readFileSync(new URL('../docs/motion-spec/fixtures/bi
 
 test('the fixture holds its floor: the 15 device features, each alone, plus the shared cases', () => {
   assert.equal(fixture.devices.length, 15);
-  assert.equal(fixture.cases.length, 27, 'every case is counted: a case added or lost changes this number');
+  assert.equal(fixture.cases.length, 28, 'every case is counted: a case added or lost changes this number');
   for (const device of fixture.devices)
     assert.ok(fixture.cases.some((c) => c.value === device && c.dropped?.[0] === device), `${device} has its own case`);
 });

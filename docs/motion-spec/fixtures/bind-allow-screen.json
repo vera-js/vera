@@ -171,6 +171,13 @@
       "dropped": []
     },
     {
+      "name": "with nothing dropped the value is written verbatim",
+      "element": "iframe",
+      "value": "fullscreen;autoplay ;  picture-in-picture",
+      "expect": "fullscreen;autoplay ;  picture-in-picture",
+      "dropped": []
+    },
+    {
       "name": "case and whitespace do not hide a device feature",
       "element": "iframe",
       "value": "  Camera ; FullScreen ",

@@ -21,9 +21,10 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { wireDirectives, interactions, settled, rejections, activate, renderDirectives } = await load('directives');
+const { wireDirectives, expressions, interactions, settled, rejections, activate, renderDirectives } = await load('directives');
 const doc = dom.window.document;
-wireDirectives(interactions);
+/** Expressions too: a handler's `n + 1` is an expression, which interactions alone refuse to parse. */
+wireDirectives([expressions, interactions]);
 
 const mount = (html) => {
   const host = doc.createElement('div');

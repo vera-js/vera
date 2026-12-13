@@ -204,18 +204,24 @@ const DEVICE_FEATURES = new Set([
   'camera', 'microphone', 'geolocation', 'display-capture', 'usb', 'serial', 'hid', 'bluetooth', 'midi', 'speaker-selection',
   'xr-spatial-tracking', 'accelerometer', 'gyroscope', 'magnetometer', 'ambient-light-sensor',
 ]);
-/** The bound `allow` with every device feature the element's cap does not name removed, each one reported. */
+/**
+ * The bound `allow` with every device feature the element's cap does not name removed, each one reported. With nothing
+ * removed the value is written as the author's expression gave it, byte for byte: the screen only ever takes away.
+ */
 const screenAllow = (el: Element, value: string, ctx: Ctx): string => {
   const cap = el.localName === 'iframe' ? (el.getAttribute('data-vd-allow-devices') ?? '').toLowerCase().split(/\s+/) : [];
-  const kept: string[] = [];
+  let kept = '';
+  let dropped = false;
   for (const part of value.split(';')) {
     const entry = part.trim();
     if (entry === '') continue;
     const feature = entry.split(/\s+/)[0]!.toLowerCase();
-    if (DEVICE_FEATURES.has(feature) && !cap.includes(feature)) ctx.reject('bind-allow-dropped', [feature]);
-    else kept.push(entry);
+    if (DEVICE_FEATURES.has(feature) && !cap.includes(feature)) {
+      ctx.reject('bind-allow-dropped', [feature]);
+      dropped = true;
+    } else kept += (kept === '' ? '' : '; ') + entry;
   }
-  return kept.join('; ');
+  return dropped ? kept : value;
 };
 /** `data-vd-allow-devices`: the static cap `screenAllow` reads. It does nothing itself; registered so it is a known name. */
 const allowDevices: Directive = {
@@ -265,7 +271,7 @@ const bind: Directive = {
         }
         if (value === false || value === null || value === undefined) element.removeAttribute(target);
         else if (value === true) element.setAttribute(target, '');
-        else element.setAttribute(target, name === 'allow' ? screenAllow(element, String(value), ctx) : String(value));
+        else element.setAttribute(target, name === 'allow' ? /*@__NOINLINE__*/ screenAllow(element, String(value), ctx) : String(value));
       },
     };
   },

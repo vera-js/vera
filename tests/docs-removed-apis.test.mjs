@@ -184,6 +184,18 @@ const ATTRIBUTE = String.raw`\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>]+
 const REMOVED_ATTRIBUTES = [[new RegExp(String.raw`<[a-z][\w.-]*(?:${ATTRIBUTE})*?\s+autoloader(?=[\s=/>])`), '`data-autoload` on the host']];
 
 /**
+ * Whether a line names a removed entry. An attribute name (`data-…`) counts only as a whole name, not followed by another
+ * name character: `data-vd-a` was retired, while `data-vd-allow-devices` is a live directive that merely starts with it.
+ * Every other entry stays a substring match, as before.
+ */
+const names = (line, name) => {
+  if (!name.startsWith('data-')) return line.includes(name);
+  for (let i = line.indexOf(name); i !== -1; i = line.indexOf(name, i + 1))
+    if (!/[\w-]/.test(line[i + name.length] ?? '')) return true;
+  return false;
+};
+
+/**
  * **A retired RULE, which is the half of drift the name list cannot see.**
  *
  * `REMOVED` catches an identifier that no longer exists, because an identifier is a token you can
@@ -324,7 +336,7 @@ test('no documentation teaches an API that was removed', () => {
       if (!paragraph.length || paragraph.some((line) => HISTORICAL.test(line))) continue;
       paragraph.forEach((line, offset) => {
         for (const [name, instead] of Object.entries(REMOVED)) {
-          if (!line.includes(name)) continue;
+          if (!names(line, name)) continue;
           /** A comparison with React names React's own hooks ("React's `useEffect`"): that is not teaching ours. */
           if (/\bReact\b/.test(line) && /^use[A-Z]/.test(name)) continue;
           problems.push(
@@ -466,4 +478,14 @@ test('the guard rejects an instruction and admits an explanation', () => {
   /** The miss this rule had: a PRESENT-tense paragraph whose "before" made it look like history. */
   const presentTense = ['`setRenderer` is called before the DOM is discarded, so nothing is lost.'];
   assert.equal(flags(presentTense).length, 1, 'a present-tense "before" is not a historical marker');
+});
+
+/** The attribute half of `names`: a retired attribute is caught as a whole name and not inside a longer live one. */
+test('a retired attribute is caught whole, never inside a longer live name', () => {
+  assert.equal(names('write `data-vd-a="x"` on it', 'data-vd-a'), true, 'CONTROL: the retired name, followed by =');
+  assert.equal(names('the data-vd-a marker', 'data-vd-a'), true, 'CONTROL: the retired name, followed by a space');
+  assert.equal(names('ends with data-vd-a', 'data-vd-a'), true, 'CONTROL: the retired name at the line end');
+  assert.equal(names('a static `data-vd-allow-devices` naming it', 'data-vd-a'), false, 'a longer live name is not the retired one');
+  assert.equal(names('data-vd-allow-devices then data-vd-a.', 'data-vd-a'), true, 'a later whole occurrence is still found');
+  assert.equal(names('ChildDirectives', 'ChildDirective'), true, 'a non-attribute entry is still a substring match');
 });
