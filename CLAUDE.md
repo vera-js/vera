@@ -199,7 +199,8 @@ a more intelligent way that takes way less time."
 
 - **Verbs** (2026-09-01): `init(element, …)` binds setup to an element; `create*(options)` makes an instance the caller
   owns; `wire([…])` registers modules (`wireDirectives` for another registry). **Names** (2026-10-22): what you get is a
-  noun (`signal`, `computed`, `effect`); no `use*` prefix; hooks live under `@vera-hooks`, named for the behavior.
+  noun (`signal`, `computed`, `effect`); no `use*` prefix; hooks are named for the behavior and live in `@verajs/hooks`, one
+  entry per hook (`@verajs/hooks/listbox`; Brian, 2026-12-12).
 - **Wireable module shape**: no options → bare descriptor; required → factory; optional → dual; several inserts → array.
 - **Every printed `console.warn`/`error` starts `[vera]`**; production messages are short with a code
   (`tests/diagnostics-convention.test.mjs`).

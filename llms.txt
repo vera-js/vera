@@ -21,7 +21,8 @@ lit's own output rather than asserting it. VeraJS ships its own renderer and nee
 > - The twelve `@verajs/*` runtime packages are on npm: `@verajs/core`, `renderer`, `router`, `autoloader`,
 >   `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite`, `static` and `directives` — every release CI made has a GitHub
 >   Actions provenance attestation (`npm audit signatures`); the first versions, published by hand, have none.
-> - `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss` are on npm too, by the same rule.
+> - `@vera-components/select` is on npm too, by the same rule; its hooks were published as `@vera-hooks/listbox` and
+>   `@vera-hooks/light-dismiss`, which `@verajs/hooks` (one package, an entry per hook) replaces at its first publish.
 > - `@verajs/renderer` is browser-confirmed fastest-or-tied against lit-html on the benchmark's
 >   eight operations; prefer it.
 > - Render scheduling: every queued render and effect runs in ONE flush, a microtask (Lit/Vue
@@ -1955,7 +1956,7 @@ Rules an assistant must not guess around:
 - **The page is written top-down, in one pass**: a component's markup is written before its children are built, so
   state a descendant writes during its own setup is not in an ancestor's served markup (the browser re-renders the
   ancestor on that write). Settle shared state in the ancestor's setup or before the render.
-- **Generated ids restart at each render** (the counter `@vera-hooks/labeled` and other id-giving hooks share), so
+- **Generated ids restart at each render** (the counter `@verajs/hooks/labeled` and other id-giving hooks share), so
   one page serves the same markup on every request. Ids are unique within a render: render a page in one call, or
   its ids can repeat.
 - **A component that throws rejects the render** — it is never silently empty markup. Catch and

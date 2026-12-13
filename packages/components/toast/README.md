@@ -39,7 +39,7 @@ A message from the server needs no script call; it shows when the element connec
 - **Time stops** while a mouse or pen is over the toasts, while focus is inside them and while the tab is hidden, and
   then starts again whole. Behind a modal, a toast with a control waits; one that is only text runs.
 - **`max`** (3) timed toasts show at once. The rest wait, unsaid, and come in order. Toasts that stay are not counted.
-- **Said once**, politely, through `@vera-hooks/announce`. A variant never changes that; `politeness: 'assertive'` does.
+- **Said once**, politely, through `@verajs/hooks/announce`. A variant never changes that; `politeness: 'assertive'` does.
   Changed text is said, and restarts the time.
 - **Keyboard:** F8 moves focus to the newest toast's first control (`hotkey` picks another key, `none` turns it off).
   Escape closes the toast holding focus and nothing else. Focus then goes to the next toast, or back where it was. A

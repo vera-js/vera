@@ -66,11 +66,11 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@vera-components/select/elements` | 34.45 KB | 11.03 KB |
 | `@vera-components/select/fonts` | 2.15 KB | 1.19 KB |
 | `@vera-components/select/window` | 6.34 KB | 2.77 KB |
-| `@vera-hooks/listbox` | 4.75 KB | 2.09 KB |
-| `@vera-hooks/light-dismiss` | 717 B | 438 B |
+| `@verajs/hooks/listbox` | 4.75 KB | 2.09 KB |
+| `@verajs/hooks/light-dismiss` | 717 B | 438 B |
 <!--/size:table.modules-->
 
-Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@vera-hooks/listbox`.
+Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@verajs/hooks/listbox`.
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->13.1 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.
@@ -83,7 +83,8 @@ repository root.
 
 > **Status: early, pre-1.0.** Published to npm since 2026-08-21 — `core`, `renderer`, `router`,
 > `autoloader`, `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite`, `static` and `directives` are live.
-> `@vera-components/select`, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss` are on npm too. The first versions were
+> `@vera-components/select` is on npm too; its hooks were published as `@vera-hooks/listbox` and
+> `@vera-hooks/light-dismiss`, which `@verajs/hooks` replaces at its first publish. The first versions were
 > published by hand and have no provenance attestation; the rest come from CI, each with one.
 > Versions are per-package and move independently; npm is the source of truth for current numbers.
 > The structure and tooling are still being reworked, after which the project gets an honest

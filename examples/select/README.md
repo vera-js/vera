@@ -8,7 +8,7 @@ npm run build          # once, from the repo root — the example serves the rea
 npm run dev:select     # then open the printed URL
 ```
 
-Ten configurations of one element on one page. `@vera-components/select` and `@vera-hooks/listbox` keep core — and each
+Ten configurations of one element on one page. `@vera-components/select` and `@verajs/hooks/listbox` keep core — and each
 other — external in every build, so the import map is what resolves them; that is the part worth
 reading before the components.
 

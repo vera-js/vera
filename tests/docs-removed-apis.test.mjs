@@ -163,12 +163,24 @@ const REMOVED = {
   'mount()': 'a setup returning nothing — init(this, () => { useEffect(…); })',
   'init(this, { mode': "init({ host: this, shadow: 'open' }, setup)",
   'shadowProps': "init({ host, shadow }, setup) — the options travel with the host",
-  /** The components layout (Phase 0's move, 2026-11-21): ui and hooks became one package per component and per hook,
-   *  and the hooks lost the `use` prefix (CLAUDE.md's naming convention). Keyed on the SCOPED specifiers. */
+  /** The components layout (Phase 0's move, 2026-11-21): ui became one package per component, and the hooks lost the
+   *  `use` prefix (CLAUDE.md's naming convention). Keyed on the SCOPED specifier. (`@verajs/hooks`, the old name of the
+   *  hooks' package, is the hooks' package again since 2026-12-12, so it is no longer keyed.) */
   '@verajs/ui': '@vera-components/select (and @vera-components/select/elements)',
-  '@verajs/hooks': '@vera-hooks/listbox and @vera-hooks/light-dismiss',
-  useSelect: "@vera-hooks/listbox's listbox",
-  useDismiss: "@vera-hooks/light-dismiss's lightDismiss",
+  useSelect: "@verajs/hooks/listbox's listbox",
+  useDismiss: "@verajs/hooks/light-dismiss's lightDismiss",
+  /** The hooks' own packages (2026-11-21 to 2026-12-12) were renamed to entries of one package (Brian, 2026-12-12):
+   *  keyed on the scope and on each bundle's old file name (`vera-listbox` is the listbox component's, so not that one). */
+  '@vera-hooks/': '@verajs/hooks/<hook>, one package with an entry per hook',
+  'vera-anchor.min.js': 'vera-hooks-anchor.min.js, in @verajs/hooks',
+  'vera-announce.min.js': 'vera-hooks-announce.min.js, in @verajs/hooks',
+  'vera-labeled.min.js': 'vera-hooks-labeled.min.js, in @verajs/hooks',
+  'vera-light-dismiss.min.js': 'vera-hooks-light-dismiss.min.js, in @verajs/hooks',
+  'vera-roving-focus.min.js': 'vera-hooks-roving-focus.min.js, in @verajs/hooks',
+  'vera-roving-focus-internal.min.js': 'vera-hooks-roving-focus-internal.min.js, in @verajs/hooks',
+  'vera-sortable.min.js': 'vera-hooks-sortable.min.js, in @verajs/hooks',
+  'vera-typeahead.min.js': 'vera-hooks-typeahead.min.js, in @verajs/hooks',
+  'vera-virtual-range.min.js': 'vera-hooks-virtual-range.min.js, in @verajs/hooks',
   'ui-defined-twice': 'defined-twice',
   'ui-select-duplicate': 'select-duplicate',
   /** The autoloader's attributes took the `data-` prefix; its README taught the bare forms for months after. Keyed with

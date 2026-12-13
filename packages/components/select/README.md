@@ -1,6 +1,6 @@
 # @vera-components/select
 
-VeraJS components: styled, accessible, form-associated custom elements over `@vera-hooks/listbox`.
+VeraJS components: styled, accessible, form-associated custom elements over `@verajs/hooks/listbox`.
 Shadow DOM by default, light DOM by attribute, restylable without a fight.
 
 > **0.x: the API is still settling.** The surface contract ships as `custom-elements.json`,
@@ -53,7 +53,7 @@ document.body.innerHTML = `
 ```
 
 The same page from a CDN, no build. Select imports five packages by name (core, three of the
-renderer's modules, `@vera-hooks/listbox`) and listbox imports `@vera-hooks/light-dismiss`, so the
+renderer's modules, `@verajs/hooks/listbox`) and listbox imports `@verajs/hooks/light-dismiss`, so the
 import map names every one of them, plus the renderer and styles the page wires:
 
 ```html
@@ -65,8 +65,8 @@ import map names every one of them, plus the renderer and styles the page wires:
     "@verajs/renderer/keyed":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer-keyed.min.js",
     "@verajs/renderer/slots":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer-slots.min.js",
     "@verajs/styles":            "https://cdn.jsdelivr.net/npm/@verajs/styles@0.2.0/dist/vera-styles.min.js",
-    "@vera-hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@vera-hooks/light-dismiss@0.1.1/dist/vera-light-dismiss.min.js",
-    "@vera-hooks/listbox":       "https://cdn.jsdelivr.net/npm/@vera-hooks/listbox@0.1.1/dist/vera-listbox.min.js",
+    "@verajs/hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.1.0/dist/vera-hooks-light-dismiss.min.js",
+    "@verajs/hooks/listbox":       "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.1.0/dist/vera-hooks-listbox.min.js",
     "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.1.1/dist/vera-select.min.js",
     "@vera-components/select/window": "https://cdn.jsdelivr.net/npm/@vera-components/select@0.1.1/dist/vera-select-window.min.js"
 } }

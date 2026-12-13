@@ -56,7 +56,7 @@ words.
 ## Announcing the end
 
 Nothing is announced unless you write `done-label`. Then it is said once, through the document's one polite region
-(`@vera-hooks/announce`), when a bar seen incomplete reaches its `max`, a bar removed in that same task included. Never
+(`@verajs/hooks/announce`), when a bar seen incomplete reaches its `max`, a bar removed in that same task included. Never
 a tick, never a bar that was served full, and never twice for one `<progress>`: a new run that should speak takes a new
 `<progress>`.
 

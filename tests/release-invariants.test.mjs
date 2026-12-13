@@ -184,12 +184,14 @@ const ON_NPM_CLAIMS = [
 ];
 
 /**
- * The other scopes have their own sentence, because a first publish is made by hand and npm attests only what CI
- * publishes. Same rule as above, by whole name: every name in it carries a release tag and is publishable here.
+ * The components' scope has its own sentence, because a first publish is made by hand and npm attests only what CI
+ * publishes. Same rule as above, by whole name: every name in it carries a release tag and is publishable here. The
+ * hooks' old names (`@vera-hooks/listbox`, `@vera-hooks/light-dismiss`) were renamed to `@verajs/hooks` entries
+ * (2026-12-12): they carry tags and are no package here, so the sentence names them only as history, after the claim.
  */
 const BY_HAND_CLAIMS = [
-  ['llms.txt', /> - (`@vera-components\/[\s\S]*?) are on npm too/],
-  ['README.md', /are live\.\n> (`@vera-components\/[\s\S]*?) are on npm too/],
+  ['llms.txt', /> - (`@vera-components\/[\s\S]*?) (?:is|are) on npm too/],
+  ['README.md', /are live\.\n> (`@vera-components\/[\s\S]*?) (?:is|are) on npm too/],
 ];
 
 const problemsIn = (listed, released, publishable) => [
@@ -197,7 +199,7 @@ const problemsIn = (listed, released, publishable) => [
   ...listed.filter((name) => !publishable.has(name)).map((name) => `${name}: not a publishable package here any more`),
 ];
 
-test('llms.txt and README.md name only published packages of the components and hooks scopes', () => {
+test('llms.txt and README.md name only published packages of the components scope', () => {
   const tags = execFileSync('git', ['tag', '--list', '@vera-components/*', '@vera-hooks/*'], { cwd: root, encoding: 'utf8' });
   const released = new Set([...tags.matchAll(/^(@[a-z-]+\/[a-z-]+)@/gm)].map((m) => m[1]));
   const publishable = new Set(
@@ -207,13 +209,14 @@ test('llms.txt and README.md name only published packages of the components and 
       .map((json) => json.name)
   );
   assert.ok(released.has('@vera-hooks/light-dismiss'), `CONTROL: the tags were read (found ${released.size})`);
-  for (const planted of ['@vera-hooks/not-there', '@vera-components/not-there', '@vera-components/field'])
+  /** A renamed package keeps its tags: `@vera-hooks/listbox` was released and is no package here, so it is refused. */
+  for (const planted of ['@vera-hooks/listbox', '@vera-components/not-there', '@vera-components/field'])
     assert.ok(problemsIn([planted], released, publishable).length >= 1, `PLANT: ${planted} is refused`);
   for (const [file, pattern] of BY_HAND_CLAIMS) {
     const claim = pattern.exec(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
-    assert.ok(claim, `the components and hooks sentence in ${file} has changed shape`);
+    assert.ok(claim, `the components sentence in ${file} has changed shape`);
     const listed = [...claim[1].matchAll(/`(@[a-z-]+\/[a-z-]+)`/g)].map((m) => m[1]);
-    assert.ok(listed.length >= 3, `only found ${listed.length} package names in ${file}'s sentence`);
+    assert.ok(listed.length >= 1, `only found ${listed.length} package names in ${file}'s sentence`);
     assert.deepEqual(problemsIn(listed, released, publishable), [], `${file} says these are on npm`);
   }
 });

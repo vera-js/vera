@@ -78,5 +78,5 @@ and a number of columns that follows the width, are not here yet.
 | `orientation` | `horizontal`: the rows go across, and the element scrolls sideways. |
 | `columns` | A grid down the page: how many to a line. Default 1. |
 
-The arithmetic is `@vera-hooks/virtual-range`, for a table or a tree of your own. There is no look: the rows are yours.
+The arithmetic is `@verajs/hooks/virtual-range`, for a table or a tree of your own. There is no look: the rows are yours.
 `./element` has `defineAs(tag)` and registers nothing at import.

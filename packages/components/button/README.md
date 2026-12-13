@@ -51,7 +51,7 @@ An unknown value is ignored, never guessed. Every option is observed.
   form's default button, and `form.requestSubmit(button)`. Its `type` is never changed: a submit button turned
   `type="button"` while pending would stop being the default button, and Enter in a field would submit through the
   next one.
-- The wait is said through `@vera-hooks/announce`, as `<vera-spinner>`'s is: once, only if it lasts past ~150 ms, and
+- The wait is said through `@verajs/hooks/announce`, as `<vera-spinner>`'s is: once, only if it lasts past ~150 ms, and
   `done-label` when it ends.
 
 ## Accessible name, checked in development

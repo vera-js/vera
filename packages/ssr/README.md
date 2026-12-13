@@ -169,7 +169,7 @@ exactly as a browser coalesces them.
   the drain runs core's queued work first, so `renderToString` serializes the same settled markup as
   `renderToStringAsync`.
 
-**Generated ids restart at each render.** Hooks that give elements ids (`@vera-hooks/labeled` first) count through
+**Generated ids restart at each render.** Hooks that give elements ids (`@verajs/hooks/labeled` first) count through
 one counter every copy of the library shares, which in a server lives as long as the process: the same page served
 `vu1…` to one request and `vu4…` to the next. Each render now starts it from 0, so a page's markup is the same on
 every request (cacheable, a stable ETag). Ids are unique within a render, so render a page in one call: two renders

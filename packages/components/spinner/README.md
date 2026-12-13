@@ -1,7 +1,7 @@
 # @vera-components/spinner
 
 `<vera-spinner>` shows that something is busy: a turning arc, decorative to assistive technology, whose `label` a
-screen reader hears once, through the document's one polite live region (`@vera-hooks/announce`), when the wait lasts
+screen reader hears once, through the document's one polite live region (`@verajs/hooks/announce`), when the wait lasts
 past a short settle window. A fast load says nothing. Private until launch.
 
 <!-- recipe -->

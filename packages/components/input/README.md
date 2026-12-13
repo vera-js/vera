@@ -85,7 +85,7 @@ says so.
 ## Caps Lock
 
 The hint reads Caps Lock from the input's own key events, the only reliable source, so it appears at the first key
-pressed with Caps Lock on, not at focus. It is announced once per focus, through `@vera-hooks/announce`, and is never
+pressed with Caps Lock on, not at focus. It is announced once per focus, through `@verajs/hooks/announce`, and is never
 only visual.
 
 ## Number inputs
