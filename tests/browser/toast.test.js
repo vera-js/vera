@@ -6,7 +6,7 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { toast } from '../../packages/components/toast/dist/development/vera-toast.js';
 import '../../packages/components/menu/dist/development/vera-menu.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const state = (node) => node.getAttribute('data-vera-toast-state');
@@ -502,5 +502,65 @@ describe('toast: presets of your own', () => {
     await is(own, 'shown');
     expect([own.getAttribute('data-variant'), own.getAttribute('data-duration')], "the call's own wins, the rest is the preset's").to.deep.equal(['success', 'none']);
     expect(getComputedStyle(own).borderInlineStartColor, 'CONTROL').to.not.equal('rgb(1, 2, 3)');
+  });
+});
+
+describe('toast: motion', () => {
+  /** The leaving toast's travel across, from its computed `translate` ("12px 0px"). */
+  const across = (node) => parseFloat(getComputedStyle(node).translate) || 0;
+  /** Each frame's top of `watched` until `closing` has closed. */
+  const tops = async (watched, closing) => {
+    const seen = [];
+    while (state(closing) !== 'closed') {
+      seen.push(Math.round(watched.getBoundingClientRect().top));
+      await frames(1);
+    }
+    seen.push(Math.round(watched.getBoundingClientRect().top));
+    return seen;
+  };
+
+  it('a closing toast goes out toward its own corner: right from the end, left from the start (CONTROL: the start corner)', async () => {
+    for (const [placement, sign] of [['bottom-end', 1], ['bottom-start', -1]]) {
+      place(`<vera-toast placement="${placement}"></vera-toast>`);
+      const handle = toast('Going', { duration: Infinity, in: region });
+      const node = last();
+      await is(node, 'shown');
+      handle.close();
+      await until(() => across(node) * sign > 5, `${placement}: travel toward its own edge (read ${across(node)})`, 3000);
+      await is(node, 'closed');
+    }
+  });
+
+  it('in a bottom stack the toast above drops down through the gap, not in one jump (CONTROL: at a duration of 0s it jumps)', async () => {
+    for (const [style, smooth] of [['', true], ['--vera-toast-duration:0s', false]]) {
+      place(`<vera-toast style="${style}"></vera-toast>`);
+      const above = (toast('Above', { duration: Infinity, in: region }), last());
+      const handle = toast('Closing', { duration: Infinity, in: region });
+      const closing = last();
+      await is(closing, 'shown');
+      await is(above, 'shown');
+      handle.close();
+      const seen = await tops(above, closing);
+      const [first, end] = [seen[0], seen.at(-1)];
+      expect(end, `${style || 'default'}: it dropped down (${seen})`).to.be.greaterThan(first + 10);
+      const between = seen.filter((top) => top > first + 1 && top < end - 1).length;
+      if (smooth) expect(between, `the gap closed over frames (${seen})`).to.be.greaterThan(0);
+      else expect(between, `CONTROL: at 0s it jumps (${seen})`).to.equal(0);
+    }
+  });
+
+  it('in a top stack the toast below falls up when the one above it closes', async () => {
+    place('<vera-toast placement="top-end"></vera-toast>');
+    /** A top stack shows the newest nearest its edge (column-reverse): the older one is below the one that closes. */
+    const below = (toast('Below', { duration: Infinity, in: region }), last());
+    const handle = toast('Closing', { duration: Infinity, in: region });
+    const closing = last();
+    await is(closing, 'shown');
+    await is(below, 'shown');
+    const before = Math.round(below.getBoundingClientRect().top);
+    expect(before, 'CONTROL: it is below the closing one').to.be.greaterThan(Math.round(closing.getBoundingClientRect().top));
+    handle.close();
+    const seen = await tops(below, closing);
+    expect(seen.at(-1), `it fell up (${seen})`).to.be.lessThan(before - 10);
   });
 });

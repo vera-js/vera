@@ -180,12 +180,15 @@ export const setup = (host: ToastHost) => {
     stop(entry);
     handOn(toast);
     toast.removeAttribute('data-vera-entering');
+    /** The height it gives back as it leaves, read once: the sheet collapses it from there (a height of auto does not animate). */
+    (toast as HTMLElement).style.setProperty('--_vera-toast-height', `${(toast as HTMLElement).offsetHeight}px`);
     setState(toast, entry, 'leaving');
     settled(toast, () => {
       /** Its text changed while it was leaving, so it is showing again; or the page removed it. */
       if (entry.state !== 'leaving') return;
       setState(toast, entry, 'closed');
       (toast as HTMLElement).style.removeProperty('translate');
+      (toast as HTMLElement).style.removeProperty('--_vera-toast-height');
       toast.dispatchEvent(new win.CustomEvent('toastclose', { detail, bubbles: true }));
       if (toast.hasAttribute(MADE)) {
         entries.delete(toast);

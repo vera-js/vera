@@ -55,6 +55,10 @@ A message from the server needs no script call; it shows when the element connec
   page's region shows above the modal, to read but not to press (everything outside a modal is inert).
 - **Touch:** swipe a toast sideways to close it.
 - **Placement:** `top-start`, `top`, `top-end`, `bottom-start`, `bottom`, `bottom-end` (default).
+- **Motion:** a toast comes in with a short slide, and a closing one goes out toward its stack's own edge (right from the
+  end corner, left from the start, the other way right to left, off the top or bottom edge when centered), then gives back
+  its height, so the others close the gap: a bottom stack drops down, a top one falls up. `--vera-toast-duration` (.2s),
+  `--vera-toast-easing` (ease) and `--vera-toast-distance` (its own width) tune it. Under reduced motion it changes at once.
 - **Presets of your own:** `toast.with(defaults)` returns a `toast()` with those options, and a call's own options win:
   `const saved = toast.with({ variant: 'brand', duration: 3000 })`, then `saved('Draft saved')`. Any other `variant` is
   yours, colored by one rule setting `--vera-toast-accent`: `[data-variant="brand"]{--vera-toast-accent:rebeccapurple}`.

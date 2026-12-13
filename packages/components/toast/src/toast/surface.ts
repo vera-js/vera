@@ -57,6 +57,9 @@ export const toastSurface = {
     '--vera-success',
     '--vera-surface',
     '--vera-toast-accent',
+    '--vera-toast-distance',
+    '--vera-toast-duration',
+    '--vera-toast-easing',
     '--vera-warning',
   ],
 } as const satisfies ComponentSurface;
