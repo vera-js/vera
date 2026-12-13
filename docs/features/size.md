@@ -155,10 +155,10 @@ describing the bytes honestly.)*
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 4 141 B | the remote pack — server-driven interactions |
-| `@verajs/motion/ssr` | 13 540 B | renderMotion — mark a server document, emit its sheet |
+| `@verajs/motion/ssr` | 13 608 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion` | 3 299 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
 | `@verajs/motion/transition` | 911 B | the play-once driver — the trigger and the transition rules |
-| `@verajs/motion/scroll` | 23 221 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
+| `@verajs/motion/scroll` | 23 283 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
 | `@verajs/motion/paint` | 452 B | the paint vocabulary for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/sequence` | 4 650 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |
