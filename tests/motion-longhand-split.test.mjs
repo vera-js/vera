@@ -12,7 +12,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { load } from './dist.mjs';
 
-const dom = new JSDOM('<body><div id="x">r</div></body>', { url: 'https://x.test/' });
+const dom = new JSDOM('<body><div id="x">r</div></body>', { pretendToBeVisual: true, url: 'https://x.test/' });
 for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element',
   'DocumentFragment', 'Event', 'CustomEvent', 'MutationObserver', 'CSSStyleSheet',
   'location', 'history', 'getComputedStyle']) globalThis[k] = dom.window[k];
