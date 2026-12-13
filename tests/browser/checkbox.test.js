@@ -1,12 +1,13 @@
 /**
  * **<vera-checkbox> in the three engines: what jsdom cannot answer.** A real click on a mixed box, and one a later
- * listener cancels; Space toggles and Enter does not; the 24px target at every size; look none; the forced-colors rules
- * as the engine parsed them (this runner has no forced-colors emulation); the field's label reaching the input; and axe
- * over every state. `<vera-switch>`, its own package, has its own file (`switch.test.js`). Correctness only, headless:
+ * listener cancels; Space toggles and Enter does not; the 24px target at every size; the check drawing itself in, and
+ * not under reduced motion; the circle; look none; the forced-colors rules as the engine parsed them (this runner has
+ * no forced-colors emulation); the look alone on a plain input; the field's label reaching the input; and axe over
+ * every state. `<vera-switch>`, its own package, has its own file (`switch.test.js`). Correctness only, headless:
  * never time with it.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/checkbox/dist/development/vera-checkbox.js';
@@ -157,6 +158,59 @@ describe('the look', () => {
       input.setAttribute('aria-invalid', 'true');
       expect(style(input).boxShadow, which).to.contain('rgb(200, 1, 2)');
     }
+    wrap.remove();
+  });
+
+  /**
+   * The draw-in read as the engine's own record of it, `getAnimations()`: a CSS transition is listed there from the
+   * style change that starts it, so the row needs no time to pass. A box checked at load is drawn already (a transition
+   * never runs on the first style), and an unchecked one carries the strokes at no size.
+   */
+  it('checking draws the check in: the strokes grow from no size by a transition; a box checked at load is drawn at once', async () => {
+    const wrap = await mount(`<div style="font-size: 16px"><vera-checkbox>${LABELED()}</vera-checkbox><vera-checkbox>${LABELED(' checked')}</vera-checkbox></div>`);
+    const [off, on] = wrap.querySelectorAll('input');
+    const drawing = (input) => input.getAnimations().filter((animation) => animation.transitionProperty === 'background-size').length;
+    expect(style(off).backgroundSize, `${ON}: unchecked, the strokes are at no size`).to.equal('0px 0px, 0px 0px');
+    expect(style(on).backgroundSize, `${ON}: CONTROL: checked at load, drawn (.3em and .5em at 16px)`).to.equal('4.8px 4.8px, 8px 8px');
+    expect(drawing(on), `${ON}: checked at load, nothing ran`).to.equal(0);
+    /** A click in this task, not a pointer's: the draw lasts .2s, and a round trip to the runner can outlast it. */
+    off.click();
+    expect(off.checked, `${ON}: CONTROL: the click checked it`).to.equal(true);
+    expect(drawing(off), `${ON}: checking started the draw`).to.equal(1);
+    off.click();
+    expect(drawing(off), `${ON}: unchecking clears at once`).to.equal(0);
+    wrap.remove();
+  });
+
+  it('under reduced motion the check appears at once', async () => {
+    const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox>`);
+    const input = wrap.querySelector('input');
+    input.click();
+    expect(input.getAnimations().length, `${ON}: CONTROL: with motion, checking draws`).to.equal(1);
+    input.click();
+    await emulateMedia({ reducedMotion: 'reduce' });
+    try {
+      input.click();
+      expect(input.checked, `${ON}: CONTROL: the click checked it`).to.equal(true);
+      expect(input.getAnimations().length, `${ON}: no transition ran`).to.equal(0);
+      expect(style(input).backgroundSize, `${ON}: drawn at once`).to.not.equal('0px 0px, 0px 0px');
+    } finally {
+      await emulateMedia({ reducedMotion: 'no-preference' });
+    }
+    wrap.remove();
+  });
+
+  it('shape="circle" rounds the box to a circle, on the element and on a plain input; without it the corners stay', async () => {
+    const wrap = await mount(`<vera-checkbox shape="circle">${LABELED()}</vera-checkbox><vera-checkbox>${LABELED()}</vera-checkbox>`);
+    const [round, square] = wrap.querySelectorAll('input');
+    expect(style(round).borderTopLeftRadius, `${ON}: the circle`).to.equal('50%');
+    expect(style(square).borderTopLeftRadius, `${ON}: CONTROL: no shape, no circle`).to.not.equal('50%');
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'open' });
+    adopt(root);
+    root.innerHTML = '<label><input type="checkbox" data-vera-checkbox shape="circle"> Round</label>';
+    expect(style(root.querySelector('input')).borderTopLeftRadius, `${ON}: the look alone, shape on the input`).to.equal('50%');
+    host.remove();
     wrap.remove();
   });
 

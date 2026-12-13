@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-checkbox",
           "name": "VeraCheckbox",
-          "description": "Serves the author's own <input type=\"checkbox\">, which stays the form participant (submit, reset, disabled, autofill and back/forward restore are the platform's) and works before the script runs; there is no default render. Draws the box on the input itself, a 24px target at any size, with a check and a dash in the platform's own states. Adds a mixed state, kept in step with the input's indeterminate property. It never labels: wrap it in a <label>, give the input a <label for>, or use <vera-field>.",
+          "description": "Serves the author's own <input type=\"checkbox\">, which stays the form participant (submit, reset, disabled, autofill and back/forward restore are the platform's) and works before the script runs; there is no default render. Draws the box on the input itself, a 24px target at any size, with a check that draws itself in (at once under reduced motion) and a dash in the platform's own states. Adds a mixed state, kept in step with the input's indeterminate property. It never labels: wrap it in a <label>, give the input a <label for>, or use <vera-field>.",
           "attributes": [
             {
               "name": "data-vera-look",
@@ -20,6 +20,10 @@
             {
               "name": "indeterminate",
               "description": "Mixed: sets the input's indeterminate property, which has no attribute of its own. A click on a mixed box is the platform's (it clears mixed and flips checked) and the attribute goes with it; a click a listener cancels keeps both. Observed."
+            },
+            {
+              "name": "shape",
+              "description": "\"circle\": a round box. Read by CSS alone, on the element or (for the look alone) on the input. Not observed."
             }
           ],
           "members": [],

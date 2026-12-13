@@ -581,8 +581,8 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
   <section class="plate" id="checkbox">
     <header class="plate-head">
       <div class="title-row"><h2>Checkbox</h2><span class="pill" data-size="@vera-components/checkbox">gzip …</span></div>
-      <p class="lede">Serves the author's own &lt;input type=&quot;checkbox&quot;&gt;, which stays the form participant (submit, reset, disabled, autofill and back/forward restore are the platform's) and works before the script runs; there is no default render. Draws the box on the input itself, a 24px target at any size, with a check and a dash in the platform's own states. Adds a mixed state, kept in step with the input's indeterminate property. It never labels: wrap it in a &lt;label&gt;, give the input a &lt;label for&gt;, or use &lt;vera-field&gt;.</p>
-      <p class="try"><strong>Try it</strong> Judge the box and its check and dash at the page size and larger, the focus ring (Tab to it), and a click on the mixed box: it becomes checked and the mixed mark goes. The whole label is the target.</p>
+      <p class="lede">Serves the author's own &lt;input type=&quot;checkbox&quot;&gt;, which stays the form participant (submit, reset, disabled, autofill and back/forward restore are the platform's) and works before the script runs; there is no default render. Draws the box on the input itself, a 24px target at any size, with a check that draws itself in (at once under reduced motion) and a dash in the platform's own states. Adds a mixed state, kept in step with the input's indeterminate property. It never labels: wrap it in a &lt;label&gt;, give the input a &lt;label for&gt;, or use &lt;vera-field&gt;.</p>
+      <p class="try"><strong>Try it</strong> Judge the box and its check and dash at the page size and larger, the check drawing itself in when you check a box (and appearing at once under reduced motion), the round box, the focus ring (Tab to it), and a click on the mixed box: it becomes checked and the mixed mark goes. The whole label is the target.</p>
       <code class="install">npm i @vera-components/checkbox</code>
     </header>
     <div class="grid">
@@ -612,6 +612,13 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
         <footer>
           <h3>Disabled</h3>
           <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>&lt;vera-checkbox&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; disabled&gt; Disabled&lt;/label&gt;&lt;/vera-checkbox&gt; &lt;vera-checkbox&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; checked disabled&gt; Disabled and checked&lt;/label&gt;&lt;/vera-checkbox&gt;</code></pre></details>
+        </footer>
+      </article>
+      <article class="card">
+        <div class="preview"><vera-checkbox shape="circle"><label><input type="checkbox" name="a"> Round</label></vera-checkbox> <vera-checkbox shape="circle"><label><input type="checkbox" name="b" checked> Round and checked</label></vera-checkbox></div>
+        <footer>
+          <h3>Circle</h3>
+          <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>&lt;vera-checkbox shape=&quot;circle&quot;&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;a&quot;&gt; Round&lt;/label&gt;&lt;/vera-checkbox&gt; &lt;vera-checkbox shape=&quot;circle&quot;&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; name=&quot;b&quot; checked&gt; Round and checked&lt;/label&gt;&lt;/vera-checkbox&gt;</code></pre></details>
         </footer>
       </article>
       <article class="card">

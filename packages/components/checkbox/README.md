@@ -42,6 +42,10 @@ a transparent ring around the visible box makes up the difference. In forced col
 `data-vera-look="none"` on the element (or the input) leaves the engine's own control; the element's is read when the
 input is served, so to change it later, set it on the input.
 
+Checking a box draws its check in, each stroke from its own end, in .2s; unchecking clears it at once, and a box
+checked when the page loads is drawn already. Under reduced motion the check appears at once. `shape="circle"` on the
+element rounds the box to a circle (CSS alone reads it, so it is not observed; changing it restyles at once).
+
 Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-danger`, `--vera-focus`, `--vera-hover`,
 `--vera-surface`.
 
@@ -50,7 +54,7 @@ Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-da
 The look keys on the input's own mark, so a plain input takes it with no element: write `data-vera-checkbox` on it,
 and adopt the sheet into the document, or into a shadow root, with `adopt` from `@vera-components/checkbox/look`.
 Importing it adopts nothing (a bundler would drop a bare import, since only the registering entry is a side effect):
-call it once per root, and again does nothing.
+call it once per root, and again does nothing. `shape="circle"` goes on the input itself.
 
 <!-- recipe -->
 ```js
