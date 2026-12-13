@@ -9,7 +9,7 @@
  * the input, and the look is drawn on the input itself; a switch is the same input with the switch semantics added.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, labelName } from '@verajs/components-utils';
+import { adoptOwnSheet, labelName, markCheckable, trackCheckable, type CheckableServed } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { CHECKBOX_LOOK, CHECKBOX_SHEET, SWITCH_LOOK, SWITCH_SHEET } from './checkbox/sheet.js';
@@ -36,91 +36,13 @@ interface CheckboxHost extends HTMLElement {
 type Kind = 'checkbox' | 'switch';
 
 /**
- * **The input served: the first `<input>` of type checkbox in the host, in tree order, not inside another custom
- * element** (a component written inside is that component's).
- */
-const controlOf = (host: Element): HTMLInputElement | null => {
-  for (const input of host.querySelectorAll('input')) {
-    if (input.type !== 'checkbox') continue;
-    let nested = false;
-    for (let at = input.parentElement; at !== null && at !== host; at = at.parentElement)
-      if (at.localName.includes('-')) {
-        nested = true;
-        break;
-      }
-    if (!nested) return input;
-  }
-  return null;
-};
-
-/** What the element serves now: a plain holder, read by the mixed listener and the development check at their time. */
-type Served = {
-  input: HTMLInputElement | null;
-  release: (() => void) | undefined;
-  timer: number | undefined;
-};
-
-/**
- * **The current input, kept true while connected** (input's way): while none is served, one observer of the host's
- * whole subtree, since the input may arrive anywhere inside (a renderer appends a label, then the input into it); once
- * found, only its parent chain up to the host, childList only, so the label's own text changing never wakes it. An
- * input whose `type` the page changes in place, to or from checkbox, is not re-served: the type is read when the input
- * is found (as `<vera-input>` reads its own), so swap the element instead. Each input found is served by `serve` and
- * the one before released first, with no signal between: the tracking serves directly. Returns the release.
- */
-const tracking = (host: CheckboxHost, served: Served, serve: (input: HTMLInputElement) => () => void): (() => void) | undefined => {
-  const win = host.ownerDocument.defaultView;
-  if (win === null) return undefined;
-  const observer = new win.MutationObserver(() => track(false));
-  const track = (first: boolean): void => {
-    const input = controlOf(host);
-    const changed = input !== served.input;
-    if (changed) {
-      served.release?.();
-      served.input = input;
-      served.release = input === null ? undefined : serve(input);
-    }
-    /** Development: checked a task after it settles, so a `<vera-field>` around it (which labels the input in its own effect) has run. */
-    if (__DEV__ && (first || changed)) {
-      win.clearTimeout(served.timer);
-      served.timer = win.setTimeout(() => {
-        served.timer = undefined;
-        warn(host, served.input);
-      }, 0);
-    }
-    observer.disconnect();
-    if (input === null) {
-      observer.observe(host, { childList: true, subtree: true });
-      return;
-    }
-    for (let at = input.parentNode; at !== null; at = at.parentNode) {
-      observer.observe(at, { childList: true });
-      if (at === host) break;
-    }
-  };
-  track(true);
-  return () => {
-    observer.disconnect();
-    if (__DEV__) win.clearTimeout(served.timer);
-    served.timer = undefined;
-    served.release?.();
-    served.input = null;
-    served.release = undefined;
-  };
-};
-
-/**
- * **The marks, on the served input; released to what the author wrote.** The look keys on the mark (`data-vera-checkbox`
- * or `data-vera-switch`), and the host's look opt-out reaches the input, so every rule keys on the input alone; an
- * opt-out the author wrote on the input is theirs. A switch takes the platform's `switch` where the engine has it
- * (feature-detected on the input, never assumed) and `role="switch"` only where it does not, so it is never both; a
- * `role` the author wrote is left as theirs. Written through `borrow()`: given back only where still as written, so
- * an opt-out the page sets on the input afterwards (as the README says to) outlasts a release.
+ * **The marks, on the served input; released to what the author wrote** (`markCheckable` writes the mark and the
+ * look opt-out). A switch takes the platform's `switch` where the engine has it (feature-detected on the input, never
+ * assumed) and `role="switch"` only where it does not, so it is never both; a `role` the author wrote is left as
+ * theirs. Written on the same `borrow()` record, so it is given back the same way.
  */
 const marking = (input: HTMLInputElement, kind: Kind, look: string | null): (() => void) => {
-  const marks = borrow();
-  marks.write(input, `data-vera-${kind}`, '');
-  if (look !== null && !input.hasAttribute('data-vera-look')) marks.write(input, 'data-vera-look', look);
+  const marks = markCheckable(input, `data-vera-${kind}`, look);
   if (kind === 'switch')
     if ('switch' in input) {
       if (!input.hasAttribute('switch')) marks.write(input, 'switch', '');
@@ -137,7 +59,7 @@ const marking = (input: HTMLInputElement, kind: Kind, look: string | null): (() 
  * and leaves both as they were. What mixed means next is the app's. One capture listener on the host, added once in
  * the setup, reads the input served at the event: no effect per input (each effect measured a few ms per 200 elements).
  */
-const mixing = (host: CheckboxHost, served: Served): void => {
+const mixing = (host: CheckboxHost, served: CheckableServed): void => {
   host.addEventListener(
     'input',
     (event) => {
@@ -164,7 +86,7 @@ const serve = (input: HTMLInputElement, kind: Kind, look: string | null, mixed: 
 };
 
 /** Development: the warnings this host and its input call for. Each code is named literally at its call. */
-const warn = (host: CheckboxHost, input: HTMLInputElement | null): void => {
+const warn = (host: Element, input: HTMLInputElement | null): void => {
   const subject = `<${host.localName}>`;
   if (input === null) console.warn(diagnostic('checkbox', subject, 'checkbox-no-control', __DEV__ && PROSE['checkbox-no-control']()));
   else if (labelName(input) === '') console.warn(diagnostic('checkbox', subject, 'checkbox-no-name', __DEV__ && PROSE['checkbox-no-name']()));
@@ -180,7 +102,7 @@ const warn = (host: CheckboxHost, input: HTMLInputElement | null): void => {
  */
 const serving = (kind: Kind) => (host: CheckboxHost) => {
   if (isServer()) return undefined;
-  const served: Served = { input: null, release: undefined, timer: undefined };
+  const served: CheckableServed = { input: null, release: undefined, timer: undefined };
   effect(
     () => {
       if (kind === 'switch') adoptOwnSheet(host, SWITCH_SHEET, SWITCH_LOOK);
@@ -192,7 +114,7 @@ const serving = (kind: Kind) => (host: CheckboxHost) => {
        */
       const look = host.getAttribute('data-vera-look');
       const mixed = kind === 'checkbox' && host.indeterminate != null;
-      return tracking(host, served, (input) => serve(input, kind, look, mixed));
+      return trackCheckable(host, served, (input) => serve(input, kind, look, mixed), warn);
     },
     { timing: 'layout' },
   );

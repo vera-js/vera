@@ -31,3 +31,16 @@ export type Ranging<T> = {
    */
   to: (items: readonly T[], item: T, left?: T) => Map<T, boolean>;
 };
+
+/**
+ * **What a checkbox-like element serves now** (`trackCheckable`): a plain holder the element keeps, read by its own
+ * listeners and by the development check at their time.
+ */
+export type CheckableServed = {
+  /** The input served, or null while the host holds none. */
+  input: HTMLInputElement | null;
+  /** Gives the input back to what the author wrote; undefined while none is served. */
+  release: (() => void) | undefined;
+  /** Development: the pending check's timer. */
+  timer: number | undefined;
+};
