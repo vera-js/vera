@@ -486,6 +486,36 @@ test('UNTRUSTED: a shadow root inside a marked subtree is never observed', async
   assert.deepEqual(log, [], 'nothing inside the shadow root of an untrusted host activates');
 });
 
+test('UNTRUSTED: a link at the top of an observed shadow root is refused under a marked host', async () => {
+  /**
+   * The climb to a marker crosses a shadow root through its `host`. An `<a>` or `<area>` has a `host` of its own: its URL's
+   * host name, a string (empty without an `href`). A climb that read `node.host` before `node.parentNode` stopped at that
+   * string for a link at the top of a shadow root, never reached the marked host, and let the link activate, while a
+   * `<span>` in the same place was refused. The host is observed explicitly, as a component's own root is. The control:
+   * the same root under an unmarked host activates all three.
+   */
+  const name = uniq('linkhost');
+  wireDirectives(recorder(name));
+  await fresh();
+  const markup = `<a href="https://example.com/" data-vd-${name}="a"></a><a data-vd-${name}="bare"></a><span data-vd-${name}="span"></span>`;
+  const open = dom.window.document.createElement('div');
+  dom.window.document.body.appendChild(open);
+  const openRoot = open.attachShadow({ mode: 'open' });
+  openRoot.innerHTML = markup;
+  observe(openRoot);
+  await settle();
+  assert.deepEqual(log, [`init ${name}`, `init ${name}`, `init ${name}`], 'CONTROL: under an unmarked host, all three activate');
+  log.length = 0;
+  const marked = dom.window.document.createElement('div');
+  marked.setAttribute('data-vd-untrusted', '');
+  dom.window.document.body.appendChild(marked);
+  const markedRoot = marked.attachShadow({ mode: 'open' });
+  markedRoot.innerHTML = markup;
+  observe(markedRoot);
+  await settle();
+  assert.deepEqual(log, [], 'under a marked host nothing activates: neither link (whose .host is a string) nor the span');
+});
+
 test('UNTRUSTED: content injected into an ALREADY-MARKED region stays inert', async () => {
   /**
    * **The feature's primary threat case, and the one the first five cases all missed.** Every one of

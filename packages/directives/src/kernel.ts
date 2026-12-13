@@ -83,7 +83,12 @@ const trusted = new WeakSet<Node>();
  * checked, since a record arrives straight at an element with nothing above it consulted.
  */
 const up = (node: Node): Node | null =>
-  (node as Element).parentElement ?? (node as ShadowRoot).host ?? node.parentNode;
+  /**
+   * A shadow root steps to its host, and anything else to its parent node. Decided by `nodeType`, never by `host`
+   * being present: an `<a>` or `<area>` has a `host` of its own, its URL's host name as a string, so a climb that read
+   * `.host` first stopped at that string for a link at the top of a shadow root and never reached a marked host.
+   */
+  node.nodeType === 11 ? (node as ShadowRoot).host ?? null : node.parentNode;
 
 /**
  * **May this element activate? One walk, and THREE answers — because two of them are not the same
