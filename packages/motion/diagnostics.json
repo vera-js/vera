@@ -74,6 +74,14 @@
       "fix": "Either a position is written twice, or a positionless stop landed on an explicit 100%. An ALL-positionless list spreads evenly instead, so give every stop a position or none."
     },
     {
+      "code": "motion-ease-misaligned",
+      "params": [
+        "where"
+      ],
+      "message": "{where}: these stops misalign on one composite property (filter, one transform longhand, or a transform the independent properties cannot hold), which no CSS spelling carries under this ease, so it runs linear.",
+      "fix": "Put these properties on the same stops, or give each its own ease."
+    },
+    {
       "code": "motion-force-authored",
       "params": [
         "marker"
@@ -182,8 +190,8 @@
     {
       "code": "motion-inexpressible",
       "params": [],
-      "message": "this value has no CSS spelling: a composite target (transform or filter) whose properties misalign under one non-linear ease, or a third-party discrete hold.",
-      "fix": "Give each property its own ease (or align the stops), and CSS carries it."
+      "message": "this value has no CSS spelling: two eases that would both write one property (inside filter, one transform longhand, or a transform with skew, perspective, two rotations or scale beside scale-x/scale-y), stops that misalign only inside a width band, or a third-party discrete hold.",
+      "fix": "Give those properties one ease, or align the stops, and CSS carries it."
     },
     {
       "code": "motion-key-other-driver",
