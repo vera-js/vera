@@ -30,7 +30,8 @@ With no script it is a plain list and the buttons stay hidden.
   to the start from the end, and previous to the end from the start. Both are hidden when there is one page.
 - **`data-vera-part="pages"`**, an empty box of yours, gets a button for each page, named "Page 2 of 4", the current one with
   `aria-current="true"`. `page-label="Screen {n} of {count}"` gives your own words, with the numbers in the page's numerals, and
-  `page-label-one`, `page-label-few`… a language's plural forms of `{count}`. They are buttons, not tabs.
+  `page-label-one`, `page-label-few`… a language's plural forms of `{count}`. They are buttons, not tabs. The current one follows the scroll
+  as it moves, a frame at a time, and a press's is its page at once; the change is still told once, at rest.
 - **`goTo(index)`** scrolls to a page, from 0.
 - **`carouselchange`** bubbles once the scroll has been still for 150 ms on another page: `detail` is `{ index, pages, reason }`, `reason`
   `button`, `scroll` or `script`. A scroll of the user's that stalls for longer is taken as ended, and the rest of it is another change; one by a button or `goTo` is waited for, about a second. A change of size or of the slides fires nothing by itself; a press or a scroll of the user's that is under way is still told.

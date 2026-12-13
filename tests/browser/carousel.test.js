@@ -92,6 +92,29 @@ it('a page button, goTo and the user\'s own scroll each say why; goTo is not sai
   expect(said()).to.not.include('Screen 1 of 4');
 });
 
+it('the page dot follows a hand\'s scroll before it comes to rest; the change is still fired and said once (CONTROL: the first dot before it)', async () => {
+  await place();
+  expect(current(), 'CONTROL').to.equal(0);
+  list.scrollLeft = 200;
+  /** Three frames is well under the 150 ms the rest takes, so nothing has been fired or said yet. */
+  await frames(3);
+  expect([current(), changes.length], 'the dot followed the scroll before rest').to.deep.equal([1, 0]);
+  await until(() => changes.length === 1, 'the rest', 4000);
+  /** The saying follows the event, so by then a second change would have been fired. */
+  await until(() => said().includes('Page 2 of 4'), 'it to be said', 4000);
+  expect(changes).to.deep.equal([[1, 4, 'scroll']]);
+});
+
+it('a press moves its dot to the page it goes to at once, before its smooth scroll arrives (CONTROL: the first dot before it)', async () => {
+  await place();
+  expect(current(), 'CONTROL').to.equal(0);
+  part('pages').children[3].click();
+  await frames(3);
+  expect([current(), changes.length], 'the press\'s dot, at once').to.deep.equal([3, 0]);
+  await until(() => changes.length === 1, 'the press to arrive', 4000);
+  expect([current(), changes], 'at rest').to.deep.equal([3, [[3, 4, 'button']]]);
+});
+
 it('snapped on y by the page, next goes down to the second slide and a page button to the last (CONTROL: across, it goes across)', async () => {
   await place('', 4, '');
   list.style.cssText = 'display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;block-size:40px';

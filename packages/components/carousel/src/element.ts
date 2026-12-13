@@ -149,9 +149,11 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
         button.type = 'button';
         button.setAttribute('data-vera-part', 'page');
       }
+      /** A press still waited for shows its target, as `follow` does: the dot does not step back while the scroll catches up. */
+      const shown = target ?? at;
       [...picker.children].forEach((button, n) => {
         set(button, 'aria-label', label(n));
-        set(button, 'aria-current', n === at ? 'true' : null);
+        set(button, 'aria-current', n === shown ? 'true' : null);
       });
     }
     /** One slide at a time: the others are out of sight, so out of the Tab order too. Never the one with focus. */
@@ -195,8 +197,24 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     timer = win.setTimeout(settle, STILL_MS);
   };
 
+  /**
+   * The page dots follow the scroll as it moves, once a frame: a press's dot is its target from the press on (Embla's and Swiper's),
+   * a hand's is the page nearest now. Only `aria-current` is written, against the pages last measured: no box is read while it
+   * scrolls. What a change says, and `carouselchange`, still wait for the rest, so it is said once. Brian, 2026-12-12: dots that
+   * moved only after the whole smooth scroll had ended "feels weird".
+   */
+  let frame = 0;
+  const follow = (): void => {
+    frame = 0;
+    if (picker === null || pages.length < 2) return;
+    const at = target ?? nearest(pages, scrolled());
+    let n = 0;
+    for (let button = picker.firstElementChild; button !== null; button = button.nextElementSibling) set(button, 'aria-current', n++ === at ? 'true' : null);
+  };
+
   const onScroll = (): void => {
     waits = 0;
+    if (frame === 0) frame = win.requestAnimationFrame(follow);
     soon();
   };
 
@@ -210,6 +228,8 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     const still = win.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
     const behavior = still ? 'instant' : 'smooth';
     list.scrollTo(down() ? { top: pages[target], behavior } : { left: pages[target] * (rtl() ? -1 : 1), behavior });
+    /** Its dot moves at the next frame even when its scroll starts late. */
+    if (frame === 0) frame = win.requestAnimationFrame(follow);
     soon();
   };
   const step = (by: 1 | -1): void => {
@@ -269,6 +289,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   settle();
   return () => {
     win.clearTimeout(timer);
+    win.cancelAnimationFrame(frame);
     sizes?.disconnect();
     changes.disconnect();
     list.removeEventListener('scroll', onScroll);
