@@ -155,7 +155,8 @@ describe('alert: dismissing', () => {
     expect(alert.hidden).to.equal(false);
     box.removeEventListener('beforealertclose', no);
     alert.querySelector('button').click();
-    expect(alert.hidden).to.equal(true);
+    /** It goes out first: hidden once its motion ends (at once under reduced motion). */
+    await until(() => alert.hidden, 'the alert to go', 3000);
     expect(alert.isConnected).to.equal(true);
     expect(heard).to.deep.equal(['beforealertclose', 'beforealertclose', 'alertclose']);
   });
@@ -211,5 +212,55 @@ describe('alert: presets of your own', () => {
     await until(() => mine.hasAttribute('data-vera-alert') && theirs.hasAttribute('data-vera-alert'), 'both served', 3000);
     expect(getComputedStyle(mine).borderInlineStartColor, 'the rule of yours').to.equal('rgb(1, 2, 3)');
     expect(getComputedStyle(theirs).borderInlineStartColor, 'CONTROL').to.not.equal('rgb(1, 2, 3)');
+  });
+});
+
+describe('alert: motion', () => {
+  const CLOSE = '<button type="button" data-vera-part="close" aria-label="Dismiss">×</button>';
+  const across = (node) => parseFloat(getComputedStyle(node).translate) || 0;
+
+  it('closed, it goes out toward its inline end and what follows moves up over frames, then alertclose (CONTROL: at 0s it jumps)', async () => {
+    for (const [style, smooth] of [['', true], ['--vera-alert-duration:0s', false]]) {
+      place(`<vera-alert style="${style}"><p>Going</p>${CLOSE}</vera-alert><p id="after">After</p>`);
+      const alert = box.querySelector('vera-alert');
+      const after = box.querySelector('#after');
+      await until(() => alert.hasAttribute('data-vera-alert'), 'served', 3000);
+      let closed = false;
+      alert.addEventListener('alertclose', () => (closed = true));
+      const first = Math.round(after.getBoundingClientRect().top);
+      alert.querySelector('button').click();
+      const seen = [];
+      let out = 0;
+      while (!closed) {
+        out = Math.max(out, across(alert));
+        seen.push(Math.round(after.getBoundingClientRect().top));
+        await frames(1);
+      }
+      const end = Math.round(after.getBoundingClientRect().top);
+      expect([alert.hidden, end < first - 10], `${style || 'default'}: hidden, and what follows moved up (${seen})`).to.deep.equal([true, true]);
+      const between = seen.filter((top) => top < first - 1 && top > end + 1).length;
+      if (smooth) {
+        expect(out, 'it went toward its inline end').to.be.greaterThan(5);
+        expect(between, `the space closed over frames (${seen})`).to.be.greaterThan(0);
+      } else expect(between, `CONTROL: at 0s it jumps (${seen})`).to.equal(0);
+    }
+  });
+
+  it('one added after the page comes in, and the mark comes off when it is in (CONTROL: one served with the page never has it)', async () => {
+    box.innerHTML = '<alert-moves><p>Served</p></alert-moves>';
+    const served = box.firstElementChild;
+    defineAs('alert-moves');
+    const added = document.createElement('alert-moves');
+    added.innerHTML = '<p>Added</p>';
+    /** Each record, not the state at the callback: the mark may come and go within one task. */
+    const marks = [];
+    const watch = new MutationObserver((records) => {
+      for (const { target, oldValue } of records) marks.push([target === served ? 'served' : 'added', oldValue === null ? 'on' : 'off']);
+    });
+    watch.observe(box, { attributes: true, attributeOldValue: true, subtree: true, attributeFilter: ['data-vera-alert-entering'] });
+    box.append(added);
+    await until(() => marks.length >= 2 && !added.hasAttribute('data-vera-alert-entering'), 'the mark to come and go', 3000);
+    watch.disconnect();
+    expect(marks, 'the added one marked, then unmarked; the served one never').to.deep.equal([['added', 'on'], ['added', 'off']]);
   });
 });

@@ -34,6 +34,9 @@ export const alertSurface = {
   tokens: [
     '--vera-accent',
     '--vera-alert-accent',
+    '--vera-alert-distance',
+    '--vera-alert-duration',
+    '--vera-alert-easing',
     '--vera-border',
     '--vera-danger',
     '--vera-fg',

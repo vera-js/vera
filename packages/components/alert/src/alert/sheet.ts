@@ -14,6 +14,11 @@ import { ACCENT, BORDER, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SUCCESS, SU
 export const SHEET = '_$veraAlertLook$';
 
 const ON = '[data-vera-alert]:not([data-vera-look="none"])';
+/** The motion's time and curve, each a public property: `--vera-alert-duration`, `--vera-alert-easing`. */
+const TIME = 'var(--vera-alert-duration,.2s)';
+const MOTION = `${TIME} var(--vera-alert-easing,ease)`;
+/** How far a closing alert travels toward its inline end: its own width by default; a negative one goes the other way. */
+const FAR = 'var(--vera-alert-distance,100%)';
 const CLOSE = '[data-vera-part="close"]';
 
 export const LOOK =
@@ -34,4 +39,15 @@ export const LOOK =
   `color:${FG_MUTED};font:inherit;line-height:1;cursor:pointer}` +
   `:where(${ON})>:where(${CLOSE}:hover){background:${HOVER}}` +
   `:where(${ON})>:where(${CLOSE}:focus-visible){outline:2px solid ${FOCUS};outline-offset:1px}` +
+  /**
+   * Motion: one added after the page, or shown again, comes in with a short slide; a closed one goes out toward its inline
+   * end and gives back its height, so what follows it moves up by layout. The height is the element's one measurement, at
+   * close (`--_vera-alert-height`). Under reduced motion it changes at once.
+   */
+  '@media (prefers-reduced-motion:no-preference){' +
+  `:where(${ON}){transition:opacity ${MOTION},translate ${MOTION}}` +
+  `@starting-style{:where(${ON}[data-vera-alert-entering]){opacity:0;translate:0 .5rem}}` +
+  `:where(${ON}[data-vera-alert-leaving]){opacity:0;translate:${FAR} 0;overflow:hidden;animation:vera-alert-collapse ${MOTION} ${TIME} both}` +
+  `:where(${ON}[data-vera-alert-leaving]:dir(rtl)){translate:calc(-1*${FAR}) 0}` +
+  '@keyframes vera-alert-collapse{from{block-size:var(--_vera-alert-height)}to{block-size:0;margin-block:0;padding-block:0;border-block-width:0}}}' +
   `@media (forced-colors:active){:where(${ON}){border-color:CanvasText}}`;

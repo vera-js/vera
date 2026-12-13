@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, contentName, messageOf, nextId, ownLabel } from '@verajs/components-utils';
+import { adoptOwnSheet, afterMotion, borrow, contentName, messageOf, nextId, ownLabel } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { speechOf, wordOf } from './alert/decide.js';
@@ -47,6 +47,17 @@ const warn = (host: AlertHost, word: string): void => {
     console.warn(diagnostic('alert', subject, 'alert-close-name', __DEV__ && PROSE['alert-close-name']()));
 };
 
+/** On the host while it leaves: the sheet's motion keys on it, and a second press of close meanwhile does nothing. */
+const LEAVING = 'data-vera-alert-leaving';
+/** On the host while it comes in: one added after the page, or shown again. One served with the page is in place already and does not move. */
+const ENTERING = 'data-vera-alert-entering';
+
+/** Marks it as coming in until its own motion ends: the sheet's `@starting-style` keys on the mark. */
+const enter = (host: Element): void => {
+  host.setAttribute(ENTERING, '');
+  afterMotion(host, () => host.removeAttribute(ENTERING));
+};
+
 export const setup = (host: AlertHost, served: boolean): undefined => {
   if (isServer()) return undefined;
   /** Said when it appears: as it connects the first time, and each time `hidden` comes off. */
@@ -62,13 +73,21 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
 
   const onClick = (event: MouseEvent): void => {
     const close = (event.target as Element).closest('[data-vera-part="close"]');
-    if (close === null || !host.contains(close) || event.defaultPrevented) return;
+    if (close === null || !host.contains(close) || event.defaultPrevented || host.hasAttribute(LEAVING)) return;
     const win = host.ownerDocument.defaultView as Window & typeof globalThis;
     if (!host.dispatchEvent(new win.CustomEvent('beforealertclose', { bubbles: true, cancelable: true }))) return;
     const root = host.getRootNode() as Document | ShadowRoot;
     if (host.contains(root.activeElement)) moveOn(host);
-    host.hidden = true;
-    host.dispatchEvent(new win.CustomEvent('alertclose', { bubbles: true }));
+    /** It goes out to the side and gives back its height (the sheet), then hides: the height is read once, since a height of auto does not animate in every engine served. */
+    host.style.setProperty('--_vera-alert-height', `${host.offsetHeight}px`);
+    host.removeAttribute(ENTERING);
+    host.setAttribute(LEAVING, '');
+    afterMotion(host, () => {
+      host.removeAttribute(LEAVING);
+      host.style.removeProperty('--_vera-alert-height');
+      host.hidden = true;
+      host.dispatchEvent(new win.CustomEvent('alertclose', { bubbles: true }));
+    });
   };
 
   /** The severity word's mark, on the heading when there is one (so the heading's own text says it), else on the box. Moved only where it differs. */
@@ -122,6 +141,7 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
       };
       name();
       /** Once: this effect runs again when `variant` changes or the alert goes to another window, and neither is a new message. (A move in the page runs nothing.) */
+      if (first && !served) enter();
       if (first) say(served);
       first = false;
       if (__DEV__) warn(host, wordOf(host.variant, host.variantLabel));
@@ -132,7 +152,10 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
           name();
           markWord();
         }
-        if (wasHidden && !host.hidden) say(false);
+        if (wasHidden && !host.hidden) {
+          enter();
+          say(false);
+        }
         wasHidden = host.hidden;
       });
       /** The host's `hidden`, and what comes and goes inside: a heading may come after connect. */

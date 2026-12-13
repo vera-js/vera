@@ -28,10 +28,14 @@ document.body.innerHTML = `
   `announce="polite"`. A framework that renders its whole first page after this package loaded counts as adding: give
   those alerts `announce="none"`.
 - **Named by its title** (the first heading, or `data-vera-part="title"`) as a `group`, never a landmark.
-- **Dismissing:** a press on `data-vera-part="close"` fires `beforealertclose` (cancelable), hides the alert and fires
-  `alertclose`. The alert is hidden, never removed: remove yours there.
+- **Dismissing:** a press on `data-vera-part="close"` fires `beforealertclose` (cancelable), goes out
+  (below), then hides the alert and fires `alertclose`. The alert is hidden, never removed: remove yours there.
 - **Focus**, if it was inside, moves to the next focusable element in the same document or shadow root, else the one
   before, without scrolling. With none it falls to the page, as it does for any hidden element.
+- **Motion:** an alert added after the page, or shown again by removing `hidden`, comes in with a short slide; one served
+  with the page is already in place and does not move. Closed, it goes out toward its inline end and gives back its height,
+  so what follows moves up, then it is `hidden` and `alertclose` fires. `--vera-alert-duration` (.2s), `--vera-alert-easing`
+  (ease) and `--vera-alert-distance` (its own width; negative goes the other way) tune it. Under reduced motion it changes at once.
 - **Presets of your own:** any other `variant` is yours, colored by one rule setting `--vera-alert-accent`:
   `vera-alert[variant="brand"]{--vera-alert-accent:rebeccapurple}`. Give it a `variant-label` too: a variant of yours has no
   word of its own, and color is never the only sign.
