@@ -19,6 +19,7 @@ npm i @verajs/hooks
 | `@verajs/hooks/light-dismiss` | outside-press and Escape dismissal |
 | `@verajs/hooks/listbox` | the select behavior |
 | `@verajs/hooks/roving-focus` | one tab stop for a group, moved by the arrow keys |
+| `@verajs/hooks/roving-focus/internal` | the move roving-focus makes, as a pure function, for this library's own composites |
 | `@verajs/hooks/sortable` | items put in order by drag, keys or buttons |
 | `@verajs/hooks/typeahead` | type to jump |
 | `@verajs/hooks/virtual-range` | which rows of a long list to render |
@@ -294,6 +295,10 @@ roving.release();     // both listeners gone, every tabindex back as it was foun
 - **Development warns** (each code is in `diagnostics.json`) when a group has no reachable item, so no tab stop: once,
   until one is reachable again. It also warns when `focus()` was handed an item that is skipped or not in the group,
   which did nothing.
+
+**`@verajs/hooks/roving-focus/internal`** exports `nextIndex(count, index, key, axis, reachable)`: the move `rovingFocus`
+makes, as a pure function, for this library's own composites that move a highlight rather than focus (an
+active-descendant listbox). It promises nothing beyond them.
 
 ## `@verajs/hooks/sortable`
 
