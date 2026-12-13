@@ -12,7 +12,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, borrow, composing, messageOf } from '@verajs/components-utils';
+import { adoptOwnSheet, afterMotion, borrow, composing, messageOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { admitted, axisOf, durationOf, LEAST_MS, parseDuration, parseMax, paused, swiped } from './toast/decide.js';
@@ -64,12 +64,6 @@ const setState = (toast: Element, entry: Entry, state: Entry['state']): void => 
   toast.setAttribute(STATE, state);
 };
 
-/** Runs `then` when the toast's own motion has ended, or at once where there is none. */
-const settled = (toast: Element, then: () => void): void => {
-  const moving = toast.getAnimations?.() ?? [];
-  if (moving.length === 0) then();
-  else void Promise.allSettled(moving.map((motion) => motion.finished)).then(then);
-};
 
 export const setup = (host: ToastHost) => {
   if (isServer()) return undefined;
@@ -153,7 +147,7 @@ export const setup = (host: ToastHost) => {
     }
     layer();
     for (const [toast, entry] of fresh) {
-      settled(toast, () => toast.removeAttribute('data-vera-entering'));
+      afterMotion(toast, () => toast.removeAttribute('data-vera-entering'));
       say(toast, entry);
       start(toast, entry);
     }
@@ -183,7 +177,7 @@ export const setup = (host: ToastHost) => {
     /** The height it gives back as it leaves, read once: the sheet collapses it from there (a height of auto does not animate). */
     (toast as HTMLElement).style.setProperty('--_vera-toast-height', `${(toast as HTMLElement).offsetHeight}px`);
     setState(toast, entry, 'leaving');
-    settled(toast, () => {
+    afterMotion(toast, () => {
       /** Its text changed while it was leaving, so it is showing again; or the page removed it. */
       if (entry.state !== 'leaving') return;
       setState(toast, entry, 'closed');
