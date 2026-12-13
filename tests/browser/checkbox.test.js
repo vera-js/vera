@@ -205,6 +205,10 @@ describe('the look', () => {
     const [round, square] = wrap.querySelectorAll('input');
     expect(style(round).borderTopLeftRadius, `${ON}: the circle`).to.equal('50%');
     expect(style(square).borderTopLeftRadius, `${ON}: CONTROL: no shape, no circle`).to.not.equal('50%');
+    /** Another element's own shape around it (an avatar's) is not the checkbox's. */
+    const outer = await mount(`<div shape="circle"><vera-checkbox>${LABELED()}</vera-checkbox></div>`);
+    expect(style(outer.querySelector('input')).borderTopLeftRadius, `${ON}: a shape further out does not round it`).to.not.equal('50%');
+    outer.remove();
     const host = document.body.appendChild(document.createElement('div'));
     const root = host.attachShadow({ mode: 'open' });
     adopt(root);

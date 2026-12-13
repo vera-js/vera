@@ -42,8 +42,12 @@ const CHECK = `${stroke('45deg', '35%', '65%')},${stroke('-45deg', '41%', '59%')
  */
 const CHECK_AT = 'left .2em top .5em,left .44em bottom .325em';
 const CHECK_DRAWN = '.3em .3em,.5em .5em';
-/** The box rounded to a circle: by the host's `shape`, or the input's own for the look alone. */
-const CIRCLE = `:where([shape="circle"] input[${C}]:not([data-vera-look="none"]),input[${C}][shape="circle"]:not([data-vera-look="none"]))`;
+/**
+ * The box rounded to a circle: by the host's `shape`, or the input's own for the look alone. The host is the input's parent
+ * or its label's (the two forms the README serves), never any ancestor: an avatar's own `shape="circle"` around a
+ * checkbox does not round it.
+ */
+const CIRCLE = `:where([shape="circle"]>input[${C}]:not([data-vera-look="none"]),[shape="circle"]>label>input[${C}]:not([data-vera-look="none"]),input[${C}][shape="circle"]:not([data-vera-look="none"]))`;
 const DASH = 'linear-gradient(currentColor,currentColor) center/.625em .125em no-repeat';
 
 export const CHECKBOX_LOOK =
