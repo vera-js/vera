@@ -103,7 +103,7 @@ const CLAIMS = new Map([
   ['packages/directives/README.md#d3d2cb5142', 'bind-allow-dropped'], // a bound iframe allow keeps a device, credential or privacy feature only when the iframe's markup-written data-vd-allow-devices names it; any other is removed and reported
   ['packages/directives/README.md#cae13fcd9a', 'untrusted-not-wired'], // the engine refuses under the marker only with the untrusted pack wired; development warns when it is not
   ['llms.txt#02049805cb', 'untrusted-not-wired'], // the same, in llms.txt
-  ['llms.txt#13816cb5e5', 'style-camel-key'], // interaction pack: a camelCase style key styles nothing (browser or server-rendered markup); development warns with the dashed name
+  ['llms.txt#fe19b83b4e', 'style-camel-key'], // interaction pack: a camelCase style key styles nothing (browser or server-rendered markup); development warns with the dashed name
   ['packages/motion/README.md#7003fae277', 'motion-ease-misaligned'], // properties on different stops under one ease that can't split run linear, and the curve they lost is reported (motion-ease-misaligned)
   ['packages/motion/README.md#4f4e0ae6fb', 'pinned by tests/motion-scroll-classic.test.mjs: the host neither compiles nor key-checks a scroll element (no motion-key-other-driver or motion-scroll-not-yet line for a scroll key on it), and classic reports its own refusals'],
   ['packages/ssr/README.md#61d5273f03', 'pinned by tests/ssr-named-references.test.mjs: unwired, the table is never split into a Map, a name outside the six reads back as written in text, an attribute and a bound select, and each name written with its `;` is said once'], // A server that does not wire it never loads the table …

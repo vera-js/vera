@@ -547,15 +547,23 @@ const note = (store: object, name: string, value: unknown, tag: object) => {
   } else last.set(name, { v: value, t: tag });
 };
 
-/** `Ctx.wrote`: a dotted key answers for its root (`@cart.items` → the page store's `cart`), sliced rather than split. */
+/**
+ * `Ctx.wrote`: a dotted key answers for its root (`@cart.items` → the page store's `cart`), sliced rather than split. A
+ * record whose value the store no longer holds is dropped as it is found: kept, it would hold a replaced value (a
+ * whole list) alive until the next tagged write to that key.
+ */
 const wrote = (el: Element, key: string): object | null => {
   const global = key.startsWith('@');
   const from = global ? 1 : 0;
   const dot = key.indexOf('.', from);
   const name = key.slice(from, dot < 0 ? key.length : dot);
   const store = global ? page() : ownerOf(el, name);
-  const record = store && written.get(store)?.get(name);
-  return record && sameValue(record.v, store![name]) ? record.t : null;
+  const last = store && written.get(store);
+  const record = last && last.get(name);
+  if (!record) return null;
+  if (sameValue(record.v, store![name])) return record.t;
+  last!.delete(name);
+  return null;
 };
 
 const writeKey = (el: Element, key: string, value: unknown, tag?: object) => {

@@ -358,3 +358,24 @@ test('a watch fed by another watch\'s write on every outside change starts each 
   host.remove();
   await settled();
 });
+
+test('a pass fires on one key: two writes in one tick fire a watch twice, each seeing one key', async () => {
+  url('/list');
+  /**
+   * The cap reads a firing's cascade from its one key. That holds because each store write re-runs a watch before the
+   * next write lands; a runtime that batched writes would hand a pass two keys, possibly from two cascades, and the cap
+   * would need a rule for them. The `a` entry copies `b`: one key per pass reads the OLD `b` there.
+   */
+  const host = await mount(`
+    <div data-vd-state="{ a: 0, b: 0, both: -1, za: 0, zb: 0 }"
+      data-vd-watch="{ a: { both: b, za: za + 1 }, b: { zb: zb + 1 } }"></div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  stateOf(carrier).a = 1;
+  stateOf(carrier).b = 100;
+  await settled();
+  assert.equal(stateOf(carrier).za, 1, 'CONTROL: the a entry ran once');
+  assert.equal(stateOf(carrier).zb, 1, 'CONTROL: the b entry ran once');
+  assert.equal(stateOf(carrier).both, 0, 'the a entry read b before it was written (0, not 100): one key per pass');
+  host.remove();
+  await settled();
+});

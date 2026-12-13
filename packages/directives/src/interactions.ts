@@ -348,7 +348,7 @@ const watch: Directive = {
     /**
      * **The cap counts this watch's cascade, told by provenance** (design §16; the rule omni's watch shares). Every
      * write a watch makes is tagged with the cascade it belongs to. A firing counts only when every key it fires on
-     * still holds what a tagged write put there, under one tag, the tag this watch is counting; a firing on another
+     * still holds what a tagged write put there, under the tag this watch is counting; a firing on another
      * cascade's write joins that cascade at one, and any other change starts a fresh cascade. Ten firings in one
      * cascade run, the eleventh is refused before it runs.
      *
@@ -396,18 +396,12 @@ const watch: Directive = {
 
         if (!firing.length) return;
         /**
-         * The cascade this firing belongs to: the one tag every firing key's write carried, else none. A loop, not
-         * `firing.every(…)`: the arrow it took was a closure allocated on every pass that fires, once per change.
+         * The cascade this firing belongs to: the tag its key's write carried, else none. A pass fires on ONE key: each
+         * store write re-runs a watch before the next write lands (two writes in one tick, from watches or from outside,
+         * fire twice, each seeing one key; tests/directives-watch.test.mjs pins it), so the first firing key is the
+         * firing's, and no rule for keys under two tags is kept that no markup could run.
          */
-        let from: object | null = null;
-        for (const key of firing) {
-          const tag = ctx.wrote(key);
-          if (!tag || (from && tag !== from)) {
-            from = null;
-            break;
-          }
-          from = tag;
-        }
+        const from = ctx.wrote(firing[0]);
         if (from && from === chain) runs++;
         else {
           runs = 1;
