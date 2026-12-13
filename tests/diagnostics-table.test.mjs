@@ -148,8 +148,9 @@ for (const path of ROOTS.flatMap((root) => files(fsPath(new URL(root, import.met
 
   /** A FOURTH route: a refusal chosen before the call, `const refusal = own ? null : 'stream-foreign-markup'`, then
    *  handed to `reject(refusal)` by the deliverer (remote's stream and socket paths, 2026-12-13). Every literal in the
-   *  choice counts; the call names only the variable, so without this both stream codes read as orphaned prose. */
-  for (const choice of text.matchAll(/\bconst refusal = ([^;]*);/g)) {
+   *  choice counts; the call names only the variable, so without this both stream codes read as orphaned prose. Only in
+   *  a file that hands the variable on: a leftover `const refusal = 'code'` nothing passes to reject() raises nothing. */
+  if (/\breject\(\s*refusal\b/.test(text)) for (const choice of text.matchAll(/\bconst refusal = ([^;]*);/g)) {
     for (const match of choice[1].matchAll(/'([a-z][a-z0-9-]*)'/g)) {
       if (!raised.has(match[1])) raised.set(match[1], new Set());
       raised.get(match[1]).add(rel);
