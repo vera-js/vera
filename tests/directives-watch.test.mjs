@@ -288,8 +288,8 @@ test('an outside change to a key a watch writes runs one pass and fires nothing,
   /**
    * The watch reads `box.x` on each pass, and `x` is an accessor that counts passes. A write subscribes the hook that
    * makes it to the written key: the engine finds a key's owner with `key in store`, inside the hook (measured on the
-   * code before this change too, both builds: one pass). Noting what landed reads a key already subscribed, so it adds no
-   * pass; a second one here would be a new dependency.
+   * code before this change too, both builds: one pass). Telling a cascade reads only the firing key's root, already
+   * subscribed, so it adds no pass; a second one here would be a new dependency.
    */
   const host = await mount(`<div data-vd-state="{ box: { x: 0 }, page: 3 }" data-vd-watch="{ box.x: { page: 1 } }"></div>`);
   const carrier = host.querySelector('[data-vd-state]');
@@ -314,8 +314,8 @@ test('an outside change to a key a watch writes runs one pass and fires nothing,
 test('shared case 1b: a key a watch wrote, later changed from outside, is an outside change to the watch that reads it', async () => {
   url('/list');
   /**
-   * The note of what landed replaces the in-flight mark; left in place, every later outside change to `page` would read
-   * as a cascade and the second watch would be stopped after ten.
+   * The record holds the value the first watch wrote; once `page` holds another, it is an outside change. Read by
+   * "a watch once wrote this key", every later outside change would be a cascade and the second watch stopped after ten.
    */
   const host = await mount(`
     <div data-vd-state="{ q: '', page: 3, hits: 0 }">
@@ -332,6 +332,29 @@ test('shared case 1b: a key a watch wrote, later changed from outside, is an out
   }
   assert.equal(stateOf(carrier).hits - after, 30, 'every outside page change fired the second watch');
   assert.equal(loops(host.querySelector('b')), 0, 'and none was taken for a loop');
+  host.remove();
+  await settled();
+});
+
+test('a watch fed by another watch\'s write on every outside change starts each change at one, never taken for a loop', async () => {
+  url('/list');
+  /**
+   * The first watch copies `q` into `echo` on every keystroke; the second fires on `echo`. Every firing of the second
+   * sees a watch's write, so counted by "a watch wrote this" alone it was refused at the eleventh keystroke. Each
+   * keystroke is a new cascade: the second watch joins it at one.
+   */
+  const host = await mount(`
+    <div data-vd-state="{ q: '', echo: '', hits: 0 }">
+      <i data-vd-watch="{ q: { echo: q } }"></i><b data-vd-watch="{ echo: { hits: hits + 1 } }"></b>
+    </div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  for (let i = 1; i <= 30; i++) {
+    stateOf(carrier).q = `k${i}`;
+    await settled();
+  }
+  assert.equal(stateOf(carrier).echo, 'k30', 'CONTROL: the first watch copied every keystroke');
+  assert.equal(stateOf(carrier).hits, 30, 'the second watch fired on every one');
+  assert.equal(loops(host.querySelector('b')) + loops(host.querySelector('i')), 0, 'and none was taken for a loop');
   host.remove();
   await settled();
 });

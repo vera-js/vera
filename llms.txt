@@ -1490,8 +1490,9 @@ the registry, which is what makes "what JavaScript can this page run" a question
 It does not fire on the first pass, so a shared link's `?q=ber&page=3` survives; and it is for
 changes you did NOT author (a link, a fetch, another component). Where you wrote the handler, put
 the reset in it: `{ q: $value, page: 1 }`. A watch that writes a key it watches is stopped with
-`watch-loop`: a firing counts toward the cap only when every key it fires on holds exactly what a watch last wrote
-into that key's store, so changes from outside never add up; ten firings in one cascade run, the eleventh is refused.
+`watch-loop`: a firing counts toward the cap only when every key it fires on still holds what a write of the same
+cascade put into that key's store, so changes from outside, and a watch fed by another on each of them, never add up;
+ten firings in one cascade run, the eleventh is refused.
 
 
 **expressions pack** — optional tier, CSP-safe (no `eval`, no `Function`). Comparisons (`==` is

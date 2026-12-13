@@ -335,21 +335,6 @@ const init: Directive = {
  * `?q=ber&page=3` loaded, breaking the query pack's guarantee that a shared link reproduces what
  * the sender saw — the feature sabotaging the feature it exists to serve.
  */
-/**
- * What a watch last wrote, per store that owns the key (`@` keys under the page store). Shared by every watch, because a
- * cascade crosses elements: one watch writes `b`, another fires on it. Keyed weakly by the store, so a removed carrier's
- * record goes with it.
- */
-const written = new WeakMap<object, Map<string, unknown>>();
-/** A key's root name inside its store: `@cart.items` → `cart`. Sliced, not split: it runs on every firing. */
-const rootOf = (key: string): string => {
-  const from = key.startsWith('@') ? 1 : 0;
-  const dot = key.indexOf('.', from);
-  return key.slice(from, dot < 0 ? key.length : dot);
-};
-/** A write in flight: whatever a pass sees under this mark, a watch is writing it now. */
-const WRITING = {};
-
 const watch: Directive = {
   name: 'watch',
   value: 'object',
@@ -361,9 +346,15 @@ const watch: Directive = {
   setup(_el, ctx) {
     const previous = new Map<string, unknown>();
     /**
-     * **The cap counts this watch's cascade, told by provenance** (design §16; the rule omni's watch shares). A firing
-     * counts only when every key it fires on holds exactly what a watch last wrote into the store that owns it; any
-     * other change starts a fresh count. Ten firings in one cascade run, the eleventh is refused before it runs.
+     * **The cap counts this watch's cascade, told by provenance** (design §16; the rule omni's watch shares). Every
+     * write a watch makes is tagged with the cascade it belongs to. A firing counts only when every key it fires on
+     * still holds what a tagged write put there, under one tag, the tag this watch is counting; a firing on another
+     * cascade's write joins that cascade at one, and any other change starts a fresh cascade. Ten firings in one
+     * cascade run, the eleventh is refused before it runs.
+     *
+     * The tag is what keeps a second watch counting: one fed by a first watch's write (`{ q: { echo: q } }`, then a
+     * watch on `echo`) sees a watch's write on every keystroke, and counted by "a watch wrote this" alone it was
+     * refused at the eleventh keystroke. Each keystroke starts a new cascade, so the second watch starts again at one.
      *
      * It reset on a pass that fired nothing before, and that pass only comes from the re-run the body's own reads
      * cause: a body that reads nothing, `{ q: { page: 1 } }`, never re-ran, so the eleventh keystroke in a search box
@@ -371,6 +362,8 @@ const watch: Directive = {
      * writing once per frame loop for ever. Provenance needs neither a re-run nor a timer.
      */
     let runs = 0;
+    /** The tag of the cascade this watch is counting, and the tag its own writes carry. */
+    let chain: object = {};
     return {
       apply: (_element: Element, value: unknown) => {
         if (!isObject(value as never)) {
@@ -403,20 +396,23 @@ const watch: Directive = {
 
         if (!firing.length) return;
         /**
-         * A cascade only if every firing key holds what a watch last wrote. A loop with a flag, not `firing.every(…)`: the
-         * arrow it took was a closure allocated on every pass that fires, and this runs once per change.
+         * The cascade this firing belongs to: the one tag every firing key's write carried, else none. A loop, not
+         * `firing.every(…)`: the arrow it took was a closure allocated on every pass that fires, once per change.
          */
-        let cascade = true;
+        let from: object | null = null;
         for (const key of firing) {
-          const store = ctx.owner(key) as Record<string, unknown> | null;
-          const last = store && written.get(store);
-          const name = rootOf(key);
-          if (!last || !last.has(name) || (last.get(name) !== WRITING && !sameValue(last.get(name), store![name]))) {
-            cascade = false;
+          const tag = ctx.wrote(key);
+          if (!tag || (from && tag !== from)) {
+            from = null;
             break;
           }
+          from = tag;
         }
-        runs = cascade ? runs + 1 : 1;
+        if (from && from === chain) runs++;
+        else {
+          runs = 1;
+          chain = from ?? {};
+        }
         if (runs > 10) {
           ctx.reject('watch-loop');
           return;
@@ -427,30 +423,8 @@ const watch: Directive = {
             ctx.reject('watch-entry-not-object', [key]);
             continue;
           }
-          /**
-           * Noted twice: as WRITING before the run, because a write can re-run a watch's hook synchronously inside it
-           * (measured: the nested pass found no record and counted afresh, without end), then as what landed. The second
-           * note is in `finally`: a mark left at WRITING by a run that threw would make every later change from outside
-           * count as a cascade, the false stop this rule exists to end. No markup was found that makes a run throw (a
-           * refused write is a rejection, not an exception), so this is a guard rather than a measured path. Each target's
-           * owner is walked to once: the record, the store and the name are kept flat for the second note.
-           */
-          const noted: unknown[] = [];
-          for (const target of Object.keys(body as object)) {
-            const store = ctx.owner(target) as Record<string, unknown> | null;
-            if (!store) continue;
-            let last = written.get(store);
-            if (!last) written.set(store, (last = new Map()));
-            const name = rootOf(target);
-            last.set(name, WRITING);
-            noted.push(last, store, name);
-          }
-          try {
-            ctx.run(body as never);
-          } finally {
-            for (let i = 0; i < noted.length; i += 3)
-              (noted[i] as Map<string, unknown>).set(noted[i + 2] as string, (noted[i + 1] as Record<string, unknown>)[noted[i + 2] as string]);
-          }
+          /** Tagged: the engine notes each write before it lands, where it already holds the store (types.ts `wrote`). */
+          ctx.run(body as never, chain);
         }
       },
     };
