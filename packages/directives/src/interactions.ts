@@ -257,22 +257,34 @@ const bind: Directive = {
       ctx.reject('bind-refused-target', [target]);
       return;
     }
+    const apply = (element: Element, value: unknown) => {
+      if (FORM_PROPS.has(target)) {
+        (element as unknown as Record<string, unknown>)[target] = target === 'value' ? String(value ?? '') : !!value;
+        return;
+      }
+      if (target.startsWith('aria-')) {
+        if (value === null || value === undefined) element.removeAttribute(target);
+        else element.setAttribute(target, String(value));
+        return;
+      }
+      if (value === false || value === null || value === undefined) element.removeAttribute(target);
+      else if (value === true) element.setAttribute(target, '');
+      else element.setAttribute(target, String(value));
+    };
+    /**
+     * Only an `allow` bind screens its value, through its own wrapper: every other bind keeps a write closure over
+     * `target` alone. A test on `name` inside the shared write made it close over `name` and `ctx` as well, which read
+     * +1.4% act on a page of 300 toggles in Firefox 159 (noise 1.4%).
+     */
+    if (name !== 'allow') return { apply };
     return {
-      apply: (element: Element, value: unknown) => {
-        if (FORM_PROPS.has(target)) {
-          (element as unknown as Record<string, unknown>)[target] =
-            target === 'value' ? String(value ?? '') : !!value;
-          return;
-        }
-        if (target.startsWith('aria-')) {
-          if (value === null || value === undefined) element.removeAttribute(target);
-          else element.setAttribute(target, String(value));
-          return;
-        }
-        if (value === false || value === null || value === undefined) element.removeAttribute(target);
-        else if (value === true) element.setAttribute(target, '');
-        else element.setAttribute(target, name === 'allow' ? /*@__NOINLINE__*/ screenAllow(element, String(value), ctx) : String(value));
-      },
+      apply: (element: Element, value: unknown) =>
+        apply(
+          element,
+          value === false || value === true || value === null || value === undefined
+            ? value
+            : /*@__NOINLINE__*/ screenAllow(element, String(value), ctx),
+        ),
     };
   },
 };
