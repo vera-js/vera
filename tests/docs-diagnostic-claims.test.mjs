@@ -197,6 +197,7 @@ const CLAIMS = new Map([
   ['packages/directives/README.md#df9dcc1592', 'kernel-twice'], // A second kernel on one page (a one-tag standalone beside the modular files, or two copies of the package) shares
   ['packages/directives/README.md#4332c0dcec', 'kernel-namespace-refused'], // The name is lowercase letters, digits and inner dashes, with no `vd` segment (`data-vd-vd-x` would read as the default kernel's directive `vd-x`); a late call o
   ['packages/directives/README.md#5aefec2268', 'pinned by tests/directives-kernel-namespace.test.mjs: kernels in other namespaces are not reported, a second kernel in the same namespace is, and a second default kernel is (the control)'], // Two kernels in different namespaces are not reported as two kernels; two in the same one still are.
+  ['packages/directives/README.md#ca0553e04b', 'stream-socket-markup'], // A socket's markup is refused (`stream-socket-markup`) unless the page opts in with `remote({ socketMarkup: true })` …
   ['packages/directives/README.md#bc8584566e', 'fetch-feed-depth'], // A feed shares a POSITION — an item fragment (`#id`), or a server cursor the establishment 
   ['packages/inserts/README.md#a56509b716', 'not a promise: a return-value protocol, not a message'], // An insert that wants to change what core does — rather than merely watch — says so through
   ['packages/inserts/README.md#e2d3f2559a', 'not a promise: what an insert may do, not a message'], // `'init'` is where per-element setup hooks in, so one throwing module keeps the rest from i
