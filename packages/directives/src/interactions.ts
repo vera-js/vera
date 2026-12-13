@@ -162,7 +162,8 @@ const FORM_PROPS = new Set(['value', 'checked', 'selected', 'open']);
 /**
  * Sinks a bound expression may never reach. Navigation and script: `href`, `src`, `srcdoc`, `xlink:href`, every `on*`;
  * **the submit and fetch sinks** — `formaction`/`action` redirect a POST,
- * `srcset`/`imagesrcset`/`poster`/`data`/`background` fetch, `ping` beacons — which an attribute an author or a CMS writes
+ * `srcset`/`imagesrcset`/`poster`/`data`/`background` fetch, `ping` and `attributionsrc` beacons (the latter registers an
+ * attribution source with the URL it names) — which an attribute an author or a CMS writes
  * must not be able to aim; an SVG animation's values (`to`, `from`, `by`, `values`), which put a `javascript:` URL on the
  * link they animate (a click runs it in Chromium 159, Firefox 159 and WebKit 27.2); `http-equiv`, which makes a `<meta>` an
  * instruction to the browser; `sandbox`, where a value can only loosen what the author set; and the two that simply have
@@ -186,7 +187,7 @@ const FORM_PROPS = new Set(['value', 'checked', 'selected', 'open']);
  */
 const REFUSED_BIND = new Set([
   'href', 'src', 'xlink:href', 'action', 'formaction', 'data', 'to', 'from', 'by', 'values', 'srcdoc', 'style', 'class',
-  'srcset', 'imagesrcset', 'ping', 'poster', 'background', 'hidden', 'http-equiv', 'sandbox',
+  'srcset', 'imagesrcset', 'ping', 'attributionsrc', 'poster', 'background', 'hidden', 'http-equiv', 'sandbox',
 ]);
 /** A directive's own attribute in any namespace (`data-vd-x`, `data-acme-vd-x`), tested on the lower-cased name. */
 const DIRECTIVE_ATTR = /^data-(?:.+-)?vd-/;

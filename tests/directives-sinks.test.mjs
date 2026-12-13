@@ -76,9 +76,9 @@ test("every name the renderer judges a URL is a refused target", async () => {
 });
 
 /** The spec, stated here: each name the renderer or the directive refuses, as it is written. */
-const WHOLE = ['href', 'src', 'action', 'formaction', 'data', 'xlink:href', 'srcdoc', 'style', 'class', 'srcset', 'imagesrcset', 'ping', 'poster', 'background', 'hidden', 'onclick', 'onload', 'to', 'from', 'by', 'values', 'http-equiv', 'sandbox'];
+const WHOLE = ['href', 'src', 'action', 'formaction', 'data', 'xlink:href', 'srcdoc', 'style', 'class', 'srcset', 'imagesrcset', 'ping', 'attributionsrc', 'poster', 'background', 'hidden', 'onclick', 'onload', 'to', 'from', 'by', 'values', 'http-equiv', 'sandbox'];
 test('every refused target is refused for an ordinary value too, and a plain one is set', async () => {
-  assert.equal(WHOLE.length, 23);
+  assert.equal(WHOLE.length, 24);
   for (const target of WHOLE) {
     const host = await mount(`<svg><a data-vd-bind-${target}="v" data-vd-bind-title="v"></a></svg>`, { v: 'x' });
     const a = host.querySelector('a');
