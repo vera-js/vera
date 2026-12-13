@@ -48,6 +48,33 @@ input is served, so to change it later, set it on the input.
 
 Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-danger`, `--vera-focus`, `--vera-surface`.
 
+## The look alone
+
+The look keys on the input's own mark, so a plain input takes it with no element: write `data-vera-switch` on it,
+and adopt the sheet into the document, or into a shadow root, with `adopt` from `@vera-components/switch/look`.
+Importing it adopts nothing (a bundler would drop a bare import, since only the registering entry is a side effect):
+call it once per root, and again does nothing.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/switch/look';
+
+adopt(document);
+document.body.innerHTML = '<label><input type="checkbox" role="switch" data-vera-switch name="wifi"> Wi-Fi</label>';
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = '<label><input type="checkbox" role="switch" data-vera-switch name="sync"> Sync over mobile data</label>';
+```
+
+What it gives up, against the element:
+
+- **Two ways to write one switch.** Pick one per app, so its markup reads the same everywhere.
+- **The semantics are yours.** Write `role="switch"`, which every engine reads; the element writes the platform's
+  `switch` instead where the engine has it, never both.
+- **Nothing checks the markup.** There is no development line for an input with no label or a host with no input;
+  the element's `switch-no-control` and `switch-no-name` come only with the element.
+- **The mark is yours to keep.** An input a framework swaps in needs the mark written again; the element follows a swap.
+
 ## Your own tags
 
 `@vera-components/switch/element` registers nothing at import: `defineAs(tag)` registers the switch under a tag of your

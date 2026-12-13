@@ -45,6 +45,33 @@ input is served, so to change it later, set it on the input.
 Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-danger`, `--vera-focus`, `--vera-hover`,
 `--vera-surface`.
 
+## The look alone
+
+The look keys on the input's own mark, so a plain input takes it with no element: write `data-vera-checkbox` on it,
+and adopt the sheet into the document, or into a shadow root, with `adopt` from `@vera-components/checkbox/look`.
+Importing it adopts nothing (a bundler would drop a bare import, since only the registering entry is a side effect):
+call it once per root, and again does nothing.
+
+<!-- recipe -->
+```js
+import { adopt } from '@vera-components/checkbox/look';
+
+adopt(document);
+document.body.innerHTML = '<label><input type="checkbox" data-vera-checkbox name="terms"> I accept the terms</label>';
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adopt(root);
+root.innerHTML = '<label><input type="checkbox" data-vera-checkbox name="news"> Email me the newsletter</label>';
+```
+
+What it gives up, against the element:
+
+- **Two ways to write one checkbox.** Pick one per app, so its markup reads the same everywhere.
+- **Nothing checks the markup.** There is no development line for an input with no label or a box with no input; the
+  element's `checkbox-no-control` and `checkbox-no-name` come only with the element.
+- **No mixed without script.** There is no `indeterminate` attribute: mixed is the input's property, so the dash needs
+  your own `input.indeterminate = true`, and what a click on a mixed box means is yours to follow.
+- **The mark is yours to keep.** An input a framework swaps in needs the mark written again; the element follows a swap.
+
 ## Your own tags
 
 `@vera-components/checkbox/element` registers nothing at import: `defineAs(tag)` registers the checkbox under a tag of

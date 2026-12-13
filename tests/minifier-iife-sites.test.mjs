@@ -83,6 +83,9 @@ const PINS = {
    */
   'packages/components/switch/dist/vera-switch-element.min.js': 5,
   'packages/components/switch/dist/vera-switch.min.js': 5,
+  /** 0 each (2026-12-13, new, predicted): the look alone, one call to the shared adoptOwnSheet, which has two callers. */
+  'packages/components/checkbox/dist/vera-checkbox-look.min.js': 0,
+  'packages/components/switch/dist/vera-switch-look.min.js': 0,
   /**
    * 2 each (2026-12-01, new; 1 since 2026-12-02, "own sheet"): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the

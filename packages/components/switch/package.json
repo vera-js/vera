@@ -27,6 +27,11 @@
       "types": "./dist/development/vera-switch-element.d.ts",
       "development": "./dist/development/vera-switch-element.js",
       "default": "./dist/vera-switch-element.min.js"
+    },
+    "./look": {
+      "types": "./dist/development/vera-switch-look.d.ts",
+      "development": "./dist/development/vera-switch-look.js",
+      "default": "./dist/vera-switch-look.min.js"
     }
   },
   "sideEffects": [

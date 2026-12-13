@@ -10,6 +10,7 @@ import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/checkbox/dist/development/vera-checkbox.js';
+import { adopt } from '../../packages/components/checkbox/dist/development/vera-checkbox-look.js';
 import '../../packages/components/field/dist/development/vera-field.js';
 import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
@@ -183,6 +184,39 @@ describe('the look', () => {
       const disabled = [...forced[0].cssRules].find((inner) => inner.selectorText.includes(':disabled'));
       expect(disabled?.style.getPropertyValue('background-color').toLowerCase(), `${ON}: ${mark} disabled, its background`).to.equal('');
     }
+    wrap.remove();
+  });
+});
+
+describe('the look alone: a plain input and adopt(root)', () => {
+  /**
+   * In a shadow root of its own, so the element's adoption into the document (the rows above) cannot carry the look
+   * here: only the `./look` entry's `adopt` can. The control is the same markup before the call.
+   */
+  it('a plain input marked data-vera-checkbox takes the look once its root adopts it; an unmarked one keeps the engine\'s', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    host.style.fontSize = '16px';
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<label><input type="checkbox" data-vera-checkbox name="a"> Marked</label><label><input type="checkbox" name="b"> Plain</label>';
+    const [marked, plain] = root.querySelectorAll('input');
+    expect(style(marked).appearance, `${ON}: CONTROL: before adopt, the engine's own control`).to.not.equal('none');
+    adopt(root);
+    expect(style(marked).appearance, `${ON}: adopted, the look`).to.equal('none');
+    expect(marked.clientWidth, `${ON}: the visible box at 16px`).to.be.closeTo(18, 0.5);
+    expect(box(marked).height, `${ON}: a 24px target`).to.be.at.least(24);
+    expect(style(plain).appearance, `${ON}: an unmarked input is left alone`).to.not.equal('none');
+    adopt(root);
+    expect(root.adoptedStyleSheets.length, `${ON}: adopted again, still one sheet`).to.equal(1);
+    expect(marked.hasAttribute('data-vera-look'), `${ON}: nothing is written onto the input`).to.equal(false);
+    host.remove();
+  });
+
+  it("adopt(document) on a page the element already styled adds no second sheet: the two share the root's one", async () => {
+    const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox>`);
+    const ours = () => document.adoptedStyleSheets.filter((sheet) => [...sheet.cssRules].some((rule) => (rule.selectorText ?? '').includes('data-vera-checkbox'))).length;
+    expect(ours(), `${ON}: CONTROL: the element adopted the look`).to.equal(1);
+    adopt(document);
+    expect(ours(), ON).to.equal(1);
     wrap.remove();
   });
 });

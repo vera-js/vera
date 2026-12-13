@@ -27,6 +27,11 @@
       "types": "./dist/development/vera-checkbox-element.d.ts",
       "development": "./dist/development/vera-checkbox-element.js",
       "default": "./dist/vera-checkbox-element.min.js"
+    },
+    "./look": {
+      "types": "./dist/development/vera-checkbox-look.d.ts",
+      "development": "./dist/development/vera-checkbox-look.js",
+      "default": "./dist/vera-checkbox-look.min.js"
     }
   },
   "sideEffects": [

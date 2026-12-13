@@ -80,6 +80,9 @@
       "@vera-components/*/week": [
         "./packages/components/*/src/week.ts"
       ],
+      "@vera-components/*/look": [
+        "./packages/components/*/src/look.ts"
+      ],
       "@vera-components/*": [
         "./packages/components/*/src/register.ts",
         "./packages/components/*/src/index.ts"
