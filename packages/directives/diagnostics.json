@@ -499,6 +499,14 @@
       "fix": "Write it in a data-vd-on-* handler, or put the value into state there and read the key here."
     },
     {
+      "code": "persist-overlap",
+      "params": [
+        "key"
+      ],
+      "message": "\"{key}\" overlaps another entry in the same persist list, so it is not persisted.",
+      "fix": "Persist the whole object or its parts, not both."
+    },
+    {
       "code": "persist-unavailable",
       "params": [],
       "message": "storage is unavailable — running live-only."

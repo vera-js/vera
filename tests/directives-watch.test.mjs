@@ -165,10 +165,9 @@ test('the loop cap recovers: a page settles, then works again', async () => {
   const carrier = host.querySelector('[data-vd-state]');
 
   /**
-   * The counter resets on a pass that fires NOTHING, which is the real settled signal — it reset on
-   * a microtask first, and microtasks flush between animation frames, so a watch writing once per
-   * frame reset its own counter every frame and could never trip. The consequence to pin is that a
-   * page changing a watched key many times over its life is never silenced.
+   * Each change here comes from outside, so each starts a fresh count (the shared cases below say
+   * how a cascade is told apart). The consequence to pin is that a page changing a watched key many
+   * times over its life is never silenced.
    */
   for (let i = 1; i <= 30; i++) {
     stateOf(carrier).n = i;
@@ -177,6 +176,162 @@ test('the loop cap recovers: a page settles, then works again', async () => {
   assert.equal(stateOf(carrier).seen, 30, 'thirty separate changes each fired — no cap in sight');
   assert.deepEqual(rejections(carrier).filter((r) => r.code === 'watch-loop'), [],
     'and nothing was mistaken for a loop');
+  host.remove();
+  await settled();
+});
+
+/**
+ * **The cap counts a watch's OWN cascade, never changes from outside** — the rule omni's watch shares, with these five
+ * cases agreed with it. A firing counts toward the cap only when every key it fires on holds exactly what a watch last
+ * wrote into the store that OWNS that key (the element declaring the key's root; `@` is the one page store); any other
+ * change starts a fresh count. The cap is exact: ten firings in one cascade run, the eleventh is refused before it runs.
+ *
+ * The cap used to reset only on a pass that fired nothing, and that pass comes from the re-run the body's OWN reads
+ * cause. A body that reads nothing — `{ n: { page: 1 } }`, the motivating case — never re-runs, so the eleventh
+ * keystroke in a search box was refused as a loop and the page's reset went silent for good.
+ */
+const loops = (el) => rejections(el).filter((r) => r.code === 'watch-loop').length;
+
+test('shared case 1: thirty outside changes to a watch whose body reads nothing: none is taken for a loop', async () => {
+  url('/list');
+  const host = await mount(`<div data-vd-state="{ n: 0, page: 3 }" data-vd-watch="{ n: { page: 1 } }"></div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  /** `page` is left alone between changes: moving it from outside gave the old cap the quiet pass that hid the bug. */
+  for (let i = 1; i <= 30; i++) {
+    stateOf(carrier).n = i;
+    await settled();
+  }
+  assert.equal(loops(carrier), 0, 'none of the thirty was taken for a loop');
+  stateOf(carrier).page = 3;
+  await settled();
+  stateOf(carrier).n = 31;
+  await settled();
+  assert.equal(stateOf(carrier).page, 1, 'and the watch still fires after them');
+  host.remove();
+  await settled();
+});
+
+test('shared case 2: a watch that feeds itself runs exactly ten times, then is stopped once', async () => {
+  url('/list');
+  const host = await mount(`<div data-vd-state="{ n: 0 }" data-vd-watch="{ n: { n: n + 1 } }"></div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  stateOf(carrier).n = 1;
+  await settled();
+  await settled();
+  assert.equal(stateOf(carrier).n, 11, 'the outside change to 1, then ten firings of its own');
+  assert.equal(loops(carrier), 1, 'the eleventh was refused, once');
+  host.remove();
+  await settled();
+});
+
+test('shared case 3: two watches feeding each other from one outside change stop inside that cascade', async () => {
+  url('/list');
+  const host = await mount(`
+    <div data-vd-state="{ a: 0, b: 0 }">
+      <i data-vd-watch="{ a: { b: a + 1 } }"></i><b data-vd-watch="{ b: { a: b + 1 } }"></b>
+    </div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  stateOf(carrier).a = 1;
+  await settled();
+  await settled();
+  const stops = loops(host.querySelector('i')) + loops(host.querySelector('b'));
+  assert.ok(stops >= 1, 'the chase was stopped and named');
+  assert.ok(stateOf(carrier).a + stateOf(carrier).b < 60, `within the cap, not run away (a=${stateOf(carrier).a}, b=${stateOf(carrier).b})`);
+  host.remove();
+  await settled();
+});
+
+test('shared case 4: a value a watch wrote into ANOTHER store under the same key is an outside change here', async () => {
+  url('/list');
+  /**
+   * The outer watch writes the outer `k`; the inner store declares its own `k`, set from outside to the same value each
+   * time. Provenance kept by key alone would count every inner firing as a cascade and stop it at ten.
+   */
+  const host = await mount(`
+    <div data-vd-state="{ k: 0, t: 0 }" data-vd-watch="{ t: { k: t } }">
+      <p data-vd-state="{ k: 0, seen: 0 }" data-vd-watch="{ k: { seen: seen + 1 } }"></p>
+    </div>`);
+  const outer = host.querySelector('div');
+  const inner = host.querySelector('p');
+  for (let i = 1; i <= 30; i++) {
+    stateOf(outer).t = i;
+    await settled();
+    stateOf(inner).k = i;
+    await settled();
+  }
+  assert.equal(stateOf(outer).k, 30, 'CONTROL: the outer watch wrote its own k each time');
+  assert.equal(stateOf(inner).seen, 30, 'every inner change fired');
+  assert.equal(loops(inner) + loops(outer), 0, 'and none was taken for a loop');
+  host.remove();
+  await settled();
+});
+
+test('shared case 5: a loop across two nested stores still stops', async () => {
+  url('/list');
+  const host = await mount(`
+    <div data-vd-state="{ a: 0 }">
+      <p data-vd-state="{ b: 0 }"><i data-vd-watch="{ a: { b: a + 1 } }"></i><b data-vd-watch="{ b: { a: b + 1 } }"></b></p>
+    </div>`);
+  const outer = host.querySelector('div');
+  const inner = host.querySelector('p');
+  stateOf(outer).a = 1;
+  await settled();
+  await settled();
+  assert.ok(loops(host.querySelector('i')) + loops(host.querySelector('b')) >= 1, 'the chase across the two stores was stopped');
+  assert.ok(stateOf(outer).a + stateOf(inner).b < 60, `within the cap (a=${stateOf(outer).a}, b=${stateOf(inner).b})`);
+  host.remove();
+  await settled();
+});
+
+test('an outside change to a key a watch writes runs one pass and fires nothing, as before the cap was rewritten', async () => {
+  url('/list');
+  /**
+   * The watch reads `box.x` on each pass, and `x` is an accessor that counts passes. A write subscribes the hook that
+   * makes it to the written key: the engine finds a key's owner with `key in store`, inside the hook (measured on the
+   * code before this change too, both builds: one pass). Noting what landed reads a key already subscribed, so it adds no
+   * pass; a second one here would be a new dependency.
+   */
+  const host = await mount(`<div data-vd-state="{ box: { x: 0 }, page: 3 }" data-vd-watch="{ box.x: { page: 1 } }"></div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  let reads = 0;
+  const counting = (value) => ({ get x() { reads++; return value; } });
+  stateOf(carrier).box = counting(5);
+  await settled();
+  assert.equal(stateOf(carrier).page, 1, 'CONTROL: the change to box.x fired the watch');
+  const passes = reads;
+  assert.ok(passes > 0, 'CONTROL: a pass reads the accessor');
+  stateOf(carrier).page = 7;
+  await settled();
+  assert.equal(reads, passes + 1, 'one pass, as the write path already subscribes it');
+  assert.equal(stateOf(carrier).page, 7, 'and it fired nothing: page keeps the outside value');
+  stateOf(carrier).box = counting(6);
+  await settled();
+  assert.ok(reads > passes, 'CONTROL: a change to what it reads still runs a pass');
+  host.remove();
+  await settled();
+});
+
+test('shared case 1b: a key a watch wrote, later changed from outside, is an outside change to the watch that reads it', async () => {
+  url('/list');
+  /**
+   * The note of what landed replaces the in-flight mark; left in place, every later outside change to `page` would read
+   * as a cascade and the second watch would be stopped after ten.
+   */
+  const host = await mount(`
+    <div data-vd-state="{ q: '', page: 3, hits: 0 }">
+      <i data-vd-watch="{ q: { page: 1 } }"></i><b data-vd-watch="{ page: { hits: hits + 1 } }"></b>
+    </div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  stateOf(carrier).q = 'a';
+  await settled();
+  assert.equal(stateOf(carrier).page, 1, 'CONTROL: the first watch wrote page');
+  const after = stateOf(carrier).hits;
+  for (let i = 2; i <= 31; i++) {
+    stateOf(carrier).page = i;
+    await settled();
+  }
+  assert.equal(stateOf(carrier).hits - after, 30, 'every outside page change fired the second watch');
+  assert.equal(loops(host.querySelector('b')), 0, 'and none was taken for a loop');
   host.remove();
   await settled();
 });

@@ -38,6 +38,12 @@ export type Ctx = {
   get: (key: string) => unknown;
   /** Write a context key (owner, else nearest carrier; `@key` writes the page store). */
   set: (key: string, value: unknown) => void;
+  /**
+   * The store that owns a key's root: the nearest carrier declaring it, the page store for `@key`,
+   * null when nothing declares it. An identity to key records by (`watch` keeps what it wrote per
+   * store), not a way around `get`/`set`.
+   */
+  owner: (key: string) => object | null;
   /** Run a parsed assignments object — every write goes through the store. */
   run: (assignments: ParsedObject) => void;
   /**

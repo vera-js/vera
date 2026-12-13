@@ -1471,7 +1471,10 @@ directive's attribute, `data-vd-*` in any namespace (so `data-foo-vd-bar` too, w
 `noframes` and `plaintext`; write those in markup or a component's template) · `on-*` (delegated: one root listener per event type,
 so swapped-in markup works from its first event; members `on-keydown-enter`, `on-outside-click`,
 `on-escape`, `on-window-*`, `on-document-*`, `init`, `on-submit`, `on-submit-native`) · `sync` ·
-`persist` · `every` · `focus-on` / `focus-trap` / `focus-return` · `doc-class` · `scroll-lock` ·
+`persist` (a comma list, `data-vd-persist="theme, cart.items"`, stored under `vd:<entry>`: a repeat counts once, an entry
+overlapping another in one list is refused as `persist-overlap` while the rest wire, and an entry is stored only once
+the visitor changes it from its declared default, so a site that changes its default still reaches a visitor who never
+chose; storage that throws runs live-only with `persist-unavailable`) · `every` · `focus-on` / `focus-trap` / `focus-return` · `doc-class` · `scroll-lock` ·
 `copy` · `scroll-to` · `watch`.
 
 **`wireActions({ name: fn })`** — the named escape hatch for the 1% the grammar cannot express.
@@ -1487,7 +1490,8 @@ the registry, which is what makes "what JavaScript can this page run" a question
 It does not fire on the first pass, so a shared link's `?q=ber&page=3` survives; and it is for
 changes you did NOT author (a link, a fetch, another component). Where you wrote the handler, put
 the reset in it: `{ q: $value, page: 1 }`. A watch that writes a key it watches is stopped with
-`watch-loop`.
+`watch-loop`: a firing counts toward the cap only when every key it fires on holds exactly what a watch last wrote
+into that key's store, so changes from outside never add up; ten firings in one cascade run, the eleventh is refused.
 
 
 **expressions pack** — optional tier, CSP-safe (no `eval`, no `Function`). Comparisons (`==` is

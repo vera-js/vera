@@ -636,8 +636,8 @@ const runAssignments = (el: Element, obj: ParsedObject) => {
  * **An EVENT's assignments run UNTRACKED** — the delegated `dispatch` and `runAttrAssignments` (direct `on-*`, `init`),
  * never `runAssignments` itself (2026-10-09). An effect that fires an event synchronously (`el.click()`) runs the
  * handler inside itself, and the handler's reads subscribed that effect: a self-feeding loop when it reads what it
- * writes. NOT `runAssignments`: `watch` runs its assignments from its own hook, and its loop cap resets on the re-run
- * its own reads cause (measured: untracking every assignment silenced a watch after 10 changes). Deliberate duplicate of
+ * writes. NOT `runAssignments`: `watch` runs its assignments from its own hook, and tells its own cascade by what it
+ * wrote rather than by those reads (interactions.ts). Deliberate duplicate of
  * the renderer's `dispatch` (renderer.ts, spread.ts), which explains why.
  */
 const runEvent = (el: Element, obj: ParsedObject) => (core().untrack ?? bakedUntrack)(() => runAssignments(el, obj));
@@ -916,6 +916,7 @@ const APPLY_PRIORITY = 30;
 const ctxFor = (el: Element, attr: string, selection: unknown): Ctx => ({
   get: (key) => readPath(el, { kind: 'path', negate: false, global: key.startsWith('@'), segments: (key.startsWith('@') ? key.slice(1) : key).split('.') }),
   set: (key, value) => writeKey(el, key, value),
+  owner: (key) => (key.startsWith('@') ? page() : ownerOf(el, key.includes('.') ? key.slice(0, key.indexOf('.')) : key)),
   run: (obj) => runAssignments(el, obj as ParsedObject),
   /** Left to the minifier (one caller since its export went): forcing a call here read ~10% slower on Firefox's root
    *  n100 than the inlined form, 2026-12-05; inlined, it adds one function site in the engine and standalone bundles. */

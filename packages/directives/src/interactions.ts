@@ -335,6 +335,21 @@ const init: Directive = {
  * `?q=ber&page=3` loaded, breaking the query pack's guarantee that a shared link reproduces what
  * the sender saw — the feature sabotaging the feature it exists to serve.
  */
+/**
+ * What a watch last wrote, per store that owns the key (`@` keys under the page store). Shared by every watch, because a
+ * cascade crosses elements: one watch writes `b`, another fires on it. Keyed weakly by the store, so a removed carrier's
+ * record goes with it.
+ */
+const written = new WeakMap<object, Map<string, unknown>>();
+/** A key's root name inside its store: `@cart.items` → `cart`. Sliced, not split: it runs on every firing. */
+const rootOf = (key: string): string => {
+  const from = key.startsWith('@') ? 1 : 0;
+  const dot = key.indexOf('.', from);
+  return key.slice(from, dot < 0 ? key.length : dot);
+};
+/** A write in flight: whatever a pass sees under this mark, a watch is writing it now. */
+const WRITING = {};
+
 const watch: Directive = {
   name: 'watch',
   value: 'object',
@@ -346,14 +361,14 @@ const watch: Directive = {
   setup(_el, ctx) {
     const previous = new Map<string, unknown>();
     /**
-     * **The run cap resets on a QUIET pass, not on a timer** (design §16: per element, per settle).
+     * **The cap counts this watch's cascade, told by provenance** (design §16; the rule omni's watch shares). A firing
+     * counts only when every key it fires on holds exactly what a watch last wrote into the store that owns it; any
+     * other change starts a fresh count. Ten firings in one cascade run, the eleventh is refused before it runs.
      *
-     * It reset on a microtask first, which is not a settle and does not behave like one: core
-     * schedules re-runs on animation frames, and microtasks flush between them — so a watch writing
-     * once per frame reset its own counter every frame and would have looped for ever, while a
-     * burst inside one frame tripped correctly. A pass that fires NOTHING is the real settled
-     * signal, it needs no scheduling at all, and it deleted two variables and a `queueMicrotask`
-     * along with the bug.
+     * It reset on a pass that fired nothing before, and that pass only comes from the re-run the body's own reads
+     * cause: a body that reads nothing, `{ q: { page: 1 } }`, never re-ran, so the eleventh keystroke in a search box
+     * was refused as a loop (19 of 30 outside changes refused, both builds). A microtask reset before that let a watch
+     * writing once per frame loop for ever. Provenance needs neither a re-run nor a timer.
      */
     let runs = 0;
     return {
@@ -386,11 +401,23 @@ const watch: Directive = {
           if (known && !sameValue(before, now)) firing.push(key);
         }
 
-        if (!firing.length) {
-          runs = 0;
-          return;
+        if (!firing.length) return;
+        /**
+         * A cascade only if every firing key holds what a watch last wrote. A loop with a flag, not `firing.every(…)`: the
+         * arrow it took was a closure allocated on every pass that fires, and this runs once per change.
+         */
+        let cascade = true;
+        for (const key of firing) {
+          const store = ctx.owner(key) as Record<string, unknown> | null;
+          const last = store && written.get(store);
+          const name = rootOf(key);
+          if (!last || !last.has(name) || (last.get(name) !== WRITING && !sameValue(last.get(name), store![name]))) {
+            cascade = false;
+            break;
+          }
         }
-        if (++runs > 10) {
+        runs = cascade ? runs + 1 : 1;
+        if (runs > 10) {
           ctx.reject('watch-loop');
           return;
         }
@@ -400,7 +427,30 @@ const watch: Directive = {
             ctx.reject('watch-entry-not-object', [key]);
             continue;
           }
-          ctx.run(body as never);
+          /**
+           * Noted twice: as WRITING before the run, because a write can re-run a watch's hook synchronously inside it
+           * (measured: the nested pass found no record and counted afresh, without end), then as what landed. The second
+           * note is in `finally`: a mark left at WRITING by a run that threw would make every later change from outside
+           * count as a cascade, the false stop this rule exists to end. No markup was found that makes a run throw (a
+           * refused write is a rejection, not an exception), so this is a guard rather than a measured path. Each target's
+           * owner is walked to once: the record, the store and the name are kept flat for the second note.
+           */
+          const noted: unknown[] = [];
+          for (const target of Object.keys(body as object)) {
+            const store = ctx.owner(target) as Record<string, unknown> | null;
+            if (!store) continue;
+            let last = written.get(store);
+            if (!last) written.set(store, (last = new Map()));
+            const name = rootOf(target);
+            last.set(name, WRITING);
+            noted.push(last, store, name);
+          }
+          try {
+            ctx.run(body as never);
+          } finally {
+            for (let i = 0; i < noted.length; i += 3)
+              (noted[i] as Map<string, unknown>).set(noted[i + 2] as string, (noted[i + 1] as Record<string, unknown>)[noted[i + 2] as string]);
+          }
         }
       },
     };
@@ -522,32 +572,97 @@ const sync: Directive = {
 
 /**
  * `persist` — BOTH halves owned here so forgetting one is impossible (§10): setup restores, the
- * reflection saves. Storage failures (private mode) degrade to live-only with a note; keys are
- * author-global by design, prefixed `vd:`.
+ * reflection saves. Storage failures (private mode) degrade to live-only with one note; keys are
+ * author-global by design, prefixed `vd:`. The rules below are shared with omni's persist.
+ *
+ * **A comma list, each entry on its own**: `"theme, cart.items"`. A repeated entry counts once; an
+ * entry that overlaps another in the same list (`cart` and `cart.items`, either order) is refused
+ * as `persist-overlap`, naming the later one, while the rest wire. Siblings (`cart.items,
+ * cart.total`) do not overlap. A dotted entry restores by writing its root with that one path
+ * replaced, because a path cannot be written (`key-not-writable`).
+ *
+ * **Nothing is stored until the visitor changes it.** Saving on every apply stored the declared
+ * default at the first visit, so a site that later changed its default never reached a visitor
+ * who had never chosen. An entry is saved once its value differs from the default it was declared
+ * with, or when a stored choice was restored; from then on every change is saved.
  */
 const persist: Directive = {
   name: 'persist',
   value: 'literal',
-  docs: { summary: 'Persists one state key to localStorage — restores on setup, saves on change.', example: 'data-vd-persist="theme"' },
+  docs: { summary: 'Persists state keys to localStorage — a comma list; restores on setup, saves once the visitor changes one.', example: 'data-vd-persist="theme, cart.items"' },
   setup(_el, ctx) {
-    let key = '';
+    /** Per entry: the default it was declared with, and whether the visitor has chosen. */
+    let entries = new Map<string, { base: unknown; chosen: boolean }>();
+    let source: string | null = null;
+    let live = false;
+    /** Writes a path by replacing its root with a copy holding the new value at that path. */
+    const put = (key: string, value: unknown) => {
+      const [head, ...rest] = key.split('.');
+      const copy = (from: unknown, at: number): unknown => {
+        if (at === rest.length) return value;
+        const into = (Array.isArray(from) ? [...from] : { ...(from as object) }) as Record<string, unknown>;
+        into[rest[at]!] = copy(from !== null && typeof from === 'object' ? (from as Record<string, unknown>)[rest[at]!] : undefined, at + 1);
+        return into;
+      };
+      ctx.set(head!, copy(ctx.get(head!), 0));
+    };
     return {
       apply: (_element: Element, value: unknown) => {
-        const next = String(value ?? '');
-        if (next !== key) {
-          key = next;
-          try {
-            const stored = localStorage.getItem(`vd:${key}`);
-            if (stored !== null) ctx.set(key, JSON.parse(stored));
-          } catch {
-            ctx.reject('persist-unavailable');
-            return;
+        const text = String(value ?? '');
+        if (text !== source) {
+          source = text;
+          const next = new Map<string, { base: unknown; chosen: boolean }>();
+          for (const raw of text.split(',')) {
+            const key = raw.trim();
+            if (!key || next.has(key)) continue;
+            if ([...next.keys()].some((other) => key.startsWith(`${other}.`) || other.startsWith(`${key}.`))) {
+              ctx.reject('persist-overlap', [key]);
+              continue;
+            }
+            let entry = entries.get(key);
+            if (!entry) {
+              entry = { base: ctx.get(key), chosen: false };
+              if (!live) {
+                let stored: string | null = null;
+                try {
+                  stored = localStorage.getItem(`vd:${key}`);
+                } catch {
+                  /** One note per element, however long its list: the console then says it once per page. */
+                  live = true;
+                  ctx.reject('persist-unavailable');
+                }
+                if (stored !== null) {
+                  /**
+                   * A value that does not parse is ignored for this entry alone: the default stands, and one damaged key does
+                   * not stop the rest of the list from being remembered. The text is left in place, not removed: a format
+                   * a newer deploy wrote and an older one cannot read survives a rollback, and the visitor's next change
+                   * overwrites it.
+                   */
+                  let parsed: unknown;
+                  try {
+                    parsed = JSON.parse(stored);
+                    entry.chosen = true;
+                  } catch {
+                    /* ignored: see above */
+                  }
+                  if (entry.chosen) put(key, parsed);
+                }
+              }
+            }
+            next.set(key, entry);
           }
+          entries = next;
         }
-        try {
-          localStorage.setItem(`vd:${key}`, JSON.stringify(ctx.get(key)));
-        } catch {
-          /* saving best-effort; the restore note already told the story */
+        if (live) return;
+        for (const [key, entry] of entries) {
+          const now = ctx.get(key);
+          if (!entry.chosen && sameValue(now, entry.base)) continue;
+          entry.chosen = true;
+          try {
+            localStorage.setItem(`vd:${key}`, JSON.stringify(now));
+          } catch {
+            /* saving best-effort; the restore note already told the story */
+          }
         }
       },
     };

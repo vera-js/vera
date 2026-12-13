@@ -149,6 +149,7 @@ export const PROSE: Record<string, Prose> = {
   'loader-loaded-nothing': (suffix: string) => [`a module loaded for "${suffix}" but registered nothing by that name.`, `The module must call wireDirectives with a matching directive.`],
   'no-carrier': (key: string) => [`a write to "${key}" found no data-vd-state ancestor.`, `Add one, or use an @page key.`],
   'origin-not-url': (detail: string) => [`allowedOrigins entry ${detail} is not a url; ignoring it.`, `Write the full origin, for example "https://api.example".`],
+  'persist-overlap': (key: string) => [`"${key}" overlaps another entry in the same persist list, so it is not persisted.`, `Persist the whole object or its parts, not both.`],
   'persist-unavailable': () => [`storage is unavailable — running live-only.`],
   'query-no-keys': () => [`data-vd-query needs one or more state keys.`, `Write data-vd-query="q tag page".`],
   'list-bad-selector': (selector: string) => [`"${selector}" is not a selector.`],
