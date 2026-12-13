@@ -186,6 +186,11 @@ it('components: at the last plate the side nav is still in view, scrolls on its 
   expect(side !== null && win.getComputedStyle(side).display !== 'none', 'CONTROL: the side nav is shown at this width').to.equal(true);
   expect(side.scrollHeight > side.clientHeight, `the nav scrolls on its own: its list is taller than its box (${side.scrollHeight} > ${side.clientHeight})`).to.equal(true);
   const plates = doc.querySelectorAll('section.plate');
+  /**
+   * The page scrolls smoothly, so each scrollTo below starts an ease the next one restarts, and the row read wherever the
+   * ease had got to. The page root scrolls at once while this row runs, so it reads the page's end itself.
+   */
+  doc.documentElement.style.scrollBehavior = 'auto';
 
   const last = doc.querySelector(`.side a[href="#${plates[plates.length - 1].id}"]`);
   const where = () => `scrollY ${Math.round(win.scrollY)}, window ${win.innerHeight}, page ${doc.documentElement.scrollHeight}, last plate top ${Math.round(plates[plates.length - 1].getBoundingClientRect().top)}, current ${doc.querySelector('.side a[aria-current="true"]')?.getAttribute('href') ?? 'none'}`;
@@ -198,11 +203,27 @@ it('components: at the last plate the side nav is still in view, scrolls on its 
   } catch (error) {
     throw new Error(`${error.message} (${where()})`);
   }
-  await until(() => side.getBoundingClientRect().top >= 0 && side.getBoundingClientRect().top < win.innerHeight, 'the nav in the window at the last plate', 2000);
-  const link = last.getBoundingClientRect();
-  const box = side.getBoundingClientRect();
-  expect(link.top >= box.top - 1 && link.bottom <= box.bottom + 1, `the current link inside the nav's view (${link.top}..${link.bottom} in ${box.top}..${box.bottom})`).to.equal(true);
+  /**
+   * What a reader needs at the last plate: the current link on screen, inside the nav's own view. The nav's TOP may leave
+   * the window there: a sticky element stays inside its container, and at the page's end the layout's bottom padding and
+   * the footer push it up (156 px at a 700 px window, Chromium, Windows; before the root scrolled at once, the row read
+   * mid-ease and missed it; the Firefox timeout seen once was likely a run that reached the end). A nav that scrolled away with the
+   * page would put the link off screen.
+   */
+  const shown = () => {
+    const link = last.getBoundingClientRect();
+    const box = side.getBoundingClientRect();
+    return link.top >= Math.max(box.top, 0) - 1 && link.bottom <= Math.min(box.bottom, win.innerHeight) + 1;
+  };
+  try {
+    await until(shown, 'the current link on screen, inside the nav', 2000);
+  } catch (error) {
+    const link = last.getBoundingClientRect();
+    const box = side.getBoundingClientRect();
+    throw new Error(`${error.message} (link ${Math.round(link.top)}..${Math.round(link.bottom)}, nav ${Math.round(box.top)}..${Math.round(box.bottom)}, ${where()})`);
+  }
   win.scrollTo(0, 0);
+  doc.documentElement.style.scrollBehavior = '';
 });
 
 it('components: the editors are live, CodeMirror loaded by the page\'s import map (the page load, then up to 10 s for both)', async function () {
