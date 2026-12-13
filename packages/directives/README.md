@@ -66,7 +66,7 @@ re-exports every pack, while a typical app wires the engine plus expressions and
 | `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 923 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
 | `@verajs/directives/core` | <!--size:directives-core.gzip.bytes-->1 985 B<!--/size:directives-core.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 452 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
-| `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 714 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
+| `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->4 738 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 257 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
 | `@verajs/directives/sensors` | <!--size:directives-sensors.gzip.bytes-->3 203 B<!--/size:directives-sensors.gzip.bytes--> | environment → state |
 | `@verajs/directives/remote` | <!--size:directives-remote.gzip.bytes-->4 141 B<!--/size:directives-remote.gzip.bytes--> | server-driven interactions |
