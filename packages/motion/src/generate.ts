@@ -74,7 +74,9 @@ export const mergeBandsForWidth = (
 ): RawKeyframe[] => {
   const merged: RawKeyframe[] = [...keyframes];
   for (const band of bands) {
-    if (width < band.min || width > band.max) continue;
+    /** Half-open, [min, max + 1): a band's max is a whole pixel, and a fractional width (767.5 on a zoomed or
+     *  high-DPR page) between `max` and the next band's `min` is the lower band's, as the @media query below says. */
+    if (width < band.min || width >= band.max + 1) continue;
     for (const k of band.keyframes) {
       /** Linear scan, not a keyed map: keyframe counts are 2-6, and this is smaller. */
       const at = merged.findIndex((m) => m.position === k.position && m.positionUnit === k.positionUnit);
@@ -912,8 +914,14 @@ const nativeRangeFor = (parsed: ParsedElement): string | null => {
        *  It switches the WHOLE name list: every entry's timing function and delay stay positional,
        *  so the list length never changes. */
       ...segments.map((segment, i) => {
-        const query = [segment.min > 0 ? `(min-width: ${segment.min}px)` : '',
-          Number.isFinite(segment.max) ? `(max-width: ${segment.max}px)` : ''].filter(Boolean).join(' and ');
+        /**
+         * Range syntax, half-open `[min, max + 1)`: the next segment begins at `max + 1`, so a fractional width between
+         * them belongs to this one. `(max-width: 767px)` beside `(min-width: 768px)` matched NEITHER at 767.5, and no band
+         * applied (omni's §29, 2026-12-13). A segment covering every width (a `[0+]` band) is `all`: an empty query wrote
+         * `@media  { … }`, invalid, so the band never applied. Range syntax predates `linear()`, which this file emits.
+         */
+        const query = [segment.min > 0 ? `(width >= ${segment.min}px)` : '',
+          Number.isFinite(segment.max) ? `(width < ${segment.max + 1}px)` : ''].filter(Boolean).join(' and ') || 'all';
         return `@media ${query} { ${on}[data-vm-motion] { animation-name: ${segmentNames[i]!.join(', ')}; } }`;
       }),
     ];

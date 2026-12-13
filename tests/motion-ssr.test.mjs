@@ -143,9 +143,9 @@ test('a width band emits its segments and switches, switches after the element r
   const report = renderMotion(doc);
   assert.equal(report.rendered, 1);
   const css = doc.head.querySelector('style[data-vm-sheet="motion"]').textContent;
-  assert.match(css, /@media \(max-width: 560px\)/, 'the band is an @media switch');
+  assert.match(css, /@media \(width < 561px\)/, 'the band is an @media switch, half-open at max + 1');
   const marker = doc.querySelector('[data-vm-motion]').getAttribute('data-vm-motion');
   assert.ok(css.indexOf(`[data-vm-motion="${marker}"][data-vm-motion] { animation:`) <
-    css.indexOf('@media (max-width: 560px)'),
+    css.indexOf('@media (width < 561px)'),
   'cascade order: the switch enters AFTER the element rule or it loses everywhere');
 });
