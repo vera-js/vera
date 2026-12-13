@@ -306,6 +306,12 @@ export const PROSE: Record<string, Prose> = {
   'motion-property-writes-nothing': (key) => [
     `wiring was given the property "${key}" with no cssProperty, cssFunction or apply, so it has no way to write anything.`,
   ],
+  /** Development only: activation runs in phases across a batch, and a record field read before its batch's write
+   *  pass would read a value that is not the element's yet. Unreachable from the public API. */
+  'motion-read-before-batch': (key) => [
+    `${key} was read before its activation batch finished.`,
+    'This should be unreachable — please report the value that did this.',
+  ],
   'motion-regenerate-failed': () => [
     'a re-measure produced no rules for this element; keeping the previous ones.',
     'This should be unreachable — please report the value that did this.',

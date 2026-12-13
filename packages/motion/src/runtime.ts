@@ -16,7 +16,7 @@ import { functionFor } from './functions.js';
 
 import { verifyDelivered } from './verify.js';
 import { cessions } from './cede.js';
-import { CLOSEST_OPEN } from './schema.js';
+import { CLOSEST_OPEN, problemLine } from './schema.js';
 import { acquire, release, ensureProperty, setTails, STAGGER_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { syncTo, rampTo, dispose } from './drive.js';
@@ -485,7 +485,7 @@ const markPhased = (element: RuntimeElement): void => {
   for (const key of Object.keys(PHASED_DEFAULTS)) {
     Object.defineProperty(element, key, {
       configurable: true, enumerable: true,
-      get() { throw new Error(`[vera] motion: ${key} was read before its activation batch finished`); },
+      get() { throw new Error(problemLine('motion-read-before-batch', [key], 'activation')); },
     });
   }
 };

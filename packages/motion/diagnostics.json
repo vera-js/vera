@@ -494,6 +494,14 @@
       "fix": "Like {key}: '0% 0, 100% 1'."
     },
     {
+      "code": "motion-read-before-batch",
+      "params": [
+        "key"
+      ],
+      "message": "{key} was read before its activation batch finished.",
+      "fix": "This should be unreachable — please report the value that did this."
+    },
+    {
       "code": "motion-regenerate-failed",
       "params": [],
       "message": "a re-measure produced no rules for this element; keeping the previous ones.",
