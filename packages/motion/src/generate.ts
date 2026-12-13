@@ -117,6 +117,36 @@ type Grouped = {
  */
 
 
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
+
+/** The independent longhand (`translate`, `rotate`, `scale`) a transform member flips to. */
+const longhandOf = (a: ElementMotion): string => {
+  const fn = a.property.cssFunction!;
+  return fn.startsWith('translate') ? 'translate' : fn.startsWith('rotate') ? 'rotate' : 'scale';
+};
+
+/**
+ * Whether the independent-transform flip CAN hold an element's transforms — its guards, shared by
+ * two paths (an ease split across groups, a misaligned split inside one group). "Where possible"
+ * (the spec's words) is checked, not assumed: `skew-*` has no independent property; `rotate` holds
+ * ONE axis; `scale` beside `scale-x`/`scale-y` would need a per-stop product, which linear
+ * interpolation between stops would then get wrong mid-interval; a perspective prefix has no
+ * longhand. Module-level and called only when a split asks, so the common element pays nothing.
+ */
+const canFlip = (members: readonly ElementMotion[], transformPrefix: string): boolean => {
+  let rotates = 0, scale = false, scaleAxis = false;
+  if (transformPrefix) return false;
+  for (const a of members) {
+    const fn = a.property.cssFunction!;
+    if (fn.startsWith('skew')) return false;
+    if (fn.startsWith('rotate')) rotates++;
+    const key = a.property.key;
+    if (key === 'scale') scale = true;
+    else if (key === 'scale-x' || key === 'scale-y') scaleAxis = true;
+  }
+  return rotates < 2 && !(scale && scaleAxis);
+};
+
 export const generateSimple = (parsed: ParsedElement, geometry?: GeometryContext): Generated | null => {
   /** A TICK-ONLY element is a real shape — `{ scroll: '…', function: 'drawFrame' }` — and generates
    *  no CSS at all: zero groups, zero rules. It rides this path for the drive machinery (chase,
@@ -436,19 +466,8 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
   if (transitionEmission) return transitionEmission;
 
   const transformMembers = parsed.animations.filter((a) => a.property.category === 'transform');
-  const fn = (a: ElementMotion): string => a.property.cssFunction!;
-  const longhandOf = (a: ElementMotion): string => fn(a).startsWith('translate') ? 'translate'
-    : fn(a).startsWith('rotate') ? 'rotate' : 'scale';
-  /**
-   * Whether the independent-transform flip below CAN hold this element's transforms — its guards,
-   * read once, because two paths use them: an ease split across groups, and a misaligned split
-   * inside one group.
-   */
-  const flippable = !transformPrefix
-    && !transformMembers.some((a) => fn(a).startsWith('skew'))
-    && transformMembers.filter((a) => fn(a).startsWith('rotate')).length < 2
-    && !(transformMembers.some((a) => a.property.key === 'scale')
-      && transformMembers.some((a) => a.property.key === 'scale-x' || a.property.key === 'scale-y'));
+  /** Read only when a split asks (see `canFlip`): the common, aligned element never pays its scans. */
+  let flippable: boolean | undefined;
 
   /**
    * MISALIGNED STOPS UNDER ONE NON-LINEAR EASE split per TARGET property (8d). This shape used
@@ -475,12 +494,14 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
     const union = new Set(members.flatMap((m) => m.keyframes.map((f) => f.position)));
     return members.every((m) => m.keyframes.length === union.size);
   };
-  const misaligned: string[] = [];
+  /** Born only when a place drops its curve, so the common element allocates nothing here. */
+  let misaligned: string[] | undefined;
   for (let i = groups.length - 1; i >= 0; i--) {
     const group = groups[i]!;
     if (group.ease === 'linear' || group.members.length < 2 || alignedIn(group.members)) continue;
     const buckets = new Map<string, ElementMotion[]>();
     for (const member of group.members) {
+      if (member.property.category === 'transform') flippable ??= canFlip(transformMembers, transformPrefix);
       const target = member.property.category === 'transform'
         ? (flippable ? longhandOf(member) : 'transform')
         : member.property.category === 'filter' ? 'filter'
@@ -497,13 +518,13 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
          *  many places drop it (omni's rule, so both engines list the same places). */
         for (const m of members) {
           const at = m.ease !== undefined ? `${m.property.key}.ease` : 'ease';
-          if (at !== 'ease' || (!misaligned.includes('ease') && !where.includes('ease'))) where.push(at);
+          if (at !== 'ease' || (!misaligned?.includes('ease') && !where.includes('ease'))) where.push(at);
         }
         subs.push({ ease: 'linear', varName: group.varName, members });
       } else subs.push({ ease: group.ease, varName: group.varName, members });
     }
     /** Walking groups from the end, so each group's places go IN FRONT: author order overall. */
-    misaligned.unshift(...where);
+    if (where.length) (misaligned ??= []).unshift(...where);
     groups.splice(i, 1, ...subs);
   }
 
@@ -524,11 +545,12 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
    * "Where possible" (the spec's words) is checked, not assumed: `skew-*` has no independent
    * property; `rotate` holds ONE axis; `scale` beside `scale-x`/`scale-y` would need a per-stop
    * product, which linear interpolation between stops would then get wrong mid-interval. Each of
-   * those answers null — `flippable` above. Two groups claiming one longhand collide, as two
+   * those answers null — `canFlip` below. Two groups claiming one longhand collide, as two
    * entries writing one property always do, and answer null too.
    */
   const flip = groups.filter((g) => g.members.some((a) => a.property.category === 'transform')).length > 1;
   if (flip) {
+    flippable ??= canFlip(transformMembers, transformPrefix);
     if (!flippable) return null;
     const longhandOwner = new Map<string, Grouped>();
     for (const group of groups) {
@@ -901,7 +923,7 @@ const nativeRangeFor = (parsed: ParsedElement): string | null => {
   const [elementRule = '', nativeRule = '', ...segmentMedia] = rulesFor(hash);
   for (const [i] of segments.entries()) segments[i]!.media = segmentMedia[i]!;
 
-  return {
+  const generated: Writable<Generated> = {
     hash,
     mode: 'seek',
     activeRule: '',
@@ -917,8 +939,12 @@ const nativeRangeFor = (parsed: ParsedElement): string | null => {
      *  runtime skips delivery entirely on zero groups. */
     elementStyle: generatedGroups.length ? declarations : '',
     elementRule,
-    ...(misaligned.length ? { misaligned } : {}),
   };
+  /** Set after the literal, not spread into it: a spread builds every element's object on the
+   *  generic copy path (+1.3% on the server's steady renderMotion), for a field only a dropped
+   *  curve carries. */
+  if (misaligned) generated.misaligned = misaligned;
+  return generated;
 };
 
 /**
