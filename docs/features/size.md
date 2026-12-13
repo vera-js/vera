@@ -167,7 +167,7 @@ describing the bytes honestly.)*
 | `@verajs/motion/host-ssr` | 4 933 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
 | `@verajs/motion/presets` | 490 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
-| `@verajs/motion/starter` | 6 006 B | the reveal page in one file: the kernel, the lean host, play-once and presets |
+| `@verajs/motion/starter` | 6 014 B | the reveal page in one file: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 366 B | staggered children for the lean host |
 | `@vera-components/select` | 11 254 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox |
 | `@vera-components/select/elements` | 11 190 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |

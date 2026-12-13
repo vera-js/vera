@@ -31,7 +31,7 @@ for the lean host's elements).
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
-| `./starter` | <!--size:motion-starter.gzip.bytes-->6 006 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./transition` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
+| `./starter` | <!--size:motion-starter.gzip.bytes-->6 014 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./transition` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.
