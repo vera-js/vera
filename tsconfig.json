@@ -90,12 +90,6 @@
         "./packages/components/*/src/register.ts",
         "./packages/components/*/src/index.ts"
       ],
-      "@vera-hooks/*/internal": [
-        "./packages/hooks/*/src/internal.ts"
-      ],
-      "@vera-hooks/*": [
-        "./packages/hooks/*/src/index.ts"
-      ],
       "@verajs/autoloader": [
         "./packages/autoloader/src/index.ts"
       ],
@@ -105,6 +99,13 @@
       /** The kernel, for `@verajs/motion/starter`, the one bundle that carries it beside the motion host. */
       "@verajs/directives/core": [
         "./packages/directives/src/kernel.ts"
+      ],
+      /** One entry per hook, each its own `src/<hook>/`; roving-focus's first-party seam by its exact name. */
+      "@verajs/hooks/roving-focus/internal": [
+        "./packages/hooks/src/roving-focus/internal.ts"
+      ],
+      "@verajs/hooks/*": [
+        "./packages/hooks/src/*/index.ts"
       ],
       "@verajs/inserts": [
         "./packages/inserts/src/index.ts"

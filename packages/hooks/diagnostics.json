@@ -1,0 +1,65 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "anchor-clipped",
+      "params": [
+        "ancestor"
+      ],
+      "message": "the layer's containing block is inside {ancestor}, which clips its overflow, so the layer can be cut off where it overflows it.",
+      "fix": "Move the layer out of the clipping ancestor (to the body, or into the top layer as a popover)."
+    },
+    {
+      "code": "anchor-layer-hidden",
+      "params": [],
+      "message": "open() was called while the layer is not shown (not in the document, or display: none), so it has no size to place by.",
+      "fix": "Show the layer first, then call open()."
+    },
+    {
+      "code": "anchor-rotated",
+      "params": [],
+      "message": "the layer's containing block is rotated or skewed, so the layer cannot be placed on its target: a translation and a scale are corrected for, nothing more.",
+      "fix": "Move the layer out of the rotated ancestor (to the body, or into the top layer as a popover)."
+    },
+    {
+      "code": "anchor-target-removed",
+      "params": [],
+      "message": "the target left the document while the layer was open, so the layer was closed: there is nothing left to place it on.",
+      "fix": "Close the layer before removing its target, or keep the target in the document while it is open."
+    },
+    {
+      "code": "labeled-cross-root",
+      "params": [
+        "part"
+      ],
+      "message": "its {part} is in a different root from the control, so it was not wired: an id reference cannot cross a shadow boundary.",
+      "fix": "Put the part and the control in the same root."
+    },
+    {
+      "code": "labeled-id-token",
+      "params": [
+        "part"
+      ],
+      "message": "its {part}'s id holds whitespace, so it cannot be one token of aria-describedby or aria-labelledby, and was left out.",
+      "fix": "Give the part an id without spaces, or none and labeled will give it one."
+    },
+    {
+      "code": "labeled-unnamed",
+      "params": [],
+      "message": "the control has no accessible name after wiring: no label, no wrapping <label>, and no aria-label, aria-labelledby or title.",
+      "fix": "Hand labeled a label, or name the control yourself."
+    },
+    {
+      "code": "roving-focus-foreign",
+      "params": [],
+      "message": "was handed to focus(), but it is skipped or not one of the group's items, so nothing moved.",
+      "fix": "Pass an item that items() returns and skip() keeps."
+    },
+    {
+      "code": "roving-focus-none",
+      "params": [],
+      "message": "has no reachable item: every item is skipped (disabled by default), so the group has no tab stop and the keyboard cannot reach it.",
+      "fix": "Leave at least one item enabled, or pass a skip that keeps one."
+    }
+  ]
+}

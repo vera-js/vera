@@ -44,7 +44,8 @@ const LISTED = [
     tables: ['src/hydration-diagnostics.ts', 'src/renderer-diagnostics.ts', 'src/spread-diagnostics.ts', 'src/tag-diagnostics.ts', 'src/keyed-diagnostics.ts', 'src/elements-diagnostics.ts', 'src/slots-diagnostics.ts', 'src/hydrate-slots-diagnostics.ts', 'src/native-elements-diagnostics.ts', 'src/portal-diagnostics.ts', 'src/until-diagnostics.ts'],
     sources: SOURCES,
   },
-  { name: 'hooks/roving-focus', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  /** The hooks: one package, a table per hook that prints, merged into its one diagnostics.json. */
+  { name: 'hooks', tables: ['src/anchor/diagnostics.ts', 'src/labeled/diagnostics.ts', 'src/roving-focus/diagnostics.ts'], sources: SOURCES },
   { name: 'components/field', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/icon', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/kbd', tables: ['src/diagnostics.ts'], sources: SOURCES },
@@ -113,8 +114,6 @@ const LISTED = [
   { name: 'autoloader', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'inserts', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/select', tables: ['src/diagnostics.ts'], sources: SOURCES },
-  { name: 'hooks/labeled', tables: ['src/diagnostics.ts'], sources: SOURCES },
-  { name: 'hooks/anchor', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'router', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'hot', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'lite', tables: ['src/diagnostics.ts'], sources: SOURCES },
