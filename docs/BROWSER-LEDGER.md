@@ -813,6 +813,22 @@ from another machine, or after that is undone, has a variable changed.
   browser row that asserts a transition styles the element before the change that starts it (the draw-in and
   reduced-motion rows read the unchecked box first), and the element relies on the same rule for a box checked at load,
   which paints drawn. (2026-12-15.)
+- **An escaped `<` in a media query is an unknown condition, false at every width; it is not serialized as `not all`.**
+  Chromium 159, Firefox 159 and WebKit 27 (Playwright 1.65.1, headless, macOS): `@media (width \3c  99999px)` keeps its
+  text as the rule's media (WebKit writes it back as `(width \< 99999px)`) and `matchMedia` of it is false, while
+  `(width < 99999px)` matches; jsdom accepted the escaped form as a range. Outside a string, CSS tokenizes the escape
+  as an identifier, not the `<` delimiter. Consequence: motion's server escapes every `<` in a served sheet (so no value
+  can close the `<style>`) except a width band's own `(width < Npx)`, which it writes from numbers; escaped, every band
+  below its maximum never applied. `tests/browser/motion-ssr-bands.test.js` pins both halves on each engine.
+  (2026-12-14.)
+- **A paused animation with a negative delay on a 1 s duration paints its keyframes at that progress, list entries
+  included, and a single longhand value repeats across the list.** Chromium 159, Firefox 159 and WebKit 27 (Playwright
+  1.65.1, headless, macOS): `animation-timeline: auto; animation-duration: 1s; animation-play-state: paused;
+  animation-iteration-count: 1; animation-direction: normal; animation-delay: calc(var(--vm-rest, 1) * -1s)` over an
+  element's seek animations (fill `both`, linear keyframes) paints opacity 0 → 1 and translate 100px → 0 at rest 0, 0.5
+  and 1, for one animation and for a list of two. At −1 s the fill paints the end. (Whether the element was also on
+  the native view-timeline tier was not asserted.) Consequence: motion's reduced-motion rest is this one tail for every seek element, with no
+  group count and no variable names; `tests/browser/motion-reduced-rest.test.js` pins it. (2026-12-14.)
 
 ## Rendering, frames and timing
 
