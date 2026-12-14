@@ -136,12 +136,14 @@ let preferencesWatched = false;
 
 const animationOn = (): boolean => wanted && !(following && (reducedMotion || (watchTouch && touchDisabled)));
 /**
- * **Resting, the third state** (the reduced-motion rest): the page follows a visitor who asked for less motion, and
- * nothing outranks that. Elements stay activated (marked, their rules delivered) and NOTHING drives them; each rests at
- * one point, which the reduced tail paints from its inline `--vm-rest` (`rest.ts`). Precedence: an explicit
- * `disableMotion()` (`wanted` false) and touch-disable clear as before; `enableMotion()` stops following, so it runs.
+ * **Resting, the third state** (the reduced-motion rest): the page follows a visitor who asked for less motion.
+ * Elements stay activated (marked, their rules delivered) and NOTHING drives them; each rests at one point, which the
+ * reduced tail paints from its inline `--vm-rest` (`rest.ts`). Precedence (Brian, 2026-12-14): an explicit
+ * `disableMotion()` (`wanted` false) clears; then resting; then running. Touch-disable yields to reduced motion, so a
+ * touch device whose visitor asked for less motion rests as a desktop does ("same as desktop"), rather than showing the
+ * server's rest and then clearing to the author's styles. `enableMotion()` stops following, so it runs.
  */
-const resting = (): boolean => wanted && following && reducedMotion && !(watchTouch && touchDisabled);
+const resting = (): boolean => wanted && following && reducedMotion;
 
 const resolvePreferences = (): void => {
   const on = animationOn();

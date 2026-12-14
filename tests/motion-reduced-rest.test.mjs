@@ -21,10 +21,10 @@ const quiet = async (fn) => {
 };
 
 /** A matchMedia whose reduced-motion answer the test flips, telling every listener as an engine does. */
-const preference = (reduced) => {
+const preference = (reduced, coarse = false) => {
   const listeners = new Set();
   const media = (query) => ({
-    get matches() { return /reduce/.test(query) ? state.reduced : false; },
+    get matches() { return /reduce/.test(query) ? state.reduced : /coarse/.test(query) ? coarse : false; },
     media: query, onchange: null,
     addEventListener(_, fn) { if (/reduce/.test(query)) listeners.add(fn); },
     removeEventListener(_, fn) { listeners.delete(fn); },
@@ -36,14 +36,14 @@ const preference = (reduced) => {
 };
 
 let count = 0;
-const page = async (body, reduced) => {
+const page = async (body, reduced, coarse = false) => {
   const dom = new JSDOM(`<!doctype html><head></head><body>${body}</body>`, { pretendToBeVisual: true, url: 'http://localhost/' });
   for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'DocumentFragment', 'ShadowRoot',
     'MutationObserver', 'Event', 'CustomEvent', 'CSSStyleSheet', 'getComputedStyle']) globalThis[k] = dom.window[k];
   globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
   globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
   globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
-  const pref = preference(reduced);
+  const pref = preference(reduced, coarse);
   dom.window.matchMedia = pref.media;
   globalThis.matchMedia = pref.media;
   const key = `?rest-${++count}`;
@@ -74,6 +74,19 @@ test('resting at load: a scrub is marked, undriven, and carries its centred rest
   assert.match(s.getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'marked (its rules delivered)');
   assert.equal(s.style.getPropertyValue('--vm-rest'), '0.5', 'the centred rest of the default range');
   assert.equal(s.style.getPropertyValue('--vm-p'), '', 'and nothing drives it');
+});
+
+/** Brian, 2026-12-14 ("Yeah resting makes sense - same as desktop right?"): touch-disable yields to reduced motion. */
+test('a touch device that disables motion on touch still RESTS when its visitor asks for less motion', async () => {
+  const p = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, true, true);
+  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.scroll({ disableOnTouch: true })]); await tick(); });
+  const s = p.el('s');
+  assert.ok(s.hasAttribute('data-vm-motion'), 'marked');
+  assert.equal(s.style.getPropertyValue('--vm-rest'), '0.5', 'touch-disabled AND reduced: it rests, as on a desktop');
+  p.pref.flip(false);
+  await tick();
+  assert.equal(s.style.getPropertyValue('--vm-rest'), '', 'CONTROL: touch-disabled, not reduced: disabled, no rest');
+  assert.equal(s.style.getPropertyValue('--vm-p'), '', 'and not driven');
 });
 
 test('a hold overrides the centred rest, in each of its spellings', async () => {
