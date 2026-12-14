@@ -339,9 +339,10 @@ const init: Directive = {
  * **The cascade whose writes are running now**, or null: set while a watch runs its assignments. A store write runs the
  * apply hooks it wakes inside itself (core's immediate hook, which every directive's apply is), so a watch that fires
  * while this is set was woken by a watch's write, and one that fires while it is null was woken from outside. Shared by
- * every watch, because a cascade crosses elements: one watch writes `b`, another fires on it. A write made by anything
- * the watch's write wakes at once (a `'sync'` effect writing on) runs inside it too, so a loop through one is counted:
- * a record of the writes directives make never saw those.
+ * every watch, because a cascade crosses elements: one watch writes `b`, another fires on it.
+ *
+ * One per copy of this pack: a loop between watches of two copies (two engines on one page) is not counted, as each
+ * copy sees its own null; it recurses until the stack overflows. Two engines kept two records before, the same escape.
  */
 let running: object | null = null;
 
