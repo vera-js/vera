@@ -20,7 +20,7 @@
 import { getWindowSize } from './dom.js';
 
 import { scrollListener, resizeListener } from './eventListeners.js';
-import { POINTER_QUERY, POINTER_REST, pointerSourceValue, resolvePointerSource } from './runtime.js';
+import { POINTER_QUERY, POINTER_REST, pointerSourceValue, resolvePointerSource, restElement } from './runtime.js';
 import { createVisibilityTracker } from './visibility.js';
 
 import { emit, EVENTS } from './events.js';
@@ -135,6 +135,13 @@ const liveRegionSet = new Set<Region>();
 let preferencesWatched = false;
 
 const animationOn = (): boolean => wanted && !(following && (reducedMotion || (watchTouch && touchDisabled)));
+/**
+ * **Resting, the third state** (the reduced-motion rest): the page follows a visitor who asked for less motion, and
+ * nothing outranks that. Elements stay activated (marked, their rules delivered) and NOTHING drives them; each rests at
+ * one point, which the reduced tail paints from its inline `--vm-rest` (`rest.ts`). Precedence: an explicit
+ * `disableMotion()` (`wanted` false) and touch-disable clear as before; `enableMotion()` stops following, so it runs.
+ */
+const resting = (): boolean => wanted && following && reducedMotion && !(watchTouch && touchDisabled);
 
 const resolvePreferences = (): void => {
   const on = animationOn();
@@ -227,8 +234,9 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
   const pendingSet = new Set<RuntimeElement>();
   let flushQueued = false;
   let enabled = animationOn();
-  /** Whether the elements hold their marks and rule keys: a region disabled at LOAD keeps them (`add` activates every
-   *  element, enabled or not), one disabled by a toggle does not (`clear`), and `clear` must not run twice. */
+  /** Resting now (see `resting`), and whether the elements hold their marks: a region disabled at load keeps them (its
+   *  elements were activated, never cleared), one disabled by a toggle does not, and `clear()` must not run twice. */
+  let restingNow = !enabled && resting();
   let marked = true;
   let destroyed = false;
   const teardown: Array<() => void> = [];
@@ -280,7 +288,16 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
   const paintPending = (): void => {
     painting = false;
     flushBatch();
-    if (!unpainted.size || !enabled) return;
+    if (!unpainted.size) return;
+    if (!enabled) {
+      /** Resting: each new element's rest, once its range is known (the flush resolved it). Disabled: left for enabling. */
+      if (restingNow) {
+        const win = getWindowSize(runtimeSettings.scrollDirection, scroller);
+        for (const element of unpainted) restElement(element, win);
+        unpainted.clear();
+      }
+      return;
+    }
     const list = [...unpainted];
     unpainted.clear();
     /** The read first, then every write — the same order, one level up. */
@@ -437,7 +454,11 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     forgetDirection();
     forgetStagger();
     resetElements(elements, runtimeSettings, win);
-    if (!enabled) stripRanges();
+    if (!enabled) {
+      stripRanges();
+      /** The centred rest moves with the geometry (a resize, a late image), so it is written again. */
+      if (restingNow) for (const element of elements) restElement(element, win);
+    }
     retrack();
   };
 
@@ -454,6 +475,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     liveRegionSet.add(region);
     watchPreferences();
     enabled = animationOn();
+    restingNow = !enabled && resting();
 
     readRootFontSize();
     forgetSticky();
@@ -634,17 +656,21 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     },
 
     _setEnabled(on) {
-      if (on === enabled || destroyed) return;
+      const rest = !on && resting();
+      if (destroyed || (on === enabled && rest === restingNow)) return;
       flushBatch();
       enabled = on;
+      restingNow = rest;
       /**
-       * **Cleared first whenever the elements hold their marks**, on the way on as well as off. A region disabled at load
-       * (reduced motion, or touch-disable) activated every element and never cleared it, so enabling activated them
-       * again over keys they still held: every rule key acquired twice, and a removed element left its rules in the
-       * sheet (tests/motion-load-disabled-leak.test.mjs: red before this, its loaded-running control green).
+       * Every change clears what the elements hold first (once: `marked`), then running or resting activates them
+       * again; resting activates them undriven, so each keeps its marks and rules and rests (`paintPending` writes the
+       * rests). Disabled stays cleared. Clearing first also covers a region disabled at LOAD, whose elements were
+       * activated and never cleared: activating over them acquired every rule key a second time, and a removed element
+       * left its rules in the sheet (tests/motion-load-disabled-leak.test.mjs: red before, its loaded-running control
+       * green).
        */
       if (marked) clear();
-      if (!on) return;
+      if (!on && !rest) return;
       /**
        * Activated again through the path first registration takes. Disabling ran clearElement, which releases every
        * rule key and strips every mark, and the rule bodies are not kept, so re-applying styles alone left every

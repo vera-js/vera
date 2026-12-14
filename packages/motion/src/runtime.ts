@@ -26,7 +26,7 @@ import { syncTo, rampTo, dispose } from './drive.js';
 import { emit, EVENTS } from './events.js';
 import type { ElementMotion, Generated, ParsedElement, RawKeyframe, RuntimeElement, RuntimeSettings, SheetRoot, WindowSize } from './types.js';
 import { thrownMessage } from '@verajs/shared-utils';
-import { SEEK_REST } from './rest.js';
+import { SEEK_REST, REST_PROPERTY, centredRest } from './rest.js';
 
 
 
@@ -562,6 +562,10 @@ export const beginRuntimeElement = (
     return null;
   }
   if (generatedCss.misaligned) for (const where of generatedCss.misaligned) rejectFor('motion-ease-misaligned', [where]);
+  /** A played transition has no keyframes to stop between its ends: a `hold` progress there is refused by name, and
+   *  the element rests at its end (`restElement` reads only 0 there). */
+  const hold = parsed.settings['hold'];
+  if (generatedCss.mode === 'transition' && typeof hold === 'number' && hold > 0 && hold < 1) rejectFor('motion-hold-transition-number', ['hold']);
 
   const { start, end, size } = measured;
   /**
@@ -1410,6 +1414,26 @@ export const abandonRuntimeElement = (element: RuntimeElement): void => {
  * inline values go back on at the end rather than being removed along with
  * this instance's.
  */
+/**
+ * **One element's reduced-motion rest** (the region's resting state), written while nothing drives it. A scrub: its
+ * `hold`, else 1 for a play, else the progress it would have centred in the viewport (`rest.ts`), to 4 decimals, as the
+ * server writes it. A transition held at its start is marked for its reduce rule, and a progress between 0 and 1 there
+ * was refused at activation. Written again on every re-measure, because the centred rest moves with the geometry.
+ */
+export const restElement = (element: RuntimeElement, win: WindowSize): void => {
+  const generated = element.generated;
+  if (!generated) return;
+  const hold = element.parsed.settings['hold'];
+  if (generated.transition) {
+    if (hold === 0) element.node.setAttribute('data-vm-hold-start', '');
+    return;
+  }
+  const rest = typeof hold === 'number' ? hold
+    : typeof element.parsed.settings['play'] === 'number' ? 1
+    : centredRest(element.start, element.size, win.size, element.rangeStart, element.rangeSize);
+  element.node.style.setProperty(REST_PROPERTY, String(Math.round(rest * 1e4) / 1e4));
+};
+
 export const clearElement = (element: RuntimeElement, settings: RuntimeSettings): void => {
   const { node } = element;
   element.tickTeardown?.();
@@ -1423,7 +1447,9 @@ export const clearElement = (element: RuntimeElement, settings: RuntimeSettings)
     node.style.removeProperty(STAGGER_PROPERTY);
     node.style.removeProperty(RANGE_START_PROPERTY);
     node.style.removeProperty(RANGE_SIZE_PROPERTY);
+    node.style.removeProperty(REST_PROPERTY);
     node.removeAttribute('data-vm-motion');
+    node.removeAttribute('data-vm-hold-start');
     node.removeAttribute('data-vm-on');
     node.removeAttribute('data-vm-armed');
     node.removeAttribute('data-vm-native');
