@@ -180,7 +180,7 @@ test('renderMotion takes the page\'s lean wire: the README\'s server example run
 test('scroll({ breakpoints }) reaches the server\'s parse: a named band is the page\'s width', async () => {
   const banded = `<div id="s" data-vd-motion="{ keyframes: { translate-y: '0% 0px, 100% 40px; [phone]: 100% 10px' }, play: 'scroll' }"></div>`;
   const own = await serveBoth(banded, (b) => [b.motion({}), b.transition, b.scroll({ breakpoints: { phone: [0, 500] } })]);
-  assert.match(own.text, /@media \(max-width: 500px\)/, `the page's phone band: ${own.text.slice(0, 400)}`);
+  assert.match(own.text, /@media \(width < 501px\)/, `the page's phone band: ${own.text.slice(0, 400)}`);
   const bare = await serveBoth(banded, (b) => [b.motion({}), b.transition, b.scroll]);
   assert.doesNotMatch(bare.text, /500px/, 'CONTROL: with the default breakpoints there is no 500px band');
 });

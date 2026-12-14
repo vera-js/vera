@@ -302,8 +302,8 @@ test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL settin
     return p.doc.getElementById('a').getAttribute('data-vm-motion');
   };
   const real = await nameWith((p) => [p.motion, p.transition]);
-  const sameShape = await nameWith((p) => [p.motion, fake('t2')]);
-  const otherShape = await nameWith((p) => [p.motion, fake('t1')]);
+  const sameShape = await nameWith((p) => [p.motion, fake('t3')]);
+  const otherShape = await nameWith((p) => [p.motion, fake('t2')]);
   const urlsAllowed = await nameWith((p) => [p.motion({ allowUrls: true }), p.transition]);
   assert.match(real, /^vm[a-z0-9]+$/, 'CONTROL: the element was named');
   assert.equal(sameShape, real, 'CONTROL: the same declarations under the same shape token give the same name');

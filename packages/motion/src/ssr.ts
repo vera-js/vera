@@ -146,13 +146,20 @@ const styleIn = (root: Document | ShadowRoot, doc: Document): HTMLStyleElement =
 };
 
 /**
- * **A rule's text as it may stand in a page: every `<` written as the CSS escape for it.** The HTML parser ends a
- * `<style>` at its end tag whether or not CSS is inside a string, so a string's `<` has to be text to HTML too. `\<` is a
- * `<` already and becomes the same escape; any other escape is stepped over, so `\\<` is a backslash and then a `<`.
- * Inside a string the escape is the same character to CSS; outside one no rule this pass writes has a `<`, and the
- * `@property` text, which does, is this module's own and is not passed through here.
+ * **A rule's text as it may stand in a page: every `<` written as the CSS escape for it** — but one. The HTML parser ends
+ * a `<style>` at its end tag whether or not CSS is inside a string, so a string's `<` has to be text to HTML too. `\<` is
+ * a `<` already and becomes the same escape; any other escape is stepped over, so `\\<` is a backslash and then a `<`.
+ * Inside a string the escape is the same character to CSS.
+ *
+ * **The one `<` kept is a width band's own**, `(width < 561px)`: the half-open range query both engines pin, which this
+ * pass writes from numbers (no author text reaches it), and which cannot end an element (no `/` follows). Outside a
+ * string `\3c ` is an escaped IDENTIFIER in CSS's tokenizer, not the `<` delimiter, so the escaped query is not a query
+ * and the band would never apply on a server-rendered page; jsdom accepted it, and `tests/browser/motion-ssr-bands.test.js`
+ * shows the difference in each engine. Kept by its exact shape, digits and `px` only; every other `<` is escaped. The
+ * `@property` text is this module's own and is not passed through here.
  */
-export const inert = (css: string): string => css.replace(/\\[^]|</g, (m) => (m === '<' || m === '\\<' ? '\\3c ' : m));
+export const inert = (css: string): string =>
+  css.replace(/\\[^]|\(width < (?=\d+px\))|</g, (m) => (m === '<' || m === '\\<' ? '\\3c ' : m));
 
 /**
  * Carries this pass's problems to the browser console, for the author who is looking at a page

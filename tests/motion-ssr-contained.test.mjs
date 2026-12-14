@@ -61,6 +61,8 @@ const KEPT = [
   [when('.open'), ':where(.open)'],
   [when('.a, .b'), ':where(.a, .b)'],
   [when('[data-x="a(b}"]'), '[data-x="a(b}"]'],
+  /** A width band's own range query keeps its `<` (the one `inert` keeps): escaped, the query is invalid in every engine. */
+  ["{ keyframes: { opacity: '0% 0, 100% 1; [0-560]: 0% 0.5, 100% 0.5' } }", '@media (width < 561px)'],
 ];
 /** vera's server DOM refuses an escape and `:is()` in a selector before anything here is asked, so these two run under jsdom only. */
 const KEPT_IN_JSDOM = [
@@ -105,7 +107,7 @@ const run = async (where, kept) => {
     reached++;
   }
   assert.equal(reached, kept.length);
-  assert.ok(reached >= 7, `the controls are whole: ${reached}`);
+  assert.ok(reached >= 8, `the controls are whole: ${reached}`);
   let tried = 0;
   const escaped = [];
   for (const inline of [false, true]) for (const [name, text] of Object.entries(ATTACKS)) {
@@ -113,7 +115,8 @@ const run = async (where, kept) => {
     const at = `${name} (${inline ? 'inline' : 'sheet'})`;
     if (extra.length) escaped.push(`${at}: element ${extra}`);
     if (stray.length) escaped.push(`${at}: rule ${stray}`);
-    if (/<(?!number>)/.test(css)) escaped.push(`${at}: a bare < in the sheet`);
+    /** Every `<` is escaped but a width band's own query, `(width < 561px)`, which `inert` keeps by its exact shape. */
+    if (/<(?!number>)/.test(css.replace(/\(width < \d+px\)/g, ''))) escaped.push(`${at}: a bare < in the sheet`);
     if (/position:|!important/.test(css)) escaped.push(`${at}: a declaration of its own`);
     /** An unclosed token reaches the next rule; the sheet's own closing tail is the one that must survive it. */
     const open = css.replace(/\\[^]/g, '_').replace(/"[^"\n]*"|'[^'\n]*'/g, ' ');
