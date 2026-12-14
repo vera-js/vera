@@ -442,3 +442,30 @@ test('a watch whose body threw leaves no cascade running: another watch counts c
   host.remove();
   await settled();
 });
+
+test('a watch whose body threw once fires on its next change', { todo: 'WATCH-DEAF-AFTER-THROW: it stays silent, on main too' }, async () => {
+  url('/list');
+  /**
+   * Measured silent on main, before the cap was rewritten, and after it: the hook whose run threw does not run again.
+   * Kept as a todo so the finding is not lost; it turns into a plain row when the fix lands.
+   */
+  const host = await mount(`<div data-vd-state="{ n: 0, box: 0, page: 3 }" data-vd-watch="{ n: { page: box.bad } }"></div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  let explode = true;
+  stateOf(carrier).box = { get bad() { if (explode) { explode = false; throw new Error('boom'); } return 1; } };
+  await settled();
+  const error = console.error;
+  console.error = () => {};
+  try {
+    stateOf(carrier).n = 1;
+    await settled();
+  } finally {
+    console.error = error;
+  }
+  assert.equal(explode, false, 'CONTROL: the body threw');
+  stateOf(carrier).n = 2;
+  await settled();
+  assert.equal(stateOf(carrier).page, 1, 'the watch fired on the change after the throw');
+  host.remove();
+  await settled();
+});

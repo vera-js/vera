@@ -49,7 +49,7 @@ test('control: a function is accepted by both, so the refusals above are about t
 
 /**
  * **Core's immediate hook runs inside the write that wakes it.** The directives engine registers every directive's apply
- * through `createHook`, and `watch`'s loop cap rests on this: a firing woken while a watch's write is running belongs to
+ * as one, and `watch`'s loop cap rests on this: a firing woken while a watch's write is running belongs to
  * that write's cascade. Queued, a watch would wake after the write returned, see nothing running, and a loop would go
  * uncounted. Control: a default effect, queued, runs after the write.
  */
