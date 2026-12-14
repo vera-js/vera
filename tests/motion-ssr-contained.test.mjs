@@ -61,7 +61,7 @@ const KEPT = [
   [when('.open'), ':where(.open)'],
   [when('.a, .b'), ':where(.a, .b)'],
   [when('[data-x="a(b}"]'), '[data-x="a(b}"]'],
-  /** A width band's own range query keeps its `<` (the one `inert` keeps): escaped, the query is invalid in every engine. */
+  /** A width band's own range query keeps its `<` (the one `inert` keeps): escaped, it never matches in any engine. */
   ["{ keyframes: { opacity: '0% 0, 100% 1; [0-560]: 0% 0.5, 100% 0.5' } }", '@media (width < 561px)'],
 ];
 /** vera's server DOM refuses an escape and `:is()` in a selector before anything here is asked, so these two run under jsdom only. */

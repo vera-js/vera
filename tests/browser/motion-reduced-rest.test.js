@@ -7,7 +7,7 @@
  * native tier (`data-vm-native`, a view timeline), which the tail must override.
  *
  * The default range is symmetric, so its centred rest is 0.5 at every geometry; `hold` 0 and 1 give the ends. Linear
- * keyframes, so the progress is the value: opacity 0 → 1, translate 100px → 0px.
+ * keyframes, so the progress is the value: opacity 0 → 1 (read from `filter`), translate 100px → 0px.
  */
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
@@ -43,7 +43,13 @@ const rested = async (value) => {
   return el;
 };
 
-const opacity = (el) => Number(getComputedStyle(el).opacity);
+/** Opacity is filter-category in vera (it animates `filter: opacity(x)`, compositing with the other filter longhands),
+ *  so the animated value is read from `filter`, never from the `opacity` property, which stays 1. */
+const opacity = (el) => {
+  const m = getComputedStyle(el).filter.match(/opacity\(([\d.]+)(%?)\)/);
+  if (!m) return NaN;
+  return m[2] === '%' ? Number(m[1]) / 100 : Number(m[1]);
+};
 /** The translate's y, from whichever form the engine reports (the independent `translate` or a matrix). */
 const ty = (el) => {
   const cs = getComputedStyle(el);

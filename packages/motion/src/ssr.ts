@@ -153,9 +153,9 @@ const styleIn = (root: Document | ShadowRoot, doc: Document): HTMLStyleElement =
  *
  * **The one `<` kept is a width band's own**, `(width < 561px)`: the half-open range query both engines pin, which this
  * pass writes from numbers (no author text reaches it), and which cannot end an element (no `/` follows). Outside a
- * string `\3c ` is an escaped IDENTIFIER in CSS's tokenizer, not the `<` delimiter, so the escaped query is not a query
- * and the band would never apply on a server-rendered page; jsdom accepted it, and `tests/browser/motion-ssr-bands.test.js`
- * shows the difference in each engine. Kept by its exact shape, digits and `px` only; every other `<` is escaped. The
+ * string `\3c ` is an escaped IDENTIFIER in CSS's tokenizer, not the `<` delimiter, so the escaped query is an unknown
+ * condition, false at every width (Chromium, Firefox and WebKit keep its text and never match it), and the band would
+ * never apply on a server-rendered page; `tests/browser/motion-ssr-bands.test.js` shows it in each engine. Kept by its exact shape, digits and `px` only; every other `<` is escaped. The
  * `@property` text is this module's own and is not passed through here.
  */
 export const inert = (css: string): string =>

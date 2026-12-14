@@ -1,10 +1,10 @@
 /**
- * **A server-rendered width band is a valid media query in every engine** (what jsdom cannot show: it parses media text
+ * **A server-rendered width band is a media query that matches, in every engine** (what jsdom cannot show: it parses media text
  * loosely). A band is the range query `(width < max + 1)`, and the server writes its sheet through `inert`, which
  * escapes the `<` of an end tag so a value cannot close the `<style>`. Outside a string, CSS reads the escape `\3c ` as
- * an identifier, not the `<` delimiter, so escaping a range query's `<` makes the query invalid (`not all`) and the band
- * never applies. These rows show both halves on each engine: the escaped spelling is invalid (the reason `inert` escapes
- * only `</`), and the band `renderMotion` writes is valid and matches the page's width.
+ * an identifier, not the `<` delimiter, so escaping a range query's `<` turns it into an unknown condition, which is
+ * false at every width, and the band never applies. These rows show both halves on each engine: the escaped spelling
+ * never matches (the reason `inert` keeps a band's own `<`), and the band `renderMotion` writes is valid and matches.
  */
 import { expect } from '@esm-bundle/chai';
 import { renderMotion } from '../../packages/motion/dist/development/vera-motion-ssr.js';
@@ -29,8 +29,12 @@ it('CONTROL: the range spelling with a literal < is a valid query that matches',
   expect(matchMedia(text).matches, `${text} matches a viewport narrower than 99999px`).to.equal(true);
 });
 
-it('the same query with its < escaped is not a query (why the server escapes only </)', () => {
-  expect(mediaOf('@media (width \\3c  99999px) { #x { color: red } }')).to.equal('not all');
+it('the same query with its < escaped never matches (why the server keeps a band\'s own <)', () => {
+  /** Engines keep the escaped text as an unknown condition rather than serializing it as `not all`, and an unknown
+   *  condition is false: the band never applies, at any width. */
+  const text = mediaOf('@media (width \\3c  99999px) { #x { color: red } }');
+  expect(text, 'CONTROL: the rule was read').to.not.equal(null);
+  expect(matchMedia(text).matches, `${text} would match a viewport narrower than 99999px if it were a range`).to.equal(false);
 });
 
 it('the band renderMotion writes is a valid query, and it matches the page\'s width', () => {
