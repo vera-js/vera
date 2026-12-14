@@ -49,6 +49,9 @@ export const staticRest = (settings: Readonly<Record<string, string | number | b
   const anchor = settings['anchor'];
   if (typeof anchor === 'string' && anchor !== '' && anchor !== 'self') return 1;
   const raw = typeof settings['scroll'] === 'string' ? settings['scroll'] : '';
+  /** The default range, (0, 1) to (1, 0): a = ½, b = −½, c = 1, d = −1, so the rest is (t/2 + ½)/(t + 1) = ½ at every
+   *  t. Said at once: it is the typical scrub, and the server reads this for every element it renders. */
+  if (raw === '') return 0.5;
   const [first, second] = raw.split(',');
   const [e1 = 0, p1 = 1] = first ? first.split(' ').map(Number) : [];
   const [e2 = 1, p2 = 0] = second ? second.split(' ').map(Number) : [];
