@@ -19,10 +19,10 @@ for the lean host's elements).
 
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
-| `./ssr` | <!--size:motion-ssr.gzip.bytes-->14 094 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
+| `./ssr` | <!--size:motion-ssr.gzip.bytes-->14 126 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 359 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./transition` | <!--size:motion-transition.gzip.bytes-->936 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
-| `./scroll` | <!--size:motion-scroll.gzip.bytes-->23 950 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
+| `./scroll` | <!--size:motion-scroll.gzip.bytes-->23 963 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
 | `./paint` | <!--size:motion-paint.gzip.bytes-->452 B<!--/size:motion-paint.gzip.bytes--> | the paint vocabulary on scroll elements (colors, gradients and other paint-valued keys, blended by the browser), handed to the scroll driver's runtime |
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
 | `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 697 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
