@@ -26,7 +26,7 @@ import { syncTo, rampTo, dispose } from './drive.js';
 import { emit, EVENTS } from './events.js';
 import type { ElementMotion, Generated, ParsedElement, RawKeyframe, RuntimeElement, RuntimeSettings, SheetRoot, WindowSize } from './types.js';
 import { thrownMessage } from '@verajs/shared-utils';
-import { SEEK_REST, REST_PROPERTY, centredRest } from './rest.js';
+import { SEEK_REST, REST_PROPERTY, centeredRest } from './rest.js';
 
 
 
@@ -1416,9 +1416,9 @@ export const abandonRuntimeElement = (element: RuntimeElement): void => {
  */
 /**
  * **One element's reduced-motion rest** (the region's resting state), written while nothing drives it. A scrub: its
- * `hold`, else 1 for a play, else the progress it would have centred in the viewport (`rest.ts`), to 4 decimals, as the
+ * `hold`, else 1 for a play, else the progress it would have centered in the viewport (`rest.ts`), to 4 decimals, as the
  * server writes it. A transition held at its start is marked for its reduce rule, and a progress between 0 and 1 there
- * was refused at activation. Written again on every re-measure, because the centred rest moves with the geometry.
+ * was refused at activation. Written again on every re-measure, because the centered rest moves with the geometry.
  */
 export const restElement = (element: RuntimeElement, win: WindowSize): void => {
   const generated = element.generated;
@@ -1430,7 +1430,7 @@ export const restElement = (element: RuntimeElement, win: WindowSize): void => {
   }
   const rest = typeof hold === 'number' ? hold
     : typeof element.parsed.settings['play'] === 'number' ? 1
-    : centredRest(element.start, element.size, win.size, element.rangeStart, element.rangeSize);
+    : centeredRest(element.start, element.size, win.size, element.rangeStart, element.rangeSize);
   element.node.style.setProperty(REST_PROPERTY, String(Math.round(rest * 1e4) / 1e4));
 };
 

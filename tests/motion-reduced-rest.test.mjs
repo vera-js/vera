@@ -1,6 +1,6 @@
 /**
  * **The reduced-motion rest** (a visitor's `prefers-reduced-motion: reduce`): every element rests at one point of its
- * animation instead of animating. A scrub rests where it would be with the element centred in the viewport, or at its
+ * animation instead of animating. A scrub rests where it would be with the element centered in the viewport, or at its
  * `hold`; a played transition at its end, or its start under `hold: 'start'`; an unmatched `when` gate at its start.
  * The server writes what needs no geometry; the client's resting state writes the measured rest and drives nothing.
  * The arithmetic is `rest.ts`'s and the shared fixture's; these are the wiring's claims, under jsdom. Paint (the tail's
@@ -63,16 +63,16 @@ const SCRUB = `{ keyframes: { opacity: '0, 1' }, play: 'scroll' }`;
 
 /**
  * jsdom has no layout: every box is 0 high at 0, and the viewport 768. The default range runs from the element's start
- * at the viewport's bottom (−768) to its end at the top (0), and the centring position is 0 + 0/2 − 768/2 = −384, so
- * the centred rest is (−384 + 768) / 768 = 0.5. A planted miss shows as any other number.
+ * at the viewport's bottom (−768) to its end at the top (0), and the centering position is 0 + 0/2 − 768/2 = −384, so
+ * the centered rest is (−384 + 768) / 768 = 0.5. A planted miss shows as any other number.
  */
-test('resting at load: a scrub is marked, undriven, and carries its centred rest', async () => {
+test('resting at load: a scrub is marked, undriven, and carries its centered rest', async () => {
   const p = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, true);
   const seen = await quiet(async () => { p.kernel.wireDirectives([p.motion, p.scroll]); await tick(); });
   assert.deepEqual(seen, [], `nothing refused: ${seen}`);
   const s = p.el('s');
   assert.match(s.getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'marked (its rules delivered)');
-  assert.equal(s.style.getPropertyValue('--vm-rest'), '0.5', 'the centred rest of the default range');
+  assert.equal(s.style.getPropertyValue('--vm-rest'), '0.5', 'the centered rest of the default range');
   assert.equal(s.style.getPropertyValue('--vm-p'), '', 'and nothing drives it');
 });
 
@@ -89,7 +89,7 @@ test('a touch device that disables motion on touch still RESTS when its visitor 
   assert.equal(s.style.getPropertyValue('--vm-p'), '', 'and not driven');
 });
 
-test('a hold overrides the centred rest, in each of its spellings', async () => {
+test('a hold overrides the centered rest, in each of its spellings', async () => {
   const p = await page(`
     <div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: 'start' }"></div>
     <div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: 'end' }"></div>
@@ -100,7 +100,7 @@ test('a hold overrides the centred rest, in each of its spellings', async () => 
     'start 0, end 1, a number and its string spelling alike');
 });
 
-test('a hold that is not a rest point is refused by name, and the element keeps its centred rest', async () => {
+test('a hold that is not a rest point is refused by name, and the element keeps its centered rest', async () => {
   const p = await page(`
     <div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: '50%' }"></div>
     <div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: 1.5 }"></div>
@@ -225,7 +225,7 @@ test('the server writes a scrub\'s rest when every geometry agrees on it, and no
   assert.deepEqual(
     ['dflt', 'sym', 'prop', 'ends', 'zero', 'geo', 'anch', 'held'].map((id) => s.rest(id)),
     ['0.5', '0.5', '0.25', '', '0', '', '', '0.3'],
-    'default ½; symmetric ½; proportional a/c = 0.25; ended before centred 1 (unwritten); not begun 0; geometry-dependent and anchored unwritten; a hold');
+    'default ½; symmetric ½; proportional a/c = 0.25; ended before centered 1 (unwritten); not begun 0; geometry-dependent and anchored unwritten; a hold');
 });
 
 test('the server\'s transitions: hold start marked, a progress between refused by name, the reduce tail carries the rest', async () => {

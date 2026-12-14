@@ -458,7 +458,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     resetElements(elements, runtimeSettings, win);
     if (!enabled) {
       stripRanges();
-      /** The centred rest moves with the geometry (a resize, a late image), so it is written again. */
+      /** The centered rest moves with the geometry (a resize, a late image), so it is written again. */
       if (restingNow) for (const element of elements) restElement(element, win);
     }
     retrack();

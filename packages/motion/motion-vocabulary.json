@@ -409,6 +409,10 @@
       "type": "boolean"
     },
     {
+      "key": "hold",
+      "type": "string"
+    },
+    {
       "key": "function",
       "type": "string"
     },

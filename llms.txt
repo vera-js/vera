@@ -1673,7 +1673,9 @@ console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compil
 - **Safe by default:** a value that can load a URL (`url()`, `image-set()` and the rest, any backslash escape) and the
   positioning keys (`position`, `z-index`, `inset`, `top`/`right`/`bottom`/`left`) are refused unless the page passes
   `motion({ allowUrls: true })` / `motion({ allowPositioning: true })`, in JavaScript, never in markup. Nothing under
-  `data-vd-untrusted` animates. Reduced motion shows the played state with no transition.
+  `data-vd-untrusted` animates. Reduced motion animates nothing: each element rests (played: its end; an unmatched
+  `when` gate: its start; scroll: where it would be centered in the viewport), and `hold: 'start' | 'end' | 0–1` picks the
+  point instead.
 - **On a server**, with the page's own array: `renderHostMotion(document, { wire })` from `./host-ssr` serves the played
   elements (the client adopts that sheet by name), and `renderMotion(document, { wire, only: scrollElements(wire) })` from
   `./ssr` serves the scroll elements.

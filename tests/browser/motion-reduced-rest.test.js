@@ -6,7 +6,7 @@
  * entries): the computed values must be the keyframes' values at that progress. Where the engine has view timelines, a
  * last row puts the element on the native tier by hand, which the tail must override.
  *
- * The default range is symmetric, so its centred rest is 0.5 at every geometry; `hold` 0 and 1 give the ends. Linear
+ * The default range is symmetric, so its centered rest is 0.5 at every geometry; `hold` 0 and 1 give the ends. Linear
  * keyframes, so the progress is the value: opacity 0 → 1 (read from `filter`), translate 100px → 0px.
  */
 import { expect } from '@esm-bundle/chai';
@@ -96,5 +96,5 @@ it('where the engine has view timelines, the tail still rests an element on the 
   el.setAttribute('data-vm-native', '');
   await frames(2);
   expect(getComputedStyle(el).animationTimeline, 'the tail overrides the native rule\'s timeline').to.equal('auto');
-  near(opacity(el), 0.5, 'opacity at the centred rest, over the native rule');
+  near(opacity(el), 0.5, 'opacity at the centered rest, over the native rule');
 });

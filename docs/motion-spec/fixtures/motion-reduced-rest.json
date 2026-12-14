@@ -1,5 +1,5 @@
 {
-  "about": "The reduced-motion rest (Brian, 2026-12-14, option A; spec text DRAFT-REDUCED-REST, pinned by vera). Under prefers-reduced-motion an element rests at one point: a scrub where it would be centred in the viewport, y_c = top + size/2 − viewport/2, p = clamp((y_c − rangeStart)/rangeSize, 0, 1) over its own resolved range (a zero-size range: 1 once y_c ≥ rangeStart, else 0), or at its `hold`; a played transition at its end, or its base under hold 'start'. Every expected value is HAND-DERIVED from the spec's arithmetic (`derived` names the rule), and each engine asserts its own code reproduces it, so no value here is an engine's own output. `centered`: a range in the shared `scroll` grammar at the stated geometry (rest to 4 decimals); `steps`: the zero-size rule at a resolved range; `hold`: the key's parse, the authored value as written in the object (`rest` null and `rejected` the code for a refusal); `serverRest`: the rest with no geometry, the server's first paint and a page without scripting, for a scrub with these settings (1 is the tail's fallback, written as nothing); `transitions`: a played transition's hold.",
+  "about": "The reduced-motion rest (Brian, 2026-12-14, option A; spec text DRAFT-REDUCED-REST, pinned by vera). Under prefers-reduced-motion an element rests at one point: a scrub where it would be centered in the viewport, y_c = top + size/2 − viewport/2, p = clamp((y_c − rangeStart)/rangeSize, 0, 1) over its own resolved range (a zero-size range: 1 once y_c ≥ rangeStart, else 0), or at its `hold`; a played transition at its end, or its base under hold 'start'. Every expected value is HAND-DERIVED from the spec's arithmetic (`derived` names the rule), and each engine asserts its own code reproduces it, so no value here is an engine's own output. `centered`: a range in the shared `scroll` grammar at the stated geometry (rest to 4 decimals); `steps`: the zero-size rule at a resolved range; `hold`: the key's parse, the authored value as written in the object (`rest` null and `rejected` the code for a refusal); `serverRest`: the rest with no geometry, the server's first paint and a page without scripting, for a scrub with these settings (1 is the tail's fallback, written as nothing); `transitions`: a played transition's hold.",
   "centered": [
     {
       "name": "default-S<V",
@@ -23,7 +23,7 @@
       "derived": "§2: e₁+e₂ = 1, p₁+p₂ = 1, N = D/2"
     },
     {
-      "name": "ended-before-centred-S<V",
+      "name": "ended-before-centered-S<V",
       "scroll": "start bottom, start center",
       "viewport": 800,
       "element": {
@@ -88,7 +88,7 @@
       "derived": "§2: e₁+e₂ = 1, p₁+p₂ = 1, N = D/2"
     },
     {
-      "name": "ended-before-centred-S>V",
+      "name": "ended-before-centered-S>V",
       "scroll": "start bottom, start center",
       "viewport": 800,
       "element": {
@@ -264,7 +264,7 @@
     {
       "settings": "scroll: 'start bottom, start center'",
       "rest": 1,
-      "derived": "§2 ended before centred"
+      "derived": "§2 ended before centered"
     },
     {
       "settings": "scroll: 'end center, end top'",

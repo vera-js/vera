@@ -1,6 +1,6 @@
 /**
  * The shared fixture `docs/motion-spec/fixtures/motion-reduced-rest.json`, every row through vera's own code: the
- * centred rest at each stated geometry (the range resolved by the shared grammar's parser), the zero-size step, the
+ * centered rest at each stated geometry (the range resolved by the shared grammar's parser), the zero-size step, the
  * `hold` parse and its refusals, the server's rest with no geometry, and a played transition's hold. Every expected
  * value in the file is hand-derived from the spec's arithmetic, so a pass here is vera agreeing with the spec, not
  * with itself. Omni runs the same rows.
@@ -15,7 +15,7 @@ const dom = new JSDOM('<body></body>', { pretendToBeVisual: true, url: 'https://
 for (const k of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'DocumentFragment', 'MutationObserver',
   'CSSStyleSheet', 'getComputedStyle']) globalThis[k] = dom.window[k];
 
-const { parseMotion, centredRest, staticRest } = await load('motion/internal');
+const { parseMotion, centeredRest, staticRest } = await load('motion/internal');
 const { renderMotion } = await load('motion/ssr');
 const fixture = JSON.parse(readFileSync(new URL('../docs/motion-spec/fixtures/motion-reduced-rest.json', import.meta.url), 'utf8'));
 const round = (x) => Math.round(x * 1e4) / 1e4;
@@ -54,13 +54,13 @@ for (const c of fixture.centered) {
     const { top, size } = c.element;
     const start = top + e1 * size - p1 * c.viewport;
     const end = top + e2 * size - p2 * c.viewport;
-    assert.equal(round(centredRest(top, size, c.viewport, start, end - start)), c.rest, c.derived);
+    assert.equal(round(centeredRest(top, size, c.viewport, start, end - start)), c.rest, c.derived);
   });
 }
 
 for (const c of fixture.steps) {
   test(`steps: ${c.name}`, () => {
-    assert.equal(centredRest(c.element.top, c.element.size, c.viewport, c.rangeStart, c.rangeSize), c.rest, c.derived);
+    assert.equal(centeredRest(c.element.top, c.element.size, c.viewport, c.rangeStart, c.rangeSize), c.rest, c.derived);
   });
 }
 

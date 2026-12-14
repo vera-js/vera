@@ -3,26 +3,26 @@
  * it): one point of its animation, painted and never moved. The rule is shared with the PHP twin, so both functions are
  * the spec's arithmetic, not an approximation of it.
  *
- * A scrub rests where it would be with the element CENTRED in the viewport. A range end `e p` (e a fraction of the
- * element, p of the viewport) resolves to `T + e·S − p·V`, and the centring scroll position is `T + S/2 − V/2`, so:
+ * A scrub rests where it would be with the element CENTERED in the viewport. A range end `e p` (e a fraction of the
+ * element, p of the viewport) resolves to `T + e·S − p·V`, and the centering scroll position is `T + S/2 − V/2`, so:
  *
- *     N = (½ − e₁)·S − (½ − p₁)·V        (centring position − range start)
+ *     N = (½ − e₁)·S − (½ − p₁)·V        (centering position − range start)
  *     D = (e₂ − e₁)·S − (p₂ − p₁)·V      (range size)
  *     rest = clamp(N / D, 0, 1)
  *
  * Some ranges rest at the same value for EVERY geometry, which is what lets the server paint that rest before any layout:
  * the default range (½), any pair whose N is proportional to its D (a·d = b·c below: rest a/c), and ranges that end before (1) or begin after
- * (0) the centring position. `staticRest` decides it exactly, not from a list of classes; checked against a brute-force
+ * (0) the centering position. `staticRest` decides it exactly, not from a list of classes; checked against a brute-force
  * sweep that knows no cases (20,280 forward pairs, 7,519 constant, no mismatch; the earlier three-class rule was wrong
  * on 427 of them).
  */
 
-/** The measured rest: the centring scroll position read against the element's resolved range. A zero-size range is a
- *  step, 1 once the centring position reaches it. */
-export const centredRest = (start: number, size: number, viewport: number, rangeStart: number, rangeSize: number): number => {
-  const centred = start + size / 2 - viewport / 2;
-  if (rangeSize === 0) return centred >= rangeStart ? 1 : 0;
-  const p = (centred - rangeStart) / rangeSize;
+/** The measured rest: the centering scroll position read against the element's resolved range. A zero-size range is a
+ *  step, 1 once the centering position reaches it. */
+export const centeredRest = (start: number, size: number, viewport: number, rangeStart: number, rangeSize: number): number => {
+  const centered = start + size / 2 - viewport / 2;
+  if (rangeSize === 0) return centered >= rangeStart ? 1 : 0;
+  const p = (centered - rangeStart) / rangeSize;
   /** `<= 0`, not `< 0`: a zero numerator over a negative size is −0, which is not the 0 the spec writes. */
   return p <= 0 ? 0 : p > 1 ? 1 : p;
 };
@@ -31,10 +31,10 @@ export const centredRest = (start: number, size: number, viewport: number, range
  * The rest with no geometry: the server's first paint, and the page with scripting off. A `hold` wins (the parser has already
  * normalized it to a number: `'start'` 0, `'end'` 1, `'0.3'` 0.3); a play or a range
  * measured on another element (`anchor` other than `self`) rests at 1, the end, like a transition. A scrub rests at the
- * one value its centred rest takes for EVERY geometry, when there is one, else at 1.
+ * one value its centered rest takes for EVERY geometry, when there is one, else at 1.
  *
  * Exact, not a list of classes: with t = S/V, a = ½ − e₁, b = ½ − p₁, c = e₂ − e₁, d = p₂ − p₁,
- * the centred rest is clamp((a·t − b) / (c·t − d)), a Möbius function of t, monotone on the interval of t ≥ 0 where the
+ * the centered rest is clamp((a·t − b) / (c·t − d)), a Möbius function of t, monotone on the interval of t ≥ 0 where the
  * range runs forward (c·t − d > 0; the pole is outside it). So it is constant iff its clamped values at that interval's
  * two ends agree. An end where the range size reaches 0 reads 1 or 0 by the sign of the numerator there (its ratio's
  * limit is ±∞), or the far ratio when the numerator is 0 too. The parser refuses the always-backwards pairs, so

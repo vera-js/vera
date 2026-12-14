@@ -182,6 +182,12 @@
       "fix": "A group takes axis, scroller, inertia, inertia-ease, ease and translate-z-fix."
     },
     {
+      "code": "motion-hold-transition-number",
+      "params": [],
+      "message": "a played transition rests at its start or its end, not between: there are no keyframes to stop at.",
+      "fix": "Use hold: 'start' or 'end'."
+    },
+    {
       "code": "motion-inertia-ease-at-zero",
       "params": [],
       "message": "inertia-ease does nothing at inertia: 0 — it shapes the catch-up, and 0 means the values track scroll exactly with no transition to shape.",
@@ -619,6 +625,13 @@
         "where"
       ],
       "message": "{where}: is not a registered function's NAME — bare identifier, no parentheses, never code."
+    },
+    {
+      "code": "motion-setting-hold",
+      "params": [
+        "where"
+      ],
+      "message": "{where}: is not a rest point — use 'start', 'end' or a progress from 0 to 1."
     },
     {
       "code": "motion-setting-in-keyframes",

@@ -33,4 +33,4 @@ import { PROSE } from './diagnostics.js';
  */
 export const MOTION_PROSE: Record<string, Prose> | undefined = __DEV__ ? PROSE : undefined;
 /** The reduced-motion rest's arithmetic (`rest.ts`), for the shared fixture's suite and the twin's conformance. */
-export { centredRest, staticRest } from './rest.js';
+export { centeredRest, staticRest } from './rest.js';

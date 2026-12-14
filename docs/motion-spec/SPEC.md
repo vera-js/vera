@@ -60,6 +60,33 @@ Progress runs 0–100 like CSS keyframes. The ±300% extrapolation range lives o
 | `stagger` | offset, on the PARENT | offsets siblings — scroll-space under scrub; per-sibling time delay under play, scaled by the play duration (shipped; it replaced the `motion-stagger-with-play` refusal) |
 | `preset` | name | expands FIRST wherever written; explicit keys always win; preset tables merge, explicit pack over shipped |
 | `function` | bare identifier — a registered function's NAME, never code | the third destination: the element's number handed to registered JS (`wireFunctions` in vera), for what CSS cannot express; may be the whole animation (no `keyframes`); a throwing function is disabled per element and reported. Registry semantics: first registration wins, collisions reported. vera: shipped; omni: grammar reserved (see DIVERGENCES) |
+| `hold` | `'start'` \| `'end'` \| a progress `0`–`1` (number or its string spelling) | **where the element rests under reduced motion** (below); runtime vocabulary, never part of a rule's name. A unit, a number outside 0–1 or another word is refused by name (`motion-setting-hold`) and the element keeps its default rest; a progress strictly between 0 and 1 on a played transition is refused by name (`motion-hold-transition-number`: no keyframes to stop between), and it rests at its end |
+
+## Reduced motion (shared, ruled 2026-12-14)
+
+Under `prefers-reduced-motion: reduce` nothing animates: every element **rests** at one point of its animation.
+
+- **Plays and transitions** rest at their END (progress 1). `hold: 'start'` rests at the start instead.
+- **A `when` gate still decides its state:** an unmatched gate rests at its START; a matched one rests as above.
+- **Scrubs** rest where they would be with the element **centered in the viewport**, read from the element's own range at
+  activation and again on every re-measure:
+
+      y_c  = elementTop + elementSize / 2 − viewportSize / 2
+      rest = clamp((y_c − rangeStart) / rangeSize, 0, 1)        (a zero-size range: 1 once y_c ≥ rangeStart, else 0)
+
+  A `hold` overrides it. The default range rests at ½; a reveal that ends before the element is centered rests at 1, an
+  exit that begins after it at 0.
+- **With no geometry** (a server's first paint, a page without scripting) a scrub rests at the value its centered rest
+  takes for **every** geometry, when there is one, else at 1. Writing each range end `e p` as `T + e·S − p·V` and
+  t = S/V, a = ½ − e₁, b = ½ − p₁, c = e₂ − e₁, d = p₂ − p₁: the rest is clamp((a·t − b)/(c·t − d)), monotone in t over
+  the interval where the range runs forward, so it is constant iff its clamped values at that interval's two ends agree
+  (an end where the range size reaches 0 reads 1 or 0 by the sign of the numerator there). A range measured on another
+  element (`anchor` other than `self`) is never constant. Stated limit: an exit fade whose rest is not constant rests
+  faded out until scripts run.
+- **Precedence:** an explicit disable (`disableMotion()`) > resting > running. Touch-disable yields to reduced motion: a
+  touch device whose visitor asked for less motion rests, as a desktop does.
+
+Cases, every value derived from the arithmetic above (not an engine's output): `fixtures/motion-reduced-rest.json`.
 
 ## The engine sentence (shared, ratified)
 

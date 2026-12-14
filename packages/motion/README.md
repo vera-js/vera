@@ -118,9 +118,12 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   strict mode. Pass `allowPositioning: true` only for markup that is yours.
 - **Trust is the kernel's:** nothing under `data-vd-untrusted` animates, and strict mode with `trust()` applies as for
   every directive.
-- **Reduced motion always wins**: an element shows its played state with no transition. `enableMotion()` lets an author
-  see the animation on a machine set to reduce motion (scroll elements included, when `./scroll` is wired), in
-  development only; production carries none of it.
+- **Reduced motion always wins**: nothing animates, and every element rests at one point of its animation. A played
+  element rests at its end, an unmatched `when` gate at its start, and a scroll element where it would be with the element
+  centered in the viewport (on a touch device too). `hold: 'start'`, `'end'` or a progress from 0 to 1 chooses the point
+  instead (a played transition takes `'start'` or `'end'`). The server writes the rest wherever every geometry agrees on
+  it, so the first paint already rests. `enableMotion()` lets an author see the animation on a machine set to reduce
+  motion (scroll elements included, when `./scroll` is wired), in development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
