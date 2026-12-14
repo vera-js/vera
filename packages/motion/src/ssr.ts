@@ -267,6 +267,13 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
   const breakpoints = (seams.seam('motion-scroll-breakpoints') as (() => ReadonlyMap<string, Range>) | undefined)?.();
   const sheets = new Map<Document | ShadowRoot, Sheet>();
   const varNames = new Set<string>();
+  /**
+   * **One generation per distinct value, for this call only.** `generateSimple` reads only what the value says (the
+   * parsed animations and settings), so equal values generate equal rules; the parse stays per element, because an
+   * element's own facts (its namespace, its stagger position) and its own problems are read there. Local to this call,
+   * so nothing outlives a render. A page of 100 elements over 10 values: 10 generations, not 100.
+   */
+  const generatedFor = new Map<string, Generated | null>();
   let rendered = 0;
   let skipped = 0;
 
@@ -285,7 +292,8 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
        * only ever carried page-level codes. The client drains both lists; this now does the same.
        */
       const dropped: DroppedElement[] = [];
-      const parsed = parseMotion(el, el.getAttribute(MOTION_ATTR) ?? '', { dropped, breakpoints });
+      const value = el.getAttribute(MOTION_ATTR) ?? '';
+      const parsed = parseMotion(el, value, { dropped, breakpoints });
       for (const entry of dropped) {
         for (const r of entry.rejected) {
           problems.push({ code: r.code, args: [r.where ?? '', ...r.args].map(String) });
@@ -296,7 +304,8 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
           problems.push({ code: r.code, args: [r.where ?? '', ...r.args].map(String) });
         }
       }
-      const generated = parsed ? generateSimple(parsed) : null;
+      let generated = parsed ? generatedFor.get(value) : null;
+      if (parsed && generated === undefined) generatedFor.set(value, (generated = generateSimple(parsed)));
       if (!generated || (!generated.groups.length && generated.mode !== 'transition')) {
         skipped++;
         continue;
