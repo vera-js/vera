@@ -409,14 +409,17 @@ test('a value a watch wrote, changed and put back from outside, is never counted
   await settled();
 });
 
-test('a watch whose body threw counts the next change from outside afresh', async () => {
+test('a watch whose body threw leaves no cascade running: another watch counts changes from outside afresh', async () => {
   url('/list');
   /**
-   * The body reads `box.bad`, an accessor that throws once. The cascade a watch's write runs under is put back in a
-   * `finally`: left set by the throw, every later change from outside would be counted as that cascade, and thirty of them
-   * would pass the cap.
+   * The first watch's body reads `box.bad`, an accessor that throws once. The cascade a watch's write runs under is put
+   * back in a `finally`: left set by the throw, every later change from outside would wake the second watch inside that
+   * dead cascade, and thirty of them would pass the cap.
    */
-  const host = await mount(`<div data-vd-state="{ n: 0, box: 0, page: 3 }" data-vd-watch="{ n: { page: box.bad } }"></div>`);
+  const host = await mount(`
+    <div data-vd-state="{ n: 0, box: 0, page: 3, m: 0, hits: 0 }">
+      <i data-vd-watch="{ n: { page: box.bad } }"></i><b data-vd-watch="{ m: { hits: hits + 1 } }"></b>
+    </div>`);
   const carrier = host.querySelector('[data-vd-state]');
   let explode = true;
   stateOf(carrier).box = { get bad() { if (explode) { explode = false; throw new Error('boom'); } return 1; } };
@@ -429,14 +432,13 @@ test('a watch whose body threw counts the next change from outside afresh', asyn
   } finally {
     console.error = error;
   }
-  assert.equal(explode, false, 'CONTROL: the body threw');
-  for (let i = 2; i <= 31; i++) {
-    stateOf(carrier).page = 3;
-    stateOf(carrier).n = i;
+  assert.equal(explode, false, 'CONTROL: the first watch\'s body threw');
+  for (let i = 1; i <= 30; i++) {
+    stateOf(carrier).m = i;
     await settled();
   }
-  assert.equal(stateOf(carrier).page, 1, 'the watch still fires after the throw');
-  assert.equal(loops(carrier), 0, 'and none of the thirty was taken for a loop');
+  assert.equal(stateOf(carrier).hits, 30, 'the second watch fired on every change');
+  assert.equal(loops(host.querySelector('b')), 0, 'and none was taken for a loop');
   host.remove();
   await settled();
 });
