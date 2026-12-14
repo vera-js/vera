@@ -38,17 +38,8 @@ export type Ctx = {
   get: (key: string) => unknown;
   /** Write a context key (owner, else nearest carrier; `@key` writes the page store). */
   set: (key: string, value: unknown) => void;
-  /**
-   * The tag a key's last tagged write carried, while the store that owns the key's root still holds what that write
-   * put there; null otherwise (never tagged, or changed since). How `watch` tells its own cascade from an outside
-   * change: by what is in the store now, never by who read what.
-   */
-  wrote: (key: string) => object | null;
-  /**
-   * Run a parsed assignments object — every write goes through the store. With a `tag`, each write is noted under it
-   * before it lands, for `wrote` to answer.
-   */
-  run: (assignments: ParsedObject, tag?: object) => void;
+  /** Run a parsed assignments object — every write goes through the store. */
+  run: (assignments: ParsedObject) => void;
   /**
    * Re-read a `data-vd-*` attribute on this element NOW and run it as an assignments object —
    * the dispatch-time primitive for event directives (delegation reads fresh text at fire time,

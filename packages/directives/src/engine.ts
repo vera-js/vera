@@ -523,50 +523,7 @@ const readPath = (el: Element, path: Path): unknown => {
   return path.negate ? !value : value;
 };
 
-/**
- * **What a tagged write put in a store**, per store (the page store for `@` keys) and key: the value and the tag. Shared
- * by every element, because a cascade crosses elements: one watch writes `b`, another fires on it. Keyed weakly by the
- * store, so a removed carrier's record goes with it. One record per key, rewritten in place: a watch writing on every
- * keystroke allocates nothing after its first write.
- */
-const written = new WeakMap<object, Map<string, { v: unknown; t: object }>>();
-
-/**
- * Noted BEFORE the write, as the value about to land: a write can re-run a watch's hook synchronously inside it, and
- * that nested pass must find the record (without one it counted afresh, without end). Noting the value written rather
- * than reading back what landed needs no second read and no `finally`: a write that throws leaves a record whose value
- * the store does not hold, which `wrote` reads as an outside change, the safe answer.
- */
-const note = (store: object, name: string, value: unknown, tag: object) => {
-  let last = written.get(store);
-  if (!last) written.set(store, (last = new Map()));
-  const record = last.get(name);
-  if (record) {
-    record.v = value;
-    record.t = tag;
-  } else last.set(name, { v: value, t: tag });
-};
-
-/**
- * `Ctx.wrote`: a dotted key answers for its root (`@cart.items` → the page store's `cart`), sliced rather than split. A
- * record whose value the store no longer holds is dropped as it is found: kept, it would hold a replaced value (a
- * whole list) alive until the next tagged write to that key.
- */
-const wrote = (el: Element, key: string): object | null => {
-  const global = key.startsWith('@');
-  const from = global ? 1 : 0;
-  const dot = key.indexOf('.', from);
-  const name = key.slice(from, dot < 0 ? key.length : dot);
-  const store = global ? page() : ownerOf(el, name);
-  const last = store && written.get(store);
-  const record = last && last.get(name);
-  if (!record) return null;
-  if (sameValue(record.v, store![name])) return record.t;
-  last!.delete(name);
-  return null;
-};
-
-const writeKey = (el: Element, key: string, value: unknown, tag?: object) => {
+const writeKey = (el: Element, key: string, value: unknown) => {
   /**
    * **A dotted key is readable and NOT writable, and the two used to disagree silently.**
    *
@@ -584,7 +541,6 @@ const writeKey = (el: Element, key: string, value: unknown, tag?: object) => {
   if (key.startsWith('@')) {
     const global = page();
     if (onServer() && !sameValue(global[key.slice(1)], value)) serverWrites++;
-    if (tag) note(global, key.slice(1), value, tag);
     global[key.slice(1)] = value;
     return;
   }
@@ -596,7 +552,6 @@ const writeKey = (el: Element, key: string, value: unknown, tag?: object) => {
   if (__DEV__ && !(key in owner))
     reject(el, 'context', 'undeclared-write', [key]);
   if (onServer() && !sameValue(owner[key], value)) serverWrites++;
-  if (tag) note(owner, key, value, tag);
   owner[key] = value;
 };
 
@@ -673,16 +628,16 @@ const evaluateDeep = (el: Element, v: Parsed): unknown => {
 };
 
 /** Run an assignments object: `{ key: value, ... }` — every write goes through the store. */
-const runAssignments = (el: Element, obj: ParsedObject, tag?: object) => {
-  for (const key of Object.keys(obj)) writeKey(el, key, evaluateDeep(el, obj[key]), tag);
+const runAssignments = (el: Element, obj: ParsedObject) => {
+  for (const key of Object.keys(obj)) writeKey(el, key, evaluateDeep(el, obj[key]));
 };
 
 /**
  * **An EVENT's assignments run UNTRACKED** — the delegated `dispatch` and `runAttrAssignments` (direct `on-*`, `init`),
  * never `runAssignments` itself (2026-10-09). An effect that fires an event synchronously (`el.click()`) runs the
  * handler inside itself, and the handler's reads subscribed that effect: a self-feeding loop when it reads what it
- * writes. NOT `runAssignments`: `watch` runs its assignments from its own hook, and tells its own cascade by the tag
- * its writes carry rather than by those reads (interactions.ts). Deliberate duplicate of
+ * writes. NOT `runAssignments`: `watch` runs its assignments from its own hook, and counts its cascade by the writes in
+ * progress when it fires (interactions.ts). Deliberate duplicate of
  * the renderer's `dispatch` (renderer.ts, spread.ts), which explains why.
  */
 const runEvent = (el: Element, obj: ParsedObject) => (core().untrack ?? bakedUntrack)(() => runAssignments(el, obj));
@@ -961,8 +916,7 @@ const APPLY_PRIORITY = 30;
 const ctxFor = (el: Element, attr: string, selection: unknown): Ctx => ({
   get: (key) => readPath(el, { kind: 'path', negate: false, global: key.startsWith('@'), segments: (key.startsWith('@') ? key.slice(1) : key).split('.') }),
   set: (key, value) => writeKey(el, key, value),
-  wrote: (key) => wrote(el, key),
-  run: (obj, tag) => runAssignments(el, obj as ParsedObject, tag),
+  run: (obj) => runAssignments(el, obj as ParsedObject),
   /** Left to the minifier (one caller since its export went): forcing a call here read ~10% slower on Firefox's root
    *  n100 than the inlined form, 2026-12-05; inlined, it adds one function site in the engine and standalone bundles. */
   runAttr: (name) => runAttrAssignments(el, name),

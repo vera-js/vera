@@ -335,6 +335,16 @@ const init: Directive = {
  * `?q=ber&page=3` loaded, breaking the query pack's guarantee that a shared link reproduces what
  * the sender saw — the feature sabotaging the feature it exists to serve.
  */
+/**
+ * **The cascade whose writes are running now**, or null: set while a watch runs its assignments. A store write runs the
+ * apply hooks it wakes inside itself (core's immediate hook, which every directive's apply is), so a watch that fires
+ * while this is set was woken by a watch's write, and one that fires while it is null was woken from outside. Shared by
+ * every watch, because a cascade crosses elements: one watch writes `b`, another fires on it. A write made by anything
+ * the watch's write wakes at once (a `'sync'` effect writing on) runs inside it too, so a loop through one is counted:
+ * a record of the writes directives make never saw those.
+ */
+let running: object | null = null;
+
 const watch: Directive = {
   name: 'watch',
   value: 'object',
@@ -346,23 +356,25 @@ const watch: Directive = {
   setup(_el, ctx) {
     const previous = new Map<string, unknown>();
     /**
-     * **The cap counts this watch's cascade, told by provenance** (design §16; the rule omni's watch shares). Every
-     * write a watch makes is tagged with the cascade it belongs to. A firing counts only when every key it fires on
-     * still holds what a tagged write put there, under the tag this watch is counting; a firing on another
-     * cascade's write joins that cascade at one, and any other change starts a fresh cascade. Ten firings in one
-     * cascade run, the eleventh is refused before it runs.
+     * **The cap counts this watch's cascade** (design §16; the rule omni's watch shares). A firing woken by a watch's
+     * write (`running`, above) belongs to that write's cascade: the same cascade this watch is counting adds one, another
+     * cascade is joined at one, and a firing woken from outside starts a fresh cascade. Ten firings in one cascade run,
+     * the eleventh is refused before it runs.
      *
-     * The tag is what keeps a second watch counting: one fed by a first watch's write (`{ q: { echo: q } }`, then a
-     * watch on `echo`) sees a watch's write on every keystroke, and counted by "a watch wrote this" alone it was
-     * refused at the eleventh keystroke. Each keystroke starts a new cascade, so the second watch starts again at one.
+     * The cascade, not "a watch wrote this", is what keeps a second watch counting: one fed by a first watch's write
+     * (`{ q: { echo: q } }`, then a watch on `echo`) is woken by a watch on every keystroke, and counted that way it was
+     * refused at the eleventh. Each keystroke starts a new cascade, so the second watch starts again at one.
+     *
+     * Told by what is running rather than by what the store holds: a record of each write, looked up on each firing,
+     * cost the watch's action loop 6.3% on WebKit (both halves measured, neither alone enough to cut).
      *
      * It reset on a pass that fired nothing before, and that pass only comes from the re-run the body's own reads
      * cause: a body that reads nothing, `{ q: { page: 1 } }`, never re-ran, so the eleventh keystroke in a search box
      * was refused as a loop (19 of 30 outside changes refused, both builds). A microtask reset before that let a watch
-     * writing once per frame loop for ever. Provenance needs neither a re-run nor a timer.
+     * writing once per frame loop for ever. The running cascade needs neither a re-run nor a timer.
      */
     let runs = 0;
-    /** The tag of the cascade this watch is counting, and the tag its own writes carry. */
+    /** The cascade this watch is counting, and the one its own writes run under. */
     let chain: object = {};
     return {
       apply: (_element: Element, value: unknown) => {
@@ -395,13 +407,7 @@ const watch: Directive = {
         }
 
         if (!firing.length) return;
-        /**
-         * The cascade this firing belongs to: the tag its key's write carried, else none. A pass fires on ONE key: each
-         * store write re-runs a watch before the next write lands (two writes in one tick, from watches or from outside,
-         * fire twice, each seeing one key; tests/directives-watch.test.mjs pins it), so the first firing key is the
-         * firing's, and no rule for keys under two tags is kept that no markup could run.
-         */
-        const from = ctx.wrote(firing[0]);
+        const from = running;
         if (from && from === chain) runs++;
         else {
           runs = 1;
@@ -417,8 +423,17 @@ const watch: Directive = {
             ctx.reject('watch-entry-not-object', [key]);
             continue;
           }
-          /** Tagged: the engine notes each write before it lands, where it already holds the store (types.ts `wrote`). */
-          ctx.run(body as never, chain);
+          /**
+           * The watches this run wakes fire inside it, under `chain`. Put back in `finally`: a run that threw and left
+           * its cascade set would count every later change from outside as part of it.
+           */
+          const outer = running;
+          running = chain;
+          try {
+            ctx.run(body as never);
+          } finally {
+            running = outer;
+          }
         }
       },
     };
