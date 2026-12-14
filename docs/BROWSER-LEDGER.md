@@ -826,8 +826,9 @@ from another machine, or after that is undone, has a variable changed.
   1.65.1, headless, macOS): `animation-timeline: auto; animation-duration: 1s; animation-play-state: paused;
   animation-iteration-count: 1; animation-direction: normal; animation-delay: calc(var(--vm-rest, 1) * -1s)` over an
   element's seek animations (fill `both`, linear keyframes) paints opacity 0 → 1 and translate 100px → 0 at rest 0, 0.5
-  and 1, for one animation and for a list of two. At −1 s the fill paints the end. (Whether the element was also on
-  the native view-timeline tier was not asserted.) Consequence: motion's reduced-motion rest is this one tail for every seek element, with no
+  and 1, for one animation and for a list of two. At −1 s the fill paints the end. In Chromium, an element marked
+  native by hand (a `view()` timeline, running) computes `animation-timeline: auto` and rests at 0.5 all the same;
+  Firefox and WebKit have no view timelines here, so that row skips. Consequence: motion's reduced-motion rest is this one tail for every seek element, with no
   group count and no variable names; `tests/browser/motion-reduced-rest.test.js` pins it. (2026-12-14.)
 
 ## Rendering, frames and timing

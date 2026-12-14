@@ -3,8 +3,8 @@
  * animations are paused at its rest progress by the reduce tail (`animation-delay: calc(var(--vm-rest) * -1s)` on a
  * paused 1 s animation, timeline `auto`, one forward iteration). That is engine-shape behavior, so it is asserted here on
  * every engine, at progress 0, 0.5 and 1, for one animation and for a list of two (opacity and transform are separate
- * entries): the computed values must be the keyframes' values at that progress. In Chromium the element is also on the
- * native tier (`data-vm-native`, a view timeline), which the tail must override.
+ * entries): the computed values must be the keyframes' values at that progress. Where the engine has view timelines, a
+ * last row puts the element on the native tier by hand, which the tail must override.
  *
  * The default range is symmetric, so its centred rest is 0.5 at every geometry; `hold` 0 and 1 give the ends. Linear
  * keyframes, so the progress is the value: opacity 0 → 1 (read from `filter`), translate 100px → 0px.
@@ -81,4 +81,20 @@ it('CONTROL: with no preference the same element is driven, not rested', async (
   expect(el.style.getPropertyValue('--vm-rest'), 'no rest written while running').to.equal('');
   /** At the page top the element is below the viewport, before its range: the scrub paints its start, not the hold. */
   near(opacity(el), 0, 'opacity driven by scroll');
+});
+
+/**
+ * The resting element is not on the native tier (re-activation while resting does not opt it in), so the override case
+ * arises only from the CSS: the tail is page-wide and the native rule applies wherever the mark is. Marked by hand
+ * here, where the engine has view timelines, the native rule's `view()` timeline and running state must still lose to
+ * the tail.
+ */
+it('where the engine has view timelines, the tail still rests an element on the native tier', async function () {
+  if (!CSS.supports('animation-timeline: view()')) this.skip();
+  const el = await rested("{ keyframes: { opacity: '0, 1' }, play: 'scroll' }");
+  expect(el.hasAttribute('data-vm-native'), 'CONTROL: resting does not opt the element into the native tier').to.equal(false);
+  el.setAttribute('data-vm-native', '');
+  await frames(2);
+  expect(getComputedStyle(el).animationTimeline, 'the tail overrides the native rule\'s timeline').to.equal('auto');
+  near(opacity(el), 0.5, 'opacity at the centred rest, over the native rule');
 });
