@@ -180,7 +180,7 @@ const validSelector = (raw: string): string | null => {
 const POSITIONING = /^(position|z-index|inset.*|top|right|bottom|left)$/i;
 
 /** Top-level keys this tier reads. Development only: anything else is named, never silently read as something. */
-const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective']);
+const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective', 'hold']);
 
 /**
  * **The scroll driver's own keys, by name** (2026-12-06): a key belonging to a driver that is not the element's own
@@ -286,6 +286,26 @@ export const lineOf = (parsed: Record<string, string>): number | null => {
   if (parsed['scroll'] === undefined) return 100;
   const match = /^(\d+(?:\.\d+)?)%$/.exec(unquote(parsed['scroll']).trim());
   return match && +match[1]! <= 100 ? +match[1]! : null;
+};
+
+/**
+ * **Whether a played element rests at its START under reduced motion** (`hold: 'start'`), read beside the compiled
+ * object and never into it: the rule name hashes the compiled object, and `hold` never joins a name (the rest is per
+ * element, the `data-vm-hold-start` attribute the reduce rule steps aside for). `'end'` (and `1`) is the default. A
+ * transition has no keyframes to seek, so another progress is refused by name and the element keeps its end, as is
+ * anything that is not a rest point.
+ */
+export const holdsStart = (parsed: Record<string, string>, problem: Problem): boolean => {
+  const raw = parsed['hold'];
+  if (raw === undefined) return false;
+  const word = unquote(raw).trim();
+  if (word === 'start') return true;
+  if (word === 'end') return false;
+  const number = strictNumber(word);
+  if (number === 0) return true;
+  if (number === 1) return false;
+  if (__DEV__) problem(number !== null && number > 0 && number < 1 ? 'motion-hold-transition-number' : 'motion-setting-hold', ['hold']);
+  return false;
 };
 
 /**

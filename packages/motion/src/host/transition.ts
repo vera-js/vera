@@ -82,9 +82,10 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
     delivery.noJs ??= mediaBlock(sheet, '(scripting: none)');
     write(delivery.noJs, `${self}${self}`, [...compiled.on, ['transition-property', 'none']]);
   }
-  /** The doubled attribute outranks every rule above regardless of order, so reduced motion always wins. */
+  /** The doubled attribute outranks every rule above regardless of order, so reduced motion always wins. It rests at
+   *  the played state, except an element held at its start (`hold: 'start'`, `data-vm-hold-start`), which keeps its base. */
   delivery.reduced ??= mediaBlock(sheet, '(prefers-reduced-motion: reduce)');
-  write(delivery.reduced, unforced(`${self}${self}`), [...compiled.on, ['transition-duration', '1ms']]);
+  write(delivery.reduced, unforced(`${self}${self}:not([data-vm-hold-start])`), [...compiled.on, ['transition-duration', '1ms']]);
 };
 
 const start = (element: Element, compiled: MotionCompiled, line: number): void => {
@@ -114,7 +115,7 @@ const stop = (element: Element): void => {
 };
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'play', shape: 't2', rules, start, stop };
+const driver: MotionDriver = { kind: 'play', shape: 't3', rules, start, stop };
 
 /** **`transition` — wire it with the host: `wireDirectives([motion, transition])`.** */
 export const transition = (seams: MotionKernelSeams): void => {
