@@ -46,3 +46,26 @@ test('control: a function is accepted by both, so the refusals above are about t
   const run = createHook({ element: {}, priority: 50, callback: () => {} });
   assert.equal(typeof run, 'function', 'createHook hands back its runner');
 });
+
+/**
+ * **Core's immediate hook runs inside the write that wakes it.** The directives engine registers every directive's apply
+ * through `createHook`, and `watch`'s loop cap rests on this: a firing woken while a watch's write is running belongs to
+ * that write's cascade. Queued, a watch would wake after the write returned, see nothing running, and a loop would go
+ * uncounted. Control: a default effect, queued, runs after the write.
+ */
+test('an immediate hook runs inside the write that wakes it (the directives watch cap depends on it)', async () => {
+  const store = core.createStore({ n: 0 });
+  const order = [];
+  const run = createHook({ element: {}, priority: 30, callback: () => { order.push(`hook saw ${store.n}`); } });
+  run(undefined, true);
+  const owner = {};
+  const queued = core.effect(() => { order.push(`effect saw ${store.n}`); }, { owner });
+  queued.run();
+  order.length = 0;
+  store.n = 1;
+  order.push('write returned');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  queued.stop();
+  assert.equal(order[order.length - 1], 'effect saw 1', 'CONTROL: the queued effect ran after the write returned');
+  assert.deepEqual(order.slice(0, 2), ['hook saw 1', 'write returned'], 'the immediate hook ran inside the write');
+});
