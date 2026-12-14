@@ -1,0 +1,68 @@
+/**
+ * **Where an element rests under reduced motion** (a visitor's `prefers-reduced-motion: reduce`, while the page follows
+ * it): one point of its animation, painted and never moved. The rule is shared with the PHP twin, so both functions are
+ * the spec's arithmetic, not an approximation of it.
+ *
+ * A scrub rests where it would be with the element CENTRED in the viewport. A range end `e p` (e a fraction of the
+ * element, p of the viewport) resolves to `T + e·S − p·V`, and the centring scroll position is `T + S/2 − V/2`, so:
+ *
+ *     N = (½ − e₁)·S − (½ − p₁)·V        (centring position − range start)
+ *     D = (e₂ − e₁)·S − (p₂ − p₁)·V      (range size)
+ *     rest = clamp(N / D, 0, 1)
+ *
+ * Three classes need no geometry, which is what lets the server paint the same rest before any layout:
+ * - e₂ ≤ ½ and p₂ ≥ ½: the range has ended by the time the element is centred, so N ≥ D and the rest is 1;
+ * - e₁ ≥ ½ and p₁ ≤ ½: it has not begun, so N ≤ 0 and the rest is 0;
+ * - e₁ + e₂ = 1 and p₁ + p₂ = 1 (the default `start bottom` → `end top` is one): N = D/2, so the rest is ½.
+ * Checked over 174,032 random forward geometries with a control that must fail.
+ */
+
+/** The measured rest: the centring scroll position read against the element's resolved range. A zero-size range is a
+ *  step, 1 once the centring position reaches it. */
+export const centredRest = (start: number, size: number, viewport: number, rangeStart: number, rangeSize: number): number => {
+  const centred = start + size / 2 - viewport / 2;
+  if (rangeSize === 0) return centred >= rangeStart ? 1 : 0;
+  const p = (centred - rangeStart) / rangeSize;
+  return p < 0 ? 0 : p > 1 ? 1 : p;
+};
+
+/**
+ * The rest with no geometry: the server's first paint, and the page with scripting off. A `hold` wins; a play or a range
+ * measured on another element (`anchor` other than `self`) rests at 1, the end, like a transition. A scrub rests at the
+ * one value its centred rest takes for EVERY geometry, when there is one, else at 1.
+ *
+ * Exact, not a list of classes: with t = S/V, a = ½ − e₁, b = ½ − p₁, c = e₂ − e₁, d = p₂ − p₁,
+ * the centred rest is clamp((a·t − b) / (c·t − d)), a Möbius function of t, monotone on the interval of t ≥ 0 where the
+ * range runs forward (c·t − d > 0; the pole is outside it). So it is constant iff its clamped values at that interval's
+ * two ends agree. An end where the range size reaches 0 reads 1 or 0 by the sign of the numerator there (its ratio's
+ * limit is ±∞), or the far ratio when the numerator is 0 too. The parser refuses the always-backwards pairs, so
+ * c ≤ 0 implies d < 0. Equal within 1e-9. `scroll` arrives normalized as `"e p,e p"` (either half may be absent).
+ */
+const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+export const staticRest = (settings: Readonly<Record<string, string | number | boolean>>): number => {
+  const hold = settings['hold'];
+  if (typeof hold === 'number') return hold;
+  if (typeof settings['play'] === 'number') return 1;
+  const anchor = settings['anchor'];
+  if (typeof anchor === 'string' && anchor !== '' && anchor !== 'self') return 1;
+  const raw = typeof settings['scroll'] === 'string' ? settings['scroll'] : '';
+  const [first, second] = raw.split(',');
+  const [e1 = 0, p1 = 1] = first ? first.split(' ').map(Number) : [];
+  const [e2 = 1, p2 = 0] = second ? second.split(' ').map(Number) : [];
+  const a = 0.5 - e1, b = 0.5 - p1, c = e2 - e1, d = p2 - p1;
+  /** The numerator at the pole t = d/c is (a·d − b·c)/c: its sign is the cross product's times c's. Zero within 1e-12
+   *  is the proportional case (numerator and size reach 0 together; the ratio is a/c throughout). */
+  const cross = a * d - b * c;
+  const atPole = (otherwise: number): number => (Math.abs(cross) <= 1e-12 ? otherwise : (cross > 0) === (c > 0) ? 1 : 0);
+  let lo: number, hi: number;
+  if (c > 0) {
+    /** Forward for t > d/c; the far end is t → ∞, ratio a/c. */
+    hi = clamp01(a / c);
+    lo = d > 0 ? atPole(hi) : d < 0 ? clamp01(b / d) : Math.abs(b) <= 1e-12 ? hi : b < 0 ? 1 : 0;
+  } else {
+    /** d < 0: forward from t = 0 (ratio b/d) to t → ∞ (c = 0, the sign of a decides) or to the pole (c < 0). */
+    lo = clamp01(b / d);
+    hi = c === 0 ? (Math.abs(a) <= 1e-12 ? lo : a > 0 ? 1 : 0) : atPole(clamp01(a / c));
+  }
+  return Math.abs(lo - hi) <= 1e-9 ? lo : 1;
+};

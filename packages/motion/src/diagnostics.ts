@@ -180,6 +180,7 @@ export const PROSE: Record<string, Prose> = {
   'motion-setting-function': (where) => [
     `${where}: is not a registered function's NAME — bare identifier, no parentheses, never code.`,
   ],
+  'motion-setting-hold': (where) => [`${where}: is not a rest point — use 'start', 'end' or a progress from 0 to 1.`],
   'motion-setting-module-refused': (where) => [`${where}: was refused by the module that owns it.`],
   'motion-band-suffix-retired': (property, band) => [
     `a \`-${band}\` key suffix is no longer read — write the band in the value instead.`,
