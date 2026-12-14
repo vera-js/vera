@@ -289,13 +289,14 @@ export const lineOf = (parsed: Record<string, string>): number | null => {
 };
 
 /**
- * **Whether a played element rests at its START under reduced motion** (`hold: 'start'`), read beside the compiled
- * object and never into it: the rule name hashes the compiled object, and `hold` never joins a name (the rest is per
- * element, the `data-vm-hold-start` attribute the reduce rule steps aside for). `'end'` (and `1`) is the default. A
- * transition has no keyframes to seek, so another progress is refused by name and the element keeps its end, as is
- * anything that is not a rest point.
+ * **Whether a played element rests at its START under reduced motion** (`hold: 'start'`), compiled INTO the object so
+ * it joins the rule name: a held motion's one reduce rule writes its base. Measured 2026-12-14 on renderHostMotion's
+ * 100-element steady render: a per-element `data-vm-hold-start` mark with a second reduce rule for EVERY motion cost
+ * about 2% (every page paid for a setting few use); in the name, only a held motion differs. `'end'` (and `1`) is the
+ * default. A transition has no keyframes to seek, so another progress is refused by name and the element keeps its
+ * end, as is anything that is not a rest point.
  */
-export const holdsStart = (parsed: Record<string, string>, problem: Problem): boolean => {
+const holdsStart = (parsed: Record<string, string>, problem: Problem): boolean => {
   const raw = parsed['hold'];
   if (raw === undefined) return false;
   const word = unquote(raw).trim();
@@ -434,5 +435,6 @@ export const compile = (
     once,
     promote,
     when,
+    held: holdsStart(parsed, problem),
   };
 };

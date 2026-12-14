@@ -25,7 +25,7 @@ import { parseMotion, MOTION_ATTR } from './parse.js';
 import { generateSimple, inlineCssFor } from './generate.js';
 
 import { STAGGER_PROPERTY } from './registry.js';
-import { SEEK_REST, REST_PROPERTY, staticRest } from './rest.js';
+import { SEEK_REST } from './rest.js';
 
 import { pageProblem, problemLine, registerVocabulary, setProblemReporter } from './schema.js';
 import type { DroppedElement, Generated, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
@@ -155,11 +155,14 @@ const styleIn = (root: Document | ShadowRoot, doc: Document): HTMLStyleElement =
  * pass writes from numbers (no author text reaches it), and which cannot end an element (no `/` follows). Outside a
  * string `\3c ` is an escaped IDENTIFIER in CSS's tokenizer, not the `<` delimiter, so the escaped query is an unknown
  * condition, false at every width (Chromium, Firefox and WebKit keep its text and never match it), and the band would
- * never apply on a server-rendered page; `tests/browser/motion-ssr-bands.test.js` shows it in each engine. Kept by its exact shape, digits and `px` only; every other `<` is escaped. The
- * `@property` text is this module's own and is not passed through here.
+ * never apply on a server-rendered page; `tests/browser/motion-ssr-bands.test.js` shows it in each engine. Kept by
+ * its exact shape, digits and `px` only; every other `<` is escaped. The `@property` text is this module's own and is
+ * not passed through here.
  */
 export const inert = (css: string): string =>
-  css.replace(/\\[^]|\(width < (?=\d+px\))|</g, (m) => (m === '<' || m === '\\<' ? '\\3c ' : m));
+  /** Only a `<` is ever changed, so a sheet without one is its own answer: no scan of every escape on every render
+   *  (renderHostMotion's 100-element steady render, 2026-12-14: the band-shaped pass cost about 1% of it). */
+  css.includes('<') ? css.replace(/\\[^]|\(width < (?=\d+px\))|</g, (m) => (m === '<' || m === '\\<' ? '\\3c ' : m)) : css;
 
 /**
  * Carries this pass's problems to the browser console, for the author who is looking at a page
@@ -321,18 +324,13 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
         (el as HTMLElement).style.setProperty(STAGGER_PROPERTY, String(parsed!.stagger.position / 100));
       }
       /**
-       * The reduced-motion rest, for a reduced visitor's first paint and a page with no scripting (`rest.ts`): a scrub's
-       * rest when it is the same for every geometry, else none (the tail's fallback, 1); a transition held at its start
-       * is marked for its reduce rule. Inline like the stagger offset, merged with the author's own style. A progress
-       * between 0 and 1 on a transition has no keyframes to stop at, and is refused by name.
+       * The reduced-motion rest is in the rules (`generate.ts`): a scrub's static rest in its element rule, a transition
+       * held at its start under its own name. Only a progress between 0 and 1 on a transition is said here: it has no
+       * keyframes to stop at, and is refused by name.
        */
       const hold = parsed!.settings['hold'];
-      if (generated.mode === 'transition') {
-        if (hold === 0) el.setAttribute('data-vm-hold-start', '');
-        else if (typeof hold === 'number' && hold > 0 && hold < 1) problems.push({ code: 'motion-hold-transition-number', args: ['hold'] });
-      } else {
-        const rest = staticRest(parsed!.settings);
-        if (rest !== 1) (el as HTMLElement).style.setProperty(REST_PROPERTY, String(Math.round(rest * 1e4) / 1e4));
+      if (generated.mode === 'transition' && typeof hold === 'number' && hold > 0 && hold < 1) {
+        problems.push({ code: 'motion-hold-transition-number', args: ['hold'] });
       }
       if (options.inline) {
         /** The fragment-cacheable form: rules travel WITH the element (RenderMotionOptions).

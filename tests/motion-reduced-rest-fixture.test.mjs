@@ -82,10 +82,16 @@ for (const r of fixture.serverRest) {
     const { settings, rejected } = parse(r.settings);
     assert.deepEqual(rejected, [], 'the settings parse');
     assert.equal(round(staticRest(settings)), r.rest, r.derived);
-    /** And as the server writes it: the rest inline, or nothing for 1 (the tail's own fallback). */
+    /** And as the server declares it: in the element's own rule, or nothing for 1 (the tail's own fallback). */
     const doc = new JSDOM(`<body><div id="e" data-vd-motion="{ keyframes: { opacity: '0, 1' }${r.settings ? `, ${r.settings}` : ''} }"></div><div id="elsewhere"></div></body>`).window.document;
     renderMotion(doc);
-    assert.equal(doc.getElementById('e').style.getPropertyValue('--vm-rest'), r.rest === 1 ? '' : String(r.rest), 'written by the server');
+    const name = doc.getElementById('e').getAttribute('data-vm-motion');
+    const css = [...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    const at = css.indexOf(`[data-vm-motion="${name}"][data-vm-motion] {`);
+    assert.ok(name && at >= 0, 'CONTROL: the element and its rule');
+    const declared = /--vm-rest: ([\d.]+);/.exec(css.slice(at, css.indexOf('}', at)))?.[1] ?? '';
+    assert.equal(declared, r.rest === 1 ? '' : String(r.rest), 'declared by the server');
+    assert.equal(doc.getElementById('e').hasAttribute('style'), false, 'and never written on the element');
   });
 }
 
@@ -93,7 +99,12 @@ for (const t of fixture.transitions) {
   test(`transitions: { ${t.settings} } → ${t.holdStart ? 'start' : 'end'}`, () => {
     const doc = new JSDOM(`<body><div id="e" data-vd-motion="{ keyframes: { opacity: '0, 1' }, ${t.settings} }"></div></body>`).window.document;
     const report = renderMotion(doc);
-    assert.equal(doc.getElementById('e').hasAttribute('data-vm-hold-start'), t.holdStart, t.derived);
+    const name = doc.getElementById('e').getAttribute('data-vm-motion');
+    const css = [...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    const reduce = new RegExp(`prefers-reduced-motion[^{]*\\{[^{]*\\[data-vm-motion="${name}"\\]\\[data-vm-motion\\][^{]*\\{([^}]*)\\}`).exec(css)?.[1];
+    assert.ok(name && reduce !== undefined, 'CONTROL: the element and its reduce rule');
+    /** Held at its start: the reduce rule writes the base (opacity 0); else its end (opacity 1). */
+    assert.match(reduce, t.holdStart ? /opacity(?:: 0|\(0\))/ : /opacity(?:: 1|\(1\))/, t.derived);
     assert.deepEqual(report.problems.map((p) => p.code).filter((code) => code.startsWith('motion-hold')), t.rejected ? [t.rejected] : []);
   });
 }

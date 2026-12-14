@@ -160,16 +160,21 @@ test('loaded resting, then running, then removed: no rule left behind (the load-
   assert.equal(classicRules(p.doc).filter((text) => text.includes(name)).length, 0, 'loaded resting then run: removal releases every rule');
 });
 
-test('the host\'s played transition: hold start is marked; a progress between is refused by name (development)', async () => {
+test('the host\'s played transition: hold start is its own name; a progress between is refused by name (development)', async () => {
   const p = await page(`
     <div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 'start' }"></div>
+    <div id="z" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 0 }"></div>
     <div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 0.4 }"></div>
+    <div id="e" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 'end' }"></div>
     <div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5 }"></div>`, true);
   const seen = await quiet(async () => { p.kernel.wireDirectives([p.motion, p.transition]); await tick(); });
-  assert.equal(p.el('a').hasAttribute('data-vm-hold-start'), true, 'held at its start: marked');
-  assert.equal(p.el('b').hasAttribute('data-vm-hold-start'), false, 'a progress between: not held');
-  assert.equal(p.el('c').hasAttribute('data-vm-hold-start'), false, 'CONTROL: no hold, not held');
-  assert.equal(p.el('a').getAttribute('data-vm-motion'), p.el('c').getAttribute('data-vm-motion'), 'hold never joins the name');
+  const name = (id) => p.el(id).getAttribute('data-vm-motion');
+  assert.ok(name('c'), 'CONTROL: marked');
+  assert.notEqual(name('a'), name('c'), 'held at its start: its own name');
+  assert.equal(name('z'), name('a'), '0 is start: the same name');
+  assert.equal(name('b'), name('c'), 'a progress between keeps its end: the plain name');
+  assert.equal(name('e'), name('c'), 'end is the default: the plain name');
+  assert.equal(p.doc.querySelectorAll('[data-vm-hold-start]').length, 0, 'no element carries a mark');
   const named = seen.filter((line) => line.includes('motion-hold-transition-number')).length;
   assert.equal(named, isProduction ? 0 : 1, `named once in development: ${seen}`);
 });
@@ -178,25 +183,31 @@ test('the host\'s played transition: hold start is marked; a progress between is
 const hostText = (doc) => [...doc.querySelectorAll('style[data-vm-sheet="host"]')]
   .flatMap((s) => [...s.sheet.cssRules].map((r) => r.cssText)).join('\n');
 
-test('the host\'s reduce rules: the played state steps aside for a held element and for an unmatched gate', async () => {
+/** The declarations of the reduce rule written for `name` (the doubled attribute, any gate in front of it). */
+const reduceRule = (text, name) => {
+  const reduce = text.slice(text.indexOf('prefers-reduced-motion'));
+  const at = reduce.indexOf(`[data-vm-motion="${name}"][data-vm-motion="${name}"]`);
+  return at < 0 ? null : reduce.slice(reduce.indexOf('{', at), reduce.indexOf('}', at) + 1);
+};
+
+test('the host\'s reduce rules: a held motion rests at its base, an unmatched gate at its start', async () => {
   const p = await page(`
     <div id="g" class="open" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, when: '.open' }"></div>
     <div id="h" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 'start' }"></div>
+    <div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5 }"></div>
     <div id="gh" class="open" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, when: '.open', hold: 'start' }"></div>`, true);
   await quiet(async () => { p.kernel.wireDirectives([p.motion, p.transition]); await tick(); });
   const text = hostText(p.doc);
-  /** A MATCHED gate held at its start: the gate's own rule would play it, and the held rule (more attributes, so it
-   *  outranks) rests it at its base. The specificity is the claim jsdom can check; paint is the browser row's. */
-  const both = p.el('gh').getAttribute('data-vm-motion');
-  assert.equal(p.el('gh').hasAttribute('data-vm-hold-start'), true, 'a matched, held gate is marked held');
-  assert.match(text, new RegExp(`\\[data-vm-motion="${both}"\\]\\[data-vm-motion="${both}"\\]\\[data-vm-hold-start\\]\\s*\\{[^}]*opacity(?:: 0|\\(0\\))`), 'and its held rule rests it at its base');
-  const gate = p.el('g').getAttribute('data-vm-motion');
-  const held = p.el('h').getAttribute('data-vm-motion');
+  const [gate, held, plain, both] = ['g', 'h', 'c', 'gh'].map((id) => p.el(id).getAttribute('data-vm-motion'));
+  assert.ok(text.includes('prefers-reduced-motion'), 'CONTROL: a reduce block was written');
+  assert.match(reduceRule(text, plain) ?? '', /opacity(?:: 1|\(1\))/, 'CONTROL: a plain motion rests at its played state');
+  assert.match(reduceRule(text, held) ?? '', /opacity(?:: 0|\(0\))/, 'a held motion rests at its base');
+  /** A MATCHED gate held at its start: its reduce rule (0-3-0 and up) outranks the gate's own (0-2-0); paint is the
+   *  browser row's. */
+  assert.match(reduceRule(text, both) ?? '', /opacity(?:: 0|\(0\))/, 'a matched, held gate rests at its base');
   const reduce = text.slice(text.indexOf('prefers-reduced-motion'));
-  assert.ok(reduce.length > 0, 'CONTROL: a reduce block was written');
   assert.match(reduce, new RegExp(`:where\\(\\.open\\)\\[data-vm-motion="${gate}"\\]`), 'a gated element\'s played state only while it matches');
-  assert.match(reduce, new RegExp(`\\[data-vm-motion="${held}"\\]\\[data-vm-motion="${held}"\\]:not\\(\\[data-vm-hold-start\\]\\)`), 'the played state steps aside for a held element');
-  assert.match(reduce, new RegExp(`\\[data-vm-motion="${held}"\\]\\[data-vm-motion="${held}"\\]\\[data-vm-hold-start\\]\\s*\\{[^}]*opacity(?:: 0|\\(0\\))`), 'a held element rests at its base');
+  assert.equal(text.includes('data-vm-hold-start'), false, 'no rule reads a mark');
 });
 
 /** The server: what needs no geometry, written before any layout (`staticRest`), as classic's `renderMotion` emits it. */
@@ -207,12 +218,19 @@ const served = async (body) => {
   const doc = dom.window.document;
   const report = renderMotion(doc);
   const css = [...doc.querySelectorAll('style[data-vm-sheet]')].map((s) => s.textContent).join('\n');
-  return { doc, report, css, rest: (id) => doc.getElementById(id).style.getPropertyValue('--vm-rest') };
+  /** The rest as the server declares it: in the element's own rule (`--vm-rest`), or '' where none is declared. */
+  const rest = (id) => {
+    const name = doc.getElementById(id).getAttribute('data-vm-motion');
+    const at = css.indexOf(`[data-vm-motion="${name}"][data-vm-motion] {`);
+    const rule = at < 0 ? '' : css.slice(at, css.indexOf('}', at));
+    return /--vm-rest: ([\d.]+);/.exec(rule)?.[1] ?? '';
+  };
+  return { doc, report, css, rest };
 };
 
 const scrub = (extra) => `{ keyframes: { opacity: '0, 1' }${extra ? `, ${extra}` : ''} }`;
 
-test('the server writes a scrub\'s rest when every geometry agrees on it, and nothing (the tail\'s 1) when none does', async () => {
+test('the server declares a scrub\'s rest in its rule when every geometry agrees on it, and nothing (the tail\'s 1) when none does', async () => {
   const s = await served(`
     <div id="dflt" data-vd-motion="${scrub('')}"></div>
     <div id="sym" data-vd-motion="${scrub(`scroll: 'top 80%, bottom 20%'`)}"></div>
@@ -225,17 +243,47 @@ test('the server writes a scrub\'s rest when every geometry agrees on it, and no
   assert.deepEqual(
     ['dflt', 'sym', 'prop', 'ends', 'zero', 'geo', 'anch', 'held'].map((id) => s.rest(id)),
     ['0.5', '0.5', '0.25', '', '0', '', '', '0.3'],
-    'default ½; symmetric ½; proportional a/c = 0.25; ended before centered 1 (unwritten); not begun 0; geometry-dependent and anchored unwritten; a hold');
+    'default ½; symmetric ½; proportional a/c = 0.25; ended before centered 1 (none); not begun 0; geometry-dependent and anchored none; a hold');
+  assert.equal(s.doc.querySelectorAll('[data-vd-motion]').length, 8, 'CONTROL: every element is here');
+  assert.equal(s.doc.querySelectorAll('[style]').length, 0, 'no element is written a style: the rest is in the rules');
 });
 
-test('the server\'s transitions: hold start marked, a progress between refused by name, the reduce tail carries the rest', async () => {
+test('the server\'s rest joins the name: a different rest, another name; the same rest, one name', async () => {
+  const s = await served(`
+    <div id="a" data-vd-motion="${scrub('')}"></div>
+    <div id="half" data-vd-motion="${scrub(`hold: 0.5`)}"></div>
+    <div id="h" data-vd-motion="${scrub(`hold: 0.3`)}"></div>
+    <div id="h1" data-vd-motion="${scrub(`hold: 1`)}"></div>`);
+  const name = (id) => s.doc.getElementById(id).getAttribute('data-vm-motion');
+  assert.ok(name('a') && name('h'), 'CONTROL: marked');
+  assert.equal(name('half'), name('a'), 'the same rest (½, held there or by the default range): one name');
+  assert.notEqual(name('h'), name('a'), 'another rest (0.3): another name');
+  assert.notEqual(name('h1'), name('a'), 'a rest of 1 declares nothing: the name of a rule without a rest');
+});
+
+/** Names main derived before the rest joined the rules (a rest of 1 declares nothing): equal names, equal text. */
+test('a scrub resting at 1, and a play, keep main\'s exact names', async () => {
+  const s = await served(`
+    <div id="e0" data-vd-motion="${scrub(`scroll: 'start bottom, start center'`)}"></div>
+    <div id="e1" data-vd-motion="${scrub(`scroll: 'start bottom, end bottom'`)}"></div>
+    <div id="p" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5 }"></div>`);
+  assert.deepEqual(['e0', 'e1', 'p'].map((id) => s.doc.getElementById(id).getAttribute('data-vm-motion')),
+    ['1lfnjb20noser3', '09huy2c078wi1u', '0vz69821l8ybxu']);
+});
+
+test('the server\'s transitions: hold start its own name, a progress between refused by name, the reduce tail carries the rest', async () => {
   const s = await served(`
     <div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 'start' }"></div>
-    <div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 0.4 }"></div>`);
-  assert.equal(s.doc.getElementById('a').hasAttribute('data-vm-hold-start'), true, 'held at its start: marked');
-  assert.equal(s.doc.getElementById('b').hasAttribute('data-vm-hold-start'), false, 'a progress between: not held');
+    <div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 0.4 }"></div>
+    <div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5 }"></div>`);
+  const name = (id) => s.doc.getElementById(id).getAttribute('data-vm-motion');
+  assert.notEqual(name('a'), name('c'), 'held at its start: its own name');
+  assert.equal(name('b'), name('c'), 'a progress between keeps its end: the plain name');
+  assert.equal(s.doc.querySelectorAll('[data-vm-hold-start]').length, 0, 'no element carries a mark');
   assert.equal(s.report.problems.filter((p) => p.code === 'motion-hold-transition-number').length, 1, 'named once');
-  assert.match(s.css, /\[data-vm-hold-start\]\s*\{[^}]*opacity(?:: 0|\(0\))/, 'a held transition rests at its base under reduce');
+  const reduceOf = (n) => new RegExp(`prefers-reduced-motion[^{]*\\{[^{]*\\[data-vm-motion="${n}"\\]\\[data-vm-motion\\][^{]*\\{([^}]*)\\}`).exec(s.css)?.[1] ?? '';
+  assert.match(reduceOf(name('a')), /opacity(?:: 0|\(0\))/, 'a held transition rests at its base under reduce');
+  assert.match(reduceOf(name('c')), /opacity(?:: 1|\(1\))/, 'CONTROL: a plain one at its end');
   assert.match(s.css, /animation-delay: calc\(var\(--vm-rest, 1\) \* -1s\)/, 'the seek tail pauses at the rest');
   assert.match(s.css, /animation-iteration-count: 1; animation-direction: normal;/, 'one forward iteration');
 });

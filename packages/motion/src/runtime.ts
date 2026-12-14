@@ -1417,17 +1417,14 @@ export const abandonRuntimeElement = (element: RuntimeElement): void => {
 /**
  * **One element's reduced-motion rest** (the region's resting state), written while nothing drives it. A scrub: its
  * `hold`, else 1 for a play, else the progress it would have centered in the viewport (`rest.ts`), to 4 decimals, as the
- * server writes it. A transition held at its start is marked for its reduce rule, and a progress between 0 and 1 there
- * was refused at activation. Written again on every re-measure, because the centered rest moves with the geometry.
+ * server writes it. A transition writes nothing: held at its start, it has its own name (`generate.ts`), and a progress
+ * between 0 and 1 there was refused at activation. Written again on every re-measure, because the centered rest moves
+ * with the geometry.
  */
 export const restElement = (element: RuntimeElement, win: WindowSize): void => {
   const generated = element.generated;
-  if (!generated) return;
+  if (!generated || generated.transition) return;
   const hold = element.parsed.settings['hold'];
-  if (generated.transition) {
-    if (hold === 0) element.node.setAttribute('data-vm-hold-start', '');
-    return;
-  }
   const rest = typeof hold === 'number' ? hold
     : typeof element.parsed.settings['play'] === 'number' ? 1
     : centeredRest(element.start, element.size, win.size, element.rangeStart, element.rangeSize);
@@ -1449,7 +1446,6 @@ export const clearElement = (element: RuntimeElement, settings: RuntimeSettings)
     node.style.removeProperty(RANGE_SIZE_PROPERTY);
     node.style.removeProperty(REST_PROPERTY);
     node.removeAttribute('data-vm-motion');
-    node.removeAttribute('data-vm-hold-start');
     node.removeAttribute('data-vm-on');
     node.removeAttribute('data-vm-armed');
     node.removeAttribute('data-vm-native');

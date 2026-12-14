@@ -60,7 +60,7 @@ Progress runs 0–100 like CSS keyframes. The ±300% extrapolation range lives o
 | `stagger` | offset, on the PARENT | offsets siblings — scroll-space under scrub; per-sibling time delay under play, scaled by the play duration (shipped; it replaced the `motion-stagger-with-play` refusal) |
 | `preset` | name | expands FIRST wherever written; explicit keys always win; preset tables merge, explicit pack over shipped |
 | `function` | bare identifier — a registered function's NAME, never code | the third destination: the element's number handed to registered JS (`wireFunctions` in vera), for what CSS cannot express; may be the whole animation (no `keyframes`); a throwing function is disabled per element and reported. Registry semantics: first registration wins, collisions reported. vera: shipped; omni: grammar reserved (see DIVERGENCES) |
-| `hold` | `'start'` \| `'end'` \| a progress `0`–`1` (number or its string spelling) | **where the element rests under reduced motion** (below); runtime vocabulary, never part of a rule's name. A unit, a number outside 0–1 or another word is refused by name (`motion-setting-hold`) and the element keeps its default rest; a progress strictly between 0 and 1 on a played transition is refused by name (`motion-hold-transition-number`: no keyframes to stop between), and it rests at its end |
+| `hold` | `'start'` \| `'end'` \| a progress `0`–`1` (number or its string spelling) | **where the element rests under reduced motion** (below). It reaches a rule's name only where it changes a rule's text: a transition held at its start (its reduce rule writes the base), and a scrub's declared rest. A unit, a number outside 0–1 or another word is refused by name (`motion-setting-hold`) and the element keeps its default rest; a progress strictly between 0 and 1 on a played transition is refused by name (`motion-hold-transition-number`: no keyframes to stop between), and it rests at its end |
 
 ## Reduced motion (shared, ruled 2026-12-14)
 
@@ -82,7 +82,10 @@ Under `prefers-reduced-motion: reduce` nothing animates: every element **rests**
   the interval where the range runs forward, so it is constant iff its clamped values at that interval's two ends agree
   (an end where the range size reaches 0 reads 1 or 0 by the sign of the numerator there). A range measured on another
   element (`anchor` other than `self`) is never constant. Stated limit: an exit fade whose rest is not constant rests
-  faded out until scripts run.
+  faded out until scripts run. That rest is **declared in the element's own rule** (`--vm-rest: <rest>`, rounded to 4
+  decimals, nothing when it is 1), so it is part of the rule's text and therefore of its name, and no element is
+  written one by one; the client's measured rest, written on the element while it rests, overrides it.
+- **A transition held at its start** gets its own name, whose reduce rule writes its base: no element is marked.
 - **Precedence:** an explicit disable (`disableMotion()`) > resting > running. Touch-disable yields to reduced motion: a
   touch device whose visitor asked for less motion rests, as a desktop does.
 

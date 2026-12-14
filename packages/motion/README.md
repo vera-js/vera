@@ -19,15 +19,15 @@ for the lean host's elements).
 
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
-| `./ssr` | <!--size:motion-ssr.gzip.bytes-->13 608 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
-| `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 299 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
-| `./transition` | <!--size:motion-transition.gzip.bytes-->911 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
-| `./scroll` | <!--size:motion-scroll.gzip.bytes-->23 286 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
+| `./ssr` | <!--size:motion-ssr.gzip.bytes-->14 094 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
+| `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 359 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./transition` | <!--size:motion-transition.gzip.bytes-->936 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
+| `./scroll` | <!--size:motion-scroll.gzip.bytes-->23 950 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
 | `./paint` | <!--size:motion-paint.gzip.bytes-->452 B<!--/size:motion-paint.gzip.bytes--> | the paint vocabulary on scroll elements (colors, gradients and other paint-valued keys, blended by the browser), handed to the scroll driver's runtime |
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
-| `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 650 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
-| `./split` | <!--size:motion-split.gzip.bytes-->4 224 B<!--/size:motion-split.gzip.bytes--> | `data-vd-split="chars" \| "words" \| "lines"`: each piece is given the element's motion value (the container's stays as the template), with a hidden copy of the sentence for assistive tech and the original text back at teardown |
-| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->4 933 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves the play elements, `scrollElements(wire)` hands the scroll ones to `renderMotion` |
+| `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 697 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
+| `./split` | <!--size:motion-split.gzip.bytes-->4 268 B<!--/size:motion-split.gzip.bytes--> | `data-vd-split="chars" \| "words" \| "lines"`: each piece is given the element's motion value (the container's stays as the template), with a hidden copy of the sentence for assistive tech and the original text back at teardown |
+| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->5 065 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves the play elements, `scrollElements(wire)` hands the scroll ones to `renderMotion` |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
@@ -121,8 +121,8 @@ wireDirectives([motion({ play: 0.6 }), transition]);
 - **Reduced motion always wins**: nothing animates, and every element rests at one point of its animation. A played
   element rests at its end, an unmatched `when` gate at its start, and a scroll element where it would be with the element
   centered in the viewport (on a touch device too). `hold: 'start'`, `'end'` or a progress from 0 to 1 chooses the point
-  instead (a played transition takes `'start'` or `'end'`). The server writes the rest wherever every geometry agrees on
-  it, so the first paint already rests. `enableMotion()` lets an author see the animation on a machine set to reduce
+  instead (a played transition takes `'start'` or `'end'`). The server declares the rest in each element's rule
+  wherever every geometry agrees on it, so the first paint already rests. `enableMotion()` lets an author see the animation on a machine set to reduce
   motion (scroll elements included, when `./scroll` is wired), in development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.

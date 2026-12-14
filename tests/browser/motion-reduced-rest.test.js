@@ -8,6 +8,8 @@
  *
  * The default range is symmetric, so its centered rest is 0.5 at every geometry; `hold` 0 and 1 give the ends. Linear
  * keyframes, so the progress is the value: opacity 0 → 1 (read from `filter`), translate 100px → 0px.
+ * A server-rendered scrub, never handed to the client, rests at the value its own rule declares (the first paint and a
+ * page with no scripting).
  */
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
@@ -15,6 +17,7 @@ import { until, frames } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
+import { renderMotion } from '../../packages/motion/dist/development/vera-motion-ssr.js';
 
 let host;
 before(() => { wireDirectives([motion, scroll]); });
@@ -97,4 +100,35 @@ it('where the engine has view timelines, the tail still rests an element on the 
   await frames(2);
   expect(getComputedStyle(el).animationTimeline, 'the tail overrides the native rule\'s timeline').to.equal('auto');
   near(opacity(el), 0.5, 'opacity at the centered rest, over the native rule');
+});
+
+/**
+ * **The rule's own rest paints with no client at all.** The server declares a rest every geometry agrees on in the
+ * element's rule (`--vm-rest: 0.5` for the default range), and writes nothing on the element. Its output goes into the
+ * page without its `data-vd-motion`, so the wired client never takes it: whatever rests it is the served CSS alone.
+ */
+it('a server-rendered scrub rests at its rule\'s declared rest, with no client and nothing inline', async () => {
+  const doc = new DOMParser().parseFromString(
+    `<!doctype html><head></head><body><div id="srv" style="height:60px" data-vd-motion="{ keyframes: { opacity: '0, 1' } }">x</div></body>`,
+    'text/html');
+  expect(renderMotion(doc).rendered, 'CONTROL: the element rendered').to.equal(1);
+  const served = doc.getElementById('srv');
+  expect(served.getAttribute('style'), 'nothing inline but the page\'s own height').to.equal('height:60px');
+  const css = [...doc.head.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+  expect(css, 'the rule declares the rest').to.contain('--vm-rest: 0.5;');
+  served.removeAttribute('data-vd-motion');
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.appendChild(style);
+  const el = document.importNode(served, true);
+  host.querySelector('#el').replaceWith(el);
+  try {
+    await emulateMedia({ reducedMotion: 'reduce' });
+    await frames(2);
+    expect(el.hasAttribute('data-vm-motion'), 'CONTROL: marked by the server').to.equal(true);
+    expect(el.style.getPropertyValue('--vm-rest'), 'CONTROL: no client wrote a rest').to.equal('');
+    near(opacity(el), 0.5, 'opacity at the declared rest');
+  } finally {
+    style.remove();
+  }
 });

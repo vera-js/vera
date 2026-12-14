@@ -358,9 +358,9 @@ export const SETTINGS = [
   /**
    * **Where the element rests under reduced motion** (a visitor's `prefers-reduced-motion: reduce`): `'start'`, `'end'`
    * or a progress from 0 to 1. With no `hold`, a transition or a play rests at its end, and a scrub rests where it would
-   * be with the element centered in the viewport. Runtime vocabulary only: it never joins the marker hash, because the
-   * rest is written per element (an inline `--vm-rest`, or the hold-start attribute for a transition), so two elements
-   * differing only in `hold` share every rule. A unit (`'50%'`, `'0.5s'`), a number outside 0–1 or any other word is
+   * be with the element centered in the viewport. A scrub's rest is written per element (an inline `--vm-rest`), so two
+   * scrubs differing only in `hold` share every rule; a transition held at its start is its own name, the one rule
+   * that differs being its reduce rule. A unit (`'50%'`, `'0.5s'`), a number outside 0–1 or any other word is
    * refused by name, and the element keeps its default rest.
    */
   { key: 'hold', type: 'string', code: 'motion-setting-hold',

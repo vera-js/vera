@@ -16,7 +16,7 @@
  */
 import { contentHash } from '../contentHash.js';
 import { inert } from '../ssr.js';
-import { compile, holdsStart, kindOf, read } from './compile.js';
+import { compile, kindOf, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { textSheet } from './text-sheet.js';
@@ -137,8 +137,6 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
       }
       /** Marked, not armed: the client's driver arms it a frame after it starts, as on a page the server never saw. */
       element.setAttribute('data-vm-motion', name);
-      /** The rest point is per element, as the client writes it (`host.ts`): the reduce rule steps aside for it. */
-      if (holdsStart(parsed, problem)) element.setAttribute('data-vm-hold-start', '');
       rendered++;
     }
     for (const element of root.querySelectorAll('*')) if (element.shadowRoot) walk(element.shadowRoot);

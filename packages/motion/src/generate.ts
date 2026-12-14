@@ -26,7 +26,7 @@ import { format } from './schema.js';
 import { contentHash, PROGRESS_PROPERTY, STAGGER_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { normalizePosition } from './dom.js';
-import { SEEK_REST } from './rest.js';
+import { REST_PROPERTY, SEEK_REST, staticRest } from './rest.js';
 import type { Band, ElementMotion, Generated, GeneratedGroup, GeometryContext, ParsedElement, RawKeyframe } from './types.js';
 
 /**
@@ -440,7 +440,10 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
      */
     const when = typeof parsed.settings['when'] === 'string' && parsed.settings['run-once'] !== true
       ? parsed.settings['when'] : null;
-    const hash = contentHash(`${baseDecls} ${longhands}||${activeDecls}||${when ?? ''}`);
+    /** Held at its start (`hold: 'start'`): its own name, whose reduce rule writes the base. Only a held motion's text
+     *  changes, so every other name is what it was, and no element carries a mark or a second rule for it. */
+    const held = parsed.settings['hold'] === 0;
+    const hash = contentHash(`${baseDecls} ${longhands}||${activeDecls}||${when ?? ''}${held ? '||held' : ''}`);
 
     return {
       hash,
@@ -461,15 +464,10 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       noJsRule: when
         ? ''
         : `@media (scripting: none) { [data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls} transition: none; } }`,
-      /**
-       * An element held at its start (`hold: 'start'`, marked `data-vm-hold-start`) rests at its BASE, matched gate or
-       * `data-vm-on` or not: the end state steps aside for it, and its own rule outranks the active one (0-4-0 against
-       * 0-2-0). Not in the hash, which reads base, active and the gate, so `hold` never splits a name.
-       */
-      reducedRule: `@media (prefers-reduced-motion: reduce) { ${when
-        ? `${unforced(`[data-vm-motion="${hash}"][data-vm-motion]`)} { transition: none; }`
-        : `${unforced(`[data-vm-motion="${hash}"][data-vm-motion]:not([data-vm-hold-start])`)} { ${activeDecls} transition: none; }`
-      } ${unforced(`[data-vm-motion="${hash}"][data-vm-motion][data-vm-hold-start]`)} { ${baseDecls} transition: none; } }`,
+      /** A motion held at its start rests at its BASE, matched gate or `data-vm-on` or not: its rule outranks the
+       *  active one (0-3-0 against 0-2-0). Measured 2026-12-14: a per-element mark with a second reduce rule for every
+       *  transition cost about 2% of a 100-element server render; in the hash, only a held motion differs. */
+      reducedRule: `@media (prefers-reduced-motion: reduce) { ${unforced(`[data-vm-motion="${hash}"][data-vm-motion]`)} { ${held ? baseDecls : when ? '' : activeDecls}${held || !when ? ' ' : ''}transition: none; } }`,
     };
   })();
   if (transitionEmission) return transitionEmission;
@@ -798,6 +796,14 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       : a.property.cssProperty!))].join(', ')}; `
     : '';
   const declarations = `${cascade}${hints}animation: ${animationList}; animation-delay: ${delayList};${springTiming}`;
+  /**
+   * **The reduced-motion rest every geometry agrees on** (`rest.ts`), declared in the element's own rule when it is not
+   * the tail's fallback 1: a reduced first paint and a page with no scripting rest there, and the client's measured
+   * rest (inline, while resting) overrides it. In the rule, so it joins the name, and no element is written one by
+   * one: an inline write per element cost 13% of the server's 100-scrub steady render (jsdom, 2026-12-14).
+   */
+  const rest = staticRest(parsed.settings);
+  const restDeclaration = rest === 1 ? '' : ` ${REST_PROPERTY}: ${Math.round(rest * 1e4) / 1e4};`;
 
   /**
    * The BASE variable is in the list unconditionally, not derived from the groups: a tick-only
@@ -909,7 +915,7 @@ const nativeRangeFor = (parsed: ParsedElement): string | null => {
   const rulesFor = (mark: string): readonly string[] => {
     const on = `[data-vm-motion="${mark}"]`;
     return [
-      generatedGroups.length ? `${on}[data-vm-motion] { ${declarations} }` : '',
+      generatedGroups.length ? `${on}[data-vm-motion] { ${declarations}${restDeclaration} }` : '',
       nativeRange !== null
         ? `@supports (animation-timeline: view()) { ${on}[data-vm-native] { ` +
           `animation-delay: ${per('0s')}; animation-duration: ${per('auto')}; ` +
