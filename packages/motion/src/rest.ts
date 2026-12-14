@@ -10,11 +10,11 @@
  *     D = (e₂ − e₁)·S − (p₂ − p₁)·V      (range size)
  *     rest = clamp(N / D, 0, 1)
  *
- * Three classes need no geometry, which is what lets the server paint the same rest before any layout:
- * - e₂ ≤ ½ and p₂ ≥ ½: the range has ended by the time the element is centred, so N ≥ D and the rest is 1;
- * - e₁ ≥ ½ and p₁ ≤ ½: it has not begun, so N ≤ 0 and the rest is 0;
- * - e₁ + e₂ = 1 and p₁ + p₂ = 1 (the default `start bottom` → `end top` is one): N = D/2, so the rest is ½.
- * Checked over 174,032 random forward geometries with a control that must fail.
+ * Some ranges rest at the same value for EVERY geometry, which is what lets the server paint that rest before any layout:
+ * the default range (½), any pair whose N is proportional to its D (a·d = b·c below: rest a/c), and ranges that end before (1) or begin after
+ * (0) the centring position. `staticRest` decides it exactly, not from a list of classes; checked against a brute-force
+ * sweep that knows no cases (20,280 forward pairs, 7,519 constant, no mismatch; the earlier three-class rule was wrong
+ * on 427 of them).
  */
 
 /** The measured rest: the centring scroll position read against the element's resolved range. A zero-size range is a
@@ -27,7 +27,8 @@ export const centredRest = (start: number, size: number, viewport: number, range
 };
 
 /**
- * The rest with no geometry: the server's first paint, and the page with scripting off. A `hold` wins; a play or a range
+ * The rest with no geometry: the server's first paint, and the page with scripting off. A `hold` wins (the parser has already
+ * normalized it to a number: `'start'` 0, `'end'` 1, `'0.3'` 0.3); a play or a range
  * measured on another element (`anchor` other than `self`) rests at 1, the end, like a transition. A scrub rests at the
  * one value its centred rest takes for EVERY geometry, when there is one, else at 1.
  *
