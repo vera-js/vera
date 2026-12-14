@@ -82,10 +82,17 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
     delivery.noJs ??= mediaBlock(sheet, '(scripting: none)');
     write(delivery.noJs, `${self}${self}`, [...compiled.on, ['transition-property', 'none']]);
   }
-  /** The doubled attribute outranks every rule above regardless of order, so reduced motion always wins. It rests at
-   *  the played state, except an element held at its start (`hold: 'start'`, `data-vm-hold-start`), which keeps its base. */
+  /**
+   * The doubled attribute outranks every rule above regardless of order, so reduced motion always wins. It rests at
+   * the played state, except an element held at its start (`hold: 'start'`, `data-vm-hold-start`), which keeps its base.
+   * **A gate still decides its state** (Brian, 2026-12-12: a `when` gate is a STATE): the played state only while the
+   * gate matches, so an unmatched gate rests at its start, as classic's transition mode always has. Written for every
+   * element before, the rule painted an unmatched gate played.
+   */
   delivery.reduced ??= mediaBlock(sheet, '(prefers-reduced-motion: reduce)');
-  write(delivery.reduced, unforced(`${self}${self}:not([data-vm-hold-start])`), [...compiled.on, ['transition-duration', '1ms']]);
+  write(delivery.reduced, unforced(`${compiled.when ? `:where(${compiled.when})` : ''}${self}${self}:not([data-vm-hold-start])`), [...compiled.on, ['transition-duration', '1ms']]);
+  /** Held at its start: its base, whatever the gate or the trigger says (it outranks both, 0-3-0 or more). */
+  write(delivery.reduced, unforced(`${self}${self}[data-vm-hold-start]`), [...compiled.base, ['transition-duration', '1ms']]);
 };
 
 const start = (element: Element, compiled: MotionCompiled, line: number): void => {

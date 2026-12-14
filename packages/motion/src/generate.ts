@@ -26,6 +26,7 @@ import { format } from './schema.js';
 import { contentHash, PROGRESS_PROPERTY, STAGGER_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { normalizePosition } from './dom.js';
+import { SEEK_REST } from './rest.js';
 import type { Band, ElementMotion, Generated, GeneratedGroup, GeometryContext, ParsedElement, RawKeyframe } from './types.js';
 
 /**
@@ -460,9 +461,15 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       noJsRule: when
         ? ''
         : `@media (scripting: none) { [data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls} transition: none; } }`,
-      reducedRule: when
-        ? `@media (prefers-reduced-motion: reduce) { ${unforced(`[data-vm-motion="${hash}"][data-vm-motion]`)} { transition: none; } }`
-        : `@media (prefers-reduced-motion: reduce) { ${unforced(`[data-vm-motion="${hash}"][data-vm-motion]`)} { ${activeDecls} transition: none; } }`,
+      /**
+       * An element held at its start (`hold: 'start'`, marked `data-vm-hold-start`) rests at its BASE, matched gate or
+       * `data-vm-on` or not: the end state steps aside for it, and its own rule outranks the active one (0-4-0 against
+       * 0-2-0). Not in the hash, which reads base, active and the gate, so `hold` never splits a name.
+       */
+      reducedRule: `@media (prefers-reduced-motion: reduce) { ${when
+        ? `${unforced(`[data-vm-motion="${hash}"][data-vm-motion]`)} { transition: none; }`
+        : `${unforced(`[data-vm-motion="${hash}"][data-vm-motion]:not([data-vm-hold-start])`)} { ${activeDecls} transition: none; }`
+      } ${unforced(`[data-vm-motion="${hash}"][data-vm-motion][data-vm-hold-start]`)} { ${baseDecls} transition: none; } }`,
     };
   })();
   if (transitionEmission) return transitionEmission;
@@ -984,7 +991,7 @@ export const inlineCssFor = (generated: Generated): string => {
     return [generated.elementRule, generated.armedRule, generated.activeRule,
       generated.noJsRule, generated.reducedRule].filter(Boolean).join('\n');
   }
-  const tail = `${unforced(`[data-vm-motion="${generated.hash}"][data-vm-motion]`)} { animation: none; }`;
+  const tail = `${unforced(`[data-vm-motion="${generated.hash}"][data-vm-motion]`)} { ${SEEK_REST} }`;
   /** The `scripting: none` twin takes NO exclusion: with no scripting the marker cannot exist, so
    *  excluding it would cost bytes to describe an impossible state. */
   const noJsTail = `[data-vm-motion="${generated.hash}"][data-vm-motion] { animation: none; }`;

@@ -67,3 +67,19 @@ export const staticRest = (settings: Readonly<Record<string, string | number | b
   }
   return Math.abs(lo - hi) <= 1e-9 ? lo : 1;
 };
+
+/** The per-element rest, written inline (client: the measured rest; server: `staticRest` when it is not 1). */
+export const REST_PROPERTY = '--vm-rest';
+
+/**
+ * **The seek rest's declarations**, under reduced motion: every animation of the element paused at its rest progress.
+ * Seeked animations run over a 1 s seek space (`generate.ts`), so a delay of −rest seconds on a paused 1 s animation is
+ * progress `rest`, and `both` fill paints the end at −1 s. Each longhand takes ONE value, which CSS repeats across the
+ * element's animation list, so this needs no group count and no variable names. It overrides the native tier's
+ * timeline, and an authored iteration count or alternate direction, which would land −1 s on a second iteration's
+ * start or reverse it. Shared by the client's tails, the inline assembly and the server's copy, so the three cannot
+ * drift.
+ */
+export const SEEK_REST = 'animation-timeline: auto; animation-duration: 1s; animation-play-state: paused; '
+  + 'animation-iteration-count: 1; animation-direction: normal; '
+  + `animation-delay: calc(var(${REST_PROPERTY}, 1) * -1s);`;

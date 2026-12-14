@@ -25,6 +25,7 @@ import { parseMotion, MOTION_ATTR } from './parse.js';
 import { generateSimple, inlineCssFor } from './generate.js';
 
 import { STAGGER_PROPERTY } from './registry.js';
+import { SEEK_REST, REST_PROPERTY, staticRest } from './rest.js';
 
 import { pageProblem, problemLine, registerVocabulary, setProblemReporter } from './schema.js';
 import type { DroppedElement, Generated, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
@@ -71,11 +72,11 @@ type Sheet = Map<string, string>;
  *  order between them is indifferent (both neutralize), the pair pins after every rule. */
 const NEUTRALIZERS =
   /** The server copy of the reduced tail — THE THIRD ADDRESS of this fix (per-hash in `generate.ts`,
-   *  the pinned tails in `runtime.ts`, and here). A deliberate duplication: the server emits without
-   *  the runtime, so it cannot share the constant. If the exclusion changes, it changes in three
-   *  places or the server and client disagree about what reduced motion means. */
+   *  the pinned tails in `runtime.ts`, and here). The selectors are a deliberate duplication: the server emits
+   *  without the runtime. If the exclusion changes, it changes in three places or the server and client disagree
+   *  about what reduced motion means. The declarations are one constant (`rest.ts`), which needs no runtime. */
   '@media (prefers-reduced-motion: reduce) { :root:not([data-vm-force]) [data-vm-motion][data-vm-motion], ' +
-  ':host(:not([data-vm-force])) [data-vm-motion][data-vm-motion] { animation: none; } }\n' +
+  `:host(:not([data-vm-force])) [data-vm-motion][data-vm-motion] { ${SEEK_REST} } }\n` +
   '@media (scripting: none) { [data-vm-motion][data-vm-motion] { animation: none; } }';
 
 /**
@@ -311,6 +312,20 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
       if (parsed!.stagger && parsed!.stagger.positionUnit === '%') {
 
         (el as HTMLElement).style.setProperty(STAGGER_PROPERTY, String(parsed!.stagger.position / 100));
+      }
+      /**
+       * The reduced-motion rest, for a reduced visitor's first paint and a page with no scripting (`rest.ts`): a scrub's
+       * rest when it is the same for every geometry, else none (the tail's fallback, 1); a transition held at its start
+       * is marked for its reduce rule. Inline like the stagger offset, merged with the author's own style. A progress
+       * between 0 and 1 on a transition has no keyframes to stop at, and is refused by name.
+       */
+      const hold = parsed!.settings['hold'];
+      if (generated.mode === 'transition') {
+        if (hold === 0) el.setAttribute('data-vm-hold-start', '');
+        else if (typeof hold === 'number' && hold > 0 && hold < 1) problems.push({ code: 'motion-hold-transition-number', args: ['hold'] });
+      } else {
+        const rest = staticRest(parsed!.settings);
+        if (rest !== 1) (el as HTMLElement).style.setProperty(REST_PROPERTY, String(Math.round(rest * 1e4) / 1e4));
       }
       if (options.inline) {
         /** The fragment-cacheable form: rules travel WITH the element (RenderMotionOptions).

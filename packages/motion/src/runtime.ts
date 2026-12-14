@@ -26,6 +26,7 @@ import { syncTo, rampTo, dispose } from './drive.js';
 import { emit, EVENTS } from './events.js';
 import type { ElementMotion, Generated, ParsedElement, RawKeyframe, RuntimeElement, RuntimeSettings, SheetRoot, WindowSize } from './types.js';
 import { thrownMessage } from '@verajs/shared-utils';
+import { SEEK_REST } from './rest.js';
 
 
 
@@ -1489,7 +1490,7 @@ const NEUTRALIZERS: readonly string[] = [
    * every seek animation.
    */
   '@media (prefers-reduced-motion: reduce) { :root:not([data-vm-force]) [data-vm-motion][data-vm-motion], '
-    + ':host(:not([data-vm-force])) [data-vm-motion][data-vm-motion] { animation: none; } }',
+    + `:host(:not([data-vm-force])) [data-vm-motion][data-vm-motion] { ${SEEK_REST} } }`,
   '@media (scripting: none) { [data-vm-motion][data-vm-motion] { animation: none; } }',
 ];
 
