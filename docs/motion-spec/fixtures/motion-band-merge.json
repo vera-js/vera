@@ -1,0 +1,723 @@
+{
+	"_": "30390: THE band semantics, held in both languages (motionBandMerge.ts, MotionCss's PHP twin). Read from vera's generate.ts mergeBandsForWidth and its width segments. A keyframe is [position, positionUnit, value]; a band's max null is open at the top. Widths are HALF-OPEN: a band [a-b] covers a <= w < b+1, and a segment's query is range syntax, (width >= a) and (width < b+1), so a fractional width is in exactly one.",
+	"merge": [
+		{
+			"name": "a band replaces the base entry at its position, inside its widths only",
+			"base": [
+				[
+					0,
+					"%",
+					0
+				],
+				[
+					100,
+					"%",
+					50
+				]
+			],
+			"bands": [
+				{
+					"min": 0,
+					"max": 500,
+					"keyframes": [
+						[
+							100,
+							"%",
+							20
+						]
+					]
+				}
+			],
+			"at": {
+				"300": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				],
+				"500": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				],
+				"501": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						50
+					]
+				],
+				"500.5": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				],
+				"500.99": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				]
+			}
+		},
+		{
+			"name": "overlapping bands apply in AUTHORED order, the later winning per position",
+			"base": [
+				[
+					0,
+					"%",
+					0
+				],
+				[
+					100,
+					"%",
+					50
+				]
+			],
+			"bands": [
+				{
+					"min": 0,
+					"max": 800,
+					"keyframes": [
+						[
+							100,
+							"%",
+							20
+						]
+					]
+				},
+				{
+					"min": 400,
+					"max": 600,
+					"keyframes": [
+						[
+							100,
+							"%",
+							30
+						]
+					]
+				}
+			],
+			"at": {
+				"500": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						30
+					]
+				],
+				"700": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				],
+				"900": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						50
+					]
+				]
+			}
+		},
+		{
+			"name": "…never by width order: the same two bands authored the other way round",
+			"base": [
+				[
+					0,
+					"%",
+					0
+				],
+				[
+					100,
+					"%",
+					50
+				]
+			],
+			"bands": [
+				{
+					"min": 400,
+					"max": 600,
+					"keyframes": [
+						[
+							100,
+							"%",
+							30
+						]
+					]
+				},
+				{
+					"min": 0,
+					"max": 800,
+					"keyframes": [
+						[
+							100,
+							"%",
+							20
+						]
+					]
+				}
+			],
+			"at": {
+				"500": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				]
+			}
+		},
+		{
+			"name": "a band's new position is added (after the base's, in merge order)",
+			"base": [
+				[
+					0,
+					"%",
+					0
+				],
+				[
+					100,
+					"%",
+					50
+				]
+			],
+			"bands": [
+				{
+					"min": 0,
+					"max": null,
+					"keyframes": [
+						[
+							50,
+							"%",
+							10
+						]
+					]
+				}
+			],
+			"at": {
+				"1200": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						50
+					],
+					[
+						50,
+						"%",
+						10
+					]
+				]
+			}
+		},
+		{
+			"name": "a band-only property: nothing at base, the band's frames inside its widths",
+			"base": [],
+			"bands": [
+				{
+					"min": 768,
+					"max": null,
+					"keyframes": [
+						[
+							100,
+							"%",
+							1
+						]
+					]
+				}
+			],
+			"at": {
+				"767": [],
+				"768": [
+					[
+						100,
+						"%",
+						1
+					]
+				]
+			}
+		},
+		{
+			"name": "a FRACTIONAL width (767.5) is in exactly one of two touching bands (half-open: 0 ≤ w < 768)",
+			"base": [
+				[
+					0,
+					"%",
+					0
+				],
+				[
+					100,
+					"%",
+					50
+				]
+			],
+			"bands": [
+				{
+					"min": 0,
+					"max": 767,
+					"keyframes": [
+						[
+							100,
+							"%",
+							20
+						]
+					]
+				},
+				{
+					"min": 768,
+					"max": null,
+					"keyframes": [
+						[
+							100,
+							"%",
+							80
+						]
+					]
+				}
+			],
+			"at": {
+				"767": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				],
+				"767.5": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				],
+				"768": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						80
+					]
+				]
+			}
+		},
+		{
+			"name": "fractional widths at EACH segment edge (767.5, 1023.5) belong to the band below the edge (half-open)",
+			"base": [
+				[
+					0,
+					"%",
+					0
+				],
+				[
+					100,
+					"%",
+					50
+				]
+			],
+			"bands": [
+				{
+					"min": 0,
+					"max": 767,
+					"keyframes": [
+						[
+							100,
+							"%",
+							20
+						]
+					]
+				},
+				{
+					"min": 768,
+					"max": 1023,
+					"keyframes": [
+						[
+							100,
+							"%",
+							60
+						]
+					]
+				},
+				{
+					"min": 1024,
+					"max": null,
+					"keyframes": [
+						[
+							100,
+							"%",
+							90
+						]
+					]
+				}
+			],
+			"at": {
+				"767.5": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						20
+					]
+				],
+				"768": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						60
+					]
+				],
+				"1023.5": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						60
+					]
+				],
+				"1023.99": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						60
+					]
+				],
+				"1024": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						90
+					]
+				]
+			}
+		},
+		{
+			"name": "a RESIZE from inside a band to outside it across a fractional edge: in at 1023.5, out at 1024, the base above (read in this order)",
+			"base": [
+				[
+					0,
+					"%",
+					0
+				],
+				[
+					100,
+					"%",
+					50
+				]
+			],
+			"bands": [
+				{
+					"min": 768,
+					"max": 1023,
+					"keyframes": [
+						[
+							100,
+							"%",
+							60
+						]
+					]
+				}
+			],
+			"at": {
+				"900": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						60
+					]
+				],
+				"1023.5": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						60
+					]
+				],
+				"1024": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						50
+					]
+				],
+				"1300": [
+					[
+						0,
+						"%",
+						0
+					],
+					[
+						100,
+						"%",
+						50
+					]
+				]
+			}
+		}
+	],
+	"segments": [
+		{
+			"name": "two bands tiling the axis: two segments",
+			"bands": [
+				{
+					"min": 0,
+					"max": 499
+				},
+				{
+					"min": 500,
+					"max": null
+				}
+			],
+			"segments": [
+				[
+					0,
+					499,
+					"(width < 500px)"
+				],
+				[
+					500,
+					null,
+					"(width >= 500px)"
+				]
+			]
+		},
+		{
+			"name": "a closed band in the middle: only its interval is covered (the base emits nothing)",
+			"bands": [
+				{
+					"min": 300,
+					"max": 400
+				}
+			],
+			"segments": [
+				[
+					300,
+					400,
+					"(width >= 300px) and (width < 401px)"
+				]
+			]
+		},
+		{
+			"name": "overlaps cut the axis at every edge",
+			"bands": [
+				{
+					"min": 0,
+					"max": 800
+				},
+				{
+					"min": 400,
+					"max": 600
+				}
+			],
+			"segments": [
+				[
+					0,
+					399,
+					"(width < 400px)"
+				],
+				[
+					400,
+					600,
+					"(width >= 400px) and (width < 601px)"
+				],
+				[
+					601,
+					800,
+					"(width >= 601px) and (width < 801px)"
+				]
+			]
+		},
+		{
+			"name": "a band over every width: one segment, `all` (never an empty query)",
+			"bands": [
+				{
+					"min": 0,
+					"max": null
+				}
+			],
+			"segments": [
+				[
+					0,
+					null,
+					"all"
+				]
+			]
+		},
+		{
+			"name": "no band: no segment",
+			"bands": [],
+			"segments": []
+		}
+	],
+	"resolve": [
+		{
+			"name": "a FRACTIONAL width resolves to exactly one segment (never the gap between max-width 767 and min-width 768)",
+			"bands": [
+				{
+					"min": 0,
+					"max": 767
+				},
+				{
+					"min": 768,
+					"max": null
+				}
+			],
+			"at": {
+				"0": 0,
+				"767": 0,
+				"767.5": 0,
+				"767.99": 0,
+				"768": 1,
+				"2000": 1
+			}
+		},
+		{
+			"name": "three bands tiling the axis: the fractional width at EACH edge (767.5, 1023.5) is in exactly the segment below it",
+			"bands": [
+				{
+					"min": 0,
+					"max": 767
+				},
+				{
+					"min": 768,
+					"max": 1023
+				},
+				{
+					"min": 1024,
+					"max": null
+				}
+			],
+			"at": {
+				"767": 0,
+				"767.5": 0,
+				"768": 1,
+				"1023": 1,
+				"1023.5": 1,
+				"1024": 2
+			}
+		},
+		{
+			"name": "a band over every width ([0+]): every width, fractional or not, is in its one segment (query `all`)",
+			"bands": [
+				{
+					"min": 0,
+					"max": null
+				}
+			],
+			"at": {
+				"0": 0,
+				"0.5": 0,
+				"767.5": 0,
+				"100000": 0
+			}
+		}
+	]
+}
