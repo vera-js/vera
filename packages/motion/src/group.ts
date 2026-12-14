@@ -227,6 +227,9 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
   const pendingSet = new Set<RuntimeElement>();
   let flushQueued = false;
   let enabled = animationOn();
+  /** Whether the elements hold their marks and rule keys: a region disabled at LOAD keeps them (`add` activates every
+   *  element, enabled or not), one disabled by a toggle does not (`clear`), and `clear` must not run twice. */
+  let marked = true;
   let destroyed = false;
   const teardown: Array<() => void> = [];
   /** Elements a `vd:motion:active` was dispatched for and no idle since. */
@@ -518,6 +521,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
 
   const clear = (): void => {
     flushBatch();
+    marked = false;
 
     unpainted.clear();
     for (const element of elements) {
@@ -633,54 +637,60 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       if (on === enabled || destroyed) return;
       flushBatch();
       enabled = on;
-      if (!on) clear();
-      else {
-        /**
-         * Activated again through the path first registration takes. Disabling ran clearElement, which releases every
-         * rule key and strips every mark, and the rule bodies are not kept, so re-applying styles alone left every
-         * element with no rules at all: still for good after one toggle. The record is refreshed IN PLACE, so every
-         * holder of it (the pack's disconnect, which saves the run-once latch from it) keeps a live one, and the
-         * cession is decided again against the page as it is now, as a fresh load would.
-         *
-         * Every field of the record is one of two kinds, and a new field is given one:
-         * - HISTORY, carried across: `runOnceRan` (the latch) and `timelinePosition` (where it latched, which a
-         *   latched element's forced repaint paints). Without either one a run-once element that already ran replays
-         *   after the toggle (motion-toggle's run-once test, red on all three engines without each carry).
-         * - ACTIVATION, taken fresh: everything else. `restore` too: clearElement gave the author's inline values
-         *   back and dropped the node from `adopted`, so the fresh read captures them again, and any the author changed
-         *   while motion was off (motion-toggle's pin test, red when the drop is planted out). Pointer state is
-         *   resolved again below and rests until the pointer moves; the gate's oscillation breaker starts a new window,
-         *   as on a fresh load.
-         *
-         * One batch for every element, through the same phases as first registration.
-         */
-        const fresh: PendingElement[] = [];
-        const owners: RuntimeElement[] = [];
-        for (const element of [...elements]) {
-          const pending = beginRuntimeElement(element.parsed, runtimeSettings, element.reject);
-          if (pending) {
-            fresh.push(pending);
-            owners.push(element);
-          } else dropRefused(element);
-        }
-        finishRuntimeElements(fresh, runtimeSettings);
-        for (let i = 0; i < fresh.length; i++) {
-          const element = owners[i]!;
-          /** Refused now (its rejection is recorded): it leaves the region, as remove() would take it. */
-          if (fresh[i]!.refused) {
-            dropRefused(element);
-            continue;
-          }
-          const { runOnceRan, timelinePosition } = element;
-          Object.assign(element, fresh[i]!.element, { runOnceRan, timelinePosition });
-          unpainted.add(element);
-        }
-        /** Counted after the refresh: the readers are what the new cessions made them. */
-        scrollReaders = elements.filter(readsScroll).length;
-        if (elements.some((e) => e.pointerChain)) resolvePointer();
-        retrack();
-        queuePaint();
+      /**
+       * **Cleared first whenever the elements hold their marks**, on the way on as well as off. A region disabled at load
+       * (reduced motion, or touch-disable) activated every element and never cleared it, so enabling activated them
+       * again over keys they still held: every rule key acquired twice, and a removed element left its rules in the
+       * sheet (tests/motion-load-disabled-leak.test.mjs: red before this, its loaded-running control green).
+       */
+      if (marked) clear();
+      if (!on) return;
+      /**
+       * Activated again through the path first registration takes. Disabling ran clearElement, which releases every
+       * rule key and strips every mark, and the rule bodies are not kept, so re-applying styles alone left every
+       * element with no rules at all: still for good after one toggle. The record is refreshed IN PLACE, so every
+       * holder of it (the pack's disconnect, which saves the run-once latch from it) keeps a live one, and the
+       * cession is decided again against the page as it is now, as a fresh load would.
+       *
+       * Every field of the record is one of two kinds, and a new field is given one:
+       * - HISTORY, carried across: `runOnceRan` (the latch) and `timelinePosition` (where it latched, which a
+       *   latched element's forced repaint paints). Without either one a run-once element that already ran replays
+       *   after the toggle (motion-toggle's run-once test, red on all three engines without each carry).
+       * - ACTIVATION, taken fresh: everything else. `restore` too: clearElement gave the author's inline values
+       *   back and dropped the node from `adopted`, so the fresh read captures them again, and any the author changed
+       *   while motion was off (motion-toggle's pin test, red when the drop is planted out). Pointer state is
+       *   resolved again below and rests until the pointer moves; the gate's oscillation breaker starts a new window,
+       *   as on a fresh load.
+       *
+       * One batch for every element, through the same phases as first registration.
+       */
+      const fresh: PendingElement[] = [];
+      const owners: RuntimeElement[] = [];
+      for (const element of [...elements]) {
+        const pending = beginRuntimeElement(element.parsed, runtimeSettings, element.reject);
+        if (pending) {
+          fresh.push(pending);
+          owners.push(element);
+        } else dropRefused(element);
       }
+      finishRuntimeElements(fresh, runtimeSettings);
+      for (let i = 0; i < fresh.length; i++) {
+        const element = owners[i]!;
+        /** Refused now (its rejection is recorded): it leaves the region, as remove() would take it. */
+        if (fresh[i]!.refused) {
+          dropRefused(element);
+          continue;
+        }
+        const { runOnceRan, timelinePosition } = element;
+        Object.assign(element, fresh[i]!.element, { runOnceRan, timelinePosition });
+        unpainted.add(element);
+      }
+      /** Counted after the refresh: the readers are what the new cessions made them. */
+      scrollReaders = elements.filter(readsScroll).length;
+      if (elements.some((e) => e.pointerChain)) resolvePointer();
+      retrack();
+      queuePaint();
+      marked = true;
     },
 
     destroy() {
