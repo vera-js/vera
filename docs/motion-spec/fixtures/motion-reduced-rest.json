@@ -1,0 +1,332 @@
+{
+  "about": "The reduced-motion rest (Brian, 2026-12-14, option A; spec text DRAFT-REDUCED-REST, pinned by vera). Under prefers-reduced-motion an element rests at one point: a scrub where it would be centred in the viewport, y_c = top + size/2 − viewport/2, p = clamp((y_c − rangeStart)/rangeSize, 0, 1) over its own resolved range (a zero-size range: 1 once y_c ≥ rangeStart, else 0), or at its `hold`; a played transition at its end, or its base under hold 'start'. Every expected value is HAND-DERIVED from the spec's arithmetic (`derived` names the rule), and each engine asserts its own code reproduces it, so no value here is an engine's own output. `centered`: a range in the shared `scroll` grammar at the stated geometry (rest to 4 decimals); `steps`: the zero-size rule at a resolved range; `hold`: the key's parse, the authored value as written in the object (`rest` null and `rejected` the code for a refusal); `serverRest`: the rest with no geometry, the server's first paint and a page without scripting, for a scrub with these settings (1 is the tail's fallback, written as nothing); `transitions`: a played transition's hold.",
+  "centered": [
+    {
+      "name": "default-S<V",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 300
+      },
+      "rest": 0.5,
+      "derived": "§2: the default (0,1)→(1,0) is symmetric, N = D/2"
+    },
+    {
+      "name": "symmetric-S<V",
+      "scroll": "top 80%, bottom 20%",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 300
+      },
+      "rest": 0.5,
+      "derived": "§2: e₁+e₂ = 1, p₁+p₂ = 1, N = D/2"
+    },
+    {
+      "name": "ended-before-centred-S<V",
+      "scroll": "start bottom, start center",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 300
+      },
+      "rest": 1,
+      "derived": "§2: e₂ ≤ ½, p₂ ≥ ½, N ≥ D"
+    },
+    {
+      "name": "not-begun-S<V",
+      "scroll": "end center, end top",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 300
+      },
+      "rest": 0,
+      "derived": "§2: e₁ ≥ ½, p₁ ≤ ½, N ≤ 0"
+    },
+    {
+      "name": "proportional-S<V",
+      "scroll": "0.4 60%, 0.8 20%",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 300
+      },
+      "rest": 0.25,
+      "derived": "§2: a·d = b·c, rest a/c = 0.1/0.4 (a reviewer's case)"
+    },
+    {
+      "name": "same-edge-centre-S<V",
+      "scroll": "center 80%, center 20%",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 300
+      },
+      "rest": 0.5,
+      "derived": "§2: e₁ = e₂ = ½, rest (p₁ − ½)/(p₁ − p₂) = 0.3/0.6"
+    },
+    {
+      "name": "default-S>V",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 2000
+      },
+      "rest": 0.5,
+      "derived": "§2: the default (0,1)→(1,0) is symmetric, N = D/2"
+    },
+    {
+      "name": "symmetric-S>V",
+      "scroll": "top 80%, bottom 20%",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 2000
+      },
+      "rest": 0.5,
+      "derived": "§2: e₁+e₂ = 1, p₁+p₂ = 1, N = D/2"
+    },
+    {
+      "name": "ended-before-centred-S>V",
+      "scroll": "start bottom, start center",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 2000
+      },
+      "rest": 1,
+      "derived": "§2: e₂ ≤ ½, p₂ ≥ ½, N ≥ D"
+    },
+    {
+      "name": "not-begun-S>V",
+      "scroll": "end center, end top",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 2000
+      },
+      "rest": 0,
+      "derived": "§2: e₁ ≥ ½, p₁ ≤ ½, N ≤ 0"
+    },
+    {
+      "name": "proportional-S>V",
+      "scroll": "0.4 60%, 0.8 20%",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 2000
+      },
+      "rest": 0.25,
+      "derived": "§2: a·d = b·c, rest a/c = 0.1/0.4 (a reviewer's case)"
+    },
+    {
+      "name": "same-edge-centre-S>V",
+      "scroll": "center 80%, center 20%",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 2000
+      },
+      "rest": 0.5,
+      "derived": "§2: e₁ = e₂ = ½, rest (p₁ − ½)/(p₁ − p₂) = 0.3/0.6"
+    },
+    {
+      "name": "geometry-dependent-S<V",
+      "scroll": "start bottom, end bottom",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 300
+      },
+      "rest": 1,
+      "derived": "§3: N = 550, D = 300, clamped to 1"
+    },
+    {
+      "name": "geometry-dependent-S>V",
+      "scroll": "start bottom, end bottom",
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 2000
+      },
+      "rest": 0.7,
+      "derived": "§3: N = 1400, D = 2000"
+    }
+  ],
+  "steps": [
+    {
+      "name": "zero-size-reached",
+      "rangeStart": 1800,
+      "rangeSize": 0,
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 400
+      },
+      "rest": 1,
+      "derived": "§2 zero-size rule: y_c = 2000 + 200 − 400 = 1800 ≥ rangeStart"
+    },
+    {
+      "name": "zero-size-one-pixel-short",
+      "rangeStart": 1801,
+      "rangeSize": 0,
+      "viewport": 800,
+      "element": {
+        "top": 2000,
+        "size": 400
+      },
+      "rest": 0,
+      "derived": "§2 zero-size rule: y_c = 1800 < 1801"
+    }
+  ],
+  "hold": [
+    {
+      "raw": "'start'",
+      "rest": 0
+    },
+    {
+      "raw": "'end'",
+      "rest": 1
+    },
+    {
+      "raw": "0.3",
+      "rest": 0.3
+    },
+    {
+      "raw": "'0.3'",
+      "rest": 0.3
+    },
+    {
+      "raw": "0",
+      "rest": 0
+    },
+    {
+      "raw": "1",
+      "rest": 1
+    },
+    {
+      "raw": "'.5'",
+      "rest": 0.5
+    },
+    {
+      "raw": "'50%'",
+      "rest": null,
+      "rejected": "motion-setting-hold"
+    },
+    {
+      "raw": "'0.5s'",
+      "rest": null,
+      "rejected": "motion-setting-hold"
+    },
+    {
+      "raw": "1.5",
+      "rest": null,
+      "rejected": "motion-setting-hold"
+    },
+    {
+      "raw": "-0.1",
+      "rest": null,
+      "rejected": "motion-setting-hold"
+    },
+    {
+      "raw": "'middle'",
+      "rest": null,
+      "rejected": "motion-setting-hold"
+    },
+    {
+      "raw": "'0x1'",
+      "rest": null,
+      "rejected": "motion-setting-hold"
+    }
+  ],
+  "serverRest": [
+    {
+      "settings": "",
+      "rest": 0.5,
+      "derived": "§2 symmetric (the default)"
+    },
+    {
+      "settings": "scroll: 'top 80%, bottom 20%'",
+      "rest": 0.5,
+      "derived": "§2 symmetric"
+    },
+    {
+      "settings": "scroll: '0.4 60%, 0.8 20%'",
+      "rest": 0.25,
+      "derived": "§2 proportional; CONTROL: the earlier three-class rule said 1"
+    },
+    {
+      "settings": "scroll: 'center 80%, center 20%'",
+      "rest": 0.5,
+      "derived": "§2 e₁ = e₂ = ½"
+    },
+    {
+      "settings": "scroll: 'start bottom, start center'",
+      "rest": 1,
+      "derived": "§2 ended before centred"
+    },
+    {
+      "settings": "scroll: 'end center, end top'",
+      "rest": 0,
+      "derived": "§2 not begun"
+    },
+    {
+      "settings": "scroll: 'start bottom, end bottom'",
+      "rest": 1,
+      "derived": "§2 geometry-dependent: the end"
+    },
+    {
+      "settings": "anchor: '#elsewhere'",
+      "rest": 1,
+      "derived": "§2 measured on another element: the end"
+    },
+    {
+      "settings": "anchor: 'self'",
+      "rest": 0.5,
+      "derived": "§2 self is the element's own range"
+    },
+    {
+      "settings": "hold: 0.3",
+      "rest": 0.3,
+      "derived": "§1 a hold wins"
+    },
+    {
+      "settings": "hold: 'start', scroll: 'start bottom, start center'",
+      "rest": 0,
+      "derived": "§1 a hold wins over a constant"
+    }
+  ],
+  "transitions": [
+    {
+      "settings": "play: 0.5",
+      "holdStart": false,
+      "rejected": null,
+      "derived": "§2 a transition rests at its end"
+    },
+    {
+      "settings": "play: 0.5, hold: 'start'",
+      "holdStart": true,
+      "rejected": null,
+      "derived": "§1 start: its base"
+    },
+    {
+      "settings": "play: 0.5, hold: 0",
+      "holdStart": true,
+      "rejected": null,
+      "derived": "§1 0 is start"
+    },
+    {
+      "settings": "play: 0.5, hold: 'end'",
+      "holdStart": false,
+      "rejected": null,
+      "derived": "§1 end"
+    },
+    {
+      "settings": "play: 0.5, hold: 0.4",
+      "holdStart": false,
+      "rejected": "motion-hold-transition-number",
+      "derived": "§5 amendment: no keyframes to stop between"
+    }
+  ]
+}

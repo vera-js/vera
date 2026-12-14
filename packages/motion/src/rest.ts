@@ -23,7 +23,8 @@ export const centredRest = (start: number, size: number, viewport: number, range
   const centred = start + size / 2 - viewport / 2;
   if (rangeSize === 0) return centred >= rangeStart ? 1 : 0;
   const p = (centred - rangeStart) / rangeSize;
-  return p < 0 ? 0 : p > 1 ? 1 : p;
+  /** `<= 0`, not `< 0`: a zero numerator over a negative size is −0, which is not the 0 the spec writes. */
+  return p <= 0 ? 0 : p > 1 ? 1 : p;
 };
 
 /**
@@ -39,7 +40,8 @@ export const centredRest = (start: number, size: number, viewport: number, range
  * limit is ±∞), or the far ratio when the numerator is 0 too. The parser refuses the always-backwards pairs, so
  * c ≤ 0 implies d < 0. Equal within 1e-9. `scroll` arrives normalized as `"e p,e p"` (either half may be absent).
  */
-const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+/** `<= 0` normalizes −0 (b = 0 over a negative d) to the spec's 0. */
+const clamp01 = (x: number): number => (x <= 0 ? 0 : x > 1 ? 1 : x);
 export const staticRest = (settings: Readonly<Record<string, string | number | boolean>>): number => {
   const hold = settings['hold'];
   if (typeof hold === 'number') return hold;
