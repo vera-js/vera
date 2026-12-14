@@ -379,3 +379,31 @@ test('a pass fires on one key: two writes in one tick fire a watch twice, each s
   host.remove();
   await settled();
 });
+
+test('a value a watch wrote, changed and put back from outside, is never counted toward the cap', async () => {
+  url('/list');
+  /**
+   * The first watch copies q into echo. Then echo is changed from outside and put back to the value the watch wrote
+   * (A to B to A). The second watch sees the middle change, and the lookup that finds echo holding another value drops
+   * the record, so the value put back is an outside change too. Were it read as the first watch's cascade without that,
+   * thirty rounds would add up past the cap.
+   */
+  const host = await mount(`
+    <div data-vd-state="{ q: '', echo: '', hits: 0 }">
+      <i data-vd-watch="{ q: { echo: q } }"></i><b data-vd-watch="{ echo: { hits: hits + 1 } }"></b>
+    </div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  for (let i = 1; i <= 30; i++) {
+    stateOf(carrier).q = `k${i}`;
+    await settled();
+    stateOf(carrier).echo = 'x';
+    await settled();
+    stateOf(carrier).echo = `k${i}`;
+    await settled();
+  }
+  assert.equal(stateOf(carrier).echo, 'k30', 'CONTROL: the value was put back each round');
+  assert.equal(stateOf(carrier).hits, 90, 'the second watch fired on all three changes of every round');
+  assert.equal(loops(host.querySelector('b')) + loops(host.querySelector('i')), 0, 'and none was taken for a loop');
+  host.remove();
+  await settled();
+});
