@@ -73,19 +73,21 @@ const PINS = {
    * the serving, the mixed listener) run once per input served, never per frame; these bytes were raced headed on
    * three engines, against core's floor and against Shoelace, MUI and Chakra. 6 → 7 (2026-12-06): the marks go through
    * components-utils' borrow(), whose one caller here is pasted in; raced headed on three engines against the bytes before it.
+   * 7 → 8 (2026-12-15, the switch split): the shared look's selector builder (components-utils' checkable-look), one
+   * caller, run once as the module is evaluated, never per input; raced in the comp batch against main's bytes.
    */
-  'packages/components/checkbox/dist/vera-checkbox-element.min.js': 7,
-  'packages/components/checkbox/dist/vera-checkbox.min.js': 7,
+  'packages/components/checkbox/dist/vera-checkbox-element.min.js': 8,
+  'packages/components/checkbox/dist/vera-checkbox.min.js': 8,
   /**
-   * 5 each (2026-12-13, new): switch, split out of checkbox, with the one-caller helpers checkbox's count names less the
-   * mixed listener (the input lookup, the tracking, the marks, borrow(), the serving); once per input served, never per
-   * frame. Checkbox keeps its 7 with the switch gone: its serving now holds both its marks and mixed.
+   * 7 each (2026-12-15, new: switch, split out of checkbox), read in the built bundles: the look's selector builder (once,
+   * at module evaluation), and per input served the same one-caller helpers as checkbox's less the mixed listener: the
+   * input lookup, the tracking, the serving, the marks, borrow() and borrow()'s store. Raced in the comp batch.
    */
-  'packages/components/switch/dist/vera-switch-element.min.js': 5,
-  'packages/components/switch/dist/vera-switch.min.js': 5,
-  /** 0 each (2026-12-13, new, predicted): the look alone, one call to the shared adoptOwnSheet, which has two callers. */
-  'packages/components/checkbox/dist/vera-checkbox-look.min.js': 0,
-  'packages/components/switch/dist/vera-switch-look.min.js': 0,
+  'packages/components/switch/dist/vera-switch-element.min.js': 7,
+  'packages/components/switch/dist/vera-switch.min.js': 7,
+  /** 1 each (2026-12-15, new, read in the built bundles): the look alone pastes the look's selector builder, once at module evaluation. */
+  'packages/components/checkbox/dist/vera-checkbox-look.min.js': 1,
+  'packages/components/switch/dist/vera-switch-look.min.js': 1,
   /**
    * 2 each (2026-12-01, new; 1 since 2026-12-02, "own sheet"): tree's parentOf, whose one caller is the ArrowLeft key, and the shared adoptOwnSheet, called
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the

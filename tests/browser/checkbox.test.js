@@ -185,6 +185,8 @@ describe('the look', () => {
   it('under reduced motion the check appears at once', async () => {
     const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox>`);
     const input = wrap.querySelector('input');
+    /** A transition never runs from an element's first style: the unchecked box is styled before the click, as a page paints it. */
+    expect(style(input).backgroundSize, `${ON}: CONTROL: unchecked, the strokes are at no size`).to.equal('0px 0px, 0px 0px');
     input.click();
     expect(input.getAnimations().length, `${ON}: CONTROL: with motion, checking draws`).to.equal(1);
     input.click();
