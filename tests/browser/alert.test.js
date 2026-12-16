@@ -219,6 +219,60 @@ describe('alert: motion', () => {
   const CLOSE = '<button type="button" data-vera-part="close" aria-label="Dismiss">×</button>';
   const across = (node) => parseFloat(getComputedStyle(node).translate) || 0;
 
+  /**
+   * Closes the alert in `markup` and reads where what follows stands on the last frame of the motion and after the hide,
+   * with the layouts read in the click (getBoundingClientRect, beside the one height read every moving close takes).
+   */
+  const closeAndRead = async (markup) => {
+    place(markup);
+    const alert = box.querySelector('vera-alert');
+    const after = box.querySelector('#after');
+    await until(() => alert.hasAttribute('data-vera-alert') && !alert.hasAttribute('data-vera-alert-entering'), 'served and in', 3000);
+    let closed = false;
+    alert.addEventListener('alertclose', () => (closed = true));
+    const rect = Element.prototype.getBoundingClientRect;
+    let reads = 0;
+    Element.prototype.getBoundingClientRect = function () { reads++; return rect.call(this); };
+    try {
+      alert.querySelector('button').click();
+    } finally {
+      Element.prototype.getBoundingClientRect = rect;
+    }
+    let last = Math.round(after.getBoundingClientRect().top);
+    while (!closed) {
+      last = Math.round(after.getBoundingClientRect().top);
+      await frames(1);
+    }
+    return { reads, last, end: Math.round(after.getBoundingClientRect().top) };
+  };
+  const ALERT = `<vera-alert><p>Going</p>${CLOSE}</vera-alert>`;
+
+  it('between two paragraphs, and in a flex column with a gap, the close ends where the hide leaves what follows, read from style alone (no layout)', async () => {
+    for (const [name, markup] of [
+      ['block', `<div style="padding-block:1px"><p>Before</p>${ALERT}<p id="after">After</p></div>`],
+      ['flex gap', `<div style="display:flex;flex-direction:column;gap:24px"><p style="margin:0">Before</p>${ALERT}<p id="after" style="margin:0">After</p></div>`],
+    ]) {
+      const { reads, last, end } = await closeAndRead(markup);
+      expect(reads, `${name}: no layout read for the rest`).to.equal(0);
+      /** The tolerance is the border's 2px, which snaps to whole pixels until it is under one (the row above says so). */
+      expect(Math.abs(last - end), `${name}: no jump after the motion (${last}, then ${end})`).to.be.at.most(3);
+    }
+  });
+
+  it('an edge child whose margin passes through its parent falls back to the two layouts, and still ends with no jump (CONTROL: a padded parent needs none)', async () => {
+    const through = await closeAndRead(`<div>${ALERT}<p id="after">After</p></div>`);
+    expect(through.reads, 'the fallback: collapsed, then gone').to.equal(2);
+    expect(Math.abs(through.last - through.end), `no jump after the motion (${through.last}, then ${through.end})`).to.be.at.most(3);
+    const padded = await closeAndRead(`<div style="padding-block:1px">${ALERT}<p id="after">After</p></div>`);
+    expect(padded.reads, 'CONTROL: the padding keeps the margin in, so style decides').to.equal(0);
+  });
+
+  it('in a grid the row gap closes at the hide: a track is never less than nothing (a limit, pinned so a change to it is seen)', async () => {
+    const { reads, last, end } = await closeAndRead(`<div style="display:grid;row-gap:24px"><p style="margin:0">Before</p>${ALERT}<p id="after" style="margin:0">After</p></div>`);
+    expect(reads, 'no layout read').to.equal(0);
+    expect(last - end, `the gap is left for the hide (${last}, then ${end})`).to.be.within(24, 27);
+  });
+
   it('a close mutates only its own marks, in order: nothing else of vera answers the measure (CONTROL: the alert is hidden at the end)', async () => {
     place(`<vera-alert><p>Going</p>${CLOSE}</vera-alert><p id="after">After</p>`);
     const alert = box.querySelector('vera-alert');

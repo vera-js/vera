@@ -63,16 +63,56 @@ const followerAt = (host: Element): number => {
 };
 /**
  * What the space keeps once the alert has collapsed to nothing: a margin or a gap between what comes before and after
- * it, which closes only when it is hidden. Read at close from two layouts, collapsed and gone, and given back by the
- * collapse as a negative margin, so the motion ends where hiding puts what follows and nothing jumps after it.
+ * it, which closes only when it is hidden. Given back by the collapse as a negative margin, so the motion ends where
+ * hiding puts what follows and nothing jumps after it. Read from two layouts, collapsed and gone: the fallback for what
+ * `restFromStyle` cannot decide.
  */
-const restOf = (host: Element): number => {
+const measureRest = (host: Element): number => {
   host.setAttribute(MEASURE, '');
   const collapsed = followerAt(host);
   host.setAttribute(MEASURE, 'gone');
   const gone = followerAt(host);
   host.removeAttribute(MEASURE);
   return gone - collapsed;
+};
+
+const px = (value: string): number => parseFloat(value) || 0;
+/** An element's margin on one side as it adjoins a neighbor, or NaN where a child's margin could pass through it. */
+const edgeMargin = (win: Window, el: Element, end: boolean): number => {
+  const s = win.getComputedStyle(el);
+  if (s.display === 'none' || s.float !== 'none' || s.position === 'absolute' || s.position === 'fixed') return Number.NaN;
+  const margin = px(end ? s.marginBlockEnd : s.marginBlockStart);
+  const sealed = px(end ? s.paddingBlockEnd : s.paddingBlockStart) > 0 || px(end ? s.borderBlockEndWidth : s.borderBlockStartWidth) > 0;
+  return sealed || el.firstElementChild === null ? margin : Number.NaN;
+};
+/**
+ * The rest from computed style alone, no layout: a flex column's row gap where the alert has a neighbor; in block flow
+ * the smaller of the two margins that meet across it (they are apart while it is collapsed and one when it is gone),
+ * or nothing where the parent's padding or border keeps an edge child's margin in. NaN where style cannot tell (a
+ * margin that may pass through a parent or a neighbor, a negative one, another writing mode): the layouts then decide.
+ * A grid's row gap is not given back: a grid track is never less than nothing, so it closes at the hide.
+ */
+const restFromStyle = (win: Window, host: Element): number => {
+  const parent = host.parentElement;
+  if (parent === null) return 0;
+  const ps = win.getComputedStyle(parent);
+  if (ps.writingMode !== 'horizontal-tb') return Number.NaN;
+  const prev = host.previousElementSibling;
+  const next = host.nextElementSibling;
+  if (ps.display.includes('grid')) return 0;
+  if (ps.display.includes('flex')) {
+    if (!ps.flexDirection.startsWith('column')) return 0;
+    return prev === null && next === null ? 0 : -px(ps.rowGap);
+  }
+  const before = prev === null ? (px(ps.paddingBlockStart) > 0 || px(ps.borderBlockStartWidth) > 0 ? 0 : Number.NaN) : edgeMargin(win, prev, true);
+  const after = next === null ? (px(ps.paddingBlockEnd) > 0 || px(ps.borderBlockEndWidth) > 0 ? 0 : Number.NaN) : edgeMargin(win, next, false);
+  if (Number.isNaN(before) || Number.isNaN(after) || before < 0 || after < 0) return Number.NaN;
+  return -Math.min(before, after);
+};
+/** The rest at close: from style where it can tell, else from the layouts. */
+const restOf = (win: Window, host: Element): number => {
+  const rest = /*@__NOINLINE__*/ restFromStyle(win, host);
+  return Number.isNaN(rest) ? /*@__NOINLINE__*/ measureRest(host) : rest;
 };
 
 /** Marks it as coming in until its own motion ends: the sheet's `@starting-style` keys on the mark. */
@@ -109,7 +149,7 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
      */
     if (win.getComputedStyle(host).getPropertyValue('--_vera-alert-moves') !== '') {
       host.style.setProperty('--_vera-alert-height', `${(host as HTMLElement).offsetHeight}px`);
-      host.style.setProperty('--_vera-alert-rest', `${/*@__NOINLINE__*/ restOf(host)}px`);
+      host.style.setProperty('--_vera-alert-rest', `${/*@__NOINLINE__*/ restOf(win, host)}px`);
     }
     host.setAttribute(LEAVING, '');
     afterMotion(host, () => {
