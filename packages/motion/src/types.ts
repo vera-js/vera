@@ -1016,8 +1016,9 @@ export type MotionCompiled = {
   /** A selector that decides the played state instead of the viewport trigger, or null. */
   readonly when: string | null;
   /** Rests at its START under reduced motion (`hold: 'start'`) instead of its played state. Part of the name, so the
-   *  one reduce rule it gets writes the base: no per-element mark and no second rule for every other element. */
-  readonly held: boolean;
+   *  one reduce rule it gets writes the base: no per-element mark and no second rule for every other element. Absent
+   *  when not held, so an unheld motion's object is the one it was before holding existed. */
+  readonly held?: true;
 };
 
 /** A stylesheet the host writes one root's rules into, and what it has already written there. */

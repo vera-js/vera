@@ -425,7 +425,7 @@ export const compile = (
     timings.push(members.find((m) => m.timing)?.timing ?? ease);
   }
   if (!base.length) return null;
-  return {
+  const compiled: Omit<MotionCompiled, 'held'> & { held?: true } = {
     base,
     on,
     play,
@@ -435,6 +435,12 @@ export const compile = (
     once,
     promote,
     when,
-    held: holdsStart(parsed, problem),
   };
+  /**
+   * Only a held motion carries the field, so every other one compiles to the object it did before holding existed
+   * (and its name hashes no `held`). Measured 2026-12-14 on renderHostMotion's 100-element steady render: `held: false` on every
+   * compiled object cost about 2% against a copy of the same build without the field.
+   */
+  if (holdsStart(parsed, problem)) compiled.held = true;
+  return compiled;
 };
