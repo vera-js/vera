@@ -245,6 +245,9 @@ ${EACH_TIMING}
 window.mount = () => timedEach((i) => { ${open} }, (i) => { ${close} }, (i) => layers[i]);`;
 /** The menu race's trigger and items, as the menu's README writes them; `§` makes each menu's id its own. */
 const MENU_PARTS = '<button slot="trigger" popovertarget="actions§" data-race-trigger>Actions</button><div slot="menu" id="actions§" popover="auto"><button value="rename">Rename <kbd>F2</kbd></button><a href="/export">Export…</a><hr><button role="menuitemcheckbox" aria-checked="true" value="wrap">Word wrap</button><button value="delete" aria-disabled="true">Delete</button></div>';
+const ALERT_PARTS = '<h3 data-race-title>Storage almost full</h3><p>2% left. <a href="/plans">See plans</a></p><button type="button" data-vera-part="close" aria-label="Dismiss">×</button>';
+const TOAST_PARTS = '<div data-variant="success" data-race-toast>Order placed</div>';
+const CAROUSEL_PARTS = '<ul data-race-list><li>Garden room</li><li>Sea room</li><li>Attic</li><li>Cellar</li></ul><button type="button" data-vera-part="previous" hidden>Previous</button><button type="button" data-vera-part="next" hidden>Next</button><div data-vera-part="pages"></div>';
 /** The menu-open race's menus: the menu race's, each in its element, its popover marked as the layer each open waits for. */
 const MENU_OPEN_PARTS = `<vera-menu>${MENU_PARTS.replace('popover="auto"', 'popover="auto" data-race-layer')}</vera-menu>`;
 /** Its floor: the same markup with no script, anchored at its trigger as the platform does it. */
@@ -1744,6 +1747,64 @@ const HIDDEN = { clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', height: 1, overf
     },
     competitors: {},
     floor: MENU_PARTS,
+  },
+  /**
+   * Alerts as the README writes one: a warning around a heading, a paragraph with a link and a close button. The CONTROL
+   * counts, at the stop, N `[data-race-title]` (the heading every arm carries) and, on the Vera arms, N alerts served as
+   * a named group (`role="group"` with `aria-labelledby`). The element arm registers `./element` itself
+   * (`defineAs`), so the `-element` min is read too. No rivals: VERA_RACE_VERA_ONLY=1, read as `CAND` against its base.
+   */
+  alert: {
+    n: 200,
+    role: null,
+    atStop: '[data-race-title]',
+    name: null,
+    vera: {
+      'vera alert': { load: ['alert'], ran: ['vera-alert[data-vera-alert][role="group"][aria-labelledby]'], markup: `<vera-alert variant="warning">${ALERT_PARTS}</vera-alert>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera alert (A/A)': { load: ['alert'], ran: ['vera-alert[data-vera-alert][role="group"][aria-labelledby]'], markup: `<vera-alert variant="warning">${ALERT_PARTS}</vera-alert>` },
+      'vera alert (element)': { load: [], ran: ['vera-alert[data-vera-alert][role="group"][aria-labelledby]'], define: "const { defineAs } = await import(new URL('../../components/alert/dist/vera-alert-element.min.js', import.meta.resolve('@verajs/core')).href); defineAs('vera-alert');", markup: `<vera-alert variant="warning">${ALERT_PARTS}</vera-alert>` },
+    },
+    competitors: {},
+    floor: ALERT_PARTS,
+  },
+  /**
+   * Toast regions, each with one toast the server wrote, as the README writes one. The CONTROL counts, at the stop, N
+   * `[data-race-toast]` and, on the Vera arms, N regions served (a role and the label as its name). Element arm as alert's.
+   * No rivals: VERA_RACE_VERA_ONLY=1.
+   */
+  toast: {
+    n: 100,
+    role: null,
+    atStop: '[data-race-toast]',
+    name: null,
+    vera: {
+      'vera toast': { load: ['toast'], ran: ['vera-toast[role][aria-label="Notifications"]'], markup: `<vera-toast label="Notifications">${TOAST_PARTS}</vera-toast>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera toast (A/A)': { load: ['toast'], ran: ['vera-toast[role][aria-label="Notifications"]'], markup: `<vera-toast label="Notifications">${TOAST_PARTS}</vera-toast>` },
+      'vera toast (element)': { load: [], ran: ['vera-toast[role][aria-label="Notifications"]'], define: "const { defineAs } = await import(new URL('../../components/toast/dist/vera-toast-element.min.js', import.meta.resolve('@verajs/core')).href); defineAs('vera-toast');", markup: `<vera-toast label="Notifications">${TOAST_PARTS}</vera-toast>` },
+    },
+    competitors: {},
+    floor: TOAST_PARTS,
+  },
+  /**
+   * Carousels as the README writes one: a list of four slides, the previous and next buttons hidden until served, and a
+   * pages part. The CONTROL counts, at the stop, N `[data-race-list]` and, on the Vera arms, N lists served as the
+   * slides (`data-vera-carousel-slides`). Element arm as alert's. No rivals: VERA_RACE_VERA_ONLY=1.
+   */
+  carousel: {
+    n: 100,
+    role: null,
+    atStop: '[data-race-list]',
+    name: null,
+    vera: {
+      'vera carousel': { load: ['carousel'], ran: ['ul[data-vera-carousel-slides]'], markup: `<vera-carousel aria-label="Rooms">${CAROUSEL_PARTS}</vera-carousel>` },
+      /** The A/A: the same arm on its own pages. */
+      'vera carousel (A/A)': { load: ['carousel'], ran: ['ul[data-vera-carousel-slides]'], markup: `<vera-carousel aria-label="Rooms">${CAROUSEL_PARTS}</vera-carousel>` },
+      'vera carousel (element)': { load: [], ran: ['ul[data-vera-carousel-slides]'], define: "const { defineAs } = await import(new URL('../../components/carousel/dist/vera-carousel-element.min.js', import.meta.resolve('@verajs/core')).href); defineAs('vera-carousel');", markup: `<vera-carousel aria-label="Rooms">${CAROUSEL_PARTS}</vera-carousel>` },
+    },
+    competitors: {},
+    floor: CAROUSEL_PARTS,
   },
   /**
    * 200 popovers, each opened once a sample by its button (`popovertarget`), each open timed to the popover drawn and
