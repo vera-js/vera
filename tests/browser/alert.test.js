@@ -241,6 +241,9 @@ describe('alert: motion', () => {
       const between = seen.filter((top) => top < first - 1 && top > end + 1).length;
       if (smooth) {
         expect(out, 'it went toward its inline end').to.be.greaterThan(5);
+        /** A margin or gap the collapse kept would close only at the hide, as one jump after the motion. A border width
+         * snaps to whole pixels until it is under one, so up to 2px of the edges can be left for the hide. */
+        expect(Math.abs(seen.at(-1) - end), `no jump after the motion (${seen}, then ${end})`).to.be.at.most(3);
         expect(between, `the space closed over frames (${seen})`).to.be.greaterThan(0);
       } else expect(between, `CONTROL: at 0s it jumps (${seen})`).to.equal(0);
     }

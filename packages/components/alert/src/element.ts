@@ -52,6 +52,29 @@ const LEAVING = 'data-vera-alert-leaving';
 /** On the host while it comes in: one added after the page, or shown again. One served with the page is in place already and does not move. */
 const ENTERING = 'data-vera-alert-entering';
 
+/** On the host for a moment at close, while the space it leaves is measured: collapsed, then gone (the sheet). */
+const MEASURE = 'data-vera-alert-measure';
+/** Where what follows it stands: the next element's top, else the parent's bottom. */
+const followerAt = (host: Element): number => {
+  const next = host.nextElementSibling ?? host.parentElement;
+  if (next === null) return 0;
+  const box = next.getBoundingClientRect();
+  return next === host.parentElement ? box.bottom : box.top;
+};
+/**
+ * What the space keeps once the alert has collapsed to nothing: a margin or a gap between what comes before and after
+ * it, which closes only when it is hidden. Read at close from two layouts, collapsed and gone, and given back by the
+ * collapse as a negative margin, so the motion ends where hiding puts what follows and nothing jumps after it.
+ */
+const restOf = (host: Element): number => {
+  host.setAttribute(MEASURE, '');
+  const collapsed = followerAt(host);
+  host.setAttribute(MEASURE, 'gone');
+  const gone = followerAt(host);
+  host.removeAttribute(MEASURE);
+  return gone - collapsed;
+};
+
 /** Marks it as coming in until its own motion ends: the sheet's `@starting-style` keys on the mark. */
 const enter = (host: Element): void => {
   host.setAttribute(ENTERING, '');
@@ -81,10 +104,12 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
     /** It goes out to the side and gives back its height (the sheet), then hides: the height is read once, since a height of auto does not animate in every engine served. */
     host.style.setProperty('--_vera-alert-height', `${host.offsetHeight}px`);
     host.removeAttribute(ENTERING);
+    host.style.setProperty('--_vera-alert-rest', `${restOf(host)}px`);
     host.setAttribute(LEAVING, '');
     afterMotion(host, () => {
       host.removeAttribute(LEAVING);
       host.style.removeProperty('--_vera-alert-height');
+      host.style.removeProperty('--_vera-alert-rest');
       host.hidden = true;
       host.dispatchEvent(new win.CustomEvent('alertclose', { bubbles: true }));
     });

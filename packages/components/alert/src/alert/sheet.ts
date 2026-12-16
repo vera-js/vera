@@ -49,5 +49,10 @@ export const LOOK =
   `@starting-style{:where(${ON}[data-vera-alert-entering]){opacity:0;translate:0 .5rem}}` +
   `:where(${ON}[data-vera-alert-leaving]){opacity:0;translate:${FAR} 0;overflow:hidden;animation:vera-alert-collapse ${MOTION} ${TIME} both}` +
   `:where(${ON}[data-vera-alert-leaving]:dir(rtl)){translate:calc(-1*${FAR}) 0}` +
-  '@keyframes vera-alert-collapse{from{block-size:var(--_vera-alert-height)}to{block-size:0;margin-block:0;padding-block:0;border-block-width:0}}}' +
+  '@keyframes vera-alert-collapse{from{block-size:var(--_vera-alert-height)}' +
+  'to{block-size:0;margin-block:0 var(--_vera-alert-rest,0px);padding-block:0;border-block-width:0}}}' +
+  /** The two layouts read at close (the element's `restOf`): collapsed as the motion ends, then gone. */
+  `${ON}[data-vera-alert-measure]{overflow:hidden!important;block-size:0!important;margin-block:0!important;` +
+  'padding-block:0!important;border-block-width:0!important;transition:none!important;animation:none!important}' +
+  `${ON}[data-vera-alert-measure="gone"]{display:none!important}` +
   `@media (forced-colors:active){:where(${ON}){border-color:CanvasText}}`;
