@@ -177,45 +177,56 @@ const app = (routes, options = {}) => {
  *
  * The two-navigation race above is the one that gets written, and a router can pass it with a single
  * "is this still the latest?" flag while a third in flight still slips through — the middle one
- * resolves after the last and there is nothing left holding it back. Arranged so the *first* is
- * slowest and the last is fastest, which is the ordering that makes a missing guard visible: all
- * three are provably in flight, and the two losers both resolve after the winner has already
- * rendered.
+ * resolves after the last and there is nothing left holding it back. Each route component returns a
+ * promise the test holds, so all three are provably in flight and they finish in the order the test
+ * chooses, under any load: the last fired finishes first, then both losers after the winner has
+ * rendered, in each of their two orders. Timers here once raced the scheduler: under a loaded full
+ * suite the 5 ms waits between firings stretched past the 40 ms the arrangement had to spare.
  */
-{
+for (const order of [['C', 'B', 'A'], ['C', 'A', 'B']]) {
+  const key = order.join('').toLowerCase();
   const host = window.document.createElement('div');
   window.document.body.appendChild(host);
   host.innerHTML = '<main view="main"></main>';
   const finished = [];
+  const held = {};
   const instance = initRouter(host, { view: 'main' });
-  const slow = (name, ms) => async () => {
-    await new Promise((r) => setTimeout(r, ms));
-    finished.push(name);
-    return name;
-  };
+  const deferred = (name) => () => new Promise((resolve) => {
+    held[name] = () => { finished.push(name); resolve(name); };
+  });
   instance.addRoutes([
-    { path: '/three-start', component: () => 'START' },
-    { path: '/three-a', component: slow('A', 90) },
-    { path: '/three-b', component: slow('B', 50) },
-    { path: '/three-c', component: slow('C', 5) },
+    { path: `/three-${key}-start`, component: () => 'START' },
+    { path: `/three-${key}-a`, component: deferred('A') },
+    { path: `/three-${key}-b`, component: deferred('B') },
+    { path: `/three-${key}-c`, component: deferred('C') },
   ]);
-  await navigate('/three-start');
+  await navigate(`/three-${key}-start`);
 
+  /** A macrotask lets the router reach the component; bounded, so a router that never calls it fails the control. */
+  const reached = async (name) => {
+    for (let turn = 0; turn < 50 && !held[name]; turn++) await new Promise((r) => setTimeout(r, 0));
+  };
   const caught = [];
   const fire = (path) => navigate(path).catch((error) => caught.push(error.message));
-  fire('/three-a');
-  await new Promise((r) => setTimeout(r, 5));
-  fire('/three-b');
-  await new Promise((r) => setTimeout(r, 5));
-  await fire('/three-c');
-  await new Promise((r) => setTimeout(r, 200));
+  fire(`/three-${key}-a`);
+  await reached('A');
+  fire(`/three-${key}-b`);
+  await reached('B');
+  const last = fire(`/three-${key}-c`);
+  await reached('C');
+  /** The control: all three in flight at once, or the order below proves nothing. */
+  check(`all three route components are in flight (${order})`, Boolean(held.A && held.B && held.C) && finished.length === 0, Object.keys(held).join(','));
+  for (const name of order) {
+    held[name]?.();
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  await last;
+  await new Promise((r) => setTimeout(r, 0));
 
   const view = host.querySelector('[view="main"]');
-  /** The control: unless the two losers actually finished after C, this proves nothing. */
-  check('all three route components ran', finished.length === 3, finished.join(','));
-  check('the slowest finished last, so the race was real', finished[finished.length - 1] === 'A', finished.join(','));
-  check('the last navigation wins the view', view.textContent === 'C', view.textContent);
-  check('the last navigation wins the URL', window.location.pathname === '/three-c', window.location.pathname);
+  check(`they finished in the chosen order (${order})`, finished.join(',') === order.join(','), finished.join(','));
+  check(`the last navigation wins the view (${order})`, view.textContent === 'C', view.textContent);
+  check(`the last navigation wins the URL (${order})`, window.location.pathname === `/three-${key}-c`, window.location.pathname);
 }
 
 /**
