@@ -440,6 +440,9 @@ export const compile = (
    * Only a held motion carries the field, so every other one compiles to the object it did before holding existed
    * (and its name hashes no `held`). Measured 2026-12-14 on renderHostMotion's 100-element steady render: `held: false` on every
    * compiled object cost about 2% against a copy of the same build without the field.
+   * The call stays a call: with one caller here, the minifier pastes holdsStart into compile as an immediately-invoked
+   * arrow, built again on every compile, and compile runs at activation. Measured 2026-12-16, headed Chromium, 40 elements
+   * activated on load: pasted read 4.59% slower than the build before this field changed, kept as a call 4.46% faster.
    */
   if (/*@__NOINLINE__*/ holdsStart(parsed, problem)) compiled.held = true;
   return compiled;
