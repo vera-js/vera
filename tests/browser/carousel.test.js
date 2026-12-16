@@ -119,15 +119,18 @@ it('snapped on y by the page, next goes down to the second slide and a page butt
   await place('', 4, '');
   list.style.cssText = 'display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;block-size:40px';
   await wait(300);
+  /** The dot moves at the press, before the smooth scroll arrives: a position is read once the change fires, at rest. */
   part('next').click();
-  await until(() => current() === 1, 'the second page', 4000);
+  await until(() => changes.length === 1, 'the second page, at rest', 4000);
+  expect(current()).to.equal(1);
   expect([list.scrollTop, list.scrollLeft]).to.deep.equal([40, 0]);
   part('pages').children[3].click();
-  await until(() => current() === 3, 'the last page', 4000);
+  await until(() => changes.length === 2, 'the last page, at rest', 4000);
+  expect(current()).to.equal(3);
   expect(list.children[3].getBoundingClientRect().top).to.be.closeTo(list.getBoundingClientRect().top, 1);
   await place();
   part('next').click();
-  await until(() => current() === 1, 'CONTROL: the second page across', 4000);
+  await until(() => changes.length === 1, 'CONTROL: the second page across, at rest', 4000);
   expect([list.scrollTop, list.scrollLeft], 'CONTROL').to.deep.equal([0, 200]);
 });
 
@@ -143,7 +146,7 @@ it('page-label speaks the page\'s numerals and its plural forms (CONTROL: Englis
 it('right to left, next goes to the second slide', async () => {
   await place('dir="rtl"');
   part('next').click();
-  await until(() => current() === 1, 'the second page', 4000);
+  await until(() => changes.length === 1 && current() === 1, 'the second page, at rest', 4000);
   const slide = list.children[1].getBoundingClientRect();
   expect(slide.left).to.be.closeTo(list.getBoundingClientRect().left, 1);
 });
@@ -156,7 +159,7 @@ it('several in view: fewer pages, nothing inert (CONTROL: one at a time, the oth
   expect([...list.children].map((slide) => slide.inert), 'CONTROL').to.deep.equal([false, true, true, true]);
   list.children[0].querySelector('a').focus();
   part('next').click();
-  await until(() => current() === 1, 'the second', 4000);
+  await until(() => changes.length === 1 && current() === 1, 'the second, at rest', 4000);
   expect([...list.children].map((slide) => slide.inert), 'the first holds focus').to.deep.equal([false, false, true, true]);
 });
 
@@ -219,7 +222,7 @@ it('inside a scaled box next goes to the same place (CONTROL: at scale 1)', asyn
     await place('', 4, `transform:scale(${scale})`);
     expect(part('pages').childElementCount, `${ON}: pages at ${scale}`).to.equal(4);
     part('next').click();
-    await until(() => current() === 1, `the second page at ${scale}`, 4000);
+    await until(() => changes.length === 1 && current() === 1, `the second page at ${scale}, at rest`, 4000);
     expect(Math.round(list.scrollLeft), `${ON}: at ${scale}`).to.equal(200);
   }
 });
@@ -396,7 +399,7 @@ it('a slide more while a press is waited for: its page button is there at once',
   }
 });
 
-it('the last slide goes while a press is waited for: the page shown is the last one left', async () => {
+it('the last slide goes while a press is waited for: its dot stays the press\'s, the rest is the last page left', async () => {
   const held = await hold(3);
   part('pages').children[0].click();
   expect(held(), `${ON}: CONTROL, held`).to.equal(true);
@@ -404,7 +407,8 @@ it('the last slide goes while a press is waited for: the page shown is the last 
   try {
     list.lastElementChild.remove();
     await until(() => part('pages').childElementCount === 3, `${ON}: a page button fewer while it waits`, 3000);
-    expect([current(), part('next').getAttribute('aria-disabled'), list.lastElementChild.hasAttribute('inert')], `${ON}: the last page is the one shown`).to.deep.equal([2, 'true', false]);
+    /** A press's dot is its target from the press on; what the list itself shows, next turned off and the last slide not inert, is its own. */
+    expect([current(), part('next').getAttribute('aria-disabled'), list.lastElementChild.hasAttribute('inert')], `${ON}: the press's dot; the last page shown`).to.deep.equal([0, 'true', false]);
   } finally {
     clearInterval(kept);
   }
