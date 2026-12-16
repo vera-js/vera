@@ -45,7 +45,7 @@ export const LOOK =
    * close (`--_vera-alert-height`). Under reduced motion it changes at once.
    */
   '@media (prefers-reduced-motion:no-preference){' +
-  `:where(${ON}){transition:opacity ${MOTION},translate ${MOTION}}` +
+  `:where(${ON}){--_vera-alert-moves:1;transition:opacity ${MOTION},translate ${MOTION}}` +
   `@starting-style{:where(${ON}[data-vera-alert-entering]){opacity:0;translate:0 .5rem}}` +
   `:where(${ON}[data-vera-alert-leaving]){opacity:0;translate:${FAR} 0;overflow:hidden;animation:vera-alert-collapse ${MOTION} ${TIME} both}` +
   `:where(${ON}[data-vera-alert-leaving]:dir(rtl)){translate:calc(-1*${FAR}) 0}` +

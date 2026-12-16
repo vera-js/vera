@@ -101,10 +101,16 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
     if (!host.dispatchEvent(new win.CustomEvent('beforealertclose', { bubbles: true, cancelable: true }))) return;
     const root = host.getRootNode() as Document | ShadowRoot;
     if (host.contains(root.activeElement)) moveOn(host);
-    /** It goes out to the side and gives back its height (the sheet), then hides: the height is read once, since a height of auto does not animate in every engine served. */
-    host.style.setProperty('--_vera-alert-height', `${host.offsetHeight}px`);
     host.removeAttribute(ENTERING);
-    host.style.setProperty('--_vera-alert-rest', `${restOf(host)}px`);
+    /**
+     * It goes out to the side and gives back its height (the sheet), then hides: the height is read once, since a height
+     * of auto does not animate in every engine served. Only a close that moves reads a layout: the sheet marks the motion
+     * (`--_vera-alert-moves`, a style read), so under reduced motion or with the look off nothing is measured.
+     */
+    if (win.getComputedStyle(host).getPropertyValue('--_vera-alert-moves') !== '') {
+      host.style.setProperty('--_vera-alert-height', `${(host as HTMLElement).offsetHeight}px`);
+      host.style.setProperty('--_vera-alert-rest', `${/*@__NOINLINE__*/ restOf(host)}px`);
+    }
     host.setAttribute(LEAVING, '');
     afterMotion(host, () => {
       host.removeAttribute(LEAVING);

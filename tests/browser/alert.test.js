@@ -3,7 +3,7 @@
  * (`defineAs`, the same code `.` runs), each beside one added after, which must be heard: a silent announcer cannot pass.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/alert/dist/development/vera-alert.js';
 import { defineAs } from '../../packages/components/alert/dist/development/vera-alert-element.js';
 import { frames, until } from './until.js';
@@ -219,6 +219,67 @@ describe('alert: motion', () => {
   const CLOSE = '<button type="button" data-vera-part="close" aria-label="Dismiss">×</button>';
   const across = (node) => parseFloat(getComputedStyle(node).translate) || 0;
 
+  it('a close mutates only its own marks, in order: nothing else of vera answers the measure (CONTROL: the alert is hidden at the end)', async () => {
+    place(`<vera-alert><p>Going</p>${CLOSE}</vera-alert><p id="after">After</p>`);
+    const alert = box.querySelector('vera-alert');
+    await until(() => alert.hasAttribute('data-vera-alert') && !alert.hasAttribute('data-vera-alert-entering'), 'served and in', 3000);
+    const records = [];
+    const observer = new MutationObserver((list) => records.push(...list.map((r) => `${r.type}:${r.attributeName ?? ''}${r.target === alert ? '' : '@child'}`)));
+    observer.observe(alert, { attributes: true, childList: true, subtree: true, characterData: true });
+    let closed = false;
+    alert.addEventListener('alertclose', () => (closed = true));
+    alert.querySelector('button').click();
+    await until(() => closed, 'alertclose', 3000);
+    await frames(2);
+    observer.disconnect();
+    expect(alert.hidden, 'CONTROL').to.equal(true);
+    expect(records).to.deep.equal([
+      'attributes:style', // the height
+      'attributes:data-vera-alert-measure', // collapsed
+      'attributes:data-vera-alert-measure', // gone
+      'attributes:data-vera-alert-measure', // off
+      'attributes:style', // the rest
+      'attributes:data-vera-alert-leaving',
+      'attributes:data-vera-alert-leaving',
+      'attributes:style',
+      'attributes:style',
+      'attributes:hidden',
+    ]);
+  });
+
+  it('a close that does not move reads no layout: under reduced motion and with the look off (CONTROL: a moving close reads three)', async () => {
+    const reads = { count: 0 };
+    const rect = Element.prototype.getBoundingClientRect;
+    const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+    Element.prototype.getBoundingClientRect = function () { reads.count++; return rect.call(this); };
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { reads.count++; return height.get.call(this); } });
+    const closeOne = async (attributes) => {
+      place(`<vera-alert ${attributes}><p>Going</p>${CLOSE}</vera-alert><p id="after">After</p>`);
+      const alert = box.querySelector('vera-alert');
+      await until(() => alert.hasAttribute('data-vera-alert') && !alert.hasAttribute('data-vera-alert-entering'), 'served and in', 3000);
+      let closed = false;
+      alert.addEventListener('alertclose', () => (closed = true));
+      reads.count = 0;
+      alert.querySelector('button').click();
+      const during = reads.count;
+      await until(() => closed, 'alertclose', 3000);
+      return during;
+    };
+    try {
+      expect(await closeOne(''), 'CONTROL: the height and the two layouts').to.equal(3);
+      expect(await closeOne('data-vera-look="none"'), 'the look off').to.equal(0);
+      await emulateMedia({ reducedMotion: 'reduce' });
+      try {
+        expect(await closeOne(''), 'reduced motion').to.equal(0);
+      } finally {
+        await emulateMedia({ reducedMotion: 'no-preference' });
+      }
+    } finally {
+      Element.prototype.getBoundingClientRect = rect;
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height);
+    }
+  });
+
   it('closed, it goes out toward its inline end and what follows moves up over frames, then alertclose (CONTROL: at 0s it jumps)', async () => {
     for (const [style, smooth] of [['', true], ['--vera-alert-duration:0s', false]]) {
       place(`<vera-alert style="${style}"><p>Going</p>${CLOSE}</vera-alert><p id="after">After</p>`);
@@ -241,8 +302,11 @@ describe('alert: motion', () => {
       const between = seen.filter((top) => top < first - 1 && top > end + 1).length;
       if (smooth) {
         expect(out, 'it went toward its inline end').to.be.greaterThan(5);
-        /** A margin or gap the collapse kept would close only at the hide, as one jump after the motion. A border width
-         * snaps to whole pixels until it is under one, so up to 2px of the edges can be left for the hide. */
+        /**
+         * A margin or gap the collapse kept would close only at the hide, as one jump after the motion. The tolerance is
+         * the border: a border width snaps to whole pixels until it is under one, so up to 2px of the edges is left for
+         * the hide.
+         */
         expect(Math.abs(seen.at(-1) - end), `no jump after the motion (${seen}, then ${end})`).to.be.at.most(3);
         expect(between, `the space closed over frames (${seen})`).to.be.greaterThan(0);
       } else expect(between, `CONTROL: at 0s it jumps (${seen})`).to.equal(0);
