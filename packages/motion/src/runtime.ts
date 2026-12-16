@@ -1404,17 +1404,6 @@ export const abandonRuntimeElement = (element: RuntimeElement): void => {
 };
 
 /**
- * Full teardown to the element's natural state, settings styles included.
- *
- * This is what the disable toggle and destroy() want: nothing of the library's
- * left behind, and content readable exactly as it would be with the library
- * absent. Re-enabling calls setElementStyles() again.
- *
- * "Natural state" means what the *page* said, which is why the author's own
- * inline values go back on at the end rather than being removed along with
- * this instance's.
- */
-/**
  * **One element's reduced-motion rest** (the region's resting state), written while nothing drives it. A scrub: its
  * `hold`, else 1 for a play, else the progress it would have centered in the viewport (`rest.ts`), to 4 decimals, as the
  * server writes it. A transition writes nothing: held at its start, it has its own name (`generate.ts`), and a progress
@@ -1431,6 +1420,17 @@ export const restElement = (element: RuntimeElement, win: WindowSize): void => {
   element.node.style.setProperty(REST_PROPERTY, String(Math.round(rest * 1e4) / 1e4));
 };
 
+/**
+ * Full teardown to the element's natural state, settings styles included.
+ *
+ * This is what the disable toggle and destroy() want: nothing of the library's
+ * left behind, and content readable exactly as it would be with the library
+ * absent. Re-enabling calls setElementStyles() again.
+ *
+ * "Natural state" means what the *page* said, which is why the author's own
+ * inline values go back on at the end rather than being removed along with
+ * this instance's.
+ */
 export const clearElement = (element: RuntimeElement, settings: RuntimeSettings): void => {
   const { node } = element;
   element.tickTeardown?.();

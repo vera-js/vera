@@ -27,6 +27,9 @@ export const centeredRest = (start: number, size: number, viewport: number, rang
   return p <= 0 ? 0 : p > 1 ? 1 : p;
 };
 
+/** `<= 0` normalizes −0 (b = 0 over a negative d) to the spec's 0. */
+const clamp01 = (x: number): number => (x <= 0 ? 0 : x > 1 ? 1 : x);
+
 /**
  * The rest with no geometry: the server's first paint, and the page with scripting off. A `hold` wins (the parser has already
  * normalized it to a number: `'start'` 0, `'end'` 1, `'0.3'` 0.3); a play or a range
@@ -40,8 +43,6 @@ export const centeredRest = (start: number, size: number, viewport: number, rang
  * limit is ±∞), or the far ratio when the numerator is 0 too. The parser refuses the always-backwards pairs, so
  * c ≤ 0 implies d < 0. Equal within 1e-9. `scroll` arrives normalized as `"e p,e p"` (either half may be absent).
  */
-/** `<= 0` normalizes −0 (b = 0 over a negative d) to the spec's 0. */
-const clamp01 = (x: number): number => (x <= 0 ? 0 : x > 1 ? 1 : x);
 export const staticRest = (settings: Readonly<Record<string, string | number | boolean>>): number => {
   const hold = settings['hold'];
   if (typeof hold === 'number') return hold;
