@@ -129,6 +129,7 @@ it('snapped on y by the page, next goes down to the second slide and a page butt
   expect(current()).to.equal(3);
   expect(list.children[3].getBoundingClientRect().top).to.be.closeTo(list.getBoundingClientRect().top, 1);
   await place();
+  changes = [];
   part('next').click();
   await until(() => changes.length === 1, 'CONTROL: the second page across, at rest', 4000);
   expect([list.scrollTop, list.scrollLeft], 'CONTROL').to.deep.equal([0, 200]);
@@ -220,6 +221,7 @@ it('page dots are 24px targets, hidden wins, and when it leaves what it wrote is
 it('inside a scaled box next goes to the same place (CONTROL: at scale 1)', async () => {
   for (const scale of [1, 0.5, 2]) {
     await place('', 4, `transform:scale(${scale})`);
+    changes = [];
     expect(part('pages').childElementCount, `${ON}: pages at ${scale}`).to.equal(4);
     part('next').click();
     await until(() => changes.length === 1 && current() === 1, `the second page at ${scale}, at rest`, 4000);
