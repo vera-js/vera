@@ -35,6 +35,9 @@
  *   VERA_RACE_LOOK_PLANT=1 has the floor and the empty element adopt nothing, which the LOOK controls must void.
  *   Under a candidate its instance is read the same way and must draw as the base's (`LOOK cand:`), else the CAND
  *   lines read VOID: a cut that drops part of the look saves the look's work, not the component's.
+ *   VERA_RACE_BASE_LOAD=<module>=<module>[,…]: the base checkout ships an arm's module under another package (a split,
+ *   switch=checkbox when the switch left checkbox's package), so the base's page, map and bundled entry load the second
+ *   name where the arm says the first; the candidate and the plant load what the arm says.
  *   VERA_RACE_CAND_LOOK_PLANT=1 outlines the candidate's instance, which that control must void; it needs a candidate
  *   whose bundles differ from the base's (a byte copy is refused as a candidate), so it runs on the cut it vouches for. A race may declare
  *   `candLookAllows: [property, …]`, written before the data: the candidate's computed style is compared without those
@@ -2182,9 +2185,12 @@ for (const [arm, source] of Object.entries(BUILT)) {
  * does not (a sub-entry such as `select/fonts`), from that package's own `exports`, its production file. Without it a
  * page imports a name its map lacks, throws before it says it is ready, and the race waits out its timeout.
  */
-const mapOf = (root) => {
+const BASE_LOAD = new Map((process.env.VERA_RACE_BASE_LOAD ?? '').split(',').filter(Boolean).map((pair) => pair.split('=')));
+/** An arm as the base checkout loads it: each module renamed by VERA_RACE_BASE_LOAD, the rest as the arm says. */
+const atBase = (spec) => (BASE_LOAD.size === 0 ? spec : { ...spec, load: spec.load.map((name) => BASE_LOAD.get(name) ?? name) });
+const mapOf = (root, base = false) => {
   const map = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(root, 'examples/components/index.html'), 'utf8'))[1]);
-  for (const name of new Set(Object.values(race.vera).flatMap((spec) => spec.load))) {
+  for (const name of new Set(Object.values(race.vera).flatMap((spec) => (base ? atBase(spec) : spec).load))) {
     const specifier = `@vera-components/${name}`;
     if (specifier in map.imports) continue;
     const [pkg, ...sub] = name.split('/');
@@ -2194,7 +2200,7 @@ const mapOf = (root) => {
   }
   return JSON.stringify(map);
 };
-const veraMap = mapOf(VERA_ROOT);
+const veraMap = mapOf(VERA_ROOT, true);
 /**
  * The candidate's (and the planted build's) own map: every entry of the base's, unchanged, and any it adds beside them (a
  * lazy module the candidate loads, select's `./window`). Served the base's map, a candidate that adds one loads it from
@@ -2238,7 +2244,7 @@ window.ready = true;
 `;
 const veraPage = (spec, root = '') =>
   `<!DOCTYPE html>${spec.noMap ? '' : `<script type="importmap">${mapAt(root).replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
-${veraScript(spec, root)}</script>`;
+${veraScript(root === '' ? atBase(spec) : spec, root)}</script>`;
 const competitorPage = (arm) =>
   arm.startsWith('shoelace')
     ? `<!DOCTYPE html><link rel="stylesheet" href="/sl/light.css"><body class="sl-theme-light"><script type="module" src="/out/${fileOf(arm)}.js"></script>`
@@ -2295,7 +2301,7 @@ const bundleArm = (name, plugin) =>
 for (const [arm, spec] of Object.entries(race.vera)) {
   if (!spec.load.length || spec.bare || spec.importsOnly || spec.direct || spec.noMap || arm.includes('A/A')) continue;
   const name = `${arm} (bundle)`;
-  writeFileSync(join(OUT, `${fileOf(name)}.entry.js`), veraScript(spec));
+  writeFileSync(join(OUT, `${fileOf(name)}.entry.js`), veraScript(atBase(spec)));
   await bundleArm(name, fromMap);
   VERA[name] = { spec, root: '', bundled: true };
   if (CANDIDATE === undefined) continue;
