@@ -516,7 +516,18 @@ from another machine, or after that is undone, has a variable changed.
   keys its measured table by engine and platform, and on macOS WebKit the native branch (the `switch` attribute, no
   `role`) is met for real. The platform is read from `navigator.platform` (`Win32` on Windows), never the user agent:
   Playwright's WebKit 27.2 on Windows 11 sends `Macintosh; Intel Mac OS X 10_15_7` in its user agent (a probe, the same
-  day), so a row that sniffed it read "a Mac" there and went red.
+  day), so a row that sniffed it read "a Mac" there and went red. **Narrowed 2026-12-16 by the next entry: the native
+  branch is now taken only on a host with `data-vera-look="none"`.**
+- **On macOS WebKit an `input[switch]` lays out inline under `appearance: none`, so a width or height on it does not
+  apply.** Playwright's WebKit 27 on macOS 27.2 (headless, 2026-12-16): an `<input type="checkbox" switch>` given
+  `appearance: none; box-sizing: content-box; inline-size: 36px; block-size: 20px; border: 3px solid transparent`
+  computed `display: inline`, `appearance: none`, `inline-size: 36px`, and drew a box 3px wide (its borders) by 44.25px
+  (the line box); the same input with `switch` removed computed `display: inline-block` and drew 42 by 26, as the
+  declarations ask. The look declared no `display` of its own, relying on an input's `inline-block`. Not measured on
+  Windows or Linux, whose WebKit has no `switch` (the entry above). Consequence: `<vera-switch>` writes
+  `role="switch"`, not the platform's `switch`, while its look draws the input, and the platform's `switch` only on a
+  host with `data-vera-look="none"`; the 24px-target browser row was red on macOS WebKit with the attribute (16px width:
+  3) and its native-switch row now pins the role under the look on every engine.
 
 - **`location.replace('#x')` resolves against the document's base, so under a `<base>` on another path it leaves the
   page.** On a top-level page with `<base href="/other/">`, a relative fragment replace navigated to `/other/#x` (the

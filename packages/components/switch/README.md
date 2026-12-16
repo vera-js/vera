@@ -29,8 +29,10 @@ the input leaves it, so an input a framework swaps is served and the old one is 
 
 ## A switch, not a checkbox
 
-`<vera-switch>` uses the platform's `switch` attribute where the engine has it (Safari 17.4 and later today) and
-`role="switch"` where it does not, never both; a `role` you wrote is kept. It submits exactly as a checkbox does. Some
+`<vera-switch>` writes `role="switch"` while its look draws the input. With `data-vera-look="none"` on the host it
+uses the platform's `switch` attribute instead where the engine has it (Safari 17.4 and later today), and the role
+where it does not; never both, and a `role` you wrote is kept. Under the look the platform's switch would override the
+look's layout (in macOS WebKit an `input[switch]` lays out inline, so the track's size does not apply). It submits exactly as a checkbox does. Some
 screen readers announce a switch as a checkbox, so its label names the setting and never changes with its state.
 
 Written by hand, a switch is `<input type="checkbox" switch>` (the platform's, where the engine has it) or
@@ -70,7 +72,7 @@ What it gives up, against the element:
 
 - **Two ways to write one switch.** Pick one per app, so its markup reads the same everywhere.
 - **The semantics are yours.** Write `role="switch"`, which every engine reads; the element writes the platform's
-  `switch` instead where the engine has it, never both.
+  `switch` instead only on a host with `data-vera-look="none"` where the engine has it, never both.
 - **Nothing checks the markup.** There is no development line for an input with no label or a host with no input;
   the element's `switch-no-control` and `switch-no-name` come only with the element.
 - **The mark is yours to keep.** An input a framework swaps in needs the mark written again; the element follows a swap.

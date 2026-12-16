@@ -24,13 +24,16 @@ export const switchOptions = {
 
 /**
  * **Serving one input: its marks, released to what the author wrote** (`markCheckable` writes the mark and the host's
- * look opt-out). A switch takes the platform's `switch` where the engine has it (feature-detected on the input, never
- * assumed) and `role="switch"` only where it does not, so it is never both; a `role` the author wrote is left as
- * theirs. Written on the same `borrow()` record, so it is given back the same way.
+ * look opt-out). A switch takes `role="switch"` while the look draws it, and the platform's `switch` only where the
+ * host opts out of the look (`data-vera-look="none"`) and the engine has it (feature-detected on the input, never
+ * assumed), so it is never both; a `role` the author wrote is left as theirs. Under the look the platform's switch
+ * would fight it: on macOS WebKit 27 an `input[switch]` computes `display: inline` whatever the look declares, so the
+ * track's size does not apply and the input is 3px wide. Written on the same `borrow()` record, so it is given back the
+ * same way.
  */
 const serve = (input: HTMLInputElement, look: string | null): (() => void) => {
   const marks = markCheckable(input, 'data-vera-switch', look);
-  if ('switch' in input) {
+  if (look === 'none' && 'switch' in input) {
     if (!input.hasAttribute('switch')) marks.write(input, 'switch', '');
   } else if (!input.hasAttribute('role')) marks.write(input, 'role', 'switch');
   return () => marks.giveBack();

@@ -1,6 +1,6 @@
 /**
- * **<vera-switch> in the three engines: what jsdom cannot answer.** The native switch where the engine has it and
- * `role="switch"` where it does not, never both, with the form value a checkbox's; Space toggles and Enter does not;
+ * **<vera-switch> in the three engines: what jsdom cannot answer.** `role="switch"` under the look, and without it the
+ * native switch where the engine has it and the role where it does not, never both, with the form value a checkbox's; Space toggles and Enter does not;
  * the 24px target at every size; the thumb's mirror under rtl and its jump under reduced motion; look none; the
  * forced-colors rules as the engine parsed them (this runner has no forced-colors emulation); the field's label reaching
  * the input; and axe over every state. Correctness only, headless: never time with it.
@@ -53,13 +53,14 @@ describe('vera-switch: the platform switch where it exists', () => {
   const MAC = navigator.platform.startsWith('Mac');
   const NATIVE = { Chromium: false, Firefox: false, WebKit: MAC };
 
-  it('the input carries exactly one of the native switch and role="switch": the switch where the engine has it, the role elsewhere', async () => {
-    const wrap = await mount(`<vera-switch>${LABELED()}</vera-switch>`);
-    const input = wrap.querySelector('input');
+  it('under the look the input carries role="switch" and no native switch; without it, the native switch where the engine has it and the role elsewhere: never both', async () => {
+    const wrap = await mount(`<vera-switch>${LABELED()}</vera-switch><vera-switch data-vera-look="none">${LABELED()}</vera-switch>`);
+    const [looked, plain] = wrap.querySelectorAll('input');
     const native = 'switch' in HTMLInputElement.prototype;
     expect(native, `${ON}: the native switch, as measured for this engine`).to.equal(NATIVE[ENGINE?.name]);
-    expect(input.hasAttribute('switch'), `${ON}: switch`).to.equal(native);
-    expect(input.getAttribute('role'), `${ON}: role`).to.equal(native ? null : 'switch');
+    /** The platform's switch would override the look's layout: on macOS WebKit 27 an input[switch] computes display inline. */
+    expect([looked.hasAttribute('switch'), looked.getAttribute('role')], `${ON}: under the look`).to.deep.equal([false, 'switch']);
+    expect([plain.hasAttribute('switch'), plain.getAttribute('role')], `${ON}: without the look`).to.deep.equal([native, native ? null : 'switch']);
     wrap.remove();
   });
 

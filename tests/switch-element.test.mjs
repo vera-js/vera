@@ -43,10 +43,11 @@ if (SCENARIO) {
   if (SCENARIO === 'switch' || SCENARIO === 'native-switch') {
     document.body.innerHTML =
       '<vera-switch><label><input type="checkbox"> A</label></vera-switch>' +
-      '<vera-switch><label><input type="checkbox" role="checkbox"> Theirs</label></vera-switch>';
+      '<vera-switch><label><input type="checkbox" role="checkbox"> Theirs</label></vera-switch>' +
+      '<vera-switch data-vera-look="none"><label><input type="checkbox"> Plain</label></vera-switch>';
     await settle();
-    const [a, theirs] = document.querySelectorAll('input');
-    out.served = [attrs(a), attrs(theirs)];
+    const [a, theirs, plain] = document.querySelectorAll('input');
+    out.served = [attrs(a), attrs(theirs), attrs(plain)];
     a.closest('vera-switch').remove();
     await settle();
     out.released = attrs(a);
@@ -96,14 +97,16 @@ if (SCENARIO) {
     const { served, released, said } = run('switch');
     assert.deepEqual(served[0], { type: 'checkbox', 'data-vera-switch': '', role: 'switch' });
     assert.deepEqual(served[1], { type: 'checkbox', role: 'checkbox', 'data-vera-switch': '' }, "the author's role is theirs");
+    assert.deepEqual(served[2], { type: 'checkbox', 'data-vera-switch': '', 'data-vera-look': 'none', role: 'switch' }, 'no native switch to take, so the role, look or not');
     assert.deepEqual(released, { type: 'checkbox' });
     assert.deepEqual(said, []);
   });
 
-  test('where the engine has the native switch, a switch takes the switch attribute and no role: exactly one of the two', () => {
+  test('where the engine has the native switch, a switch takes it only without the look, and role="switch" under it: exactly one of the two', () => {
     const { served, released, said } = run('native-switch');
-    assert.deepEqual(served[0], { type: 'checkbox', 'data-vera-switch': '', switch: '' });
-    assert.equal(served[0].role, undefined, 'no role beside the native switch');
+    /** The look draws the track on the input; the platform's switch would override its layout (macOS WebKit: display inline, 3px wide). */
+    assert.deepEqual(served[0], { type: 'checkbox', 'data-vera-switch': '', role: 'switch' }, 'under the look: the role, no switch attribute');
+    assert.deepEqual(served[2], { type: 'checkbox', 'data-vera-switch': '', 'data-vera-look': 'none', switch: '' }, 'without the look: the platform switch, no role');
     assert.deepEqual(released, { type: 'checkbox' });
     assert.deepEqual(said, []);
   });
