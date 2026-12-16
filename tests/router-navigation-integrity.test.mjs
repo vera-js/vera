@@ -24,6 +24,20 @@ setRouterRenderer((template, view) => { view.textContent = String(template); });
 
 let pass = 0, fail = 0;
 const check = (name, cond, extra = '') => (cond ? pass++ : (fail++, console.log('FAIL:', name, extra)));
+/**
+ * A race is arranged with promises the test holds, never with timers: under a loaded suite a timer
+ * can stretch past the margin an arrangement has, and the race it set up does not happen.
+ */
+const deferred = () => {
+  let release;
+  const promise = new Promise((resolve) => { release = resolve; });
+  return { promise, release };
+};
+const turn = () => new Promise((r) => setTimeout(r, 0));
+/** Macrotask turns until `ready()`, bounded: a router that never gets there fails the control after it. */
+const until = async (ready) => {
+  for (let i = 0; i < 50 && !ready(); i++) await turn();
+};
 
 const app = (routes, options = {}) => {
   const element = window.document.createElement('div');
@@ -43,15 +57,19 @@ const app = (routes, options = {}) => {
  * abandoned, in both the view and the URL, with no error anywhere.
  */
 {
+  const slow = deferred();
+  let reachedSlow = false;
   const { view } = app([
-    { path: '/slow', component: async () => { await new Promise((r) => setTimeout(r, 50)); return 'SLOW'; } },
+    { path: '/slow', component: () => { reachedSlow = true; return slow.promise.then(() => 'SLOW'); } },
     { path: '/fast', component: () => 'FAST' },
   ]);
   const first = navigate('/slow', 'navigate');
-  await new Promise((r) => setTimeout(r, 5));
-  const second = navigate('/fast', 'navigate');
-  await Promise.all([first, second]);
-  await new Promise((r) => setTimeout(r, 80));
+  await until(() => reachedSlow);
+  check('the slow component is in flight when the fast click comes', reachedSlow);
+  await navigate('/fast', 'navigate');
+  slow.release();
+  await first;
+  await turn();
   check('the last click wins the view', view.textContent === 'FAST', view.textContent);
   check('the last click wins the URL', window.location.pathname === '/fast', window.location.pathname);
 }
@@ -62,14 +80,19 @@ const app = (routes, options = {}) => {
     { path: '/guarded', component: () => 'GUARDED' },
     { path: '/plain', component: () => 'PLAIN' },
   ]);
+  const slowGuard = deferred();
+  let reachedGuard = false;
   router.on('before-route', async (to) => {
-    if (to.path === '/guarded') await new Promise((r) => setTimeout(r, 50));
+    if (to.path === '/guarded') { reachedGuard = true; await slowGuard.promise; }
     return true;
   });
   const first = navigate('/guarded', 'navigate');
-  await new Promise((r) => setTimeout(r, 5));
-  await Promise.all([first, navigate('/plain', 'navigate')]);
-  await new Promise((r) => setTimeout(r, 80));
+  await until(() => reachedGuard);
+  check('the slow guard is in flight when the plain click comes', reachedGuard);
+  await navigate('/plain', 'navigate');
+  slowGuard.release();
+  await first;
+  await turn();
   check('a slow guard cannot resurrect its navigation', view.textContent === 'PLAIN', view.textContent);
 }
 
@@ -84,16 +107,20 @@ const app = (routes, options = {}) => {
  */
 {
   const finished = [];
+  const lazy = deferred();
+  let reachedLazy = false;
   const { view } = app([
     { path: '/home', component: () => { finished.push('home'); return 'HOME'; } },
-    { path: '/lazy', component: async () => { await new Promise((r) => setTimeout(r, 50)); finished.push('lazy'); return 'LAZY'; } },
+    { path: '/lazy', component: () => { reachedLazy = true; return lazy.promise.then(() => { finished.push('lazy'); return 'LAZY'; }); } },
   ]);
   await navigate('/home', 'navigate');
   const inFlight = navigate('/lazy', 'navigate');
-  await new Promise((r) => setTimeout(r, 5));
-  const stay = navigate('/home', 'navigate');   // "no, stay here" — the same-path arrival
-  await Promise.all([inFlight, stay]);
-  await new Promise((r) => setTimeout(r, 80));
+  await until(() => reachedLazy);
+  check('the slow component is in flight when the user stays', reachedLazy);
+  await navigate('/home', 'navigate');   // "no, stay here" — the same-path arrival
+  lazy.release();
+  await inFlight;
+  await turn();
   check('the race was real — the slow component still finished last',
     finished[finished.length - 1] === 'lazy', finished.join(','));
   check('a same-path arrival supersedes the in-flight navigation: the view', view.textContent === 'HOME', view.textContent);
@@ -191,37 +218,33 @@ for (const order of [['C', 'B', 'A'], ['C', 'A', 'B']]) {
   const finished = [];
   const held = {};
   const instance = initRouter(host, { view: 'main' });
-  const deferred = (name) => () => new Promise((resolve) => {
+  const heldRoute = (name) => () => new Promise((resolve) => {
     held[name] = () => { finished.push(name); resolve(name); };
   });
   instance.addRoutes([
     { path: `/three-${key}-start`, component: () => 'START' },
-    { path: `/three-${key}-a`, component: deferred('A') },
-    { path: `/three-${key}-b`, component: deferred('B') },
-    { path: `/three-${key}-c`, component: deferred('C') },
+    { path: `/three-${key}-a`, component: heldRoute('A') },
+    { path: `/three-${key}-b`, component: heldRoute('B') },
+    { path: `/three-${key}-c`, component: heldRoute('C') },
   ]);
   await navigate(`/three-${key}-start`);
 
-  /** A macrotask lets the router reach the component; bounded, so a router that never calls it fails the control. */
-  const reached = async (name) => {
-    for (let turn = 0; turn < 50 && !held[name]; turn++) await new Promise((r) => setTimeout(r, 0));
-  };
   const caught = [];
   const fire = (path) => navigate(path).catch((error) => caught.push(error.message));
   fire(`/three-${key}-a`);
-  await reached('A');
+  await until(() => held.A);
   fire(`/three-${key}-b`);
-  await reached('B');
+  await until(() => held.B);
   const last = fire(`/three-${key}-c`);
-  await reached('C');
+  await until(() => held.C);
   /** The control: all three in flight at once, or the order below proves nothing. */
   check(`all three route components are in flight (${order})`, Boolean(held.A && held.B && held.C) && finished.length === 0, Object.keys(held).join(','));
   for (const name of order) {
     held[name]?.();
-    await new Promise((r) => setTimeout(r, 0));
+    await turn();
   }
   await last;
-  await new Promise((r) => setTimeout(r, 0));
+  await turn();
 
   const view = host.querySelector('[view="main"]');
   check(`they finished in the chosen order (${order})`, finished.join(',') === order.join(','), finished.join(','));
@@ -239,14 +262,17 @@ for (const order of [['C', 'B', 'A'], ['C', 'A', 'B']]) {
   window.document.body.appendChild(host);
   host.innerHTML = '<main view="main"></main>';
   const instance = initRouter(host, { view: 'main' });
+  let hop;
   instance.addRoutes([
     { path: '/hop-start', component: () => 'START' },
-    { path: '/hop-from', component: () => { navigate('/hop-to').catch(() => {}); return 'FROM'; } },
+    { path: '/hop-from', component: () => { hop = navigate('/hop-to').catch(() => {}); return 'FROM'; } },
     { path: '/hop-to', component: () => 'TO' },
   ]);
   await navigate('/hop-start');
   await navigate('/hop-from').catch(() => {});
-  await new Promise((r) => setTimeout(r, 120));
+  check('the component asked to leave', hop !== undefined);
+  await hop;
+  await turn();
   const view = host.querySelector('[view="main"]');
   check('a render-time redirect lands on the target', view.textContent === 'TO', view.textContent);
   check('and the URL agrees with the view', window.location.pathname === '/hop-to', window.location.pathname);
