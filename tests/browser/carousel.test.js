@@ -105,6 +105,19 @@ it('the page dot follows a hand\'s scroll before it comes to rest; the change is
   expect(changes).to.deep.equal([[1, 4, 'scroll']]);
 });
 
+it('the dot follows a hand on the axis the list snaps on now, when it changed since the last rest without a change of size (CONTROL: across, the first dot)', async () => {
+  await place();
+  expect(current(), 'CONTROL').to.equal(0);
+  /** The same 200 by 40 box, so no resize is observed: only the snap axis and the slides' places change. */
+  list.style.cssText = 'display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;block-size:40px;inline-size:200px';
+  await wait(300);
+  list.scrollTop = 40;
+  await frames(3);
+  expect([current(), changes.length], 'the dot followed the scroll down, before rest').to.deep.equal([1, 0]);
+  await until(() => changes.length === 1, 'the rest', 4000);
+  expect(changes).to.deep.equal([[1, 4, 'scroll']]);
+});
+
 it('a press moves its dot to the page it goes to at once, before its smooth scroll arrives (CONTROL: the first dot before it)', async () => {
   await place();
   expect(current(), 'CONTROL').to.equal(0);

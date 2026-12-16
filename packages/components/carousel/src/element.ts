@@ -64,6 +64,8 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   let target: number | null = null;
   /** The dot render or follow last marked current, so a frame on the same page writes nothing. */
   let marked = -1;
+  /** Measured since the last rest: the first frame of a gesture measures, since the axis or the slides may have changed without a resize. */
+  let fresh = false;
   /** How often it was still and not there yet, since it last moved. */
   let waits = 0;
   let reason: CarouselReason = 'scroll';
@@ -197,6 +199,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     }
     reason = 'scroll';
     resized = hand = false;
+    fresh = false;
   };
   const soon = (): void => {
     win.clearTimeout(timer);
@@ -212,6 +215,10 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   let frame = 0;
   const follow = (): void => {
     frame = 0;
+    if (!fresh) {
+      measure();
+      fresh = true;
+    }
     if (picker === null || pages.length < 2) return;
     const at = target ?? nearest(pages, vertical ? list.scrollTop : Math.abs(list.scrollLeft));
     if (at === marked) return;
