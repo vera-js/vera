@@ -793,6 +793,15 @@ from another machine, or after that is undone, has a variable changed.
   under Playwright 1.65.1, headless; jsdom 25.0.1 (cssstyle 4.1.0) writes `red` under `bogus`. Consequence: the server
   shim follows the engines, and that row is judged against them (`tests/browser/ssr-element-names.test.js`), not in the
   jsdom differential.
+- **A transition never starts from an element's first computed style.** Chromium 159, Firefox 159 and WebKit 27
+  (Playwright, Windows 11, headed): a `<vera-checkbox>` whose input carries `transition: background-size .2s` on
+  `:checked`, clicked in the task that mounted it with no style read before, listed no transition in
+  `getAnimations()` on all three (the reduced-motion row's control, `expected 0 to equal 1`, red on each); with one
+  `getComputedStyle` read before the click, the same click listed one on all three, and a probe on Chromium showed
+  the computed `transition` already `background-size 0.2s ease-out` after the click either way. Consequence: a
+  browser row that asserts a transition styles the element before the change that starts it (the draw-in and
+  reduced-motion rows read the unchecked box first), and the element relies on the same rule for a box checked at load,
+  which paints drawn. (2026-12-15.)
 
 ## Rendering, frames and timing
 
