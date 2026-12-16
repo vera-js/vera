@@ -62,6 +62,8 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   let index = -1;
   /** Where a press is taking it, so a second press goes on from there and not from where the scroll is. */
   let target: number | null = null;
+  /** The dot render or follow last marked current, so a frame on the same page writes nothing. */
+  let marked = -1;
   /** How often it was still and not there yet, since it last moved. */
   let waits = 0;
   let reason: CarouselReason = 'scroll';
@@ -80,12 +82,15 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   /** The length of the list's box along its axis. */
   const length = (): number => (down() ? list.clientHeight : list.clientWidth);
 
+  /** The axis the pages were last measured on: `follow` reads it per frame instead of the computed style. */
+  let vertical = false;
   const measure = (): void => {
     const box = list.getBoundingClientRect();
     const right = rtl();
     const at = scrolled();
     const style = win.getComputedStyle(list);
-    if (down()) {
+    vertical = down();
+    if (vertical) {
       const scale = box.height / list.offsetHeight || 1;
       const pad = parseFloat(style.scrollPaddingBlockStart) || 0;
       pages = pagesOf(
@@ -155,6 +160,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
         set(button, 'aria-label', label(n));
         set(button, 'aria-current', n === shown ? 'true' : null);
       });
+      marked = shown;
     }
     /** One slide at a time: the others are out of sight, so out of the Tab order too. Never the one with focus. */
     const all = slides();
@@ -207,9 +213,12 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   const follow = (): void => {
     frame = 0;
     if (picker === null || pages.length < 2) return;
-    const at = target ?? nearest(pages, scrolled());
-    let n = 0;
-    for (let button = picker.firstElementChild; button !== null; button = button.nextElementSibling) set(button, 'aria-current', n++ === at ? 'true' : null);
+    const at = target ?? nearest(pages, vertical ? list.scrollTop : Math.abs(list.scrollLeft));
+    if (at === marked) return;
+    const dots = picker.children;
+    if (marked >= 0 && marked < dots.length) set(dots[marked], 'aria-current', null);
+    if (at < dots.length) set(dots[at], 'aria-current', 'true');
+    marked = at;
   };
 
   const onScroll = (): void => {
