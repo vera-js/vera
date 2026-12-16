@@ -539,8 +539,10 @@ describe('toast: motion', () => {
       const closing = last();
       await is(closing, 'shown');
       await is(above, 'shown');
+      /** Read before the close: at 0s the gap is gone by the first frame's reading. */
+      const before = Math.round(above.getBoundingClientRect().top);
       handle.close();
-      const seen = await tops(above, closing);
+      const seen = [before, ...(await tops(above, closing))];
       const [first, end] = [seen[0], seen.at(-1)];
       expect(end, `${style || 'default'}: it dropped down (${seen})`).to.be.greaterThan(first + 10);
       const between = seen.filter((top) => top > first + 1 && top < end - 1).length;

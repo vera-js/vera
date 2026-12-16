@@ -141,7 +141,7 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
       };
       name();
       /** Once: this effect runs again when `variant` changes or the alert goes to another window, and neither is a new message. (A move in the page runs nothing.) */
-      if (first && !served) enter();
+      if (first && !served) enter(host);
       if (first) say(served);
       first = false;
       if (__DEV__) warn(host, wordOf(host.variant, host.variantLabel));
@@ -153,7 +153,7 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
           markWord();
         }
         if (wasHidden && !host.hidden) {
-          enter();
+          enter(host);
           say(false);
         }
         wasHidden = host.hidden;

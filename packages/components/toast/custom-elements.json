@@ -131,6 +131,18 @@
               "name": "--vera-surface"
             },
             {
+              "name": "--vera-toast-accent"
+            },
+            {
+              "name": "--vera-toast-distance"
+            },
+            {
+              "name": "--vera-toast-duration"
+            },
+            {
+              "name": "--vera-toast-easing"
+            },
+            {
               "name": "--vera-warning"
             }
           ],

@@ -80,6 +80,18 @@
               "name": "--vera-accent"
             },
             {
+              "name": "--vera-alert-accent"
+            },
+            {
+              "name": "--vera-alert-distance"
+            },
+            {
+              "name": "--vera-alert-duration"
+            },
+            {
+              "name": "--vera-alert-easing"
+            },
+            {
               "name": "--vera-border"
             },
             {
