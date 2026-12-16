@@ -441,6 +441,6 @@ export const compile = (
    * (and its name hashes no `held`). Measured 2026-12-14 on renderHostMotion's 100-element steady render: `held: false` on every
    * compiled object cost about 2% against a copy of the same build without the field.
    */
-  if (holdsStart(parsed, problem)) compiled.held = true;
+  if (/*@__NOINLINE__*/ holdsStart(parsed, problem)) compiled.held = true;
   return compiled;
 };
