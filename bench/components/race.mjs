@@ -2186,7 +2186,7 @@ for (const [arm, source] of Object.entries(BUILT)) {
  * page imports a name its map lacks, throws before it says it is ready, and the race waits out its timeout.
  */
 const BASE_LOAD = new Map((process.env.VERA_RACE_BASE_LOAD ?? '').split(',').filter(Boolean).map((pair) => pair.split('=')));
-/** An arm as the base checkout loads it: each module renamed by VERA_RACE_BASE_LOAD, the rest as the arm says. */
+/** An arm as the base checkout loads it, on every route serving its bytes (the page, `/aa`, the bundle): each module renamed by VERA_RACE_BASE_LOAD, the rest as the arm says. */
 const atBase = (spec) => (BASE_LOAD.size === 0 ? spec : { ...spec, load: spec.load.map((name) => BASE_LOAD.get(name) ?? name) });
 const mapOf = (root, base = false) => {
   const map = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(root, 'examples/components/index.html'), 'utf8'))[1]);
@@ -2244,7 +2244,7 @@ window.ready = true;
 `;
 const veraPage = (spec, root = '') =>
   `<!DOCTYPE html>${spec.noMap ? '' : `<script type="importmap">${mapAt(root).replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
-${veraScript(root === '' ? atBase(spec) : spec, root)}</script>`;
+${veraScript(root === '/cand' || root === '/plant' ? spec : atBase(spec), root)}</script>`;
 const competitorPage = (arm) =>
   arm.startsWith('shoelace')
     ? `<!DOCTYPE html><link rel="stylesheet" href="/sl/light.css"><body class="sl-theme-light"><script type="module" src="/out/${fileOf(arm)}.js"></script>`
