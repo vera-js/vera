@@ -108,9 +108,23 @@ it('the page dot follows a hand\'s scroll before it comes to rest; the change is
 it('the dot follows a hand on the axis the list snaps on now, when it changed since the last rest without a change of size (CONTROL: across, the first dot)', async () => {
   await place();
   expect(current(), 'CONTROL').to.equal(0);
-  /** The same 200 by 40 box, so no resize is observed: only the snap axis and the slides' places change. */
+  /** The same 200 by 40 box, so no resize is observed: only the snap axis and the slides' places change. Its first call is the observe. */
+  let resizes = -1;
+  const watch = new ResizeObserver(() => resizes++);
+  watch.observe(list);
+  await frames(2);
   list.style.cssText = 'display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;block-size:40px;inline-size:200px';
-  await wait(300);
+  /** A sentinel observed now: every observer's notices are delivered in one pass of the next rendering update, so once
+   * the sentinel's first notice has come, a change of the list's size would have been counted too. */
+  const probe = document.body.appendChild(document.createElement('div'));
+  let noticed = false;
+  const sentinel = new ResizeObserver(() => (noticed = true));
+  sentinel.observe(probe);
+  await until(() => noticed, 'the sentinel', 4000);
+  sentinel.disconnect();
+  probe.remove();
+  watch.disconnect();
+  expect(resizes, 'the flip changed no size, so only a measure at the gesture can know it').to.equal(0);
   list.scrollTop = 40;
   await frames(3);
   expect([current(), changes.length], 'the dot followed the scroll down, before rest').to.deep.equal([1, 0]);

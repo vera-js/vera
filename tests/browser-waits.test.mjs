@@ -136,7 +136,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/carousel.test.js',
-    246,
+    273,
     'await wait(400);',
     'the claim is that a change of size alone fires nothing: the time after which a scroll is at rest has passed',
   ],
