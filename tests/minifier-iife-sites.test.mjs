@@ -258,16 +258,16 @@ const PINS = {
   'packages/inserts/dist/vera-inserts.min.js': 0,
   'packages/jsx/dist/vera-jsx-standalone.min.js': 6,
   'packages/jsx/dist/vera-jsx.min.js': 3,
-  'packages/motion/dist/vera-motion-host.min.js': 9, // the lean host, new: raced with its page (kernel, host, transition)
-  'packages/motion/dist/vera-motion-host-ssr.min.js': 6, // the lean host on a server, new: runs once per rendered page, never in a browser
+  'packages/motion/dist/vera-motion-host.min.js': 8, // 9 → 8 (2026-12-16): holdsStart reads `hold` through strictNumber, its second caller, so strictNumber is kept and no longer pasted into compile; the lean host, new: raced with its page (kernel, host, transition)
+  'packages/motion/dist/vera-motion-host-ssr.min.js': 5, // 6 → 5 (2026-12-16): strictNumber's second caller (holdsStart), as in the host; the lean host on a server, new: runs once per rendered page, never in a browser
   'packages/motion/dist/vera-motion-internal.min.js': 34, // 33 → 34 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, its one caller here, run once per render; 34 → 33 (2026-11-28): re-enabling activates each element through createRuntimeElement, its second caller, so it is no longer pasted into add() as a single-use IIFE
   'packages/motion/dist/vera-motion-presets.min.js': 0,
   'packages/motion/dist/vera-motion-springs.min.js': 0,
-  'packages/motion/dist/vera-motion-starter.min.js': 11, // the kernel's 2 + the host's 9 + transition's and presets' 0: one file pastes no new site
-  'packages/motion/dist/vera-motion-ssr.min.js': 16, // 15 → 16 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, run once per render
+  'packages/motion/dist/vera-motion-starter.min.js': 10, // the kernel's 2 + the host's 8 + transition's and presets' 0: one file pastes no new site (11 → 10, 2026-12-16: the host's strictNumber, as above)
+  'packages/motion/dist/vera-motion-ssr.min.js': 17, // 16 → 17 (2026-12-16): the reduced rest's staticRest, generate's one call, run once per motion; 15 → 16 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, run once per render
   'packages/motion/dist/vera-motion-stagger.min.js': 0,
   'packages/motion/dist/vera-motion-transition.min.js': 0,
-  'packages/motion/dist/vera-motion-scroll.min.js': 37, // 38 → 37 (2026-12-13): activation in phases and the longhand split leave one fewer function the minifier pastes in place; 37 → 38 (2026-12-07): the driver's pack registrar pastes register.ts's accept, run once per pack; 2 → 36 → 37 (2026-12-07): the scrub driver IS the classic runtime now (internal's 33 + the retired pack's single-use glue, + taking the packs off the kernel); raced with the whole at the end
+  'packages/motion/dist/vera-motion-scroll.min.js': 39, // 37 → 39 (2026-12-16): the reduced rest's centeredRest (restElement's one call, per element at rest) and staticRest (generate's one call, once per motion), raced headed on three engines with the reduced rest; 38 → 37 (2026-12-13): activation in phases and the longhand split leave one fewer function the minifier pastes in place; 37 → 38 (2026-12-07): the driver's pack registrar pastes register.ts's accept, run once per pack; 2 → 36 → 37 (2026-12-07): the scrub driver IS the classic runtime now (internal's 33 + the retired pack's single-use glue, + taking the packs off the kernel); raced with the whole at the end
   'packages/motion/dist/vera-motion-paint.min.js': 0, // a pack: rows handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-path.min.js': 1, // a pack: rows handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-sequence.min.js': 16, // a pack: its rows and classic's frame drawer (frames.ts), handed to the scroll driver (2026-12-07)
