@@ -21,7 +21,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|toolbar|button|icon|spinner|select|listbox|select-long|select-long-grouped|select-long-fonts|dialog|dialog-open> [samples per arm|auto] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|tree|tree-form|tree-select|toolbar|button|icon|spinner|select|listbox|select-long|select-long-grouped|select-long-fonts|dialog|dialog-open> [samples per arm|auto] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
@@ -598,6 +598,21 @@ const node = ({ node, nodeState }) => nodeState.isBranch
     floor: fileList('<ul role="tree" aria-label="Files">', '</ul>', (name) => `<li role="treeitem"><span>${name}</span></li>`, (name, kids) => `<li role="treeitem" aria-expanded="true"><span>${name}</span><ul role="group">${kids}</ul></li>`),
   },
   /**
+   * The same 50 trees from the opt-in form entry, each a named field that selects one item: what taking part in a form
+   * costs over the plain tree. The plain tree is an arm here too, so the two read in one run.
+   */
+  get 'tree-form'() {
+    const named = VERA_TREE.replace('<vera-tree>', '<vera-tree name="file" selection="single">');
+    return {
+      ...this.tree,
+      vera: {
+        'vera tree form': { load: ['tree/form'], ran: ['ul[data-vera-part="tree"]'], markup: named },
+        'vera tree form (A/A)': { load: ['tree/form'], ran: ['ul[data-vera-part="tree"]'], markup: named },
+        'vera tree': { load: ['tree'], ran: ['ul[data-vera-part="tree"]'], markup: VERA_TREE },
+      },
+    };
+  },
+  /**
    * A formatting toolbar of five buttons, N of them. Radix and React Aria have real toolbars (roving focus, the role);
    * Chakra's and MUI's button groups and Shoelace's `sl-button-group` are layout and a group role, so each of those is
    * given `role="toolbar"` and the name as its docs allow, and the bar reads against what they cost to create. The empty
@@ -1126,6 +1141,53 @@ const FLAVORS = ${JSON.stringify(FLAVORS)};`,
       ),
     },
     floor: `<select aria-label="Flavor">${NATIVE_OPTIONS}</select>`,
+  },
+  /**
+   * **Choosing in one tree, against its own base** (`vsBase`): one single-select tree of 17 items, every folder open,
+   * built and settled before the clock; the timed sample is 100 presses on two files in turn, each a click on its label,
+   * to its item chosen and the microtasks after it run (a form tree's observer runs there), summed. The plain tree, and
+   * the `./form` entry's tree with a name, so the field's cost to a choice reads beside the plain one in one run.
+   */
+  'tree-select': {
+    n: 1,
+    role: null,
+    atStop: '[role="tree"]',
+    visible: true,
+    name: null,
+    look: false,
+    vsBase: true,
+    competitors: {},
+    get vera() {
+      const arm = (load, attributes) => ({
+        load: [load],
+        ran: [],
+        mountOwn: true,
+        define: `document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(VERA_TREE.replace('<vera-tree>', `<vera-tree aria-label="Files" selection="single"${attributes}>`))});
+flush();
+await new Promise((framed) => requestAnimationFrame(() => requestAnimationFrame(framed)));
+const labels = [...document.querySelectorAll('vera-tree li:not([aria-expanded]) > span')];
+const pair = [labels[1], labels[6]];
+const PRESSES = 100;
+window.mount = async () => {
+  let sum = 0;
+  for (let i = 0; i < PRESSES; i++) {
+    const label = pair[i % 2];
+    const t = performance.now();
+    label.click();
+    await null;
+    sum += performance.now() - t;
+    if (label.parentElement.getAttribute('aria-selected') !== 'true') throw new Error('tree-select: press ' + i + ' chose nothing');
+  }
+  return sum;
+};`,
+        markup: '',
+      });
+      return {
+        'vera tree form (select)': arm('tree/form', ' name="file"'),
+        'vera tree form (select, A/A)': arm('tree/form', ' name="file"'),
+        'vera tree (select)': arm('tree', ''),
+      };
+    },
   },
   'select-long': longSelect('plain'),
   'select-long-grouped': longSelect('grouped'),
@@ -2884,9 +2946,10 @@ try {
     /**
      * A race against its own base: the candidate's and the planted build's select draw a window and the base's does not.
      * Either way round is the wrong bytes on the page (a map that sent the candidate to its fallback, or a base that is
-     * not the base), so the sample fails its CONTROL rather than read as a speed.
+     * not the base), so the sample fails its CONTROL rather than read as a speed. Read only where the page says
+     * (`window.raceWindowed`, the select cells'): a race against its own base with no select (tree-select) has no window.
      */
-    if (race.vsBase === true) {
+    if (race.vsBase === true && raceWindowed !== null) {
       const windowFor = arm.endsWith(' cand') || arm.endsWith(' P');
       if (raceWindowed !== windowFor) failed.push(`${arm}: its select ${raceWindowed ? 'drew' : 'did not draw'} a window, and a ${windowFor ? 'candidate' : 'base'} arm ${windowFor ? 'must' : 'must not'}`);
     }
