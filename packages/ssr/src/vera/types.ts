@@ -126,7 +126,7 @@ export type ScannedTag = { readonly at: number; readonly end: number; readonly n
  * query and edit, and the page back as a string. `nodeType` is 9, a document's, so a pass that tells a document from a
  * shadow root by it reads the page as the document. Queries walk the head, then the body (document order).
  */
-export interface SsrPage {
+export type SsrPage = {
   readonly nodeType: 9;
   readonly head: HTMLHeadElement;
   readonly body: HTMLElement;
@@ -137,7 +137,7 @@ export interface SsrPage {
   querySelectorAll: ParentNode['querySelectorAll'];
   /** The page: the doctype and the html, head and body tags as written, the head and body as they now stand. */
   toString(): string;
-}
+};
 
 /** What a diagnostic says: the sentence naming what went wrong, and the fix when there is one (`report.ts`). */
 export type Said = readonly [string, string?];
