@@ -1,0 +1,170 @@
+/**
+ * **`parsePage`, against jsdom, page by page** (2026-12-17). The server DOM is audited by differential test, never by
+ * reading (CLAUDE.md): each page in the corpus is parsed by `parsePage` and by jsdom, and the head's and the body's
+ * trees are compared node by node — name, namespace, attributes in order, text, comment data. An interior kept whole
+ * by this parser (`<template>`, `<svg>`, `<math>`) is compared by its markup. Then the promises the README makes: the
+ * page comes back byte for byte (LF line breaks), every refusal throws its code and names the fallback, an edit lands
+ * where it was made, and motion's server pass takes the parsed page.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { parsePage } from '@verajs/ssr';
+import { load } from './dist.mjs';
+
+const { renderMotion } = await load('motion/ssr');
+
+const KEPT_WHOLE = new Set(['template', 'svg', 'math']);
+/** A node as data: what a parser decided, in a form two DOMs can be compared in. */
+const shape = (node) => {
+  if (node.nodeType === 3) return ['#text', node.data];
+  if (node.nodeType === 8) return ['#comment', node.data];
+  const attributes = node.getAttributeNames().map((name) => [name, node.getAttribute(name)]);
+  if (KEPT_WHOLE.has(node.localName)) return [node.localName, attributes, node.outerHTML];
+  return [node.localName, node.namespaceURI, attributes, [...node.childNodes].map(shape)];
+};
+const trees = (doc) => ({ head: [...doc.head.childNodes].map(shape), body: [...doc.body.childNodes].map(shape) });
+/**
+ * jsdom's parse with scripting ON, as an engine parses a served page (a `<noscript>`'s content is then text, as here).
+ * **One documented difference is taken out:** the spec's after-body mode appends whitespace that follows `</body>` to
+ * the body, where `parsePage` keeps it outside (and `toString` writes it back where it was); only that whitespace, by
+ * its exact length, is trimmed from jsdom's last body text.
+ */
+const realTrees = (html) => {
+  const doc = new JSDOM(html, { runScripts: 'outside-only' }).window.document;
+  const close = html.search(/<\/body[\t\n\f\r ]*>/i);
+  const trailing = close < 0 ? '' : html.slice(close).replace(/<[^>]*>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const last = doc.body.lastChild;
+  if (trailing && last?.nodeType === 3 && last.data.endsWith(trailing)) {
+    last.data = last.data.slice(0, -trailing.length);
+    if (last.data === '') last.remove();
+  }
+  return trees(doc);
+};
+
+const page = (head, body, { doctype = '<!doctype html>', html = '<html lang="en">' } = {}) =>
+  `${doctype}${html}<head>${head}</head><body>${body}</body></html>`;
+
+/** The corpus: what a page template holds in practice, each row a part of the grammar the split or the parse meets. */
+const CORPUS = {
+  'minimal': page('', ''),
+  'title with entities and a <': page('<title>A &amp; B &lt; C</title>', '<p>x</p>'),
+  'meta, link, base': page('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/a.css"><base href="/">', '<main>m</main>'),
+  'a script whose string holds </head> and <body>': page('<script>const s = "</head><body>"; if (a < b) go();</script>', '<p>after</p>'),
+  'a style with a > and a string': page('<style>a > b { content: "</p>"; }</style>', '<p>s</p>'),
+  'a script in the body': page('', '<p>a</p><script>document.title = "<b>";</script><p>b</p>'),
+  'comments everywhere': page('<!-- head note --><title>t</title>', '<!-- body note --><p>x</p><!---->'),
+  'a comment before <head>': '<!doctype html><!-- built --><html><!-- x --><head></head><body><p>x</p></body></html>',
+  'html and body attributes': '<!doctype html><html lang="fr" class="no-js"><head></head><body class="home" data-page="1"><p>x</p></body></html>',
+  'no doctype': '<html><head><title>t</title></head><body><p>x</p></body></html>',
+  'an old doctype': page('<title>t</title>', '<p>x</p>', { doctype: '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">' }),
+  'uppercase tags': '<!DOCTYPE HTML><HTML><HEAD><TITLE>t</TITLE></HEAD><BODY><P>x</P></BODY></HTML>',
+  'whitespace between the parts': '<!doctype html>\n<html>\n  <head>\n    <title>t</title>\n  </head>\n  <body>\n    <p>x</p>\n  </body>\n</html>\n',
+  'noscript in the head': page('<noscript><link rel="stylesheet" href="/nojs.css"></noscript>', '<p>x</p>'),
+  'noscript in the body': page('', '<noscript><p>enable JS</p></noscript><p>x</p>'),
+  'a template': page('', '<template id="row"><tr><td>c</td></tr></template><p>x</p>'),
+  'an svg icon': page('', '<button><svg viewBox="0 0 10 10"><path d="M0 0L10 10"></path></svg>Go</button>'),
+  'math': page('', '<p><math><mi>x</mi><mo>=</mo><mn>1</mn></math></p>'),
+  'void elements': page('', '<p>a<br>b<img src="/i.png" alt="i"><input value="v"></p><hr>'),
+  'entities in text and attributes': page('', '<p title="a &quot;b&quot; &amp; c">&copy; 2026 &mdash; &#x27;q&#x27;</p>'),
+  'whitespace-only texts': page('\n  ', '\n  <div>\n    <span>x</span>\n  </div>\n'),
+  'a custom element and data attributes': page('', '<app-shell data-vd-motion="{ keyframes: { opacity: \'0% 0, 100% 1\' } }"><p slot="a">x</p></app-shell>'),
+  'a table': page('', '<table><thead><tr><th>h</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>'),
+  'a textarea and a title in the body': page('', '<textarea>a </body> b</textarea><p>x</p>'),
+  'a large article': page('<title>Article</title>', `<article>${Array.from({ length: 200 }, (_, i) => `<p id="p${i}">Paragraph ${i} with <a href="/l${i}">a link</a> &amp; <em>emphasis</em>.</p>`).join('\n')}</article>`),
+};
+
+test('the corpus is the size it says (a page dropped from it is a change made here)', () => {
+  assert.equal(Object.keys(CORPUS).length, 25);
+});
+
+for (const [name, html] of Object.entries(CORPUS)) {
+  test(`${name}: the head and the body parse as jsdom parses them, and the page comes back as written`, () => {
+    const parsed = parsePage(html);
+    assert.deepEqual(trees(parsed), realTrees(html));
+    assert.equal(String(parsed), html);
+  });
+}
+
+test('PLANTED: a tree that differs by one attribute reads as different', () => {
+  const parsed = parsePage(CORPUS['html and body attributes']);
+  const real = realTrees(CORPUS['html and body attributes']);
+  real.body[0][2].push(['data-planted', '']);
+  assert.throws(() => assert.deepEqual(trees(parsed), real), /data-planted/);
+});
+
+test('a CRLF page comes back with LF line breaks, and parses as jsdom parses it', () => {
+  const html = '<!doctype html>\r\n<html>\r\n<head>\r\n<script>a();\r\nb();</script>\r\n</head>\r\n<body>\r\n<p>x\ry</p>\r\n</body>\r\n</html>\r\n';
+  const parsed = parsePage(html);
+  assert.equal(String(parsed), html.replace(/\r\n?/g, '\n'));
+  assert.deepEqual(trees(parsed), realTrees(html));
+});
+
+/** Each refusal: the page, and the words its reason must carry. */
+const REFUSED = {
+  'no <head>': ['<!doctype html><html><body><p>x</p></body></html>', /explicit <head>/],
+  'no <body>': ['<!doctype html><html><head></head><p>x</p></html>', /explicit <head>/],
+  'no </head>': ['<!doctype html><html><head><title>t</title><body><p>x</p></body></html>', /explicit <head>/],
+  'a second <body>': [page('', '<p>x</p></body><body><p>y</p>'), /more than one <body>/],
+  'text between </head> and <body>': ['<!doctype html><html><head></head>stray<body></body></html>', /between <\/head> and <body>/],
+  'an element before <head>': ['<!doctype html><html><p>x</p><head></head><body></body></html>', /before <head>/],
+  'content after </body>': [page('', '<p>x</p>').replace('</html>', '<p>late</p></html>'), /follows <\/body>/],
+  'a script never closed': ['<!doctype html><html><head><script>a()</head><body></body></html>', /<script> is never closed/],
+  'a stray end tag in the body': [page('', '<p>x</p></div>'), /more than this parser will guess at/],
+  'not a string': [null, /not a string/],
+};
+
+for (const [name, [html, why]] of Object.entries(REFUSED)) {
+  test(`refused: ${name}, with its code and the way out`, () => {
+    assert.throws(() => parsePage(html), (error) => {
+      assert.match(error.message, /\(ssr-page-declined\)/);
+      assert.match(error.message, why);
+      assert.match(error.message, /jsdom/);
+      return true;
+    });
+  });
+}
+
+test('CONTROL: the same pages, repaired, parse', () => {
+  assert.doesNotThrow(() => parsePage('<!doctype html><html><head></head><body><p>x</p></body></html>'));
+  assert.doesNotThrow(() => parsePage(page('', '<p>x</p>')));
+});
+
+test('an edit lands where it was made, and nothing else moves', () => {
+  const html = page('<title>t</title>', '<main><p>x</p></main>');
+  const parsed = parsePage(html);
+  const meta = parsed.createElement('meta');
+  meta.setAttribute('name', 'x');
+  parsed.head.appendChild(meta);
+  parsed.querySelector('p').setAttribute('class', 'lead');
+  assert.equal(String(parsed), page('<title>t</title><meta name="x">', '<main><p class="lead">x</p></main>'));
+  assert.equal(parsed.querySelectorAll('title, p').length, 2, 'queries walk the head, then the body');
+  assert.equal(parsed.nodeType, 9);
+});
+
+test('an edited interior is serialized; the one nobody edited keeps its own bytes', () => {
+  const html = page('<title>&copy; A</title>', '<p>&mdash; x</p>');
+  const parsed = parsePage(html);
+  assert.equal(String(parsed), html, 'CONTROL: unedited, the entities come back as written');
+  parsed.querySelector('p').setAttribute('id', 'x');
+  assert.equal(String(parsed), page('<title>&copy; A</title>', '<p id="x">\u2014 x</p>'));
+});
+
+test('two parses share nothing, and the global document is untouched', () => {
+  const before = globalThis.document.head.childNodes.length;
+  const a = parsePage(page('<title>a</title>', '<p>a</p>'));
+  const b = parsePage(page('<title>b</title>', '<p>b</p>'));
+  a.head.appendChild(a.createElement('meta'));
+  assert.equal(String(b), page('<title>b</title>', '<p>b</p>'));
+  assert.equal(globalThis.document.head.childNodes.length, before);
+});
+
+test("motion's server pass takes the parsed page: the element is marked and the sheet lands in its head", () => {
+  const parsed = parsePage(CORPUS['a custom element and data attributes']);
+  const report = renderMotion(parsed);
+  assert.equal(report.rendered, 1, 'CONTROL: one element rendered, so a pass that did nothing cannot read as one');
+  assert.equal(report.problems.length, 0);
+  const out = String(parsed);
+  assert.match(out, /^<!doctype html><html lang="en"><head><style data-vm-sheet="motion">/);
+  assert.match(out, /<app-shell data-vd-motion="[^"]*" data-vm-motion="[^"]+">/);
+});

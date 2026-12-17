@@ -16,7 +16,7 @@ export const PROSE: Record<string, Prose> = {
   ],
   'ssr-page-declined': (why) => [
     `parsePage will not parse this page: ${why}.`,
-    'It parses only a page it can give back exactly, with an explicit <head>, </head> and <body>; add the missing tags, or parse the page with a full DOM such as jsdom (new JSDOM(html).window.document).',
+    'It parses a page with an explicit <head>, </head> and <body> and guesses at nothing a browser would infer or move; add the missing tags, or parse the page with a full DOM such as jsdom (new JSDOM(html).window.document).',
   ],
   'ssr-markup-declined': () => [
     "some of this element's markup could not be parsed, so children/querySelector do not see it — they answer emptily, or with only the part that did parse.",

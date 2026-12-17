@@ -2779,6 +2779,8 @@ const build = (name: string, namespaceURI: string = HTML_NS): ElementShim => {
   const Element = namespaceURI === HTML_NS ? (name === 'template' ? templateElement() : interfaceFor(name, ElementShim)) : ElementShim;
   return new Element(name, namespaceURI, MADE);
 };
+/** The parser's element factory, for `parsePage` (page.ts): a parsed tag constructs no component, as in `parseChunks`. */
+export const buildParsed = build;
 
 /**
  * **A settled render's write to the document's `<html>` or `<body>` is refused** (2026-11-25), as `document.title`'s

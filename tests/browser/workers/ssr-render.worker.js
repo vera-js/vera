@@ -33,10 +33,18 @@ self.addEventListener('message', ({ data }) => handle(data));
 const ORIGIN = self.location.origin;
 const COMPONENT = new URL('/tests/fixtures/ssr/hello-ssr.js', ORIGIN).href;
 
-const { renderToString } = await import('@verajs/ssr');
+const { renderToString, parsePage } = await import('@verajs/ssr');
 
 handle = async (data) => {
   try {
+    /** A whole page (a row naming `page`): parsed, given motion's first-frame sheet, and given back. */
+    if (typeof data?.page === 'string') {
+      const { renderMotion } = await import('@verajs/motion/ssr');
+      const page = parsePage(data.page);
+      const report = renderMotion(page);
+      self.postMessage({ ok: true, html: String(page), rendered: report.rendered });
+      return;
+    }
     /** Another fixture by its path, when a row names one. */
     const result = await renderToString(data?.component ? new URL(data.component, ORIGIN).href : COMPONENT, data?.options);
     self.postMessage({ ok: true, html: result.html });

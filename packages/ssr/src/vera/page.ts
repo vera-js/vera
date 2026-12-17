@@ -5,9 +5,9 @@
  * the page's head and body with the server DOM's own parser, and gives the page back as a string.
  *
  * **What it promises.** Everything outside the head's and the body's interiors (the doctype, the `<html>`, `<head>`
- * and `<body>` tags with their attributes, comments and whitespace between them) is kept byte for byte. The interiors
- * go through `innerHTML`, which keeps a parse only when serializing it gives back the same bytes, so an interior
- * nothing edited comes back unchanged too. Line breaks are normalized first (CRLF and CR to LF), as every engine's
+ * and `<body>` tags with their attributes, comments and whitespace between them) is kept byte for byte, and so is an
+ * interior nothing edited: it is given back from its own bytes while its tree still serializes as it did when parsed.
+ * An edited interior is serialized, as `innerHTML` would give it (`&copy;` comes back as the character). Line breaks are normalized first (CRLF and CR to LF), as every engine's
  * parser does, so the string comes back with LF line breaks.
  *
  * **What it refuses, loudly.** A page without an explicit `<head>`, `</head>` and `<body>`, a second one of them,
@@ -15,7 +15,8 @@
  * naming the reason. A browser infers the missing tags and moves the stray content; guessing at either would build a
  * tree no browser builds, which is the one thing this DOM exists not to do (CODE-PRINCIPLES: when in doubt, reject).
  */
-import { createElement } from './nodes.js';
+import { CommentShim, TextShim, buildParsed, createElement } from './nodes.js';
+import { parseFragment } from './parse.js';
 import type { ElementShim } from './nodes.js';
 import { rawTextCloserAt, RAW_TEXT_TAGS, TEXT_ONLY_TAGS } from './tokenizer.js';
 import { RAW_TEXT_ELEMENTS, asciiLower, commentEnd } from './escaping.js';
@@ -103,14 +104,24 @@ const splitAt = (html: string): Record<Part, [number, number]> => {
   return found as Record<Part, [number, number]>;
 };
 
-/** A head or body element holding `markup`, parsed now; markup the parser declines is a refusal, not a silent string. */
+/**
+ * A head or body element holding `markup`'s nodes, parsed now with the server DOM's own parser (`innerHTML`'s, minus
+ * its exact-or-nothing rule: a page's interior is given back from its own bytes while nothing edits it, so the parse
+ * need not reproduce them, and `&copy;` or `<P>` in a page is no reason to refuse it). Markup the parser declines
+ * outright is a refusal, not a silent string.
+ */
 const part = (name: 'head' | 'body', markup: string): ElementShim => {
   const element = createElement(name);
-  element.innerHTML = markup;
-  /** Reading `childNodes` runs the parse; a chunk left a string is markup it would not reproduce exactly. */
-  void element.childNodes;
-  if (element._entries.some((entry) => typeof entry === 'string' && entry !== ''))
-    throw declined(`the <${name}>'s markup could not be parsed exactly`);
+  if (markup === '') return element;
+  const parsed = parseFragment(markup, {
+    element: (tag: string, namespaceURI?: string) => buildParsed(tag, namespaceURI),
+    text: (data: string) => new TextShim(data),
+    comment: (data: string) => new CommentShim(data),
+  });
+  if (!parsed) throw declined(`the <${name}>'s markup is more than this parser will guess at`);
+  for (const node of parsed) if (typeof node !== 'string') node._parent = element;
+  element._entries = parsed;
+  element._parsed = true;
   return element;
 };
 
@@ -134,8 +145,17 @@ export const parsePage = (html: string): SsrPage => {
   if (!BEFORE.test(page.slice(0, at.head[0]))) throw declined('something other than the doctype, <html> and comments comes before <head>');
   if (!BETWEEN.test(page.slice(at['/head'][1], at.body[0]))) throw declined('something other than whitespace and comments sits between </head> and <body>');
   if (!AFTER.test(at['/body'] ? page.slice(at['/body'][1]) : after)) throw declined('something other than whitespace and comments follows </body>');
-  const head = part('head', page.slice(at.head[1], at['/head'][0]));
-  const body = part('body', page.slice(at.body[1], bodyEnd));
+  const headSource = page.slice(at.head[1], at['/head'][0]);
+  const bodySource = page.slice(at.body[1], bodyEnd);
+  const head = part('head', headSource);
+  const body = part('body', bodySource);
+  /** What each interior serializes to as parsed: while it still does, nothing edited it, and its own bytes go back. */
+  const headParsed = head.innerHTML;
+  const bodyParsed = body.innerHTML;
+  const given = (element: ElementShim, parsed: string, source: string): string => {
+    const now = element.innerHTML;
+    return now === parsed ? source : now;
+  };
   const both = (selector: string): ElementShim[] => [
     ...(head.querySelectorAll(selector) as unknown as ElementShim[]),
     ...(body.querySelectorAll(selector) as unknown as ElementShim[]),
@@ -148,6 +168,6 @@ export const parsePage = (html: string): SsrPage => {
     createElement: (name: string) => createElement(name),
     querySelector: (selector: string) => head.querySelector(selector) ?? body.querySelector(selector),
     querySelectorAll: both,
-    toString: () => before + head.innerHTML + between + body.innerHTML + after,
+    toString: () => before + given(head, headParsed, headSource) + between + given(body, bodyParsed, bodySource) + after,
   } as unknown as SsrPage;
 };

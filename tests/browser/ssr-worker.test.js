@@ -75,3 +75,22 @@ it("decodes a named reference outside the six from the standard's table inside t
   expect(html).to.include('<output>a\u2026b \u00acin c</output>');
 });
 
+it('parses a whole page and serves motion\'s first frame into its head inside the worker', async () => {
+  /**
+   * parsePage and renderMotion import nothing a worker lacks (no node: module), so the page pass runs where the render
+   * does. The motion element must be marked and the sheet must land in the head; the rest of the page comes back as
+   * written. CONTROL: one element rendered, so a pass that did nothing cannot read as a pass.
+   */
+  const head = '<!doctype html><html lang="en"><head><title>A &amp; B</title></head>';
+  const body = '<body><div data-vd-motion="{ keyframes: { opacity: \'0% 0, 100% 1\' } }">a</div></body></html>';
+  const reply = await new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./workers/ssr-render.worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => { worker.terminate(); data.ok ? resolve(data) : reject(new Error(data.error)); };
+    worker.onerror = (event) => { worker.terminate(); reject(new Error(event.message ?? 'the worker failed to start')); };
+    worker.postMessage({ page: head + body });
+  });
+  expect(reply.rendered).to.equal(1);
+  expect(reply.html.startsWith('<!doctype html><html lang="en"><head><title>A &amp; B</title><style data-vm-sheet')).to.equal(true);
+  expect(reply.html.includes('data-vm-motion=')).to.equal(true);
+  expect(reply.html.endsWith('</body></html>')).to.equal(true);
+});
