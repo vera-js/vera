@@ -261,14 +261,16 @@ test('the server\'s rest joins the name: a different rest, another name; the sam
   assert.notEqual(name('h1'), name('a'), 'a rest of 1 declares nothing: the name of a rule without a rest');
 });
 
-/** Names main derived before the rest joined the rules (a rest of 1 declares nothing): equal names, equal text. */
+/** Names main derived before the rest joined the rules (a rest of 1 declares nothing): equal names, equal text. The
+ *  play's name moved once since, on purpose: its rules delay by the stagger offset in and the mirrored offset back
+ *  (a played stagger is a time offset, mirrored on the way out), so its text, and so its name, changed. */
 test('a scrub resting at 1, and a play, keep main\'s exact names', async () => {
   const s = await served(`
     <div id="e0" data-vd-motion="${scrub(`scroll: 'start bottom, start center'`)}"></div>
     <div id="e1" data-vd-motion="${scrub(`scroll: 'start bottom, end bottom'`)}"></div>
     <div id="p" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5 }"></div>`);
   assert.deepEqual(['e0', 'e1', 'p'].map((id) => s.doc.getElementById(id).getAttribute('data-vm-motion')),
-    ['1lfnjb20noser3', '09huy2c078wi1u', '0vz69821l8ybxu']);
+    ['1lfnjb20noser3', '09huy2c078wi1u', '0aa2pel1xtoo4y']);
 });
 
 test('the server\'s transitions: hold start its own name, a progress between refused by name, the reduce tail carries the rest', async () => {

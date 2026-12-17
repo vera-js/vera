@@ -276,6 +276,22 @@ test('STAGGER: each motion child of a staggered parent is offset by its place, a
   assert.notEqual(lone.getAttribute('data-vm-motion'), items[0].getAttribute('data-vm-motion'), 'CONTROL: an unstaggered element has its own rules, with no delay');
 });
 
+test('STAGGER, the way back: the group\'s last offset is written once on the parent, and each child\'s offset back as it leaves (the last in leaves first)', async () => {
+  const child = `{ keyframes: { opacity: '0, 1' }, play: 0.6 }`;
+  const p = await page(`<ul id="u" data-vd-motion="{ stagger: 10 }"><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li></ul>`);
+  await warnings(() => p.kernel.wireDirectives([p.motion, p.transition, p.stagger]));
+  await new Promise((r) => setTimeout(r, 0));
+  const items = [...p.doc.querySelectorAll('li')];
+  assert.equal(p.doc.getElementById('u').style.getPropertyValue('--vm-sn'), '0.2', 'the span, once, on the parent');
+  assert.deepEqual(items.map((li) => li.style.getPropertyValue('--vm-sb')), ['', '', ''], 'nothing written per child as the group starts');
+  for (const li of items) p.enter(li, true);
+  assert.deepEqual(items.map((li) => li.hasAttribute('data-vm-on')), [true, true, true], 'CONTROL: all three played');
+  for (const li of items) p.enter(li, false, 900);
+  assert.deepEqual(items.map((li) => li.hasAttribute('data-vm-on')), [false, false, false], 'CONTROL: all three left through the bottom');
+  assert.deepEqual(items.map((li) => Number(li.style.getPropertyValue('--vm-sb'))), [0.2, 0.1, 0], 'the offset back: the span minus each child\'s own');
+  assert.match(p.rules().join('\n'), /transition-delay: calc\(var\(--vm-sb, 0\) \* 0\.6s\)/, 'resting delays by the offset back');
+});
+
 test('a parent that carries only `stagger` is a setting: no refusal, unmarked, and its children still stagger (CONTROL: a value with neither still refuses)', async () => {
   const child = `{ keyframes: { opacity: '0, 1' }, play: 0.6 }`;
   const p = await page(`<ul id="u" data-vd-motion="{ stagger: 10 }"><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li></ul><p id="bare" data-vd-motion="{ play: 0.6 }"></p>`);
@@ -302,8 +318,8 @@ test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL settin
     return p.doc.getElementById('a').getAttribute('data-vm-motion');
   };
   const real = await nameWith((p) => [p.motion, p.transition]);
-  const sameShape = await nameWith((p) => [p.motion, fake('t3')]);
-  const otherShape = await nameWith((p) => [p.motion, fake('t2')]);
+  const sameShape = await nameWith((p) => [p.motion, fake('t4')]);
+  const otherShape = await nameWith((p) => [p.motion, fake('t3')]);
   const urlsAllowed = await nameWith((p) => [p.motion({ allowUrls: true }), p.transition]);
   assert.match(real, /^vm[a-z0-9]+$/, 'CONTROL: the element was named');
   assert.equal(sameShape, real, 'CONTROL: the same declarations under the same shape token give the same name');

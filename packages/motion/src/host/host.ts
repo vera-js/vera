@@ -21,7 +21,7 @@
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { contentHash } from '../contentHash.js';
-import { compile, kindOf, lineOf, object, read } from './compile.js';
+import { compile, isSetting, kindOf, lineOf, object, read } from './compile.js';
 import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
 import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionVocabulary } from '../types.js';
 
@@ -144,6 +144,8 @@ const directive = (seams: MotionKernelSeams) => ({
     const kind = /*@__NOINLINE__*/ kindOf(parsed);
     const driver = seams.seam(SEAM[kind]) as MotionDriver | undefined;
     if (driver) return driver.attach ? attach(element, value, driver) : run(element, parsed, words, driver);
+    /** A call, kept a call: pasted, it was an arrow built per element in init (the host's no-arrow row). */
+    if (/*@__NOINLINE__*/ isSetting(parsed)) return;
     /** The kernel holds THIS teardown for the element's life, so a late start puts its own teardown in the slot. */
     const slot: Waiting = { value, kind };
     waiting.set(element, slot);

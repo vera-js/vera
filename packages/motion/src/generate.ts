@@ -23,7 +23,7 @@ import { parseMotion } from './parse.js';
 import { composeTransform, composeFilter, sortForApply } from './apply.js';
 import { format } from './schema.js';
 
-import { contentHash, PROGRESS_PROPERTY, STAGGER_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
+import { contentHash, PROGRESS_PROPERTY, STAGGER_PROPERTY, STAGGER_BACK_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { normalizePosition } from './dom.js';
 import { REST_PROPERTY, SEEK_REST, staticRest } from './rest.js';
@@ -403,18 +403,21 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       ? ` will-change: ${targets.map((t) => t.property).join(', ')};` : '';
     const baseDecls = targets.map((t) => `${t.property}: ${t.base};`).join(' ') + hint;
     const activeDecls = targets.map((t) => `${t.property}: ${t.active};`).join(' ');
+    /** The way in's delay rides the active rule alone, which follows the armed rule in the sheet at the same
+     *  specificity; the no-script and reduced-motion rules have no transition to delay. */
+    const inDelay = ` transition-delay: ${targets.map(() => `calc(var(${STAGGER_PROPERTY}, 0) * ${format(play)}s)`).join(', ')};`;
     const longhands =
       `transition-property: ${targets.map((t) => t.property).join(', ')}; ` +
       `transition-duration: ${targets.map(() => `${format(play)}s`).join(', ')}; ` +
       /**
-       * The per-sibling STAGGER, in play mode: the same offset variable the scroll seek
-       * subtracts becomes a positive delay scaled by the play duration — `stagger: '12%'` under
-       * `play: 0.6` cascades siblings 72ms apart, entering AND leaving, with one shared rule
-       * (the offset is a var, never a rule fork). An unstaggered element reads the fallback 0
-       * and the calc collapses. This replaced the `motion-stagger-with-play` refusal, whose
-       * "not built yet" text stopped being true here.
+       * The per-sibling STAGGER, in play mode, is a TIME offset mirrored on the way out (Brian, 2026-12-17, omni's
+       * model): `stagger: '12%'` under `play: 0.6` cascades siblings 72ms apart going in, and the last in leaves
+       * first. A transition takes its delay from the state it goes TO, so the resting rule here delays by the offset
+       * back (`--vm-sb`) and the active rule by the offset in (`--vm-so`), each a var with one shared rule (never a
+       * rule fork). An unstaggered element reads the fallback 0 and the calc collapses. Before, one delay served both
+       * ways and the group left first-in-first-out (Chromium, 2026-12-17: in a/b/c at ~47/97/164 ms, out at ~29/79/146).
        */
-      `transition-delay: ${targets.map(() => `calc(var(${STAGGER_PROPERTY}, 0) * ${format(play)}s)`).join(', ')}; ` +
+      `transition-delay: ${targets.map(() => `calc(var(${STAGGER_BACK_PROPERTY}, 0) * ${format(play)}s)`).join(', ')}; ` +
       (targets.some((t) => springToLinear(t.timing))
         ? `transition-timing-function: ${targets.map((t) => springToLinear(t.timing)?.fallback ?? t.timing).join(', ')}; ` +
           `transition-timing-function: ${targets.map((t) => springToLinear(t.timing)?.resolved ?? t.timing).join(', ')};`
@@ -459,8 +462,8 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       armedRule:
         `[data-vm-motion="${hash}"][data-vm-armed] { ${longhands} }`,
       activeRule: when
-        ? `:where(${when})[data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls} }`
-        : `[data-vm-motion="${hash}"][data-vm-on] { ${activeDecls} }`,
+        ? `:where(${when})[data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls}${inDelay} }`
+        : `[data-vm-motion="${hash}"][data-vm-on] { ${activeDecls}${inDelay} }`,
       noJsRule: when
         ? ''
         : `@media (scripting: none) { [data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls} transition: none; } }`,

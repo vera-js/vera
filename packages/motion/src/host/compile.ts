@@ -267,6 +267,14 @@ const withPreset = (parsed: Record<string, string>, vocabulary: MotionVocabulary
 };
 
 /**
+ * **A parent's setting**: a value that carries `stagger` and no keyframes delays its motion children and animates
+ * nothing itself (the stagger module's documented form), so it never waits for a driver and is never reported as one
+ * that does. Read only where no driver is wired: with one, `compile` already leaves it unmarked without a refusal.
+ */
+export const isSetting = (parsed: Record<string, string>): boolean =>
+  parsed['keyframes'] === undefined && parsed['stagger'] !== undefined;
+
+/**
  * **Which driver a read value asks for**: `play: 'scroll'` asks the scroll driver, anything else the play driver. A string
  * comparison, not a grammar, by design: a value naming a driver that is not wired waits for it by name and is
  * never reinterpreted as the other kind.

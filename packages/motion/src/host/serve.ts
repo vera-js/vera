@@ -16,7 +16,7 @@
  */
 import { contentHash } from '../contentHash.js';
 import { inert } from '../ssr.js';
-import { compile, kindOf, read } from './compile.js';
+import { compile, isSetting, kindOf, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { textSheet } from './text-sheet.js';
@@ -115,7 +115,8 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
       /** A scroll element is classic's `renderMotion`'s (above): not counted here, served there. */
       if (kindOf(parsed) !== 'play') continue;
       if (!driver) {
-        problem('motion-no-driver', ['transition']);
+        /** A parent's setting waits for nothing, so it is skipped without a report. */
+        if (/*@__NOINLINE__*/ isSetting(parsed) === false) problem('motion-no-driver', ['transition']);
         skipped++;
         continue;
       }

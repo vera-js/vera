@@ -30,7 +30,7 @@ for the lean host's elements).
 | `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->5 080 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves the play elements, `scrollElements(wire)` hands the scroll ones to `renderMotion` |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
-| `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play` |
+| `./stagger` | <!--size:motion-stagger.gzip.bytes-->366 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
 | `./starter` | <!--size:motion-starter.gzip.bytes-->6 106 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./transition` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a

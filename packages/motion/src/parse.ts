@@ -762,7 +762,7 @@ export const parseMotion = (
     rejected.push({ code: 'motion-stagger-no-descendants', args: [] });
   }
 
-  const stagger = staggerFor(node, rejected);
+  const staggered = staggerFor(node, rejected);
 
   /**
    * A `perspective` CSS will not take — and it takes the transform with it.
@@ -877,7 +877,7 @@ export const parseMotion = (
     node,
     animations,
     settings,
-    ...(stagger ? { stagger } : {}),
+    ...staggered,
     rejected,
   };
 };
@@ -893,23 +893,33 @@ export const parseMotion = (
 const staggerFor = (
   node: Element,
   rejected: Refusal[]
-): { position: number; positionUnit: PositionUnit } | null => {
+): { stagger?: StaggerOffset; staggerBack?: StaggerOffset } => {
   const host = staggerHost(node);
-  if (!host) return null;
+  if (!host) return {};
 
   const step = parseOffset(declaresStagger(host) ?? '');
   if (step === null) {
     /** The offset sentence `readSetting` uses, because that is what the step is. */
     rejected.push({ code: 'motion-setting-offset', where: 'stagger', args: [] });
-    return null;
+    return {};
   }
 
   const index = indexIn(host, node);
-  if (index <= 0) return null;
-
   const parsed = parsePosition(step);
-  return parsed ? { position: parsed.position * index, positionUnit: parsed.positionUnit } : null;
+  if (!parsed) return {};
+  /**
+   * The way back runs the group in MIRRORED order, so the last member in leaves first (Brian, 2026-12-17: a played
+   * stagger is a time offset, mirrored on the way out, as omni's engine runs it): a member's offset back is the
+   * count of members after it. Each side is left off at zero, so an unstaggered member stays unstaggered.
+   */
+  const back = staggerIndices.get(host)!.index.size - 1 - index;
+  return {
+    ...(index > 0 ? { stagger: { position: parsed.position * index, positionUnit: parsed.positionUnit } } : {}),
+    ...(back > 0 ? { staggerBack: { position: parsed.position * back, positionUnit: parsed.positionUnit } } : {}),
+  };
 };
+
+type StaggerOffset = { readonly position: number; readonly positionUnit: PositionUnit };
 
 /**
  * Serializes a parsed motion object back to attribute text, dropping the

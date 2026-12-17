@@ -1,0 +1,29 @@
+{
+  "about": "A played stagger is a TIME offset, mirrored on the way out (Brian, 2026-12-17: omni's model, agreed with omni). Three staggered siblings, played (run-once false), scrolled in until all have finished, then scrolled back past the threshold. After the last sibling's reverse turn, each one holds progress 0 AND paints its start value. During the reverse, the siblings move last-in-first-out. Each case's parent carries `stagger` (a share of `play` per sibling) and its three children the keyframes; `delayIn` and `delayOut` are each child's delay as a share of `play` on the way in and on the way back (index × step in, and the count after it × step out), so `order` is the order the children start moving. `rests` is the progress each holds after the reverse and `paints` the value each paints there (browser rows only). The values are hand-derived from the rule, not an engine's output.",
+  "cases": [
+    {
+      "name": "three staggered siblings, played, two frames: in first-in-first-out, out last-in-first-out, every one rests at its start",
+      "stagger": "20%",
+      "play": 0.3,
+      "keyframes": { "opacity": "0% 0, 100% 1" },
+      "delayIn": [0, 0.2, 0.4],
+      "delayOut": [0.4, 0.2, 0],
+      "orderIn": [0, 1, 2],
+      "orderOut": [2, 1, 0],
+      "rests": [0, 0, 0],
+      "paints": { "opacity": [0, 0, 0] }
+    },
+    {
+      "name": "three staggered siblings, played, a lone frame: the same order both ways, every one rests at progress 0",
+      "stagger": "20%",
+      "play": 0.3,
+      "keyframes": { "opacity": "50% 0" },
+      "delayIn": [0, 0.2, 0.4],
+      "delayOut": [0.4, 0.2, 0],
+      "orderIn": [0, 1, 2],
+      "orderOut": [2, 1, 0],
+      "rests": [0, 0, 0],
+      "paints": { "opacity": [1, 1, 1] }
+    }
+  ]
+}

@@ -127,6 +127,14 @@ test('classic renderMotion with only serves what it is given and leaves every ot
   assert.equal(doc.getElementById('theirs').hasAttribute('data-vm-motion'), false, 'left to the other pass');
 });
 
+test('a stagger-only parent is a setting: with no driver wired it is skipped without a report, its child still reported', async () => {
+  const dom = new JSDOM(`<!doctype html><head></head><body><div id="p" data-vd-motion="{ stagger: '20%' }"><div id="k" data-vd-motion="${FADE}"></div></div></body>`, { url: 'http://localhost/' });
+  const b = await bundles(dom);
+  const report = b.renderHostMotion(dom.window.document, { wire: [b.motion({ play: 0.6 })] });
+  assert.equal(report.skipped, 2, 'CONTROL: both values were read, and neither served');
+  assert.deepEqual(report.problems.map((p) => p.code), ['motion-no-driver'], 'one report, the keyframed child\'s: the parent waits for nothing');
+});
+
 test('refusals come back as problems: no host wired, no driver wired, a refused value', async () => {
   const dom = new JSDOM(`<!doctype html><head></head><body>${BODY}</body>`, { url: 'http://localhost/' });
   const b = await bundles(dom);

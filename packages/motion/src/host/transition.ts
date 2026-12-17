@@ -7,7 +7,7 @@
  * held while no driver was wired.
  */
 import { mediaBlock, unforced } from './deliver.js';
-import { STAGGER_PROPERTY } from './properties.js';
+import { STAGGER_PROPERTY, STAGGER_BACK_PROPERTY } from './properties.js';
 import type { MotionCompiled, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
 
 /**
@@ -33,14 +33,24 @@ const arming: Element[] = [];
 const below = (entry: IntersectionObserverEntry): boolean =>
   entry.rootBounds !== null && entry.boundingClientRect.top >= entry.rootBounds.bottom;
 
+/**
+ * **The kernel's seams, held from wiring**, so a child leaving reaches the stagger module's `motion-stagger-leave` when
+ * one is wired, whichever wired first. The offset back is the stagger module's to work out: a page with transitions and
+ * no stagger carries none of that code (it cost this bundle 105 B gz inline, 2026-12-17), and its exit reads one seam.
+ */
+let kernel: MotionKernelSeams | null = null;
+
 const changed = (entries: IntersectionObserverEntry[], observer: IntersectionObserver): void => {
   for (const entry of entries) {
-    const element = entry.target;
+    const element = entry.target as HTMLElement;
     if (entry.isIntersecting) {
       element.setAttribute('data-vm-on', '');
       /** `run-once` costs nothing after it plays: the latch is the absence of an observer, not a flag read forever. */
       if (latched.has(element)) observer.unobserve(element);
-    } else if (below(entry) && !latched.has(element)) element.removeAttribute('data-vm-on');
+    } else if (below(entry) && !latched.has(element)) {
+      (kernel?.seam('motion-stagger-leave') as ((element: HTMLElement) => void) | undefined)?.(element);
+      element.removeAttribute('data-vm-on');
+    }
   }
 };
 
@@ -65,7 +75,12 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
     /** A spring rides as a PAIR, fallback first: an engine that cannot parse the curve keeps the fallback. */
     ...(compiled.fallback ? [['transition-timing-function', compiled.fallback] as const] : []),
     ['transition-timing-function', compiled.ease],
-    ...(compiled.staggered ? [['transition-delay', `calc(var(${STAGGER_PROPERTY}, 0) * ${compiled.play}s)`] as const] : []),
+    /**
+     * A stagger is a TIME offset mirrored on the way out (Brian, 2026-12-17, omni's model). A transition takes its
+     * delay from the state it goes to, so resting delays by the offset back and the played state (below) by the
+     * offset in: the last in leaves first.
+     */
+    ...(compiled.staggered ? [['transition-delay', `calc(var(${STAGGER_BACK_PROPERTY}, 0) * ${compiled.play}s)`] as const] : []),
     ...(compiled.promote ? [['will-change', properties] as const] : []),
   ]);
   /**
@@ -75,7 +90,8 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
    * so a change after load waits for the viewport. `start` sets it at once for a gate matched at load, and the
    * observer only ever ADDS it for a gate (it never resets one), so a state seen once never replays on scroll.
    */
-  write(sheet, compiled.when ? `:where(${compiled.when})${self}:is([data-vm-on],:not([data-vm-armed]))` : `${self}[data-vm-on]`, compiled.on);
+  write(sheet, compiled.when ? `:where(${compiled.when})${self}:is([data-vm-on],:not([data-vm-armed]))` : `${self}[data-vm-on]`,
+    compiled.staggered ? [...compiled.on, ['transition-delay', `calc(var(${STAGGER_PROPERTY}, 0) * ${compiled.play}s)`]] : compiled.on);
   /** With no script the trigger never fires, so a page that cannot run it shows the played state outright. A gate needs
    *  no block: it is never armed there, so the rule above already shows its played state whenever it matches. */
   if (!compiled.when) {
@@ -121,10 +137,11 @@ const stop = (element: Element): void => {
 };
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'play', shape: 't3', rules, start, stop };
+const driver: MotionDriver = { kind: 'play', shape: 't4', rules, start, stop };
 
 /** **`transition` — wire it with the host: `wireDirectives([motion, transition])`.** */
 export const transition = (seams: MotionKernelSeams): void => {
+  kernel = seams;
   seams.contribute('motion-driver', driver);
   (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);
 };

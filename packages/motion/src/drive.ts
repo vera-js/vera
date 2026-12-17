@@ -107,11 +107,14 @@ export const syncTo = (driven: Driven, value: number, tau: number): void => {
   ensureTicking();
 };
 
-/** A play's clock: linear, from wherever the value is, over exactly `seconds`. */
-export const rampTo = (driven: Driven, value: number, seconds: number): void => {
+/**
+ * A play's clock: linear, from wherever the value is, over exactly `seconds`, starting `delay` seconds from now. The
+ * delay is a played stagger's (a time offset): until it passes, the ramp's floored `t` holds the value where it is.
+ */
+export const rampTo = (driven: Driven, value: number, seconds: number, delay: number): void => {
   driven.rampFrom = driven.written ?? 0;
   driven.target = value;
-  driven.rampStart = performance.now();
+  driven.rampStart = performance.now() + delay * 1000;
   /**
    * PROPORTIONAL RETIMING — the owner's pick from the ramp lab (candidate B, 2026-09-10): the
    * duration scales with the DISTANCE, so `seconds` names the full-span time and a mid-flight

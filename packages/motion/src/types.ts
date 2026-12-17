@@ -448,6 +448,11 @@ export type ParsedElement = {
    * timeline fractions. The runtime does that.
    */
   readonly stagger?: { readonly position: number; readonly positionUnit: PositionUnit };
+  /**
+   * A PLAYED stagger's delay on the way back, in the same unit: the members after this one, so the group leaves in
+   * mirrored order. A play's offsets are TIMES (a share of `play`), never a shift of its keyframes.
+   */
+  readonly staggerBack?: { readonly position: number; readonly positionUnit: PositionUnit };
   /** Values the schema could not accept, for diagnostics. Empty on a clean parse. */
   readonly rejected: readonly Refusal[];
 };

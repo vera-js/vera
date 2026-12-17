@@ -17,7 +17,7 @@ import { functionFor } from './functions.js';
 import { verifyDelivered } from './verify.js';
 import { cessions } from './cede.js';
 import { CLOSEST_OPEN, problemLine } from './schema.js';
-import { acquire, release, ensureProperty, setTails, STAGGER_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
+import { acquire, release, ensureProperty, setTails, STAGGER_PROPERTY, STAGGER_BACK_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { syncTo, rampTo, dispose } from './drive.js';
 
@@ -133,8 +133,8 @@ export const readRootFontSize = (): void => {
  * already the right size, so this allocates nothing beyond the sort scratch —
  * and on a page whose positions are all `%` it is skipped entirely.
  */
-const staggerOffset = (element: RuntimeElement, win: WindowSize): number => {
-  const stagger = element.parsed.stagger;
+const staggerOffset = (element: RuntimeElement, win: WindowSize, back?: boolean): number => {
+  const stagger = back ? element.parsed.staggerBack : element.parsed.stagger;
   return stagger ? normalizePosition({ ...stagger, value: 0, unit: '' }, element.size + win.size, win, rootFontSize) : 0;
 };
 
@@ -145,16 +145,34 @@ const staggerOffset = (element: RuntimeElement, win: WindowSize): number => {
  */
 const writeStagger = (element: RuntimeElement, win: WindowSize): void => {
   if (!element.generated) return;
-  const offset = staggerOffset(element, win);
-  if (offset !== 0) element.node.style.setProperty(STAGGER_PROPERTY, String(offset));
-  else element.node.style.removeProperty(STAGGER_PROPERTY);
+  /**
+   * A PLAY's stagger is a time offset (Brian, 2026-12-17, omni's model): a ramped play's clock waits it out
+   * (`playDelay`), so its progress is never shifted; a transition's rules delay by these two shares of `play`, the
+   * offset on the way in and the mirrored one on the way back.
+   */
+  const ramped = element.playing && !element.generated.transition;
+  const offset = ramped ? 0 : staggerOffset(element, win);
+  const style = element.node.style;
+  if (offset !== 0) style.setProperty(STAGGER_PROPERTY, String(offset));
+  else style.removeProperty(STAGGER_PROPERTY);
+  /** Only a transition carries the offset back, so only a transition pays for it. */
+  if (element.generated.transition) {
+    const back = staggerOffset(element, win, true);
+    if (back !== 0) style.setProperty(STAGGER_BACK_PROPERTY, String(back));
+    else style.removeProperty(STAGGER_BACK_PROPERTY);
+  }
 };
+
+/** A ramped play's delay in seconds, toward `end` or back from it: its stagger offset that way, a share of `play`. */
+const playDelay = (element: RuntimeElement, win: WindowSize, back: boolean): number =>
+  staggerOffset(element, win, back) * (element.generated!.play ?? 0);
 
 /** Reads and derives only; `writeStagger` writes what it shifts by. */
 const refreshCurves = (element: RuntimeElement, win: WindowSize): void => {
   const scrollWindow = element.size + win.size;
   const root = rootFontSize;
-  const offset = staggerOffset(element, win);
+  /** A play's stagger is a delay, not a shift: its timeline keeps its own bounds. */
+  const offset = element.playing ? 0 : staggerOffset(element, win);
 
   /**
    * Timeline BOUNDS only — run-once and the unfinishable check read these. The curve refill
@@ -1184,7 +1202,8 @@ export const updateElement = (
          * instant rest — a gate closing on a scrub has no play-clock to honor.
          */
         if (element.playing && element.generated && !element.generated.transition) {
-          for (const d of element.generated.drives) rampTo(d.driven, element.lowestStart, element.generated.play ?? 0);
+          const delay = playDelay(element, win, true);
+          for (const d of element.generated.drives) rampTo(d.driven, element.lowestStart, element.generated.play ?? 0, delay);
         }
         element.timelinePosition = element.lowestStart;
         animateElement(element);
@@ -1233,8 +1252,8 @@ export const updateElement = (
      *  is what a hold expresses. Omni's engine plays to 1 as well. */
     const end = element.highestEnd > 1 ? element.highestEnd : 1;
     /** Back to the first frame, `lowestStart`: a lone `opacity: '50% 0'` already returns to 0 (its timeline holds an
-     *  implicit 0% frame; read 2026-12-17: lowestStart 0, highestEnd 0.5), which is omni's 0. Only a stagger offset
-     *  lifts it, and then the staggered start is the element's own start. */
+     *  implicit 0% frame; read 2026-12-17: lowestStart 0, highestEnd 0.5), which is omni's 0. A stagger never lifts
+     *  it: a play's stagger is a delay (`playDelay`), so every member rests at 0. */
     const target = pointered
       ? element.pointerValue
       : entered && !exited ? end : element.lowestStart;
@@ -1243,7 +1262,9 @@ export const updateElement = (
      *  it. Transition mode needs no clock at all: the marker flip in `animateElement` is the
      *  whole driver, and the platform owns the time. */
     if (element.generated && !element.generated.transition) {
-      for (const d of element.generated.drives) rampTo(d.driven, target, element.generated.play ?? 0);
+      /** A pointer's sweep follows the pointer, unstaggered; a threshold play waits out its stagger that way. */
+      const delay = pointered ? 0 : playDelay(element, win, target !== end);
+      for (const d of element.generated.drives) rampTo(d.driven, target, element.generated.play ?? 0, delay);
     }
     element.timelinePosition = target;
     animateElement(element);
@@ -1480,6 +1501,7 @@ export const clearElement = (element: RuntimeElement, settings: RuntimeSettings)
       node.style.removeProperty(d.driven.varName);
     }
     node.style.removeProperty(STAGGER_PROPERTY);
+    node.style.removeProperty(STAGGER_BACK_PROPERTY);
     node.style.removeProperty(RANGE_START_PROPERTY);
     node.style.removeProperty(RANGE_SIZE_PROPERTY);
     node.style.removeProperty(REST_PROPERTY);
