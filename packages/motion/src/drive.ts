@@ -55,7 +55,7 @@ const tick = (now: number): void => {
       const t = driven.rampDuration <= 0 ? 1
         : Math.min(1, Math.max(0, (now - driven.rampStart) / (driven.rampDuration * 1000)));
       write(driven, driven.rampFrom + (driven.target - driven.rampFrom) * t);
-      if (t >= 1) { driven.mode = 'idle'; active.delete(driven); }
+      if (t >= 1) { driven.mode = 'idle'; active.delete(driven); driven.ended?.(); }
       continue;
     }
     const gap = driven.target - (driven.written ?? driven.target);

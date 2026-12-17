@@ -41,6 +41,12 @@ export type Driven = {
    * Pre-bound by the runtime (containment and reporting live there); the loop just calls it.
    */
   readonly run: ((progress: number) => void) | null;
+  /**
+   * Called once when a RAMP reaches its target, or null. Set only on a run-once play's base variable: such a play
+   * completes when its ramp arrives, not when its threshold is crossed, so a scroll back mid-ramp still reverses it
+   * (omni's play lane latches at `t >= 1` the same way). The runtime checks the target was the end.
+   */
+  readonly ended: (() => void) | null;
 };
 
 /** Value units the grammar accepts — LITERAL here (types.ts imports nothing); the runtime

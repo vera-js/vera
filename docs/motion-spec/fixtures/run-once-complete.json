@@ -1,0 +1,51 @@
+{
+  "about": "Where a scrubbed run-once element latches and completes (Brian, 2026-12-16: latch at the painted end, as omni does). A run-once element completes ONCE, at progress 1 (or its last frame when one sits past 1), never at a last authored frame that sits before 1: the generated rule clamps frames into 0–100% and the platform fills a missing 100% from the element's own value, so the paint always runs on to 1. A case with `play` (seconds) is a PLAYED element: a play runs to the same painted end when its threshold is crossed (Brian, 2026-12-16: a lone frame's play ramps to 1, as omni does; holding a mid-timeline frame is what a hold expresses), so it completes there at once and holds it. Both directions run to the painted ends: forward to progress 1 (or a last frame past it), back to progress 0 (or a first frame before it), whatever the authored frames (Brian, 2026-12-17: omni parity). A ramped run-once play completes when its ramp ARRIVES at the end, not at the crossing, so a scroll back mid-ramp still reverses it; a step with `at: mid-ramp` is read right after the scroll, before the ramp arrives, and every other played step after it. `holds` may also be `ramping` (strictly between the painted start and end) or a number (the progress held, unlatched). Each case scrolls the element through `steps` in order (progress over its own range, inertia 0) and reads, after each step, how many completion events it has fired (vera vd:motion:complete; omni omni-motion-complete) and the progress it holds. `holds` is the progress the element shows at that step: `scroll` means it tracks the step's own progress (still scrubbing), `latched` means it holds the progress it completed at (≥ 1). `paints` is the painted value at that step where it decides the case (browser rows only). The values are hand-derived from the rule, not an engine's output.",
+  "cases": [
+    {
+      "name": "two frames, run-once: completes once at the end and holds it scrolled back",
+      "keyframes": { "opacity": "0% 0, 100% 1" },
+      "steps": [
+        { "progress": 0.6, "completed": 0, "holds": "scroll" },
+        { "progress": 1.1, "completed": 1, "holds": "latched" },
+        { "progress": 0.5, "completed": 1, "holds": "latched", "paints": { "opacity": 1 } }
+      ]
+    },
+    {
+      "name": "a lone frame before 100%, run-once: keeps scrubbing past its frame, completes at the end, holds the painted end",
+      "keyframes": { "opacity": "50% 0" },
+      "steps": [
+        { "progress": 0.6, "completed": 0, "holds": "scroll" },
+        { "progress": 1.1, "completed": 1, "holds": "latched" },
+        { "progress": 0.5, "completed": 1, "holds": "latched", "paints": { "opacity": 1 } }
+      ]
+    },
+    {
+      "name": "two frames, played run-once: plays to the end, completes once and holds it scrolled back above its threshold",
+      "keyframes": { "opacity": "0% 0, 100% 1" },
+      "play": 0.05,
+      "steps": [
+        { "progress": 0.3, "completed": 1, "holds": "latched" },
+        { "progress": -0.2, "completed": 1, "holds": "latched", "paints": { "opacity": 1 } }
+      ]
+    },
+    {
+      "name": "a lone frame before 100%, played run-once: plays to the painted end, not to its frame, and holds it",
+      "keyframes": { "opacity": "50% 0" },
+      "play": 0.05,
+      "steps": [
+        { "progress": 0.3, "completed": 1, "holds": "latched" },
+        { "progress": -0.2, "completed": 1, "holds": "latched", "paints": { "opacity": 1 } }
+      ]
+    },
+    {
+      "name": "a lone frame, played run-once over 0.6 s: no completion mid-ramp; scrolled back mid-ramp it reverses to the painted start, 0, not its frame's 0.5; crossed again it completes when the ramp arrives",
+      "keyframes": { "opacity": "50% 0" },
+      "play": 0.6,
+      "steps": [
+        { "progress": 0.3, "at": "mid-ramp", "completed": 0, "holds": "ramping" },
+        { "progress": -0.2, "completed": 0, "holds": 0 },
+        { "progress": 0.3, "completed": 1, "holds": "latched", "paints": { "opacity": 1 } }
+      ]
+    }
+  ]
+}

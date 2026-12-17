@@ -710,6 +710,18 @@ export const beginRuntimeElement = (
 };
 
 /**
+ * **A ramped run-once play completes here, when its ramp arrives**, called by the clock (`Driven.ended`). Only a ramp
+ * toward the painted end counts: a ramp that arrived somewhere else (the play reversed, then came back) leaves the
+ * element unfinished, and the next forward ramp completes it. Completing at the crossing instead latched an element
+ * whose ramp had barely begun, so a scroll back could no longer reverse it; omni's play lane latches at `t >= 1`.
+ */
+const completeRun = (element: RuntimeElement): void => {
+  if (element.runOnceRan || element.timelinePosition !== (element.highestEnd > 1 ? element.highestEnd : 1)) return;
+  element.runOnceRan = true;
+  emit(element.node, EVENTS.complete, element.timelinePosition);
+};
+
+/**
  * Phases 2 to 5 of a batch's activations, in this order across EVERY element: the writes (registered properties, the
  * rules, the mark); the forced read that commits each transition base, then the arming; ONE read of whether the scroller
  * scrolls, after the writes, because a batch's own rules can make a page scroll that did not; every cession and its
@@ -826,6 +838,9 @@ export const finishRuntimeElements = (batch: readonly PendingElement[], settings
           /** The tick rides the BASE variable's writes — the author-visible number, after
            *  whatever chase or ramp is shaping it — never a per-category one. */
           run: v.name === generatedCss.varName ? tick : null,
+          /** A run-once PLAY completes when this ramp arrives (see `completeRun`); one slice reports it. */
+          ended: v.name === generatedCss.varName && element.runOnce && typeof parsed.settings['play'] === 'number'
+            ? () => completeRun(element) : null,
         },
         tau: Number(parsed.settings[v.inertiaKey] ?? settings.inertia),
       })),
@@ -1212,9 +1227,17 @@ export const updateElement = (
     const pointered = element.pointerChain !== null && element.pointerActive !== 'scroll';
     const entered = win.start >= element.rangeStart;
     const exited = element.exitAt !== null && win.start >= element.exitAt;
+    /** A play runs to the PAINTED end, the same point the scrub latch below waits for: progress 1, or the last
+     *  frame when one sits past it. Running to the last AUTHORED frame stopped a lone `opacity: '50% 0'` at the
+     *  frame (0.5), so the element held its mid-timeline value instead of the painted end's; holding a mid frame
+     *  is what a hold expresses. Omni's engine plays to 1 as well. */
+    const end = element.highestEnd > 1 ? element.highestEnd : 1;
+    /** Back to the first frame, `lowestStart`: a lone `opacity: '50% 0'` already returns to 0 (its timeline holds an
+     *  implicit 0% frame; read 2026-12-17: lowestStart 0, highestEnd 0.5), which is omni's 0. Only a stagger offset
+     *  lifts it, and then the staggered start is the element's own start. */
     const target = pointered
       ? element.pointerValue
-      : entered && !exited ? element.highestEnd : element.lowestStart;
+      : entered && !exited ? end : element.lowestStart;
     if (!force && target === element.timelinePosition) return;
     /** The clock, armed before the bookkeeping below — `animateElement`'s sync then defers to
      *  it. Transition mode needs no clock at all: the marker flip in `animateElement` is the
@@ -1225,7 +1248,10 @@ export const updateElement = (
     element.timelinePosition = target;
     animateElement(element);
     settings.onProgress?.(element.node, target);
-    if (element.runOnce && target === element.highestEnd) {
+    /** A ramped run-once play completes when the ramp ARRIVES (`completeRun`, from the clock), so a scroll back
+     *  mid-ramp still reverses it, as omni's play lane does. Transition mode has no clock to wait for: the marker flip
+     *  is the whole play, so it completes at the crossing, as omni's transition lane latches on the marker. */
+    if (element.runOnce && target === end && !(element.generated && !element.generated.transition)) {
       element.runOnceRan = true;
       emit(element.node, EVENTS.complete, target);
     }
@@ -1246,8 +1272,14 @@ export const updateElement = (
    * the condition and staying green. Two guards for one invariant is how a
    * guard rots unnoticed, so the one that still does something stays and this
    * one goes.
+   *
+   * **It latches at the painted end: progress 1, or the last frame when one sits past it.** The generated rule
+   * clamps every frame into 0–100% and the platform fills a missing `100%` from the element's own value, so the
+   * paint always runs on to 1. Latching at the last AUTHORED frame stopped a lone `opacity: '50% 0'` halfway
+   * back: it latched once past 0.5 and held 0.1334 in Chromium, Firefox and WebKit, neither the frame's 0 nor
+   * the painted end's 1, at whatever value the scroll had reached. Omni's engine latches at 1 as well.
    */
-  if (element.runOnce && element.timelinePosition >= element.highestEnd) {
+  if (element.runOnce && element.timelinePosition >= (element.highestEnd > 1 ? element.highestEnd : 1)) {
     element.runOnceRan = true;
     emit(element.node, EVENTS.complete, element.timelinePosition);
   }
