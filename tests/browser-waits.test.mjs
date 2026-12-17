@@ -244,7 +244,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/toast.test.js',
-    374,
+    375,
     'await wait(600);',
     'the claim is that no time runs in a hidden tab: its 300 ms have passed',
   ],
