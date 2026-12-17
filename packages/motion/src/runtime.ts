@@ -1409,10 +1409,16 @@ export const abandonRuntimeElement = (element: RuntimeElement): void => {
  * server writes it. A transition writes nothing: held at its start, it has its own name (`generate.ts`), and a progress
  * between 0 and 1 there was refused at activation. Written again on every re-measure, because the centered rest moves
  * with the geometry.
+ *
+ * The activation that rests an element wrote its tier-C range constants, and nothing reads them while it rests (the
+ * rest's delay reads `--vm-rest` alone), so they go: a page whose motion is off is left clean. A toggle to reduce left
+ * both on every scrub without this (motion-switch's no-re-measure row, red on all three engines).
  */
 export const restElement = (element: RuntimeElement, win: WindowSize): void => {
   const generated = element.generated;
   if (!generated || generated.transition) return;
+  element.node.style.removeProperty(RANGE_START_PROPERTY);
+  element.node.style.removeProperty(RANGE_SIZE_PROPERTY);
   const hold = element.parsed.settings['hold'];
   const rest = typeof hold === 'number' ? hold
     : typeof element.parsed.settings['play'] === 'number' ? 1
