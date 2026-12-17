@@ -86,9 +86,10 @@ export type PropertyHost = Element & Record<string, unknown>;
 export type Untracked = <A, B, C, R>(fn: (a: A, b: B, c: C) => R, a?: A, b?: B, c?: C) => R;
 
 /**
- * **A diagnostic table entry** — keyed by its code in a package's DEVELOPMENT-ONLY table: the sentence, and an optional
- * fix, from the call's arguments. Parameters are named for what they ARE, because `scripts/sync-diagnostics.mjs`
+ * **A diagnostic table entry** — keyed by its code in a package's DEVELOPMENT-ONLY table: the sentence and its fix, from
+ * the call's arguments. The fix is required: a finding that says what went wrong without what to write instead leaves the
+ * reader where the code stopped, so the type refuses an entry without one. Parameters are named for what they ARE, because `scripts/sync-diagnostics.mjs`
  * publishes each entry with its parameter names as placeholders (`{why}`), so the docs page documents its own
  * interpolation. See `diagnostic` (`diagnostic.ts`).
  */
-export type Prose = (...args: string[]) => readonly [string, string?];
+export type Prose = (...args: string[]) => readonly [string, string];

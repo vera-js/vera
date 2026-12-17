@@ -7,7 +7,7 @@
  * held equal by `tests/ssr-shared-twins.test.mjs` on generated text, and never published here (their docs page is
  * shared-utils').
  */
-type Prose = (...args: string[]) => readonly [string, string?];
+type Prose = (...args: string[]) => readonly [string, string];
 
 export const PROSE: Record<string, Prose> = {
   'ssr-selector-unsupported': (selector, why) => [
