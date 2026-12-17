@@ -7,8 +7,8 @@
  * assignable to it — and a structural mismatch there (the `_$litType$` key, readonly arrays, the strings type) would break
  * `serializeTemplate(html`…`)` for every TypeScript user with no runtime signal at all.
  */
-import { renderToString, renderToStringAsync, serializeTemplate, registry } from '@verajs/ssr';
-import type { SsrRenderOptions, SsrRenderResult } from '@verajs/ssr';
+import { renderToString, renderToStringAsync, serializeTemplate, registry, parsePage } from '@verajs/ssr';
+import type { SsrPage, SsrRenderOptions, SsrRenderResult } from '@verajs/ssr';
 import { html, svg, mathml } from '@verajs/core';
 import { html as tagHtml, tag } from '@verajs/renderer/tag';
 import { wire } from '@verajs/core';
@@ -37,3 +37,11 @@ void [fromHtml, fromSvg, fromMathml, fromTag];
 
 const definition: CustomElementConstructor | undefined = registry.get('x-page');
 void definition;
+
+/** A whole page: its head takes a created element of the right type, and the page is a string again. */
+const page: SsrPage = parsePage('<!doctype html><html><head></head><body></body></html>');
+const sheet: HTMLStyleElement = page.createElement('style');
+page.head.appendChild(sheet);
+const first: Element | null = page.querySelector('p');
+const served: string = String(page);
+void [first, served];
