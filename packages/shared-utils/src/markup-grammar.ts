@@ -153,6 +153,20 @@ export const SCRIPT_URL_ITEM = /(?:^|;)[\u0000- ]*j[\t\n\r]*a[\t\n\r]*v[\t\n\r]*
 export const INLINE_HANDLER = /^on./i;
 
 /**
+ * **A `<meta>`'s instruction is never bound**, in every place a binding is written (the directives pack's rule too).
+ * `http-equiv` makes a `<meta>` an instruction to the browser, and its `content` then is the instruction: a refresh's
+ * `0;url=…` navigates with no click (written by script in Chromium 159 and WebKit 27.2; served, in Firefox 159 too). So
+ * a bound `http-equiv` (`.httpEquiv`) is refused, and a bound `content` on a `<meta>` that has an `http-equiv`;
+ * `<meta name="description">`'s `content` binds. `name` is the binding's name, either spelling; `equiv` whether the
+ * element has an `http-equiv` where the binding is set up (one a script adds later is that script's own). The caller
+ * asks only of a `<meta>`, so every other element pays one comparison.
+ */
+export const refusedMeta = (name: string, equiv: boolean): boolean => {
+  const lower = name.toLowerCase();
+  return lower === 'http-equiv' || lower === 'httpequiv' || (equiv && lower === 'content');
+};
+
+/**
  * **A `<script>` that is a JSON data block, by its `type`** (Brian, 2026-11-17): the only script a value may enter (state
  * handoff, JSON-LD); every other script hole is refused (`script-hole`), since a value there is code — run on a page the
  * server rendered. "The type ends in `json`" never names a script that runs — measured on Chromium, Firefox and WebKit,

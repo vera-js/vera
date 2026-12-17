@@ -252,6 +252,15 @@ export const closedRawText = (text: string, json: boolean) =>
 /** A bound inline event-handler attribute runs its value as code — the twin of `INLINE_HANDLER` there. */
 export const INLINE_HANDLER = /^on./i;
 
+/**
+ * A `<meta>`'s instruction, never bound — the twin of `refusedMeta` in `@verajs/shared-utils`: a bound `http-equiv`,
+ * and a bound `content` on a `<meta>` whose tag has an `http-equiv` (a refresh navigates with no click).
+ */
+export const refusedMeta = (name: string, equiv: boolean): boolean => {
+  const lower = name.toLowerCase();
+  return lower === 'http-equiv' || lower === 'httpequiv' || (equiv && lower === 'content');
+};
+
 /** A script `type` that names a JSON data block — the twin of `JSON_BLOCK` in `@verajs/shared-utils`. */
 export const JSON_BLOCK = /json\s*$/i;
 

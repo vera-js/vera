@@ -5,7 +5,7 @@
  * `?bool`, `.prop`, `!live`, `@event`, a nested template, an array (unkeyed, reused by index). The full tier's (`@verajs/core` + `@verajs/renderer`) template semantics,
  * with core's refusals (`markup.ts`); keyed lists, spread, refs and hydration are core's alone.
  */
-import { JSON_BLOCK, SCRIPT_URL, SHARED, checkForeign, closedRawText, landing, misuse, tagShape } from '@verajs/shared-utils';
+import { JSON_BLOCK, SCRIPT_URL, SHARED, checkForeign, closedRawText, landing, misuse, tagShape, refusedMeta } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { IN_TAG, RAW, SCRIPT_START, TEXT_MARK, TEXT_MARKS, TEXT_ONLY, VALUE_MARK, WRITTEN_NAME, genuine, literal, onlyCore, refusedName, sayAttributeValue, sayBooleanChild, sayDuplicates, sayListener, sayRefused, sayScriptUrl, urlCheck } from './markup.js';
 import type { TemplateResult, LiteRoot } from './types.js';
@@ -560,11 +560,11 @@ const attrPart = (element: Element, name: string, statics: string[]): Part => {
    * Refused, as core refuses them: `.__proto__` would replace the element's prototype; a bound inline handler or `srcdoc`
    * attribute would run its value as code or markup; a `<script>`'s URL (`src`; SVG's `href`) chooses the code it runs, and
    * it takes no `.`/`!` binding at all (its properties include its code; each has an attribute form), a JSON block's too;
-   * a `<base>`'s URL (`href`) chooses where every later script loads from.
+   * a `<base>`'s URL (`href`) chooses where every later script loads from; a `<meta>`'s instruction (`refusedMeta`).
    * Kept a CALL, never pasted in (CLAUDE.md, the one-caller rule): as this function's only caller, the minifier would
    * substitute it here as an arrow made and invoked on every call — every attribute hole created (both checks).
    */
-  if ((property ? real === '__proto__' : /*@__NOINLINE__*/ refusedName(name)) || (element.localName === 'script' && (check === SCRIPT_URL || property)) || (element.localName === 'base' && check === SCRIPT_URL)) return () => {};
+  if ((property ? real === '__proto__' : /*@__NOINLINE__*/ refusedName(name)) || (element.localName === 'script' && (check === SCRIPT_URL || property)) || (element.localName === 'base' && check === SCRIPT_URL) || (element.localName === 'meta' && refusedMeta(key, element.hasAttribute('http-equiv')))) return () => {};
   /** A component's URL-named property is its own business (often an object): only a string is checked there (core's). */
   const custom = property && element.localName.includes('-');
   const whole = statics.length === 2 && !statics[0] && !statics[1];

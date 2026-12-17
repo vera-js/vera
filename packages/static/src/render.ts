@@ -21,7 +21,7 @@
  * is its text, as core writes it, and an unquoted value before `/>` keeps the slash out. A misread there changes only the
  * format: the judge decides safety.
  */
-import { INLINE_HANDLER, JSON_BLOCK, SCRIPT_URL_ITEM, SHARED, URL_SINK, attributeValueKind, diagnostic, misuse, warnOnce } from '@verajs/shared-utils';
+import { INLINE_HANDLER, JSON_BLOCK, refusedMeta, SCRIPT_URL_ITEM, SHARED, URL_SINK, attributeValueKind, diagnostic, misuse, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import type { TemplateResult } from './types.js';
 
@@ -228,10 +228,14 @@ const judge = (parent: Node, strict: boolean): number => {
          * `@verajs/lite` leave it out (development names it); the rest of the template renders.
          */
         const source = (name === 'script' || name === 'base') && URL_SINK.exec(attribute.name)?.[1] !== undefined;
-        if (source || INLINE_HANDLER.test(attribute.name) || attribute.name === 'srcdoc') {
+        /** A `<meta>`'s instruction (`refusedMeta`): a refresh's `content` navigates with no click. */
+        const meta = name === 'meta' && refusedMeta(attribute.name, element.hasAttribute('http-equiv'));
+        if (source || meta || INLINE_HANDLER.test(attribute.name) || attribute.name === 'srcdoc') {
           /** Core's codes and words (one refusal, one name across the tiers); the alternative is each emitter's own. */
           if (__DEV__ && source && name === 'script')
             console.warn(diagnostic('static', '<script>', 'script-source', __DEV__ && SHARED.scriptSource(attribute.name)));
+          else if (__DEV__ && meta)
+            console.warn(diagnostic('static', '<meta>', 'meta-instruction', __DEV__ && SHARED.metaInstruction(attribute.name)));
           else if (__DEV__ && source)
             console.warn(diagnostic('static', '<base>', 'base-href', __DEV__ && SHARED.baseHref(attribute.name)));
           else if (__DEV__ && attribute.name === 'srcdoc')

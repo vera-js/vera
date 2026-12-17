@@ -1,5 +1,5 @@
 import { escapeHtml, escapeRawText } from './shim.js';
-import { HELD_COMMENT, INLINE_HANDLER, NEWLINE_TAKERS, SCRIPT_URL, SCRIPT_URL_ITEM, URL_SINK, asciiLower, closedRawText, decodeSchemeReferences, opensDataBlock, normalizeNewlines, thrownMessage } from './escaping.js';
+import { HELD_COMMENT, INLINE_HANDLER, NEWLINE_TAKERS, refusedMeta, SCRIPT_URL, SCRIPT_URL_ITEM, URL_SINK, asciiLower, closedRawText, decodeSchemeReferences, opensDataBlock, normalizeNewlines, thrownMessage } from './escaping.js';
 import { decode, decodeAttribute } from './parse.js';
 import { registry } from './registry.js';
 import { PROSE, TWINS } from './diagnostics.js';
@@ -126,6 +126,20 @@ const writtenBefore = (strings: readonly string[], from: number, at: number, to:
     if (!isEventName(text.slice(spans[k + 1], spans[k + 2]))) found = 2;
   }
   return found;
+};
+
+/**
+ * **Whether a `<meta>`'s tag has an `http-equiv`** (`refusedMeta`), read as the tokenizer reads the tag (`readTag`):
+ * `head` is the tag from its `<`, then `rest[from]` onward, each hole between them a `HOLE`, so a name written after
+ * the binding counts and a word inside a value does not. Asked only of a `<meta>`'s `content`, so no other tag pays.
+ */
+const metaEquiv = (head: string, rest: readonly string[], from: number): boolean => {
+  let text = head;
+  for (let k = from; k < rest.length; k++) text += HOLE + rest[k]!;
+  const spans: number[] = [];
+  readTag(text, 0, spans);
+  for (let k = 0; k < spans.length; k += 6) if (nameIs(text, spans[k + 1]!, spans[k + 2]!, 'http-equiv')) return true;
+  return false;
 };
 
 /** Whether a name is an `onX` event binding's (`on`, then an ASCII capital), by codes for the same reason. */
@@ -954,10 +968,11 @@ const compile = (strings: unknown, depth: number): Plan | null => {
           /**
            * Never served (1): inert content, a bound `srcdoc` (it renders its value as a document), a bound inline
            * handler (`onclick=${…}` runs its value as code) and a bound URL on a `<script>` (`src`, SVG's `href`: it
-           * chooses the code that runs on load). A URL sink refuses `javascript:` (2), and an animation's value refuses
+           * chooses the code that runs on load), and a `<meta>`'s instruction (`refusedMeta`: a refresh's `content`
+           * navigates with no click). A URL sink refuses `javascript:` (2), and an animation's value refuses
            * it in any `;`-separated item (3) — as the client does. Above 1: the joined value is checked.
            */
-          refuse: inert || lower === 'srcdoc' || INLINE_HANDLER.test(lower) || ((owner === 'script' || owner === 'base') && sink !== null && sink[1] !== undefined) ? 1 : sink === null ? 0 : sink[1] ? 2 : 3,
+          refuse: inert || lower === 'srcdoc' || INLINE_HANDLER.test(lower) || ((owner === 'script' || owner === 'base') && sink !== null && sink[1] !== undefined) || (owner === 'meta' && refusedMeta(lower, lower === 'content' && metaEquiv(strings[tagFrom]!.slice(tagFromAt), strings, tagFrom + 1))) ? 1 : sink === null ? 0 : sink[1] ? 2 : 3,
           /** An earlier write of this name in the tag: the client's `setAttribute` replaces it, so it is removed. */
           strip: again,
           /** The WHOLE value is this one binding — the only shape where a nullish value removes the attribute. */
@@ -1383,7 +1398,8 @@ export const serializeTemplate = (template: SsrTemplate, depth = 0): string => {
                   adoption ??= { instances: new Map(), mark: '' };
                   deliverProperty(claimInstance(adoption, elements[i], componentTag), componentTag, name, propValue);
                 },
-            tagStart
+            tagStart,
+            owners[i] === 'meta' && metaEquiv(out.slice(tagStart !== -1 ? tagStart : out.lastIndexOf('<')), parts, i + 1)
           );
           out = folded.out;
           if (adoption !== null && adoption.mark !== '') {
@@ -2118,7 +2134,9 @@ const foldSpread = (
   entries: readonly SpreadEntry[],
   deliverProp: ((name: string, value: unknown) => void) | undefined,
   /** Where the open tag starts, as `removeAttribute` takes it. */
-  at: number
+  at: number,
+  /** A `<meta>` only: whether its tag has an `http-equiv` (`metaEquiv`), statics after the spread included. */
+  equiv: boolean
 ): Folded => {
   const tagStart = at !== -1 ? at : out.lastIndexOf('<');
   let tag = out.slice(tagStart);
@@ -2158,6 +2176,8 @@ const foldSpread = (
      * served from a spread, as the written binding is not.
      */
     if ((owner === 'script' || owner === 'base') && URL_SINK.exec(name)?.[1] !== undefined) continue;
+    /** A `<meta>`'s instruction (`refusedMeta`): never served from a spread, as the written binding is not. */
+    if (owner === 'meta' && refusedMeta(name, equiv)) continue;
 
     /** Quoted, single-quoted, unquoted, or valueless — whatever the template author wrote. */
     tag = stripAttribute(tag, name);

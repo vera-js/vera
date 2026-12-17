@@ -9,7 +9,7 @@
  * shared-utils' one grammar: a bound inline handler or `srcdoc` is never written, and a script URL on a URL-bearing name
  * is removed.
  */
-import { INLINE_HANDLER, SCRIPT_URL, SCRIPT_URL_ITEM, SHARED, URL_SINK, attributeValueKind, diagnostic, eventKey, eventNameGuess, warnOnce } from '@verajs/shared-utils';
+import { INLINE_HANDLER, SCRIPT_URL, SCRIPT_URL_ITEM, SHARED, URL_SINK, attributeValueKind, diagnostic, eventKey, eventNameGuess, warnOnce, refusedMeta } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 
 /**
@@ -112,6 +112,8 @@ export const sayRefused = (element: Element, bound: string) => {
     console.warn(diagnostic('lite', where, 'script-source', __DEV__ && SHARED.scriptSource(bound)));
   else if (element.localName === 'base' && urlCheck(bound.replace(/^[.!]/, '')) === SCRIPT_URL)
     console.warn(diagnostic('lite', where, 'base-href', __DEV__ && SHARED.baseHref(bound)));
+  else if (element.localName === 'meta' && refusedMeta(bound.replace(/^[.!]/, ''), element.hasAttribute('http-equiv')))
+    console.warn(diagnostic('lite', where, 'meta-instruction', __DEV__ && SHARED.metaInstruction(bound)));
   else if (element.localName === 'script' && /^[.!]/.test(bound))
     console.warn(diagnostic('lite', where, 'script-property', __DEV__ && SHARED.scriptProperty(bound)));
   else if (/^[.!]__proto__$/.test(bound)) console.warn(diagnostic('lite', where, 'proto-binding', __DEV__ && SHARED.protoBinding(bound)));

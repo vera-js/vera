@@ -114,6 +114,11 @@ export const srcdocAttribute: Prose = (property) => [
   'binds the `srcdoc` attribute, which renders its value as an HTML document — refused.',
   `If the markup is trusted and sanitized, bind the property: ${property}.`,
 ];
+/** Every emitter and the server: a bound `http-equiv`, or a bound `content` on a `<meta http-equiv>` (`refusedMeta`). */
+export const metaInstruction: Prose = (written) => [
+  `binds \`${written}\` on a <meta>, where an http-equiv makes the content an instruction to the browser (a refresh navigates with no click) — refused.`,
+  'Write the instruction into the template (it is then the author\'s own); a <meta name>\'s content binds.',
+];
 /** Every emitter and the server: a bound URL on a `<script>` (`src`, SVG's `href`). `written` is the binding as written. */
 export const scriptSource: Prose = (written) => [
   `binds \`${written}\` on a <script>, whose URL chooses the code it runs — refused.`,

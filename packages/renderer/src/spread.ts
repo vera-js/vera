@@ -18,7 +18,7 @@
  * and still works), names that cannot survive markup, and — as the renderer does — a `javascript:` URL
  * where a browser navigates.
  */
-import { adoptProperty, attributeValueKind, call, CONTENT_PROPERTY, dispatch, contentClash, INLINE_HANDLER, ownsContent, isSelection, read, saySelectMultiple, SCRIPT_URL, SCRIPT_URL_ITEM, URL_SINK, diagnostic, SHARED } from '@verajs/shared-utils';
+import { adoptProperty, attributeValueKind, call, CONTENT_PROPERTY, dispatch, contentClash, INLINE_HANDLER, ownsContent, refusedMeta, isSelection, read, saySelectMultiple, SCRIPT_URL, SCRIPT_URL_ITEM, URL_SINK, diagnostic, SHARED } from '@verajs/shared-utils';
 import type { Untracked } from '@verajs/shared-utils';
 import { PROSE } from './spread-diagnostics.js';
 
@@ -129,6 +129,11 @@ class Binding {
         name = why;
       }
     }
+    /** A `<meta>`'s instruction (`refusedMeta`), as a template refuses it (9). */
+    if (local === 'meta' && (resolved === ATTR || resolved === PROPERTY || resolved === LIVE) && refusedMeta(name as string, element.hasAttribute('http-equiv'))) {
+      resolved = REFUSED;
+      name = 9;
+    }
     /** A `<select>`'s selection is live, as in a template — the same rule, asked of the same function. */
     const kind = (resolved === PROPERTY || resolved === LIVE) && isSelection(element, name) ? LIVE : resolved;
     if (__DEV__ && (resolved === PROPERTY || resolved === LIVE) && isSelection(element, name)) saySelectMultiple(element, name, 'spread');
@@ -155,6 +160,7 @@ class Binding {
         else if (why === 6) console.warn(diagnostic('spread', at, 'script-source', __DEV__ && SHARED.scriptSource(written)));
         else if (why === 7) console.warn(diagnostic('spread', at, 'script-property', __DEV__ && SHARED.scriptProperty(written)));
         else if (why === 8) console.warn(diagnostic('spread', at, 'base-href', __DEV__ && SHARED.baseHref(written)));
+        else if (why === 9) console.warn(diagnostic('spread', at, 'meta-instruction', __DEV__ && SHARED.metaInstruction(written)));
         else
           console.warn(
             diagnostic('spread', at, 'handler-attribute',

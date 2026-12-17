@@ -215,6 +215,14 @@
       "fix": "Wire it beside the renderer, before the first render."
     },
     {
+      "code": "meta-instruction",
+      "params": [
+        "written"
+      ],
+      "message": "binds `{written}` on a <meta>, where an http-equiv makes the content an instruction to the browser (a refresh navigates with no click) — refused.",
+      "fix": "Write the instruction into the template (it is then the author's own); a <meta name>'s content binds."
+    },
+    {
       "code": "name-expression",
       "params": [
         "written",
