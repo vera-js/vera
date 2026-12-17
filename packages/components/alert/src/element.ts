@@ -140,14 +140,22 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
     if (host.contains(root.activeElement)) moveOn(host);
     host.removeAttribute(ENTERING);
     /**
-     * It goes out to the side and gives back its height (the sheet), then hides: the height is read once, since a height
-     * of auto does not animate in every engine served. Only a close that moves reads a layout: the sheet marks the motion
-     * (`--_vera-alert-moves`, a style read), so under reduced motion or with the look off nothing is measured.
+     * A close that does not move hides at once and reads nothing: `data-vera-motion="none"` on it or around it is found
+     * without a style read, and reduced motion or the look off costs one (the sheet's `--_vera-alert-moves`). Marking it
+     * leaving and asking for its animations would bring the page's styles up to date a second time (Chromium, motion off:
+     * +0.12 ms a close over the alert before its motion).
      */
-    if (win.getComputedStyle(host).getPropertyValue('--_vera-alert-moves') !== '') {
-      host.style.setProperty('--_vera-alert-height', `${(host as HTMLElement).offsetHeight}px`);
-      host.style.setProperty('--_vera-alert-rest', `${/*@__NOINLINE__*/ restOf(win, host)}px`);
+    if (host.closest('[data-vera-motion="none"]') !== null || win.getComputedStyle(host).getPropertyValue('--_vera-alert-moves') === '') {
+      host.hidden = true;
+      host.dispatchEvent(new win.CustomEvent('alertclose', { bubbles: true }));
+      return;
     }
+    /**
+     * It goes out to the side and gives back its height (the sheet), then hides: the height is read once, since a height
+     * of auto does not animate in every engine served.
+     */
+    host.style.setProperty('--_vera-alert-height', `${(host as HTMLElement).offsetHeight}px`);
+    host.style.setProperty('--_vera-alert-rest', `${/*@__NOINLINE__*/ restOf(win, host)}px`);
     host.setAttribute(LEAVING, '');
     afterMotion(host, () => {
       host.removeAttribute(LEAVING);

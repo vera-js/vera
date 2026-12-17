@@ -335,6 +335,54 @@ describe('alert: motion', () => {
     }
   });
 
+  it('a close that does not move hides in the click\'s own task and never marks itself leaving: the look off, the motion off on it or around it, reduced motion (CONTROL: a moving close is still shown after the click)', async () => {
+    const closeOne = async (around, attributes) => {
+      place(`<div${around}><vera-alert ${attributes}><p>Going</p>${CLOSE}</vera-alert></div><p id="after">After</p>`);
+      const alert = box.querySelector('vera-alert');
+      await until(() => alert.hasAttribute('data-vera-alert') && !alert.hasAttribute('data-vera-alert-entering'), 'served and in', 3000);
+      const marks = [];
+      const observer = new MutationObserver((list) => marks.push(...list.map((r) => r.attributeName)));
+      observer.observe(alert, { attributes: true, attributeFilter: ['data-vera-alert-leaving'] });
+      let closed = false;
+      alert.addEventListener('alertclose', () => (closed = true));
+      alert.querySelector('button').click();
+      const atOnce = alert.hidden && closed;
+      await until(() => closed, 'alertclose', 3000);
+      await frames(1);
+      observer.disconnect();
+      return { atOnce, marked: marks.length > 0 };
+    };
+    expect(await closeOne('', ''), 'CONTROL: it moves').to.deep.equal({ atOnce: false, marked: true });
+    expect(await closeOne('', 'data-vera-look="none"'), 'the look off').to.deep.equal({ atOnce: true, marked: false });
+    expect(await closeOne('', 'data-vera-motion="none"'), 'the motion off on it').to.deep.equal({ atOnce: true, marked: false });
+    expect(await closeOne(' data-vera-motion="none"', ''), 'the motion off around it').to.deep.equal({ atOnce: true, marked: false });
+    await emulateMedia({ reducedMotion: 'reduce' });
+    try {
+      expect(await closeOne('', ''), 'reduced motion').to.deep.equal({ atOnce: true, marked: false });
+    } finally {
+      await emulateMedia({ reducedMotion: 'no-preference' });
+    }
+  });
+
+  it('inside another element\'s shadow root, the motion switch outside it is out of reach for the sheet and the close alike: both move (CONTROL: the same switch in the light tree stills both)', async () => {
+    for (const [label, shadow, moves] of [['CONTROL: light tree', false, false], ['shadow root', true, true]]) {
+      place('<div data-vera-motion="none"><div id="host"></div></div><p id="after">After</p>');
+      const host = box.querySelector('#host');
+      const root = shadow ? host.attachShadow({ mode: 'open' }) : host;
+      root.innerHTML = `<vera-alert><p>Going</p>${CLOSE}</vera-alert>`;
+      const alert = root.querySelector('vera-alert');
+      await until(() => alert.hasAttribute('data-vera-alert') && !alert.hasAttribute('data-vera-alert-entering'), 'served and in', 3000);
+      expect(getComputedStyle(alert).borderInlineStartWidth, `${label}: the look`).to.equal('4px');
+      const sheetMoves = getComputedStyle(alert).getPropertyValue('--_vera-alert-moves') !== '';
+      let closed = false;
+      alert.addEventListener('alertclose', () => (closed = true));
+      alert.querySelector('button').click();
+      const atOnce = alert.hidden;
+      await until(() => closed, 'alertclose', 3000);
+      expect({ sheetMoves, closeMoves: !atOnce }, `${label}: the sheet and the close agree`).to.deep.equal({ sheetMoves: moves, closeMoves: moves });
+    }
+  });
+
   it('with data-vera-motion="none" on it or around it, it keeps its look and nothing animates as it comes in or closes (CONTROL: without it both animate)', async () => {
     for (const [label, around, own, moves] of [['CONTROL: default', '', false, true], ['on it', '', true, false], ['around it', ' data-vera-motion="none"', false, false]]) {
       place(`<div${around}><div id="host"></div></div><p id="after">After</p>`);
