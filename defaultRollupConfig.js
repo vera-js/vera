@@ -223,6 +223,12 @@ export const defaultRollupConfig = (fileName, dependencies, manglePropsRegex, op
              * tool in the chain.
              */
             preserve_annotations: true,
+            /**
+             * Terser 5.43 turned this off by default. On, a function passed as an argument is wrapped in parentheses,
+             * the hint V8 reads as "compile this eagerly"; every bundle raced so far was built with it on, so it is
+             * pinned rather than left to a dependency's default: a terser upgrade then leaves the shipped bytes alone.
+             */
+            wrap_func_args: true,
             ...(options.preamble ? { preamble: options.preamble } : {}),
           },
           /**
