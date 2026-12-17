@@ -24,7 +24,8 @@
  * packed six bits per character over `[A-Za-z0-9_-]`, reaching eleven characters on the reasoning
  * that a CSS identifier accepts all 64 symbols so hex was wasting half of each character. True, and
  * it cost **105 B gzipped** — the 64-character alphabet is a high-entropy literal gzip cannot
- * compress, and the packing loop is hand-rolled where `toString(36)` is free. Two 32-bit halves in
+ * compress, and the packing loop is hand-rolled where `toString(36)` is one built-in call (cheap only on a small
+ * integer: `half` below keeps every value it is handed under 2³¹). Two 32-bit halves in
  * base36 are seven characters each, so the name is 14 rather than 11. Those three characters are
  * repeated per element and per selector, which is exactly the shape gzip erases; the 105 B were
  * paid once per bundle by every consumer. Measured both ways before choosing.
@@ -65,10 +66,26 @@ const fnv1a64 = (text: string): [number, number, number, number] => {
   return [a0, a1, a2, a3];
 };
 
+/**
+ * **One 32-bit half (limbs `hi`, `lo`) as seven base36 characters, without a heap number.** `toString(36)` is cheap only
+ * on a small integer (below 2³¹). A half with `hi` ≥ 0x8000 is at least 2³¹, so it is a heap number, and V8 writes it
+ * through its general double-to-radix path. Every second half on average does that, and how many of a page's halves
+ * do changes with the names alone: a server render of 100 elements moved by 1–2% between name sets with identical
+ * code (MEASURED_BELOW). Such a half is split instead. With 65536 = 46656 + 18880 and 46656 = 36³:
+ * hi·65536 + lo = 46656·q + r, where t = hi·18880 + lo, q = hi + ⌊t / 46656⌋ and r = t mod 46656. Every one of these
+ * stays below 2³¹, and q's digits followed by r's three (zero-padded through + 46656) are the same characters as the
+ * direct form. The small half keeps the direct form, its fastest path.
+ */
+const half = (hi: number, lo: number): string =>
+  (hi < 0x8000
+    ? (hi * 65536 + lo).toString(36)
+    // eslint-disable-next-line no-bitwise -- a truncating divide of a nonnegative integer below 2³¹
+    : (hi + (((hi * 18880 + lo) / 46656) | 0)).toString(36) + (((hi * 18880 + lo) % 46656) + 46656).toString(36).slice(1)
+  ).padStart(7, '0');
+
 export const contentHash = (text: string): string => {
   const [a0, a1, a2, a3] = fnv1a64(text);
-  return (a1 * 65536 + a0).toString(36).padStart(7, '0') +
-    (a3 * 65536 + a2).toString(36).padStart(7, '0');
+  return half(a1, a0) + half(a3, a2);
 };
 
 /**

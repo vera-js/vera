@@ -79,6 +79,39 @@ test('every fnv1a64 vector in the shared spec fixture matches the shipping hash'
  * returned the same string for every input would satisfy the whole corpus if the corpus were ever
  * reduced to one row, and would certify a broken encoder.
  */
+/**
+ * **The name's characters did not move when its halves stopped being heap numbers.** The shipped encoder writes a half
+ * of 2³¹ or more in two small-integer pieces, to keep `toString(36)` off the double path. This row holds it to the old
+ * one-call expression over a million texts: the reference is this file's own FNV-1a in limbs, which is independent of
+ * the bundle. CONTROLS: both of the encoder's branches ran (at least a quarter of all halves each, with exact counts in
+ * the message), and a reference broken by one in the low digits is caught, so the comparison can fail.
+ */
+test('the name is the old one-call base36 form for every half, small or not', () => {
+  const limbs = (text) => {
+    let a0 = 0x2325, a1 = 0x8422, a2 = 0x9ce4, a3 = 0xcbf2;
+    for (let i = 0; i < text.length; i++) {
+      a0 ^= text.charCodeAt(i) & 0xffff;
+      const c0 = a0 * 0x1b3, c1 = a1 * 0x1b3 + (c0 >> 16), c2 = a2 * 0x1b3 + a0 * 0x100 + (c1 >> 16);
+      const c3 = a3 * 0x1b3 + a1 * 0x100 + (c2 >> 16);
+      a0 = c0 & 0xffff; a1 = c1 & 0xffff; a2 = c2 & 0xffff; a3 = c3 & 0xffff;
+    }
+    return [a0, a1, a2, a3];
+  };
+  const old = (hi, lo, broken = 0) => (hi * 65536 + lo + broken).toString(36).padStart(7, '0');
+  const N = 1_000_000;
+  let heap = 0, small = 0, caught = 0;
+  for (let i = 0; i < N; i++) {
+    const text = `vm${i.toString(36)}{opacity:${i % 97}}`;
+    const [a0, a1, a2, a3] = limbs(text);
+    const name = keyframeRegistry.contentHash(text);
+    if (name !== old(a1, a0) + old(a3, a2)) assert.fail(`text ${JSON.stringify(text)}: ${name} vs ${old(a1, a0) + old(a3, a2)}`);
+    for (const hi of [a1, a3]) if (hi >= 0x8000) heap++; else small++;
+    if (a1 >= 0x8000 && i % 1000 === 0 && name !== old(a1, a0, 1) + old(a3, a2)) caught++;
+  }
+  assert.ok(heap >= N / 2 && small >= N / 2, `both branches ran: ${heap} heap halves, ${small} small, of ${2 * N}`);
+  assert.ok(caught > 0, `the planted off-by-one reference was caught ${caught} times`);
+});
+
 test('the decoder distinguishes names', () => {
   assert.notEqual(decodeToHex(keyframeRegistry.contentHash('a')), decodeToHex(keyframeRegistry.contentHash('b')));
   assert.equal(decodeToHex('0'.repeat(14)), '0'.repeat(16), 'the all-zero name decodes to zero');
