@@ -46,7 +46,13 @@ On the `<table data-vera-table>`:
 | `data-sticky="header"`, `"column"`, `"header column"` | the `<thead>`, the first cell of each row, or both stay in view |
 
 On a cell, `data-numeric` aligns it at the end with digits of one width: write it on the `<th>` and on each cell under it.
-Every rule has zero specificity, so yours win. `data-vera-look="none"` on the table drops the look and keeps the behavior. No
+Every rule sits in `@layer vera` with zero specificity, so a rule of yours wins, a `:where()` one too; a rule in a layer of
+your own wins once you declare the order first: `@layer vera, yours;`. `data-vera-look="none"` on the table, or on any
+ancestor (one on `<body>` turns every table's look off), drops the look and keeps the behavior; the scrolling wrapper keeps
+its focus ring, its only sign of focus. The look needs cascade layers (Chrome 99, Firefox 97, Safari 15.4); the switch on an
+ancestor also needs container style queries on custom properties (Chrome 111, Firefox 151, Safari 18), and an engine without
+them keeps the look and the switch on the table itself. Turning the look off from an ancestor restyles every table under it
+once. No
 rule changes the `display` of a table, a row or a cell, and there is no stacked layout for narrow screens: use the wrapper.
 
 **Sticky** follows the nearest scroller. In the wrapper below, a sticky header needs the wrapper to be the one that scrolls: give it

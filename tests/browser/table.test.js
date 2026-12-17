@@ -160,6 +160,46 @@ it('the look changes no display of the table: every box is as an unmarked table 
   expect([padding(none.querySelector('tbody td')), padding(marked.querySelector('td td'))], ON).to.deep.equal([usual, usual]);
 });
 
+const USUAL = '<table><tbody><tr><td>x</td></tr></tbody></table>';
+const cellPadding = (at) => style(at.querySelector('tbody td')).paddingInlineStart;
+
+it('look none drops the look on the table and from any ancestor; no attribute keeps it (CONTROL)', () => {
+  const box = place(`<div>${table()}</div><div data-vera-look="none"><div>${table()}</div></div><div>${table('data-vera-look="none"')}</div>${USUAL}`);
+  const [plain, around, own, usual] = [...box.querySelectorAll(':scope > div table, :scope > table')].map(cellPadding);
+  expect(plain, `${ON}: CONTROL, the look is on`).to.not.equal(usual);
+  expect([own, around], `${ON}: the table's own switch, then an ancestor's`).to.deep.equal([usual, usual]);
+});
+
+it('an engine without style queries keeps the look under a switched-off ancestor, and the table\'s own switch still drops it', () => {
+  const layer = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).find((rule) => rule instanceof CSSLayerBlockRule && rule.name === 'vera');
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(layer.cssText);
+  const rules = sheet.cssRules[0].cssRules;
+  const queries = [...rules].flatMap((rule, i) => (rule instanceof CSSContainerRule ? [i] : []));
+  expect(queries.length, `${ON}: CONTROL, the look carries one style query`).to.equal(1);
+  const host = place('');
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<div data-vera-look="none">${table()}</div>${table('data-vera-look="none"')}${table()}${USUAL}`;
+  root.adoptedStyleSheets = [sheet];
+  const [around, own, plain, usual] = [...root.querySelectorAll('table')].map(cellPadding);
+  expect(plain, `${ON}: CONTROL, the look is on in the copy`).to.not.equal(usual);
+  expect(around, `${ON}: CONTROL, the full copy drops the look from the ancestor`).to.equal(usual);
+  sheet.cssRules[0].deleteRule(queries[0]);
+  const [aroundOld, ownOld, plainOld] = [...root.querySelectorAll('table')].map(cellPadding);
+  expect(plainOld, `${ON}: CONTROL, the look is on`).to.not.equal(usual);
+  expect([aroundOld, ownOld], `${ON}: the ancestor's switch is inert, the table's own works`).to.deep.equal([plainOld, usual]);
+  expect(own, ON).to.equal(usual);
+});
+
+it('an author rule wins over the look, a :where() one too; an author layer wins once declared after vera (CONTROL: undeclared, it loses)', () => {
+  const box = place(`<style>:where(.author-wins td){padding-inline-start:3px}@layer mine{:where(.author-layer td){padding-inline-start:5px}}</style>${table('class="author-wins"')}${table('class="author-layer"')}${table()}`);
+  const [where, layered, plain] = [...box.querySelectorAll('table')].map(cellPadding);
+  expect(where, `${ON}: a zero-specificity author rule`).to.equal('3px');
+  expect(layered, `${ON}: CONTROL, an author layer declared before vera loses`).to.equal(plain);
+  box.querySelector('style').prepend('@layer vera, mine;');
+  expect(cellPadding(box.querySelectorAll('table')[1]), `${ON}: declared after vera, it wins`).to.equal('5px');
+});
+
 it('the sign is both triangles where a column can be sorted and one where it is, as wide, so nothing moves; a hidden button is hidden', async () => {
   const box = place(table());
   const [name, total] = box.querySelectorAll('button');

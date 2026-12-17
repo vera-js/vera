@@ -19,6 +19,14 @@ import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/com
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTableLook$';
 
+/**
+ * The switch, read on the table itself by every selector and from an ancestor by a style query: `data-vera-look="none"`
+ * sets this property, inheritance carries it down, and the query reverts this layer on exactly the look's own selectors,
+ * so what shows is the engine's own table, as with no sheet. A query asks an element's parent, which is why the table's own
+ * rules test the table as well. An engine without style queries drops only that block: it keeps the look, and the switch on
+ * the table still works. No selector tests an ancestor.
+ */
+const OFF = '--_vera-look';
 const at = (inside = '', more = ''): string => `:where([data-vera-table]:not([data-vera-look="none"])${more}${inside})`;
 const CELL = '>:is(thead,tbody,tfoot)>tr>:is(td,th)';
 const SORT = '>thead>tr>th [data-vera-part="sort"]';
@@ -31,10 +39,11 @@ const FIRST = `${CELL}:nth-child(1 of :not([hidden]))`;
 /** CSS's escape for a new line, inside a string. */
 const LINE = '\\a ';
 
-export const LOOK =
+const RULES =
   `:where([data-vera-table-scroll]){position:relative;overflow:auto;max-inline-size:100%}` +
   /** Inside the edge: the wrapper's own box may be cut by what is around it. */
   `:where([data-vera-table-scroll]:focus-visible){outline:2px solid ${FOCUS};outline-offset:-2px}` +
+  `@media print{:where([data-vera-table-scroll]){overflow:visible}}` +
   `${at()}{isolation:isolate;border-collapse:separate;border-spacing:0;inline-size:100%;color:${FG}}` +
   `${at('>caption')}{padding-block:.5em;font-weight:600;text-align:start}` +
   `${at(CELL)}{padding:.5em .75em;border:0 solid ${BORDER};border-block-end-width:1px;text-align:start;vertical-align:top}` +
@@ -63,7 +72,20 @@ export const LOOK =
   /** Stripes and a row's tint go with every other background, so each row keeps a line; the checked box says which is selected. */
   `@media (forced-colors:active){${at(CELL)}{border-color:CanvasText;border-block-end-width:1px}${at(`${SORT}:is(:disabled,[aria-disabled="true"])`)}{color:GrayText}}` +
   /** On paper nothing scrolls or sticks; the browser repeats the `<thead>` on each page by itself. */
-  `@media print{:where([data-vera-table-scroll]){overflow:visible}${at('>thead')},${at(FIRST)}{position:static}${at('>:is(thead,tbody,tfoot)>tr')}{break-inside:avoid}` +
+  `@media print{${at('>thead')},${at(FIRST)}{position:static}${at('>:is(thead,tbody,tfoot)>tr')}{break-inside:avoid}` +
   `${at('>thead>tr>th:not([aria-sort="ascending"],[aria-sort="descending"]) [data-vera-part="sort"]')}::after{content:none}}` +
   /** Last: the button's display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-table] [data-vera-part="sort"][hidden]:not([hidden="until-found"])){display:none}';
+
+/**
+ * Every part the look styles, once: each rule above narrows one of these by the table's own attributes or a state, so
+ * reverting these reverts them all, and an element the layer does not style is left as it was. The wrapper's rules and
+ * the hidden sort button's are not the look's and stay, as with the switch on the table.
+ */
+const OWN = [
+  at(), at('>caption'), at('>thead'), at('>:is(thead,tbody,tfoot)>tr'), at(CELL),
+  at('>tbody :is(a,button,input,select,textarea,[tabindex])'), at(SORT), `${at(SORT)}::after`,
+];
+
+export const LOOK =
+  `@layer vera{${RULES}:where([data-vera-look="none"]){${OFF}:none}@container style(${OFF}:none){${OWN.join(',')}{all:revert-layer}}}`;
