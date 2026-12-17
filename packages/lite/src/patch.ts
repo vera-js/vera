@@ -556,6 +556,8 @@ const attrPart = (element: Element, name: string, statics: string[]): Part => {
   const property = prefix === '.' || prefix === '!';
   const key = property ? real : name;
   const check = /*@__NOINLINE__*/ urlCheck(key);
+  /** Read once: `localName` is a DOM accessor, and the refusals and `custom` below each ask it. */
+  const local = element.localName;
   /**
    * Refused, as core refuses them: `.__proto__` would replace the element's prototype; a bound inline handler or `srcdoc`
    * attribute would run its value as code or markup; a `<script>`'s URL (`src`; SVG's `href`) chooses the code it runs, and
@@ -564,9 +566,9 @@ const attrPart = (element: Element, name: string, statics: string[]): Part => {
    * Kept a CALL, never pasted in (CLAUDE.md, the one-caller rule): as this function's only caller, the minifier would
    * substitute it here as an arrow made and invoked on every call — every attribute hole created (both checks).
    */
-  if ((property ? real === '__proto__' : /*@__NOINLINE__*/ refusedName(name)) || (element.localName === 'script' && (check === SCRIPT_URL || property)) || (element.localName === 'base' && check === SCRIPT_URL) || (element.localName === 'meta' && refusedMeta(key, element.hasAttribute('http-equiv')))) return () => {};
+  if ((property ? real === '__proto__' : /*@__NOINLINE__*/ refusedName(name)) || (local === 'script' && (check === SCRIPT_URL || property)) || (local === 'base' && check === SCRIPT_URL) || (local === 'meta' && refusedMeta(key, element.hasAttribute('http-equiv')))) return () => {};
   /** A component's URL-named property is its own business (often an object): only a string is checked there (core's). */
-  const custom = property && element.localName.includes('-');
+  const custom = property && local.includes('-');
   const whole = statics.length === 2 && !statics[0] && !statics[1];
   /** Development: the script URL last refused, so a refusal is said each time the value changes (core's rule). */
   let refused: unknown;
