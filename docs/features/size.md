@@ -14,14 +14,14 @@ tree-shaken, gzipped:
 | Framework | gzip | vs smallest |
 | --- | ---: | ---: |
 | Van.js | 1 219 B | 1.0x |
-| Solid *(needs a compiler)* | 4 446 B | 3.6x |
+| Solid *(needs a compiler)* | 4 642 B | 3.8x |
 | Lit | 5 871 B | 4.8x |
 | Preact + signals | 6 031 B | 4.9x |
 | petite-vue | 7 258 B | 6.0x |
 | **VeraJS + lit-html** | **10 108 B** | 8.3x |
 | **VeraJS + own renderer** | **13 402 B** | 11.0x |
 | Alpine.js | 19 438 B | 15.9x |
-| Vue | 25 259 B | 20.7x |
+| Vue | 26 618 B | 21.8x |
 | React | 60 356 B | 49.5x |
 <!--/size:table.evidence-->
 
@@ -89,7 +89,7 @@ so the README's own counter did not work. It was removed rather than repaired.)*
 claim to be smallest. Both are fair trades to explain: Van.js has no keyed reconciliation, so any
 list change rebuilds the list; Solid needs its compiler.
 
-**The Solid comparison, stated precisely:** Solid is <!--size:app.solid.bytes-->4 446 B<!--/size:app.solid.bytes--> and requires its compiler;
+**The Solid comparison, stated precisely:** Solid is <!--size:app.solid.bytes-->4 642 B<!--/size:app.solid.bytes--> and requires its compiler;
 VeraJS + own renderer is <!--size:app.bytes-->13 402 B<!--/size:app.bytes--> and requires nothing. That is the price of needing no
 toolchain — say it exactly that way, because a reader who checks will find the numbers.
 
@@ -156,18 +156,18 @@ describing the bytes honestly.)*
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 4 185 B | the remote pack — server-driven interactions |
-| `@verajs/motion/ssr` | 13 608 B | renderMotion — mark a server document, emit its sheet |
-| `@verajs/motion` | 3 299 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
-| `@verajs/motion/transition` | 911 B | the play-once driver — the trigger and the transition rules |
-| `@verajs/motion/scroll` | 23 286 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
+| `@verajs/motion/ssr` | 14 126 B | renderMotion — mark a server document, emit its sheet |
+| `@verajs/motion` | 3 376 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
+| `@verajs/motion/transition` | 936 B | the play-once driver — the trigger and the transition rules |
+| `@verajs/motion/scroll` | 23 963 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
 | `@verajs/motion/paint` | 452 B | the paint vocabulary for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |
-| `@verajs/motion/sequence` | 4 650 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |
-| `@verajs/motion/split` | 4 224 B | split an element's text into chars, words or lines, each piece animated |
-| `@verajs/motion/host-ssr` | 4 933 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
+| `@verajs/motion/sequence` | 4 697 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |
+| `@verajs/motion/split` | 4 268 B | split an element's text into chars, words or lines, each piece animated |
+| `@verajs/motion/host-ssr` | 5 080 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
 | `@verajs/motion/presets` | 490 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
-| `@verajs/motion/starter` | 6 014 B | the reveal page in one file: the kernel, the lean host, play-once and presets |
+| `@verajs/motion/starter` | 6 106 B | the reveal page in one file: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 366 B | staggered children for the lean host |
 | `@vera-components/select` | 11 328 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox |
 | `@vera-components/select/elements` | 11 266 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |

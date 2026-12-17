@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-16",
+  "taken": "2026-12-17",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -143,8 +143,8 @@
       "gzip": 14126
     },
     "motion-host": {
-      "raw": 7290,
-      "gzip": 3359
+      "raw": 7337,
+      "gzip": 3376
     },
     "motion-transition": {
       "raw": 1875,
@@ -171,8 +171,8 @@
       "gzip": 4268
     },
     "motion-host-ssr": {
-      "raw": 13947,
-      "gzip": 5065
+      "raw": 13994,
+      "gzip": 5080
     },
     "motion-presets": {
       "raw": 1353,
@@ -183,8 +183,8 @@
       "gzip": 389
     },
     "motion-starter": {
-      "raw": 14609,
-      "gzip": 6014
+      "raw": 14851,
+      "gzip": 6106
     },
     "motion-stagger": {
       "raw": 552,
@@ -229,8 +229,8 @@
     {
       "name": "Solid",
       "note": "solid-js runtime + web (needs a compiler)",
-      "raw": 11119,
-      "gzip": 4446,
+      "raw": 11673,
+      "gzip": 4642,
       "deps": 3,
       "depsThirdParty": 3,
       "depsThirdPartyNames": [
@@ -314,8 +314,8 @@
     {
       "name": "Vue",
       "note": "vue runtime + reactivity",
-      "raw": 63617,
-      "gzip": 25259,
+      "raw": 67305,
+      "gzip": 26618,
       "deps": 22,
       "depsThirdParty": 22,
       "depsThirdPartyNames": [
