@@ -301,7 +301,7 @@ describe('alert: motion', () => {
     ]);
   });
 
-  it('a close that does not move reads no layout: under reduced motion and with the look off (CONTROL: a moving close reads three)', async () => {
+  it('a close that does not move reads no layout: under reduced motion, with the look off and with the motion off (CONTROL: a moving close reads three)', async () => {
     const reads = { count: 0 };
     const rect = Element.prototype.getBoundingClientRect;
     const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
@@ -322,6 +322,7 @@ describe('alert: motion', () => {
     try {
       expect(await closeOne(''), 'CONTROL: the height and the two layouts').to.equal(3);
       expect(await closeOne('data-vera-look="none"'), 'the look off').to.equal(0);
+      expect(await closeOne('data-vera-motion="none"'), 'the motion off').to.equal(0);
       await emulateMedia({ reducedMotion: 'reduce' });
       try {
         expect(await closeOne(''), 'reduced motion').to.equal(0);
@@ -331,6 +332,26 @@ describe('alert: motion', () => {
     } finally {
       Element.prototype.getBoundingClientRect = rect;
       Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height);
+    }
+  });
+
+  it('with data-vera-motion="none" on it or around it, it keeps its look and nothing animates as it comes in or closes (CONTROL: without it both animate)', async () => {
+    for (const [label, around, own, moves] of [['CONTROL: default', '', false, true], ['on it', '', true, false], ['around it', ' data-vera-motion="none"', false, false]]) {
+      place(`<div${around}><div id="host"></div></div><p id="after">After</p>`);
+      const alert = document.createElement('vera-alert');
+      if (own) alert.setAttribute('data-vera-motion', 'none');
+      alert.innerHTML = `<p>Going</p>${CLOSE}`;
+      box.querySelector('#host').append(alert);
+      await until(() => alert.hasAttribute('data-vera-alert'), 'connected', 3000);
+      expect(getComputedStyle(alert).borderInlineStartWidth, `${label}: the look`).to.equal('4px');
+      expect(alert.getAnimations().length > 0, `${label}: animates coming in`).to.equal(moves);
+      await frames(3);
+      let closed = false;
+      alert.addEventListener('alertclose', () => (closed = true));
+      alert.querySelector('button').click();
+      await frames(1);
+      expect(alert.getAnimations().length > 0, `${label}: animates closing`).to.equal(moves);
+      await until(() => closed, 'alertclose', 3000);
     }
   });
 

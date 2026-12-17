@@ -14,6 +14,8 @@ import { ACCENT, BORDER, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SUCCESS, SU
 export const SHEET = '_$veraAlertLook$';
 
 const ON = '[data-vera-alert]:not([data-vera-look="none"])';
+/** Where the motion runs: the look on, and no `data-vera-motion="none"` on it or around it (the look stays, the motion goes). */
+const MOVES = `${ON}:not([data-vera-motion="none"],[data-vera-motion="none"] *)`;
 /** The motion's time and curve, each a public property: `--vera-alert-duration`, `--vera-alert-easing`. */
 const TIME = 'var(--vera-alert-duration,.2s)';
 const MOTION = `${TIME} var(--vera-alert-easing,ease)`;
@@ -42,13 +44,13 @@ export const LOOK =
   /**
    * Motion: one added after the page, or shown again, comes in with a short slide; a closed one goes out toward its inline
    * end and gives back its height, so what follows it moves up by layout. The height is the element's one measurement, at
-   * close (`--_vera-alert-height`). Under reduced motion it changes at once.
+   * close (`--_vera-alert-height`). Under reduced motion, or with `data-vera-motion="none"`, it changes at once.
    */
   '@media (prefers-reduced-motion:no-preference){' +
-  `:where(${ON}){--_vera-alert-moves:1;transition:opacity ${MOTION},translate ${MOTION}}` +
-  `@starting-style{:where(${ON}[data-vera-alert-entering]){opacity:0;translate:0 .5rem}}` +
-  `:where(${ON}[data-vera-alert-leaving]){opacity:0;translate:${FAR} 0;overflow:hidden;animation:vera-alert-collapse ${MOTION} ${TIME} both}` +
-  `:where(${ON}[data-vera-alert-leaving]:dir(rtl)){translate:calc(-1*${FAR}) 0}` +
+  `:where(${MOVES}){--_vera-alert-moves:1;transition:opacity ${MOTION},translate ${MOTION}}` +
+  `@starting-style{:where(${MOVES}[data-vera-alert-entering]){opacity:0;translate:0 .5rem}}` +
+  `:where(${MOVES}[data-vera-alert-leaving]){opacity:0;translate:${FAR} 0;overflow:hidden;animation:vera-alert-collapse ${MOTION} ${TIME} both}` +
+  `:where(${MOVES}[data-vera-alert-leaving]:dir(rtl)){translate:calc(-1*${FAR}) 0}` +
   '@keyframes vera-alert-collapse{from{block-size:var(--_vera-alert-height)}' +
   'to{block-size:0;margin-block:0 var(--_vera-alert-rest,0px);padding-block:0;border-block-width:0}}}' +
   /** The two layouts read at close (the element's `restOf`): collapsed as the motion ends, then gone. */

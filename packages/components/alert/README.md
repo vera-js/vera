@@ -36,7 +36,8 @@ document.body.innerHTML = `
   with the page is already in place and does not move. Closed, it goes out toward its inline end and gives back its height,
   so what follows moves up, then it is `hidden` and `alertclose` fires, the motion's length after the press (about .4s).
   An app that acts at the press itself listens for `beforealertclose`, which fires at once. `--vera-alert-duration` (.2s), `--vera-alert-easing`
-  (ease) and `--vera-alert-distance` (its own width; negative goes the other way) tune it. Under reduced motion it changes at once.
+  (ease) and `--vera-alert-distance` (its own width; negative goes the other way) tune it. Under reduced motion it changes at once, and so does an alert with `data-vera-motion="none"` on it or on any
+  ancestor (once on `<body>` for the page), which keeps its look and drops only the motion: it then costs what it would with no motion at all.
 - **Presets of your own:** any other `variant` is yours, colored by one rule setting `--vera-alert-accent`:
   `vera-alert[variant="brand"]{--vera-alert-accent:rebeccapurple}`. Give it a `variant-label` too: a variant of yours has no
   word of its own, and color is never the only sign.

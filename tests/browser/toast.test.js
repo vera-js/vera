@@ -520,6 +520,36 @@ describe('toast: motion', () => {
     return seen;
   };
 
+  it('data-vera-motion="none" on a region or around it keeps the look; its toasts read no layout and nothing animates (CONTROL: without it)', async () => {
+    const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+    const reads = { count: 0 };
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { reads.count++; return height.get.call(this); } });
+    try {
+      for (const [label, markup, moves] of [
+        ['CONTROL: default', '<vera-toast></vera-toast>', true],
+        ['on the region', '<vera-toast data-vera-motion="none"></vera-toast>', false],
+        ['around it', '<div data-vera-motion="none"><vera-toast></vera-toast></div>', false],
+      ]) {
+        place(markup);
+        const handle = toast('Going', { duration: Infinity, in: region });
+        const node = last();
+        /** The entry starts at the first style update after the toast is shown, so count after a frame. */
+        await frames(1);
+        expect(node.getAnimations().length > 0, `${label}: animates coming in`).to.equal(moves);
+        await is(node, 'shown');
+        expect(getComputedStyle(node).display, `${label}: the look`).to.equal('flex');
+        reads.count = 0;
+        handle.close();
+        expect(reads.count, `${label}: the height read at close`).to.equal(moves ? 1 : 0);
+        await frames(1);
+        expect(node.getAnimations().length > 0, `${label}: animates closing`).to.equal(moves);
+        await is(node, 'closed');
+      }
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height);
+    }
+  });
+
   it('a closing toast goes out toward its own corner: right from the end, left from the start (CONTROL: the start corner)', async () => {
     for (const [placement, sign] of [['bottom-end', 1], ['bottom-start', -1]]) {
       place(`<vera-toast placement="${placement}"></vera-toast>`);

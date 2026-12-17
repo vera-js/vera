@@ -18,6 +18,8 @@ export const SHEET = '_$veraToastLook$';
 const REGION = '[data-vera-toast]';
 const TOAST = '[data-vera-toast-state]';
 const LOOK_ON = `${REGION}:not([data-vera-look="none"])>${TOAST}`;
+/** Where the motion runs: the look on, and no `data-vera-motion="none"` on the region or around it (the look stays, the motion goes). */
+const MOVES = `${REGION}:not([data-vera-look="none"]):not([data-vera-motion="none"],[data-vera-motion="none"] *)>${TOAST}`;
 const CONTROL = ':where([data-vera-part="action"],[data-vera-part="close"])';
 
 /** The motion's time and curve, each a public property: `--vera-toast-duration`, `--vera-toast-easing`. */
@@ -65,11 +67,11 @@ export const LOOK =
   `:where(${REGION}[placement="bottom"]){--_vera-toast-out:0 ${FAR}}` +
   `:where(${REGION}[placement="top"]){--_vera-toast-out:0 calc(-1*${FAR})}` +
   '@media (prefers-reduced-motion:no-preference){' +
-  `:where(${LOOK_ON}){--_vera-toast-moves:1;transition:opacity ${MOTION},translate ${MOTION}}` +
-  `:where(${LOOK_ON}[data-vera-toast-state="leaving"]){opacity:0;translate:var(--_vera-toast-out);overflow:hidden;` +
+  `:where(${MOVES}){--_vera-toast-moves:1;transition:opacity ${MOTION},translate ${MOTION}}` +
+  `:where(${MOVES}[data-vera-toast-state="leaving"]){opacity:0;translate:var(--_vera-toast-out);overflow:hidden;` +
   `animation:vera-toast-collapse ${MOTION} ${TIME} both}` +
   '@keyframes vera-toast-collapse{from{block-size:var(--_vera-toast-height)}' +
   'to{block-size:0;min-block-size:0;margin-block:0;padding-block:0;border-block-width:0}}' +
-  `@starting-style{:where(${LOOK_ON}[data-vera-entering]){opacity:0;translate:0 .5rem}` +
-  `:where(${REGION}[placement^="top"]:not([data-vera-look="none"])>${TOAST}[data-vera-entering]){translate:0 -.5rem}}}` +
+  `@starting-style{:where(${MOVES}[data-vera-entering]){opacity:0;translate:0 .5rem}` +
+  `:where(${REGION}[placement^="top"]:not([data-vera-look="none"]):not([data-vera-motion="none"],[data-vera-motion="none"] *)>${TOAST}[data-vera-entering]){translate:0 -.5rem}}}` +
   `@media (forced-colors:active){:where(${LOOK_ON}){border-color:CanvasText}}`;
