@@ -173,8 +173,13 @@ export const setup = (host: ToastHost) => {
     stop(entry);
     handOn(toast);
     toast.removeAttribute('data-vera-entering');
-    /** The height it gives back as it leaves, read once: the sheet collapses it from there (a height of auto does not animate). */
-    (toast as HTMLElement).style.setProperty('--_vera-toast-height', `${(toast as HTMLElement).offsetHeight}px`);
+    /**
+     * The height it gives back as it leaves, read once: the sheet collapses it from there (a height of auto does not
+     * animate). Only a close that moves reads a layout: the sheet marks the motion (`--_vera-toast-moves`, a style read),
+     * so under reduced motion or with the look off nothing is measured (Chromium: ~0.3 ms a close where nothing moves).
+     */
+    if (win.getComputedStyle(toast).getPropertyValue('--_vera-toast-moves') !== '')
+      (toast as HTMLElement).style.setProperty('--_vera-toast-height', `${(toast as HTMLElement).offsetHeight}px`);
     setState(toast, entry, 'leaving');
     afterMotion(toast, () => {
       /** Its text changed while it was leaving, so it is showing again; or the page removed it. */

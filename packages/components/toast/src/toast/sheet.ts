@@ -65,7 +65,7 @@ export const LOOK =
   `:where(${REGION}[placement="bottom"]){--_vera-toast-out:0 ${FAR}}` +
   `:where(${REGION}[placement="top"]){--_vera-toast-out:0 calc(-1*${FAR})}` +
   '@media (prefers-reduced-motion:no-preference){' +
-  `:where(${LOOK_ON}){transition:opacity ${MOTION},translate ${MOTION}}` +
+  `:where(${LOOK_ON}){--_vera-toast-moves:1;transition:opacity ${MOTION},translate ${MOTION}}` +
   `:where(${LOOK_ON}[data-vera-toast-state="leaving"]){opacity:0;translate:var(--_vera-toast-out);overflow:hidden;` +
   `animation:vera-toast-collapse ${MOTION} ${TIME} both}` +
   '@keyframes vera-toast-collapse{from{block-size:var(--_vera-toast-height)}' +
