@@ -9,12 +9,8 @@
  *
  * Mirrors `ci.yml` so a green run here means a green run there.
  */
-import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { npmCommand } from './npm.mjs';
-import { join } from 'node:path';
 import { heavyBatch } from './heavy-batch.mjs';
+import { duration, runSteps } from './run-steps.mjs';
 import { canonicalCwd } from './fs-path.mjs';
 
 /** Every child inherits the canonical cwd, whichever shell launched this (scripts/fs-path.mjs). */
@@ -91,67 +87,13 @@ const steps = [
 ];
 
 /**
- * Lines worth surfacing from anywhere in a failed step's output, not just the end of it.
- *
- * The tail is the right default — most tools put their summary last — but `@web/test-runner` does
- * not: it prints a session's error **above** the per-browser progress bars and the final summary. So
- * for two occurrences of the random browser failure the one line naming the cause was pushed out of
- * a twelve-line tail, and the flake stayed undiagnosed for want of output that had existed and been
- * discarded. A gate that reports a failure it has made unreadable is most of the way to a gate that
- * reports nothing.
+ * The gate is a heavy batch: caffeinated, paused and thermal-gated before every step (see `heavy-batch.mjs`). Its pause
+ * before the first step is timed here, and each later wait by `runSteps`, so a slow gate shows where the time went.
  */
-const NOTABLE = /\berror\b|timed out|timeout|did not (start|finish)|unable to (create|start)|unhandled|uncaught/i;
-
-/** Kept out of the repo: files appearing and vanishing in the tree are what broke `tests/walk.mjs`. */
-const logPath = (name) => join(tmpdir(), `vera-gate-${name.replace(/[^a-z0-9]+/gi, '-')}-${process.pid}.log`);
-
-/** The gate is a heavy batch: caffeinated, paused and thermal-gated before every step (see `heavy-batch.mjs`). */
+const begun = performance.now();
 const cool = heavyBatch('gate');
+const paused = performance.now() - begun;
+if (paused >= 1000) console.log(`  (batch pause took ${duration(paused)})`);
 
-let failed = 0;
-for (const [name, command, args] of steps) {
-  cool(name);
-  process.stdout.write(`  ${name.padEnd(26)}`);
-  /**
-   * A buffer far above any step's output (2026-11-17): at spawnSync's default 1 MiB, the development suite's output
-   * (1.05 MB) got the step KILLED mid-run, and its log simply stopped, with no summary and no cause. A spawn error is
-   * printed as the step's first line, so a killed or unstartable step names why.
-   */
-  /** npm and npx through `npmCommand`, which Windows needs (`scripts/npm.mjs`); everything else as named. */
-  const [file, argv] = command === 'npm' || command === 'npx' ? npmCommand(command, args) : [command, args];
-  const run = spawnSync(file, argv, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  if (run.status === 0) {
-    console.log('✓');
-    continue;
-  }
-  failed++;
-  console.log('✗');
-  if (run.error) console.log(`      spawn: ${run.error.code ?? ''} ${run.error.message}`);
-
-  const full = ((run.stdout ?? '') + (run.stderr ?? '')).trimEnd();
-  const lines = full.split('\n');
-  const tail = lines.slice(-12);
-
-  /** Deduped against the tail, so a summary line that already prints is not repeated. */
-  const seen = new Set(tail);
-  const notable = lines.filter((line) => NOTABLE.test(line) && !seen.has(line)).slice(0, 10);
-  if (notable.length) {
-    console.log('      — elsewhere in the output —');
-    console.log(notable.map((line) => `      ${line}`).join('\n'));
-    console.log('      — end of output —');
-  }
-
-  console.log(tail.map((line) => `      ${line}`).join('\n'));
-
-  /** The whole thing, always, because the two filters above are guesses and the file is not. */
-  const path = logPath(name);
-  try {
-    writeFileSync(path, full);
-    console.log(`      full output: ${path}`);
-  } catch (error) {
-    console.log(`      (could not write the full output: ${error.message})`);
-  }
-}
-
-console.log(failed ? `\n  ${failed} step(s) failed.` : '\n  gate clean.');
+const failed = runSteps(steps, { cool });
 process.exit(failed ? 1 : 0);
