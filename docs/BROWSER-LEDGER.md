@@ -1686,6 +1686,14 @@ from another machine, or after that is undone, has a variable changed.
   Consequence: an inlining check that gates a decision reads the deterministic mode, runs the base twice as its own
   control, and reports the default mode over several runs without gating on it. It also reads V8's "cannot consider
   … for inlining" reasons, which hold in either mode, so it still sees a function pushed out by size.
+- **V8 writes `Number#toString(36)` of an integer at or above 2³¹ through a slower path than one below it.** Node's V8
+  under cachegrind (the counter VM, x86-64; two N pairs per arm, converged): motion's rule-name half, a 32-bit value
+  written as seven base36 characters, cost 6 858 instructions a call when the half was at least 2³¹ (a heap number)
+  against 4 771 below it. Writing such a half as two integers below 2³¹ (q = hi + ⌊t / 46656⌋ and r = t mod 46656, with
+  t = hi·18880 + lo) gives the same characters for 5 167. How many of a page's halves cross 2³¹ changes with the names
+  alone: a server render of 100 elements moved 1–2% between name sets with identical code (jsdom, Node 24, 2026-12-17).
+  SpiderMonkey and JavaScriptCore: not measured. Consequence: `contentHash` writes a half below 2³¹ directly and splits
+  one above it (a branch that costs a small half 0.13%). (2026-12-17.)
 
 ## Test environments
 
