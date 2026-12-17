@@ -28,7 +28,7 @@ import { STAGGER_PROPERTY } from './registry.js';
 import { SEEK_REST } from './rest.js';
 
 import { pageProblem, problemLine, registerVocabulary, setProblemReporter } from './schema.js';
-import type { DroppedElement, Generated, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
+import type { DroppedElement, Generated, MotionServerPage, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
 import { accept } from './host/register.js';
 import type { VocabularyItem } from './host/vocabulary.js';
 
@@ -252,6 +252,9 @@ const emitDiagnostics = (
  *
  * Closed shadow roots are invisible here exactly as the platform hides them; their elements keep
  * the client-only behavior.
+ *
+ * **It takes a `Document` or a page `parsePage` parsed** (`MotionServerPage`): the cast below widens the parameter
+ * TYPE only; the body reads nothing a page lacks, and no byte changes.
  */
 export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): RenderMotionReport => serveMotion(doc, options, null);
 
@@ -465,4 +468,4 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
   emitDiagnostics(doc, problems, options);
 
   return { rendered, skipped, rules, problems };
-};
+}) as (doc: Document | MotionServerPage, options?: RenderMotionOptions) => RenderMotionReport;

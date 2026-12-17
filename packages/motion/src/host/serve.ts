@@ -20,7 +20,7 @@ import { compile, isSetting, kindOf, kineticFrames, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { textSheet } from './text-sheet.js';
-import type { MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams } from '../types.js';
+import type { MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionServerPage } from '../types.js';
 
 /** The marker the client's delivery looks for (`deliver.ts`); the host's own, never classic's `"motion"`. */
 const MARK = 'host';
@@ -217,4 +217,4 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, option
 
   for (const { delivery, sheet } of sheets.values()) delivery.element.textContent = inert(sheet.cssText);
   return { rendered, skipped, problems };
-};
+}) as (doc: Document | MotionServerPage, options?: { readonly wire?: readonly unknown[] }) => RenderHostMotionReport;

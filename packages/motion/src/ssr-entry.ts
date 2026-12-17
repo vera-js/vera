@@ -16,3 +16,4 @@ export { renderMotion };
  *  none: the call's problems come back in its report. */
 export const renderHostMotion = serveWith((doc, options) => serveMotion(doc, { ...options, diagnostics: false }, 'host'));
 export type { RenderHostMotionOptions, RenderHostMotionReport } from './host/serve.js';
+export type { MotionServerPage } from './types.js';

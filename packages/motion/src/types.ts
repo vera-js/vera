@@ -951,6 +951,19 @@ export type RenderMotionOptions = {
   readonly nonce?: string;
 };
 
+/**
+ * **A parsed page, as a server pass takes one besides a `Document`** (2026-12-17): the shape `parsePage` from
+ * `@verajs/ssr` returns, described here because motion imports no other package's types. The pass reads `nodeType` to
+ * tell the page from a shadow root, writes its sheet into `head`, and queries the page; nothing else.
+ */
+export type MotionServerPage = {
+  readonly nodeType: 9;
+  readonly head: HTMLHeadElement;
+  readonly body: HTMLElement | null;
+  createElement<K extends keyof HTMLElementTagNameMap>(name: K): HTMLElementTagNameMap[K];
+  querySelectorAll(selector: string): Iterable<Element>;
+};
+
 /** What one pass did — counts for the caller's logs, problems for its diagnostics. */
 export type RenderMotionReport = {
   /** Elements marked and covered by emitted CSS. */

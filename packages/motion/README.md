@@ -237,9 +237,10 @@ text, audio; the attribute names a function and never contains one).
 first frame from emitted CSS before any JavaScript loads — the same output `renderMotion`
 produces on a live server. Any toolchain that ends in HTML files can run it as a build step.
 
-`renderMotion(document, { wire })` takes the rendered page as a full document: parse vera SSR's
-output (a string) with jsdom and pass that. The server DOM's global `document` is not the page and
-is refused (`motion-ssr-not-a-page`).
+`renderMotion(document, { wire })` takes the rendered page as a full document: parse the page
+around vera SSR's output (a string) with `parsePage` from `@verajs/ssr`, pass that, and serve
+`String(page)`; a page `parsePage` declines parses with jsdom instead. The server DOM's global
+`document` is not the page and is refused (`motion-ssr-not-a-page`).
 
 A text value (a color, a gradient, a shadow) and a `when` selector must close what they open and stay inside their own
 declaration; one that does not is refused on both sides and named in `problems`. An unquoted `url(a.png)` in a text row
