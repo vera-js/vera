@@ -139,6 +139,7 @@ test('an edit lands where it was made, and nothing else moves', () => {
   parsed.querySelector('p').setAttribute('class', 'lead');
   assert.equal(String(parsed), page('<title>t</title><meta name="x">', '<main><p class="lead">x</p></main>'));
   assert.equal(parsed.querySelectorAll('title, p').length, 2, 'queries walk the head, then the body');
+  assert.equal(parsed.querySelectorAll('title, p').item(1)?.localName, 'p', "a page's query answers with a collection, item() included");
   assert.equal(parsed.nodeType, 9);
 });
 
@@ -148,6 +149,22 @@ test('an edited interior is serialized; the one nobody edited keeps its own byte
   assert.equal(String(parsed), html, 'CONTROL: unedited, the entities come back as written');
   parsed.querySelector('p').setAttribute('id', 'x');
   assert.equal(String(parsed), page('<title>&copy; A</title>', '<p id="x">\u2014 x</p>'));
+});
+
+test("a registered component's tag in the page constructs nothing; createElement does (CONTROL)", () => {
+  /** A page is markup to edit, not a render: its custom elements stay inert, as innerHTML's parse leaves them. */
+  let made = 0;
+  customElements.define('page-spy-el', class extends HTMLElement {
+    constructor() {
+      super();
+      made++;
+    }
+  });
+  const parsed = parsePage(page('', '<page-spy-el><p>x</p></page-spy-el>'));
+  assert.equal(made, 0, 'the parse ran the constructor');
+  assert.equal(parsed.querySelectorAll('page-spy-el').length, 1, 'the element is in the tree');
+  parsed.createElement('page-spy-el');
+  assert.equal(made, 1, 'CONTROL: createElement constructs it, so the spy can see a construction');
 });
 
 test('two parses share nothing, and the global document is untouched', () => {

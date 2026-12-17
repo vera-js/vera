@@ -591,6 +591,8 @@ const asCollection = <T>(list: T[]): CollectionShim<T> => {
   Object.setPrototypeOf(list, COLLECTION_PROTOTYPE);
   return list as CollectionShim<T>;
 };
+/** For `parsePage` (page.ts): a page's query answers with the same collection an element's does (`item()` included). */
+export const pageCollection = asCollection;
 
 /** **Elements only** — what `children` and every element-wise accessor mean. */
 const elementsOf = (container: ContainerShim): CollectionShim<ElementShim> =>

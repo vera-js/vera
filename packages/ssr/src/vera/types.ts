@@ -132,8 +132,9 @@ export interface SsrPage {
   readonly body: HTMLElement;
   createElement<K extends keyof HTMLElementTagNameMap>(name: K): HTMLElementTagNameMap[K];
   createElement(name: string): HTMLElement;
-  querySelector(selector: string): Element | null;
-  querySelectorAll(selector: string): Element[];
+  /** The DOM's own signatures (a `NodeListOf` answers: a collection with `item()`, as an element's query gives). */
+  querySelector: ParentNode['querySelector'];
+  querySelectorAll: ParentNode['querySelectorAll'];
   /** The page: the doctype and the html, head and body tags as written, the head and body as they now stand. */
   toString(): string;
 }

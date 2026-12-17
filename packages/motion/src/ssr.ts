@@ -28,7 +28,7 @@ import { STAGGER_PROPERTY } from './registry.js';
 import { SEEK_REST } from './rest.js';
 
 import { pageProblem, problemLine, registerVocabulary, setProblemReporter } from './schema.js';
-import type { DroppedElement, Generated, MotionServerPage, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
+import type { DroppedElement, Generated, MotionServerPage, MotionServerTree, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
 import { accept } from './host/register.js';
 import type { VocabularyItem } from './host/vocabulary.js';
 
@@ -138,8 +138,8 @@ const collect = (sheet: Sheet, generated: Generated): boolean => {
  * `data-vm-sheet="motion"`, the whole-page `renderHostMotion` (`@verajs/motion/ssr`) one tagged `data-vm-pass="host"`.
  * Each call finds and rewrites only its own, so a re-run converges and never rewrites the other call's rules.
  */
-const sheetIn = (root: Document | ShadowRoot, pass: string | null): HTMLStyleElement | undefined => {
-  const parent = root.nodeType === 9 ? (root as Document).head : (root as ShadowRoot);
+const sheetIn = (root: MotionServerTree, pass: string | null): HTMLStyleElement | undefined => {
+  const parent = root.nodeType === 9 ? (root as Document | MotionServerPage).head : (root as ShadowRoot);
   for (const child of parent.children) {
     if ((child as HTMLElement).dataset?.['vmSheet'] === 'motion' && child.getAttribute('data-vm-pass') === pass) return child as HTMLStyleElement;
   }
@@ -152,13 +152,13 @@ const withNonce = <E extends Element>(style: E, nonce: string | undefined): E =>
   return style;
 };
 
-const styleIn = (root: Document | ShadowRoot, doc: Document, pass: string | null, nonce: string | undefined): HTMLStyleElement => {
+const styleIn = (root: MotionServerTree, doc: Document | MotionServerPage, pass: string | null, nonce: string | undefined): HTMLStyleElement => {
   let style = sheetIn(root, pass);
   if (!style) {
     style = doc.createElement('style');
     style.dataset['vmSheet'] = 'motion';
     if (pass !== null) style.setAttribute('data-vm-pass', pass);
-    (root.nodeType === 9 ? (root as Document).head : (root as ShadowRoot)).appendChild(style);
+    (root.nodeType === 9 ? (root as Document | MotionServerPage).head : (root as ShadowRoot)).appendChild(style);
   }
   return withNonce(style, nonce);
 };
@@ -200,7 +200,7 @@ export const inert = (css: string): string =>
  * not discover them one render at a time.
  */
 const emitDiagnostics = (
-  doc: Document,
+  doc: Document | MotionServerPage,
   problems: readonly { code: string; args: readonly string[] }[],
   options: RenderMotionOptions
 ): void => {
@@ -253,17 +253,16 @@ const emitDiagnostics = (
  * Closed shadow roots are invisible here exactly as the platform hides them; their elements keep
  * the client-only behavior.
  *
- * **It takes a `Document` or a page `parsePage` parsed** (`MotionServerPage`): the cast below widens the parameter
- * TYPE only; the body reads nothing a page lacks, and no byte changes.
+ * **It takes a `Document` or a page `parsePage` parsed** (`MotionServerPage`, typed through every helper it reaches).
  */
-export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): RenderMotionReport => serveMotion(doc, options, null);
+export const renderMotion = (doc: Document | MotionServerPage, options: RenderMotionOptions = {}): RenderMotionReport => serveMotion(doc, options, null);
 
 /**
  * **`renderMotion` with its call's tag** (`pass`, `styleIn` above): `null` for a standalone call, `'host'` for the
  * whole-page `renderHostMotion`. An element another server call marked on this document (a name none of this call's
  * own rules hold) is left as it is and named once (`motion-ssr-served-twice`), so no element is served twice.
  */
-export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: string | null): RenderMotionReport => {
+export const serveMotion = (doc: Document | MotionServerPage, options: RenderMotionOptions, pass: string | null): RenderMotionReport => {
   const problems: { code: string; args: readonly string[] }[] = [];
   setProblemReporter((code, args) => problems.push({ code, args: (args ?? []).map(String) }));
   /**
@@ -293,7 +292,7 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
 
   /** The page's breakpoints, as `scroll({ breakpoints })` resolved them in its own bundle (undefined: the defaults). */
   const breakpoints = (seams.seam('motion-scroll-breakpoints') as (() => ReadonlyMap<string, Range>) | undefined)?.();
-  const sheets = new Map<Document | ShadowRoot, Sheet>();
+  const sheets = new Map<MotionServerTree, Sheet>();
   const varNames = new Set<string>();
   /**
    * **One generation per distinct value, for this call only.** `generateSimple` reads only what the value says (the
@@ -306,7 +305,7 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
   let skipped = 0;
   let twice = false;
 
-  const walk = (root: Document | ShadowRoot): void => {
+  const walk = (root: MotionServerTree): void => {
     /**
      * A root a server pass marked carries `data-vm-served` (on `<html>`, or on a shadow root's host), so a root without
      * it holds no served element and skips the per-element mark read. That read was the whole of the check's cost: 100
@@ -314,10 +313,11 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
      * per root takes it back. A mark, not the sheet, because a page whose sheets were stripped still holds served
      * elements. The limit: served elements lifted out of their page into a new document carry their marks but not the
      * root's tag, so a pass there that finds the root untagged serves them again and names nothing (main never named
-     * them either); catching that would put the per-element read back on every page.
+     * them either); catching that would put the per-element read back on every page. A page `parsePage` parsed has no
+     * `<html>` element to carry the mark, so there every element's own is read.
      */
-    const host = root.nodeType === 9 ? (root as Document).documentElement : (root as ShadowRoot).host;
-    const served = host.hasAttribute('data-vm-served');
+    const host = root.nodeType === 9 ? (root as Document | MotionServerPage).documentElement : (root as ShadowRoot).host;
+    const served = host ? host.hasAttribute('data-vm-served') : true;
     let marked = 0;
     for (const el of root.querySelectorAll(`[${MOTION_ATTR}]`)) {
       /** `only`: an element another pass serves (the lean host's play elements) is left to it, unmarked here. */
@@ -432,7 +432,7 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
       rendered++;
       marked++;
     }
-    if (marked && !served) host.setAttribute('data-vm-served', '');
+    if (marked && !served) host!.setAttribute('data-vm-served', '');
     for (const el of root.querySelectorAll('*')) {
       if (el.shadowRoot) walk(el.shadowRoot);
     }
@@ -448,7 +448,7 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
      * would be duplication, and shadow-only pages still get it because the document sheet is
      * created whenever any tree rendered.
      */
-    const declarations = root === (doc as Document | ShadowRoot)
+    const declarations = root === doc
       ? [...varNames].map((name) =>
         `@property ${name} { syntax: '<number>'; inherits: false; initial-value: 0; }`)
       : [];
@@ -468,4 +468,4 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
   emitDiagnostics(doc, problems, options);
 
   return { rendered, skipped, rules, problems };
-}) as (doc: Document | MotionServerPage, options?: RenderMotionOptions) => RenderMotionReport;
+};

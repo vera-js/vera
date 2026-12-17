@@ -15,7 +15,7 @@
  * naming the reason. A browser infers the missing tags and moves the stray content; guessing at either would build a
  * tree no browser builds, which is the one thing this DOM exists not to do (CODE-PRINCIPLES: when in doubt, reject).
  */
-import { CommentShim, TextShim, buildParsed, createElement } from './nodes.js';
+import { CommentShim, TextShim, buildParsed, createElement, pageCollection } from './nodes.js';
 import { parseFragment } from './parse.js';
 import type { ElementShim } from './nodes.js';
 import { rawTextCloserAt, RAW_TEXT_TAGS, TEXT_ONLY_TAGS } from './tokenizer.js';
@@ -156,10 +156,10 @@ export const parsePage = (html: string): SsrPage => {
     const now = element.innerHTML;
     return now === parsed ? source : now;
   };
-  const both = (selector: string): ElementShim[] => [
+  const both = (selector: string) => pageCollection([
     ...(head.querySelectorAll(selector) as unknown as ElementShim[]),
     ...(body.querySelectorAll(selector) as unknown as ElementShim[]),
-  ];
+  ]);
   return {
     /** A document's node type: a post-render pass tells the page from a shadow root by it, as it would a real one. */
     nodeType: 9,
