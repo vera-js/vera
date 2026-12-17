@@ -338,7 +338,8 @@ describe('toast: modals and speech', () => {
     toast('Older', { duration: Infinity });
     const older = last();
     await is(older, 'shown');
-    await until(() => !older.hasAttribute('data-vera-entering'), 'the entry to end', 3000);
+    /** The mark comes off two frames after it is written; the entry's motion runs on after it, so wait for the motion. */
+    await until(() => !older.hasAttribute('data-vera-entering') && older.getAnimations().length === 0, 'the entry to end', 3000);
     const moves = [];
     region.addEventListener('beforetoggle', (event) => moves.push(event.newState));
     toast('With no modal', { duration: Infinity });

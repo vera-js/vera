@@ -12,7 +12,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, afterMotion, borrow, composing, messageOf } from '@verajs/components-utils';
+import { adoptOwnSheet, afterMotion, borrow, composing, markEntering, messageOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { admitted, axisOf, durationOf, LEAST_MS, parseDuration, parseMax, paused, swiped } from './toast/decide.js';
@@ -142,12 +142,11 @@ export const setup = (host: ToastHost) => {
     );
     const fresh = live.filter(([, entry], at) => entry.state === 'waiting' && may[at]);
     for (const [toast, entry] of fresh) {
-      toast.setAttribute('data-vera-entering', '');
+      markEntering(toast, 'data-vera-entering');
       setState(toast, entry, 'shown');
     }
     layer();
     for (const [toast, entry] of fresh) {
-      afterMotion(toast, () => toast.removeAttribute('data-vera-entering'));
       say(toast, entry);
       start(toast, entry);
     }

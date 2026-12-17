@@ -218,13 +218,13 @@ const PINS = {
   'packages/hooks/sortable/dist/vera-sortable.min.js': 7,
   'packages/hooks/virtual-range/dist/vera-virtual-range.min.js': 1,
   'packages/field-editor/dist/vera-field-editor.min.js': 2, // private, inlined into the two editors and never shipped
-  'packages/components/alert/dist/vera-alert-element.min.js': 4,
-  'packages/components/alert/dist/vera-alert.min.js': 4,
+  'packages/components/alert/dist/vera-alert-element.min.js': 6, // 4 → 6 (2026-12-16): markEntering (the entering mark off two frames after it is written) adds both, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (alert mount, two-frame clock)
+  'packages/components/alert/dist/vera-alert.min.js': 6,
   'packages/components/button/dist/vera-button-element.min.js': 5,
   'packages/components/button/dist/vera-button.min.js': 5,
   'packages/components/textarea/dist/vera-textarea.min.js': 0,
-  'packages/components/toast/dist/vera-toast-element.min.js': 5,
-  'packages/components/toast/dist/vera-toast.min.js': 6,
+  'packages/components/toast/dist/vera-toast-element.min.js': 6, // 5 → 6 (2026-12-16): markEntering adds it, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (toast mount, two-frame clock)
+  'packages/components/toast/dist/vera-toast.min.js': 7,
   'packages/components/toolbar/dist/vera-toolbar-element.min.js': 3,
   'packages/components/toolbar/dist/vera-toolbar.min.js': 3,
   'packages/components/tooltip/dist/vera-tooltip.min.js': 5,

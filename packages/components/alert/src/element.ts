@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@vera-hooks/announce';
-import { adoptOwnSheet, afterMotion, borrow, contentName, messageOf, nextId, ownLabel } from '@verajs/components-utils';
+import { adoptOwnSheet, afterMotion, borrow, contentName, markEntering, messageOf, nextId, ownLabel } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { speechOf, wordOf } from './alert/decide.js';
@@ -116,10 +116,7 @@ const restOf = (win: Window, host: Element): number => {
 };
 
 /** Marks it as coming in until its own motion ends: the sheet's `@starting-style` keys on the mark. */
-const enter = (host: Element): void => {
-  host.setAttribute(ENTERING, '');
-  afterMotion(host, () => host.removeAttribute(ENTERING));
-};
+const enter = (host: Element): void => markEntering(host, ENTERING);
 
 export const setup = (host: AlertHost, served: boolean): undefined => {
   if (isServer()) return undefined;
