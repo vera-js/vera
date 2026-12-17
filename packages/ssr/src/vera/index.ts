@@ -51,7 +51,7 @@ import { randomName, type ElementShim, type ShadowRootShim } from './nodes.js';
 import { INLINE_HANDLER, asciiLower, thrownMessage } from './escaping.js';
 import { PROSE } from './diagnostics.js';
 import { isOwn, once, own, quoted, ssrMisuse, ssrWarning } from './report.js';
-import type { SsrRenderOptions, SsrRenderResult, SsrTemplate } from './types.js';
+import type { SsrPage, SsrRenderOptions, SsrRenderResult, SsrTemplate } from './types.js';
 
 /**
  * A component instance as a render drives it: the shim its class extends, plus what the class may
@@ -784,4 +784,5 @@ const serializeAlone = (template: SsrTemplate, depth = 0): string => {
 };
 
 export { registry, serializeAlone as serializeTemplate };
-export type { SsrRenderOptions, SsrRenderResult };
+export { parsePage } from './page.js';
+export type { SsrPage, SsrRenderOptions, SsrRenderResult };

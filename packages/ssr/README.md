@@ -661,6 +661,28 @@ Vue's compiled SSR is 7.0 / 60.1 µs and React 6.1 / 450.9 µs, neither of which
 The lit element row runs in a separate process: `@lit-labs/ssr` and this package both install DOM
 globals and cannot share one.
 
+## A whole page: `parsePage`
+
+A render returns the root's markup, and the page around it is yours, so a pass that edits the finished page (motion's
+`renderMotion`, which writes its sheet into `<head>`) needs that page as a document. `parsePage(html)` parses it with
+this package's own parser, no full DOM needed:
+
+```js
+import { parsePage } from '@verajs/ssr';
+const page = parsePage(`<!doctype html><html><head><title>Shop</title></head><body>${html}</body></html>`);
+page.head.append(page.createElement('meta'));  // head, body, createElement, querySelector(All) over both
+const served = String(page);                    // the page back
+```
+
+- **What comes back unchanged:** the doctype, the `<html>`, `<head>` and `<body>` tags with their attributes, and the
+  comments and whitespace between them, byte for byte; a head or body nothing edited, byte for byte too (the parse is
+  kept only when it serializes back to the same bytes). Line breaks come back as LF, as a browser's parser reads them.
+- **What it refuses**, throwing `ssr-page-declined` with the reason: a page without an explicit `<head>`, `</head>` and
+  `<body>`, a second one of them, content between the parts that a browser would move elsewhere, and markup this
+  parser will not reproduce exactly. A browser infers missing tags and moves stray content; this does not guess. Parse
+  such a page with a full DOM (jsdom) instead.
+- It holds no state between calls and touches no request's document, so concurrent requests each parse their own.
+
 ## Also exported
 
 `registry` — the `Map` of tag → class this process has seen through `customElements.define` — and

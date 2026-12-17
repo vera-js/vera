@@ -14,6 +14,10 @@ export const PROSE: Record<string, Prose> = {
     `this DOM cannot answer the selector ${selector} — ${why}.`,
     'It matches on structure and attributes only; rather than return a wrong answer it says so.',
   ],
+  'ssr-page-declined': (why) => [
+    `parsePage will not parse this page: ${why}.`,
+    'It parses only a page it can give back exactly, with an explicit <head>, </head> and <body>; add the missing tags, or parse the page with a full DOM such as jsdom (new JSDOM(html).window.document).',
+  ],
   'ssr-markup-declined': () => [
     "some of this element's markup could not be parsed, so children/querySelector do not see it — they answer emptily, or with only the part that did parse.",
     'This DOM parses markup it can reproduce exactly and declines the rest, rather than building a tree the browser would not — a mismatched or stray closing tag is the usual cause. Make the markup well-formed, or build the children with createElement/appendChild if a component needs to read them back.',

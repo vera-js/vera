@@ -1,0 +1,153 @@
+/**
+ * **`parsePage`: a whole rendered page as a document a post-render pass can edit** (2026-12-17). A render returns a
+ * string, and the shim's global document never holds the page around the root, so a pass that needs the page's
+ * `<head>` (motion's `renderMotion`, which writes its sheet there) had to bring a full DOM such as jsdom. This parses
+ * the page's head and body with the server DOM's own parser, and gives the page back as a string.
+ *
+ * **What it promises.** Everything outside the head's and the body's interiors (the doctype, the `<html>`, `<head>`
+ * and `<body>` tags with their attributes, comments and whitespace between them) is kept byte for byte. The interiors
+ * go through `innerHTML`, which keeps a parse only when serializing it gives back the same bytes, so an interior
+ * nothing edited comes back unchanged too. Line breaks are normalized first (CRLF and CR to LF), as every engine's
+ * parser does, so the string comes back with LF line breaks.
+ *
+ * **What it refuses, loudly.** A page without an explicit `<head>`, `</head>` and `<body>`, a second one of them,
+ * content between the parts that a browser would move, or an interior this parser declines throws `ssr-page-declined`
+ * naming the reason. A browser infers the missing tags and moves the stray content; guessing at either would build a
+ * tree no browser builds, which is the one thing this DOM exists not to do (CODE-PRINCIPLES: when in doubt, reject).
+ */
+import { createElement } from './nodes.js';
+import type { ElementShim } from './nodes.js';
+import { rawTextCloserAt, RAW_TEXT_TAGS, TEXT_ONLY_TAGS } from './tokenizer.js';
+import { RAW_TEXT_ELEMENTS, asciiLower, commentEnd } from './escaping.js';
+import { PROSE } from './diagnostics.js';
+import { own, ssrMisuse } from './report.js';
+import type { SsrPage } from './types.js';
+
+/** Elements whose content is text up to their own end tag: a `</head>` inside a `<script>`'s string splits nothing. */
+const AS_TEXT = new Set([...RAW_TEXT_ELEMENTS, ...RAW_TEXT_TAGS, ...TEXT_ONLY_TAGS]);
+
+/** The tags the split is made at. */
+type Part = 'head' | '/head' | 'body' | '/body';
+
+/** What may sit outside the interiors: whitespace, comments, the doctype, and (before the head) the `<html>` tag. */
+const COMMENT = '<!--(?:>|->|[\\s\\S]*?--!?>)';
+const BEFORE = new RegExp(`^(?:\\s|${COMMENT}|<!doctype[^>]*>|<html(?:[\\t\\n\\f\\r /][^>]*)?>)*$`, 'i');
+const BETWEEN = new RegExp(`^(?:\\s|${COMMENT})*$`);
+const AFTER = new RegExp(`^(?:\\s|${COMMENT}|</html\\s*>)*$`, 'i');
+
+const declined = (why: string): Error => own(new Error(ssrMisuse('ssr-page-declined', PROSE['ssr-page-declined']!(why))));
+
+/** Where a start tag that opens at `open` ends: past its `>`, with a quoted attribute value skipped whole. */
+const tagEnd = (html: string, open: number): number => {
+  let afterEquals = false;
+  for (let at = open + 1; at < html.length; at++) {
+    const c = html[at];
+    if (c === '>') return at + 1;
+    if (afterEquals && (c === '"' || c === "'")) {
+      const close = html.indexOf(c, at + 1);
+      if (close < 0) return -1;
+      at = close;
+      afterEquals = false;
+    } else if (c === '=') afterEquals = true;
+    else if (c !== ' ' && c !== '\t' && c !== '\n' && c !== '\f' && c !== '\r') afterEquals = false;
+  }
+  return -1;
+};
+
+/** The tag name that starts at `from` (lowercased), up to whitespace, `/` or `>`. */
+const nameAt = (html: string, from: number): string => {
+  let end = from;
+  while (end < html.length && !/[\t\n\f\r />]/.test(html[end]!)) end++;
+  return asciiLower(html.slice(from, end));
+};
+
+/**
+ * The start and end offsets of the four split tags, found in one forward scan that steps over comments, the doctype
+ * and every raw-text element's content (with the tokenizer's own closer search), so only real tags count.
+ */
+const splitAt = (html: string): Record<Part, [number, number]> => {
+  const found: Partial<Record<Part, [number, number]>> = {};
+  const note = (part: Part, start: number, end: number): void => {
+    if (found[part]) throw declined(`it has more than one <${part}>`);
+    found[part] = [start, end];
+  };
+  for (let at = html.indexOf('<'); at !== -1; at = html.indexOf('<', at + 1)) {
+    if (html.startsWith('<!--', at)) {
+      at = commentEnd(html, at) - 1;
+      if (at < 0) throw declined('a comment is never closed');
+      continue;
+    }
+    if (html[at + 1] === '!' || html[at + 1] === '?') {
+      const close = html.indexOf('>', at);
+      if (close < 0) break;
+      at = close;
+      continue;
+    }
+    const closing = html[at + 1] === '/';
+    const name = nameAt(html, at + (closing ? 2 : 1));
+    /** A `<` not followed by an ASCII letter is text, as the tokenizer reads it. */
+    if (!/^[a-z]/.test(name)) continue;
+    const end = tagEnd(html, at);
+    if (end < 0) throw declined(`the tag at offset ${at} is never closed`);
+    if (name === 'head' || name === 'body') note(closing ? `/${name}` : name, at, end);
+    if (!closing && AS_TEXT.has(name)) {
+      const closer = name === 'plaintext' ? -1 : rawTextCloserAt(html, end, name);
+      if (closer < 0) throw declined(`<${name}> is never closed`);
+      at = closer;
+      continue;
+    }
+    at = end - 1;
+  }
+  if (!found.head || !found['/head'] || !found.body) throw declined('it needs an explicit <head>, </head> and <body>');
+  if (!(found.head[1] <= found['/head'][0] && found['/head'][1] <= found.body[0])) throw declined('its <head> and <body> are out of order');
+  return found as Record<Part, [number, number]>;
+};
+
+/** A head or body element holding `markup`, parsed now; markup the parser declines is a refusal, not a silent string. */
+const part = (name: 'head' | 'body', markup: string): ElementShim => {
+  const element = createElement(name);
+  element.innerHTML = markup;
+  /** Reading `childNodes` runs the parse; a chunk left a string is markup it would not reproduce exactly. */
+  void element.childNodes;
+  if (element._entries.some((entry) => typeof entry === 'string' && entry !== ''))
+    throw declined(`the <${name}>'s markup could not be parsed exactly`);
+  return element;
+};
+
+/**
+ * Parses a whole rendered page into a head and a body a post-render pass can query and edit, and gives the page back
+ * with `toString()`.
+ *
+ * @param html the page, with an explicit `<head>`, `</head>` and `<body>`
+ * @returns a page: `head`, `body`, `createElement`, `querySelector`/`querySelectorAll` over both (head first), `toString`
+ * @throws when the page is one this parser will not guess at (`ssr-page-declined`); parse it with a full DOM instead
+ */
+export const parsePage = (html: string): SsrPage => {
+  if (typeof html !== 'string') throw declined('it is not a string');
+  const page = html.replace(/\r\n?/g, '\n');
+  const at = splitAt(page);
+  const bodyEnd = at['/body'] ? at['/body'][0] : page.search(/<\/html[\t\n\f\r ]*>/i) >= 0 ? page.search(/<\/html[\t\n\f\r ]*>/i) : page.length;
+  if (at['/body'] && at['/body'][0] < at.body[1]) throw declined('its </body> comes before its <body>');
+  const before = page.slice(0, at.head[1]);
+  const between = page.slice(at['/head'][0], at.body[1]);
+  const after = page.slice(bodyEnd);
+  if (!BEFORE.test(page.slice(0, at.head[0]))) throw declined('something other than the doctype, <html> and comments comes before <head>');
+  if (!BETWEEN.test(page.slice(at['/head'][1], at.body[0]))) throw declined('something other than whitespace and comments sits between </head> and <body>');
+  if (!AFTER.test(at['/body'] ? page.slice(at['/body'][1]) : after)) throw declined('something other than whitespace and comments follows </body>');
+  const head = part('head', page.slice(at.head[1], at['/head'][0]));
+  const body = part('body', page.slice(at.body[1], bodyEnd));
+  const both = (selector: string): ElementShim[] => [
+    ...(head.querySelectorAll(selector) as unknown as ElementShim[]),
+    ...(body.querySelectorAll(selector) as unknown as ElementShim[]),
+  ];
+  return {
+    /** A document's node type: a post-render pass tells the page from a shadow root by it, as it would a real one. */
+    nodeType: 9,
+    head,
+    body,
+    createElement: (name: string) => createElement(name),
+    querySelector: (selector: string) => head.querySelector(selector) ?? body.querySelector(selector),
+    querySelectorAll: both,
+    toString: () => before + head.innerHTML + between + body.innerHTML + after,
+  } as unknown as SsrPage;
+};

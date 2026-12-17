@@ -121,5 +121,22 @@ export interface ScanResult extends ScanState {
  */
 export type ScannedTag = { readonly at: number; readonly end: number; readonly name: string; readonly closing: boolean; readonly live: boolean };
 
+/**
+ * **A whole page, parsed by `parsePage`** (2026-12-17): its head and body as server-DOM elements a post-render pass can
+ * query and edit, and the page back as a string. `nodeType` is 9, a document's, so a pass that tells a document from a
+ * shadow root by it reads the page as the document. Queries walk the head, then the body (document order).
+ */
+export interface SsrPage {
+  readonly nodeType: 9;
+  readonly head: HTMLHeadElement;
+  readonly body: HTMLElement;
+  createElement<K extends keyof HTMLElementTagNameMap>(name: K): HTMLElementTagNameMap[K];
+  createElement(name: string): HTMLElement;
+  querySelector(selector: string): Element | null;
+  querySelectorAll(selector: string): Element[];
+  /** The page: the doctype and the html, head and body tags as written, the head and body as they now stand. */
+  toString(): string;
+}
+
 /** What a diagnostic says: the sentence naming what went wrong, and the fix when there is one (`report.ts`). */
 export type Said = readonly [string, string?];
