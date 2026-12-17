@@ -174,14 +174,19 @@ export const setup = (host: ToastHost) => {
     handOn(toast);
     toast.removeAttribute('data-vera-entering');
     /**
-     * The height it gives back as it leaves, read once: the sheet collapses it from there (a height of auto does not
-     * animate). Only a close that moves reads a layout: the sheet marks the motion (`--_vera-toast-moves`, a style read),
-     * so under reduced motion or with the look off nothing is measured (Chromium: ~0.3 ms a close where nothing moves).
+     * A close that does not move reads nothing more: `data-vera-motion="none"` on the toast or around it is found without
+     * a style read, and reduced motion or the look off costs one (the sheet's `--_vera-toast-moves`). It still passes
+     * through leaving to closed, in this task: writes bring no styles up to date, and asking for its animations would
+     * (Chromium, an alert with the motion off: +0.12 ms a close over the alert before its motion).
      */
-    if (win.getComputedStyle(toast).getPropertyValue('--_vera-toast-moves') !== '')
-      (toast as HTMLElement).style.setProperty('--_vera-toast-height', `${(toast as HTMLElement).offsetHeight}px`);
+    const moves = toast.closest('[data-vera-motion="none"]') === null && win.getComputedStyle(toast).getPropertyValue('--_vera-toast-moves') !== '';
+    /**
+     * The height it gives back as it leaves, read once: the sheet collapses it from there (a height of auto does not
+     * animate). Only a close that moves reads a layout (Chromium: ~0.3 ms a close where nothing moves).
+     */
+    if (moves) (toast as HTMLElement).style.setProperty('--_vera-toast-height', `${(toast as HTMLElement).offsetHeight}px`);
     setState(toast, entry, 'leaving');
-    afterMotion(toast, () => {
+    const done = (): void => {
       /** Its text changed while it was leaving, so it is showing again; or the page removed it. */
       if (entry.state !== 'leaving') return;
       setState(toast, entry, 'closed');
@@ -193,7 +198,9 @@ export const setup = (host: ToastHost) => {
         toast.remove();
       }
       admit();
-    });
+    };
+    if (moves) afterMotion(toast, done);
+    else done();
   };
   host[CLOSE] = close;
 

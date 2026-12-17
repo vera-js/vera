@@ -3,7 +3,7 @@
  * finger. A row that says a toast stays first shows, on the same clock, one that does not.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { toast } from '../../packages/components/toast/dist/development/vera-toast.js';
 import '../../packages/components/menu/dist/development/vera-menu.js';
 import { frames, until } from './until.js';
@@ -547,6 +547,52 @@ describe('toast: motion', () => {
       }
     } finally {
       Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height);
+    }
+  });
+
+  it('a close that does not move passes through leaving to closed in its own task: the look off, the motion off on the region or around it, reduced motion (CONTROL: a moving close is still leaving after it)', async () => {
+    const closeOne = async (markup) => {
+      place(markup);
+      const handle = toast('Going', { duration: Infinity, in: region });
+      const node = last();
+      await is(node, 'shown');
+      const states = [];
+      const observer = new MutationObserver((list) => states.push(...list.map((r) => r.target.getAttribute('data-vera-toast-state'))));
+      observer.observe(node, { attributes: true, attributeFilter: ['data-vera-toast-state'] });
+      handle.close();
+      const atOnce = state(node) === 'closed';
+      await is(node, 'closed');
+      observer.disconnect();
+      return { atOnce, states: states.join(' ') };
+    };
+    expect(await closeOne('<vera-toast></vera-toast>'), 'CONTROL: it moves').to.deep.equal({ atOnce: false, states: 'leaving closed' });
+    expect(await closeOne('<vera-toast data-vera-look="none"></vera-toast>'), 'the look off').to.deep.equal({ atOnce: true, states: 'leaving closed' });
+    expect(await closeOne('<vera-toast data-vera-motion="none"></vera-toast>'), 'the motion off on the region').to.deep.equal({ atOnce: true, states: 'leaving closed' });
+    expect(await closeOne('<div data-vera-motion="none"><vera-toast></vera-toast></div>'), 'the motion off around it').to.deep.equal({ atOnce: true, states: 'leaving closed' });
+    await emulateMedia({ reducedMotion: 'reduce' });
+    try {
+      expect(await closeOne('<vera-toast></vera-toast>'), 'reduced motion').to.deep.equal({ atOnce: true, states: 'leaving closed' });
+    } finally {
+      await emulateMedia({ reducedMotion: 'no-preference' });
+    }
+  });
+
+  it('inside another element\'s shadow root, the motion switch outside it is out of reach for the sheet and the close alike: both move (CONTROL: the same switch in the light tree stills both)', async () => {
+    for (const [label, shadow, moves] of [['CONTROL: light tree', false, false], ['shadow root', true, true]]) {
+      box.innerHTML = '<div data-vera-motion="none"><div id="host"></div></div>';
+      const host = box.querySelector('#host');
+      const root = shadow ? host.attachShadow({ mode: 'open' }) : host;
+      root.innerHTML = '<vera-toast></vera-toast>';
+      region = root.querySelector('vera-toast');
+      const handle = toast('Going', { duration: Infinity, in: region });
+      const node = last();
+      await is(node, 'shown');
+      expect(getComputedStyle(node).display, `${label}: the look`).to.equal('flex');
+      const sheetMoves = getComputedStyle(node).getPropertyValue('--_vera-toast-moves') !== '';
+      handle.close();
+      const closeMoves = state(node) !== 'closed';
+      await is(node, 'closed');
+      expect({ sheetMoves, closeMoves }, `${label}: the sheet and the close agree`).to.deep.equal({ sheetMoves: moves, closeMoves: moves });
     }
   });
 

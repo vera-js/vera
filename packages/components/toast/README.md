@@ -59,7 +59,7 @@ A message from the server needs no script call; it shows when the element connec
   end corner, left from the start, the other way right to left, off the top or bottom edge when centered), then gives back
   its height, so the others close the gap: a bottom stack drops down, a top one falls up. `--vera-toast-duration` (.2s),
   `--vera-toast-easing` (ease) and `--vera-toast-distance` (its own width) tune it. Under reduced motion it changes at once, and so does every toast of a region with `data-vera-motion="none"` on
-  it or on any ancestor (once on `<body>` for the page), which keeps the look and drops only the motion: it then costs what it would with no motion at all.
+  it or on any ancestor in its own tree (once on `<body>` for the page; a shadow root stops it, as it stops any selector), which keeps the look and drops only the motion: it then costs what it would with no motion at all.
 - **Presets of your own:** `toast.with(defaults)` returns a `toast()` with those options, and a call's own options win:
   `const saved = toast.with({ variant: 'brand', duration: 3000 })`, then `saved('Draft saved')`. Any other `variant` is
   yours, colored by one rule setting `--vera-toast-accent`: `[data-variant="brand"]{--vera-toast-accent:rebeccapurple}`.
