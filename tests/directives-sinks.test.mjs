@@ -331,6 +331,29 @@ for (const [what, options, raw] of [['scripting off', {}, false], ['scripting on
     });
   });
 
+/**
+ * A script's and a style's text on a jsdom server document: jsdom's serializer writes raw text as it is, so a value
+ * written there could end the element and put markup in the served page. `text` writes nothing into either (a JSON data
+ * block's included), so nothing ends them; the neighbor's text is the control that the directives ran.
+ */
+test('text on a JSON data block and on a style, a jsdom document: no element out of it', () => {
+  const [served] = serve(`
+    import { JSDOM } from 'jsdom';
+    const dom = new JSDOM('<!doctype html><body><div id="r"><b data-vd-text="v"></b><script type="application/json" data-vd-text="v"></script><style data-vd-text="v"></style></div>');
+    dom.window.document.querySelector('#r').setAttribute('data-vd-state', "{ v: '</script></style><img id=gone>' }");
+    for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement']) globalThis[k] = dom.window[k];
+    globalThis._$ssr$ = true;
+    const { wireDirectives, expressions, interactions, renderDirectives } = await import('@verajs/directives');
+    wireDirectives([expressions, interactions]);
+    renderDirectives(dom.window.document);
+    console.log(JSON.stringify([dom.serialize()]));`);
+  const again = new JSDOM(served).window.document;
+  assert.equal(again.querySelector('b').textContent, '</script></style><img id=gone>', 'CONTROL: the neighbor is served');
+  assert.equal(again.querySelectorAll('#gone').length, 0, 'no element out of the text');
+  assert.equal(again.querySelector('script').textContent, '', 'the JSON block: refused, nothing written');
+  assert.equal(again.querySelector('style').textContent, '', 'the style: refused, nothing written');
+});
+
 test('the server: renderDirectives on a jsdom document serves none of it', () => {
   check(serve(`
     import { JSDOM } from 'jsdom';
