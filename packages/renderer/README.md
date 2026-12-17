@@ -1341,7 +1341,9 @@ code the script runs, and a page `@verajs/ssr` served runs it on load. Write the
 yours, or load the module with `import()`. A bound `href` on a `<base>` is refused the same way (`base-href`): every
 relative and path-absolute URL after it resolves against it, a module script's `src="/assets/app.js"` included, so it
 chooses where the page's code comes from. Write the base into the template, or give the router its prefix with its `base`
-option (`router({ base: '/app' })`). There is no opt-out for URLs. `@verajs/ssr` applies the same rule, so a server never serves a link the client refuses.
+option (`router({ base: '/app' })`). A bound `http-equiv`, and a bound `content` on a `<meta>` that has an `http-equiv`
+(written before or after it), are refused too (`meta-instruction`): the meta is then an instruction to the browser, and a
+refresh's `content` navigates with no click. `<meta name="description" content=${…}>` binds. There is no opt-out for URLs. `@verajs/ssr` applies the same rule, so a server never serves a link the client refuses.
 Development builds name each refusal.
 
 **Security: a value enters a `<script>` only as a JSON data block.** A value in a script's text is code: on a page
