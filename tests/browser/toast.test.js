@@ -550,28 +550,43 @@ describe('toast: motion', () => {
     }
   });
 
-  it('a close that does not move passes through leaving to closed in its own task: the look off, the motion off on the region or around it, reduced motion (CONTROL: a moving close is still leaving after it)', async () => {
+  it('a close that does not move passes through leaving to closed in its own task and asks for no animations; the switch reads no style, reduced motion and the look off read one (CONTROL: a moving close is still leaving after it and asks once)', async () => {
+    const spy = (act) => {
+      const counts = { styles: 0, asks: 0 };
+      const style = window.getComputedStyle;
+      const asks = Element.prototype.getAnimations;
+      window.getComputedStyle = function (...args) { counts.styles++; return style.apply(this, args); };
+      Element.prototype.getAnimations = function (...args) { counts.asks++; return asks.apply(this, args); };
+      try {
+        act();
+      } finally {
+        window.getComputedStyle = style;
+        Element.prototype.getAnimations = asks;
+      }
+      return counts;
+    };
     const closeOne = async (markup) => {
       place(markup);
       const handle = toast('Going', { duration: Infinity, in: region });
       const node = last();
       await is(node, 'shown');
       const states = [];
-      const observer = new MutationObserver((list) => states.push(...list.map((r) => r.target.getAttribute('data-vera-toast-state'))));
-      observer.observe(node, { attributes: true, attributeFilter: ['data-vera-toast-state'] });
-      handle.close();
+      /** Each record's old value: records of one task are delivered together, when the attribute already holds the last. */
+      const observer = new MutationObserver((list) => states.push(...list.map((r) => r.oldValue)));
+      observer.observe(node, { attributes: true, attributeOldValue: true, attributeFilter: ['data-vera-toast-state'] });
+      const { styles, asks } = spy(() => handle.close());
       const atOnce = state(node) === 'closed';
       await is(node, 'closed');
       observer.disconnect();
-      return { atOnce, states: states.join(' ') };
+      return { atOnce, states: [...states, state(node)].join(' '), styles, asks };
     };
-    expect(await closeOne('<vera-toast></vera-toast>'), 'CONTROL: it moves').to.deep.equal({ atOnce: false, states: 'leaving closed' });
-    expect(await closeOne('<vera-toast data-vera-look="none"></vera-toast>'), 'the look off').to.deep.equal({ atOnce: true, states: 'leaving closed' });
-    expect(await closeOne('<vera-toast data-vera-motion="none"></vera-toast>'), 'the motion off on the region').to.deep.equal({ atOnce: true, states: 'leaving closed' });
-    expect(await closeOne('<div data-vera-motion="none"><vera-toast></vera-toast></div>'), 'the motion off around it').to.deep.equal({ atOnce: true, states: 'leaving closed' });
+    expect(await closeOne('<vera-toast></vera-toast>'), 'CONTROL: it moves').to.include({ atOnce: false, states: 'shown leaving closed', asks: 1 });
+    expect(await closeOne('<vera-toast data-vera-look="none"></vera-toast>'), 'the look off').to.deep.equal({ atOnce: true, states: 'shown leaving closed', styles: 1, asks: 0 });
+    expect(await closeOne('<vera-toast data-vera-motion="none"></vera-toast>'), 'the motion off on the region').to.deep.equal({ atOnce: true, states: 'shown leaving closed', styles: 0, asks: 0 });
+    expect(await closeOne('<div data-vera-motion="none"><vera-toast></vera-toast></div>'), 'the motion off around it').to.deep.equal({ atOnce: true, states: 'shown leaving closed', styles: 0, asks: 0 });
     await emulateMedia({ reducedMotion: 'reduce' });
     try {
-      expect(await closeOne('<vera-toast></vera-toast>'), 'reduced motion').to.deep.equal({ atOnce: true, states: 'leaving closed' });
+      expect(await closeOne('<vera-toast></vera-toast>'), 'reduced motion').to.deep.equal({ atOnce: true, states: 'shown leaving closed', styles: 1, asks: 0 });
     } finally {
       await emulateMedia({ reducedMotion: 'no-preference' });
     }

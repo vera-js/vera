@@ -335,7 +335,21 @@ describe('alert: motion', () => {
     }
   });
 
-  it('a close that does not move hides in the click\'s own task and never marks itself leaving: the look off, the motion off on it or around it, reduced motion (CONTROL: a moving close is still shown after the click)', async () => {
+  it('a close that does not move hides in the click\'s own task, never marks itself leaving and asks for no animations; the switch reads no style, reduced motion and the look off read one (CONTROL: a moving close is still shown after the click and asks once)', async () => {
+    const spy = (act) => {
+      const counts = { styles: 0, asks: 0 };
+      const style = window.getComputedStyle;
+      const asks = Element.prototype.getAnimations;
+      window.getComputedStyle = function (...args) { counts.styles++; return style.apply(this, args); };
+      Element.prototype.getAnimations = function (...args) { counts.asks++; return asks.apply(this, args); };
+      try {
+        act();
+      } finally {
+        window.getComputedStyle = style;
+        Element.prototype.getAnimations = asks;
+      }
+      return counts;
+    };
     const closeOne = async (around, attributes) => {
       place(`<div${around}><vera-alert ${attributes}><p>Going</p>${CLOSE}</vera-alert></div><p id="after">After</p>`);
       const alert = box.querySelector('vera-alert');
@@ -345,20 +359,20 @@ describe('alert: motion', () => {
       observer.observe(alert, { attributes: true, attributeFilter: ['data-vera-alert-leaving'] });
       let closed = false;
       alert.addEventListener('alertclose', () => (closed = true));
-      alert.querySelector('button').click();
+      const { styles, asks } = spy(() => alert.querySelector('button').click());
       const atOnce = alert.hidden && closed;
       await until(() => closed, 'alertclose', 3000);
       await frames(1);
       observer.disconnect();
-      return { atOnce, marked: marks.length > 0 };
+      return { atOnce, marked: marks.length > 0, styles, asks };
     };
-    expect(await closeOne('', ''), 'CONTROL: it moves').to.deep.equal({ atOnce: false, marked: true });
-    expect(await closeOne('', 'data-vera-look="none"'), 'the look off').to.deep.equal({ atOnce: true, marked: false });
-    expect(await closeOne('', 'data-vera-motion="none"'), 'the motion off on it').to.deep.equal({ atOnce: true, marked: false });
-    expect(await closeOne(' data-vera-motion="none"', ''), 'the motion off around it').to.deep.equal({ atOnce: true, marked: false });
+    expect(await closeOne('', ''), 'CONTROL: it moves').to.include({ atOnce: false, marked: true, asks: 1 });
+    expect(await closeOne('', 'data-vera-look="none"'), 'the look off').to.deep.equal({ atOnce: true, marked: false, styles: 1, asks: 0 });
+    expect(await closeOne('', 'data-vera-motion="none"'), 'the motion off on it').to.deep.equal({ atOnce: true, marked: false, styles: 0, asks: 0 });
+    expect(await closeOne(' data-vera-motion="none"', ''), 'the motion off around it').to.deep.equal({ atOnce: true, marked: false, styles: 0, asks: 0 });
     await emulateMedia({ reducedMotion: 'reduce' });
     try {
-      expect(await closeOne('', ''), 'reduced motion').to.deep.equal({ atOnce: true, marked: false });
+      expect(await closeOne('', ''), 'reduced motion').to.deep.equal({ atOnce: true, marked: false, styles: 1, asks: 0 });
     } finally {
       await emulateMedia({ reducedMotion: 'no-preference' });
     }
