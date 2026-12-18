@@ -96,6 +96,8 @@ const PINS = {
    */
   'packages/components/tree/dist/vera-tree-element.min.js': 6,
   'packages/components/tree/dist/vera-tree.min.js': 6,
+  /** The opt-in form entry: the tree's 6, and 4 of its form helpers with one caller each (raced as built, its tree-form and tree-select cells). */
+  'packages/components/tree/dist/vera-tree-form.min.js': 10,
   /**
    * New 2026-12-02, read from the built bundles, not raced yet. Every one holds the shared adoptOwnSheet, called once per
    * element connected. Button's other four: the observer of its children and the marks on the control, once per control

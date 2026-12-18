@@ -57,6 +57,23 @@ fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason
 Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays. Ctrl+A (Cmd+A) chooses every item that can be seen.
 The item reached is the last of `items`. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held. `selection="checkbox"` is reserved for a later checkbox tree and does nothing yet.
 
+**In a form** (opt-in: `import '@vera-components/tree/form'` in place of `@vera-components/tree`; the plain entry carries no
+form code, so its tree costs nothing for this and is in no `form.elements`). A selecting tree with a `name` is then a
+form field, as a `<select>` is: it submits one entry under that name
+per chosen item, in document order, each the item's `data-value`, else its label's text. Values in a form tree must be unique, since the form submits values, not items (development warns, `tree-value-twice`). Give items a `data-value`: a
+rename, a translation or an edited label changes the text, and development warns once (`tree-value-from-text`) when an
+item is sent by its text. A chosen item in a closed or filtered branch is still sent, as a hidden `<option selected>` is.
+`required` blocks an empty submission with `required-message` (default `"Choose an item"`). A form's reset chooses again
+the items whose values were chosen when the tree became a field (the markup's `aria-selected="true"`), matched by value as a restore is and as `vera-select`'s reset is (so items a framework replaced are found, and every item of a chosen value comes back; under `selection="single"`, the first in document order), and fires no `treeselect`; inside a
+`<fieldset disabled>` a field (a tree with `name` or `required`) is `aria-disabled` and its selection stays as it is,
+while it can still be moved through and opened; a tree that is not a field selects there as it always has. Under this
+entry every tree inside a `<form>` is listed in `form.elements`, as every form-associated element is, `name` or not.
+**Import the form entry before any other tree import**: the tag is defined once per page, so a plain entry imported first
+keeps every tree plain (development says `tree-form-too-late`), and one imported after the form entry stands down to it
+without a warning. The form reads the tree through its own events and the items' `aria-selected`: a press is in the form within its own
+task; a script that writes `aria-selected` itself, or a page that stops `treeselect`, has its choice in the form by the
+next microtask.
+
 **A press on a branch's chevron** (before the label's content) opens or closes it in every tree, also where a press on the label chooses or follows a link.
 
 **Opening and closing** fires `treetoggle` on the host, bubbling, with `detail: { item, expanded, reason }` (`reason` is

@@ -27,12 +27,24 @@
       "types": "./dist/development/vera-tree-element.d.ts",
       "development": "./dist/development/vera-tree-element.js",
       "default": "./dist/vera-tree-element.min.js"
+    },
+    "./form": {
+      "types": "./dist/development/vera-tree-form.d.ts",
+      "development": "./dist/development/vera-tree-form.js",
+      "default": "./dist/vera-tree-form.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-tree.js",
-    "./dist/vera-tree.min.js"
+    "./dist/vera-tree.min.js",
+    "./dist/development/vera-tree-form.js",
+    "./dist/vera-tree-form.min.js"
   ],
+  "vera": {
+    "registers": [
+      "./form"
+    ]
+  },
   "dependencies": {
     "@vera-hooks/announce": "^0.1.0",
     "@vera-hooks/roving-focus": "^0.1.0",

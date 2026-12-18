@@ -74,6 +74,7 @@ const PACKAGES = {
   '@vera-components/switch': 'vera-components/switch',
   '@vera-components/switch/look': 'vera-components/switch/look',
   '@vera-components/tree': 'vera-components/tree',
+  '@vera-components/tree/form': 'vera-components/tree/form',
   '@vera-components/textarea': 'vera-components/textarea',
   '@vera-components/tooltip': 'vera-components/tooltip',
   '@vera-components/button': 'vera-components/button',

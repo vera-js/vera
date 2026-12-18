@@ -53,6 +53,9 @@
       "@vera-components/*/window": [
         "./packages/components/*/src/window/window.ts"
       ],
+      "@vera-components/*/form": [
+        "./packages/components/*/src/register-form.ts"
+      ],
       "@vera-components/*/live": [
         "./packages/components/*/src/live/live.ts"
       ],

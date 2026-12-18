@@ -8,6 +8,12 @@
       "fix": "Use a <span> (the item itself takes Enter and Space), or an <a href> for a link."
     },
     {
+      "code": "tree-form-too-late",
+      "params": [],
+      "message": "was already defined by @vera-components/tree when @vera-components/tree/form loaded, so no tree on this page is a form field and none submits.",
+      "fix": "Import @vera-components/tree/form before the plain entry, or instead of it."
+    },
+    {
       "code": "tree-item-no-label",
       "params": [],
       "message": "has an item with no label element, so the item has no name of its own and typing cannot reach it.",
@@ -30,6 +36,20 @@
       "params": [],
       "message": "was asked to rename an item whose label has no text, or text in more than one place, so there is no one text a new name could be put in.",
       "fix": "Write the name in one piece inside the label; an icon beside it is an <svg> or carries aria-hidden=\"true\"."
+    },
+    {
+      "code": "tree-value-from-text",
+      "params": [],
+      "message": "has a name, and submits an item with no data-value by its label's text, so a rename, a translation or an edited label changes what the server receives.",
+      "fix": "Give each item the value to submit as data-value, such as <li data-value=\"docs\">."
+    },
+    {
+      "code": "tree-value-twice",
+      "params": [
+        "value"
+      ],
+      "message": "has a name, and two items with the value \"{value}\": a form reset and a restore find items by value, so both are chosen together, and the server cannot tell them apart.",
+      "fix": "Give each item of a form tree its own data-value: the form submits values, not items."
     }
   ]
 }

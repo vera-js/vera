@@ -178,6 +178,7 @@ export const ENTRY = {
   'vera-components/switch/look': ['components/switch', 'vera-switch-look'],
   'vera-components/tree': ['components/tree', 'vera-tree'],
   'vera-components/tree/element': ['components/tree', 'vera-tree-element'],
+  'vera-components/tree/form': ['components/tree', 'vera-tree-form'],
   'vera-components/toolbar': ['components/toolbar', 'vera-toolbar'],
   'vera-components/toolbar/element': ['components/toolbar', 'vera-toolbar-element'],
   'vera-components/dialog': ['components/dialog', 'vera-dialog'],

@@ -6,7 +6,8 @@ const external = ['@verajs/core', '@vera-hooks/announce', '@vera-hooks/roving-fo
 const mangle = /^_[a-z]/;
 
 export default [
-  /** `.` registers (`src/register.ts`); `./element` is the options and setup with no side effect (`src/index.ts`). */
+  /** `.` registers (`src/register.ts`); `./element` is the options and setup with no side effect (`src/index.ts`); `./form` registers the tree as a form field (`src/register-form.ts`). */
   defaultRollupConfig(pkg.filename, external, mangle, { input: 'src/register.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
+  defaultRollupConfig(`${pkg.filename}-form`, external, mangle, { input: 'src/register-form.ts', alwaysExternal: external }),
 ];

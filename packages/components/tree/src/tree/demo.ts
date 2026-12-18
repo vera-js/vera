@@ -57,6 +57,14 @@ export const treeDemo = {
       markup: `<vera-tree aria-label="Files" movable accepts-files selection="multiple" moved-message="{count} put into {place}" cut-message="{count} taken" unmoved-message="Nothing moved">${FILES}</vera-tree>`,
     },
     {
+      title: 'In a form',
+      note: 'With @vera-components/tree/form imported first, a named selecting tree submits its chosen data-values, and required blocks an empty submission with required-message; on this page, which loads the plain entry, the attributes are inert',
+      markup:
+        '<form><vera-tree aria-label="Toppings" selection="multiple" name="topping" required required-message="Choose at least one topping"><ul>' +
+        '<li data-value="basil"><span>Basil</span></li><li data-value="olives"><span>Olives</span></li><li data-value="chili"><span>Chili</span></li>' +
+        '</ul></vera-tree></form>',
+    },
+    {
       title: 'A lazy branch',
       note: 'Opening "remote" fires treeload and marks it busy; nothing on this page answers, so it stays busy (an app fills the group, and the count is announced)',
       markup:

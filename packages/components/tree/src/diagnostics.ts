@@ -24,6 +24,18 @@ export const PROSE: Record<string, Prose> = {
     'has an item labeled by a <button>, which nests a control inside the focusable item, and screen readers announce it twice or not at all.',
     'Use a <span> (the item itself takes Enter and Space), or an <a href> for a link.',
   ],
+  'tree-value-from-text': () => [
+    'has a name, and submits an item with no data-value by its label\'s text, so a rename, a translation or an edited label changes what the server receives.',
+    'Give each item the value to submit as data-value, such as <li data-value="docs">.',
+  ],
+  'tree-value-twice': (value: string) => [
+    `has a name, and two items with the value "${value}": a form reset and a restore find items by value, so both are chosen together, and the server cannot tell them apart.`,
+    'Give each item of a form tree its own data-value: the form submits values, not items.',
+  ],
+  'tree-form-too-late': () => [
+    'was already defined by @vera-components/tree when @vera-components/tree/form loaded, so no tree on this page is a form field and none submits.',
+    'Import @vera-components/tree/form before the plain entry, or instead of it.',
+  ],
   'tree-rename-label': () => [
     'was asked to rename an item whose label has no text, or text in more than one place, so there is no one text a new name could be put in.',
     'Write the name in one piece inside the label; an icon beside it is an <svg> or carries aria-hidden="true".',
