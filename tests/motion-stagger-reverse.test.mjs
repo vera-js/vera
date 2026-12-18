@@ -112,3 +112,40 @@ test(`${transition.name} (transition mode: the delays its rules give each child)
     await scrollTo(yAt(0));
   }
 });
+
+/**
+ * Only an element with a mirrored offset pays for it: a lone transition (no stagger anywhere) neither sets nor removes
+ * `--vm-sb` through mount, a play, its reverse and a re-measure, while the staggered set above still gets its shares.
+ * Exact counts, with a control that the spy sees this element's other writes. The plant is the build before the guard,
+ * where the same element removed `--vm-sb` on every write pass: this row read red there.
+ */
+test('a transition with no mirrored offset never touches --vm-sb (the guard)', async () => {
+  const proto = dom.window.CSSStyleDeclaration.prototype;
+  const { setProperty, removeProperty } = proto;
+  const calls = { sb: 0, so: 0 };
+  proto.setProperty = function (name, ...rest) { if (name === '--vm-sb') calls.sb++; return setProperty.call(this, name, ...rest); };
+  proto.removeProperty = function (name) {
+    if (name === '--vm-sb') calls.sb++;
+    if (name === '--vm-so') calls.so++;
+    return removeProperty.call(this, name);
+  };
+  await scrollTo(yAt(-0.2));
+  let host;
+  try {
+    host = await mount(`<div data-vd-motion="{ play: ${transition.play}, anchor: 'self', keyframes: { opacity: '${transition.keyframes.opacity}' } }">x</div>`);
+    await scrollTo(yAt(0.3));
+    await wait(50);
+    assert.equal(host.firstElementChild.hasAttribute('data-vm-on'), true, 'CONTROL: it played');
+    await scrollTo(yAt(-0.2));
+    dom.window.dispatchEvent(new dom.window.Event('resize'));
+    await settled();
+    await wait(50);
+    assert.ok(calls.so > 0, `CONTROL: the spy saw the element's own stagger writes (${calls.so})`);
+    assert.equal(calls.sb, 0, 'no --vm-sb write or removal on an element with no mirrored offset');
+  } finally {
+    proto.setProperty = setProperty;
+    proto.removeProperty = removeProperty;
+    host?.remove();
+    await scrollTo(yAt(0));
+  }
+});

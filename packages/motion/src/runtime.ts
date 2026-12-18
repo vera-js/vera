@@ -155,8 +155,12 @@ const writeStagger = (element: RuntimeElement, win: WindowSize): void => {
   const style = element.node.style;
   if (offset !== 0) style.setProperty(STAGGER_PROPERTY, String(offset));
   else style.removeProperty(STAGGER_PROPERTY);
-  /** Only a transition carries the offset back, so only a transition pays for it. */
-  if (element.generated.transition) {
+  /**
+   * Only a transition carries the offset back, and only one with a mirrored offset pays for it: the others neither
+   * measure nor touch the style. `parsed` is the record's for its whole life (a toggle refreshes it only after
+   * clearElement stripped the var), so an element without a mirrored offset never had the var to remove.
+   */
+  if (element.generated.transition && element.parsed.staggerBack !== undefined) {
     const back = staggerOffset(element, win, true);
     if (back !== 0) style.setProperty(STAGGER_BACK_PROPERTY, String(back));
     else style.removeProperty(STAGGER_BACK_PROPERTY);
