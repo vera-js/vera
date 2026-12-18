@@ -283,13 +283,13 @@ test('shared case 5: a loop across two nested stores still stops', async () => {
   await settled();
 });
 
-test('an outside change to a key a watch writes runs one pass and fires nothing, as before the cap was rewritten', async () => {
+test('an outside change to a key a watch writes runs no pass and fires nothing: a write does not subscribe its hook', async () => {
   url('/list');
   /**
-   * The watch reads `box.x` on each pass, and `x` is an accessor that counts passes. A write subscribes the hook that
-   * makes it to the written key: the engine finds a key's owner with `key in store`, inside the hook (measured on the
-   * code before this change too, both builds: one pass). Telling a cascade reads no store at all, so it adds no
-   * pass; a second one here would be a new dependency.
+   * The watch reads `box.x` on each pass, and `x` is an accessor that counts passes. A write finds the key's owner on
+   * the carrier's plain object, so the hook that writes `page` is not subscribed to `page`: an outside change to it runs
+   * no pass (the code before read `key in store` inside the hook and ran one, both builds). Telling a cascade reads no
+   * store either; any pass here would be a dependency the watch never asked for.
    */
   const host = await mount(`<div data-vd-state="{ box: { x: 0 }, page: 3 }" data-vd-watch="{ box.x: { page: 1 } }"></div>`);
   const carrier = host.querySelector('[data-vd-state]');
@@ -302,7 +302,7 @@ test('an outside change to a key a watch writes runs one pass and fires nothing,
   assert.ok(passes > 0, 'CONTROL: a pass reads the accessor');
   stateOf(carrier).page = 7;
   await settled();
-  assert.equal(reads, passes + 1, 'one pass, as the write path already subscribes it');
+  assert.equal(reads, passes, 'no pass: the write did not subscribe the watch to page');
   assert.equal(stateOf(carrier).page, 7, 'and it fired nothing: page keeps the outside value');
   stateOf(carrier).box = counting(6);
   await settled();

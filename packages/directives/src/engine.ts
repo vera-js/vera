@@ -451,8 +451,14 @@ export const rejections = (element?: Element): readonly Rejection[] =>
 
 /* ── context ──────────────────────────────────────────────────────────────────────────────── */
 
-/** Subtree state carriers: the element that declared `data-vd-state` → its store. */
-const carriers = new WeakMap<Element, Record<string, unknown>>();
+/**
+ * Subtree state carriers: the element that declared `data-vd-state` → its store, and the object the store wraps. A
+ * write asks the plain object which carrier owns a key (`writeOwner`): asked of the store, `key in store` is a tracked
+ * read, so a write made inside a hook (a `watch` setting `page`) subscribed that hook to the key it wrote, and every
+ * outside change to it re-ran the hook once for nothing. A read still asks the store, so it follows a key a nearer carrier
+ * gains later.
+ */
+const carriers = new WeakMap<Element, readonly [store: Record<string, unknown>, raw: Record<string, unknown>]>();
 /** The page-global store, lazily created — `@key` addresses it. */
 let pageStore: Record<string, unknown> | null = null;
 /** The `location` the server's page store was created under — see below. */
@@ -494,16 +500,28 @@ const flatParent = (el: Element): Element | null => {
 
 const ownerOf = (el: Element, key: string): Record<string, unknown> | null => {
   for (let n: Element | null = el; n !== null; n = flatParent(n)) {
-    const store = carriers.get(n);
-    if (store && key in store) return store;
+    const carrier = carriers.get(n);
+    if (carrier && key in carrier[0]) return carrier[0];
   }
   return null;
 };
 
+/** The carrier a write lands in, asked of the plain objects: untracked by construction (see `carriers`). */
+const writeOwner = (el: Element, key: string): readonly [store: Record<string, unknown>, raw: Record<string, unknown>] | null => {
+  let nearest: readonly [Record<string, unknown>, Record<string, unknown>] | null = null;
+  for (let n: Element | null = el; n !== null; n = flatParent(n)) {
+    const carrier = carriers.get(n);
+    if (carrier === undefined) continue;
+    if (key in carrier[1]) return carrier;
+    nearest ??= carrier;
+  }
+  return nearest;
+};
+
 const nearestCarrier = (el: Element): Record<string, unknown> | null => {
   for (let n: Element | null = el; n !== null; n = flatParent(n)) {
-    const store = carriers.get(n);
-    if (store) return store;
+    const carrier = carriers.get(n);
+    if (carrier) return carrier[0];
   }
   return null;
 };
@@ -550,14 +568,17 @@ const writeKey = (el: Element, key: string, value: unknown) => {
     global[key.slice(1)] = value;
     return;
   }
-  const owner = ownerOf(el, key) ?? nearestCarrier(el);
-  if (!owner) {
+  /** A call, never pasted in: this is its one caller, on every write (`tests/minifier-iife-sites.test.mjs`). */
+  const carrier = /*@__NOINLINE__*/ writeOwner(el, key);
+  if (!carrier) {
     reject(el, 'context', 'no-carrier', [key]);
     return;
   }
-  if (__DEV__ && !(key in owner))
+  const owner = carrier[0];
+  const raw = carrier[1];
+  if (__DEV__ && !(key in raw))
     reject(el, 'context', 'undeclared-write', [key]);
-  if (onServer() && !sameValue(owner[key], value)) serverWrites++;
+  if (onServer() && !sameValue(raw[key], value)) serverWrites++;
   owner[key] = value;
 };
 
@@ -855,7 +876,7 @@ const views = new WeakMap<Element, Record<string, unknown>>();
  * undeclared-key and dotted-key refusals with it.
  */
 export const stateOf = (el: Element): Record<string, unknown> | null => {
-  if (!nearestCarrier(el)) return null;
+  if (/*@__NOINLINE__*/ nearestCarrier(el) === null) return null;
   const cached = views.get(el);
   if (cached) return cached;
   const view = new Proxy({} as Record<string, unknown>, {
@@ -870,7 +891,7 @@ export const stateOf = (el: Element): Record<string, unknown> | null => {
     ownKeys: () => {
       const keys = new Set<string>();
       for (let n: Element | null = el; n !== null; n = flatParent(n))
-        for (const key of Object.keys(carriers.get(n) ?? {})) keys.add(key);
+        for (const key of Object.keys(carriers.get(n)?.[0] ?? {})) keys.add(key);
       return [...keys];
     },
     getOwnPropertyDescriptor: (_t, key) =>
@@ -1103,7 +1124,7 @@ const stateDirective: AnyDirective = {
      * construction, and the ordering reactivity used to provide is supplied explicitly by the
      * fixed-point walk in `renderDirectives`.
      */
-    carriers.set(el, onServer() ? initial : core().createStore(initial));
+    carriers.set(el, [onServer() ? initial : core().createStore(initial), initial]);
     return () => carriers.delete(el);
   },
 };
