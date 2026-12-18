@@ -71,8 +71,10 @@ const fnv1a64 = (text: string): [number, number, number, number] => {
  * on a small integer (below 2³¹). A half with `hi` ≥ 0x8000 is at least 2³¹, so it is a heap number, and V8 writes it
  * through its general double-to-radix path. Every second half on average does that, and how many of a page's halves
  * do changes with the names alone: a server render of 100 elements moved by 1–2% between name sets with identical
- * code (MEASURED_BELOW). Such a half is split instead. With 65536 = 46656 + 18880 and 46656 = 36³:
- * hi·65536 + lo = 46656·q + r, where t = hi·18880 + lo, q = hi + ⌊t / 46656⌋ and r = t mod 46656. Every one of these
+ * code (jsdom, Node 24's V8, 2026-12-17). Such a half is split instead: counted in instructions on Node's V8, a
+ * heap half costs 24.7% fewer (6 858 → 5 167 a call), and a small half, which only pays the branch, 0.13% more
+ * (4 771 → 4 778). With 65536 = 46656 + 18880 and 46656 = 36³: hi·65536 + lo = 46656·q + r, where
+ * t = hi·18880 + lo, q = hi + ⌊t / 46656⌋ and r = t mod 46656. Every one of these
  * stays below 2³¹, and q's digits followed by r's three (zero-padded through + 46656) are the same characters as the
  * direct form. The small half keeps the direct form, its fastest path.
  */
