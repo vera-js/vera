@@ -1,0 +1,101 @@
+/**
+ * **A browser launch that cannot hang a race** (2026-12-18). The component race starts a fresh Firefox for every page,
+ * hundreds of launches a cell, and on a Windows laptop one in a few hundred never returned: 18 `browserType.launch`
+ * calls succeeded, the 19th waited 25 minutes with no output (40 standalone headed launch/close cycles were all fine,
+ * so the rate is low and unknown). A launch here waits `timeoutMs` (60 s; the slowest normal headed launch is printed
+ * in the footer, so the margin can be read); a hung one has its process tree killed by exact PID and is retried ONCE
+ * for the same sample, so the arm order and the asserted counts stay as planned. A second hang for that sample throws
+ * a VOID error, which ends the cell: it is run again alone, once, never left with a sample silently missing.
+ *
+ * The hung browser is found as this process's children running the engine's own executable
+ * (`engine.executablePath()`), read at the moment of the hang: a launch has not returned, so no handle names it, and the
+ * race holds no other browser of that engine while it launches (Firefox: one per page, closed before the next;
+ * Chromium and WebKit: one launch at the start). Any other child (a keep-awake helper) runs another executable.
+ */
+import { execFileSync } from 'node:child_process';
+
+/** Whether an error is a launch VOID (a second hang for one sample). */
+export const isLaunchVoid = (error) => error?.launchVoid === true;
+
+/** Every running process as `{ pid, ppid, path }`: Windows through CIM, elsewhere through `ps`. */
+const processes = () => {
+  if (process.platform === 'win32') {
+    const out = execFileSync(
+      'powershell',
+      ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)|$($_.ParentProcessId)|$($_.ExecutablePath)" }'],
+      { encoding: 'utf8', windowsHide: true },
+    );
+    return out.split(/\r?\n/).filter(Boolean).map((line) => {
+      const [pid, ppid, path] = line.split('|');
+      return { pid: Number(pid), ppid: Number(ppid), path: path ?? '' };
+    });
+  }
+  return execFileSync('ps', ['-A', '-o', 'pid=,ppid=,command='], { encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [, pid, ppid, path] = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line) ?? [];
+      return { pid: Number(pid), ppid: Number(ppid), path: path ?? '' };
+    });
+};
+
+/**
+ * Kills the hung launch: each child of this process running `executable`, with every descendant, by exact PID.
+ * Returns the PIDs killed (descendants first, so none is re-parented away before its turn).
+ */
+export const killHung = (executable) => {
+  const all = processes();
+  const same = (path) => (process.platform === 'win32' ? path.toLowerCase().startsWith(executable.toLowerCase()) : path.startsWith(executable));
+  const roots = all.filter((p) => p.ppid === process.pid && same(p.path)).map((p) => p.pid);
+  const order = [];
+  const visit = (pid) => {
+    for (const child of all) if (child.ppid === pid) visit(child.pid);
+    order.push(pid);
+  };
+  for (const pid of roots) visit(pid);
+  for (const pid of order) {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      /* exited since the listing */
+    }
+  }
+  return order;
+};
+
+const HUNG = Symbol('hung');
+
+/**
+ * A launcher for one race: `launch(engine, options, label)` resolves to a browser or throws a VOID error, and
+ * `footer()` is the line the race prints (retries, and the slowest launch that returned). `kill` and `log` are injected
+ * by the tests; the race uses the defaults.
+ */
+export const launchGuard = ({ timeoutMs = 60_000, kill = killHung, log = console.log } = {}) => {
+  const stats = { launches: 0, retries: 0, slowestMs: 0 };
+  const launch = async (engine, options, label) => {
+    for (let attempt = 1; ; attempt++) {
+      const started = performance.now();
+      const pending = engine.launch(options);
+      let timer;
+      const got = await Promise.race([pending, new Promise((resolve) => (timer = setTimeout(resolve, timeoutMs, HUNG)))]);
+      clearTimeout(timer);
+      if (got !== HUNG) {
+        stats.launches++;
+        stats.slowestMs = Math.max(stats.slowestMs, performance.now() - started);
+        return got;
+      }
+      /** A launch that returns after all is closed, so it holds nothing. */
+      pending.then(
+        (browser) => browser.close(),
+        () => {},
+      );
+      const killed = kill(engine.executablePath());
+      const said = `${label}: the browser launch hung for ${timeoutMs / 1000} s; killed ${killed.length ? `PID ${killed.join(', ')}` : 'no process (none found)'}`;
+      if (attempt === 2) throw Object.assign(new Error(`[vera] VOID: ${said}, the second hang for this sample: run the cell again alone, once`), { launchVoid: true });
+      stats.retries++;
+      log(`LAUNCH RETRY: ${said}; launching again for the same sample`);
+    }
+  };
+  const footer = () => `launch retries: ${stats.retries}; the slowest launch that returned took ${Math.round(stats.slowestMs)} ms (of ${stats.launches}; the timeout is ${timeoutMs / 1000} s)`;
+  return { launch, footer, stats };
+};

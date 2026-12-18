@@ -78,6 +78,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { posix } from '../../scripts/fs-path.mjs';
 import { heavyBatch, thermalWaitAsync } from '../../scripts/heavy-batch.mjs';
+import { launchGuard } from '../launch.mjs';
 import { assertWholeBlocks, blockSize, createOrder, runSeed } from '../order.mjs';
 import { exitCodeOf } from '../race-verdict.mjs';
 import { apart, EACH, keepRoots, readDrawing, said as saidApart } from '../drawing.mjs';
@@ -2990,8 +2991,11 @@ const drawnApart = (arm, got, vera, allows = [], selectors = 'text') => {
  *  the plant calibration wait on frames too, so they are held awake like the samples; a no-op under a batch that already
  *  holds it. */
 heavyBatch(`race ${RACE} ${ENGINE}`, { pause: false })(`race ${RACE} ${ENGINE}`);
+const engine = { chromium, firefox, webkit }[ENGINE];
+/** Every launch goes through the guard, and each closes its browser before the next: a hung one is killed and retried once (`bench/launch.mjs`). */
+const launches = launchGuard();
 if (lookWhyNot === null) {
-  const capture = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
+  const capture = await launches.launch(engine, LAUNCH, `${RACE}:${ENGINE} look`);
   try {
     const open = (arm) => lookPage(capture, origin, arm);
     /** The sheets a page holds with no component: whatever else the arm's page adopted (at import, by a warm-up mount, or by this mount) is the component's look. */
@@ -3055,7 +3059,7 @@ window.ready = true;
   VERA[EMPTY_ARM] = { spec: { ...VERA[EMPTY_ARM].spec, define: `${VERA[EMPTY_ARM].spec.define ?? ''}\n${adopt}`, markup: renamed }, root: '' };
   PAGES[EMPTY_ARM] = veraPage(VERA[EMPTY_ARM].spec);
   /** The controls: on one mounted instance of each, the same look text, the same rule matches, the same animated parts. */
-  const check = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
+  const check = await launches.launch(engine, LAUNCH, `${RACE}:${ENGINE} look check`);
   try {
     const read = async (arm, plant = false) => {
       const page = await lookPage(check, origin, arm);
@@ -3155,7 +3159,7 @@ if (CANDIDATE !== undefined && process.env.VERA_RACE_DRY !== '1') {
   const allows = race.drawsAllows ?? [];
   const used = new Set();
   const plant = process.env.VERA_RACE_DRAWS_PLANT ?? null;
-  const drawing = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
+  const drawing = await launches.launch(engine, LAUNCH, `${RACE}:${ENGINE} drawing`);
   try {
     const read = async (arm, planted = null) => {
       const page = await lookPage(drawing, origin, arm);
@@ -3298,7 +3302,6 @@ if (process.env.VERA_RACE_DRY === '1') {
   process.exit(0);
 }
 
-const engine = { chromium, firefox, webkit }[ENGINE];
 /** Whether an arm's select must draw a window: the import map of the tree it is served from names select's window module. */
 const drawsWindow = (arm) => {
   const map = arm.endsWith(' cand') || arm.endsWith(' cand2') ? candMap : arm.endsWith(' P') ? plantMap : veraMap;
@@ -3321,7 +3324,7 @@ const secondTimes = {};
 const failed = [...lookFailed];
 const ticks = [];
 /** Firefox gets a fresh browser per page (its process reuse carries state between pages); the others a fresh page. */
-let browser = ENGINE === 'firefox' ? null : await engine.launch(LAUNCH);
+let browser = ENGINE === 'firefox' ? null : await launches.launch(engine, LAUNCH, `${RACE}:${ENGINE} start`);
 let version = '';
 /** The planted arms' count, and the burn a sample it plans in ms (see PLANTED). */
 let plantCount = 0;
@@ -3339,7 +3342,7 @@ if (PLANTED !== undefined) {
   /** Steps a ms on this engine: the plant's own loop, a fixed count, timed over tens of ms; the median of three pages. */
   const STEPS = 20_000_000;
   PAGES.__plantcal = `<!DOCTYPE html><body><script>window.measure = () => { const t = performance.now(); let x = 0; for (let i = 0; i < ${STEPS}; i++) x = (x * 31 + i) | 0; window.sink = x; return performance.now() - t; };</script>`;
-  const calBrowser = browser ?? (await engine.launch(LAUNCH));
+  const calBrowser = browser ?? (await launches.launch(engine, LAUNCH, `${RACE}:${ENGINE} calibration`));
   const took = [];
   for (let k = 0; k < 3; k++) {
     const page = await calBrowser.newPage();
@@ -3363,7 +3366,7 @@ try {
     await thermalWaitAsync();
     if (loadAtStart !== null && sampleAt % ARMS.length === 0) console.log(`LOAD round ${sampleAt / ARMS.length + 1} of ${SAMPLES}: ${latestLoad}`);
     sampleAt++;
-    if (ENGINE === 'firefox') browser = await engine.launch(LAUNCH);
+    if (ENGINE === 'firefox') browser = await launches.launch(engine, LAUNCH, `${RACE}:${ENGINE} ${arm}`);
     version = browser.version();
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const said = [];
@@ -3633,6 +3636,7 @@ if (CANDIDATE !== undefined)
     );
   }
 if (candLookFailed.length) console.log(`CAND LOOK FAILED:\n  ${candLookFailed.join('\n  ')}`);
+console.log(launches.footer());
 console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${AT_STOP} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
 /** Last, once everything is printed: a run whose lines are VOID does not end as a good one. Unequal slots threw before the first page. */
 process.exitCode = exitCodeOf({ controls: failed, looks: candLookFailed, plants: [...plantVoid] });
