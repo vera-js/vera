@@ -134,8 +134,21 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    */
   const attribute = component && manifest.vera?.kind === 'attribute';
   const element = component && !attribute;
-  if (manifest.vera !== undefined && !attribute)
-    say('kind', `package.json's vera is ${JSON.stringify(manifest.vera)}: the one kind it marks is { "kind": "attribute" }, on a package under packages/components`);
+  /**
+   * **An element's other registering entries, declared** (`"vera": { "registers": ["./form"] }`): an opt-in entry that
+   * defines the same tag another way (tree's `./form`, a form field), built from `src/register-<name>.ts`. Declared,
+   * each must resolve into dist, have that source, and be a side effect; an entry that registers and is not declared is
+   * still red (registers-at-import), so a second way to define a tag is always a choice written down.
+   */
+  const registers = element && Array.isArray(manifest.vera?.registers) && Object.keys(manifest.vera).length === 1 ? manifest.vera.registers : [];
+  if (manifest.vera !== undefined && !attribute && registers.length === 0)
+    say('kind', `package.json's vera is ${JSON.stringify(manifest.vera)}: it marks { "kind": "attribute" } on a package under packages/components, or declares an element's other registering entries ({ "registers": ["./form"] })`);
+  const fileOf = (entry) => `src/register-${String(entry).replace(/^\.\//, '')}.ts`;
+  const registerFiles = new Set(['src/register.ts', ...registers.map(fileOf)]);
+  for (const entry of registers)
+    if (!/^\.\/[a-z][a-z-]*$/.test(String(entry)) || typeof files[fileOf(entry)] !== 'string')
+      say('registers-entry', `vera.registers names ${JSON.stringify(entry)}, which is not a ./name entry built from ${fileOf(entry)}`);
+  if (new Set(registers).size !== registers.length) say('registers-entry', `vera.registers names an entry twice: ${JSON.stringify(registers)}`);
   const own = `${component ? '@vera-components' : '@vera-hooks'}/${name}`;
   const short = dir.slice('packages/'.length);
   if (manifest.name !== own) say('name', `name is ${manifest.name}, not ${own} (the scope and name follow the directory)`);
@@ -166,7 +179,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   }
 
   /** The entries: three conditions into dist; a component's `.` builds are exactly the side effects, a hook has none. */
-  for (const entry of element ? ['.', './element'] : ['.']) {
+  for (const entry of element ? ['.', './element', ...registers] : ['.']) {
     const target = manifest.exports?.[entry];
     if (!target || !['types', 'development', 'default'].every((condition) => String(target[condition] ?? '').startsWith('./dist/')))
       say(entry === './element' ? 'no-element-entry' : 'exports', `exports['${entry}'] does not resolve types, development and default into ./dist`);
@@ -178,10 +191,13 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * `sideEffects` does not list, so the file is a side effect too.
    */
   const sheetFile = attribute && typeof dot === 'object' && typeof dot?.default === 'string' ? dot.default.replace(/\.min\.js$/, '.css') : undefined;
-  const builds = component && dot && typeof dot === 'object' ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : [])] : [];
+  const builds =
+    component && dot && typeof dot === 'object'
+      ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : []), ...[...new Set(registers)].flatMap((entry) => [manifest.exports?.[entry]?.development, manifest.exports?.[entry]?.default])]
+      : [];
   if (!component && manifest.sideEffects !== false) say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}: a hook registers nothing, so false`);
   if (component && (!Array.isArray(manifest.sideEffects) || JSON.stringify([...manifest.sideEffects].sort()) !== JSON.stringify([...builds].sort())))
-    say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute ? "the entry's two builds and its sheet file" : "the registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
+    say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute ? "the entry's two builds and its sheet file" : "each registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
   if (!(manifest.files ?? []).includes('dist')) say('files', "files does not ship dist");
   if (element && typeof manifest.customElements !== 'string') say('custom-elements', 'no customElements manifest named');
   if (attribute) {
@@ -214,8 +230,8 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   if (!sources.some(([file]) => file === 'src/index.ts')) say('no-index', 'no src/index.ts');
   for (const [file, text] of sources) {
     const body = code(text);
-    if (file !== 'src/register.ts' && registersAtImport(body))
-      say('registers-at-import', `${file} registers at import: only src/register.ts may (a define inside an exported function, like defineAs, runs only when called)`);
+    if (!registerFiles.has(file) && registersAtImport(body))
+      say('registers-at-import', `${file} registers at import: only src/register.ts and a declared entry's src/register-<name>.ts may (a define inside an exported function, like defineAs, runs only when called)`);
     /**
      * Types are API too: `export type { X } from` and `export type * from` are re-exports (the type-only form went
      * unseen until select's exemption, which expects this rule to fire, said it did not; 2026-11-21).
@@ -376,7 +392,31 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
   const withAttribute = (manifest, files = {}) => ({ ...sheetAttribute, manifest: { ...sheetAttribute.manifest, ...manifest }, files: { ...sheetAttribute.files, ...files } });
   const withManifest = (change) => ({ ...good, manifest: { ...good.manifest, ...change } });
   const withFiles = (change) => ({ ...good, files: { ...good.files, ...change } });
+  /** A declared second registering entry (tree's ./form): the control passes, and each way to get it wrong is red. */
+  const formDev = './dist/development/vera-zz-plant-form.js';
+  const formMin = './dist/vera-zz-plant-form.min.js';
+  const formRegister = "import { define } from '@verajs/core';\nimport { options, setup } from './element.js';\nif (!customElements.get(options.tag)) define({ ...options, formAssociated: true }, setup);\nelse if (__DEV__) warn('too-late');";
+  const withForm = (manifest = {}, files = {}) => ({
+    ...good,
+    manifest: {
+      ...good.manifest,
+      vera: { registers: ['./form'] },
+      exports: { ...good.manifest.exports, './form': { types: './dist/development/vera-zz-plant-form.d.ts', development: formDev, default: formMin } },
+      sideEffects: [dev, min, formDev, formMin],
+      ...manifest,
+    },
+    files: { ...good.files, 'src/register-form.ts': formRegister, ...files },
+  });
+  assert.deepEqual(problemsOf(withForm(), registered), [], 'CONTROL: a declared second registering entry passes');
   const plants = [
+    ['a second registering entry, undeclared', withForm({ vera: undefined, sideEffects: [dev, min] }), registered],
+    ['a declared entry, and a third that registers undeclared', withForm({}, { 'src/register-other.ts': formRegister }), registered],
+    ['a declared entry whose builds are not side effects', withForm({ sideEffects: [dev, min] }), registered],
+    ['a declared entry with no source', withForm({}, { 'src/register-form.ts': undefined }), registered],
+    /** No export: the entry does not resolve, and its builds are not side effects: two. */
+    ['a declared entry with no export', withForm({ exports: good.manifest.exports, sideEffects: [dev, min] }), registered, 2],
+    ['a vera field that declares nothing', withManifest({ vera: { registers: [] } }), registered],
+    ['a declared entry named twice', withForm({ vera: { registers: ['./form', './form'] } }), registered],
     ['a wrong name', withManifest({ name: '@verajs/zz-plant' }), registered],
     ['not private', withManifest({ private: false }), registered],
     ['version 1.x', withManifest({ version: '1.0.0' }), registered],
