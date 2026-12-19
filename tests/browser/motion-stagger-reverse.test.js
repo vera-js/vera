@@ -5,8 +5,15 @@
  * Before, the group left first-in-first-out (Chromium, 2026-12-17: out at ~29/79/146 ms), and a ramped play rested at
  * its stagger offset instead of 0. Two frames run in transition mode, a lone frame on the ramp: both are read.
  *
- * The order is the order each child's painted opacity first leaves its value at the scroll, sampled every frame. The
- * step is 60 ms (20% of 0.3 s), several frames in every engine, so a tie is a failure, not the sampler's.
+ * The order is the order of the frames in which each child's painted opacity first leaves its value at the scroll,
+ * sampled every frame. The step is 60 ms (20% of 0.3 s), several frames when frames are short, but one frame on a
+ * loaded runner can last longer than a step: two children first seen in the same frame TIE, and a tie orders nothing.
+ * The reader before named them in index order, so CI's Firefox read the way back as [2, 0, 1] (2026-12-19); one 110 ms
+ * main-thread block after the scroll gives that reading on demand, and the long-frame row below keeps it red. A read
+ * with a tie is read again, the case built afresh, up to three times; a wrong order is never read again, it fails at
+ * once (the planted row shows it). In transition mode the offsets are also read without frames: the delay each
+ * child's transitions run with on the way back is its `delayOut` share of `play` (the ramp keeps its clock in script,
+ * so it has no animation to read).
  */
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
@@ -20,6 +27,16 @@ wireDirectives([motion, scroll]);
 /** Fetched, not imported: a JSON module import is not in every engine the runner drives. */
 const fixture = await (await fetch(new URL('../../docs/motion-spec/fixtures/stagger-reverse.json', import.meta.url))).json();
 
+/** How many reads a case gets when each one ties, and so how many tied reads in a row fail it. */
+const READS = 3;
+/** A read is two 1.5 s samples and a build: a row that may read READS times gets the time for all of them, not mocha's 5 s. */
+const READ_ROW_MS = READS * 4000;
+/**
+ * The long-frame rows' block, in the frame the first child (2) is seen leaving: the next two start a step (60 ms) and two
+ * steps after it, so the block must outlast two steps plus however late that first sighting came. 200 ms leaves 80 ms.
+ */
+const LONG_FRAME_MS = 200;
+
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 /** The painted opacity: transition mode paints through `filter: opacity(x)`, so the product of both is read. */
 const opacityOf = (el) => {
@@ -32,52 +49,170 @@ const pad = document.createElement('div');
 pad.style.cssText = 'position:relative;height:400vh';
 document.body.appendChild(pad);
 
-/** The children in the order their paint first moves after `trigger`, and what each paints once all have settled. */
-const order = (children, trigger) => new Promise((done) => {
+const reset = async () => {
+  pad.replaceChildren();
+  window.scrollTo(0, 0);
+  await frame();
+};
+
+/** One case's group, built and started: a staggered parent with three motion children, half a window below the fold. */
+const build = async (c) => {
+  const parent = document.createElement('div');
+  parent.setAttribute('data-vd-motion', `{ stagger: '${c.stagger}' }`);
+  parent.style.cssText = 'position:absolute;top:150vh;left:0;';
+  for (let i = 0; i < 3; i++) {
+    const child = document.createElement('div');
+    child.setAttribute('data-vd-motion', `{ play: ${c.play}, anchor: 'self', keyframes: { opacity: '${c.keyframes.opacity}' } }`);
+    child.style.cssText = 'height:40px;width:40px;';
+    parent.appendChild(child);
+  }
+  pad.appendChild(parent);
+  const children = [...parent.children];
+  await until(() => children.every((el) => /^[0-9a-z]{14}$/.test(el.getAttribute('data-vm-motion') ?? '')), `${ON}: the children started`, 3000);
+  await frame();
+  await frame();
+  return { children, top: parent.getBoundingClientRect().top + window.scrollY };
+};
+
+/**
+ * The frames after `trigger`: `seen[i]` is the index of the frame in which child i's paint first left its value (-1:
+ * never), `at[f]` that frame's time, `delays[i]` the delays (ms) of the first animations child i was seen running, and
+ * `paints` what each paints once all have settled. `block` (the long-frame row's) is ms of main-thread work run in the
+ * frame the first child is seen moving, so the frame after it holds the starts that fall inside it.
+ */
+const sample = (children, trigger, block = 0) => new Promise((done) => {
   const from = children.map(opacityOf);
-  const moved = [];
+  const seen = children.map(() => -1);
+  const delays = children.map(() => null);
+  const at = [];
   trigger();
   const t0 = performance.now();
   const tick = () => {
-    children.forEach((child, i) => { if (!moved.includes(i) && Math.abs(opacityOf(child) - from[i]) > 0.02) moved.push(i); });
+    at.push(performance.now());
+    children.forEach((child, i) => {
+      if (seen[i] < 0 && Math.abs(opacityOf(child) - from[i]) > 0.02) seen[i] = at.length - 1;
+      if (delays[i] === null) {
+        const running = child.getAnimations();
+        if (running.length > 0) delays[i] = running.map((a) => a.effect.getTiming().delay);
+      }
+    });
+    if (block > 0 && seen.some((f) => f === at.length - 1) && seen.filter((f) => f >= 0).length === 1) {
+      const t = performance.now();
+      while (performance.now() - t < block);
+    }
     if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
-    else done({ moved, paints: children.map((child) => Math.round(opacityOf(child) * 100) / 100) });
+    else done({ seen, at, delays, paints: children.map((child) => Math.round(opacityOf(child) * 100) / 100) });
   };
   requestAnimationFrame(tick);
 });
 
-afterEach(async () => {
-  pad.replaceChildren();
-  window.scrollTo(0, 0);
-  await frame();
-});
+/** The children in the order of the frames they were first seen moving, and each pair first seen in one frame (a tie,
+ *  with that frame's length in ms). A child never seen moving is left out, so the order is short and fails. */
+const orderOf = ({ seen, at }) => {
+  const order = seen.map((f, i) => [f, i]).filter(([f]) => f >= 0).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  const ties = [];
+  for (let k = 1; k < order.length; k++) {
+    const f = seen[order[k]];
+    if (f === seen[order[k - 1]]) ties.push({ children: [order[k - 1], order[k]], frameMs: Math.round(at[f] - at[Math.max(0, f - 1)]) });
+  }
+  return { order, ties };
+};
+
+/** The reader before 2026-12-19, kept to show it red on a long frame: children first seen in one frame come out in
+ *  index order, as its index-order scan pushed them. */
+const pushOrderOf = ({ seen }) => seen.map((f, i) => [f, i]).filter(([f]) => f >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, i]) => i);
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Reads a case both ways, up to READS times while a read ties, and stops at the first read without a tie: `verdict` is
+ * `pass` when both orders are the fixture's, `fail` when either is not (never read again), `tied` when every read tied.
+ * `swap` (the planted row's) hands the reader children 0 and 1 in each other's place, so a correct group reads wrong;
+ * `block` (the three-ties row's) is `sample`'s, on every way back.
+ */
+const readCase = async (c, swap = false, block = 0) => {
+  const tiedReads = [];
+  for (let attempt = 1; attempt <= READS; attempt++) {
+    const group = await build(c);
+    const [first, second, third] = group.children;
+    const read = swap ? [second, first, third] : group.children;
+    const inRead = await sample(read, () => window.scrollTo(0, group.top - window.innerHeight / 2));
+    const backRead = await sample(read, () => window.scrollTo(0, 0), block);
+    const way = orderOf(inRead);
+    const back = orderOf(backRead);
+    if (way.ties.length > 0 || back.ties.length > 0) {
+      tiedReads.push(`read ${attempt}: in ${JSON.stringify(way.ties)}, back ${JSON.stringify(back.ties)}`);
+      await reset();
+      continue;
+    }
+    const verdict = same(way.order, c.orderIn) && same(back.order, c.orderOut) ? 'pass' : 'fail';
+    return { verdict, reads: attempt, tiedReads, way, back, backRead };
+  }
+  return { verdict: 'tied', reads: READS, tiedReads };
+};
+
+afterEach(reset);
 
 it('the fixture holds its cases (exact count)', () => {
   expect(fixture.cases.length).to.equal(2);
 });
 
 for (const c of fixture.cases) {
-  it(c.name, async () => {
-    const parent = document.createElement('div');
-    parent.setAttribute('data-vd-motion', `{ stagger: '${c.stagger}' }`);
-    parent.style.cssText = 'position:absolute;top:150vh;left:0;';
-    for (let i = 0; i < 3; i++) {
-      const child = document.createElement('div');
-      child.setAttribute('data-vd-motion', `{ play: ${c.play}, anchor: 'self', keyframes: { opacity: '${c.keyframes.opacity}' } }`);
-      child.style.cssText = 'height:40px;width:40px;';
-      parent.appendChild(child);
+  /** Two keyframes run in transition mode (CSS transitions, with delays to read); a lone frame runs on the ramp. */
+  const transitionMode = c.keyframes.opacity.includes(',');
+  it(c.name, async function () {
+    this.timeout(READ_ROW_MS);
+    const r = await readCase(c);
+    if (r.verdict === 'tied') throw new Error(`${ON}: ${READS} reads in a row tied, so the order was never read: ${r.tiedReads.join('; ')}`);
+    expect(r.way.order, `${ON}: the way in, first in first moving (tied reads before: ${r.tiedReads.length})`).to.deep.equal(c.orderIn);
+    expect(r.back.order, `${ON}: the way back, last in first out (tied reads before: ${r.tiedReads.length})`).to.deep.equal(c.orderOut);
+    expect(r.backRead.paints, `${ON}: every child ends painting its start`).to.deep.equal(c.paints.opacity);
+    /** Without frames, in transition mode: the delay each child's transitions ran with on the way back. */
+    if (transitionMode) {
+      r.backRead.delays.forEach((delays, i) => {
+        expect(delays, `${ON}: child ${i} ran transitions on the way back`).to.be.an('array').that.is.not.empty;
+        for (const delay of delays) expect(delay, `${ON}: child ${i}'s transition delay (ms)`).to.be.closeTo(c.delayOut[i] * c.play * 1000, 1);
+      });
     }
-    pad.appendChild(parent);
-    const children = [...parent.children];
-    await until(() => children.every((el) => /^[0-9a-z]{14}$/.test(el.getAttribute('data-vm-motion') ?? '')), `${ON}: the children started`, 3000);
-    await frame();
-    await frame();
-
-    const top = parent.getBoundingClientRect().top + window.scrollY;
-    const way = await order(children, () => window.scrollTo(0, top - window.innerHeight / 2));
-    expect(way.moved, `${ON}: the way in, first in first moving (painted ${way.paints})`).to.deep.equal(c.orderIn);
-    const back = await order(children, () => window.scrollTo(0, 0));
-    expect(back.moved, `${ON}: the way back, last in first out`).to.deep.equal(c.orderOut);
-    expect(back.paints, `${ON}: every child ends painting its start`).to.deep.equal(c.paints.opacity);
   });
 }
+
+it('a planted wrong order fails at once: the reader is handed children 0 and 1 swapped, and its first read without a tie fails', async function () {
+  this.timeout(READ_ROW_MS);
+  const c = fixture.cases[0];
+  /** The group leaves 2, 1, 0; read with 0 and 1 in each other's place, that is 2, 0, 1, a step apart: a wrong order. */
+  const r = await readCase(c, true);
+  expect(r.verdict, `${ON}: the planted order reads as a failure (${r.tiedReads.join('; ')})`).to.equal('fail');
+  expect(r.reads, `${ON}: the wrong order is not read again: only tied reads came before it`).to.equal(r.tiedReads.length + 1);
+  expect(r.back.order, `${ON}: the planted way back`).to.deep.equal([2, 0, 1]);
+  /** The frame-free read sees the plant too: the swapped children's delays come back in each other's place. */
+  const planted = [c.delayOut[1], c.delayOut[0], c.delayOut[2]];
+  r.backRead.delays.forEach((delays, i) => {
+    expect(delays, `${ON}: planted child ${i} ran transitions`).to.be.an('array').that.is.not.empty;
+    for (const delay of delays) expect(delay, `${ON}: planted child ${i}'s delay (ms)`).to.be.closeTo(planted[i] * c.play * 1000, 1);
+  });
+});
+
+it('a long frame ties two starts: the old index-order reader reads a wrong order, this one reads a tie', async function () {
+  this.timeout(READ_ROW_MS);
+  const c = fixture.cases[0];
+  const group = await build(c);
+  await sample(group.children, () => window.scrollTo(0, group.top - window.innerHeight / 2));
+  const backRead = await sample(group.children, () => window.scrollTo(0, 0), LONG_FRAME_MS);
+  /** The precondition, so the row is red only for the reader: 2 was seen first, then 0 and 1 in one later frame. */
+  const [f0, f1, f2] = backRead.seen;
+  expect(f2 >= 0 && f0 === f1 && f0 > f2, `${ON}: the long frame held 0's and 1's starts (frames ${JSON.stringify(backRead.seen)})`).to.equal(true);
+  expect(pushOrderOf(backRead), `${ON}: the old reader reads CI's array (frames ${JSON.stringify(backRead.seen)})`).to.deep.equal([2, 0, 1]);
+  expect(pushOrderOf(backRead), `${ON}: the old reader names a tie in index order, so it reads a wrong order`).to.not.deep.equal(c.orderOut);
+  expect(orderOf(backRead).ties, `${ON}: the reader sees the tie (frames ${JSON.stringify(backRead.seen)})`).to.not.be.empty;
+});
+
+it('three tied reads in a row fail the case, each with the length of the frame that tied it', async function () {
+  this.timeout(READ_ROW_MS);
+  const c = fixture.cases[0];
+  /** The long frame on every way back: each read ties, so the case is read three times and its order never decided. */
+  const r = await readCase(c, false, LONG_FRAME_MS);
+  expect(r.verdict, `${ON}: every read tied`).to.equal('tied');
+  expect(r.tiedReads, `${ON}: one note per tied read`).to.have.lengthOf(READS);
+  for (const note of r.tiedReads) expect(note, `${ON}: the note names the tie and its frame`).to.match(/back \[\{"children":\[\d,\d\],"frameMs":\d+\}/);
+});
