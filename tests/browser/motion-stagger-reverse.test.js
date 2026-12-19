@@ -11,7 +11,10 @@
  * The reader before named them in index order, so CI's Firefox read the way back as [2, 0, 1] (2026-12-19); one 110 ms
  * main-thread block after the scroll gives that reading on demand, and the long-frame row below keeps it red. A read
  * with a tie is read again, the case built afresh, up to three times; a wrong order is never read again, it fails at
- * once (the planted row shows it). In transition mode the offsets are also read without frames: the delay each
+ * once (the planted row shows it). The ramp's way back is a there-and-back (opacity 1 to 0 to 1): a frame as long as a
+ * child's whole ramp paints the same value on both sides of it, and the child reads as never moving (CI's Firefox read
+ * [2, 0], 2026-12-19). Such a read is BLIND and is read again like a tie; a child never seen while every frame was
+ * shorter than its ramp is a real failure, and fails at once (the planted skip shows it). In transition mode the offsets are also read without frames: the delay each
  * child's transitions run with on the way back is its `delayOut` share of `play` (the ramp keeps its clock in script,
  * so it has no animation to read).
  */
@@ -101,7 +104,7 @@ const sample = (children, trigger, block = 0) => new Promise((done) => {
       while (performance.now() - t < block);
     }
     if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
-    else done({ seen, at, delays, paints: children.map((child) => Math.round(opacityOf(child) * 100) / 100) });
+    else done({ seen, at, t0, delays, paints: children.map((child) => Math.round(opacityOf(child) * 100) / 100) });
   };
   requestAnimationFrame(tick);
 });
@@ -118,6 +121,17 @@ const orderOf = ({ seen, at }) => {
   return { order, ties };
 };
 
+/**
+ * Whether a read could not see every child: `missing` are the children never seen moving, `longestMs` the longest frame
+ * (from the trigger), and `blind` whether that frame was at least `rampMs`, a child's whole ramp, long enough to hide it.
+ */
+const blindOf = ({ seen, at, t0 }, rampMs) => {
+  const missing = seen.map((f, i) => [f, i]).filter(([f]) => f < 0).map(([, i]) => i);
+  let longestMs = at.length > 0 ? at[0] - t0 : 0;
+  for (let f = 1; f < at.length; f++) longestMs = Math.max(longestMs, at[f] - at[f - 1]);
+  return { missing, longestMs: Math.round(longestMs), blind: missing.length > 0 && longestMs >= rampMs };
+};
+
 /** The reader before 2026-12-19, kept to show it red on a long frame: children first seen in one frame come out in
  *  index order, as its index-order scan pushed them. */
 const pushOrderOf = ({ seen }) => seen.map((f, i) => [f, i]).filter(([f]) => f >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, i]) => i);
@@ -125,30 +139,43 @@ const pushOrderOf = ({ seen }) => seen.map((f, i) => [f, i]).filter(([f]) => f >
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Reads a case both ways, up to READS times while a read ties, and stops at the first read without a tie: `verdict` is
- * `pass` when both orders are the fixture's, `fail` when either is not (never read again), `tied` when every read tied.
- * `swap` (the planted row's) hands the reader children 0 and 1 in each other's place, so a correct group reads wrong;
- * `block` (the three-ties row's) is `sample`'s, on every way back.
+ * Reads a case both ways, up to READS times while a read ties or is blind, and stops at the first read that is neither:
+ * `verdict` is `pass` when both orders are the fixture's and every child was seen, `fail` otherwise (never read again),
+ * `tied` when every read tied or was blind; `blinds` holds each read again's `blindOf`, both ways. The planted rows' options: `swap` hands the reader children 0 and 1 in each
+ * other's place, so a correct group reads wrong; `skip` hands it a fourth element that never animates, a child the
+ * group skipped; `block` is `sample`'s, on every way back.
  */
-const readCase = async (c, swap = false, block = 0) => {
+const readCase = async (c, { swap = false, skip = false, block = 0 } = {}) => {
   const tiedReads = [];
+  const blinds = [];
+  const rampMs = c.play * 1000;
   for (let attempt = 1; attempt <= READS; attempt++) {
     const group = await build(c);
     const [first, second, third] = group.children;
-    const read = swap ? [second, first, third] : group.children;
+    const read = swap ? [second, first, third] : [...group.children];
+    if (skip) {
+      const still = document.createElement('div');
+      still.style.cssText = 'height:40px;width:40px;';
+      group.children[0].parentElement.appendChild(still);
+      read.push(still);
+    }
     const inRead = await sample(read, () => window.scrollTo(0, group.top - window.innerHeight / 2));
     const backRead = await sample(read, () => window.scrollTo(0, 0), block);
     const way = orderOf(inRead);
     const back = orderOf(backRead);
-    if (way.ties.length > 0 || back.ties.length > 0) {
-      tiedReads.push(`read ${attempt}: in ${JSON.stringify(way.ties)}, back ${JSON.stringify(back.ties)}`);
+    const wayBlind = blindOf(inRead, rampMs);
+    const backBlind = blindOf(backRead, rampMs);
+    if (way.ties.length > 0 || back.ties.length > 0 || wayBlind.blind || backBlind.blind) {
+      tiedReads.push(`read ${attempt}: in ${JSON.stringify(way.ties)}, back ${JSON.stringify(back.ties)}` +
+        `; blind in ${wayBlind.blind ? JSON.stringify(wayBlind) : 'no'}, back ${backBlind.blind ? JSON.stringify(backBlind) : 'no'}`);
+      blinds.push({ in: wayBlind, back: backBlind });
       await reset();
       continue;
     }
-    const verdict = same(way.order, c.orderIn) && same(back.order, c.orderOut) ? 'pass' : 'fail';
-    return { verdict, reads: attempt, tiedReads, way, back, backRead };
+    const verdict = same(way.order, c.orderIn) && same(back.order, c.orderOut) && wayBlind.missing.length === 0 && backBlind.missing.length === 0 ? 'pass' : 'fail';
+    return { verdict, reads: attempt, tiedReads, blinds, way, back, backRead, missing: { in: wayBlind.missing, back: backBlind.missing } };
   }
-  return { verdict: 'tied', reads: READS, tiedReads };
+  return { verdict: 'tied', reads: READS, tiedReads, blinds };
 };
 
 afterEach(reset);
@@ -181,7 +208,7 @@ it('a planted wrong order fails at once: the reader is handed children 0 and 1 s
   this.timeout(READ_ROW_MS);
   const c = fixture.cases[0];
   /** The group leaves 2, 1, 0; read with 0 and 1 in each other's place, that is 2, 0, 1, a step apart: a wrong order. */
-  const r = await readCase(c, true);
+  const r = await readCase(c, { swap: true });
   expect(r.verdict, `${ON}: the planted order reads as a failure (${r.tiedReads.join('; ')})`).to.equal('fail');
   expect(r.reads, `${ON}: the wrong order is not read again: only tied reads came before it`).to.equal(r.tiedReads.length + 1);
   expect(r.back.order, `${ON}: the planted way back`).to.deep.equal([2, 0, 1]);
@@ -211,8 +238,38 @@ it('three tied reads in a row fail the case, each with the length of the frame t
   this.timeout(READ_ROW_MS);
   const c = fixture.cases[0];
   /** The long frame on every way back: each read ties, so the case is read three times and its order never decided. */
-  const r = await readCase(c, false, LONG_FRAME_MS);
+  const r = await readCase(c, { block: LONG_FRAME_MS });
   expect(r.verdict, `${ON}: every read tied`).to.equal('tied');
   expect(r.tiedReads, `${ON}: one note per tied read`).to.have.lengthOf(READS);
   for (const note of r.tiedReads) expect(note, `${ON}: the note names the tie and its frame`).to.match(/back \[\{"children":\[\d,\d\],"frameMs":\d+\}/);
+});
+
+it('a long frame hides a whole ramp: the old reader reads a short order, this one reads the read as blind', async function () {
+  this.timeout(READ_ROW_MS);
+  const c = fixture.cases[1];
+  const group = await build(c);
+  await sample(group.children, () => window.scrollTo(0, group.top - window.innerHeight / 2));
+  /** 600 ms in the frame the first child (2) is seen leaving: longer than the 0.3 s ramps of 0 and 1 that start in it. */
+  const backRead = await sample(group.children, () => window.scrollTo(0, 0), 600);
+  const blind = blindOf(backRead, c.play * 1000);
+  expect(blind.missing.length > 0, `${ON}: the precondition, a child was hidden (frames ${JSON.stringify(backRead.seen)})`).to.equal(true);
+  expect(pushOrderOf(backRead), `${ON}: the old reader reads a short order`).to.not.deep.equal(c.orderOut);
+  expect(blind.blind, `${ON}: this reader names the read blind (${JSON.stringify(blind)})`).to.equal(true);
+});
+
+it('a planted skip fails at once: a child that never moves while every frame is shorter than its ramp is not blind', async function () {
+  this.timeout(READ_ROW_MS);
+  const c = fixture.cases[1];
+  const r = await readCase(c, { skip: true });
+  /** A loaded runner may give every read a frame as long as the ramp: then each is rightly blind and the case tied.
+   *  That outcome is accepted only when every read had such a frame, so a skip still never passes. */
+  if (r.verdict === 'tied') {
+    const rampMs = c.play * 1000;
+    const allBlind = r.blinds.length === READS && r.blinds.every((b) => b.in.longestMs >= rampMs || b.back.longestMs >= rampMs);
+    expect(allBlind, `${ON}: tied only when every read had a frame of at least the ramp (${r.tiedReads.join('; ')})`).to.equal(true);
+    return;
+  }
+  expect(r.verdict, `${ON}: the skipped child fails the read (${r.tiedReads.join('; ')})`).to.equal('fail');
+  expect(r.reads, `${ON}: it is not read again: only tied or blind reads came before it`).to.equal(r.tiedReads.length + 1);
+  expect(r.missing.back, `${ON}: the skipped child is the one never seen`).to.deep.equal([3]);
 });
