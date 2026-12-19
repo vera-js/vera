@@ -7,7 +7,7 @@ import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
 
 /** A tag the `./form` entry holds is the same tree, as a field: standing down to it is the order its README asks for, not a second copy. */
-if (!customElements.get(options.tag)) define(options, setup);
+if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined' && !(customElements.get(options.tag) as { formAssociated?: boolean }).formAssociated)
   console.warn(diagnostic('tree', `<${options.tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/tree', 'element')));
 

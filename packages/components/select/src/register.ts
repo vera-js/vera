@@ -14,7 +14,7 @@ import { diagnostic, SHARED } from '@verajs/shared-utils';
  */
 const define = (tag: string, constructor: CustomElementConstructor) => {
   const existing = customElements.get(tag);
-  if (existing) {
+  if (existing && !(__DEV__ && (existing as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) {
     if (existing !== constructor && typeof console !== 'undefined')
       console.warn(diagnostic('select', `<${tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/select', 'elements')));
     return;

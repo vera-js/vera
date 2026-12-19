@@ -6,7 +6,7 @@ import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { switchOptions, switchSetup } from './element.js';
 
-if (!customElements.get(switchOptions.tag)) define(switchOptions, switchSetup);
+if (!customElements.get(switchOptions.tag) || (__DEV__ && (customElements.get(switchOptions.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(switchOptions, switchSetup);
 else if (__DEV__ && typeof console !== 'undefined')
   console.warn(diagnostic('switch', `<${switchOptions.tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/switch', 'element')));
 

@@ -10,7 +10,7 @@ export { toast } from './toast/toast.js';
 export type { ToastCall, ToastContent, ToastHandle, ToastLook, ToastOptions, ToastUntil, ToastVariant } from './toast/toast.js';
 export type { ToastCloseDetail, ToastCloseReason } from './toast/protocol.js';
 
-if (!customElements.get(options.tag)) define(options, setup);
+if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')
   console.warn(diagnostic('toast', `<${options.tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/toast', 'element')));
 

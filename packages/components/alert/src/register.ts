@@ -7,7 +7,7 @@ import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { upgrading } from './alert/served.js';
 import { options, setup } from './element.js';
 
-if (!customElements.get(options.tag)) {
+if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) {
   const first = upgrading(setup);
   define(options, first.setup);
   first.done();

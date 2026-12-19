@@ -7,7 +7,7 @@ import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
 import type { SchedulerHost } from './element.js';
 
-if (!customElements.get(options.tag)) define(options, setup);
+if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')
   console.warn(diagnostic('scheduler', `<${options.tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/scheduler', 'element')));
 

@@ -101,7 +101,7 @@ const setupField = (host: Kept) => {
  * read when a class is defined): development names that apart from an ordinary second copy.
  */
 const taken = customElements.get(fieldOptions.tag) as (CustomElementConstructor & { formAssociated?: boolean }) | undefined;
-if (taken === undefined) define(fieldOptions, setupField);
+if (taken === undefined || (__DEV__ && (taken as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(fieldOptions, setupField);
 else if (__DEV__ && typeof console !== 'undefined') {
   if (taken.formAssociated)
     console.warn(diagnostic('tree', `<${fieldOptions.tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/tree', 'element')));

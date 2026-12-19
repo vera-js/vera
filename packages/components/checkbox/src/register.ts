@@ -6,7 +6,7 @@ import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { checkboxOptions, checkboxSetup } from './element.js';
 
-if (!customElements.get(checkboxOptions.tag)) define(checkboxOptions, checkboxSetup);
+if (!customElements.get(checkboxOptions.tag) || (__DEV__ && (customElements.get(checkboxOptions.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(checkboxOptions, checkboxSetup);
 else if (__DEV__ && typeof console !== 'undefined')
   console.warn(diagnostic('checkbox', `<${checkboxOptions.tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/checkbox', 'element')));
 
