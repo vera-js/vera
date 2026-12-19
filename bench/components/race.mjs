@@ -3068,6 +3068,8 @@ if (BASE !== null) {
  */
 /** Bar (a)'s arms and the race's own Vera A/A: left out of a `verdict` or `direct` run (see ARMS_MODE). */
 const BAR_A_ARMS = new Set(['html floor', BARE_FLOOR, EMPTY_ARM, BARE_EMPTY, SHELL, BASE_AA, BAR_PLANT, ...Object.keys(race.vera).filter((arm) => arm.includes('A/A'))]);
+/** The guard's plant (VERA_RACE_ARMS_PLANT=<arm>): that arm is left out too, and a verdict that reads it must refuse the run. */
+if (process.env.VERA_RACE_ARMS_PLANT) BAR_A_ARMS.add(process.env.VERA_RACE_ARMS_PLANT);
 const ARMS = Object.keys(PAGES).filter((arm) => ARMS_MODE === 'all' || !BAR_A_ARMS.has(arm));
 /** Every arm a CAND or PLANT line reads must be raced: the base, its A/A copy, its /aa route, the candidate and its P. */
 if (CANDIDATE !== undefined) {
@@ -3087,6 +3089,11 @@ const order = Array.from({ length: SAMPLES }, (_, r) => arranged.order(r)).flat(
 const balance = arranged.control();
 console.log(balance.line);
 if (!balance.equal) throw new Error('[vera] the page order is not balanced: the run is VOID');
+/** VERA_RACE_DRY=1 stops here, before any browser: the arms, the sample count and the ORDER line, every guard above run. */
+if (process.env.VERA_RACE_DRY === '1') {
+  console.log(`DRY: ${ARMS.length} arms x ${SAMPLES} samples: ${ARMS.join(' | ')}`);
+  process.exit(0);
+}
 
 const engine = { chromium, firefox, webkit }[ENGINE];
 const times = Object.fromEntries(ARMS.map((arm) => [arm, []]));
