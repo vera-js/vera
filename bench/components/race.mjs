@@ -42,7 +42,7 @@
  *   whose bundles differ from the base's (a byte copy is refused as a candidate), so it runs on the cut it vouches for. A race may declare
  *   `candLookAllows: [property, …]`, written before the data: the candidate's computed style is compared without those
  *   properties (a write it defers from setup), each printed as `allowed, differs` or `allowed, unchanged`.
- *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms (see ARMS_MODE below; `direct` also races no bundled arm).
+ *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms; `verdict`, the default with a candidate (see ARMS_MODE below).
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
  *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
  */
@@ -109,14 +109,16 @@ if (PLANT_IN_RUN_MS > 0 && (CANDIDATE === undefined || PLANTED !== undefined || 
 /** Whether a P arm runs: a planted build, or the candidate planted in this run. */
 const HAS_PLANT = PLANTED !== undefined || PLANT_IN_RUN_MS > 0;
 /**
- * **Which arms a candidate race times** (VERA_RACE_ARMS): `all` (the default) every arm; `verdict` only the arms a CAND
- * line reads, so bar (a)'s floor, empty element and shell, their bare and A/A copies, its bar plant and the race's own
- * Vera A/A are left out of the rotation (on a Firefox select cell 6 of 13 arms, read by no CAND line; bar (a) is in no
+ * **Which arms a candidate race times** (VERA_RACE_ARMS): `verdict`, the default whenever a candidate is set (Brian, 2026-12-19:
+ * landings race only what their verdict reads; the scoreboard races, run without a candidate, carry the rivals), only the arms a CAND
+ * line reads, so every rival arm (as VERA_RACE_VERA_ONLY=1), bar (a)'s floor, empty element and shell, their bare and A/A
+ * copies, its bar plant and the race's own Vera A/A are left out of the rotation (on a Firefox select cell 6 of 13 arms, read by no CAND line; bar (a) is in no
  * verdict against the base, and its plant guards only bar (a)); `direct` also leaves out every bundled arm, for a
  * machine whose bundled cells another one decides (select, Firefox: 30 min a phase with them). Their pages are still
- * written, so the LOOK controls read as before. Bar (a) is still read in a race without a candidate.
+ * written, so the LOOK controls read as before. `all` times every arm (a candidate race that wants the rivals too); it is
+ * the default without a candidate, where bar (a) and bar (b) are read.
  */
-const ARMS_MODE = process.env.VERA_RACE_ARMS ?? 'all';
+const ARMS_MODE = process.env.VERA_RACE_ARMS ?? (CANDIDATE === undefined ? 'all' : 'verdict');
 if (!['all', 'verdict', 'direct'].includes(ARMS_MODE)) throw new Error(`VERA_RACE_ARMS must be all, verdict or direct, got ${ARMS_MODE}`);
 if (ARMS_MODE !== 'all' && CANDIDATE === undefined) throw new Error(`VERA_RACE_ARMS=${ARMS_MODE}: only a candidate race leaves arms out (bar (a) is read without one)`);
 /**
@@ -2548,8 +2550,8 @@ ${race.shell.replace('document.body.append(box);', 'document.body.append(box); f
  * VERA_RACE_VERA_ONLY=1: no competitor arms, for a diagnosis run that reads a candidate against its base (the shell, the
  * floor, the empty element and every Vera arm stay). Bar (b) has nothing to read then, and says so.
  */
-/** A race against its own base (`vsBase`) has no competitors to read, as VERA_RACE_VERA_ONLY=1 runs any race. */
-const VERA_ONLY = process.env.VERA_RACE_VERA_ONLY === '1' || race.vsBase === true;
+/** A race against its own base (`vsBase`) has no competitors to read, as VERA_RACE_VERA_ONLY=1 runs any race; nor does a `verdict` or `direct` run (ARMS_MODE). */
+const VERA_ONLY = process.env.VERA_RACE_VERA_ONLY === '1' || race.vsBase === true || ARMS_MODE !== 'all';
 const RIVALS = VERA_ONLY ? {} : race.competitors;
 /** A race with no rivals yet would read bar (b) against nothing ("BEATS" at Infinity): it runs Vera-only or not at all. */
 if (!VERA_ONLY && Object.keys(RIVALS).length === 0) throw new Error(`${RACE} has no rivals: run it with VERA_RACE_VERA_ONLY=1`);
@@ -3080,7 +3082,7 @@ if (CANDIDATE !== undefined) {
   const missing = read.filter((arm) => !ARMS.includes(arm));
   if (missing.length) throw new Error(`VERA_RACE_ARMS=${ARMS_MODE}: a verdict reads ${missing.join(', ')}, which the rotation leaves out`);
 }
-if (ARMS_MODE !== 'all') console.log(`ARMS ${ARMS_MODE}: ${Object.keys(PAGES).length - ARMS.length} arm(s) not raced (${Object.keys(PAGES).filter((arm) => !ARMS.includes(arm)).join(', ')}); BAR(a): not run (candidate race)${ARMS_MODE === 'direct' ? '; no bundled arm' : ''}`);
+console.log(`ARMS ${ARMS_MODE} (${process.env.VERA_RACE_ARMS === undefined ? 'default' : 'VERA_RACE_ARMS'}): ${ARMS.length} arm(s) raced${ARMS_MODE === 'all' ? '' : `, ${Object.keys(PAGES).length - ARMS.length} not (${Object.keys(PAGES).filter((arm) => !ARMS.includes(arm)).join(', ')}); rivals: none; BAR(a): not run (candidate race)${ARMS_MODE === 'direct' ? '; no bundled arm' : ''}`}`);
 const SAMPLES = SAMPLES_ASKED === undefined ? blockSize(ARMS.length) * Math.ceil(15 / blockSize(ARMS.length)) : Number(SAMPLES_ASKED);
 assertWholeBlocks(ARMS.length, SAMPLES);
 const ORDER_SEED = runSeed();
