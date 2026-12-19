@@ -42,6 +42,9 @@
  *   whose bundles differ from the base's (a byte copy is refused as a candidate), so it runs on the cut it vouches for. A race may declare
  *   `candLookAllows: [property, …]`, written before the data: the candidate's computed style is compared without those
  *   properties (a write it defers from setup), each printed as `allowed, differs` or `allowed, unchanged`.
+ *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms (see ARMS_MODE below; `direct` also races no bundled arm).
+ *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
+ *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -92,6 +95,30 @@ if (PLANTED !== undefined) {
   if (!(PLANT_OPENS > 0) || (PLANT_COUNT_GIVEN === undefined && !(PLANT_TOTAL_MS > 0)) || (PLANT_COUNT_GIVEN !== undefined && !(Number.isInteger(PLANT_COUNT_GIVEN) && PLANT_COUNT_GIVEN >= 0)))
     throw new Error('VERA_RACE_PLANTED needs VERA_RACE_PLANT_OPENS > 0 and either VERA_RACE_PLANT_TOTAL_MS > 0 or a whole VERA_RACE_PLANT_COUNT >= 0');
 }
+/**
+ * **The plant in the verdict's own run** (VERA_RACE_PLANT_IN_RUN_MS=<ms>), for a race whose arms use the shared timed
+ * call: each plain Vera arm also runs as `P`, the candidate's own bundles under /plant/ with this busy-wait after its
+ * flush, rotating with base, A/A, /aa and cand. It is read as the planted build is (P − cand must arrive, ×0.5 to ×1.5,
+ * and read FAILS, or that arm's CAND line is VOID), so one run carries both the verdict and the proof that it could
+ * see a loss, where a second run with the busy-wait on cand took as long again (the select landing of 2026-12-19:
+ * two phases of up to 30 min).
+ */
+const PLANT_IN_RUN_MS = Number(process.env.VERA_RACE_PLANT_IN_RUN_MS ?? 0);
+if (PLANT_IN_RUN_MS > 0 && (CANDIDATE === undefined || PLANTED !== undefined || PLANT_MS > 0))
+  throw new Error('VERA_RACE_PLANT_IN_RUN_MS: read against a candidate (VERA_RACE_CANDIDATE), and not with VERA_RACE_PLANTED or VERA_RACE_PLANT_MS');
+/** Whether a P arm runs: a planted build, or the candidate planted in this run. */
+const HAS_PLANT = PLANTED !== undefined || PLANT_IN_RUN_MS > 0;
+/**
+ * **Which arms a candidate race times** (VERA_RACE_ARMS): `all` (the default) every arm; `verdict` only the arms a CAND
+ * line reads, so bar (a)'s floor, empty element and shell, their bare and A/A copies, its bar plant and the race's own
+ * Vera A/A are left out of the rotation (on a Firefox select cell 6 of 13 arms, read by no CAND line; bar (a) is in no
+ * verdict against the base, and its plant guards only bar (a)); `direct` also leaves out every bundled arm, for a
+ * machine whose bundled cells another one decides (select, Firefox: 30 min a phase with them). Their pages are still
+ * written, so the LOOK controls read as before. Bar (a) is still read in a race without a candidate.
+ */
+const ARMS_MODE = process.env.VERA_RACE_ARMS ?? 'all';
+if (!['all', 'verdict', 'direct'].includes(ARMS_MODE)) throw new Error(`VERA_RACE_ARMS must be all, verdict or direct, got ${ARMS_MODE}`);
+if (ARMS_MODE !== 'all' && CANDIDATE === undefined) throw new Error(`VERA_RACE_ARMS=${ARMS_MODE}: only a candidate race leaves arms out (bar (a) is read without one)`);
 /**
  * **Every page is cross-origin isolated** (COOP same-origin + COEP require-corp, 2026-11-27), and Firefox is launched with
  * `privacy.reduceTimerPrecision` off: isolated, an engine gives `performance.now()` its fine resolution instead of whole
@@ -2580,7 +2607,7 @@ const mapAdding = (root, what) => {
   return own;
 };
 const candMap = CANDIDATE === undefined ? null : mapAdding(CANDIDATE, 'candidate');
-const plantMap = PLANTED === undefined ? null : mapAdding(PLANTED, 'planted build');
+const plantMap = PLANTED !== undefined ? mapAdding(PLANTED, 'planted build') : PLANT_IN_RUN_MS > 0 ? candMap : null;
 /** The map a page under `root` is served. */
 const mapAt = (root) => (root === '/cand' ? candMap : root === '/plant' ? plantMap : veraMap);
 /** `root` is '' for the base's bundles and '/cand' for the candidate's: every Vera URL on the page moves under it. */
@@ -2601,7 +2628,7 @@ const ONE = ${JSON.stringify(markup)};
 /** For the look capture (outside every timed window): the page's own flush. */
 window.raceFlush = flush;
 ${warm ? "{ const b = document.createElement('div'); b.innerHTML = ONE; document.body.append(b); flush(); b.remove(); }" : ''}
-${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = " + (markup.includes('§') ? "Array.from({ length: n }, (_, i) => ONE.replaceAll('§', i)).join('')" : 'ONE.repeat(n)') + "; s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); " + (root === '/cand' && PLANT_MS > 0 ? `{ const e = performance.now() + ${PLANT_MS}; while (performance.now() < e); } ` : '') + "s.push(performance.now()); window.steps = s; };"}
+${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = " + (markup.includes('§') ? "Array.from({ length: n }, (_, i) => ONE.replaceAll('§', i)).join('')" : 'ONE.repeat(n)') + "; s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); " + (root === '/cand' && PLANT_MS > 0 ? `{ const e = performance.now() + ${PLANT_MS}; while (performance.now() < e); } ` : root === '/plant' && PLANT_IN_RUN_MS > 0 ? `{ const e = performance.now() + ${PLANT_IN_RUN_MS}; while (performance.now() < e); } ` : '') + "s.push(performance.now()); window.steps = s; };"}
 window.ready = true;
 `;
 const veraPage = (spec, root = '') =>
@@ -2624,7 +2651,7 @@ const VERA = Object.fromEntries(
           [`${arm} A/A`, { spec, root: '' }],
           [`${arm} /aa`, { spec, root: '/aa' }],
           [`${arm} cand`, { spec, root: '/cand' }],
-          ...(PLANTED === undefined ? [] : [[`${arm} P`, { spec, root: '/plant' }]]),
+          ...(HAS_PLANT ? [[`${arm} P`, { spec, root: '/plant' }]] : []),
         ],
   ),
 );
@@ -2661,7 +2688,7 @@ const bundleArm = (name, plugin) =>
     logLevel: 'error',
   });
 for (const [arm, spec] of Object.entries(race.vera)) {
-  if (!spec.load.length || spec.bare || spec.importsOnly || spec.direct || spec.noMap || arm.includes('A/A')) continue;
+  if (ARMS_MODE === 'direct' || !spec.load.length || spec.bare || spec.importsOnly || spec.direct || spec.noMap || arm.includes('A/A')) continue;
   const name = `${arm} (bundle)`;
   writeFileSync(join(OUT, `${fileOf(name)}.entry.js`), veraScript(atBase(spec)));
   await bundleArm(name, fromMap);
@@ -2699,6 +2726,15 @@ if (PLANT_MS > 0) {
   if (plain.length === 0 || missing.length) throw new Error(`VERA_RACE_PLANT_MS: the busy-wait is not on ${missing.length ? missing.join(', ') : 'any cand page'}`);
   console.log(`PLANT: +${PLANT_MS} ms busy-wait on ${plain.length} plain cand page(s): ${plain.join(', ')}`);
 }
+if (PLANT_IN_RUN_MS > 0) {
+  if (Object.values(race.vera).some((spec) => spec.mountOwn)) throw new Error(`VERA_RACE_PLANT_IN_RUN_MS: ${RACE} has an arm with its own mount, which the plant does not reach`);
+  const planted = Object.keys(VERA).filter((arm) => arm.endsWith(' P'));
+  const missing = planted.filter((arm) => !PAGES[arm].includes(`performance.now() + ${PLANT_IN_RUN_MS}; while (performance.now() < e);`));
+  if (planted.length === 0 || missing.length) throw new Error(`VERA_RACE_PLANT_IN_RUN_MS: the busy-wait is not on ${missing.length ? missing.join(', ') : 'any P page'}`);
+  const unplanted = Object.keys(VERA).filter((arm) => !arm.endsWith(' P') && PAGES[arm]?.includes('while (performance.now() < e);'));
+  if (unplanted.length) throw new Error(`VERA_RACE_PLANT_IN_RUN_MS: the busy-wait reached ${unplanted.join(', ')}, which are not P`);
+  console.log(`PLANT IN RUN: +${PLANT_IN_RUN_MS} ms busy-wait on ${planted.length} P page(s), the candidate's bytes: ${planted.join(', ')}`);
+}
 const COMPETITORS = Object.keys(RIVALS);
 
 /**
@@ -2725,7 +2761,7 @@ const server = createServer((req, res) => {
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
   if (CANDIDATE !== undefined && url.startsWith('/aa/packages/')) return send(join(VERA_ROOT, url.slice(3)));
   if (CANDIDATE !== undefined && url.startsWith('/cand/packages/')) return send(join(CANDIDATE, url.slice(5)));
-  if (PLANTED !== undefined && url.startsWith('/plant/packages/')) return send(join(PLANTED, url.slice(6)));
+  if (HAS_PLANT && url.startsWith('/plant/packages/')) return send(join(PLANTED ?? CANDIDATE, url.slice(6)));
   res.writeHead(404).end();
 });
 /** Given a host, `listen` binds a turn later (it looks the host up first), so the port is read once it is listening. */
@@ -3030,7 +3066,19 @@ if (BASE !== null) {
  * the arms' mean positions spanned 59 to 112 of 180, and a drift within a run could read as an arm difference. The seed
  * is fresh per run and printed (BENCH_SEED replays it); samples per arm must be a whole number of blocks.
  */
-const ARMS = Object.keys(PAGES);
+/** Bar (a)'s arms and the race's own Vera A/A: left out of a `verdict` or `direct` run (see ARMS_MODE). */
+const BAR_A_ARMS = new Set(['html floor', BARE_FLOOR, EMPTY_ARM, BARE_EMPTY, SHELL, BASE_AA, BAR_PLANT, ...Object.keys(race.vera).filter((arm) => arm.includes('A/A'))]);
+const ARMS = Object.keys(PAGES).filter((arm) => ARMS_MODE === 'all' || !BAR_A_ARMS.has(arm));
+/** Every arm a CAND or PLANT line reads must be raced: the base, its A/A copy, its /aa route, the candidate and its P. */
+if (CANDIDATE !== undefined) {
+  const read = Object.keys(VERA).filter((arm) => arm.endsWith(' cand')).flatMap((cand) => {
+    const base = cand.slice(0, -' cand'.length);
+    return [base, `${base} A/A`, cand, ...(VERA[base].bundled ? [] : [`${base} /aa`]), ...(HAS_PLANT && !VERA[base].bundled ? [`${base} P`] : [])];
+  });
+  const missing = read.filter((arm) => !ARMS.includes(arm));
+  if (missing.length) throw new Error(`VERA_RACE_ARMS=${ARMS_MODE}: a verdict reads ${missing.join(', ')}, which the rotation leaves out`);
+}
+if (ARMS_MODE !== 'all') console.log(`ARMS ${ARMS_MODE}: ${Object.keys(PAGES).length - ARMS.length} arm(s) not raced (${Object.keys(PAGES).filter((arm) => !ARMS.includes(arm)).join(', ')}); BAR(a): not run (candidate race)${ARMS_MODE === 'direct' ? '; no bundled arm' : ''}`);
 const SAMPLES = SAMPLES_ASKED === undefined ? blockSize(ARMS.length) * Math.ceil(15 / blockSize(ARMS.length)) : Number(SAMPLES_ASKED);
 assertWholeBlocks(ARMS.length, SAMPLES);
 const ORDER_SEED = runSeed();
@@ -3041,7 +3089,7 @@ console.log(balance.line);
 if (!balance.equal) throw new Error('[vera] the page order is not balanced: the run is VOID');
 
 const engine = { chromium, firefox, webkit }[ENGINE];
-const times = Object.fromEntries(Object.keys(PAGES).map((arm) => [arm, []]));
+const times = Object.fromEntries(ARMS.map((arm) => [arm, []]));
 /** Per P arm, the burn its plant timed in place, each sample (a plant that times itself: `window.__veraPlantMs`). */
 const burns = {};
 /** Per Vera-page arm, each sample's [innerHTML, append, flush, layout] in ms (printed under VERA_RACE_STEPS=1). */
@@ -3219,6 +3267,12 @@ if (process.env.VERA_RACE_SAMPLES === '1')
     console.log(`  samples ${arm.padEnd(22)} ${[...xs].sort((p, q) => p - q).map((x) => x.toFixed(1)).join(' ')}`);
     if (stepTimes[arm]) console.log(`  layouts ${arm.padEnd(22)} ${stepTimes[arm].map((r) => r[3]).sort((p, q) => p - q).map((x) => x.toFixed(1)).join(' ')}`);
   }
+/**
+ * Every sample of every arm in the order it was taken (VERA_RACE_ROUNDS=1): the sorted list above loses the order, and a
+ * stopping rule can be replayed on a finished run only from the samples as they came, block by block.
+ */
+if (process.env.VERA_RACE_ROUNDS === '1')
+  for (const [arm, xs] of Object.entries(times)) console.log(`  rounds ${arm.padEnd(22)} ${xs.map((x) => x.toFixed(2)).join(' ')}`);
 if (process.env.VERA_RACE_STEPS === '1')
   for (const [arm, rows] of Object.entries(stepTimes)) {
     const mid = (k) => [...rows.map((r) => r[k])].sort((a, b) => a - b)[rows.length >> 1];
@@ -3228,7 +3282,7 @@ const fastest = Math.min(...COMPETITORS.map((arm) => m[arm]));
 if (VERA_ONLY) console.log('BAR (b): not read (VERA_RACE_VERA_ONLY=1, no competitor arms)');
 /** A failed control voids the verdict: an arm that rendered nothing in time reads fast (a plant read 35x "BEATS"). */
 if (!VERA_ONLY)
-  for (const arm of Object.keys(VERA))
+  for (const arm of Object.keys(VERA).filter((name) => name in times))
   console.log(
     `BAR ${arm} <= fastest competitor (${fastest.toFixed(2)}): ${failed.length ? 'VOID (a control failed)' : m[arm] <= fastest ? 'BEATS' : 'LOSES'} (${(fastest / m[arm]).toFixed(1)}x)`,
   );
@@ -3239,7 +3293,8 @@ if (race.vsBase === true) {
   for (const [arm, rows] of Object.entries(ownSteps))
     console.log(`  steps ${arm.padEnd(30)} ${LONG_STEPS.map((name, k) => `${name} ${median(rows.map((r) => r[k])).toFixed(2)}`).join('  ')} (medians; read, not judged)`);
 }
-if (BASE) {
+if (BASE && ARMS_MODE !== 'all') console.log(`BAR(a): not run (candidate race, VERA_RACE_ARMS=${ARMS_MODE})`);
+if (BASE && ARMS_MODE === 'all') {
   const limitOf = 0.1 * m[BASE];
   const planted = m[BAR_PLANT] - m[BASE];
   const seen = planted > limitOf;
@@ -3284,7 +3339,7 @@ const bootstrap = (a, b) => {
 };
 /** Each arm whose plant did not arrive or did not read as a loss: its CAND line is VOID. */
 const plantVoid = new Set();
-if (PLANTED !== undefined)
+if (HAS_PLANT)
   for (const arm of Object.keys(VERA)) {
     if (!arm.endsWith(' P')) continue;
     const base = arm.slice(0, -' P'.length);
@@ -3301,7 +3356,7 @@ if (PLANTED !== undefined)
      * median burn, and one timed in every sample; else against the calibration's plan.
      */
     const own = burns[arm]?.length === times[arm].length ? median(burns[arm]) : null;
-    const planned = own ?? plantPlannedMs;
+    const planned = own ?? (PLANTED === undefined ? PLANT_IN_RUN_MS : plantPlannedMs);
     const arrived = p.point >= planned / 2 && p.point <= planned * 1.5;
     const loses = p.lo > CAP_MS;
     if (!arrived || !loses) plantVoid.add(base);
