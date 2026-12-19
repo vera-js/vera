@@ -69,6 +69,27 @@ it('a select moved into an iframe document keeps its look there (CONTROL: the sa
   }
 });
 
+it('hidden hides the select in both modes, set before or after it renders, and until-found keeps its block box (CONTROL: without it, block)', async () => {
+  for (const light of [false, true]) {
+    const shown = await mount((el) => el.toggleAttribute('light', light));
+    expect(getComputedStyle(shown).display === 'block', `CONTROL: a ${light ? 'light' : 'shadow'} select is block`).to.equal(true);
+    const before = await mount((el) => {
+      el.toggleAttribute('light', light);
+      el.hidden = true;
+    });
+    expect(getComputedStyle(before).display === 'none', `${light ? 'light' : 'shadow'}, hidden before render`).to.equal(true);
+    shown.hidden = true;
+    expect(getComputedStyle(shown).display === 'none', `${light ? 'light' : 'shadow'}, hidden after render`).to.equal(true);
+    shown.hidden = false;
+    expect(getComputedStyle(shown).display === 'block', `${light ? 'light' : 'shadow'}, shown again`).to.equal(true);
+    /** hidden="until-found" hides the content and keeps the box: the host stays a block (the house form's exception). */
+    shown.setAttribute('hidden', 'until-found');
+    expect(getComputedStyle(shown).display === 'block', `${light ? 'light' : 'shadow'}, until-found keeps its block box (${getComputedStyle(shown).display})`).to.equal(true);
+    shown.remove();
+    before.remove();
+  }
+});
+
 it('::part() from the page beats the component’s own rule — the shadow override door works', async () => {
   const element = await mount();
   await withStyle('vera-select::part(trigger) { border-radius: 0px; padding-left: 40px; }', async () => {

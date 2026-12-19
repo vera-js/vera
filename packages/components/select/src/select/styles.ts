@@ -88,14 +88,21 @@ import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SH
  * 4.46:1 (under WCAG AA). --vera-accent-strong mixes accent 20% toward --vera-fg, moving the text
  * away from the surface in EITHER theme (light ~5.8:1, dark ~6.1:1); a plain darken regressed dark
  * mode to 3.7:1. Derived from two existing tokens, reusable by any accent-on-tint foreground.
+ *
+ * HIDDEN HIDES THE HOST: an author-origin display beats the UA's [hidden]{display:none}, so
+ * `<vera-select hidden>` stayed visible in both modes (Chromium, Firefox, WebKit). The root rule is keyed so a hidden
+ * host has no author display at all, and the UA's rule hides it: it matches an unhidden host, and hidden="until-found",
+ * which keeps its block box (the engine hides its content, not the box). Keyed on :not([hidden]) alone, until-found
+ * computed inline. One rule, not the root rule plus a re-hide after it: that pair read +0.64% on Firefox's 200
+ * bundled selects, where base code through the same build path read no slower (2026-12-19).
  */
 export const SELECT_STYLES = /* css */ `
-  :host {
+  :host(:not([hidden])), :host([hidden="until-found"]) {
     display: block;
     position: relative;
     color: ${FG};
   }
-  :where(:scope) {
+  :where(:scope:not([hidden]), :scope[hidden="until-found"]) {
     display: block;
     position: relative;
     color: ${FG};

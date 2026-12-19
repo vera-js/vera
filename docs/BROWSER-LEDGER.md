@@ -601,6 +601,23 @@ from another machine, or after that is undone, has a variable changed.
 
 ## CSS and the cascade
 
+- **A component's own `display` beats `[hidden]`, in a shadow root's `:host` rule and in a light-DOM scoped rule alike.**
+  Playwright Chromium 159, Firefox 159 and WebKit 27.2 (Playwright 1.65.1, headless; computed style), first on 2026-11-21
+  and measured again on Windows 11 on 2026-12-19. The `hidden`
+  attribute hides through the UA sheet's `[hidden] { display: none }`, and any author-origin `display` outranks the UA
+  origin, so `:host { display: block }` and `:where(:scope) { display: block }` left `<vera-select hidden>` rendered,
+  whether `hidden` was set before or after the first render. Keying the root rule so a hidden host gets no author display,
+  `:host(:not([hidden])), :host([hidden="until-found"])` (and `:where(:scope:not([hidden]), :scope[hidden="until-found"])`
+  in light DOM), lets the UA's rule hide it; `hidden="until-found"` keeps its block box, since the engine hides its content,
+  not the box (a key on `:not([hidden])` alone made it inline). The other form, the root rule unkeyed plus a trailing
+  `:host([hidden]:not([hidden="until-found"])) { display: none }` as the other component sheets write it, hides it as
+  well, but read +0.64% on Firefox's 200 bundled selects where the keyed rule read +0.49% within a 0.52% noise
+  (2026-12-19, macOS). The same holds for any author rule that
+  gives a component's root a `display`, at any specificity: under card's look, `<div data-vera-card hidden>` computes
+  `flex` (Chromium 159, Windows 11, 2026-12-19). Consequence: a component that sets its root's `display` keys that
+  rule off `[hidden]` other than until-found (`tests/browser/select.test.js`, red on the unkeyed rules on all three
+  engines). On 2026-12-19 select's
+  were the only `:host` or `:scope` rules that set one, and 13 components' look sheets gave their root one unkeyed.
 - **A layer-order statement a script prepends to `<head>` orders layers the page's sheets already declared, and adopted
   sheets join that order.** Playwright Chromium 151, Firefox 153 and WebKit 26.5 (headless; computed style, not timing),
   2026-11-19, two independent probes. A page whose sheet declares `@layer theme, base, components, utilities` (Tailwind
