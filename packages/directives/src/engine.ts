@@ -907,6 +907,8 @@ type Instance = {
   _owner: { _$g$?: number };
   _teardown?: () => void;
   _cleanup?: () => void;
+  /** The root the instance was set up under (`getRootNode()`): a move to another root restarts it (`rehome`). */
+  _home: Node;
 };
 
 const instances = new WeakMap<Element, Map<string, Instance>>();
@@ -953,13 +955,24 @@ const parseFor = (el: Element, attr: string, directive: AnyDirective): Parsed | 
   }
 };
 
-const activateDirective = (el: Element, attr: string, directive: AnyDirective, selection: unknown) => {
+const activateDirective = (el: Element, attr: string, directive: AnyDirective, selection: unknown, home: Node = el.getRootNode()) => {
   const map = instances.get(el) ?? new Map<string, Instance>();
   instances.set(el, map);
-  if (map.has(attr)) return; // already live — attribute changes come through deactivate first
+  /**
+   * Already live: attribute changes come through deactivate first, so this is a re-add. Set up under another root, it
+   * moved here and this record came first: its subtree goes before anything starts (`rehome`). A re-add in its own
+   * tree pays this one compare, on the map read it already made.
+   */
+  const live = map.get(attr);
+  if (live !== undefined) {
+    if (live._home === home) return;
+    /** Tears down every instance on the subtree set up elsewhere, this one included, and sets nothing up: this
+     *  attribute falls through to its one setup below, and the element's other attributes find nothing live. */
+    rehome(el, home);
+  }
   const parsed = parseFor(el, attr, directive);
   if (parsed === REFUSED) return;
-  const instance: Instance = { _directive: directive, _attr: attr, _owner: {} };
+  const instance: Instance = { _directive: directive, _attr: attr, _owner: {}, _home: home };
   map.set(attr, instance);
   const ctx = ctxFor(el, attr, selection);
   try {
@@ -1213,17 +1226,17 @@ const directiveFor = (suffix: string): { directive: AnyDirective; selection: unk
  * cost (design §3E). A member marked `special` needs per-element wiring too, so it takes the
  * instance path and the directive's setup reads `ctx.selection`.
  */
-const applyHit = (el: Element, attr: string, hit: { directive: AnyDirective; selection: unknown }, root: Node): void => {
+const applyHit = (el: Element, attr: string, hit: { directive: AnyDirective; selection: unknown }, root: Node, home?: Node): void => {
   const sel = hit.selection as { type?: string; special?: boolean } | null;
   if (sel?.type && !sel.special) {
     wantedTypes.add(sel.type);
     listen(root, sel.type);
     return;
   }
-  activateDirective(el, attr, hit.directive, hit.selection);
+  activateDirective(el, attr, hit.directive, hit.selection, home);
 };
 
-const activateElement = (el: Element, root: Node) => {
+const activateElement = (el: Element, root: Node, home: Node) => {
   /**
    * **A bare element allocates nothing, and one match allocates no list.** Most of a page's elements carry no attribute
    * at all, and most directive elements carry one name; every element used to pay an attributes iterator, a `found`
@@ -1259,8 +1272,8 @@ const activateElement = (el: Element, root: Node) => {
   }
   if (more) {
     more.sort(byPriority);
-    for (const f of more) applyHit(el, f.attr, f.hit, root);
-  } else if (first) applyHit(el, firstAttr, first, root);
+    for (const f of more) applyHit(el, f.attr, f.hit, root, home);
+  } else if (first) applyHit(el, firstAttr, first, root, home);
   if (el.hasAttribute(CLOAK)) el.removeAttribute(CLOAK);
 };
 /** An element's matches in priority order (`activateElement`); 50 when a directive names none. */
@@ -1275,13 +1288,14 @@ const deactivateElement = (el: Element) => {
   for (const attr of [...map.keys()]) deactivateDirective(el, attr);
 };
 
-const walk = (node: Node, root: Node) => {
+/** `home` is read once per walk: every element one walk visits shares its root (an element root's is its tree's). */
+const walk = (node: Node, root: Node, home: Node = node.getRootNode()) => {
   if (node.nodeType !== 1) return;
   const el = node as Element;
   /** `<template>` content is inert by platform rule; a marked subtree is refused (`UNTRUSTED`). */
   if (el.localName === 'template' || (refused !== null && el.hasAttribute(UNTRUSTED))) return;
-  activateElement(el, root);
-  for (let child = el.firstElementChild; child; child = child.nextElementSibling) walk(child, root);
+  activateElement(el, root, home);
+  for (let child = el.firstElementChild; child; child = child.nextElementSibling) walk(child, root, home);
 };
 
 const unwalk = (node: Node) => {
@@ -1290,7 +1304,27 @@ const unwalk = (node: Node) => {
   for (let child = (node as Element).firstElementChild; child; child = child.nextElementSibling) unwalk(child);
 };
 
+/**
+ * **A subtree that moved to another root is torn down**, in `unwalk`'s order (an element, then its children), every
+ * instance whose home is not `home`. A move into a shadow root or another document leaves the node connected, so the
+ * removal never unwalks it, and activation is idempotent per element and attribute, so the new root's walk found the
+ * old instance live and kept it: a directive went on working against the tree it left. Both record paths call this,
+ * whichever arrives first: the removal (a connected node now under another root; it tears down only, since the old
+ * root cannot know whether the new one is observed, which also serves a second engine copy in an iframe) and the
+ * addition (`activateDirective`, at the first live instance the walk re-adds, before it sets up). The second finds
+ * every home current and does nothing. An instance already set up under `home` stays: a directive added in the same
+ * task as the move and sorting first is set up before the walk reaches the moved one. A home the engine does not
+ * observe gets nothing set up until `activate` reaches it. Same-tree moves never get here.
+ */
+const rehome = (node: Node, home: Node) => {
+  if (node.nodeType !== 1) return;
+  const map = instances.get(node as Element);
+  if (map !== undefined) for (const [attr, instance] of [...map]) if (instance._home !== home) deactivateDirective(node as Element, attr);
+  for (let child = (node as Element).firstElementChild; child; child = child.nextElementSibling) rehome(child, home);
+};
+
 const onMutations = (root: Node, records: MutationRecord[]) => {
+  const top = root.getRootNode();
   for (const record of records) {
     if (record.type === 'attributes') {
       const el = record.target as Element;
@@ -1324,7 +1358,9 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
      * in the same batch then finds the instances still live and returns, because activation is
      * idempotent per element and attribute.
      */
-    for (const node of record.removedNodes) if (!node.isConnected) unwalk(node);
+    for (const node of record.removedNodes)
+      if (!node.isConnected) unwalk(node);
+      else if (node.getRootNode() !== top) rehome(node, node.getRootNode());
     /** A node added under a marker is refused, and a live subtree moved under one is torn down. */
     for (const node of record.addedNodes) if (refused !== null && refused(node)) unwalk(node); else walk(node, root);
   }

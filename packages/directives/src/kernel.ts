@@ -724,6 +724,23 @@ const onRecords = (records: MutationRecord[]): void => {
        */
       else {
         const arrived = (node as Element).getRootNode() as ShadowRoot;
+        const from = record.target as Node;
+        /**
+         * **Moved to ANOTHER tree (a shadow root, another document): torn down, and set up again where it arrived.**
+         * The move guard skips a name an element already holds, so the walk of the new tree kept the old instances,
+         * running against the tree they left. Both trees' records may come in either order: whichever comes first, this
+         * one tears the subtree down and enters it where it arrived (the addition, if first, skipped the live names), so
+         * each directive is torn down and set up once. The old parent is read only while it is still connected; a parent
+         * detached in the same batch names no tree, and the node is left as before. A tree nobody watches is placed by
+         * the rule below; one in another document the kernel does not observe gets nothing set up.
+         */
+        if (from.isConnected && from.getRootNode() !== arrived) {
+          teardown(node as Element);
+          if (watched.has(arrived)) {
+            enter(node as Element);
+            continue;
+          }
+        }
         /** A document root (the node went to another document) is outside what this kernel watches. */
         if (watched.has(arrived) || !arrived.host) continue;
         if (status(arrived.host) === REFUSED) teardown(node as Element);

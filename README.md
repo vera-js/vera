@@ -33,9 +33,9 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/hydration` | 8.25 KB | 3.50 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
-| `@verajs/directives/reactivity` | 17.23 KB | 6.68 KB |
-| `@verajs/directives/standalone` | 34.07 KB | 12.60 KB |
-| `@verajs/directives/core` | 4.25 KB | 1.94 KB |
+| `@verajs/directives/reactivity` | 17.55 KB | 6.78 KB |
+| `@verajs/directives/standalone` | 34.39 KB | 12.69 KB |
+| `@verajs/directives/core` | 4.33 KB | 1.96 KB |
 | `@verajs/directives/untrusted` | 370 B | 274 B |
 | `@verajs/directives/expressions` | 5.77 KB | 2.39 KB |
 | `@verajs/directives/interactions` | 13.22 KB | 5.03 KB |
@@ -53,7 +53,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/host-ssr` | 13.82 KB | 5.04 KB |
 | `@verajs/motion/presets` | 1.32 KB | 490 B |
 | `@verajs/motion/springs` | 523 B | 389 B |
-| `@verajs/motion/starter` | 14.80 KB | 6.06 KB |
+| `@verajs/motion/starter` | 14.88 KB | 6.09 KB |
 | `@verajs/motion/stagger` | 944 B | 519 B |
 | `@vera-components/select` | 34.56 KB | 11.06 KB |
 | `@vera-components/select/elements` | 34.36 KB | 11.00 KB |

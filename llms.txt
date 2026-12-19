@@ -1410,6 +1410,11 @@ User-written HTML goes under `data-vd-untrusted`: nothing on or under it activat
 (`wireDirectives([untrusted, …])` from `@verajs/directives/untrusted`; a page that marks nothing pays nothing, and
 development warns `untrusted-not-wired` on a marker with no pack); the kernel has it built in.
 
+A directive moves with its element: moved into another tree (the document and a shadow root, two shadow roots,
+another document) it is torn down and set up again there, once; reordered or re-appended within its own tree it
+keeps running. In the kernel, an element whose old parent left the document in the same task is not restarted (the old tree can't
+be read then); the engine restarts it.
+
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';

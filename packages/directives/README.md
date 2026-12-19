@@ -57,6 +57,12 @@ on or under it activates, server-renders or runs an `on-*` handler, across shado
 before activation), so a page that marks nothing pays nothing; development warns when a marker is met with the pack not
 wired (`untrusted-not-wired`). The kernel (`@verajs/directives/core`, below) has it built in.
 
+**A directive moves with its element.** Moved into another tree (from the document into a shadow root, between two
+shadow roots, into another document), each of its directives is torn down and set up again there, once, so it reads
+the scope it now lives in. Moved within its own tree (a reorder, a re-append), it keeps running and nothing restarts.
+In the kernel, an element whose old parent left the document in the same task is not restarted (the old tree can't
+be read then); the engine restarts it.
+
 ## Size
 
 Enrolled per ENTRY rather than as one number, because one number would mislead: the root bundle
@@ -64,9 +70,9 @@ re-exports every pack, while a typical app wires the engine plus expressions and
 
 | entry | gzip | what it is |
 | --- | --- | --- |
-| `@verajs/directives/reactivity` | <!--size:directives.gzip.bytes-->6 842 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 898 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
-| `@verajs/directives/core` | <!--size:directives-core.gzip.bytes-->1 985 B<!--/size:directives-core.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
+| `@verajs/directives/reactivity` | <!--size:directives.gzip.bytes-->6 946 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 998 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
+| `@verajs/directives/core` | <!--size:directives-core.gzip.bytes-->2 009 B<!--/size:directives-core.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 452 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->5 154 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |
 | `@verajs/directives/query` | <!--size:directives-query.gzip.bytes-->3 257 B<!--/size:directives-query.gzip.bytes--> | `route`, `query`, `list` |
@@ -226,7 +232,10 @@ host is walked is watched on its own, but one attached to a host already on the 
 activates only once `observe(root)` has been called for it. `deactivate(root)` tears one down,
 `wireDirectives([strict])` turns on strict mode, and `trust(subtree)` lets a subtree activate under it, called before
 the first wire or after; a node trusted before it is on the page activates when it is inserted. Content inside
-`data-vd-untrusted` never activates, including an element moved into a shadow root under it.
+`data-vd-untrusted` never activates, including an element moved into a shadow root under it. A directive moved into
+another watched tree is torn down and set up there once; a reorder within its tree restarts nothing.
+In the kernel, an element whose old parent left the document in the same task is not restarted (the old tree can't
+be read then); the engine restarts it.
 
 **One kernel per page, by construction.** A pack never contains the kernel: the page imports it once and wires packs
 into it, and a browser evaluates a module once per URL. A second kernel on one page (a one-tag standalone beside the

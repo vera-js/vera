@@ -418,7 +418,74 @@ window.mount = async () => {
 /** What each step of a long-select sample times, for its medians. */
 const LONG_STEPS = ['open', 'scroll to end', 'type-ahead', 'search'];
 
+/**
+ * **A directive moving with its element, against its own base** (`vsBase`, DIR-MOVE): the directives engine's and the
+ * kernel's own work, with a probe directive whose setup does nothing but note the root it ran under, so what is timed is
+ * the engine's path. N elements `<p data-vd-probe>`; each sample one of three things, to the observer's records run
+ * (the timed function returns after a microtask turn, and the harness stops after another):
+ *   - add: N fresh elements appended to the document (every first activation writes its home);
+ *   - reorder: N live elements reversed within the document (the removal path's one root compare a node, no restart);
+ *   - move: N live elements moved from the document into an activated shadow root (the candidate restarts each one
+ *     there; the base keeps the old instances: reported, not judged).
+ * CONTROL, on every page: `add` and `reorder` end with N setups in the document and none elsewhere; `move` ends
+ * with N setups in the shadow root on a candidate or planted page and none on a base page (a page error otherwise).
+ */
+const DIRMOVE_N = 300;
+const dirMovePage = (kind, kernel) => `const base = import.meta.resolve('@verajs/core');
+const { wireDirectives, ${kernel ? 'observe' : 'activate'} } = await import(new URL('../../directives/dist/${kernel ? 'vera-directives-core' : 'vera-directives'}.min.js', base).href);
+const homes = new Map();
+const note = (el) => { const root = el.getRootNode(); homes.set(root, (homes.get(root) ?? 0) + 1); };
+wireDirectives(${kernel ? "{ name: 'probe', init: (el) => { note(el); } }" : "[{ name: 'probe', value: 'literal', setup: (el) => { note(el); } }]"});
+const CAND = /( cand| P)$/.test(decodeURIComponent(location.pathname));
+const html = '<p data-vd-probe><span class="label">x</span></p>'.repeat(${DIRMOVE_N});
+const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+let box = null;
+let shadow = null;
+${kind === 'add' ? '' : `box = document.createElement('div');
+box.innerHTML = html;
+document.body.append(box);
+${kind === 'move' ? `const host = document.createElement('div');
+shadow = host.attachShadow({ mode: 'open' });
+document.body.append(host);
+${kernel ? '' : 'activate(shadow);'}` : ''}
+await turn();
+await turn();`}
+homes.clear();
+window.mount = async () => {
+  const s = [performance.now()];
+  ${kind === 'add' ? `box = document.createElement('div');
+  box.innerHTML = html;
+  document.body.append(box);` : kind === 'reorder' ? `for (let i = 1; i < ${DIRMOVE_N}; i++) box.insertBefore(box.children[i], box.firstElementChild);` : 'shadow.append(...box.children);'}
+  s.push(performance.now());
+  await null;
+  s.push(performance.now());
+  window.steps = s;
+  const want = ${kind === 'move' ? `CAND ? [[shadow, ${DIRMOVE_N}]] : []` : kind === 'add' ? `[[document, ${DIRMOVE_N}]]` : '[]'};
+  queueMicrotask(() => {
+    const got = [...homes].map(([root, count]) => (root === document ? 'document' : 'shadow') + ' ' + count).sort().join(', ');
+    const expected = want.map(([root, count]) => (root === document ? 'document' : 'shadow') + ' ' + count).sort().join(', ');
+    if (got !== expected) throw new Error('[vera] CONTROL ' + ${JSON.stringify(kind)} + ': setups ' + (got || 'none') + ', expected ' + (expected || 'none'));
+  });
+};`;
+const dirMove = (kind, kernel) => ({
+  n: 1,
+  role: null,
+  atStop: '[data-vd-probe]',
+  atStopEach: DIRMOVE_N,
+  name: null,
+  look: false,
+  vsBase: true,
+  competitors: {},
+  vera: { [`${kernel ? 'kernel' : 'engine'} ${kind}`]: { load: [], ran: [], mountOwn: true, markup: '', define: dirMovePage(kind, kernel) } },
+});
+
 const RACES = {
+  'dirmove-add': dirMove('add', false),
+  'dirmove-reorder': dirMove('reorder', false),
+  'dirmove-move': dirMove('move', false),
+  'dirmove-add-kernel': dirMove('add', true),
+  'dirmove-reorder-kernel': dirMove('reorder', true),
+  'dirmove-move-kernel': dirMove('move', true),
   field: {
     n: 300,
     role: 'textbox',
