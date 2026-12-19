@@ -17,7 +17,7 @@ import '@vera-components/menu';
 import '@vera-components/select';
 import '@vera-components/tabs';
 import { until } from './until.js';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 
 wire([renderer, styles]);
 
@@ -498,7 +498,7 @@ const measured = async (box) => {
   box.innerHTML = '<button>Target</button><div popover="manual" style="width:120px;height:60px;border:0;padding:0">Layer</div>';
   const [target, layer] = box.children;
   layer.showPopover();
-  const anchored = anchor(layer, target, {});
+  const anchored = anchor(layer, target, { positioning: 'measured' });
   anchored.open();
   await frame();
   const read = offset(target, layer);
@@ -506,6 +506,44 @@ const measured = async (box) => {
   return read;
 };
 for (const [name, css] of Object.entries(CASES)) it(`@vera-hooks/anchor, measured, under ${name}: the layer is on its target`, () => compare(measured, css));
+
+/** The engine placed it: an anchor named and no pixel coordinate written. */
+const engineDid = (layer) => layer.style.getPropertyValue('position-anchor') !== '' && !layer.style.getPropertyValue('left').endsWith('px');
+/**
+ * `positioning` given, the popover opened under `box`: `'auto'` must hand the untransformed box to the engine and measure the
+ * transformed one (a box above the target has a transform, read at open); `'css'` hands both to the engine.
+ */
+const opened = (path) => async (box) => {
+  box.innerHTML = '<button>Target</button><div popover="manual" style="width:120px;height:60px;border:0;padding:0">Layer</div>';
+  const [target, layer] = box.children;
+  layer.showPopover();
+  const anchored = anchor(layer, target, { positioning: path });
+  anchored.open();
+  const transformed = box.style.transform !== '' || box.style.translate !== '';
+  const want = path === 'css' || !transformed;
+  expect(engineDid(layer), `${ON}: CONTROL, '${path}' ${transformed ? 'under the transform' : 'untransformed'} ${want ? 'lets the engine place it' : 'measures'}`).to.equal(want);
+  await frame();
+  const read = offset(target, layer);
+  anchored.release();
+  return read;
+};
+for (const [name, css] of Object.entries(CASES)) it(`@vera-hooks/anchor, 'auto', under ${name}: measured at open, and the layer is on its target`, () => compare(opened('auto'), css));
+/**
+ * `'css'` keeps the engine's placement: on its target on Chromium and WebKit, and on Firefox where the target would be
+ * untransformed (BROWSER-LEDGER: Firefox anchors to the untransformed box), a listed difference this row pins both ways.
+ */
+for (const [name, css] of Object.entries(CASES))
+  it(`@vera-hooks/anchor, 'css', under ${name}: on its target, except on Firefox (a listed difference)`, async () => {
+    if (ENGINE?.name !== 'Firefox') return compare(opened('css'), css);
+    let off = false;
+    try {
+      await compare(opened('css'), css);
+    } catch (error) {
+      off = /across|down/.test(String(error?.message));
+      if (!off) throw error;
+    }
+    expect(off, `${ON}: 'css' under ${name} sits on the untransformed box, as the ledger says (if this passes on target, Firefox changed: drop the difference)`).to.equal(true);
+  });
 
 /** Context mode: the menu opens at the pointer, so the control and the row compare its corner with the pointer itself. */
 const contextAt = async (box) => {

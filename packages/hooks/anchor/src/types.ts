@@ -39,6 +39,20 @@ export type AnchorOptions = {
   size?: 'match' | 'none';
   /** Cap the layer's block size to the room on the chosen side, so it scrolls inside; default false. */
   squeeze?: boolean;
+  /**
+   * `'measured'` (the default): always measured, which also writes `data-placement` with the side taken. It opens
+   * fastest and does nothing while open on a page that does not scroll or resize, but re-places once a frame while it
+   * does. `'auto'`: the engine places the layer with CSS anchor positioning where it can and where it lands where
+   * the measured path would: the engine has it, the layer and the target share a root, none of `squeeze`, `shift: false`
+   * or `flip: false` is asked for, and, read at each open, no box from the target up has a transform, translate, scale,
+   * rotate, filter, backdrop-filter or perspective (Firefox anchors to the untransformed box) and the target is wholly in
+   * the viewport (Chromium and WebKit keep the layer on a target's edge past it). Otherwise that open is measured.
+   * `'css'`: the engine places it wherever it has anchor positioning and the two share a root, those differences
+   * included, and `squeeze`, `shift`, `flip` and `padding` do nothing. The CSS path opens slower (the engine's layout,
+   * and for `'auto'` its checks) and does nothing while open: pick `'auto'` for a layer that stays open over a page
+   * that scrolls or resizes.
+   */
+  positioning?: 'auto' | 'css' | 'measured';
 };
 
 /** Where the layer goes: its top-left corner, the side it took, and the caps it needs. */

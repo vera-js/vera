@@ -39,7 +39,7 @@ describe('anchor, measured path', () => {
   it('places synchronously in open(): under the target, left edges aligned, before any frame', () => {
     const { target, layer } = fixture(holder('height: 200px'), 40, 20);
     cleanup.push(() => layer.remove());
-    const placed = anchor(layer, target);
+    const placed = anchor(layer, target, { positioning: 'measured' });
     placed.open();
     const t = target.getBoundingClientRect();
     const l = layer.getBoundingClientRect();
@@ -52,7 +52,7 @@ describe('anchor, measured path', () => {
   it('flips above when the room below is short', () => {
     const { target, layer } = fixture(holder(`height: ${innerHeight}px`), 40, innerHeight - 50);
     cleanup.push(() => layer.remove());
-    const placed = anchor(layer, target);
+    const placed = anchor(layer, target, { positioning: 'measured' });
     placed.open();
     expect(layer.getAttribute('data-placement')).to.equal('top');
     near(layer.getBoundingClientRect().bottom, target.getBoundingClientRect().top - 4, 'bottom edge');
@@ -63,7 +63,7 @@ describe('anchor, measured path', () => {
     const card = holder('height: 300px; transform: translate(37px, 11px) scale(0.5); transform-origin: 0 0');
     const { target, layer } = fixture(card, 40, 20);
     card.append(layer); // inside the transformed ancestor, so fixed positioning is relative to it
-    const placed = anchor(layer, target);
+    const placed = anchor(layer, target, { positioning: 'measured' });
     placed.open();
     const t = target.getBoundingClientRect();
     const l = layer.getBoundingClientRect();
@@ -83,7 +83,7 @@ describe('anchor, measured path', () => {
     root.append(scroller);
     const { target, layer } = fixture(tall, 10, 60);
     cleanup.push(() => layer.remove());
-    const placed = anchor(layer, target);
+    const placed = anchor(layer, target, { positioning: 'measured' });
     placed.open();
     /**
      * Let ResizeObserver's INITIAL callback (it always sends one, a frame after `observe()`) pass first: a scroll before
@@ -121,7 +121,7 @@ describe('anchor, measured path', () => {
     root.append(scroller);
     const { target, layer } = fixture(tall, 10, 60);
     cleanup.push(() => layer.remove());
-    const placed = anchor(layer, target);
+    const placed = anchor(layer, target, { positioning: 'measured' });
     placed.open();
     /** The initial ResizeObserver callback passes first, as in the row above. */
     await frames(3);
@@ -144,7 +144,7 @@ describe('anchor, measured path', () => {
     cleanup.push(() => layer.remove());
     layer.style.cssText = 'width: 120px; overflow: auto; background: #ccc;';
     for (let i = 0; i < 200; i++) layer.append(Object.assign(document.createElement('div'), { textContent: `option ${i}` }));
-    const placed = anchor(layer, target, { squeeze: true });
+    const placed = anchor(layer, target, { positioning: 'measured', squeeze: true });
     placed.open();
     await frames(3);
     expect(layer.scrollHeight > layer.clientHeight + 100, 'CONTROL: the layer is squeezed, and scrolls').to.equal(true);
@@ -188,7 +188,7 @@ describe('anchor, measured path', () => {
       layer.style.height = '';
       layer.style.maxHeight = inline;
       layer.innerHTML = '<div style="height: 3000px"></div>';
-      const placed = anchor(layer, target, { squeeze: true });
+      const placed = anchor(layer, target, { positioning: 'measured', squeeze: true });
       placed.open();
       const what = `${css} ${inline}`;
       const squeezed = layer.getBoundingClientRect().height;
@@ -213,7 +213,7 @@ describe('anchor, measured path', () => {
     cleanup.push(() => layer.remove());
     layer.style.cssText = 'overflow: auto; background: #ccc;';
     for (let i = 0; i < 200; i++) layer.append(Object.assign(document.createElement('div'), { textContent: `option ${i}` }));
-    const placed = anchor(layer, target, { placement: 'bottom', squeeze: true });
+    const placed = anchor(layer, target, { positioning: 'measured', placement: 'bottom', squeeze: true });
     placed.open();
     await frames(3);
     expect(layer.style.getPropertyValue('max-height') !== '', 'CONTROL: squeezed, so capped').to.equal(true);
@@ -243,7 +243,7 @@ describe('anchor, measured path', () => {
       if (layer.matches(':popover-open')) layer.hidePopover();
       layer.remove();
     });
-    const placed = anchor(layer, target);
+    const placed = anchor(layer, target, { positioning: 'measured' });
     placed.open();
     const t = target.getBoundingClientRect();
     const l = layer.getBoundingClientRect();
@@ -261,7 +261,7 @@ describe('anchor, measured path', () => {
       layer.innerHTML = '<div style="height: 3000px"></div>';
       layer.style.height = 'auto';
       layer.showPopover();
-      const placed = anchor(layer, target, { squeeze: true });
+      const placed = anchor(layer, target, { positioning: 'measured', squeeze: true });
       placed.open();
       layer.style.scale = layer.style.transform = layer.style.rotate = layer.style.translate = 'none';
       const t = target.getBoundingClientRect();
@@ -278,7 +278,7 @@ describe('anchor, measured path', () => {
     cleanup.push(() => layer.remove());
     layer.style.setProperty('margin', '3px', 'important');
     const before = layer.getAttribute('style');
-    const placed = anchor(layer, target);
+    const placed = anchor(layer, target, { positioning: 'measured' });
     placed.open();
     placed.close();
     expect(layer.getAttribute('style')).to.equal(before);
@@ -296,7 +296,7 @@ describe('anchor, measured path', () => {
       expect(layer.getAttribute('style'), 'CONTROL').to.contain('width');
       if (before === null) layer.removeAttribute('style');
       else layer.setAttribute('style', before);
-      const placed = anchor(layer, target);
+      const placed = anchor(layer, target, { positioning: 'measured' });
       placed.open();
       expect(layer.style.position, 'CONTROL').to.equal('fixed');
       placed.close();

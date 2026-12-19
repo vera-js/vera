@@ -1,8 +1,9 @@
 /**
- * **`anchor(layer, target, options)`: the layer placed on its target while open**. This file is
- * the MEASURED path, the floor (CSS anchor positioning is not Baseline): fixed positioning at coordinates from
- * `place()`, recomputed in a frame callback while open, when anything that could move the target scrolls or resizes.
- * Nothing runs while closed.
+ * **`anchor(layer, target, options)`: the layer placed on its target while open**. Two paths:
+ * the CSS path (`cssCan`, below; asked for by `positioning: 'auto'` or `'css'`), where the engine places the layer and
+ * nothing here runs while open, and the MEASURED path, the default and the floor: fixed positioning at coordinates
+ * from `place()`, recomputed in a frame callback while open, when anything that could move the target scrolls or
+ * resizes. Nothing runs while closed.
  *
  * - **The first placement is synchronous, inside `open()`**: the component shows the layer, then opens it, so no frame
  *   paints it at (0, 0).
@@ -20,7 +21,7 @@
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { place } from './place.js';
-import type { Anchored, AnchorOptions, Rect } from './types.js';
+import type { Align, Anchored, AnchorOptions, Rect, Side } from './types.js';
 
 /**
  * Whether `element` is a containing block for a fixed-position descendant: a transform, a filter, a backdrop filter, a
@@ -67,7 +68,62 @@ const clipper = (layer: Element, view: Window): Element | null => {
  * `auto`: the UA gives a `[popover]` `inset: 0`, and with them left at 0 a fixed-size box is over-constrained, which a
  * right-to-left document resolves by dropping `left` (the layer sat against the right edge).
  */
-const WRITTEN = ['position', 'left', 'top', 'right', 'bottom', 'margin', 'max-height', 'max-width', 'min-width', 'min-height'] as const;
+const WRITTEN = [
+  /** Each shorthand before its longhands: putting back an empty shorthand removes them all, and they are put back after. */
+  'position', 'inset', 'left', 'top', 'right', 'bottom', 'margin', 'margin-top', 'margin-bottom', 'margin-inline-start', 'margin-inline-end',
+  'max-height', 'max-width', 'min-width', 'min-height', 'position-anchor', 'position-area', 'position-try-fallbacks', 'justify-self', 'align-self',
+] as const;
+
+/**
+ * **The CSS path**: where the engine has anchor positioning, the layer and the target share a
+ * root (anchor names are tree-scoped) and every option asked for has a CSS twin, the engine places the layer and the
+ * hook measures nothing. Measured on Chromium 159, Firefox 159 and WebKit 27.2 against `place()`: placement, offset,
+ * flip, alignment, right-to-left, `size: 'match'`, the top layer and a transformed containing block land where the
+ * measured path puts them, except two that `'auto'` checks for at open (plainAt, below); `squeeze` has no twin on every engine (`max-height: stretch` is ignored by Firefox,
+ * `100%` loses the offset), and the engine always slides a layer back into view, across the side and along it, so
+ * `squeeze`, `shift: false` and `flip: false` (which the engine would slide up off its target) ask for the measured path. `padding` has none either: on
+ * this path the viewport's edge is the limit.
+ */
+const cssCan = (view: Window & typeof globalThis): boolean =>
+  !!view.CSS?.supports('position-area: bottom') && view.CSS.supports('position-try-fallbacks: flip-block');
+
+/** The properties that make a box one Firefox 159's anchor positioning does not follow (it anchors to the untransformed box). */
+const TRANSFORMS = ['transform', 'translate', 'scale', 'rotate', 'filter', 'backdrop-filter', 'perspective'] as const;
+
+/**
+ * Whether `'auto'` hands this open to the engine: the target is wholly in the viewport (where it runs past an edge,
+ * Chromium 159 and WebKit 27.2 keep the layer on the target's edge, past the viewport), and no box from the target up
+ * to the document, across shadow hosts, has one of TRANSFORMS. Read at open only, never while open.
+ */
+const plainAt = (target: Element, view: Window & typeof globalThis): boolean => {
+  const box = target.getBoundingClientRect();
+  if (box.left < 0 || box.top < 0 || box.right > view.innerWidth || box.bottom > view.innerHeight) return false;
+  for (let at: Element | null = target; at !== null; at = at.parentElement ?? ((at.getRootNode() as ShadowRoot).host ?? null)) {
+    const style = view.getComputedStyle(at);
+    for (const property of TRANSFORMS) {
+      const value = style.getPropertyValue(property);
+      if (value !== '' && value !== 'none') return false;
+    }
+  }
+  return true;
+};
+
+/**
+ * `position-area` for a placement: the side, then the span that lines the layer up on its target's start or end edge. A
+ * centered one spans the whole axis and is centered on the target by `anchor-center` (written beside it): the `center`
+ * cell is only as wide as the target, so a layer larger than it overflows in every fallback, and the engine then keeps
+ * the first and never flips (Chromium 159, Firefox 159, WebKit 27.2: a start-side layer at the start edge stayed at 0).
+ */
+const areaOf = (side: Side, alignment: Align): string =>
+  side === 'top' || side === 'bottom'
+    ? `${side} ${alignment === 'center' ? 'span-all' : alignment === 'start' ? 'span-x-end' : 'span-x-start'}`
+    : `${side === 'start' ? 'x-start' : 'x-end'} ${alignment === 'center' ? 'span-all' : alignment === 'start' ? 'span-y-end' : 'span-y-start'}`;
+
+/** The margin that faces the target, which holds the offset; a flip's try tactic swaps it with its opposite. */
+const FACING: Record<Side, string> = { bottom: 'margin-top', top: 'margin-bottom', start: 'margin-inline-end', end: 'margin-inline-start' };
+
+/** Every copy's one counter (labeled's, components-utils' `nextId`): each instance's anchor name is unique on the page. */
+const uid = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
 
 /** An axis of the layer's own cap: its computed value, and what is drawn outside it (padding and borders, in a content box). */
 type Cap = { own: string; edges: number };
@@ -99,6 +155,8 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
   /** The layer's own caps, read at each open before anything is written. */
   let tall = UNCAPPED;
   let wide = UNCAPPED;
+  /** The target's own inline `anchor-name`, to put back, while the engine places the layer (the CSS path). */
+  let named: [string, string] | null = null;
 
   const write = (property: string, value: string) => layer.style.setProperty(property, value);
   /** The page's own inline value again, or none. */
@@ -186,6 +244,13 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     if (!saved) return;
     for (const property of WRITTEN) putBack(property);
     saved = null;
+    if (named) {
+      const style = (target as HTMLElement).style;
+      if (named[0]) style.setProperty('anchor-name', named[0], named[1]);
+      else style.removeProperty('anchor-name');
+      if (style.length === 0 && target.getAttribute('style') === '') target.removeAttribute('style');
+      named = null;
+    }
     if (!styled && layer.getAttribute('style') === '') layer.removeAttribute('style');
     layer.removeAttribute('data-placement');
   };
@@ -201,6 +266,38 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     styled = layer.hasAttribute('style');
     for (const property of WRITTEN) saved[property] = [layer.style.getPropertyValue(property), layer.style.getPropertyPriority(property)];
     const style = view.getComputedStyle(layer);
+    /**
+     * Measured unless asked: on Chromium 159 and WebKit 27.2 (Windows 11), an 'auto' open costs more than a measured
+     * one, by the engine's own anchor layout and 'auto''s checks (a forced layout and a style walk up the ancestors).
+     * On Chromium that is about 0.08 ms an open with 3 ancestors and 0.15 ms with 30, in 250 timed opens of 50 layers,
+     * 10 pages per arm. What it buys is nothing while open: the measured path re-places about 0.1 ms per open layer
+     * per frame while the page scrolls, and nothing on a page that does not scroll or resize.
+     */
+    const css = options.positioning === 'css' || (options.positioning === 'auto' && !options.squeeze && options.shift !== false && options.flip !== false);
+    if (css && layer.getRootNode() === target.getRootNode() && /*@__NOINLINE__*/ cssCan(view) && (options.positioning === 'css' || /*@__NOINLINE__*/ plainAt(target, view))) {
+      const [side, alignment = 'center'] = (options.placement ?? 'bottom-start').split('-') as [Side, Align?];
+      /** The target keeps any anchor name of its own: ours is added to the list it computes to. */
+      const own = (target as HTMLElement).style;
+      named = [own.getPropertyValue('anchor-name'), own.getPropertyPriority('anchor-name')];
+      const name = `--vera-anchor-${++uid.n}`;
+      const names = view.getComputedStyle(target).getPropertyValue('anchor-name');
+      own.setProperty('anchor-name', names && names !== 'none' ? `${names}, ${name}` : name);
+      write('position', 'fixed');
+      write('inset', 'auto');
+      write('margin', '0');
+      write(FACING[side], `${options.offset ?? 4}px`);
+      write('position-anchor', name);
+      write('position-area', /*@__NOINLINE__*/ areaOf(side, alignment));
+      if (alignment === 'center') write(side === 'top' || side === 'bottom' ? 'justify-self' : 'align-self', 'anchor-center');
+      write('position-try-fallbacks', side === 'top' || side === 'bottom' ? 'flip-block' : 'flip-inline');
+      if (options.size === 'match') write(side === 'top' || side === 'bottom' ? 'min-width' : 'min-height', `anchor-size(${side === 'top' || side === 'bottom' ? 'width' : 'height'})`);
+      if (__DEV__) {
+        const clipping = clipper(layer, view);
+        if (clipping !== null)
+          console.warn(diagnostic('anchor', `<${layer.localName}>`, 'anchor-clipped', __DEV__ && PROSE['anchor-clipped'](`<${clipping.localName}>`)));
+      }
+      return;
+    }
     tall = capOf(style.maxHeight, () => layer.offsetHeight - parseFloat(style.height));
     wide = capOf(style.maxWidth, () => layer.offsetWidth - parseFloat(style.width));
     /** Measure the containing block: at (0, 0), the layer lands at its origin, at its scale. */

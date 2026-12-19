@@ -857,6 +857,24 @@ from another machine, or after that is undone, has a variable changed.
   Firefox and WebKit have no view timelines here, so that row skips. Consequence: motion's reduced-motion rest is this one tail for every seek element, with no
   group count and no variable names; `tests/browser/motion-reduced-rest.test.js` pins it. (2026-12-14.)
 
+- **Where the target itself runs past the viewport's edge, Chromium and WebKit keep a `position-area` layer on the
+  target's edge, past the viewport; Firefox brings it inside.** Chromium 159, Firefox 159 and WebKit 27.2 (Playwright
+  1.65.1, headless, Windows 11): a fixed layer 120 px wide, `position-area: bottom span-x-end`, under an 80 px target at
+  740 in an 800 px viewport (so the target ends at 820) sat at 700 on Chromium and WebKit (its right edge at 820) and at
+  680 on Firefox; under a target wholly inside the viewport (at 720) all three put it at 680, inside, as
+  `@vera-hooks/anchor`'s measured path does. The anchor hook's own row, a 100 px target at 740, read 720 on Chromium and
+  WebKit against the measured 680. Consequence: the CSS path matches the measured one at the edge only while the
+  target is on screen; the row that holds it to the measured path lists a target past the edge as a difference.
+  (2026-12-18.)
+- **Firefox anchors a layer to its target's untransformed box; Chromium and WebKit follow the transform.** Chromium
+  159, Firefox 159 and WebKit 27 (Playwright 1.65.1, headless, Windows 11): with the target under `transform:
+  translate()`, `transform: scale()`, the `translate` property, or `filter` or `backdrop-filter` beside
+  `translate`, a layer placed by `position-anchor` and `position-area` sat on the transformed target on Chromium and
+  WebKit and, on Firefox, where the target would be untransformed: across by -80 px under an 80 px translate and -20 px
+  under the scale. Consequence: the anchor hook's CSS path can put a layer off its target on Firefox under any
+  transformed ancestor, which it cannot see without walking the ancestors (the work the path exists to avoid), so it
+  is not the default where that is possible. (2026-12-18.)
+
 ## Rendering, frames and timing
 
 - **Headless browsers are not real compositors.** Playwright's `firefox.launch()` / `webkit.launch()` are headless by
