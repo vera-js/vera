@@ -29,7 +29,7 @@ const bundles = async (dom) => {
   return {
     kernel: await load('directives/core', key),
     ...(await load('motion/host', key)),
-    ...(await load('motion/transition', key)),
+    ...(await load('motion/intersection', key)),
     ...(await load('motion/scroll-css', key)),
     ...(await load('motion/scroll', key)),
     ...(await load('motion/host-ssr', key)),
@@ -48,7 +48,7 @@ test('the server serves a lean scrub with the name the client gives it, and clas
   const dom = page(false);
   const b = await bundles(dom);
   const doc = dom.window.document;
-  const wire = [b.motion, b.transition, b.scrollCss];
+  const wire = [b.motion, b.intersection, b.scrollCss];
   const only = b.scrollElements(wire);
   assert.equal(only(doc.getElementById('scrub')), false, 'classic is not handed the lean scrub');
   const report = b.renderHostMotion(doc, { wire });
@@ -65,7 +65,7 @@ test('the server serves a lean scrub with the name the client gives it, and clas
 
   const client = page(true);
   const c = await bundles(client);
-  c.kernel.wireDirectives([c.motion, c.transition, c.scrollCss]);
+  c.kernel.wireDirectives([c.motion, c.intersection, c.scrollCss]);
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 20));
   const activated = { scrub: nameOf(client.window.document, 'scrub'), held: nameOf(client.window.document, 'held'), played: nameOf(client.window.document, 'played') };
   assert.deepEqual(activated, served, 'the client names each element as the server did');
@@ -75,7 +75,7 @@ test('with the full driver wired, every scrub stays classic\'s, as before the le
   const dom = page(false);
   const b = await bundles(dom);
   const doc = dom.window.document;
-  const wire = [b.motion, b.transition, b.scroll];
+  const wire = [b.motion, b.intersection, b.scroll];
   assert.equal(b.scrollElements(wire)(doc.getElementById('scrub')), true, 'classic is handed the scrub');
   assert.equal(b.scrollElements(wire)(doc.getElementById('played')), false, 'CONTROL: and not the played element');
   const report = b.renderHostMotion(doc, { wire });

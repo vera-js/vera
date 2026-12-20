@@ -11,7 +11,7 @@
  * rule decides both sides, the host's `kindOf` and the driver's `attach`, as on the client, so no element is served twice
  * or by neither pass.
  *
- * `wire` is the array the page hands `wireDirectives` (`[motion({ … }), transition, presets, …]`): the same
+ * `wire` is the array the page hands `wireDirectives` (`[motion({ … }), intersection, presets, …]`): the same
  * connectors, called with a server's seams, so the settings and vocabulary are the page's own. `motion(options)` sets
  * the host's settings, so each call takes the options its `wire` carries.
  */
@@ -127,7 +127,7 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
       if (kind === 'scroll' && (!driver || driver.attach)) continue;
       if (!driver) {
         /** A parent's setting waits for nothing, so it is skipped without a report. */
-        if (/*@__NOINLINE__*/ isSetting(parsed) === false) problem('motion-no-driver', ['transition']);
+        if (/*@__NOINLINE__*/ isSetting(parsed) === false) problem('motion-no-driver', ['intersection']);
         skipped++;
         continue;
       }
