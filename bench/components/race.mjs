@@ -52,9 +52,12 @@
  *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms; `verdict`, the default with a candidate (see ARMS_MODE below).
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
  *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
- *   VERA_RACE_FRAME_LIMIT_MS=<ms> bounds the sample's first frame (30000): a page that draws none stops the run VOID,
- *   naming the arm; VERA_RACE_FRAME_PLANT=1 makes every sampled page's requestAnimationFrame never call back, which that
- *   limit must catch. The run holds the machine awake itself (scripts/heavy-batch.mjs), whatever launches it.
+ *   VERA_RACE_FRAME_LIMIT_MS=<ms> bounds the sample's ready wait (Playwright polls it on frames) and its first frame
+ *   (30000): a page that draws none stops the run VOID, naming the arm. VERA_RACE_FRAME_PLANT=1 makes every sampled
+ *   page's requestAnimationFrame never call back once the page is ready, =ready from before it loads (and the page
+ *   never says ready), =look on the
+ *   LOOK capture's pages once ready; each must stop the run VOID by its own message. Every ready wait and every frame
+ *   wait outside a sample's own bound goes through readyWithin or lookWithin (tests/race-frame-waits.test.mjs). The run holds the machine awake itself (scripts/heavy-batch.mjs), whatever launches it.
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -177,6 +180,28 @@ const within = (work, ms, why) => {
     timer = setTimeout(() => refused(new Error(why)), ms);
   });
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
+/** Every ready wait: Playwright polls it on frames, so a page that draws none stalls here. Bounded at the frame limit and
+ *  named, with whatever the page threw (a page that failed to start is not ready either). */
+const readyWithin = async (page, arm, said, where = '') => {
+  try {
+    await page.waitForFunction(() => window.ready === true, null, { timeout: FRAME_LIMIT_MS });
+  } catch (error) {
+    if (error?.name !== 'TimeoutError') throw error;
+    throw new Error(`VOID: ${where}the page drew no frame during the ready wait: ${arm}, ${ENGINE} (${FRAME_LIMIT_MS / 1000} s: display off, session locked, window hidden, or the page failed; page errors: ${said.join(' | ') || 'none'})`);
+  }
+};
+/** The LOOK capture's reads each wait two frames: bounded at the frame limit, by name. */
+const lookWithin = (work, arm) => within(work, FRAME_LIMIT_MS, `VOID: LOOK ${arm}: the page drew no frame in ${FRAME_LIMIT_MS / 1000} s while its look was read: display off, session locked or window hidden`);
+/** A LOOK page, ready: its errors kept for the ready wait's message; VERA_RACE_FRAME_PLANT=look stalls its frames after. */
+const lookPage = async (browser, origin, arm) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const said = [];
+  page.on('pageerror', (e) => said.push(e.message));
+  await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
+  await readyWithin(page, arm, said, 'LOOK ');
+  if (process.env.VERA_RACE_FRAME_PLANT === 'look') await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  return page;
 };
 /** Foreign bytes: a module of about 60 KB that defines and exports, and calls nothing. */
 /** The icon race's picture, as a file for the arm whose docs load an icon by URL (Shoelace's `src`). */
@@ -2932,12 +2957,7 @@ const drawnApart = (arm, got, vera, allows = [], selectors = 'text') => {
 if (lookWhyNot === null) {
   const capture = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
   try {
-    const open = async (arm) => {
-      const page = await capture.newPage({ viewport: { width: 1280, height: 900 } });
-      await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
-      await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-      return page;
-    };
+    const open = (arm) => lookPage(capture, origin, arm);
     /** The sheets a page holds with no component: whatever else the arm's page adopted (at import, by a warm-up mount, or by this mount) is the component's look. */
     PAGES[LOOK_BLANK] = veraPage({ load: [], markup: '' });
     const blankPage = await open(LOOK_BLANK);
@@ -2945,7 +2965,7 @@ if (lookWhyNot === null) {
     await blankPage.close();
     delete PAGES[LOOK_BLANK];
     const page = await open(lookArm);
-    const got = await page.evaluate(async ([markup, refs, blank]) => {
+    const got = await lookWithin(page.evaluate(async ([markup, refs, blank]) => {
       const text = (sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
       const box = document.createElement('div');
       box.innerHTML = markup;
@@ -2972,7 +2992,7 @@ if (lookWhyNot === null) {
       const anchors = new Set([...box.querySelectorAll('[style]')].flatMap((el) => el.style.getPropertyValue('anchor-name').split(',').map((one) => one.trim())).filter((one) => one.startsWith('--') && !one.includes('§')));
       if (anchors.size > 0) for (const el of box.querySelectorAll('[style]')) el.setAttribute('style', el.getAttribute('style').replace(/--[\w-]+/g, (one) => (anchors.has(one) ? `${one}§` : one)));
       return { sheets: added.map(text), html: box.innerHTML, host: box.firstElementChild?.localName ?? null };
-    }, [race.vera[lookArm].markup, ID_REFS, blankTexts]);
+    }, [race.vera[lookArm].markup, ID_REFS, blankTexts]), lookArm);
     await page.close();
     if (got.sheets.length === 0) lookFailed.push(`LOOK: ${lookArm} adopted no sheet in the document, so the floor could not be looked (a race with no document look says look: false)`);
     else if (got.host === null || !got.host.includes('-')) lookFailed.push(`LOOK: the captured instance's root <${got.host}> is not a custom element, so the floor could not be looked`);
@@ -3002,10 +3022,8 @@ window.ready = true;
   const check = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
   try {
     const read = async (arm, plant = false) => {
-      const page = await check.newPage({ viewport: { width: 1280, height: 900 } });
-      await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
-      await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-      const probe = await page.evaluate(async ([probeSource, blank, plant]) => {
+      const page = await lookPage(check, origin, arm);
+      const probe = await lookWithin(page.evaluate(async ([probeSource, blank, plant]) => {
         if (window.raceLook === undefined) {
           /** The Vera arm adopts through its own module; read back what it holds, in the captured order. */
           await window.mount(1);
@@ -3025,7 +3043,7 @@ window.ready = true;
         if (plant) box.firstElementChild.style.outline = '1px solid red';
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         return (0, eval)(`(${probeSource})`)(box);
-      }, [lookProbe.toString(), blankTexts, plant]);
+      }, [lookProbe.toString(), blankTexts, plant]), arm);
       await page.close();
       return probe;
     };
@@ -3265,10 +3283,17 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const said = [];
     page.on('pageerror', (e) => said.push(e.message));
+    /** The ready plant: frames stall and the page never says ready, so the ready wait is the bound that must catch it on
+     *  every engine and arm (a page that sets ready without waiting a frame passes a frame stall alone). */
+    if (process.env.VERA_RACE_FRAME_PLANT === 'ready') {
+      await page.addInitScript(() => {
+        window.requestAnimationFrame = () => 0;
+        Object.defineProperty(window, 'ready', { get: () => false, set: () => {} });
+      });
+    }
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
-    await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-    /** After the ready wait, which Playwright polls on frames: the plant stops the sample's own first frame, where a
-     *  hidden or sleeping page stalls. */
+    await readyWithin(page, arm, said);
+    /** After the ready wait: the plant stops the sample's own first frame, where a hidden or sleeping page stalls. */
     if (process.env.VERA_RACE_FRAME_PLANT === '1') await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
     const sampled = page.evaluate(async ([n, selector, ramp, settle, again, visible, frameLimit]) => {
       /** Two frames, then the settle; a page that draws no frame says so after `frameLimit` (FRAME_LIMIT_MS, above). */
