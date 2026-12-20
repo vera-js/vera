@@ -94,6 +94,11 @@ export const nameExpression: Prose = (written, given) => [
   `an attribute name cannot be an expression — \`${written}\` is read by the parser before any value exists.`,
   `A name known only at runtime is a spread: \`\${spread({ [\`${written}\`]: ${given} })}\` (from @verajs/renderer/spread).`,
 ];
+/** The renderer (and @verajs/ssr's twin): a bound attribute whose name starts with `=`, which no engine can set. */
+export const attributeNameRefused: Prose = (written) => [
+  `the attribute \`${written}\` starts with "=", which the HTML parser accepts as a name but no browser can set, so its value is refused.`,
+  'Remove the stray "=" before the name.',
+];
 /** The renderer and lite (`namespaces.ts`): an element placed where its namespace does not render. `advice` is built there. */
 export const wrongNamespace: Prose = (tag, built, host, advice) => [
   `<${tag}> was built as ${built} and placed inside <${host}>, where it will not render.`,

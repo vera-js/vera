@@ -95,8 +95,14 @@ const TEXT_END = /<(?:(!--(?!-?>)|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\t\n\f\r ]*)|(\/?$
  */
 const COMMENT_END = /--!?>/g;
 const COMMENT2_END = />/g;
-/** `>`, or whitespace then an attribute name (with `=` and the start of its value), or the string's end. */
-const TAG_END = />|[ \t\n\f\r](?:([^\t\n\f\r "'>=/]+)([ \t\n\f\r]*=[ \t\n\f\r]*(?:[^ \t\n\f\r"'`<>=]|("|')|))|$)/g;
+/**
+ * `>`, or whitespace then an attribute name (with `=` and the start of its value), or the string's end. The name is the
+ * tokenizer's: anything but whitespace, `/`, `>` and `=`, quotes and `<` included, and a `=` may open it (the one place
+ * the tokenizer takes one). Measured 2026-12-20 over 41 parser-made names on Chromium 159, Firefox 159 and WebKit 27.2:
+ * a narrower class (no quotes, no leading `=`) read `a"b=${v}` and `=x=${v}` as no binding, and the value was dropped
+ * with no word while the server bound it. A name starting with `=` is then refused (`attribute-name-refused`).
+ */
+const TAG_END = />|[ \t\n\f\r](?:(=?[^\t\n\f\r >=/]+|=)([ \t\n\f\r]*=[ \t\n\f\r]*(?:[^ \t\n\f\r"'`<>=]|("|')|))|$)/g;
 const DOUBLE_QUOTE_END = /"/g;
 
 
@@ -111,10 +117,11 @@ const DOUBLE_QUOTE_END = /"/g;
  */
 /** A name character ends the static, after a space or quote since the tag's `<` — so never a TAG-name hole (`<my-${x}`). */
 const NAME_BEFORE = /[\t\n\f\r "'][^\t\n\f\r <>]*[^\t\n\f\r "'>=/<]$/;
-const NAME_AFTER = /^(?:[^\t\n\f\r "'>=/]|[ \t\n\f\r]*=)/;
+/** A name character after the hole: `TAG_END`'s class (quotes count), or a `=` that makes the hole the name. */
+const NAME_AFTER = /^(?:[^\t\n\f\r >=/]|[ \t\n\f\r]*=)/;
 const nameHole = (before: string, after: string): never => {
   const prefix = /[^\t\n\f\r "'>=/]*$/.exec(before)![0];
-  const suffix = /^[^\t\n\f\r "'>=/]*/.exec(after)![0];
+  const suffix = /^[^\t\n\f\r >=/]*/.exec(after)![0];
   const value = /^[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)("?)|'([^']*)('?)|([^\t\n\f\r >]*))/.exec(after.slice(suffix.length));
   /** The value as spread takes it: a closed static is that string, an open one (or none written) is a binding. */
   const given =
@@ -432,6 +439,11 @@ class Template {
         nodes[i] = el;
         const written = names[i];
         const first = written[0];
+        /**
+         * A name no engine's `setAttribute` takes: every name the tokenizer can open with `=`. Refused in both builds, as
+         * lite (`tier-hole-position`), static (`static-hole`) and the server refuse it, rather than dropped.
+         */
+        if (first === '=') throw new Error(misuse('renderer', 'attribute-name-refused', __DEV__ && SHARED.attributeNameRefused(written)));
         /** An element position (`<p ${ref}>`) arrives with no value; `&=${ref}` is its explicit spelling. */
         if (value.length === 1 || first === '&') {
           /** Decided here, once: `localName` is a DOM accessor, too dear to read on every commit. */
