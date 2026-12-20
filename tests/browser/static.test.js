@@ -65,6 +65,40 @@ for (const [name, { define, html, svg, mathml }] of Object.entries(TIERS)) {
     }
     expect(/static-hole/.test(String(thrown?.message)), `a dropped value is refused: ${thrown?.message}`).to.equal(true);
   });
+
+  /**
+   * **Attribute names from tag soup, in the engine** (2026-12-20): every engine's `setAttribute` refuses a name starting
+   * with `=`, so a value there is refused, coded; names jsdom refuses and engines take (a quote, a leading digit — the
+   * placement fuzz's rotated-seed case among them) render with their value, as written. Called directly (see above).
+   */
+  it(`${name}: a value under a leading-\`=\` name is refused, coded; a quote or a leading digit in a name renders the value`, () => {
+    const render = (draw) => {
+      const Class = define(tag('names'), () => () => draw());
+      const el = new Class();
+      try {
+        el.connectedCallback();
+      } catch (error) {
+        return { error };
+      }
+      return { el };
+    };
+    for (const draw of [() => html`<p =x=${'zq'}>y</p>`, () => html`<p ="${'zq'}">y</p>`]) {
+      const { error } = render(draw);
+      expect(/static-hole\)?$/.test(String(error?.message)), `refused, coded: ${error?.name} ${error?.message}`).to.equal(true);
+    }
+    const found = ['<a data-x = class = "=', '/>c', " title=' x <!-->"];
+    const taken = [
+      [() => html(Object.assign([...found], { raw: found }), 'zq', 'zq'), 'a', '"'],
+      [() => html`<p a"b=${'zq'}>y</p>`, 'p', 'a"b'],
+      [() => html`<p 1a=${'zq'}>y</p>`, 'p', '1a'],
+    ];
+    for (const [draw, selector, attr] of taken) {
+      const { el, error } = render(draw);
+      expect(error, `${attr}: not refused (${error?.message})`).to.equal(undefined);
+      expect(el.querySelector(selector).getAttribute(attr)?.startsWith('zq'), `${attr}: the value written: ${el.innerHTML}`).to.equal(true);
+      expect(el.innerHTML.includes('\u0001'), 'no sentinel left').to.equal(false);
+    }
+  });
 }
 
 /**

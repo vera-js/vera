@@ -316,6 +316,19 @@ test('lite: a self-closed raw-text tag opens raw text, as the parser reads it (a
   }
 });
 
+test('lite: a value in an attribute whose name starts with `=` (tag soup; every engine refuses the name) is refused, coded, at the first parse; with no value there it renders', () => {
+  for (const [name, draw] of Object.entries({ 'eq-name': () => html`<p =x=${'zq'}>y</p>`, 'eq-quote': () => html`<p ="${'zq'}">y</p>` })) {
+    define(tag(`eqname-${name}`), () => draw);
+    const error = thrownBy(() => mount(tag(`eqname-${name}`)));
+    assert.equal(codeOf(error), 'tier-hole-position', `${name}: ${error?.name} ${error?.message}`);
+  }
+  define(tag('eqname-control'), () => () => html`<p =x title=${'zq'}>y</p>`);
+  let el;
+  assert.equal(thrownBy(() => { el = mount(tag('eqname-control')); }), undefined, 'CONTROL: no value under the `=` name renders');
+  assert.equal(el.querySelector('p').title, 'zq');
+  el.remove();
+});
+
 test(`lite: the PARSER judges placement — a hole the tree builder drops or moves is refused (tier-hole-position); a reshaped tree that keeps every hole renders as core`, () => {
   /** Shapes a tokenizer cannot see: the scan places each hole correctly, and the tree builder loses it. */
   const dropped = {

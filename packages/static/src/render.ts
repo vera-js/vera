@@ -215,7 +215,13 @@ const judge = (parent: Node, strict: boolean): number => {
         if (marked(attribute.name)) refuse();
         seen += spans(attribute.value);
         if (!marked(attribute.value)) continue;
-        if (strict) refuse();
+        /**
+         * A name the DOM will not take back: a value's attribute is written back by name below, and tag soup makes names
+         * `setAttribute` throws on. Probed 2026-12-20 over 41 parser-made names (each through `innerHTML` first):
+         * Chromium 159, Firefox 159 and WebKit 27.2 refuse exactly those starting with `=` (the one character the
+         * tokenizer lets into a name that the DOM's rule excludes), and take quotes, `<`, a leading digit, `-` or `.`.
+         */
+        if (strict || attribute.name[0] === '=') refuse();
         /**
          * A value in an event-handler or `srcdoc` attribute would run as code or markup, and one in a `<script>`'s URL
          * (`src`; SVG's `href`), or a `<base>`'s `href`, would choose the code that runs: the attribute is not written, as `@verajs/core` and

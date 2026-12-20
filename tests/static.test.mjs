@@ -173,6 +173,35 @@ for (const [name, draw, good] of CONTROLS)
     assert.equal(good(reparsed(element)), true, `rendered as: ${element.innerHTML}`);
   });
 
+/**
+ * **A value in an attribute whose name the DOM refuses** (2026-12-20): tag soup makes attribute names, and static writes a
+ * value's attribute back by name, through `setAttribute`. Chromium 159, Firefox 159 and WebKit 27.2 refuse exactly the
+ * names that start with `=` (probed over 41 parser-made names): the render refuses a value there, coded. jsdom refuses
+ * far more (XML's Name rule: a quote, `<`, a leading digit, `-` or `.`), names every engine takes; those are jsdom's
+ * gap, pinned below and counted apart by the placement fuzz. The browser rows hold both on all three engines.
+ */
+const JSDOM_NAME = /^"([^]*)" did not match the Name production$/;
+test('static: a value in an attribute whose name starts with `=` (tag soup) is refused, coded', () => {
+  for (const draw of [(h) => h`<p =x=${'zq'}>y</p>`, (h) => h`<p ="${'zq'}">y</p>`]) {
+    const { error } = renderStatic(draw);
+    assert.ok(error !== undefined, 'refused');
+    assert.match(String(error.message), /(?:\(|\/e\/)static-hole\)?$/, `coded, not ${error.name}: ${error.message}`);
+  }
+});
+test('static, control: a name starting with `=` and NO value in it renders (only a value is written back)', () => {
+  const { element, error } = renderStatic((h) => h`<p =x title="${'zq'}">y</p>`);
+  assert.equal(error, undefined, 'not refused');
+  assert.equal(reparsed(element).querySelector('p')?.title, 'zq');
+});
+test("CONTROL: jsdom refuses an attribute name every engine takes (remove the placement fuzz's name allowance when it does not) — the rotated-seed case (626093257 #242) among them", () => {
+  const found = ['<a data-x = class = "=', '/>c', " title=' x <!-->"];
+  for (const [draw, name] of [[(h) => h(Object.assign([...found], { raw: found }), 'zq', 'zq'), '"'], [(h) => h`<p a"b=${'zq'}>y</p>`, 'a"b'], [(h) => h`<p 1a=${'zq'}>y</p>`, '1a']]) {
+    const { error } = renderStatic(draw);
+    assert.equal(error?.name, 'InvalidCharacterError', `jsdom still refuses ${JSON.stringify(name)}`);
+    assert.equal(JSDOM_NAME.exec(error.message)?.[1], name, 'and names it');
+  }
+});
+
 test('static: an attack corpus that measures something — each attack WORKS when the same markup is written by hand', () => {
   let worked = 0;
   for (const [, draw, bad] of ATTACKS) {

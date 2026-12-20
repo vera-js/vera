@@ -163,6 +163,38 @@ for (const [name, { define, html, mathml, signal, svg }] of Object.entries(TIERS
   });
 
   /**
+   * **Attribute names from tag soup, in the engine** (2026-12-20): every engine's `setAttribute` refuses a name starting
+   * with `=`, so a value there is refused at the first parse, coded, instead of throwing at its first commit; names jsdom
+   * refuses and engines take (a quote, a leading digit) bind and render their value. A direct call, as below.
+   */
+  it(`${name}: a value under a leading-\`=\` name is refused, coded; a quote or a leading digit in a name binds`, async () => {
+    for (const draw of [() => html`<p =x=${'zq'}>y</p>`, () => html`<p ="${'zq'}">y</p>`]) {
+      const t = tag('eqname');
+      let bad = false;
+      define(t, () => () => (bad ? draw() : html`<p>ok</p>`));
+      const el = document.body.appendChild(document.createElement(t));
+      expect(el.querySelector('p')?.textContent, 'CONTROL: the harmless render').to.equal('ok');
+      bad = true;
+      let message = '';
+      try {
+        el.connectedCallback();
+      } catch (error) {
+        message = `${error?.name} ${error?.message}`;
+      }
+      expect(/tier-hole-position\)?$/.test(message), `refused, coded (${message.slice(-80)})`).to.equal(true);
+      el.remove();
+    }
+    for (const [draw, attr] of [[() => html`<p a"b=${'zq'}>y</p>`, 'a"b'], [() => html`<p 1a=${'zq'}>y</p>`, '1a']]) {
+      const t = tag('takenname');
+      define(t, () => draw);
+      const el = document.body.appendChild(document.createElement(t));
+      await settle();
+      expect(el.querySelector('p')?.getAttribute(attr), `${attr}: bound and written`).to.equal('zq');
+      el.remove();
+    }
+  });
+
+  /**
    * **What an svg template refuses, in the engine's parser**: a hole in an SVG `<script>`, in an `<iframe>` under
    * `<foreignObject>`, or in CDATA (text in SVG content; a bogus comment inside `<title>`, an HTML integration point) is
    * never filled — the template is refused, coded, where core's renderer garbles CDATA into text. CDATA in SVG's `<style>`

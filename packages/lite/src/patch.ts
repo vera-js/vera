@@ -114,6 +114,12 @@ const check = (parent: Node, seen: boolean[], found: Found[], written: (string |
       for (const { name, value } of [...element.attributes]) {
         const [statics, at] = mark(value, VALUE_MARK, seen, written);
         if (at === -1) continue;
+        /**
+         * A name the DOM will not take: tag soup makes names `setAttribute` throws on, and a bound value is written by its
+         * name. Chromium 159, Firefox 159 and WebKit 27.2 refuse exactly those starting with `=` (probed 2026-12-20 over 41
+         * parser-made names); refused here, at the first parse, rather than thrown uncoded at the first commit.
+         */
+        if (name[0] === '=') refuse();
         carries = true;
         let bound = name;
         /**
