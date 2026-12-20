@@ -140,6 +140,9 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
         skipped++;
         continue;
       }
+      /** The driver's own fields, before the name, as on the client (`host.ts` run). */
+      const own = driver.compiles?.(parsed, problem);
+      if (own) Object.assign(compiled, own);
       /** The client's name, character for character (`host.ts` run): the shape, the URL setting, the compiled object. */
       const name = `vm${contentHash(driver.shape + (allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;
       const delivery = deliveryIn(root);

@@ -97,6 +97,9 @@ const run = (element: Element, parsed: Record<string, string>, words: MotionVoca
   const compiled: MotionCompiled | null = compile(parsed, settings, words, words.stagger?.(element) ?? null,
     (code, args) => report(element, code, args));
   if (!compiled) return;
+  /** The driver's own fields, before the name (`MotionDriver.compiles`). */
+  const own = driver.compiles?.(parsed, (code, args) => report(element, code, args));
+  if (own) Object.assign(compiled, own);
   const delivery = deliveryFor(element.getRootNode() as Document | ShadowRoot);
   if (!delivery) return;
   /**

@@ -22,7 +22,8 @@
  */
 import { mediaBlock, unforced, writeKeyframes } from './deliver.js';
 import { staticRest } from '../rest.js';
-import { parseScrollRange } from '../schema.js';
+import { parseScrollRange } from '../scroll-range.js';
+import { cssNumber } from '../css-number.js';
 import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
 
 /** The keys this driver does not run, refused before compile so the element is held rather than half-animated. */
@@ -142,7 +143,26 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
 const idle = (): void => {};
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'scroll', shape: 'l1', rules, accepts, start: idle, stop: idle };
+/**
+ * **A scrub's own part of its compiled motion** (`MotionDriver.compiles`), read here so the host carries none of it: its
+ * rest under reduced motion (`hold: 'start' | 'end' | 0–1` as a progress; absent when it writes none, so an unheld
+ * scrub's object and name carry no `rest`) and its `scroll` range as written (absent on the default). A progress between
+ * the ends is a rest point for a scrub, which has keyframes to stop at, where a played motion refuses it.
+ */
+const compiles = (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void) => {
+  const own: { rest?: number; range?: string } = {};
+  const raw = parsed['hold'];
+  if (raw !== undefined) {
+    const word = unquote(raw).trim();
+    const number = word === 'start' ? 0 : word === 'end' ? 1 : cssNumber(word);
+    if (number !== null && number >= 0 && number <= 1) own.rest = number;
+    else if (__DEV__) problem('motion-setting-hold', ['hold']);
+  }
+  if (parsed['scroll'] !== undefined) own.range = unquote(parsed['scroll']);
+  return own;
+};
+
+const driver: MotionDriver = { kind: 'scroll', shape: 'l1', rules, accepts, compiles, start: idle, stop: idle };
 
 /** **`scrollCss` — wire it with the host: `wireDirectives([motion, scrollCss])`.** */
 export const scrollCss = (seams: MotionKernelSeams): void => {

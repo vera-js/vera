@@ -1096,6 +1096,14 @@ export type MotionDriver = {
    */
   readonly accepts?: (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void) => boolean;
   /**
+   * **The driver's own part of the compiled motion**, read from the same value after the host compiles it: its fields are
+   * merged into the object BEFORE it is named, so two values differing only in what this reads get their own rules. The
+   * host carries the call alone; the reading (`./scroll-css`: a scrub's `hold` and `scroll` range) ships in the driver's
+   * bundle, so a page without that driver pays for none of it.
+   */
+  readonly compiles?: (parsed: Record<string, string>,
+    problem: (code: string, args: readonly string[]) => void) => Pick<MotionCompiled, 'rest' | 'range'> | null;
+  /**
    * **Own the element whole**: parse, deliver and drive it with the driver's own code, from the raw attribute value.
    * Answers its teardown, or nothing when the element cannot animate. A driver that has this is handed the element
    * INSTEAD of the host's compile, naming and key checks, so the element's problems are reported once, in the driver's
