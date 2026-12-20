@@ -46,7 +46,7 @@
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
  *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
  */
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync } from 'node:fs';
@@ -3100,9 +3100,12 @@ console.log(balance.line);
 if (!balance.equal) throw new Error('[vera] the page order is not balanced: the run is VOID');
 /** The machine's load, on Windows: the top 5 processes by CPU over one second, the disk queue, free memory, and whether
  *  an antivirus (Defender, Avast), an updater (Windows Update, Google's or Dropbox's updater.exe) or the search indexer
- *  is working. Logged once before the first sample and at the start of
- *  every round, outside any timed window, so a run whose same-byte arms split names what else ran (background load is
- *  logged, not waited out). Elsewhere it prints nothing. */
+ *  is working, logged before the first sample and at the start of every round, so a run whose same-byte arms split
+ *  names what else ran (background load is logged, not waited out). Elsewhere it prints nothing.
+ *
+ *  A sampler process reads it every few seconds for the whole run, and a round prints its latest line: a read made
+ *  between pages left a gap of a second or two before each round's first page, which then ran 14 to 20% faster than
+ *  its arm's median (select, Chromium, 32 pages per arm; 1.4% without the read), widening every arm's spread. */
 const LOAD_PS = String.raw`$s = (Get-Counter '\Process(*)\% Processor Time','\PhysicalDisk(_Total)\Current Disk Queue Length','\Memory\Available MBytes' -ErrorAction SilentlyContinue).CounterSamples
 $p = $s | Where-Object { $_.Path -like '*\process(*' -and $_.InstanceName -notin '_total','idle' } | Sort-Object CookedValue -Descending
 $n = [int]$env:NUMBER_OF_PROCESSORS
@@ -3112,15 +3115,25 @@ $m = ($s | Where-Object { $_.Path -like '*available mbytes*' }).CookedValue
 $bg = ($p | Where-Object { $_.InstanceName -match '^(msmpeng|mpdefendercoreservice|nissrv|avastsvc|aswidsagent|aswengsrv|aswtoolssvc|updater|googleupdate|tiworker|trustedinstaller|wuauclt|usocoreworker|mousocoreworker|searchindexer|searchprotocolhost|searchfilterhost)' -and $_.CookedValue -gt 1 } | ForEach-Object { $_.InstanceName } | Sort-Object -Unique) -join ','
 if (-not $bg) { $bg = 'none' }
 'top ' + $top + '; disk queue ' + $q + '; free ' + $m + ' MB; antivirus/updater/indexer: ' + $bg`;
-const loadLine = () => {
-  if (process.platform !== 'win32') return null;
-  try {
-    return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', LOAD_PS], { encoding: 'utf8', timeout: 20000 }).trim();
-  } catch (e) {
-    return `unread (${String(e.message).split('\n')[0]})`;
-  }
-};
-const loadAtStart = loadLine();
+/** The sampler's latest line; null where there is no sampler (not Windows). */
+let latestLoad = null;
+if (process.platform === 'win32') {
+  const sampler = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `while ($true) {\n${LOAD_PS}\nStart-Sleep -Seconds 2\n}`], { stdio: ['ignore', 'pipe', 'ignore'] });
+  let pending = '';
+  sampler.stdout.setEncoding('utf8');
+  sampler.stdout.on('data', (chunk) => {
+    const lines = (pending + chunk).split(/\r?\n/);
+    pending = lines.pop();
+    for (const line of lines) if (line.trim() !== '') latestLoad = line.trim();
+  });
+  sampler.unref();
+  sampler.stdout.unref();
+  process.on('exit', () => sampler.kill());
+  const until = Date.now() + 20000;
+  while (latestLoad === null && Date.now() < until) await new Promise((wake) => setTimeout(wake, 100));
+  latestLoad ??= 'unread (the sampler wrote nothing in 20 s)';
+}
+const loadAtStart = latestLoad;
 if (loadAtStart !== null) console.log(`LOAD before the first sample: ${loadAtStart}`);
 /** VERA_RACE_DRY=1 stops here, before any browser: the arms, the sample count and the ORDER line, every guard above run. */
 if (process.env.VERA_RACE_DRY === '1') {
@@ -3185,7 +3198,7 @@ try {
     /** Thermal pressure 0 before every sample, outside its timed window; awaited, since Chromium's and WebKit's browser
      *  and this file's server stay open across samples (scripts/heavy-batch.mjs). */
     await thermalWaitAsync();
-    if (loadAtStart !== null && sampleAt % ARMS.length === 0) console.log(`LOAD round ${sampleAt / ARMS.length + 1} of ${SAMPLES}: ${loadLine()}`);
+    if (loadAtStart !== null && sampleAt % ARMS.length === 0) console.log(`LOAD round ${sampleAt / ARMS.length + 1} of ${SAMPLES}: ${latestLoad}`);
     sampleAt++;
     if (ENGINE === 'firefox') browser = await engine.launch(LAUNCH);
     version = browser.version();
