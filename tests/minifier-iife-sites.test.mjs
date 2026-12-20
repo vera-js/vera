@@ -295,8 +295,21 @@ const PINS = {
   'packages/store/dist/vera-store-resource.min.js': 0,
   'packages/store/dist/vera-store.min.js': 1,
   'packages/styles/dist/vera-styles.min.js': 1,
-  'packages/styles/dist/vera-styles-css.min.js': 12, // the scoping pipeline's single-caller steps, run once per distinct sheet text (never per render or per element)
-  'packages/styles/dist/vera-styles-css-served.min.js': 3,
+  /**
+   * The scoping pipeline's single-caller steps, run once per distinct sheet text (never per render or per element): the
+   * @media/@container step, the fixpoint strip, the hash, the @property step, the @keyframes step, the :wrapper lift,
+   * the @property hoist, plus the directive's use, held (in use's hash branch), the @scope check and serve. 12 → 11
+   * (2026-12-17): when a styled element moved into another tree became restylable there, held gained a call to deliver
+   * on its carried branch, so deliver has two callers (use and held) and stays a call, once per distinct hash per tree.
+   */
+  'packages/styles/dist/vera-styles-css.min.js': 11,
+  /**
+   * treeOf, held and count (use's one call each), and since moved elements are restyled in their new tree, deliver
+   * (held's carried branch) and styleFor (deliver's fallback without adopted sheets): 3 → 5 (2026-12-17). Those two run
+   * only when an element carrying its rules arrives in a tree that lacks them, once per hash per tree; a page whose
+   * server wrote the rules takes held's other branch and never builds them.
+   */
+  'packages/styles/dist/vera-styles-css-served.min.js': 5,
 };
 
 const bundles = packageDirs().flatMap((pkg) => {

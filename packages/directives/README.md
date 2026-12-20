@@ -70,8 +70,8 @@ re-exports every pack, while a typical app wires the engine plus expressions and
 
 | entry | gzip | what it is |
 | --- | --- | --- |
-| `@verajs/directives/reactivity` | <!--size:directives.gzip.bytes-->6 946 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->12 998 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
+| `@verajs/directives/reactivity` | <!--size:directives.gzip.bytes-->7 025 B<!--/size:directives.gzip.bytes--> | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | <!--size:directives-standalone.gzip.bytes-->13 081 B<!--/size:directives-standalone.gzip.bytes--> | the engine with its own store, for a page running no vera |
 | `@verajs/directives/core` | <!--size:directives-core.gzip.bytes-->2 009 B<!--/size:directives-core.gzip.bytes--> | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/expressions` | <!--size:directives-expressions.gzip.bytes-->2 452 B<!--/size:directives-expressions.gzip.bytes--> | arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | <!--size:directives-interactions.gzip.bytes-->5 154 B<!--/size:directives-interactions.gzip.bytes--> | events, reflections, state |

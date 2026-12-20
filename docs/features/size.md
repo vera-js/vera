@@ -129,7 +129,7 @@ describing the bytes honestly.)*
 | `@verajs/router` | 4 637 B | nested routes, params, wildcards, redirects, scroll memory |
 | `@verajs/autoloader` | 1 911 B | lazy component discovery |
 | `@verajs/styles` | 1 570 B | `static styles` adoption, shadow and light DOM |
-| `@verajs/styles/css` | 4 037 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
+| `@verajs/styles/css` | 4 061 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
 | `@verajs/styles/css-served` | 887 B | `data-vd-css` for rules a server wrote: counted and removed after the last user |
 | `@verajs/renderer/spread` | 1 704 B | `${spread(props)}` — runtime-named bindings |
 | `@verajs/renderer/tag` | 2 471 B | `<${tag}>` — runtime tag names, in templates and JSX |
@@ -149,8 +149,8 @@ describing the bytes honestly.)*
 | `@verajs/renderer/hydration` | 3 586 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
 | `@verajs/renderer/hydrate-slots` | 1 675 B | hydrating light-DOM slots — the server's light-slot format, read only where both are used (`wire([renderer, hydration, slots, hydrateSlots])`) |
 | `@verajs/inserts` | 363 B | the extension point |
-| `@verajs/directives/reactivity` | 6 946 B | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | 12 998 B | the engine with its own store, for a page running no vera |
+| `@verajs/directives/reactivity` | 7 025 B | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | 13 081 B | the engine with its own store, for a page running no vera |
 | `@verajs/directives/core` | 2 009 B | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/untrusted` | 274 B | data-vd-untrusted refuses (opt-in) |
 | `@verajs/directives/expressions` | 2 452 B | the expression tier — arithmetic, comparisons, calls |
