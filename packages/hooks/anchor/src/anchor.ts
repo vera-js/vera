@@ -93,12 +93,12 @@ const TRANSFORMS = ['transform', 'translate', 'scale', 'rotate', 'filter', 'back
 /**
  * Whether `'auto'` hands this open to the engine: the target is wholly in the viewport (where it runs past an edge,
  * Chromium 159 and WebKit 27.2 keep the layer on the target's edge, past the viewport), and no box from the target up
- * to the document, across shadow hosts, has one of TRANSFORMS. Read at open only, never while open.
+ * to the document, by the flat tree (a slotted box's slot, then a root's host), has one of TRANSFORMS. Read at open only, never while open.
  */
 const plainAt = (target: Element, view: Window & typeof globalThis): boolean => {
   const box = target.getBoundingClientRect();
   if (box.left < 0 || box.top < 0 || box.right > view.innerWidth || box.bottom > view.innerHeight) return false;
-  for (let at: Element | null = target; at !== null; at = at.parentElement ?? ((at.getRootNode() as ShadowRoot).host ?? null)) {
+  for (let at: Element | null = target; at !== null; at = at.assignedSlot ?? at.parentElement ?? ((at.getRootNode() as ShadowRoot).host ?? null)) {
     const style = view.getComputedStyle(at);
     for (const property of TRANSFORMS) {
       const value = style.getPropertyValue(property);
@@ -124,6 +124,14 @@ const FACING: Record<Side, string> = { bottom: 'margin-top', top: 'margin-bottom
 
 /** Every copy's one counter (labeled's, components-utils' `nextId`): each instance's anchor name is unique on the page. */
 const uid = ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.uid')] ??= { n: 0 }) as { n: number };
+
+/**
+ * On a target, while any instance places a layer on it by CSS: the page's own inline `anchor-name` and priority, and how
+ * many are open. It lives on the target, shared by every instance and copy, because they close in any order: the last
+ * one puts the page's value back, and each other one takes out only its own name (a tooltip and a popover on one button).
+ */
+const PAGE_NAME = Symbol.for('vera.anchor-name');
+type PageName = { value: string; priority: string; open: number };
 
 /** An axis of the layer's own cap: its computed value, and what is drawn outside it (padding and borders, in a content box). */
 type Cap = { own: string; edges: number };
@@ -155,8 +163,8 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
   /** The layer's own caps, read at each open before anything is written. */
   let tall = UNCAPPED;
   let wide = UNCAPPED;
-  /** The target's own inline `anchor-name`, to put back, while the engine places the layer (the CSS path). */
-  let named: [string, string] | null = null;
+  /** Our name in the target's `anchor-name` list, while the engine places the layer (the CSS path). */
+  let named: string | null = null;
 
   const write = (property: string, value: string) => layer.style.setProperty(property, value);
   /** The page's own inline value again, or none. */
@@ -246,8 +254,16 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     saved = null;
     if (named) {
       const style = (target as HTMLElement).style;
-      if (named[0]) style.setProperty('anchor-name', named[0], named[1]);
-      else style.removeProperty('anchor-name');
+      const page = (target as unknown as Record<symbol, PageName>)[PAGE_NAME]!;
+      if (--page.open > 0) {
+        const rest: string[] = [];
+        for (const one of style.getPropertyValue('anchor-name').split(',')) if (one.trim() !== named) rest.push(one.trim());
+        style.setProperty('anchor-name', rest.join(', '), style.getPropertyPriority('anchor-name'));
+      } else {
+        delete (target as unknown as Record<symbol, PageName | undefined>)[PAGE_NAME];
+        if (page.value) style.setProperty('anchor-name', page.value, page.priority);
+        else style.removeProperty('anchor-name');
+      }
       if (style.length === 0 && target.getAttribute('style') === '') target.removeAttribute('style');
       named = null;
     }
@@ -278,8 +294,9 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
       const [side, alignment = 'center'] = (options.placement ?? 'bottom-start').split('-') as [Side, Align?];
       /** The target keeps any anchor name of its own: ours is added to the list it computes to. */
       const own = (target as HTMLElement).style;
-      named = [own.getPropertyValue('anchor-name'), own.getPropertyPriority('anchor-name')];
-      const name = `--vera-anchor-${++uid.n}`;
+      const held = target as unknown as Record<symbol, PageName | undefined>;
+      (held[PAGE_NAME] ??= { value: own.getPropertyValue('anchor-name'), priority: own.getPropertyPriority('anchor-name'), open: 0 }).open++;
+      const name = (named = `--vera-anchor-${++uid.n}`);
       const names = view.getComputedStyle(target).getPropertyValue('anchor-name');
       own.setProperty('anchor-name', names && names !== 'none' ? `${names}, ${name}` : name);
       write('position', 'fixed');

@@ -85,6 +85,63 @@ describe('anchor, CSS path', () => {
     two.close();
   });
 
+  for (const order of ['the first opened closes first', 'the last opened closes first'])
+    it(`two layers on one target, ${order}: the one still open keeps its name and its place, and the last close puts back the page's own`, () => {
+      const { target, layer } = fixture(40, 200);
+      const second = document.createElement('div');
+      second.style.cssText = 'width: 60px; height: 40px;';
+      document.body.append(second);
+      cleanup.push(() => second.remove());
+      const sheet = document.head.appendChild(document.createElement('style'));
+      cleanup.push(() => sheet.remove());
+      sheet.textContent = '.named { anchor-name: --page-own; }';
+      target.classList.add('named');
+      const before = target.getAttribute('style');
+      const one = anchor(layer, target, { positioning: 'auto' });
+      const two = anchor(second, target, { positioning: 'auto', placement: 'top-start' });
+      one.open();
+      two.open();
+      const [first, last] = order.startsWith('the first') ? [one, two] : [two, one];
+      const open = first === one ? second : layer;
+      first.close();
+      const names = getComputedStyle(target).getPropertyValue('anchor-name').split(', ');
+      const kept = open.style.getPropertyValue('position-anchor');
+      expect(names.includes(kept), `${kept} is still in "${names.join(', ')}"`).to.equal(true);
+      expect(names.length, `the page's name and the open one's only: "${names.join(', ')}"`).to.equal(2);
+      expect(names[0], "the page's name stays first").to.equal('--page-own');
+      const t = rect(target);
+      const l = rect(open);
+      if (open === second) near(l.top + l.height, t.top - 4, 'the open layer is still above its target');
+      else near(l.top, t.top + t.height + 4, 'the open layer is still below its target');
+      near(l.left, t.left, 'and on its left edge');
+      last.close();
+      expect(target.getAttribute('style'), 'the target\'s own inline style is back').to.equal(before);
+      expect(getComputedStyle(target).getPropertyValue('anchor-name'), "the page's own name is back alone").to.equal('--page-own');
+    });
+
+  it("'auto' measures a target slotted into a component whose wrapper inside the shadow root has a transform (the flat tree)", () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    cleanup.push(() => host.remove());
+    host.attachShadow({ mode: 'open' }).innerHTML = '<div style="transform: translateX(0px)"><slot></slot></div>';
+    const target = document.createElement('button');
+    target.style.cssText = 'position: fixed; left: 40px; top: 20px; width: 100px; height: 30px; margin: 0;';
+    host.append(target);
+    const layer = document.createElement('div');
+    layer.style.cssText = 'width: 120px; height: 80px;';
+    document.body.append(layer);
+    cleanup.push(() => layer.remove());
+    const placed = anchor(layer, target, { positioning: 'auto' });
+    placed.open();
+    expect(engineDid(layer), "'auto' measured this open").to.equal(false);
+    placed.close();
+    // CONTROL: the same slot without the transform is handed to the engine.
+    host.shadowRoot.firstElementChild.style.transform = '';
+    placed.open();
+    expect(engineDid(layer), 'CONTROL: no transform, the engine places it').to.equal(true);
+    placed.close();
+  });
+
   for (const [why, options, setup] of [
     ['squeeze', { squeeze: true }, () => {}],
     ['shift: false', { shift: false }, () => {}],

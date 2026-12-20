@@ -10,7 +10,7 @@
   options ask for nothing CSS cannot do, the engine places the layer: the hook
   writes `position-anchor`, `position-area`, `position-try-fallbacks`, `inset: auto`, `margin` (the offset on the
   side facing the target) and, for `size: 'match'`, `anchor-size()`, and adds a name of its own to the target's
-  `anchor-name` list, measuring nothing and listening to nothing while open. Elsewhere it measures. Where the two
+  `anchor-name` list, measuring nothing and listening to nothing while open; several layers on one target close in any order, each taking out only its own name. Elsewhere it measures. Where the two
   differ: **`padding` holds only when measured** (on the CSS path the viewport's edge is the limit); `squeeze`,
   `shift: false` and `flip: false` always measure; **`data-placement` is written only when measured** (nothing tells a script which
   fallback the engine took); and with both sides too small the engine keeps the preferred side, where the measured path
@@ -18,7 +18,7 @@
   fallback can fire. **`positioning` picks:** `'measured'` (the default) always measures. `'auto'` lets the engine
   place the layer, and measures that open instead where the engines would not land where the measured path does: a
   transform, `translate`, `scale`, `rotate`, `filter`, `backdrop-filter` or `perspective` on the target or any box
-  above it (Firefox anchors to the untransformed box), or a target partly outside the viewport (Chromium and WebKit
+  above it in the flat tree, a slotted target's slot included (Firefox anchors to the untransformed box), or a target partly outside the viewport (Chromium and WebKit
   keep the layer on the target's edge, past the viewport), both read at `open()`. `'css'` always lets the engine place
   it, those two differences included. **Which to pick:** the measured path opens fastest and does nothing while open
   on a page that does not scroll or resize, but re-places the layer once a frame while it does. The CSS path opens
