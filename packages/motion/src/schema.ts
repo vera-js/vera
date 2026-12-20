@@ -1,9 +1,10 @@
 import type { Band, InsertMap, PositionUnit, PropertyDef, Range, RawKeyframe, Refusal, SettingDef, Unit, Wirable, WirableFactory, WirableTree } from './types.js';
 import { diagnostic, thrownMessage } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { cssNumber, format } from './css-number.js';
+import { cssNumber } from './css-number.js';
 import { parseScrollRange } from './scroll-range.js';
 
+/** Re-exported so a module names one import, not two. */
 export { CSS_NUMBER, cssNumber, format } from './css-number.js';
 export { parseAlignment, parseScrollRange } from './scroll-range.js';
 /**
@@ -46,8 +47,6 @@ export { parseAlignment, parseScrollRange } from './scroll-range.js';
  * `translate-y` is always a transform, so it is derived here rather than
  * repeated in every animation on the page.
  */
-
-/** Re-exported so a module names one import, not two. */
 
 /**
  * Page-level problems (a clash, a broken factory) reach the engine's

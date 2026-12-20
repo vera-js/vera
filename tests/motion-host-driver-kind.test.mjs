@@ -145,3 +145,14 @@ test('a scroll element with a scroll key and no scroll driver waits for scroll, 
   assert.deepEqual(codes(seen), isProduction ? [] : ['motion-no-driver'], `${seen}`);
   assert.equal(p.el('s').hasAttribute('data-vm-motion'), false, 'it waits');
 });
+
+test("the small scrub driver refuses a key only the full driver runs, by name, and holds that element", async () => {
+  const p = await page(`<div id="s" data-vd-motion="${SCROLL}"></div><div id="i" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', inertia: 0.2 }"></div>`);
+  const { scrollCss } = await load('motion/scroll-css', `?kind-${count}`);
+  const seen = warnings(() => p.kernel.wireDirectives([p.motion, scrollCss]));
+  assert.equal(p.el('s').hasAttribute('data-vm-motion'), true, `CONTROL: the plain scrub is named: ${seen}`);
+  assert.equal(p.el('i').hasAttribute('data-vm-motion'), false, 'the inertia scrub is held, unnamed');
+  const named = seen.filter((w) => w.includes('motion-key-other-driver'));
+  assert.equal(named.length, isProduction ? 0 : 1, `development names it once: ${seen}`);
+  if (!isProduction) assert.match(named[0], /inertia/, named[0]);
+});

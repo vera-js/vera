@@ -142,7 +142,6 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
 /** Nothing per element: the timeline is the platform's, so there is no observer to start and none to stop. */
 const idle = (): void => {};
 
-/** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
 /**
  * **A scrub's own part of its compiled motion** (`MotionDriver.compiles`), read here so the host carries none of it: its
  * rest under reduced motion (`hold: 'start' | 'end' | 0–1` as a progress; absent when it writes none, so an unheld
@@ -162,6 +161,7 @@ const compiles = (parsed: Record<string, string>, problem: (code: string, args: 
   return own;
 };
 
+/** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
 const driver: MotionDriver = { kind: 'scroll', shape: 'l1', rules, accepts, compiles, start: idle, stop: idle };
 
 /** **`scrollCss` — wire it with the host: `wireDirectives([motion, scrollCss])`.** */
