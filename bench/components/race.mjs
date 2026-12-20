@@ -41,7 +41,11 @@
  *   VERA_RACE_CAND_LOOK_PLANT=1 outlines the candidate's instance, which that control must void; it needs a candidate
  *   whose bundles differ from the base's (a byte copy is refused as a candidate), so it runs on the cut it vouches for. A race may declare
  *   `candLookAllows: [property, …]`, written before the data: the candidate's computed style is compared without those
- *   properties (a write it defers from setup), each printed as `allowed, differs` or `allowed, unchanged`.
+ *   properties (a write it defers from setup), each printed as `allowed, differs` or `allowed, unchanged`. A race may
+ *   declare `candLookSelectors: 'counts'`, written before the data, for a cut that rewrites the look's selectors and
+ *   not what they match: the rules' match counts are compared by position, the same number of rules and the same
+ *   count at each, without their selector text, and each rewritten selector is printed beside the base's. The
+ *   computed style of every element is still compared in full, so a rule that matches other elements still voids.
  *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms; `verdict`, the default with a candidate (see ARMS_MODE below).
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
  *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
@@ -825,6 +829,8 @@ const node = ({ node, nodeState }) => nodeState.isBranch
    */
   toolbar: {
     n: 100,
+    /** A cut that keys the look's display rules on the hidden attribute rewrites their selectors, not what they match. */
+    candLookSelectors: 'counts',
     role: 'toolbar',
     /** Per control: the five buttons, so the count follows the race's N. */
     items: { role: 'button', each: TOOL_NAMES.length },
@@ -1965,6 +1971,8 @@ import TextField from '@mui/material/TextField';`,
    */
   'file-input': {
     n: 300,
+    /** A cut that keys the look's display rules on the hidden attribute rewrites their selectors, not what they match. */
+    candLookSelectors: 'counts',
     role: null,
     atStop: '[data-race-trigger] input[type="file"]',
     name: null,
@@ -2852,7 +2860,7 @@ const propertyOf = (line) => {
  * What `arm`'s probe shows drawn apart from the Vera arm's: computed style, rule matches, animated parts (none: []).
  * `allows`: properties left out of the computed-style comparison (a candidate's declared, expected change).
  */
-const drawnApart = (arm, got, vera, allows = []) => {
+const drawnApart = (arm, got, vera, allows = [], selectors = 'text') => {
   const out = [];
   /**
    * Sorted: Chromium lists an element's custom properties in the order they were set, so the same value written by a
@@ -2886,7 +2894,13 @@ const drawnApart = (arm, got, vera, allows = []) => {
   };
   const differs = drawn();
   if (differs !== null) out.push(`LOOK: ${arm} draws differently from ${lookArm}: ${differs}`);
-  if (got.counts.join('\n') !== vera.counts.join('\n')) out.push(`LOOK: ${arm}'s rule matches differ from ${lookArm}'s (${got.counts.length} rules read, against ${vera.counts.length}): ${vera.counts.filter((c, i) => c !== got.counts[i]).slice(0, 3).map((c) => `${c}, here ${got.counts[vera.counts.indexOf(c)] ?? 'unread'}`).join('; ')}`);
+  /** A rule's match count, without its selector: `counts` lines read `<count> <selector>`. */
+  const count = (line) => line.slice(0, line.indexOf(' '));
+  if (selectors === 'counts') {
+    /** Each position whose count moved, with both selectors, and each rule only one side has. */
+    const moved = Array.from({ length: Math.max(got.counts.length, vera.counts.length) }, (_, i) => i).filter((i) => got.counts[i] === undefined || vera.counts[i] === undefined || count(got.counts[i]) !== count(vera.counts[i]));
+    if (moved.length) out.push(`LOOK: ${arm}'s rule match counts differ from ${lookArm}'s by position (${got.counts.length} rules read, against ${vera.counts.length}): ${moved.slice(0, 3).map((i) => `${i + 1}: ${vera.counts[i] ?? '(none)'}, here ${got.counts[i] ?? '(none)'}`).join('; ')}`);
+  } else if (got.counts.join('\n') !== vera.counts.join('\n')) out.push(`LOOK: ${arm}'s rule matches differ from ${lookArm}'s (${got.counts.length} rules read, against ${vera.counts.length}): ${vera.counts.filter((c, i) => c !== got.counts[i]).slice(0, 3).map((c) => `${c}, here ${got.counts[vera.counts.indexOf(c)] ?? 'unread'}`).join('; ')}`);
   if (got.animated.join(',') !== vera.animated.join(',')) out.push(`LOOK: ${arm} animates [${got.animated.join(',')}], ${lookArm} [${vera.animated.join(',')}]`);
   return out;
 };
@@ -3020,7 +3034,13 @@ window.ready = true;
     if (VERA[`${lookArm} cand`] !== undefined) {
       const cand = await read(`${lookArm} cand`, process.env.VERA_RACE_CAND_LOOK_PLANT === '1');
       const allows = race.candLookAllows ?? [];
-      candLookFailed.push(...drawnApart(`${lookArm} cand`, cand, vera, allows));
+      const selectors = race.candLookSelectors ?? 'text';
+      candLookFailed.push(...drawnApart(`${lookArm} cand`, cand, vera, allows, selectors));
+      if (selectors === 'counts') {
+        const rewritten = vera.counts.flatMap((line, i) => (cand.counts[i] === line ? [] : [`  ${i + 1}: ${line}\n     here ${cand.counts[i] ?? '(none)'}`]));
+        for (let i = vera.counts.length; i < cand.counts.length; i++) rewritten.push(`  extra ${i + 1}: ${cand.counts[i]}`);
+        console.log(`LOOK cand selectors (declared by the race): counts by position, ${rewritten.length ? `${rewritten.length} rewritten:\n${rewritten.join('\n')}` : 'none rewritten'}`);
+      }
       /** Each allowed property, and whether the candidate's differs from the base's on any element: an unchanged one is a stale entry. */
       const lines = (probe, name) => probe.styles.map((el) => el.filter((line) => propertyOf(line) === name).join('\n')).join('\n\n');
       if (allows.length) console.log(`LOOK cand allows (declared by the race): ${allows.map((name) => `${name} ${lines(cand, name) === lines(vera, name) ? 'allowed, unchanged' : 'allowed, differs'}`).join('; ')}`);
