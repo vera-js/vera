@@ -95,17 +95,41 @@ export const diagnostic = (
     : `[vera] ${inArea}: ${bySubject} — ${DOCS}${withCode}`;
 
 /**
+ * **The characters `JSON.stringify` leaves raw that can still change what a quoted line shows**: DEL and the
+ * controls after it (U+007F–U+009F; U+009B is a CSI to some terminals, as ESC [ is), the zero-width and directional marks
+ * (U+061C, U+200B–U+200F), the line and paragraph separators (U+2028, U+2029, a newline to some readers), the
+ * embedding, override and isolate controls (U+202A–U+202E, U+2066–U+2069: U+202E shows `gpj.exe` as `exe.jpg`), the
+ * invisible operators (U+2060–U+2064), the byte-order mark (U+FEFF), the characters that render blank or join unseen (the
+ * soft hyphen U+00AD, the grapheme joiner U+034F, the Hangul fillers U+115F, U+1160, U+3164 and U+FFA0, the Khmer
+ * vowels U+17B4–U+17B5, the Mongolian vowel separator U+180E), and the tags U+E0000–U+E007F, invisible, which can carry
+ * a whole hidden string after a visible name. Each is written as `\uXXXX`, as JSON already writes the controls below
+ * U+0020, a tag as the two halves of its pair, so a quoted name always shows the characters it holds. Ordinary text,
+ * accented, CJK and emoji included, stays as it is. The three combining marks lead the class: after another character
+ * a reader (and eslint's no-misleading-character-class) takes the pair as one grapheme; the set matched is the same.
+ */
+const HIDDEN = /[\u034f\u17b4\u17b5\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\u3164\ufeff\uffa0\u{e0000}-\u{e007f}]/gu;
+/** Every UTF-16 unit of the match, so a tag (two units) is written whole. */
+const escaped = (c: string): string => {
+  let out = '';
+  for (let i = 0; i < c.length; i++) out += `\\u${c.charCodeAt(i).toString(16).padStart(4, '0')}`;
+  return out;
+};
+
+/**
  * **Text from outside — a file path, a YAML key, a URL, an error's message — quoted before it reaches a line.** A log is a
  * pipeline, and such text can be shaped by an author or a request: a newline in it forges a line, an ESC sequence hides
- * one (log injection). `JSON.stringify` escapes both; cut to 80 characters so one value cannot fill the log. @verajs/ssr
- * keeps a twin (it cannot import this), held equal by tests/ssr-coded-diagnostics.
+ * one (log injection). `JSON.stringify` escapes both, and `HIDDEN` (above) what it leaves raw; cut to 80 characters so
+ * one value cannot fill the log. @verajs/ssr keeps a twin (it cannot import this), held equal by
+ * tests/ssr-coded-diagnostics and tests/diagnostic-quoted.
  */
 /**
  * `max` caps the length (80 by default); `Infinity` keeps the whole text for a value worth reading in full — a site
  * owner's own path — which is still ESCAPED: truncation and escaping are separate jobs, and a path is not free of control
- * characters just because its owner wrote it (2026-10-09).
+ * characters just because its owner wrote it (2026-10-09). The cut is made on the text before it is escaped, so it never
+ * splits an escape.
  */
-export const quoted = (text: string, max = 80): string => JSON.stringify(text.length > max ? `${text.slice(0, max)}…` : text);
+export const quoted = (text: string, max = 80): string =>
+  JSON.stringify(text.length > max ? `${text.slice(0, max)}…` : text).replace(HIDDEN, escaped);
 
 /**
  * **Whether this copy has already said `code` (for `key`)**: for a GUARD only, where deciding to warn costs work worth
