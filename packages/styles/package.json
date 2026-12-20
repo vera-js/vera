@@ -24,6 +24,16 @@
       "types": "./dist/development/vera-styles.d.ts",
       "development": "./dist/development/vera-styles.js",
       "default": "./dist/vera-styles.min.js"
+    },
+    "./css": {
+      "types": "./dist/development/vera-styles-css.d.ts",
+      "development": "./dist/development/vera-styles-css.js",
+      "default": "./dist/vera-styles-css.min.js"
+    },
+    "./css-served": {
+      "types": "./dist/development/vera-styles-css-served.d.ts",
+      "development": "./dist/development/vera-styles-css-served.js",
+      "default": "./dist/vera-styles-css-served.min.js"
     }
   },
   "files": [

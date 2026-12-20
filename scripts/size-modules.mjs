@@ -20,6 +20,8 @@ export const MODULES = [
   { pkg: 'router', dist: 'packages/router/dist/vera-router.min.js', what: 'nested routes, params, wildcards, redirects, scroll memory' },
   { pkg: 'autoloader', dist: 'packages/autoloader/dist/vera-autoloader.min.js', what: 'lazy component discovery' },
   { pkg: 'styles', dist: 'packages/styles/dist/vera-styles.min.js', what: '`static styles` adoption, shadow and light DOM' },
+  { pkg: 'styles-css', dir: 'styles', dist: 'packages/styles/dist/vera-styles-css.min.js', what: '`data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree' },
+  { pkg: 'styles-css-served', dir: 'styles', dist: 'packages/styles/dist/vera-styles-css-served.min.js', what: '`data-vd-css` for rules a server wrote: counted and removed after the last user' },
   { pkg: 'spread', dir: 'renderer', dist: 'packages/renderer/dist/vera-renderer-spread.min.js', what: '`${spread(props)}` — runtime-named bindings' },
   { pkg: 'tag', dir: 'renderer', dist: 'packages/renderer/dist/vera-renderer-tag.min.js', what: '`<${tag}>` — runtime tag names, in templates and JSX' },
   { pkg: 'store', dist: 'packages/store/dist/vera-store.min.js', what: 'the standalone store — subscriptions without components' },

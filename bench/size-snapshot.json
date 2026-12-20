@@ -30,6 +30,14 @@
       "raw": 3281,
       "gzip": 1570
     },
+    "styles-css": {
+      "raw": 8958,
+      "gzip": 4037
+    },
+    "styles-css-served": {
+      "raw": 1636,
+      "gzip": 887
+    },
     "spread": {
       "raw": 3443,
       "gzip": 1704

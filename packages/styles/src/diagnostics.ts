@@ -6,6 +6,26 @@
 import type { Prose } from '@verajs/shared-utils';
 
 export const PROSE: Record<string, Prose> = {
+  'css-no-scope': () => [
+    'this engine has no `@scope`, so `data-vd-css` delivers nothing here: the rules would style the whole page.',
+    'The element is unstyled on this engine and styled where `@scope` exists; for every engine, use a shadow root and `static styles`.',
+  ],
+  'css-not-served': () => [
+    '`@verajs/styles/css-served` takes only a hash a server wrote; CSS text in `data-vd-css` styles nothing with it.',
+    'Wire `@verajs/styles/css` to scope CSS written on the client, or let the server or build step write the hash and its `<style data-vera-css>`.',
+  ],
+  'css-refused': (selectors) => [
+    `\`data-vd-css\` refused ${selectors}: \`:wrapper\` is the element's parent, so it takes no compound before it, no sibling after it (\`~\`, \`+\`), and only whitespace, a combinator or a simple selector right after it.`,
+    'Write the state on the wrapper itself (`:wrapper.open`, `:wrapper:hover`), and style neighbors from their own element.',
+  ],
+  'css-keyframes-keyword': (names) => [
+    `\`data-vd-css\` names a \`@keyframes\` ${names}, a keyword: CSS ignores a block with a CSS-wide name (\`none\`, \`inherit\`), and \`animation\` reads \`ease\`, \`infinite\` and the like as themselves, yet both are namespaced like any name, and every use in \`animation\` with them, so \`animation: none\` or \`1s ease\` changes meaning.`,
+    'Give the keyframes its own name.',
+  ],
+  'css-collision': (hash) => [
+    `two different \`data-vd-css\` texts share the hash ${hash}; the first one delivered stays, so the second element is styled by the first text's rules.`,
+    'Change either text by a character (a space is enough) to give it a hash of its own.',
+  ],
   'css-called': (received) => [
     `expected a template literal and received ${received}.`,
     "It is a tagged template — write css`p { color: red }`, not css('p { color: red }').",

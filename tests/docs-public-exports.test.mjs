@@ -51,6 +51,8 @@ const PACKAGES = {
   '@verajs/router': 'router',
   '@verajs/autoloader': 'autoloader',
   '@verajs/styles': 'styles',
+  '@verajs/styles/css': 'styles/css',
+  '@verajs/styles/css-served': 'styles/css-served',
   '@verajs/store': 'store',
   '@verajs/store/collections': 'store/collections',
   '@verajs/store/resource': 'store/resource',

@@ -237,6 +237,8 @@ export const ENTRY = {
   'renderer/spread': ['renderer', 'vera-renderer-spread'],
   'renderer/tag': ['renderer', 'vera-renderer-tag'],
   styles: ['styles', 'vera-styles'],
+  'styles/css': ['styles', 'vera-styles-css'],
+  'styles/css-served': ['styles', 'vera-styles-css-served'],
   directives: ['directives', 'vera-directives'],
   'directives/reactivity': ['directives', 'vera-directives-reactivity'],
   'directives/standalone': ['directives', 'vera-directives-standalone'],

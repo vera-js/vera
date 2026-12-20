@@ -160,6 +160,8 @@ const PACKAGES = {
   '@verajs/renderer/portal': 'renderer/portal',
   '@verajs/renderer/tag': 'renderer/tag',
   '@verajs/styles': 'styles',
+  '@verajs/styles/css': 'styles/css',
+  '@verajs/styles/css-served': 'styles/css-served',
   '@verajs/jsx': 'jsx',
   /** Every published entry, so a recipe can be written for any of them. `renderer/profiler` was
    * missing, and the suite's own error said so — "add it to PACKAGES to run a recipe that imports

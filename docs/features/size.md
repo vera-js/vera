@@ -129,6 +129,8 @@ describing the bytes honestly.)*
 | `@verajs/router` | 4 637 B | nested routes, params, wildcards, redirects, scroll memory |
 | `@verajs/autoloader` | 1 911 B | lazy component discovery |
 | `@verajs/styles` | 1 570 B | `static styles` adoption, shadow and light DOM |
+| `@verajs/styles/css` | 4 037 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
+| `@verajs/styles/css-served` | 887 B | `data-vd-css` for rules a server wrote: counted and removed after the last user |
 | `@verajs/renderer/spread` | 1 704 B | `${spread(props)}` — runtime-named bindings |
 | `@verajs/renderer/tag` | 2 471 B | `<${tag}>` — runtime tag names, in templates and JSX |
 | `@verajs/store` | 925 B | the standalone store — subscriptions without components |

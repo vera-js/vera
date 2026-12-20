@@ -909,6 +909,10 @@ type Instance = {
   _cleanup?: () => void;
   /** The root the instance was set up under (`getRootNode()`): a move to another root restarts it (`rehome`). */
   _home: Node;
+  /** The attribute value the instance was set up from, and the value its last apply left there. They differ when the
+   *  directive wrote its own attribute back (the css directive writes its hash): that write is not a new value. */
+  _raw: string | null;
+  _seen: string | null;
 };
 
 const instances = new WeakMap<Element, Map<string, Instance>>();
@@ -934,8 +938,7 @@ const ctxFor = (el: Element, attr: string, selection: unknown): Ctx => ({
  */
 const REFUSED = Symbol('refused');
 
-const parseFor = (el: Element, attr: string, directive: AnyDirective): Parsed | typeof REFUSED => {
-  const raw = el.getAttribute(attr);
+const parseFor = (el: Element, attr: string, directive: AnyDirective, raw = el.getAttribute(attr)): Parsed | typeof REFUSED => {
   if (directive.value === 'literal') {
     /**
      * LITERAL means literal, in BOTH tiers: it never goes through `parseAttr` at all, so a bare
@@ -970,9 +973,10 @@ const activateDirective = (el: Element, attr: string, directive: AnyDirective, s
      *  attribute falls through to its one setup below, and the element's other attributes find nothing live. */
     rehome(el, home);
   }
-  const parsed = parseFor(el, attr, directive);
+  const raw = el.getAttribute(attr);
+  const parsed = parseFor(el, attr, directive, raw);
   if (parsed === REFUSED) return;
-  const instance: Instance = { _directive: directive, _attr: attr, _owner: {}, _home: home };
+  const instance: Instance = { _directive: directive, _attr: attr, _owner: {}, _home: home, _raw: raw, _seen: null };
   map.set(attr, instance);
   const ctx = ctxFor(el, attr, selection);
   try {
@@ -996,6 +1000,7 @@ const activateDirective = (el: Element, attr: string, directive: AnyDirective, s
             instance._cleanup?.();
             const out = apply(el, directive.value === 'none' ? undefined : evaluate(el, parsed), ctx);
             instance._cleanup = typeof out === 'function' ? out : undefined;
+            instance._seen = el.getAttribute(attr);
           } catch (error) {
             /** QUARANTINE: this instance only — sibling directives on the element keep working. */
             rejectThrown(el, attr, error);
@@ -1014,7 +1019,11 @@ const activateDirective = (el: Element, attr: string, directive: AnyDirective, s
 const deactivateDirective = (el: Element, attr: string) => {
   const map = instances.get(el);
   const instance = map?.get(attr);
-  if (!instance || !map) return;
+  if (instance !== undefined) deactivateInstance(el, attr, map!, instance);
+};
+
+/** The teardown itself, for a caller that already holds the element's map and the instance. */
+const deactivateInstance = (el: Element, attr: string, map: Map<string, Instance>, instance: Instance) => {
   map.delete(attr);
   instance._owner._$g$ = (instance._owner._$g$ ?? 0) + 1; // the kill switch
   try {
@@ -1335,8 +1344,20 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
         else if (!refused!(el)) walk(el, root);
         continue;
       }
-      /** Value change = rebuild: teardown the old parse's instance, activate the new. */
-      deactivateDirective(el, attr);
+      /**
+       * The directive's own write-back, still in place, is not a new value: the instance already holds what a rebuild
+       * from it would build, so it stays. Once: the next write of that value is the author's and rebuilds.
+       */
+      const map = instances.get(el);
+      const own = map?.get(attr);
+      if (own !== undefined) {
+        if (own._seen !== own._raw && own._seen !== null && el.getAttribute(attr) === own._seen) {
+          own._raw = own._seen;
+          continue;
+        }
+        /** Value change = rebuild: teardown the old parse's instance, activate the new. */
+        deactivateInstance(el, attr, map!, own);
+      }
       if (el.hasAttribute(attr) && !(refused !== null && refused(el))) {
         const hit = directiveFor(attr.slice(PREFIX.length));
         const sel = hit?.selection as { type?: string; special?: boolean } | null;

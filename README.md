@@ -15,6 +15,8 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/router` | 10.99 KB | 4.53 KB |
 | `@verajs/autoloader` | 4.29 KB | 1.87 KB |
 | `@verajs/styles` | 3.20 KB | 1.53 KB |
+| `@verajs/styles/css` | 8.75 KB | 3.94 KB |
+| `@verajs/styles/css-served` | 1.60 KB | 887 B |
 | `@verajs/renderer/spread` | 3.36 KB | 1.66 KB |
 | `@verajs/renderer/tag` | 4.96 KB | 2.41 KB |
 | `@verajs/store` | 1.80 KB | 925 B |

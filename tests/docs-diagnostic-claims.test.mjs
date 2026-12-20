@@ -385,6 +385,13 @@ const CLAIMS = new Map([
   ['llms.txt#c5ee82cf78', 'pinned by tests/renderer-until.test.mjs: a rejection is the platform\'s unhandled rejection, with the fallback kept (the child-process row)'], // A rejection keeps the fallback and the BROWSER reports it (unhandled: console + `unhandledrejection`); …
   ['packages/components/select/README.md#07690d6ba3', 'pinned by tests/docs-recipes.test.mjs: the page with the select imported before wire() prints one no-renderer and draws nothing (the CONTROL row of select\'s CDN page)'], // The select is loaded by `await import()` because … draws nothing (core warns once, `no-renderer`).
   ['packages/renderer/README.md#4f2635a426', 'pinned by tests/renderer-until.test.mjs: continuity, a dropped late answer, removal, a non-promise, and a rejection reported by the platform — each its own row'], // Make the promise in the setup, as above; … - **A rejection** keeps the fallback, and the browser reports it …
+  ['llms.txt#0c95a412f0', 'css-no-scope'],
+  ['llms.txt#92b9422c54', 'css-refused'], // `:wrapper` = the parent when it is a part …: refused, the rest delivered, development names it
+  ['llms.txt#e7d5a164fe', 'css-keyframes-keyword'], // a keyword as the name is renamed too, with that keyword in `animation` (development warns)
+  ['packages/styles/README.md#b5672cc5a1', 'css-keyframes-keyword'], // one named by a keyword is renamed too …; development says so
+  ['packages/styles/README.md#30ca257004', 'css-refused'], // Siblings …, a compound before it and an unknown character after it are refused, and development names the selector // No `@scope` in the engine: nothing delivered, one development warning
+  ['packages/styles/README.md#3556d11db2', 'pinned by tests/browser/styles-scoped-css.test.js: :wrapper styles the part parent and not the element under it; with no part parent it styles the element itself (CONTROL)'], // - **Parent styling.** `:wrapper` names the element's parent when the parent is a part …
+  ['packages/styles/README.md#2ffbc7e4d7', 'pinned by tests/styles-scoped-css.test.mjs: an authored hash, an empty and a blank text deliver nothing (a real text, the CONTROL, does); an element moved into a shadow root is restyled there once its attribute is written again, and the document\'s copy goes at the frame'], // An authored hash styles nothing. - **A styled element moved into a shadow root or another document** carries its rules …
 ]);
 
 const codes = new Set(

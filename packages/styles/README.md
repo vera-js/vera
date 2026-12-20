@@ -187,6 +187,58 @@ Clicking writes `state.accent`, which re-renders the binding, and the adopted sh
 inherited value from an ancestor work the same way, on both paths. Verified in a real browser in
 `tests/browser/styles-dynamic.test.js`.
 
+## Scoped CSS in markup — `data-vd-css`
+
+`@verajs/styles/css` is a directive: CSS written on one element, in its markup, styling that element and what is
+inside it, nothing else. `:scope` is the element.
+
+```js
+import { wireDirectives } from '@verajs/directives';
+import { scopedCss } from '@verajs/styles/css';
+
+wireDirectives([scopedCss]);
+```
+
+```html
+<article data-vd-css=":scope { padding: 1rem } h2 { margin: 0 }">
+  <h2>Title</h2>
+</article>
+```
+
+The directive sanitizes the text, hashes it, writes the hash back into the attribute, and delivers the rules once
+per hash into the tree the element renders in (the document, or its shadow root) wrapped in
+`@scope ([data-vd-css="<hash>"])`. Two elements with the same text share one sheet. The rules go a frame after the
+last element using them leaves, so a keyed list that moves an element out and back in costs no restyle.
+
+- **Parent styling.** `:wrapper` names the element's parent when the parent is a part (`data-vd-part`), and the
+  element itself otherwise: `:wrapper:hover > .label { … }`. Siblings (`~`, `+` after `:wrapper`), a
+  compound before it (`.card:wrapper`) and an unknown character after it are refused, and development names the
+  selector (`css-refused`); the rest of the text is still delivered.
+- **Names stay yours.** `@keyframes pop` becomes `vd-<hash>-pop`, and so do the `animation` references to it, so two
+  blocks never clash. Name keyframes with your own words: one named by a keyword (`@keyframes none`, `ease`,
+  `infinite`) is renamed too, and so is that keyword in `animation`, which changes its meaning; development says so
+  (`css-keyframes-keyword`). An `@property` in the `--vd-` namespace is renamed the same way; any other registration stays
+  plain and page-wide.
+- **Query tokens.** `scopedCssWith({ tokens: { '--bp-wide': '80rem' } })` lets `@media (width >= var(--bp-wide))`
+  resolve; an unknown token is left as written.
+- **What is stripped**: `@import`, `</style`, and the script-carrying forms old engines ran (`expression(`,
+  `behavior:`, `-moz-binding`, `javascript:`), outside strings and comments, to a fixed point.
+- **A hash is trusted only for rules already in the tree**: ones this directive delivered, or a server's
+  `<style data-vera-css="<hash>">` arriving with the page, which hydration takes over. An authored hash styles
+  nothing.
+- **A styled element moved into a shadow root or another document** carries its rules, and is restyled there once
+  its attribute is written again (`el.setAttribute('data-vd-css', el.getAttribute('data-vd-css'))`): the directives
+  engine does not restart a directive on a move across trees.
+- **An engine without `@scope`** gets no rules (they would style the whole page), and development says so once.
+
+**Rules that arrive with the page** (a server, a build step, an editor wrote each hash and its
+`<style data-vera-css="<hash>">`) need no pipeline: `@verajs/styles/css-served` (`servedCss`, CDN
+`dist/vera-styles-css-served.min.js`) counts the elements using them and removes them a frame after the last one
+leaves. It shares the record with the full entry, so a page may load both; CSS text written there styles nothing.
+
+The grammar and its output are shared with another engine and pinned, case by case, by
+[`docs/scoped-css-spec/`](../../docs/scoped-css-spec/SPEC.md). From a CDN: `dist/vera-styles-css.min.js`.
+
 ## API
 
 | Export | |

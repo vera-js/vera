@@ -28,6 +28,8 @@ const PROD = {
   router: 'packages/router/dist/vera-router.min.js',
   inserts: 'packages/inserts/dist/vera-inserts.min.js',
   styles: 'packages/styles/dist/vera-styles.min.js',
+  'styles-css': 'packages/styles/dist/vera-styles-css.min.js',
+  'styles-css-served': 'packages/styles/dist/vera-styles-css-served.min.js',
   autoloader: 'packages/autoloader/dist/vera-autoloader.min.js',
   collections: 'packages/store/dist/vera-store-collections.min.js',
   keyed: 'packages/renderer/dist/vera-renderer-keyed.min.js',

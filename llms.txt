@@ -536,6 +536,22 @@ the registry into every bundle, so registering through your own copy writes to a
 reads: it works in development and silently does nothing in production. This applies to any module
 that registers an insert.
 
+**Scoped CSS in markup: `data-vd-css`** (`@verajs/styles/css`, a directive; CDN `vera-styles-css.min.js`).
+`wireDirectives([scopedCss])`, then `<article data-vd-css=":scope { padding: 1rem } h2 { margin: 0 }">`: the
+rules style that element and its subtree only (`:scope` = the element). The text is sanitized (`@import`, `</style`,
+`expression(`, `behavior:`, `-moz-binding`, `javascript:` stripped outside strings and comments), hashed, the hash
+written back into the attribute, and the rules delivered once per hash per tree (document or shadow root) inside
+`@scope ([data-vd-css="<hash>"])`, removed a frame after the last user leaves. `:wrapper` = the parent when it is a
+part (`data-vd-part`), else the element itself; `~`/`+` after it, a compound before it, or an unknown
+character after it: refused, the rest delivered, development names it (`css-refused`). `@keyframes x` → `vd-<hash>-x` (with its
+`animation` references); a keyword as the name (`@keyframes none`, `ease`) is renamed too, with that keyword in `animation`, changing its meaning (development warns, `css-keyframes-keyword`); `@property --vd-*` renamed likewise, any other registration plain. Query tokens:
+`scopedCssWith({ tokens: { '--bp-wide': '80rem' } })` resolves `var(--bp-wide)` in `@media`/`@container` preludes. A
+hash is trusted only for rules already in the tree (delivered here, or a server's `<style data-vera-css>`); an
+authored hash styles nothing. A styled element moved into a shadow root or another document carries its rules and is restyled there once its attribute is written again (the engine does not restart a directive on a move across trees). No `@scope` in the engine: nothing delivered, one development warning
+(`css-no-scope`). Grammar and output pinned by `docs/scoped-css-spec/`. Served rules (a server or build step wrote the
+hashes and `<style data-vera-css>`): `@verajs/styles/css-served` (`servedCss`, `vera-styles-css-served.min.js`), no
+pipeline, same record; CSS text there styles nothing (`css-not-served`).
+
 **`static styles` is not reactive, and does not need to be.** The sheet is adopted once and shared by
 every instance of the class, so reassigning `MyComponent.styles` does nothing and mutating the sheet
 would hit every instance. What changes goes in custom properties: `var()` re-resolves whenever one

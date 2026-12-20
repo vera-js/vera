@@ -47,7 +47,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { posix } from '../../scripts/fs-path.mjs';
 import { thermalWaitAsync } from '../../scripts/heavy-batch.mjs';
@@ -426,9 +426,9 @@ const LONG_STEPS = ['open', 'scroll to end', 'type-ahead', 'search'];
  *   - add: N fresh elements appended to the document (every first activation writes its home);
  *   - reorder: N live elements reversed within the document (the removal path's one root compare a node, no restart);
  *   - move: N live elements moved from the document into an activated shadow root (the candidate restarts each one
- *     there; the base keeps the old instances: reported, not judged).
+ *     there; main has done so since DIR-MOVE landed, so the base does too).
  * CONTROL, on every page: `add` and `reorder` end with N setups in the document and none elsewhere; `move` ends
- * with N setups in the shadow root on a candidate or planted page and none on a base page (a page error otherwise).
+ * with N setups in the shadow root on every page (a page error otherwise).
  */
 const DIRMOVE_N = 300;
 const dirMovePage = (kind, kernel) => `const base = import.meta.resolve('@verajs/core');
@@ -460,7 +460,7 @@ window.mount = async () => {
   await null;
   s.push(performance.now());
   window.steps = s;
-  const want = ${kind === 'move' ? `CAND ? [[shadow, ${DIRMOVE_N}]] : []` : kind === 'add' ? `[[document, ${DIRMOVE_N}]]` : '[]'};
+  const want = ${kind === 'move' ? `[[shadow, ${DIRMOVE_N}]]` : kind === 'add' ? `[[document, ${DIRMOVE_N}]]` : '[]'};
   queueMicrotask(() => {
     const got = [...homes].map(([root, count]) => (root === document ? 'document' : 'shadow') + ' ' + count).sort().join(', ');
     const expected = want.map(([root, count]) => (root === document ? 'document' : 'shadow') + ' ' + count).sort().join(', ');
@@ -479,6 +479,111 @@ const dirMove = (kind, kernel) => ({
   vera: { [`${kernel ? 'kernel' : 'engine'} ${kind}`]: { load: [], ran: [], mountOwn: true, markup: '', define: dirMovePage(kind, kernel) } },
 });
 
+/**
+ * The scoped-css race's 20 texts, and for its served arm each one's hash and rules, from the checkout's own pipeline (a
+ * server or build step would write them so). Computed for that race only.
+ */
+const SCOPED_TEXTS = Array.from({ length: 20 }, (_, k) => `:scope { padding-top: ${k}px } .label { color: rgb(${k * 10} 0 0) }`);
+const SCOPED_SERVED =
+  RACE === 'scoped-css'
+    ? await (async () => {
+        const { scopeCss } = await import(pathToFileURL(join(VERA_ROOT, 'packages/shared-utils/dist/vera-shared-utils.min.js')).href);
+        return SCOPED_TEXTS.map((text) => scopeCss(text, 'vd'));
+      })()
+    : [];
+/** The scoped-css plant: a busy-wait after the work, sized from a pilot's V/V2 spread (3x), set by hand per engine. */
+const SCOPED_PLANT_MS = Number(process.env.VERA_RACE_SCOPED_PLANT_MS ?? 0);
+/** A scoped-css arm's timed window: the 200 elements built and appended, then `work` (activation, a busy-wait). */
+const scopedMount = (head, element, work) => `window.mount = (n) => {
+  const s = [performance.now()];
+  ${head}
+  const box = document.createElement('div');
+  let html = '';
+  for (let i = 0; i < n; i++) html += ${element};
+  box.innerHTML = html;
+  s.push(performance.now());
+  document.body.append(box);
+  s.push(performance.now());
+  ${work}
+  s.push(performance.now());
+  window.steps = s;
+};`;
+const SCOPED_DIRECTIVES = (entry, name) => `const base = import.meta.resolve('@verajs/core');
+const { wireDirectives, activate } = await import(new URL('../../directives/dist/vera-directives.min.js', base).href);
+const { ${name} } = await import(new URL('../../styles/dist/${entry}.min.js', base).href);
+wireDirectives([${name}]);`;
+const scopedFull = (plantMs) => ({
+  load: [],
+  ran: ['[data-race-css][data-vd-css]:not([data-vd-css*=" "])'],
+  mountOwn: true,
+  define: `${SCOPED_DIRECTIVES('vera-styles-css', 'scopedCss')}
+const TEXTS = ${JSON.stringify(SCOPED_TEXTS)};
+${scopedMount('', `'<p data-race-css data-vd-css="' + TEXTS[i % 20] + '"><span class="label">x</span></p>'`, `activate(box);
+  flush();${plantMs > 0 ? `
+  { const e = performance.now() + ${plantMs}; while (performance.now() < e); }` : ''}`)}`,
+  markup: '<p data-race-css data-vd-css=":scope { padding-top: 1px }"><span class="label">x</span></p>',
+});
+
+/**
+ * **The engine's attribute-record path, against its own base** (`vsBase`): N elements, each with one live directive,
+ * timed to the observer's records run (three microtask turns inside the timed function, so a record queued by a write
+ * made during the first run is run too, and the harness stops after one more):
+ *   - set: the author writes a new value on N live elements; each record rebuilds its instance (one setup each, on
+ *     every arm);
+ *   - echo: N fresh elements carry a directive whose apply writes its value back as `#<value>` (as the css directive
+ *     writes its hash); the base takes that write for a new value and applies again from it, the candidate keeps the
+ *     instance it has.
+ * CONTROL, on every page: `set` ends with N setups; `echo` ends with N applies on a candidate or planted page and
+ * 2N on a base page, and every element's attribute starts with `#` (a page error otherwise).
+ */
+const DIRATTR_N = 300;
+const dirAttrPage = (kind) => `const base = import.meta.resolve('@verajs/core');
+const { wireDirectives } = await import(new URL('../../directives/dist/vera-directives.min.js', base).href);
+let count = 0;
+wireDirectives([
+  { name: 'probe', value: 'literal', setup: () => { count++; } },
+  { name: 'echo', value: 'literal', apply: (el, value) => { count++; if (!value.startsWith('#')) el.setAttribute('data-vd-echo', '#' + value); } },
+]);
+const CAND = /( cand| P)$/.test(decodeURIComponent(location.pathname));
+const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+let box = null;
+let round = 0;
+${kind === 'set' ? `box = document.createElement('div');
+box.innerHTML = '<p data-vd-probe="a0"><span class="label">x</span></p>'.repeat(${DIRATTR_N});
+document.body.append(box);
+await turn();
+await turn();` : ''}
+window.mount = async () => {
+  count = 0;
+  round++;
+  const s = [performance.now()];
+  ${kind === 'set' ? `for (const p of box.children) p.setAttribute('data-vd-probe', 'a' + round);` : `box = document.createElement('div');
+  box.innerHTML = '<p data-vd-echo="t"><span class="label">x</span></p>'.repeat(${DIRATTR_N});
+  document.body.append(box);`}
+  s.push(performance.now());
+  await null;
+  await null;
+  await null;
+  s.push(performance.now());
+  window.steps = s;
+  const want = ${kind === 'set' ? `${DIRATTR_N}` : `CAND ? ${DIRATTR_N} : ${2 * DIRATTR_N}`};
+  queueMicrotask(() => {
+    if (count !== want) throw new Error('[vera] CONTROL ' + ${JSON.stringify(kind)} + ': ' + count + ' setups, expected ' + want);
+    ${kind === 'echo' ? `for (const p of box.children) if (!p.getAttribute('data-vd-echo').startsWith('#')) throw new Error('[vera] CONTROL echo: a value not written back');` : ''}
+  });
+};`;
+const dirAttr = (kind) => ({
+  n: 1,
+  role: null,
+  atStop: `[data-vd-${kind === 'set' ? 'probe' : 'echo'}]`,
+  atStopEach: DIRATTR_N,
+  name: null,
+  look: false,
+  vsBase: true,
+  competitors: {},
+  vera: { [`engine attr ${kind}`]: { load: [], ran: [], mountOwn: true, markup: '', define: dirAttrPage(kind) } },
+});
+
 const RACES = {
   'dirmove-add': dirMove('add', false),
   'dirmove-reorder': dirMove('reorder', false),
@@ -486,6 +591,8 @@ const RACES = {
   'dirmove-add-kernel': dirMove('add', true),
   'dirmove-reorder-kernel': dirMove('reorder', true),
   'dirmove-move-kernel': dirMove('move', true),
+  'dirattr-set': dirAttr('set'),
+  'dirattr-echo': dirAttr('echo'),
   field: {
     n: 300,
     role: 'textbox',
@@ -1896,6 +2003,71 @@ const HIDDEN = { clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', height: 1, overf
     },
     competitors: {},
     floor: ALERT_PARTS,
+  },
+  /**
+   * **`data-vd-css`: 200 elements over 20 texts, against the same 20 rules in one plain stylesheet.** The Vera arm writes
+   * each element's CSS in its markup and activates the box inside the timed window (the directive sanitizes, hashes and
+   * delivers each distinct text once, then counts every element), so the stop includes the directive's whole work; the
+   * floor appends one `<style>` with the 20 rules keyed by class, and the same 200 elements, inside its own timed window.
+   * CONTROL: at the stop N `[data-race-css]`, and on the Vera arm N of them hold a hash (no space left in the value).
+   */
+  'scoped-css': {
+    n: 200,
+    role: null,
+    atStop: '[data-race-css]',
+    name: null,
+    look: false,
+    vera: {
+      /** V and V2: the full entry, CSS text in the markup, the A/A pair. */
+      'vera data-vd-css': scopedFull(0),
+      'vera data-vd-css (A/A)': scopedFull(0),
+      /** S: the served entry: the hashes already in the markup, a served `<style>` per hash (the SSR and editor path). */
+      'vera data-vd-css served': {
+        load: [],
+        ran: ['[data-race-css][data-vd-css]:not([data-vd-css*=" "])'],
+        mountOwn: true,
+        define: `${SCOPED_DIRECTIVES('vera-styles-css-served', 'servedCss')}
+const SERVED = ${JSON.stringify(SCOPED_SERVED.map((out) => out && [out.hash, out.css]))};
+${scopedMount(`for (const [hash, css] of SERVED) { const style = document.createElement('style'); style.setAttribute('data-vera-css', hash); style.textContent = css; document.head.append(style); }`, `'<p data-race-css data-vd-css="' + SERVED[i % 20][0] + '"><span class="label">x</span></p>'`, `activate(box);
+  flush();`)}`,
+        markup: '<p data-race-css><span class="label">x</span></p>',
+      },
+      /** S2: a byte copy of S, its A/A. */
+      'vera data-vd-css served (A/A)': {
+        load: [],
+        ran: ['[data-race-css][data-vd-css]:not([data-vd-css*=" "])'],
+        mountOwn: true,
+        define: `${SCOPED_DIRECTIVES('vera-styles-css-served', 'servedCss')}
+const SERVED = ${JSON.stringify(SCOPED_SERVED.map((out) => out && [out.hash, out.css]))};
+${scopedMount(`for (const [hash, css] of SERVED) { const style = document.createElement('style'); style.setAttribute('data-vera-css', hash); style.textContent = css; document.head.append(style); }`, `'<p data-race-css data-vd-css="' + SERVED[i % 20][0] + '"><span class="label">x</span></p>'`, `activate(box);
+  flush();`)}`,
+        markup: '<p data-race-css><span class="label">x</span></p>',
+      },
+      /** N: native, no library: a `<style>@scope { … }</style>` child in each element. */
+      'native style @scope': {
+        load: [],
+        ran: [],
+        mountOwn: true,
+        define: `const NATIVE = ${JSON.stringify(SCOPED_TEXTS.map((text) => `<style>@scope { ${text} }</style>`))};
+${scopedMount('', `'<p data-race-css>' + NATIVE[i % 20] + '<span class="label">x</span></p>'`, '')}`,
+        markup: '<p data-race-css><span class="label">x</span></p>',
+      },
+      /** P: V with a busy-wait after the work (VERA_RACE_SCOPED_PLANT_MS, 3x a pilot's V/V2 spread); it must read as a loss. */
+      ...(SCOPED_PLANT_MS > 0 ? { 'vera data-vd-css plant': scopedFull(SCOPED_PLANT_MS) } : {}),
+    },
+    competitors: {},
+    floorPage: `const RULES = ${JSON.stringify(SCOPED_TEXTS.map((text, k) => text.replace(':scope', `.t${k}`).replace('.label', `.t${k} .label`)).join('\n'))};
+window.mount = (n) => {
+  const style = document.createElement('style');
+  style.textContent = RULES;
+  document.head.append(style);
+  let html = '';
+  for (let i = 0; i < n; i++) html += '<p data-race-css class="t' + (i % 20) + '"><span class="label">x</span></p>';
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  document.body.append(box);
+};
+window.ready = true;`,
   },
   /**
    * Toast regions, each with one toast the server wrote, as the README writes one. The CONTROL counts, at the stop, N

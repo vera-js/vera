@@ -77,6 +77,8 @@ const SAFE = [
   '@verajs/renderer/tag',
   '@verajs/router',
   '@verajs/styles',
+  '@verajs/styles/css',
+  '@verajs/styles/css-served',
   '@verajs/autoloader',
   '@verajs/jsx',
   '@verajs/ssr',

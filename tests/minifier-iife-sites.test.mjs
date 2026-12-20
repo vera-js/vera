@@ -290,11 +290,13 @@ const PINS = {
   'packages/router/dist/vera-router.min.js': 12,
   /** 3 → 4 (D29, 2026-11-12): warnOnce/errorOnce are built by one factory, inlined here. A private bundle (inlined into
    *  every package, never shipped), and in every shipped bundle the factory reaches development code only. */
-  'packages/shared-utils/dist/vera-shared-utils.min.js': 9, // 4 → 8 (2026-11-17): define's four development checks moved here from core (checkDefine, checkMethods, checkProps, checkAttributes, one caller each, inlined in this private bundle only; core and lite drop them in production); 8 → 9 (2026-11-18): the wrong-namespace check moved here from the renderer (foreignHost, one caller, checkForeign; development-only in every consumer, so no shipped production bundle carries it)
+  'packages/shared-utils/dist/vera-shared-utils.min.js': 14, // 9 → 14 (2026-12-17): the scoped-CSS pipeline's single-caller steps (scopeCss), in this private bundle and in vera-styles-css only, once per distinct sheet text; every other shipped bundle is byte-identical; 4 → 8 (2026-11-17): define's four development checks moved here from core (checkDefine, checkMethods, checkProps, checkAttributes, one caller each, inlined in this private bundle only; core and lite drop them in production); 8 → 9 (2026-11-18): the wrong-namespace check moved here from the renderer (foreignHost, one caller, checkForeign; development-only in every consumer, so no shipped production bundle carries it)
   'packages/store/dist/vera-store-collections.min.js': 1,
   'packages/store/dist/vera-store-resource.min.js': 0,
   'packages/store/dist/vera-store.min.js': 1,
   'packages/styles/dist/vera-styles.min.js': 1,
+  'packages/styles/dist/vera-styles-css.min.js': 12, // the scoping pipeline's single-caller steps, run once per distinct sheet text (never per render or per element)
+  'packages/styles/dist/vera-styles-css-served.min.js': 3,
 };
 
 const bundles = packageDirs().flatMap((pkg) => {

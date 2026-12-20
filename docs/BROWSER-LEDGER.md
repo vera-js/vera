@@ -681,6 +681,15 @@ from another machine, or after that is undone, has a variable changed.
   escaped `@scope (x-a\.b)` styles `<x-a.b>` and not the stray. Chromium 159, Firefox 159, WebKit 27.2 (Playwright,
   headless), computed style. Consequence: `@verajs/styles` escapes every ASCII character outside an identifier in the
   tag it scopes by, by hand (no `CSS.escape` on a server). `tests/browser/styles.test.js`. (2026-11-23)
+- **`@property` registers from a constructed sheet adopted by the document, and `@scope` with an attribute root and
+  a `:has()` part rule outside it apply from one too.** A registered `--vd-<hash>-vd-w` (`<length>`, initial `3px`)
+  reads `3px` on an element that never sets it, the authored unregistered name reads empty; CONTROL: the same sheet's
+  plain rule applies. A `@scope ([data-vd-css="<hash>"])` block styles its element and its subtree and not a sibling
+  outside; a lifted `[data-vd-part]:has(> [data-vd-css="<hash>"])` rule styles the part parent. Chromium 159,
+  Firefox 159, WebKit 27.2 (Playwright, headless, Windows), computed style; each engine answered `CSSScopeRule` as a
+  function, so every row read the styled branch. Consequence: `data-vd-css` delivers one adopted sheet per hash, its
+  hoisted `@property` blocks included, with no `<style>` fallback for them. `tests/browser/styles-scoped-css.test.js`.
+  (2026-12-17)
 
 - **CSS `content` alt text on EMPTY generated content (`::before { content: "" / attr(data-word) " " }`) is spoken
   and never copied; the visible text beside it is what a copy holds.** The `content: <string> / <alt>` syntax parses on

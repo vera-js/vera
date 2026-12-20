@@ -114,6 +114,8 @@ jobs:
       # @verajs/ssr decodes named character references from the HTML Standard's table, generated
       # into entities.ts from a vendored copy pinned by sha256: a stale file or an edited copy is red.
       - run: node scripts/gen-entities.mjs --check
+      # The shared scoped-CSS cases another engine runs: generated from Vera's engine, so a stale file is red.
+      - run: node scripts/scoped-css-cases.mjs --check
       # The browser suite hydrates a committed snapshot of real @verajs/ssr output, because the
       # browser cannot run the server pipeline. Unverified, that snapshot drifts and hydration is
       # validated against markup no server emits — passing green.

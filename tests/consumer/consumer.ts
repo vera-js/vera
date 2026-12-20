@@ -32,6 +32,8 @@ import { tag, html as tagHtml, jsxName, BOOLEAN_ATTRIBUTES } from '@verajs/rende
 import { router, initRouter, navigate, resolve, setRouterRenderer, setMatchFunction, back, forward, go } from '@verajs/router';
 import { autoloader } from '@verajs/autoloader';
 import { adoptStyles, applyStyles, styles, css } from '@verajs/styles';
+import { scopedCss, scopedCssWith } from '@verajs/styles/css';
+import { servedCss } from '@verajs/styles/css-served';
 import { collections } from '@verajs/store';
 /**
  * The SUBPATH entries too, not only the package they are re-exported from. A consumer may install
@@ -405,6 +407,9 @@ import { sensors } from '@verajs/directives/sensors';
 
 wire([renderer, directives]);
 wireDirectives([untrusted, expressions, interactions, query, remote, sensors]);
+wireDirectives([scopedCssWith({ tokens: { '--bp-wide': '80rem' } })]);
+const cssEntries: ReadonlyArray<{ name: string }> = [scopedCss, servedCss];
+void cssEntries;
 void [directivesEngine, standaloneEngine];
 const region2 = document.createElement('div');
 activateDirectives(region2);
