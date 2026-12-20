@@ -46,6 +46,7 @@
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
  *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
  */
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync } from 'node:fs';
@@ -3083,7 +3084,13 @@ if (CANDIDATE !== undefined) {
   if (missing.length) throw new Error(`VERA_RACE_ARMS=${ARMS_MODE}: a verdict reads ${missing.join(', ')}, which the rotation leaves out`);
 }
 console.log(`ARMS ${ARMS_MODE} (${process.env.VERA_RACE_ARMS === undefined ? 'default' : 'VERA_RACE_ARMS'}): ${ARMS.length} arm(s) raced${ARMS_MODE === 'all' ? '' : `, ${Object.keys(PAGES).length - ARMS.length} not (${Object.keys(PAGES).filter((arm) => !ARMS.includes(arm)).join(', ')}); rivals: none; BAR(a): not run (candidate race)${ARMS_MODE === 'direct' ? '; no bundled arm' : ''}`}`);
-const SAMPLES = SAMPLES_ASKED === undefined ? blockSize(ARMS.length) * Math.ceil(15 / blockSize(ARMS.length)) : Number(SAMPLES_ASKED);
+/** Auto's samples: whole balanced blocks, at least 15. With the plant in the run, at least what the same race gets
+ *  without its P arms: adding P can shrink the block (7 arms make a block of 14 and 28 samples, 8 arms a block of 8 and
+ *  16), and at 16 samples on select, Chromium, an 8.9 ms plant did not arrive where at 32 it read 8.60 [7.57, 9.80]. */
+const autoSamples = (arms) => blockSize(arms) * Math.ceil(15 / blockSize(arms));
+const unplanted = ARMS.filter((arm) => !arm.endsWith(' P')).length;
+const autoFloor = PLANT_IN_RUN_MS > 0 ? autoSamples(unplanted) : 15;
+const SAMPLES = SAMPLES_ASKED === undefined ? blockSize(ARMS.length) * Math.ceil(autoFloor / blockSize(ARMS.length)) : Number(SAMPLES_ASKED);
 assertWholeBlocks(ARMS.length, SAMPLES);
 const ORDER_SEED = runSeed();
 const arranged = createOrder(ARMS, ORDER_SEED);
@@ -3091,6 +3098,30 @@ const order = Array.from({ length: SAMPLES }, (_, r) => arranged.order(r)).flat(
 const balance = arranged.control();
 console.log(balance.line);
 if (!balance.equal) throw new Error('[vera] the page order is not balanced: the run is VOID');
+/** The machine's load, on Windows: the top 5 processes by CPU over one second, the disk queue, free memory, and whether
+ *  an antivirus (Defender, Avast), an updater (Windows Update, Google's or Dropbox's updater.exe) or the search indexer
+ *  is working. Logged once before the first sample and at the start of
+ *  every round, outside any timed window, so a run whose same-byte arms split names what else ran (background load is
+ *  logged, not waited out). Elsewhere it prints nothing. */
+const LOAD_PS = String.raw`$s = (Get-Counter '\Process(*)\% Processor Time','\PhysicalDisk(_Total)\Current Disk Queue Length','\Memory\Available MBytes' -ErrorAction SilentlyContinue).CounterSamples
+$p = $s | Where-Object { $_.Path -like '*\process(*' -and $_.InstanceName -notin '_total','idle' } | Sort-Object CookedValue -Descending
+$n = [int]$env:NUMBER_OF_PROCESSORS
+$top = ($p | Select-Object -First 5 | ForEach-Object { '{0} {1:N0}%' -f $_.InstanceName, ($_.CookedValue / $n) }) -join ', '
+$q = ($s | Where-Object { $_.Path -like '*disk queue*' }).CookedValue
+$m = ($s | Where-Object { $_.Path -like '*available mbytes*' }).CookedValue
+$bg = ($p | Where-Object { $_.InstanceName -match '^(msmpeng|mpdefendercoreservice|nissrv|avastsvc|aswidsagent|aswengsrv|aswtoolssvc|updater|googleupdate|tiworker|trustedinstaller|wuauclt|usocoreworker|mousocoreworker|searchindexer|searchprotocolhost|searchfilterhost)' -and $_.CookedValue -gt 1 } | ForEach-Object { $_.InstanceName } | Sort-Object -Unique) -join ','
+if (-not $bg) { $bg = 'none' }
+'top ' + $top + '; disk queue ' + $q + '; free ' + $m + ' MB; antivirus/updater/indexer: ' + $bg`;
+const loadLine = () => {
+  if (process.platform !== 'win32') return null;
+  try {
+    return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', LOAD_PS], { encoding: 'utf8', timeout: 20000 }).trim();
+  } catch (e) {
+    return `unread (${String(e.message).split('\n')[0]})`;
+  }
+};
+const loadAtStart = loadLine();
+if (loadAtStart !== null) console.log(`LOAD before the first sample: ${loadAtStart}`);
 /** VERA_RACE_DRY=1 stops here, before any browser: the arms, the sample count and the ORDER line, every guard above run. */
 if (process.env.VERA_RACE_DRY === '1') {
   console.log(`DRY: ${ARMS.length} arms x ${SAMPLES} samples: ${ARMS.join(' | ')}`);
@@ -3148,11 +3179,14 @@ if (PLANTED !== undefined) {
   for (const arm of Object.keys(PAGES)) if (arm.endsWith(' P')) PAGES[arm] = PAGES[arm].replace('<!DOCTYPE html>', `<!DOCTYPE html><script>window.__veraPlantN = ${plantCount};</script>`);
   console.log(`PLANT: ${plantCount} steps a call × ${PLANT_OPENS} calls a sample = ${plantPlannedMs.toFixed(2)} ms planned (${Math.round(perMs)} steps a ms on this engine, from ${took.map((x) => x.toFixed(1)).join(', ')} ms)`);
 }
+let sampleAt = 0;
 try {
   for (const arm of order) {
     /** Thermal pressure 0 before every sample, outside its timed window; awaited, since Chromium's and WebKit's browser
      *  and this file's server stay open across samples (scripts/heavy-batch.mjs). */
     await thermalWaitAsync();
+    if (loadAtStart !== null && sampleAt % ARMS.length === 0) console.log(`LOAD round ${sampleAt / ARMS.length + 1} of ${SAMPLES}: ${loadLine()}`);
+    sampleAt++;
     if (ENGINE === 'firefox') browser = await engine.launch(LAUNCH);
     version = browser.version();
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -3282,6 +3316,19 @@ if (process.env.VERA_RACE_SAMPLES === '1')
  */
 if (process.env.VERA_RACE_ROUNDS === '1')
   for (const [arm, xs] of Object.entries(times)) console.log(`  rounds ${arm.padEnd(22)} ${xs.map((x) => x.toFixed(2)).join(' ')}`);
+/**
+ * The load read's own cost (Windows): the read is a CPU burst just before each round's first page. Per position in the
+ * round, the median of each sample over its arm's median: position 1 well above the rest means the read slowed the page
+ * after it. The rotation puts every arm first equally often, so it shifts no arm against another either way.
+ */
+if (loadAtStart !== null && ARMS.every((arm) => times[arm].length === SAMPLES)) {
+  const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[s.length >> 1]; };
+  const armMedian = Object.fromEntries(ARMS.map((arm) => [arm, median(times[arm])]));
+  const seen = Object.fromEntries(ARMS.map((arm) => [arm, 0]));
+  const byPosition = ARMS.map(() => []);
+  order.forEach((arm, k) => byPosition[k % ARMS.length].push(times[arm][seen[arm]++] / armMedian[arm]));
+  console.log(`LOAD position in round, sample over its arm's median: ${byPosition.map((xs, i) => `${i + 1}: ${median(xs).toFixed(3)}`).join('  ')}`);
+}
 if (process.env.VERA_RACE_STEPS === '1')
   for (const [arm, rows] of Object.entries(stepTimes)) {
     const mid = (k) => [...rows.map((r) => r[k])].sort((a, b) => a - b)[rows.length >> 1];
