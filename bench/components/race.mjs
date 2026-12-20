@@ -52,6 +52,9 @@
  *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms; `verdict`, the default with a candidate (see ARMS_MODE below).
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
  *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
+ *   VERA_RACE_FRAME_LIMIT_MS=<ms> bounds the sample's first frame (30000): a page that draws none stops the run VOID,
+ *   naming the arm; VERA_RACE_FRAME_PLANT=1 makes every sampled page's requestAnimationFrame never call back, which that
+ *   limit must catch. The run holds the machine awake itself (scripts/heavy-batch.mjs), whatever launches it.
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -61,7 +64,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { posix } from '../../scripts/fs-path.mjs';
-import { thermalWaitAsync } from '../../scripts/heavy-batch.mjs';
+import { heavyBatch, thermalWaitAsync } from '../../scripts/heavy-batch.mjs';
 import { assertWholeBlocks, blockSize, createOrder, runSeed } from '../order.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -158,6 +161,23 @@ const OUT = join(HERE, '.out');
 mkdirSync(OUT, { recursive: true });
 /** The settle before t0 in ms (100; VERA_RACE_SETTLE_MS to drain work a page leaves pending). */
 const SETTLE_MS = Number(process.env.VERA_RACE_SETTLE_MS ?? 100);
+/**
+ * The longest the sample's first frame may take, in ms (30000; VERA_RACE_FRAME_LIMIT_MS). The sample waits on two frames
+ * before it times anything, and a page that draws none waited there for ever: an unattended Firefox run once sat ten
+ * minutes on its first sampled page with nothing printed. Past the limit the sample returns that it saw no frame and the
+ * run stops VOID, naming the arm.
+ */
+const FRAME_LIMIT_MS = Number(process.env.VERA_RACE_FRAME_LIMIT_MS ?? 30000);
+/** The whole sample's call, in ms: a page frozen past its own timers, which cannot report the missing frame, stops here. */
+const SAMPLE_LIMIT_MS = FRAME_LIMIT_MS + 90000;
+/** `work`, or a refusal with `why` once `ms` have passed; the timer goes when the work settles first. */
+const within = (work, ms, why) => {
+  let timer;
+  const late = new Promise((_, refused) => {
+    timer = setTimeout(() => refused(new Error(why)), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
 /** Foreign bytes: a module of about 60 KB that defines and exports, and calls nothing. */
 /** The icon race's picture, as a file for the arm whose docs load an icon by URL (Shoelace's `src`). */
 const CHECK_PATH = 'M4 10l4 4 8-8';
@@ -3231,6 +3251,8 @@ if (PLANTED !== undefined) {
   console.log(`PLANT: ${plantCount} steps a call × ${PLANT_OPENS} calls a sample = ${plantPlannedMs.toFixed(2)} ms planned (${Math.round(perMs)} steps a ms on this engine, from ${took.map((x) => x.toFixed(1)).join(', ')} ms)`);
 }
 let sampleAt = 0;
+/** Awake with the display required and refused when the session is locked; a no-op under a batch that already holds it. */
+heavyBatch(`race ${RACE} ${ENGINE}`, { pause: false })(`race ${RACE} ${ENGINE}`);
 try {
   for (const arm of order) {
     /** Thermal pressure 0 before every sample, outside its timed window; awaited, since Chromium's and WebKit's browser
@@ -3243,10 +3265,19 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const said = [];
     page.on('pageerror', (e) => said.push(e.message));
+    if (process.env.VERA_RACE_FRAME_PLANT === '1') await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-    const { ms, seen, isolated, tick, steps, sheets, second, raceSteps, raceWindowed, raceCalls, burnt } = await page.evaluate(async ([n, selector, ramp, settle, again, visible]) => {
-      await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settled, settle))));
+    const sampled = page.evaluate(async ([n, selector, ramp, settle, again, visible, frameLimit]) => {
+      /** Two frames, then the settle; a page that draws no frame says so after `frameLimit` (FRAME_LIMIT_MS, above). */
+      const framed = await new Promise((settled) => {
+        const limit = setTimeout(() => settled(false), frameLimit);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          clearTimeout(limit);
+          setTimeout(() => settled(true), settle);
+        }));
+      });
+      if (!framed) return { noFrame: true };
       const ramped = performance.now() + ramp;
       while (performance.now() < ramped);
       const rules = (sheet) => { try { return [...sheet.cssRules].map((rule) => rule.cssText).join(' '); } catch { return '(unreadable)'; } };
@@ -3293,7 +3324,9 @@ try {
       /** The mount's own steps where the page records them (Vera's page): innerHTML, append, flush, then the forced layout. */
       const steps = Array.isArray(s) ? [s[1] - s[0], s[2] - s[1], s[3] - s[2], t1 - s[3]] : null;
       return { ms: typeof own === 'number' ? own : t1 - t0, seen, isolated: globalThis.crossOriginIsolated === true, tick, steps, sheets, second, raceSteps: window.raceSteps ?? null, raceWindowed: window.raceWindowed ?? null, raceCalls: window.raceCalls ?? null, burnt };
-    }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1', race.visible === true]);
+    }, [N, race.atStop, RAMP_MS, SETTLE_MS, process.env.VERA_RACE_SECOND === '1', race.visible === true, FRAME_LIMIT_MS]);
+    const { noFrame, ms, seen, isolated, tick, steps, sheets, second, raceSteps, raceWindowed, raceCalls, burnt } = await within(sampled, SAMPLE_LIMIT_MS, `VOID: ${arm}: the sample did not return in ${SAMPLE_LIMIT_MS / 1000} s: the page is frozen`);
+    if (noFrame) throw new Error(`VOID: ${arm}: the page drew no frame in ${FRAME_LIMIT_MS / 1000} s: display off, session locked or window hidden`);
     if (!isolated) failed.push(`${arm}: the page is not cross-origin isolated`);
     ticks.push(tick);
     if (seen !== AT_STOP) failed.push(`${arm}: ${seen} of ${AT_STOP} ${race.atStop} rendered when the clock stopped`);
@@ -3339,7 +3372,8 @@ try {
     if (ENGINE === 'firefox') await browser.close();
   }
 } finally {
-  if (ENGINE !== 'firefox') await browser.close();
+  /** A run that stops partway leaves Firefox's per-sample browser open too, which would hold the process. */
+  if (browser?.isConnected()) await browser.close();
   server.close();
 }
 
