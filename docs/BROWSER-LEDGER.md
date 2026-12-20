@@ -2184,6 +2184,14 @@ from another machine, or after that is undone, has a variable changed.
   replaced. Consequence: an entry above that names `@vera-hooks/<hook>` means that hook's entry, `@verajs/hooks/<hook>`,
   and its measurement stands as written. (2026-12-13.)
 
+- **A `<meta http-equiv="refresh">` inserted by `innerHTML` navigates on all three engines; a `content` written later
+  onto a meta already in the page does in Chromium and WebKit only.** Chromium 159, Firefox 159 and WebKit 27.2
+  (Playwright, Windows 11), each case in its own iframe with a refresh parsed in the frame's own markup as the
+  control: a `<meta http-equiv="refresh" content="0;url=about:blank">` set as a container's `innerHTML` navigated the
+  frame on all three, Firefox in three runs of three (`tests/browser/meta-refresh-inserted.test.js`). Consequence:
+  markup a page swaps in (the remote pack's `innerHTML`) carries the page's authority for navigation, as for every
+  other element, so a server that writes unescaped user HTML into a fragment hands that user a navigation on every
+  engine; the bind refusal covers values, never markup. (2026-12-20.)
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

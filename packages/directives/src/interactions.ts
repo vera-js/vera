@@ -248,8 +248,10 @@ const bind: Directive = {
     const name = target.toLowerCase();
     /**
      * A script's `type` decides whether its text is code, so a bound one is always refused, whatever the script holds. A
-     * `<meta http-equiv>`'s `content` is an instruction: a refresh navigates with no click (written by script, in Chromium 159
-     * and WebKit 27.2; in served markup, in Firefox 159 too). A `<meta name="description">`'s `content` binds.
+     * `<meta http-equiv>`'s `content` is an instruction: a refresh navigates with no click. A `content` written by
+     * script onto a meta already in the page navigates in Chromium 159 and WebKit 27.2; a refresh meta in served
+     * markup, or one inserted whole by `innerHTML`, navigates in Firefox 159 too (docs/BROWSER-LEDGER.md). A `<meta
+     * name="description">`'s `content` binds.
      */
     if (
       REFUSED_BIND.has(name) ||
