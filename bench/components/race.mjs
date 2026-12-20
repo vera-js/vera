@@ -3331,9 +3331,10 @@ if (process.env.VERA_RACE_SAMPLES === '1')
 if (process.env.VERA_RACE_ROUNDS === '1')
   for (const [arm, xs] of Object.entries(times)) console.log(`  rounds ${arm.padEnd(22)} ${xs.map((x) => x.toFixed(2)).join(' ')}`);
 /**
- * The load read's own cost (Windows): the read is a CPU burst just before each round's first page. Per position in the
- * round, the median of each sample over its arm's median: position 1 well above the rest means the read slowed the page
- * after it. The rotation puts every arm first equally often, so it shifts no arm against another either way.
+ * Whether any position in the round is favored (Windows, where the load is sampled beside the race): per position in
+ * the round, the median of each sample over its arm's median, about 1.00 everywhere when none is. A load read between
+ * pages once made each round's first page 14 to 20% faster. The rotation puts every arm first equally often, so a
+ * favored position shifts no arm against another, but it widens every arm's spread.
  */
 if (loadAtStart !== null && ARMS.every((arm) => times[arm].length === SAMPLES)) {
   const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[s.length >> 1]; };
