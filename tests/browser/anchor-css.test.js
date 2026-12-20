@@ -119,6 +119,39 @@ describe('anchor, CSS path', () => {
       expect(getComputedStyle(target).getPropertyValue('anchor-name'), "the page's own name is back alone").to.equal('--page-own');
     });
 
+  for (const [why, closing] of [
+    ['a measured layer on the same target closes', (measured) => measured.close()],
+    ['another CSS layer on the same target is closed twice', (_, twice) => (twice.close(), twice.close())],
+  ])
+    it(`one CSS layer keeps its name when ${why}, and the last close still puts back the page's own`, () => {
+      const { target, layer } = fixture(40, 200);
+      const extra = () => {
+        const el = document.createElement('div');
+        el.style.cssText = 'width: 60px; height: 40px;';
+        document.body.append(el);
+        cleanup.push(() => el.remove());
+        return el;
+      };
+      const sheet = document.head.appendChild(document.createElement('style'));
+      cleanup.push(() => sheet.remove());
+      sheet.textContent = '.named { anchor-name: --page-own; }';
+      target.classList.add('named');
+      const kept = anchor(layer, target, { positioning: 'auto' });
+      const measured = anchor(extra(), target, { positioning: 'measured' });
+      const twice = anchor(extra(), target, { positioning: 'auto', placement: 'top-start' });
+      kept.open();
+      measured.open();
+      twice.open();
+      expect(engineDid(layer), 'CONTROL: the kept layer took the CSS path').to.equal(true);
+      closing(measured, twice);
+      const name = layer.style.getPropertyValue('position-anchor');
+      const names = getComputedStyle(target).getPropertyValue('anchor-name').split(', ');
+      expect(names.includes(name), `${name} is still in "${names.join(', ')}"`).to.equal(true);
+      near(rect(layer).top, rect(target).top + rect(target).height + 4, 'the kept layer is still below its target');
+      for (const one of [measured, twice, kept]) one.close();
+      expect(getComputedStyle(target).getPropertyValue('anchor-name'), "the page's own name is back alone").to.equal('--page-own');
+    });
+
   it("'auto' measures a target slotted into a component whose wrapper inside the shadow root has a transform (the flat tree)", () => {
     const host = document.createElement('div');
     document.body.append(host);
