@@ -1,7 +1,7 @@
 /**
  * **The placement, as a pure function**: a target's rectangle, the layer's size, the viewport and the options in; the
  * layer's corner, side and caps out. Both of `anchor`'s paths answer to it: the measured path uses it directly, and the
- * CSS path is held to it by the differential suite (sheets/hook-anchor.md).
+ * CSS path is held to it by the differential suite, which forces both paths over the same geometries.
  *
  * **The flip rule is CSS's** (`position-try-fallbacks`): the preferred side if the layer fits there, else the opposite
  * side if it fits there, else whichever of the two has more room. It never chooses a side it was not offered.

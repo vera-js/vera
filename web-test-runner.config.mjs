@@ -9,8 +9,8 @@ import { posix } from './scripts/fs-path.mjs';
 /**
  * Browser-truth test layer.
  *
- * `VIABILITY.md` calls this the binding constraint on trust, and the 2026-08-22 testing audit
- * measured why: jsdom has no `adoptedStyleSheets`, no `CSSStyleSheet.replaceSync`, no
+ * Only a real engine can say a feature works, because jsdom cannot stand in for one where it
+ * matters: jsdom has no `adoptedStyleSheets`, no `CSSStyleSheet.replaceSync`, no
  * `CSSScopeRule`, does not parse declarative shadow DOM, and runs no layout engine. So
  * `@verajs/styles` had never once executed its real code path, and hydration could not be tested
  * end to end. Those are not gaps in the suites — they are gaps in the environment.

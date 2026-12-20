@@ -1,5 +1,5 @@
 /**
- * **`anchor(layer, target, options)`: the layer placed on its target while open** (sheets/hook-anchor.md). This file is
+ * **`anchor(layer, target, options)`: the layer placed on its target while open**. This file is
  * the MEASURED path, the floor (CSS anchor positioning is not Baseline): fixed positioning at coordinates from
  * `place()`, recomputed in a frame callback while open, when anything that could move the target scrolls or resizes.
  * Nothing runs while closed.

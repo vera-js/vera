@@ -4,7 +4,7 @@
  * A package that is missing from one place does not fail loudly: a build edge nobody declared, a recipe nothing runs, a
  * specifier nothing resolves. CLAUDE.md lists six reference forms a RENAME must reach; a NEW package must reach the same
  * places, the other way round. `scripts/new-package.mjs` writes all of them, and this suite holds every package under
- * `packages/components/*` and `packages/hooks/*` to them, plus the design's rules (`DESIGN.md` §2–§3):
+ * `packages/components/*` and `packages/hooks/*` to them, plus the package rules below:
  * - scope and name from the directory; private until launch unless PUBLISHED names it, and 0.x; a LICENSE;
  * - closed `^` peers on core, renderer and styles (D7), and for a component on another component (D8); a hook peers on
  *   the framework only; runtime dependencies only on hooks, at closed `^` ranges; and the peers and dependencies are

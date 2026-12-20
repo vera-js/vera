@@ -17,8 +17,8 @@ output is required only for what decides **whether two elements share an animati
 and content coverage — because that is where a difference changes what a page does rather than how
 it is spelled. Prefixes and selector spelling are each engine's own.
 
-Ratified by the owner on 2026-12-12 (it was provisional from 2026-09-15); omni carries it word for word in its
-`memory/unified-motion-architecture.md` (omni f3e2aa0cd).
+Ratified by the owner on 2026-12-12 (it was provisional from 2026-09-15); another project carries it word for word in
+its own motion notes.
 
 ## The attribute — three forms
 

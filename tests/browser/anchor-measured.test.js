@@ -1,5 +1,5 @@
 /**
- * **`@vera-hooks/anchor`'s measured path in real engines** (sheets/hook-anchor.md, principle 8). jsdom has no layout, so
+ * **`@vera-hooks/anchor`'s measured path in real engines**, where layout is real. jsdom has no layout, so
  * every row here is a browser row: the layer must sit where `place()` says, measured by `getBoundingClientRect()` on
  * both elements, within 1px.
  */

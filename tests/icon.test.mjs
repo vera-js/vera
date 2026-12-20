@@ -1,5 +1,5 @@
 /**
- * **<vera-icon>'s behavior, as a page meets it** (sheets/icon.md): decorative by default, named by `label`, the user's
+ * **<vera-icon>'s behavior, as a page meets it**: decorative by default, named by `label`, the user's
  * own `<svg>` kept byte-identical, `src` rendered as `<svg><use href>` in the SVG namespace, and `src` an ALLOW-list
  * (relative or same-origin http(s); everything else refused, with development saying why). Runs against both builds.
  */

@@ -1,3 +1,3 @@
-/** **@vera-hooks/anchor**: a layer placed on its target while open (sheets/hook-anchor.md). */
+/** **@vera-hooks/anchor**: a layer placed on its target while open. */
 export type * from './types.js';
 export { anchor } from './anchor.js';

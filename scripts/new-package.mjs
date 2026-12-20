@@ -11,7 +11,7 @@
  * its `.` entry adopts its sheet once into the document on import (its one side effect) and exports `adopt(root)` for a
  * shadow root. It joins the same registries as a component, its README recipe included.
  *
- * It writes the anatomy `DESIGN.md` §2.5 describes and registers the package in the root build,
+ * It writes the package anatomy `tests/package-structure.test.mjs` holds and registers it in the root build,
  * `tests/dist.mjs` (`tsconfig.json` maps it by a pattern), the docs-imports and recipes maps and the diagnostics tables. A component also gets its
  * declared surface, `src/<name>/surface.ts` (`as const satisfies ComponentSurface` from `@verajs/shared-types`: its tag,
  * the description given, and its one part, `root`), the `custom-elements.json` `scripts/generate-cem.mjs` writes
