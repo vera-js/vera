@@ -3,7 +3,7 @@
  * page may give the view any. In rem, so the hours grow with the reader's type. The list itself scrolls, both ways where it is narrow; the strip of whole days and
  * the hours' names stay.
  */
-import { ACCENT, BG, BORDER, FG_MUTED, RADIUS, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BG, BORDER, FG_MUTED, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
 
 export const WEEK_SHEET = '_$veraSchedulerWeek$';
 
@@ -17,8 +17,8 @@ const STRIP = `calc(${HEAD} + var(--_vera-scheduler-lines,0)*var(--_vera-schedul
 
 /** Flex, not a grid of columns, and a head that spans its column: a sticky grid item stays within its own area. */
 export const WEEK_LOOK =
-  `:where(${LIST}){--_vera-scheduler-head:2.25rem;--_vera-scheduler-row:var(--vera-scheduler-row,1.6rem);--_vera-scheduler-hour:var(--vera-scheduler-hour,3rem);display:flex;align-items:flex-start;max-block-size:min(${STRIP} + var(--_vera-scheduler-shown,10)*var(--_vera-scheduler-hour),80vh);margin:0;padding:0;overflow:auto;list-style:none;scroll-padding-block-start:${STRIP};scroll-padding-inline-start:3.5rem}` +
-  `:where(${DAY}){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:${HEAD} auto;flex:1 0 6rem;box-sizing:border-box;min-inline-size:0}` +
+  `:where(${LIST}${SHOWN}){--_vera-scheduler-head:2.25rem;--_vera-scheduler-row:var(--vera-scheduler-row,1.6rem);--_vera-scheduler-hour:var(--vera-scheduler-hour,3rem);display:flex;align-items:flex-start;max-block-size:min(${STRIP} + var(--_vera-scheduler-shown,10)*var(--_vera-scheduler-hour),80vh);margin:0;padding:0;overflow:auto;list-style:none;scroll-padding-block-start:${STRIP};scroll-padding-inline-start:3.5rem}` +
+  `:where(${DAY}${SHOWN}){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:${HEAD} auto;flex:1 0 6rem;box-sizing:border-box;min-inline-size:0}` +
   /** In the head, which stays, and not after 24 hours. */
   `:where(${DAY}>[data-vera-part="add"]){grid-area:1/1/3/2;position:sticky;inset-block-start:0;z-index:3;align-self:start;justify-self:end;margin:.3rem .15rem}` +
   `:where(${DAY}>:is(h2,h3,h4,h5,h6)){grid-area:1/1/3/2;align-self:start;position:sticky;inset-block-start:0;z-index:2;box-sizing:border-box;block-size:${HEAD};margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:${BG}}` +

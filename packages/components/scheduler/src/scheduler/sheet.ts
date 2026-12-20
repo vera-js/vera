@@ -6,7 +6,7 @@
  * and ours then look alike, whatever the page wrote in its own. Nothing is told by color alone: today's date is also bold and underlined, a day that takes
  * nothing has a dashed edge, and an event that was cut has one too.
  */
-import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraScheduler$';
 
@@ -19,11 +19,11 @@ const AGENDA = '[data-vera-view="agenda"]';
 const on = (selector: string): string => `:where(${HOST}${selector})`;
 
 export const LOOK =
-  `:where(${ROOT}){display:block;position:relative}` +
+  `:where(${ROOT}${SHOWN}){display:block;position:relative}` +
   `:where(${ROOT}>:is([data-vera-part="place"],[data-vera-part="box"])){position:absolute;box-sizing:border-box;pointer-events:none;z-index:3}` +
   `${on('>[data-vera-part="place"]')}{border:2px dashed ${FOCUS};border-radius:${RADIUS}}` +
   `${on('>[data-vera-part="box"]')}{border:1px solid ${ACCENT};background:${HOVER};opacity:.6}` +
-  `:where(${ROOT}${MONTH}${LIST}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
+  `:where(${ROOT}${MONTH}${LIST}${SHOWN}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
   /** In rem: the date, the bars and the room the lists keep for them are in nodes of three font sizes. */
   `:where(${ROOT}${MONTH}${DAY}){--_vera-scheduler-date:1.75rem;--_vera-scheduler-row:var(--vera-scheduler-row,1.6rem);position:relative}` +
   /** The edge of `resizable` stands in it, without the look too. */
@@ -34,12 +34,12 @@ export const LOOK =
   `${on('')}{color:${FG}}` +
   `${on(LIST)},${on(`${DAY}>:is(ol,ul)`)}{margin:0;padding:0;list-style:none}` +
   /** A host with a height of its own shares it among the weeks. */
-  `${on(MONTH)}{display:flex;flex-direction:column}` +
+  `${on(MONTH + SHOWN)}{display:flex;flex-direction:column}` +
   `${on(`${MONTH}${LIST}`)}{flex:1 0 auto;grid-auto-rows:minmax(7em,1fr);border:1px solid ${BORDER};border-radius:${RADIUS};overflow:hidden}` +
   `${on(`${MONTH}>[data-vera-part="weekdays"]`)}{padding:0 1px 4px;font-size:.8em;text-align:center;color:${FG_MUTED}}` +
   `${on(`${MONTH}>[data-vera-part="weekdays"]>span`)}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   /** Hairlines by the cells' own start edges; those on the first column and row lie under the list's. */
-  `${on(`${MONTH}${DAY}`)}{display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;margin:-1px 0 0 -1px}` +
+  `${on(`${MONTH}${DAY}${SHOWN}`)}{display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;margin:-1px 0 0 -1px}` +
   `${on(`${MONTH}${DAY}:dir(rtl)`)}{margin:-1px -1px 0 0}` +
   `${on(`${MONTH}${DAY}`)}::before{content:attr(data-vera-date);content:attr(data-vera-date)/"";flex:none;box-sizing:border-box;block-size:calc(var(--_vera-scheduler-date) - 4px);font-size:.85em;line-height:1.6;font-variant-numeric:tabular-nums}` +
   `${on(`${MONTH}${DAY}>:is(h2,h3,h4,h5,h6)`)},:where(${ROOT} :is([data-vera-part="cut"],[data-vera-part="picked"])){position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
@@ -77,6 +77,4 @@ export const LOOK =
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-picked]`)}{outline:2px solid Highlight;outline-offset:-2px}` +
   `${on(`${DAY}[data-vera-drop]`)}{outline-color:Highlight}` +
   `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline-color:CanvasText}` +
-  `${on(`${DAY}[data-vera-unavailable]`)}{color:GrayText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
-  `:where(${ROOT}[hidden]:not([hidden="until-found"])){display:none}`;
+  `${on(`${DAY}[data-vera-unavailable]`)}{color:GrayText}}`;

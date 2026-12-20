@@ -13,7 +13,7 @@
  * - **Up is good by default**, success; `data-vera-sense="inverse"` on the change (or the list) makes up bad, for a cost or an
  *   error rate. Flat is muted.
  */
-import { DANGER, FG_MUTED, SUCCESS } from '@verajs/components-utils';
+import { DANGER, FG_MUTED, SHOWN, SUCCESS } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraStatLook$';
@@ -27,11 +27,11 @@ const inverse = (name: string): string =>
   `:where(${STAT}>div>dd[data-vera-part="change"]${trend(name)}[data-vera-sense="inverse"],dl[data-vera-stat][data-vera-sense="inverse"]:not([data-vera-look="none"],[data-vera-look="none"] *)${CHANGE}${trend(name)})`;
 
 export const LOOK =
-  `${at('')}{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10em,100%),1fr));gap:1.5em;margin:0}` +
-  `${at('>div')}{display:flex;flex-direction:column;gap:.25em;min-inline-size:0}` +
+  `${at(SHOWN)}{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10em,100%),1fr));gap:1.5em;margin:0}` +
+  `${at(`>div${SHOWN}`)}{display:flex;flex-direction:column;gap:.25em;min-inline-size:0}` +
   `${at('>div>dt')}{color:${FG_MUTED};font-size:.875em}` +
   `${at('>div>dd')}{margin:0;font-size:1.5em;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}` +
-  `${at(CHANGE)}{--_vera-stat-tone:${FG_MUTED};display:inline-flex;align-items:center;gap:.3em;color:var(--_vera-stat-tone);font-size:.875em;font-weight:500}` +
+  `${at(CHANGE + SHOWN)}{--_vera-stat-tone:${FG_MUTED};display:inline-flex;align-items:center;gap:.3em;color:var(--_vera-stat-tone);font-size:.875em;font-weight:500}` +
   `${at(`${CHANGE}${trend('up')}`)}{--_vera-stat-tone:${SUCCESS}}` +
   `${at(`${CHANGE}${trend('down')}`)}{--_vera-stat-tone:${DANGER}}` +
   `${inverse('up')}{--_vera-stat-tone:${DANGER}}` +

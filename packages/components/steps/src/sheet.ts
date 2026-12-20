@@ -13,7 +13,7 @@
  *   under the step's name, in the danger color on an error step. Down the side, an item with one is a grid of two columns.
  * - `data-orientation="vertical"` turns it. The line between two markers is the later one's, so the last has none after it.
  */
-import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraStepsLook$';
@@ -45,7 +45,7 @@ export const LOOK =
   `${at('', COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};color:${ACCENT}}` +
   `${at('', AFTER_DONE)}::after{background:${ACCENT}}` +
   `${at('', CURRENT)}{color:${FG};font-weight:600}` +
-  `${at('', '>li>[data-vera-part="note"]')}{display:block;font-size:.8125em;font-weight:400;color:${FG_MUTED}}` +
+  `${at('', `>li>[data-vera-part="note"]${SHOWN}`)}{display:block;font-size:.8125em;font-weight:400;color:${FG_MUTED}}` +
   `${at('', `${ERROR}>[data-vera-part="note"]`)}{color:${DANGER}}` +
   `${at('', CURRENT)}::before{border-color:${ACCENT};background:${ACCENT};color:${ACCENT_FG}}` +
   `${at('', ERROR)}::before{content:"!";content:"!" / "";border-color:${DANGER};background:${SURFACE};color:${DANGER}}` +

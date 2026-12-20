@@ -53,3 +53,12 @@ export const WARNING = 'var(--vera-warning,light-dark(#8a5a00,#e3b341))';
 export const RADIUS = 'var(--vera-radius,8px)';
 /** Raised surfaces' shadow: two soft layers, deeper in the dark. */
 export const SHADOW = 'var(--vera-shadow,0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4)),0 8px 24px -8px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)))';
+
+/**
+ * **What a display rule is keyed on, so `hidden` still hides** (append inside the rule's own `:where()`): an author
+ * rule that sets `display` outranks the engine's `[hidden]{display:none}`, so a sheet that gives a root or a part a
+ * display would keep a hidden one on the page. Keyed this way the rule never matches a hidden element, and the engine's
+ * own rule hides it, with no re-hide rule after it; `hidden="until-found"` keeps the box (the engine hides its content,
+ * not the box, so find-in-page can open it). Inside `:where()` it adds no specificity, so any rule a page writes wins.
+ */
+export const SHOWN = ':is(:not([hidden]),[hidden="until-found"])';

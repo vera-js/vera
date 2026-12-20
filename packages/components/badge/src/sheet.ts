@@ -13,7 +13,7 @@
  * - **No role**: a badge is text. One that counts something new is the author's live region, never ours (Web Awesome's
  *   `role="status"` announced every static label).
  */
-import { ACCENT, ACCENT_FG, DANGER, FG_MUTED, SUCCESS, WARNING } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, DANGER, FG_MUTED, SHOWN, SUCCESS, WARNING } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraBadgeLook$';
@@ -25,7 +25,7 @@ const TONE = 'var(--vera-badge-color,var(--_vera-badge-tone))';
 const tone = (name: string, color: string): string => `${at(`[data-vera-badge="${name}"]`)}{--_vera-badge-tone:${color}}`;
 
 export const LOOK =
-  `${at()}{--_vera-badge-tone:${FG_MUTED};display:inline-flex;align-items:center;gap:.25em;box-sizing:border-box;min-block-size:1.667em;` +
+  `${at(SHOWN)}{--_vera-badge-tone:${FG_MUTED};display:inline-flex;align-items:center;gap:.25em;box-sizing:border-box;min-block-size:1.667em;` +
   'padding:0 .5em;border:1px solid transparent;border-radius:999px;font-size:.75em;font-weight:500;line-height:1.334;' +
   `font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle;color:${TONE};background:color-mix(in srgb,${TONE} 12%,transparent)}` +
   tone('accent', ACCENT) +

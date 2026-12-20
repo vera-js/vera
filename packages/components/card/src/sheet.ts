@@ -13,7 +13,7 @@
  *   tab stop and one name; other controls inside sit above it and stay their own. Its focus ring is drawn on the card where the engine has
  *   `:has()`, else on the link. The price, Primer's too: text in the card cannot be selected by dragging over it.
  */
-import { BORDER, FG_MUTED, FOCUS, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { BORDER, FG_MUTED, FOCUS, RADIUS, SHADOW, SHOWN, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraCardLook$';
@@ -25,14 +25,14 @@ const PAD = 'var(--vera-card-padding,1.5em)';
 const OUTER = `calc(${RADIUS} * 1.5)`;
 
 export const LOOK =
-  `${at()}{position:relative;display:flex;flex-direction:column;gap:1em;box-sizing:border-box;padding:${PAD};` +
+  `${at(SHOWN)}{position:relative;display:flex;flex-direction:column;gap:1em;box-sizing:border-box;padding:${PAD};` +
   `border:1px solid ${BORDER};border-radius:${OUTER};background:${SURFACE};overflow-wrap:anywhere}` +
   `${at('[data-vera-card="raised"]')}{box-shadow:${SHADOW}}` +
-  `${part('header')}{display:flex;flex-direction:column;gap:.25em}` +
+  `${part('header', SHOWN)}{display:flex;flex-direction:column;gap:.25em}` +
   `:where(${CARD} [data-vera-part="title"]){margin:0;font-size:1.125em;font-weight:600;line-height:1.3}` +
   `:where(${CARD} [data-vera-part="description"]){margin:0;color:${FG_MUTED};font-size:.875em}` +
-  `${part('footer')}{display:flex;flex-wrap:wrap;gap:.75em;align-items:center;margin-block-start:auto}` +
-  `${part('media')}{display:block;margin-inline:calc(-1 * ${PAD});max-inline-size:none;inline-size:calc(100% + 2 * ${PAD})}` +
+  `${part('footer', SHOWN)}{display:flex;flex-wrap:wrap;gap:.75em;align-items:center;margin-block-start:auto}` +
+  `${part('media', SHOWN)}{display:block;margin-inline:calc(-1 * ${PAD});max-inline-size:none;inline-size:calc(100% + 2 * ${PAD})}` +
   `${part('media', ':first-child')}{margin-block-start:calc(-1 * ${PAD});border-start-start-radius:calc(${OUTER} - 1px);border-start-end-radius:calc(${OUTER} - 1px)}` +
   `${part('media', ':last-child')}{margin-block-end:calc(-1 * ${PAD});border-end-start-radius:calc(${OUTER} - 1px);border-end-end-radius:calc(${OUTER} - 1px)}` +
   /** The link's hit area: the card's own corners, less its edge, so no square corner sticks out past a round one. */

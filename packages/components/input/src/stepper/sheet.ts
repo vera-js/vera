@@ -6,7 +6,7 @@
  * stepper, not two, and an input it does not serve keeps the native one.
  */
 
-import { HOVER, RADIUS } from '@verajs/components-utils';
+import { HOVER, RADIUS, SHOWN } from '@verajs/components-utils';
 import { box, part } from '../input/selectors.js';
 
 /** The inner number input of a box the stepper serves (the reset's own key, 0,2,1, and the type). */
@@ -41,7 +41,7 @@ export const LOOK =
   `${stepped}{appearance:textfield}` +
   `${stepped}::-webkit-inner-spin-button{appearance:none;margin:0}` +
   `${part('stepper')}{display:contents}` +
-  `${stepPart('step-down')},${stepPart('step-up')}{display:block;flex:none;inline-size:1.5em;block-size:1.5em;` +
+  `${stepPart('step-down', SHOWN)},${stepPart('step-up', SHOWN)}{display:block;flex:none;inline-size:1.5em;block-size:1.5em;` +
   `border-radius:calc(${RADIUS} * .5);cursor:pointer;touch-action:none}` +
   `${stepPart('step-down')}:hover,${stepPart('step-up')}:hover{background-color:${HOVER}}` +
   `${stepPart('step-down')}{background:${BAR} center/.625em .125em no-repeat}` +
