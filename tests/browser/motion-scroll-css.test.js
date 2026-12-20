@@ -8,6 +8,7 @@
  * row names which engines took it. Under reduced motion it rests at its `hold`, or centered (0.5 of `cover`), as the full
  * driver rests a scrub; the parity differential runs both drivers side by side on a corpus and compares what they paint.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
@@ -104,8 +105,8 @@ it('a range the full driver refuses is refused here too: a pair that only ever r
   expect(el.hasAttribute('data-vm-motion'), `${ON}: the reversed range is held, unnamed`).to.equal(false);
 });
 
-it('a key only the full driver runs is refused: the element is never named, and development says which', async () => {
-  /** This file loads the development build, so the refusal is said: every warning from the append to the control's name. */
+/** An `inertia` value appended beside a plain scrub, every warning caught from the append to the control's name. */
+const refuse = async () => {
   const seen = [];
   const warn = console.warn;
   console.warn = (...args) => seen.push(args.map(String).join(' '));
@@ -114,12 +115,21 @@ it('a key only the full driver runs is refused: the element is never named, and 
     el.setAttribute('data-vd-motion', `{ play: 'scroll', inertia: 0.2, keyframes: { opacity: '0, 1' } }`);
     pad.appendChild(el);
     const named = await scrub(SCRUB, 1600);
-    /** Control: an acceptable value next to it was named, so the refused one had its turn. */
-    expect(named.hasAttribute('data-vm-motion'), `${ON}: CONTROL, the plain scrub was named`).to.equal(true);
-    expect(el.hasAttribute('data-vm-motion'), `${ON}: the inertia value is held, unnamed`).to.equal(false);
+    return { el, named, seen };
   } finally {
     console.warn = warn;
   }
+};
+
+it('a key only the full driver runs is refused: the element is never named', async () => {
+  const { el, named } = await refuse();
+  /** Control: an acceptable value next to it was named, so the refused one had its turn. */
+  expect(named.hasAttribute('data-vm-motion'), `${ON}: CONTROL, the plain scrub was named`).to.equal(true);
+  expect(el.hasAttribute('data-vm-motion'), `${ON}: the inertia value is held, unnamed`).to.equal(false);
+});
+
+it('development says which key the full driver runs, once, and the plain scrub beside it says nothing', async () => {
+  const { seen } = await refuse();
   const said = seen.filter((w) => w.includes('motion-key-other-driver'));
   expect(said.length, `${ON}: development says it once: ${seen.join(' | ')}`).to.equal(1);
   expect(said[0], `${ON}: and names the key`).to.match(/inertia/);
@@ -146,8 +156,8 @@ const reduceRule = (name) => {
  * driver is the reference: it is the one whose scrub the rest of motion's suites pin.
  */
 const DRIVERS = {
-  full: ['vera-motion-scroll.js', 'scroll'],
-  lean: ['vera-motion-scroll-css.js', 'scrollCss'],
+  full: ['vera-motion-scroll', 'scroll'],
+  lean: ['vera-motion-scroll-css', 'scrollCss'],
 };
 const CORPUS = [
   `{ play: 'scroll', keyframes: { opacity: '0, 1' } }`,
@@ -160,7 +170,12 @@ const CORPUS = [
 ];
 /** Each value's range ends as the full driver resolves them (runtime.ts alignmentAt): [e1, p1, e2, p2]. */
 const ENDS = [[0, 1, 1, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 0.8, 1, 0.2], [0, 0.7, 0, 0.3]];
-const dist = (file) => new URL(`../../packages/${file}`, import.meta.url).href;
+/**
+ * The build this pass loaded, read from where this file's own scroll-css import came from: the production pass rewrites
+ * it to the `.min` bundle and refuses development paths, so each page imports the same build this file runs on.
+ */
+const MIN = performance.getEntriesByType('resource').some((e) => new URL(e.name).pathname.endsWith('/motion/dist/vera-motion-scroll-css.min.js'));
+const dist = (pkg, name) => new URL(`../../packages/${pkg}/dist/${MIN ? `${name}.min.js` : `development/${name}.js`}`, import.meta.url).href;
 
 /** A page wiring one driver, with each corpus value on its own element, at one place and size. */
 const page = async (driver) => {
@@ -169,13 +184,17 @@ const page = async (driver) => {
   frameEl.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px;border:0;';
   const els = CORPUS.map((value, i) => `<div id="e${i}" data-vd-motion="${value}" style="position:absolute;top:${900 + i * 10}px;left:${i * 50}px;width:40px;height:200px"></div>`).join('');
   frameEl.srcdoc = `<!doctype html><body style="margin:0"><div style="position:relative;height:3000px">${els}</div>` +
-    `<script type="module">import { wireDirectives } from '${dist('directives/dist/development/vera-directives-core.js')}';` +
-    `import { motion } from '${dist('motion/dist/development/vera-motion-host.js')}';` +
-    `import { ${name} } from '${dist(`motion/dist/development/${file}`)}';` +
+    `<script type="module">import { wireDirectives } from '${dist('directives', 'vera-directives-core')}';` +
+    `import { motion } from '${dist('motion', 'vera-motion-host')}';` +
+    `import { ${name} } from '${dist('motion', file)}';` +
     `wireDirectives([motion, ${name}]); window.wired = true;</` + `script>`;
   document.body.appendChild(frameEl);
   await until(() => frameEl.contentWindow?.wired === true && CORPUS.every((_, i) => frameEl.contentDocument.getElementById(`e${i}`)?.hasAttribute('data-vm-motion')),
     `${ON}: the ${driver} page wired and named every element`, 5000);
+  /** Control: the page loaded its three bundles, each of the build this file runs on. */
+  const loaded = frameEl.contentWindow.performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname).filter((n) => n.includes('/packages/'));
+  const built = MIN ? /\/dist\/vera-[a-z-]+\.min\.js$/ : /\/dist\/development\/vera-[a-z-]+\.js$/;
+  expect(loaded.length === 3 && loaded.every((n) => built.test(n)), `${ON}: the ${driver} page loaded ${MIN ? 'min' : 'development'}: ${loaded.join(', ')}`).to.equal(true);
   return frameEl;
 };
 

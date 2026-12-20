@@ -149,6 +149,7 @@ export const PRODUCTION_SKIPS = [
   { file: 'tests/browser/motion-host.test.js', title: 'every reduced-motion rule carries the force exclusion, and the no-script rules do not', why: "the host writes the force exclusion only under __DEV__: in production a reduced rule is its bare selector, so nothing can unset it (host/deliver.ts unforced)" },
   { file: 'tests/browser/motion-starter.test.js', title: 'one kernel on the page: no kernel-twice said', why: 'kernel-twice is said only under __DEV__ (directives/src/kernel.ts reportTwice): in production nothing is said either way' },
   { file: 'tests/browser/motion-starter.test.js', title: 'CONTROL: directives-core loaded beside the starter is a second kernel, and says kernel-twice', why: 'kernel-twice is said only under __DEV__ (directives/src/kernel.ts reportTwice): in production the second kernel is silent' },
+  { file: 'tests/browser/motion-scroll-css.test.js', title: 'development says which key the full driver runs, once, and the plain scrub beside it says nothing', why: 'motion-key-other-driver is said only under __DEV__ (motion/src/diagnostics.ts): in production the key is refused unsaid, which the row before it reads in both builds' },
 ];
 const productionSkips = async (ctx, next) => {
   if (ctx.path !== '/production-skips') return next();
