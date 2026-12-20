@@ -41,7 +41,8 @@ const READS = 3;
 const READ_ROW_MS = READS * 4000;
 /**
  * The late row's block, in the frame the first child (2) is seen leaving on the way back: longer than a step (60 ms), so
- * the next child (1, a step later) is first seen after it, and shorter than two steps less a frame, so 0 is not.
+ * the next child (1, a step later) is first seen after it. A loaded runner stretches the frame further (CI's Firefox
+ * measured 213 ms for it, 2026-12-20) and 0 is then late too: the row asserts that 1 is late, not that it is alone.
  */
 const LATE_FRAME_MS = 90;
 /**
@@ -336,6 +337,13 @@ it('every read late fails the case as unreadable: a frame of more than a step be
   const r = await readCase(c, { block: LATE_FRAME_MS });
   expect(r.verdict, `${ON}: no read decided the order (${r.tiedReads.join('; ')})`).to.equal('tied');
   expect(r.tiedReads, `${ON}: one note per late read`).to.have.lengthOf(READS);
-  for (const note of r.tiedReads) expect(note, `${ON}: the note names 1 seen late on the way back, and only 1`).to.match(/late in \[[^\]]*\], back \[\{"child":1,"frameMs":\d+\}\]$/);
+  const stepMs = (parseFloat(c.stagger) / 100) * c.play * 1000;
+  for (const note of r.tiedReads) {
+    /** The note ends with the way back's late children, as JSON: 1, the child the long frame holds back, is among them
+     *  (0 may join it on a slower runner), and each was seen within a frame of a frame of at least a step. */
+    const back = JSON.parse(note.slice(note.lastIndexOf('back [') + 'back '.length));
+    expect(back.some((l) => l.child === 1), `${ON}: 1 is late on the way back (${note})`).to.equal(true);
+    for (const l of back) expect(l.frameMs, `${ON}: child ${l.child} late after a frame of at least a step (${note})`).to.be.at.least(stepMs);
+  }
   expect(unreadable(r).message, `${ON}: the case row fails, by name`).to.match(/unreadable: 3 reads in a row tied, blind or late/);
 });
