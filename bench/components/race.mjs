@@ -3105,7 +3105,8 @@ if (!balance.equal) throw new Error('[vera] the page order is not balanced: the 
  *
  *  A sampler process reads it every few seconds for the whole run, and a round prints its latest line: a read made
  *  between pages left a gap of a second or two before each round's first page, which then ran 14 to 20% faster than
- *  its arm's median (select, Chromium, 32 pages per arm; 1.4% without the read), widening every arm's spread. */
+ *  its arm's median (select, Chromium, 32 pages per arm; 1.4% without the read), widening every arm's spread. The
+ *  sampler runs at Idle priority, so a page never waits on it. */
 const LOAD_PS = String.raw`$s = (Get-Counter '\Process(*)\% Processor Time','\PhysicalDisk(_Total)\Current Disk Queue Length','\Memory\Available MBytes' -ErrorAction SilentlyContinue).CounterSamples
 $p = $s | Where-Object { $_.Path -like '*\process(*' -and $_.InstanceName -notin '_total','idle' } | Sort-Object CookedValue -Descending
 $n = [int]$env:NUMBER_OF_PROCESSORS
@@ -3118,7 +3119,7 @@ if (-not $bg) { $bg = 'none' }
 /** The sampler's latest line; null where there is no sampler (not Windows). */
 let latestLoad = null;
 if (process.platform === 'win32') {
-  const sampler = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `while ($true) {\n${LOAD_PS}\nStart-Sleep -Seconds 2\n}`], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const sampler = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Id $PID).PriorityClass = 'Idle'\nwhile ($true) {\n${LOAD_PS}\nStart-Sleep -Seconds 2\n}`], { stdio: ['ignore', 'pipe', 'ignore'] });
   let pending = '';
   sampler.stdout.setEncoding('utf8');
   sampler.stdout.on('data', (chunk) => {
