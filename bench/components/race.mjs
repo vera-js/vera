@@ -46,6 +46,9 @@
  *   not what they match: the rules' match counts are compared by position, the same number of rules and the same
  *   count at each, without their selector text, and each rewritten selector is printed beside the base's. The
  *   computed style of every element is still compared in full, so a rule that matches other elements still voids.
+ *   `candLookDropped: [selector, …]`, written before the data, names a rule of the base's look that the cut removes: it
+ *   must be in the base's look and match nothing there, and be gone from the candidate's, else the CAND lines are void;
+ *   it leaves the base's list before the comparison by position. A name the base's look does not hold refuses the run.
  *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms; `verdict`, the default with a candidate (see ARMS_MODE below).
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
  *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
@@ -1973,6 +1976,8 @@ import TextField from '@mui/material/TextField';`,
     n: 300,
     /** A cut that keys the look's display rules on the hidden attribute rewrites their selectors, not what they match. */
     candLookSelectors: 'counts',
+    /** And that removes the host's own hidden rule, which the display rule's key now does the work of. */
+    candLookDropped: [':where([data-vera-file-input-host][hidden]:not([hidden="until-found"]))'],
     role: null,
     atStop: '[data-race-trigger] input[type="file"]',
     name: null,
@@ -3035,10 +3040,22 @@ window.ready = true;
       const cand = await read(`${lookArm} cand`, process.env.VERA_RACE_CAND_LOOK_PLANT === '1');
       const allows = race.candLookAllows ?? [];
       const selectors = race.candLookSelectors ?? 'text';
-      candLookFailed.push(...drawnApart(`${lookArm} cand`, cand, vera, allows, selectors));
+      /** A `counts` line's selector: the line reads `<count> <selector>`. */
+      const selectorOf = (line) => line.slice(line.indexOf(' ') + 1);
+      const dropped = race.candLookDropped ?? [];
+      for (const name of dropped) {
+        const held = vera.counts.filter((line) => selectorOf(line) === name);
+        if (held.length !== 1) throw new Error(`candLookDropped: ${lookArm}'s look holds ${held.length} rules named ${name}, not one`);
+        if (!held[0].startsWith('0 ')) candLookFailed.push(`LOOK: the dropped rule matches on ${lookArm}: ${held[0]}`);
+        if (cand.counts.some((line) => selectorOf(line) === name)) candLookFailed.push(`LOOK: the dropped rule is still in ${lookArm} cand: ${name}`);
+      }
+      if (dropped.length) console.log(`LOOK cand drops (declared by the race): ${dropped.join('; ')}`);
+      /** The base as the candidate is compared against: without the rules the cut removes. */
+      const kept = dropped.length === 0 ? vera : { ...vera, counts: vera.counts.filter((line) => !dropped.includes(selectorOf(line))) };
+      candLookFailed.push(...drawnApart(`${lookArm} cand`, cand, kept, allows, selectors));
       if (selectors === 'counts') {
-        const rewritten = vera.counts.flatMap((line, i) => (cand.counts[i] === line ? [] : [`  ${i + 1}: ${line}\n     here ${cand.counts[i] ?? '(none)'}`]));
-        for (let i = vera.counts.length; i < cand.counts.length; i++) rewritten.push(`  extra ${i + 1}: ${cand.counts[i]}`);
+        const rewritten = kept.counts.flatMap((line, i) => (cand.counts[i] === line ? [] : [`  ${i + 1}: ${line}\n     here ${cand.counts[i] ?? '(none)'}`]));
+        for (let i = kept.counts.length; i < cand.counts.length; i++) rewritten.push(`  extra ${i + 1}: ${cand.counts[i]}`);
         console.log(`LOOK cand selectors (declared by the race): counts by position, ${rewritten.length ? `${rewritten.length} rewritten:\n${rewritten.join('\n')}` : 'none rewritten'}`);
       }
       /** Each allowed property, and whether the candidate's differs from the base's on any element: an unchanged one is a stale entry. */
