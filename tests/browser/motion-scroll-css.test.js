@@ -105,13 +105,25 @@ it('a range the full driver refuses is refused here too: a pair that only ever r
 });
 
 it('a key only the full driver runs is refused: the element is never named, and development says which', async () => {
-  const el = document.createElement('div');
-  el.setAttribute('data-vd-motion', `{ play: 'scroll', inertia: 0.2, keyframes: { opacity: '0, 1' } }`);
-  pad.appendChild(el);
-  const named = await scrub(SCRUB, 1600);
-  /** Control: an acceptable value next to it was named, so the refused one had its turn. */
-  expect(named.hasAttribute('data-vm-motion'), `${ON}: CONTROL, the plain scrub was named`).to.equal(true);
-  expect(el.hasAttribute('data-vm-motion'), `${ON}: the inertia value is held, unnamed`).to.equal(false);
+  /** This file loads the development build, so the refusal is said: every warning from the append to the control's name. */
+  const seen = [];
+  const warn = console.warn;
+  console.warn = (...args) => seen.push(args.map(String).join(' '));
+  try {
+    const el = document.createElement('div');
+    el.setAttribute('data-vd-motion', `{ play: 'scroll', inertia: 0.2, keyframes: { opacity: '0, 1' } }`);
+    pad.appendChild(el);
+    const named = await scrub(SCRUB, 1600);
+    /** Control: an acceptable value next to it was named, so the refused one had its turn. */
+    expect(named.hasAttribute('data-vm-motion'), `${ON}: CONTROL, the plain scrub was named`).to.equal(true);
+    expect(el.hasAttribute('data-vm-motion'), `${ON}: the inertia value is held, unnamed`).to.equal(false);
+  } finally {
+    console.warn = warn;
+  }
+  const said = seen.filter((w) => w.includes('motion-key-other-driver'));
+  expect(said.length, `${ON}: development says it once: ${seen.join(' | ')}`).to.equal(1);
+  expect(said[0], `${ON}: and names the key`).to.match(/inertia/);
+  expect(seen.length, `${ON}: CONTROL, the plain scrub beside it says nothing: ${seen.join(' | ')}`).to.equal(1);
 });
 
 /** Reduced motion and `hold: 'start'` are read from the rule the driver writes for that query: a page cannot switch the
