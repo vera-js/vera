@@ -34,11 +34,22 @@ const TOKENS_SOURCE = join(ROOT, 'packages/components-utils/src/tokens.ts');
 /** The shared tokens, read from tokens.ts's own constants: name → its full `var(--vera-name,default)` text. */
 export const sharedTokens = (text) => {
   const tokens = new Map();
-  for (const [, value] of text.matchAll(/export const [A-Z_]+ = (?:'([^']*)'|`[^`]*`);/g)) if (value) tokens.set(/^var\(--vera-([a-z-]+),/.exec(value)[1], value);
+  for (const [, constant, value] of text.matchAll(/export const ([A-Z_]+) = (?:'([^']*)'|`[^`]*`);/g)) {
+    if (!value) continue;
+    /** tokens.ts holds the shared custom properties only: anything else it exports is named, not read as a token. */
+    const name = /^var\(--vera-([a-z-]+),/.exec(value)?.[1];
+    if (name === undefined) throw new Error(`tokens.ts exports ${constant}, which is not a var(--vera-*) token`);
+    tokens.set(name, value);
+  }
   /** FOCUS is a template (it embeds ACCENT): its name only; its default is the accent's, checked through ACCENT. */
   for (const [, name] of text.matchAll(/export const [A-Z_]+ = `var\(--vera-([a-z-]+),/g)) tokens.set(name, null);
   return tokens;
 };
+
+test('PLANT: tokens.ts exporting something that is not a token is named by sharedTokens', () => {
+  assert.equal(sharedTokens("export const ACCENT = 'var(--vera-accent,blue)';").get('accent'), 'var(--vera-accent,blue)', 'CONTROL: a token is read');
+  assert.throws(() => sharedTokens("export const SHOWN = ':is(:not([hidden]))';"), /tokens\.ts exports SHOWN, which is not a var\(--vera-\*\) token/);
+});
 
 /** Each `var(--vera-<name>,<fallback>)` in `text`, with its whole text, parentheses balanced. */
 export const tokenReads = (text) => {
