@@ -167,27 +167,27 @@ const EDIT_SHADOW_ROOT = 1;
  */
 const closeTo = (opens: Open[], name: string): number => {
   let at = opens.length - 1;
-  /** Whether the walk has passed an integration point (an entry of space `'html'`), where HTML may be open untracked. */
-  let point = false;
-  while (at >= 0 && opens[at].name !== name && (opens[at].name !== 'template' || opens[at].space === 'svg' || opens[at].space === 'math') && !holdsText(opens[at])) {
-    if (opens[at].space === 'html') point = true;
-    at--;
-  }
-  if (at < 0 || opens[at].name !== name) return -1;
-  return point && (opens[at].space === 'svg' || opens[at].space === 'math') ? UNSURE - at : at;
+  while (at >= 0 && opens[at].name !== name && (opens[at].name !== 'template' || opens[at].space === 'svg' || opens[at].space === 'math') && !holdsText(opens[at])) at--;
+  return at >= 0 && opens[at].name === name ? at : -1;
 };
 
 /**
- * **`closeTo`'s answer when the parser may have gone either way** (2026-12-20, a rotated-seed find). An end tag naming a
- * foreign element below an integration point closes it only if nothing but foreign elements and the point is open
+ * **Whether `closeTo`'s match at `at` is one the parser may have left open** (2026-12-20, a rotated-seed find). An end
+ * tag naming a foreign element below an integration point closes it only if nothing but foreign elements and the point is open
  * above it: the parser's foreign-content walk hands the tag to the HTML rules at the first HTML element, and those never
  * close a foreign one, so the tag is ignored. The scan does not track every HTML element opened at a point (a `<p>` is
  * not), so it cannot tell `<math><mi><svg><style></math>` (closed) from `<math><mi><p><svg><style></math>` (ignored,
  * still in SVG). The namespace becomes UNKNOWN there, as for the other end tags it cannot place (see `structural`), at
  * the deeper of the two readings' foreign depths: raw text read where the parser reads markup is what lets a value's
- * markup run, so a depth either reading has in foreign content wins. Answered as `UNSURE - at`, the match's index kept.
+ * markup run, so a depth either reading has in foreign content wins. Asked by `scanTag` only when the match is not the
+ * innermost entry, so the close every end tag takes is unchanged (counted, 2026-12-20: the check inside `closeTo`'s
+ * walk cost a scan of end tags +0.6% instructions, and after it +3.0%).
  */
-const UNSURE = -2;
+const unsure = (opens: Open[], at: number): boolean => {
+  if (opens[at].space !== 'svg' && opens[at].space !== 'math') return false;
+  for (let i = at + 1; i < opens.length; i++) if (opens[i].space === 'html') return true;
+  return false;
+};
 
 /**
  * **A text element tracked where the parse is not certain holds until its own end tag** — see `structural`, which
@@ -910,12 +910,11 @@ export const scanTag = (text: string, state: ScanState, edits?: number[], tags?:
          * kept by hand, which a close that also closes a template inside it would leave wrong.
          */
         const at = closeTo(opens, tagName);
-        if (at <= UNSURE) {
-          const closed = opens[UNSURE - at]!.foreign;
+        if (at !== -1 && at < opens.length - 1 && unsure(opens, at)) {
+          const closed = opens[at].foreign;
           if (closed > foreign) foreign = closed;
           opens.push({ name: '', foreign, inert, space: '?' });
-        }
-        else if (at !== -1) {
+        } else if (at !== -1) {
           foreign = opens[at].foreign;
           /** How deep inside nested `<template>` content this is: what it was before the closed element opened. */
           inert = opens[at].inert;
