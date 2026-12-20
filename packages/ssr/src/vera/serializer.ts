@@ -241,7 +241,8 @@ const joinValue = (pieces: readonly string[], values: readonly unknown[], i: num
  * Refused at plan time, from statics only: no value ever reaches the message.
  */
 const NAME_CHAR_BEFORE = /[^\t\n\f\r "'>=/]$/;
-const NAME_CHAR_AFTER = /^(?:[^\t\n\f\r "'>=/]|[ \t\n\f\r]*=)/;
+/** After the hole, the renderer's `NAME_AFTER` exactly: quotes are name characters there (the engines' tokenizer). */
+const NAME_CHAR_AFTER = /^(?:[^\t\n\f\r >=/]|[ \t\n\f\r]*=)/;
 /**
  * **A bound `color`, `face` or `size` on a `<font>` in SVG or MathML** — said once per template (`site`, its `strings`),
  * from compile, so nothing per render. The client's parse of the template sees a marker where a bound attribute goes,
@@ -283,7 +284,7 @@ const scriptBinding = (kind: string, name: string, written: string): typeof DROP
 };
 const nameHole = (before: string, after: string): never => {
   const prefix = (/[^\t\n\f\r "'>=/]*$/.exec(before) ?? [''])[0];
-  const suffix = (/^[^\t\n\f\r "'>=/]*/.exec(after) ?? [''])[0];
+  const suffix = (/^[^\t\n\f\r >=/]*/.exec(after) ?? [''])[0];
   const value = /^[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)("?)|'([^']*)('?)|([^\t\n\f\r >]*))/.exec(after.slice(suffix.length));
   const given =
     value === null ? "''" : value[2] === '"' ? JSON.stringify(value[1]) : value[4] === "'" ? JSON.stringify(value[3]) : value[5] ? JSON.stringify(value[5]) : '…';
