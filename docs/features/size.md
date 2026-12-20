@@ -123,8 +123,8 @@ describing the bytes honestly.)*
 | Module | gzip | |
 | --- | ---: | --- |
 | `@verajs/core` | 8 413 B | state (incl. Map and Set), hooks, lifecycle, render |
-| `@verajs/lite` | 4 315 B | the lite tier: `define`, `signal`, `html`, a renderer that patches in place |
-| `@verajs/static` | 1 777 B | the static tier: `define` and `html` rendered once into markup, values never code |
+| `@verajs/lite` | 4 316 B | the lite tier: `define`, `signal`, `html`, a renderer that patches in place |
+| `@verajs/static` | 1 783 B | the static tier: `define` and `html` rendered once into markup, values never code |
 | `@verajs/renderer` | 6 585 B | keyed template renderer, refs, `hold` |
 | `@verajs/router` | 4 637 B | nested routes, params, wildcards, redirects, scroll memory |
 | `@verajs/autoloader` | 1 911 B | lazy component discovery |

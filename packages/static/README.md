@@ -63,7 +63,8 @@ each value landed is judged from what the parser built — never guessed from th
   writes no `.prop` or `!live` binding at all.
 - **Refused**, coded `static-hole`, in every build: a value in a tag or attribute NAME, or inside any other `<script>` (an
   SVG one too), `<iframe>`, `<noscript>`, `<template>` or the obsolete raw-text elements — and a value the HTML parser
-  would drop (the second occurrence of a duplicated attribute): every value written must land. Data shaped like a template
+  would drop (the second occurrence of a duplicated attribute), or one in an attribute whose name starts with `=` (tag soup such
+  as `<p =x=${…}>`, a name no browser's `setAttribute` takes): every value written must land. Data shaped like a template
   (JSON) is text, never markup. An `<iframe>` is set through its attributes (`src`, `title`), which work here; a `<noscript>` shows only with scripting off, when this tier never runs, so it belongs in the served page (or `@verajs/ssr`).
 
 **Development says core's warnings in core's words** where a value renders as it does in core but is probably a

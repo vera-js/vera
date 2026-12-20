@@ -114,19 +114,17 @@ const check = (parent: Node, seen: boolean[], found: Found[], written: (string |
       for (const { name, value } of [...element.attributes]) {
         const [statics, at] = mark(value, VALUE_MARK, seen, written);
         if (at === -1) continue;
-        /**
-         * A name the DOM will not take: tag soup makes names `setAttribute` throws on, and a bound value is written by its
-         * name. Chromium 159, Firefox 159 and WebKit 27.2 refuse exactly those starting with `=` (probed 2026-12-20 over 41
-         * parser-made names); refused here, at the first parse, rather than thrown uncoded at the first commit.
-         */
-        if (name[0] === '=') refuse();
         carries = true;
         let bound = name;
         /**
          * A sigil binding, or `on` + a capital (`onClick=${fn}`, React muscle memory): core's rule, the renderer's own test
          * on the WRITTEN name, an event named by the rest, lowercased (Brian, 2026-11-17; parity rows in tests/lite.test.mjs).
+         * And a name starting with `=` (tag soup, `<p =x=${…}>`): no engine's `setAttribute` takes it (Chromium 159,
+         * Firefox 159 and WebKit 27.2 refuse exactly those, probed 2026-12-20 over 41 parser-made names), and the written
+         * name never holds a `=` (`WRITTEN_NAME`), so the name check below always refuses it, at the first parse, coded,
+         * where it threw uncoded at the first commit (one byte where a check of its own cost eight).
          */
-        if (/^[@.!?]/.test(name) || /^on[A-Z]/.test(written[at]!)) {
+        if (/^[@.!?=]/.test(name) || /^on[A-Z]/.test(written[at]!)) {
           bound = written[at]!;
           if (bound.toLowerCase() !== name) refuse();
           if (bound[0] === 'o') bound = `@${name.slice(2)}`;

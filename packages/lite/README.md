@@ -68,8 +68,8 @@ document.body.append(document.createElement('dot-row'));
 ```
 
 **The HTML parser judges every template, once.** A hole the parser would move or drop (a `<div>` inside `<select>`, a
-duplicate attribute, a hole inside a comment, `<noscript>`, `<iframe>` or `<template>`) is refused
-(`tier-hole-position`), and so is a template that ends inside a tag (`unfinished-tag`). An `<iframe>` is set through its attributes (`src`, `title`), which work here; a `<noscript>` shows only with scripting off, when this tier never runs, so it belongs in the served page (or `@verajs/ssr`). A binding's name is checked
+duplicate attribute, a hole inside a comment, `<noscript>`, `<iframe>` or `<template>`, a value in an attribute whose name
+starts with `=`, tag soup no browser takes as a name) is refused (`tier-hole-position`), and so is a template that ends inside a tag (`unfinished-tag`). An `<iframe>` is set through its attributes (`src`, `title`), which work here; a `<noscript>` shows only with scripting off, when this tier never runs, so it belongs in the served page (or `@verajs/ssr`). A binding's name is checked
 against the parser's, which lowercases only ASCII, so a `.prop` or event name with a non-ASCII capital letter is refused
 (`@verajs/core` binds it).
 In development, a binding inside an SVG or MathML `<title>` or `<style>` beside an element there is refused

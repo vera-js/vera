@@ -8,7 +8,7 @@
  *    hold a space, quote, `>`, `=` or `<` and none can make structure — and wrapped in two SENTINELS (U+0001, U+0002;
  *    an encoded value never holds one), so the parse shows where every value landed.
  * 2. **Judge** (`judge`): the markup parsed once in a `<template>` (it is parsed once anyway), and walked. A value in an
- *    element or attribute NAME or the content of a non-JSON `<script>`, `iframe`,
+ *    element or attribute NAME, under an attribute name no engine takes back (a leading `=`), or the content of a non-JSON `<script>`, `iframe`,
  *    `noscript`, the obsolete raw-text four or a `<template>` is REFUSED (`static-hole`); an event-handler or `srcdoc`
  *    attribute holding one is left out (core's and lite's rule); in a URL attribute its whole
  *    decoded value is checked for `javascript:` and removed when it is one; in an HTML `style` or JSON data block (raw

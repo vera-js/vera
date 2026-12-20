@@ -7,12 +7,12 @@
       "gzip": 8413
     },
     "lite": {
-      "raw": 9913,
-      "gzip": 4315
+      "raw": 9914,
+      "gzip": 4316
     },
     "static": {
-      "raw": 3579,
-      "gzip": 1777
+      "raw": 3598,
+      "gzip": 1783
     },
     "renderer": {
       "raw": 15767,

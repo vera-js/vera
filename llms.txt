@@ -427,7 +427,8 @@ document.body.append(document.createElement('lite-counter'));
   renders `[object Object]`, never converted; development says core's warnings (`boolean-child`, `attribute-value`,
   `not-a-listener`, `event-name-typo`).
 - **The parser judges every template once:** a hole it would move or drop (a `<div>` in `<select>`, a duplicate
-  attribute, a hole in a comment, `<noscript>`, `<iframe>` or `<template>`) is refused, coded `tier-hole-position`; a
+  attribute, a hole in a comment, `<noscript>`, `<iframe>` or `<template>`, a value under an attribute name starting with
+  `=`, which no browser takes) is refused, coded `tier-hole-position`; a
   template ending inside a tag, `unfinished-tag`. An `<iframe>` is set through its attributes (`src`, `title`), which work here; a `<noscript>` shows only with scripting off, when this tier never runs, so it belongs in the served page (or `@verajs/ssr`).
 - **The same refusals as `@verajs/core`, said the same way in development:** a `javascript:` URL in a URL-bearing
   attribute or property (the attribute removed), a bound inline-handler attribute (`onclick=${…}`: bind `@click=${…}` or
@@ -455,7 +456,7 @@ document.body.append(document.createElement('lite-counter'));
   checked item by item; `script-url` in development); an event-handler or `srcdoc` attribute, or a `<script>`'s `src`
   (SVG's `href`), holding a value is not written; in `<style>` or a JSON data block a value
   is text that cannot end the element. Refused (`static-hole`): a value the parser would drop (a duplicated attribute's
-  second occurrence), a value in a tag or attribute name, or inside another
+  second occurrence), a value in a tag or attribute name or under an attribute name starting with `=`, or inside another
   `<script>` (SVG too), `<iframe>`, `<noscript>`, `<template>` or an obsolete raw-text element. An `<iframe>` is set through its attributes (`src`, `title`), which work here; a `<noscript>` shows only with scripting off, when this tier never runs, so it belongs in the served page (or `@verajs/ssr`).
 - **Development says core's warnings in core's words**, once each: a boolean child renders as the word
   (`boolean-child`), an attribute's whole value that is not text (`attribute-value`). Production carries none.

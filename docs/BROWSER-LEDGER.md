@@ -598,6 +598,18 @@ from another machine, or after that is undone, has a variable changed.
   `\u00a0javascript:x` resolves to `…/%C2%A0javascript:x`). Consequence: a test judges a URL attribute by the parser
   (`tests/script-url.mjs`), never by `/^\s*javascript:/`, which reads U+00A0 as space and misses a control or a tab;
   the tiers' refusal already matched the parser (`tests/browser/lite.test.js`).
+- **`setAttribute` refuses exactly the parser-made attribute names that start with `=`; jsdom refuses many more.**
+  Playwright's Chromium 159.0.8154.6, Firefox 159.0 and WebKit 27.2 (headless) and jsdom 25.0.1, 2026-12-20: 41 names,
+  each first made by the parser (`<a NAME=x>` through a `<template>`'s `innerHTML`) and then passed to `setAttribute`,
+  with a control on each engine (`data-x` taken, `' '` refused). All three engines throw `InvalidCharacterError` on every
+  name starting with `=` (`=`, `="`, `='`, `=a`), the one character the tokenizer lets into a name (first, in the
+  before-attribute-name state) that the DOM's valid-attribute-name rule excludes. They take everything else the parser
+  made: a quote, `<`, `` ` ``, a leading digit, `-`, `.`, `@`, `?`, `!`, `#`, `$`, `·`, U+200B, a leading combining mark,
+  U+0001 and U+007F. jsdom applies XML's Name production, and refuses all of those but `_a`, `:a`, `a:b`, `a·`, `é`, `á`,
+  U+FFFD and an emoji. Consequence: `@verajs/static` (at render) and `@verajs/lite` (at a template's first parse) refuse
+  a value under a leading-`=` name, coded, instead of throwing uncoded; names only jsdom refuses are rendered, and the
+  placement fuzz counts a case that meets one as jsdom's (under 1%, by jsdom's own message), with a control that fails
+  once jsdom takes the names. `tests/browser/static.test.js` and `tests/browser/lite.test.js` pin both on all three engines.
 
 ## CSS and the cascade
 
