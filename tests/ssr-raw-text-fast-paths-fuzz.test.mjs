@@ -371,6 +371,31 @@ test('a `<script>` in `<noscript>` markup holds until its own end tag: a value a
   assert.equal(blockBefore(html), '', `served: ${html}`);
 });
 const FIELDS = ['inTag', 'phase', 'inValue', 'quote', 'rawTag', 'tagName', 'attrName', 'closing', 'inert', 'comment', 'textTag', 'foreign', 'attrRaw'];
+/**
+ * **An end tag past an integration point that the parser may ignore** (2026-12-20, seed 626093257 case 2953): the
+ * served page, read by the spec parser (jsdom's), holds no element a value's markup opened. A value is written where the
+ * parser reads text or markup with its `<` escaped; never raw where the parser reads markup.
+ */
+const UNSURE_ROWS = [
+  ['the found case', "<math><mi>\"><p title=\"<script type=application/json>\"><svg><style></math> data-x=\">\"<script type=application/json><script type=application/json><Script Type=\"module\">'<!-- <script type=application/json> --><script", 202],
+  ['an HTML element open at the point', '<math><mi><p><svg><style></math><style>', -1],
+  ['the same with a script', '<math><mi><p><svg><g></math><script>', -1],
+];
+for (const [name, text, cut] of UNSURE_ROWS)
+  test(`an end tag past an integration point opens nothing a value writes: ${name}`, () => {
+    const at = cut === -1 ? text.length : cut;
+    const strings = Object.assign([text.slice(0, at), text.slice(at)], { raw: [text.slice(0, at), text.slice(at)] });
+    let html;
+    try {
+      html = serializeTemplate({ _$litType$: 1, strings, values: ['</style></script><img id=hit>'] });
+    } catch (error) {
+      assert.match(String(error?.message), /\((?:ssr-[a-z-]+|tag-hole|script-hole)\)/, `refused, by a code: ${error?.message}`);
+      return;
+    }
+    const doc = new JSDOM(`<!doctype html><body>${html}`).window.document;
+    assert.equal(doc.getElementById('hit'), null, `${name}: the value opened an element: ${html}`);
+  });
+
 test('scanTag: carried across splits after a `>`, the state is the whole text\'s', () => {
   let compared = 0;
   let inValue = 0;
