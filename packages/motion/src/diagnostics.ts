@@ -140,9 +140,11 @@ export const PROSE: Record<string, Prose> = {
   'split-too-many': (mode, count, cap) => [
     `split="${mode}" would make ${count} pieces, over the ${cap} limit.`,
   ],
+  /** Said for a key only the full scroll driver runs, on a played element (the host) and on one ./scroll-css scrubs
+   *  (it refuses the full driver's keys): true for both, as the element HAS `play: 'scroll'` in the second. */
   'motion-key-other-driver': (key, module) => [
-    `"${key}" belongs to the ${module} driver, and this element is not scrubbed by scroll.`,
-    `To scrub it with scroll, give it play: 'scroll' and wire @verajs/motion/${module}; otherwise remove "${key}".`,
+    `"${key}" is run only by the full ${module} driver, which is not driving this element.`,
+    `To use it, give the element play: 'scroll' and wire @verajs/motion/${module} (not ./scroll-css); otherwise remove "${key}".`,
   ],
   'motion-unusable-value': (where) => [`${where}: not a value this key can use.`],
   'motion-quote-the-value': (where, key) => [

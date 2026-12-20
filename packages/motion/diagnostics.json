@@ -205,8 +205,8 @@
         "key",
         "module"
       ],
-      "message": "\"{key}\" belongs to the {module} driver, and this element is not scrubbed by scroll.",
-      "fix": "To scrub it with scroll, give it play: 'scroll' and wire @verajs/motion/{module}; otherwise remove \"{key}\"."
+      "message": "\"{key}\" is run only by the full {module} driver, which is not driving this element.",
+      "fix": "To use it, give the element play: 'scroll' and wire @verajs/motion/{module} (not ./scroll-css); otherwise remove \"{key}\"."
     },
     {
       "code": "motion-keyframes-not-object",

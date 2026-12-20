@@ -123,6 +123,7 @@ it('a key only the full driver runs is refused: the element is never named, and 
   const said = seen.filter((w) => w.includes('motion-key-other-driver'));
   expect(said.length, `${ON}: development says it once: ${seen.join(' | ')}`).to.equal(1);
   expect(said[0], `${ON}: and names the key`).to.match(/inertia/);
+  expect(said[0], `${ON}: and says only the full driver runs the key, not that the element is unscrubbed`).to.match(/is run only by the full scroll driver, which is not driving this element/);
   expect(seen.length, `${ON}: CONTROL, the plain scrub beside it says nothing: ${seen.join(' | ')}`).to.equal(1);
 });
 

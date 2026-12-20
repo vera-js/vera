@@ -109,7 +109,7 @@ test('each scroll key on a play element is named as the scroll driver\'s; the el
     const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
     assert.equal(p.el('a').hasAttribute('data-vm-motion'), true, `${key}: CONTROL, the play value still runs`);
     assert.deepEqual(codes(seen), isProduction ? [] : ['motion-key-other-driver'], `${key}: ${seen}`);
-    if (!isProduction) assert.match(seen[0], new RegExp(`"${key}" belongs to the scroll driver`), seen[0]);
+    if (!isProduction) assert.match(seen[0], new RegExp(`"${key}" is run only by the full scroll driver`), seen[0]);
     named++;
   }
   assert.equal(named, SCROLL_KEYS.length - Object.keys(CLASSIC_READ).length, 'CONTROL: every other scroll key was checked');
