@@ -199,6 +199,7 @@ const PACKAGES = {
   '@verajs/motion/host': 'motion/host',
   '@verajs/motion/transition': 'motion/transition',
   '@verajs/motion/scroll': 'motion/scroll',
+  '@verajs/motion/scroll-css': 'motion/scroll-css',
   '@verajs/motion/paint': 'motion/paint',
   '@verajs/motion/path': 'motion/path',
   '@verajs/motion/sequence': 'motion/sequence',

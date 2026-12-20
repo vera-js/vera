@@ -107,6 +107,17 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   this entry's own `wireFunctions`). A region of the page with its own axis, scroller or defaults is a
   `data-vd-motion-group` on a container. Its problems are reported once, in its own words; the host does not check a
   scroll element's keys.
+- **`./scroll-css` is the small scrub driver** (`wireDirectives([motion, scrollCss])`, in place of `scroll`). The
+  host compiles the element as it compiles a played one; the driver writes CSS only, one `@keyframes` per property run
+  on `animation-timeline: view()`, so no script runs per frame. It paints what `./scroll` paints over the element's own
+  pass through the viewport or a `scroll` range in the same grammar (`'top 80%, bottom 20%'`, read by the same parser),
+  `ease` included, and follows the scroll at once: `./scroll` eases each scrub toward the scroll position (its
+  `inertia`, about half a second to arrive on a 60 Hz screen), so pick `./scroll` for that glide. Reduced motion rests it
+  at `hold`, or where `./scroll` rests it with no script: centered when that point is the same at every element and
+  viewport size, as it is for the default range, else the end. The keys only the full driver runs (`anchor`, `pin`, the
+  inertia rates, `progress`, `stagger`, `when`, `run-once`) are refused by name (`motion-key-other-driver`), so the
+  element is held rather than half-animated. Chromium, Firefox and WebKit all run view timelines; an engine without them
+  shows the element's end, unmoving.
 - **A value that can load a URL is refused** (`url()`, `image-set()`, `image()`, `cross-fade()`, `element()`, `src()`,
   and any backslash escape), checked on what you wrote and again on what the stylesheet serialized. Pass
   `allowUrls: true` only for markup that is yours: an attribute that fetches can report that a page was viewed.

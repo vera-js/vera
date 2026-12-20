@@ -250,6 +250,7 @@ export const ENTRY = {
   'motion/host': ['motion', 'vera-motion-host'],
   'motion/transition': ['motion', 'vera-motion-transition'],
   'motion/scroll': ['motion', 'vera-motion-scroll'],
+  'motion/scroll-css': ['motion', 'vera-motion-scroll-css'],
   'motion/paint': ['motion', 'vera-motion-paint'],
   'motion/path': ['motion', 'vera-motion-path'],
   'motion/sequence': ['motion', 'vera-motion-sequence'],

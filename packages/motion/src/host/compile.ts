@@ -297,6 +297,21 @@ export const lineOf = (parsed: Record<string, string>): number | null => {
 };
 
 /**
+ * **A scrub's rest under reduced motion** (`hold: 'start' | 'end' | 0–1`), as a progress, or null when the element writes
+ * none (its driver then rests it centered in the viewport, the full scroll driver's default). A scrub has keyframes to stop
+ * at, so a progress between the ends is a rest point here, where a played transition refuses it.
+ */
+const scrubRest = (parsed: Record<string, string>, problem: Problem): number | null => {
+  const raw = parsed['hold'];
+  if (raw === undefined) return null;
+  const word = unquote(raw).trim();
+  const number = word === 'start' ? 0 : word === 'end' ? 1 : strictNumber(word);
+  if (number !== null && number >= 0 && number <= 1) return number;
+  if (__DEV__) problem('motion-setting-hold', ['hold']);
+  return null;
+};
+
+/**
  * **Whether a played element rests at its START under reduced motion** (`hold: 'start'`), compiled INTO the object so
  * it joins the rule name: a held motion's one reduce rule writes its base. Measured 2026-12-14 on renderHostMotion's
  * 100-element steady render: a per-element `data-vm-hold-start` mark with a second reduce rule for EVERY motion cost
@@ -433,7 +448,7 @@ export const compile = (
     timings.push(members.find((m) => m.timing)?.timing ?? ease);
   }
   if (!base.length) return null;
-  const compiled: Omit<MotionCompiled, 'held'> & { held?: true } = {
+  const compiled: Omit<MotionCompiled, 'held' | 'rest' | 'range'> & { held?: true; rest?: number; range?: string } = {
     base,
     on,
     play,
@@ -452,6 +467,12 @@ export const compile = (
    * arrow, built again on every compile, and compile runs at activation. Measured 2026-12-16, headed Chromium, 40 elements
    * activated on load: pasted read 4.59% slower than the build before this field changed, kept as a call 4.46% faster.
    */
-  if (/*@__NOINLINE__*/ holdsStart(parsed, problem)) compiled.held = true;
+  if (scrub) {
+    /** A scrub's rest, only when it writes one: an unheld scrub's object, and its name, carry no `rest`. */
+    const rest = /*@__NOINLINE__*/ scrubRest(parsed, problem);
+    if (rest !== null) compiled.rest = rest;
+    /** The range as written: its driver reads and refuses it (`scroll-css.ts`), so its parser is in that bundle alone. */
+    if (parsed['scroll'] !== undefined) compiled.range = unquote(parsed['scroll']);
+  } else if (/*@__NOINLINE__*/ holdsStart(parsed, problem)) compiled.held = true;
   return compiled;
 };

@@ -61,6 +61,7 @@ export const MODULES = [
   { pkg: 'motion-host', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host.min.js', what: 'the lean host — data-vd-motion compiled into content-named rules, on the kernel' },
   { pkg: 'motion-transition', dir: 'motion', dist: 'packages/motion/dist/vera-motion-transition.min.js', what: 'the play-once driver — the trigger and the transition rules' },
   { pkg: 'motion-scroll', dir: 'motion', dist: 'packages/motion/dist/vera-motion-scroll.min.js', what: 'the scrub driver — native view() where it can, one scroll variable where it cannot' },
+  { pkg: 'motion-scroll-css', dir: 'motion', dist: 'packages/motion/dist/vera-motion-scroll-css.min.js', what: 'the native-only scrub driver — view() through @keyframes, the finished state where an engine has none' },
   { pkg: 'motion-paint', dir: 'motion', dist: 'packages/motion/dist/vera-motion-paint.min.js', what: 'the paint vocabulary for scroll elements — rows handed to the scroll driver' },
   { pkg: 'motion-path', dir: 'motion', dist: 'packages/motion/dist/vera-motion-path.min.js', what: 'motion along a path for scroll elements — rows handed to the scroll driver' },
   { pkg: 'motion-sequence', dir: 'motion', dist: 'packages/motion/dist/vera-motion-sequence.min.js', what: 'an image sequence drawn by scroll — rows and its drawer handed to the scroll driver' },

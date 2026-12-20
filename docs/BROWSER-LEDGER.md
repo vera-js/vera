@@ -866,8 +866,16 @@ from another machine, or after that is undone, has a variable changed.
   element's seek animations (fill `both`, linear keyframes) paints opacity 0 → 1 and translate 100px → 0 at rest 0, 0.5
   and 1, for one animation and for a list of two. At −1 s the fill paints the end. In Chromium, an element marked
   native by hand (a `view()` timeline, running) computes `animation-timeline: auto` and rests at 0.5 all the same;
-  Firefox and WebKit have no view timelines here, so that row skips. Consequence: motion's reduced-motion rest is this one tail for every seek element, with no
+  Firefox and WebKit have no view timelines here, so that row skips. *(Marked 2026-12-19: wrong for these builds; Firefox
+  159 and WebKit 27 scrub `view()` timelines, entry below.)* Consequence: motion's reduced-motion rest is this one tail for every seek element, with no
   group count and no variable names; `tests/browser/motion-reduced-rest.test.js` pins it. (2026-12-14.)
+- **A `view()` timeline scrubs an animation by the element's place in the window in all three engines.** Chromium 159,
+  Firefox 159 and WebKit 27 (Playwright 1.65.1, headless, macOS): an element with `animation: <opacity 0 → 1> linear
+  both; animation-duration: auto; animation-timeline: view(); animation-range: cover` answers `CSS.supports('animation-
+  timeline: view()')` true, computes `animation-timeline: view()`, has one animation in `getAnimations()`, and computes
+  opacity 0, 0.25, 0.5, 0.75 and 1 (two frames after each scroll) at those shares of its `cover` range. Consequence: a scroll reveal can
+  be written as CSS alone in every engine the gate runs, with the scroll driver's script kept for the features a view
+  timeline cannot express. (2026-12-19.)
 
 - **Where the target itself runs past the viewport's edge, Chromium and WebKit keep a `position-area` layer on the
   target's edge, past the viewport; Firefox brings it inside.** Chromium 159, Firefox 159 and WebKit 27.2 (Playwright

@@ -269,6 +269,7 @@ const PINS = {
   'packages/motion/dist/vera-motion-ssr.min.js': 17, // 16 → 17 (2026-12-16): the reduced rest's staticRest, generate's one call, run once per motion; 15 → 16 (2026-12-07): renderMotion's pack registrar pastes register.ts's accept, run once per render
   'packages/motion/dist/vera-motion-stagger.min.js': 0,
   'packages/motion/dist/vera-motion-transition.min.js': 0,
+  'packages/motion/dist/vera-motion-scroll-css.min.js': 0, // the native-only scrub driver (2026-12-19): one rules writer, no pasted helper
   'packages/motion/dist/vera-motion-scroll.min.js': 39, // 37 → 39 (2026-12-16): the reduced rest's centeredRest (restElement's one call, per element at rest) and staticRest (generate's one call, once per motion), raced headed on three engines with the reduced rest; 38 → 37 (2026-12-13): activation in phases and the longhand split leave one fewer function the minifier pastes in place; 37 → 38 (2026-12-07): the driver's pack registrar pastes register.ts's accept, run once per pack; 2 → 36 → 37 (2026-12-07): the scrub driver IS the classic runtime now (internal's 33 + the retired pack's single-use glue, + taking the packs off the kernel); raced with the whole at the end
   'packages/motion/dist/vera-motion-paint.min.js': 0, // a pack: rows handed to the scroll driver (2026-12-07)
   'packages/motion/dist/vera-motion-path.min.js': 1, // a pack: rows handed to the scroll driver (2026-12-07)

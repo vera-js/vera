@@ -1030,6 +1030,12 @@ export type MotionCompiled = {
    *  one reduce rule it gets writes the base: no per-element mark and no second rule for every other element. Absent
    *  when not held, so an unheld motion's object is the one it was before holding existed. */
   readonly held?: true;
+  /** A scrub's rest under reduced motion, as a progress from 0 to 1 (`hold: 'start'` 0, `'end'` 1, or a number). Absent
+   *  when the element writes no `hold`, and on every played motion, so their objects and names are as before. */
+  readonly rest?: number;
+  /** A scrub's `scroll` range as written (`'top 80%, bottom 20%'`), for its driver to read. Absent on the default range
+   *  and on every played motion. */
+  readonly range?: string;
 };
 
 /** A stylesheet the host writes one root's rules into, and what it has already written there. */

@@ -51,6 +51,11 @@
       "development": "./dist/development/vera-motion-scroll.js",
       "default": "./dist/vera-motion-scroll.min.js"
     },
+    "./scroll-css": {
+      "types": "./dist/development/vera-motion-scroll-css.d.ts",
+      "development": "./dist/development/vera-motion-scroll-css.js",
+      "default": "./dist/vera-motion-scroll-css.min.js"
+    },
     "./paint": {
       "types": "./dist/development/vera-motion-paint.d.ts",
       "development": "./dist/development/vera-motion-paint.js",

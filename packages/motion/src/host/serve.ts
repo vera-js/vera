@@ -6,9 +6,10 @@
  * nothing twice, so a server-rendered page paints its resting state with no script, and the driver's no-script rule
  * (the played state under `(scripting: none)`) holds where the script never runs.
  *
- * A SCROLL element is not this pass's: the scroll driver is classic's scroll stack, and classic's `renderMotion` serves
- * it on the server (call it with `only`, below). One rule decides both sides, the host's `kindOf`, so no element is
- * served twice or by neither pass.
+ * A SCROLL element is this pass's when its driver compiles through the host (`./scroll-css`), and classic's
+ * `renderMotion`'s when its driver owns it whole (`./scroll`, classic's scroll stack: call that with `only`, below). One
+ * rule decides both sides, the host's `kindOf` and the driver's `attach`, as on the client, so no element is served twice
+ * or by neither pass.
  *
  * `wire` is the array the page hands `wireDirectives` (`[motion({ … }), transition, presets, …]`): the same
  * connectors, called with a server's seams, so the settings and vocabulary are the page's own. `motion(options)` sets
@@ -35,13 +36,19 @@ export type RenderHostMotionReport = {
 };
 
 /**
- * **The predicate classic's `renderMotion` takes as `only`**: whether the host would hand an element to a scroll driver,
- * decided by the host's own `read` and `kindOf`, the rule the client applies. Built once per page from the same `wire`.
- * A value `read` refuses belongs to neither pass, as on the client.
+ * **The predicate classic's `renderMotion` takes as `only`**: whether the host would hand an element whole to a scroll
+ * driver (`attach`), decided by the host's own `read` and `kindOf`, the rule the client applies. Built once per page from
+ * the same `wire`. A value `read` refuses belongs to neither pass, as on the client; with the CSS scroll driver wired,
+ * none is classic's, since `renderHostMotion` serves them.
  */
 export const scrollElements = (wire: readonly unknown[] = []): ((element: Element) => boolean) => {
-  const words = vocabulary(seamsFor(wire, []));
+  const seams = seamsFor(wire, []);
+  const words = vocabulary(seams);
+  /** Classic's unless a compiled scroll driver is wired: with none wired, as before the lean driver, classic decides. */
+  const lean = seams.seam('motion-driver-scroll') as MotionDriver | undefined;
+  const owned = lean === undefined || lean.attach !== undefined;
   return (element) => {
+    if (!owned) return false;
     const parsed = read(element.getAttribute('data-vd-motion') ?? '', words, () => {});
     return parsed !== null && kindOf(parsed) === 'scroll';
   };
@@ -84,7 +91,8 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
    * bare, keyed and with a line of its own serve one name and one sheet).
    */
   const words = vocabulary(seams);
-  const driver = seams.seam('motion-driver') as MotionDriver | undefined;
+  /** The client's two seams (`host.ts` SEAM), one per kind. */
+  const drivers = { play: seams.seam('motion-driver'), scroll: seams.seam('motion-driver-scroll') } as Record<'play' | 'scroll', MotionDriver | undefined>;
   const sheets = new Map<Document | ShadowRoot, { delivery: MotionDelivery; sheet: ReturnType<typeof textSheet> }>();
   let rendered = 0;
   let skipped = 0;
@@ -112,8 +120,11 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
         skipped++;
         continue;
       }
-      /** A scroll element is classic's `renderMotion`'s (above): not counted here, served there. */
-      if (kindOf(parsed) !== 'play') continue;
+      const kind = kindOf(parsed);
+      const driver = drivers[kind];
+      /** A scroll element its driver owns whole, or with no scroll driver wired, is classic's `renderMotion`'s (above):
+       *  not counted here, served there. */
+      if (kind === 'scroll' && (!driver || driver.attach)) continue;
       if (!driver) {
         /** A parent's setting waits for nothing, so it is skipped without a report. */
         if (/*@__NOINLINE__*/ isSetting(parsed) === false) problem('motion-no-driver', ['transition']);

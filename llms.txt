@@ -1674,6 +1674,13 @@ wireDirectives([motion({ play: 0.6 }), transition, scroll]);
   express (`anchor`, two `scroll` halves, an alignment); those run on the full motion runtime, its `pin`, `inertia` and
   the rest of its grammar included, with `scroll({ breakpoints, inertia, … })` for the page's defaults. Beside a timed
   `play`, `inertia` is refused (`motion-play-with-inertia`): the two name the same transition.
+- **`./scroll-css`** is the small scrub driver: wire `scrollCss` instead of `scroll` when no scrub on the page needs
+  the full driver's keys. It writes CSS only (`animation-timeline: view()`, no script per frame) and paints what
+  `./scroll` paints, over the element's pass through the viewport or a `scroll` range in its grammar
+  (`'top 80%, bottom 20%'`), but follows the scroll at once where `./scroll` eases toward it (`inertia`). Reduced motion
+  rests it at `hold`, or where `./scroll` rests it with no script (centered when that point is the same at every size).
+  The keys only the full driver runs (`anchor`, `pin`, `inertia`, `progress`, a stagger, `when`, `run-once`) are refused
+  by name (`motion-key-other-driver`). An engine without view timelines shows the end, unmoving.
 - **Opt-in modules:** `./presets` (`data-vd-motion="fade-up"`, or `{ preset: 'fade-up', … }` with your keys laid over
   it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), and for scroll elements `./paint`
   (colors), `./path` (`offset-path`), `./sequence` (an image sequence on a canvas) and `./split` (`data-vd-split`).
