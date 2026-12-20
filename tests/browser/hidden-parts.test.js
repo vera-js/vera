@@ -73,7 +73,8 @@ it("the stepper's buttons: hidden hides them, as input's README promises", async
 
 it("a split view's collapsed pane, hidden by the author, leaves no box", async () => {
   await mount('<vera-split-view sizes="200px 1fr" style="display:flex;inline-size:800px;block-size:200px"><nav data-vera-collapsible>A</nav><main>B</main></vera-split-view>');
-  const [pane, other] = box.querySelector('vera-split-view').children;
+  /** By tag: the view puts its divider between the panes, and takes it out once one pane is left. */
+  const [pane, other] = ['nav', 'main'].map((tag) => box.querySelector(`vera-split-view > ${tag}`));
   pane.setAttribute('data-vera-collapsed', '');
   await frames();
   expect([pane.getAttribute('data-vera-shut'), pane.getAttribute('hidden'), display(pane)], `${ON}: CONTROL, collapsed to nothing, the box kept for find-in-page`).to.deep.equal(['all', 'until-found', 'block']);
