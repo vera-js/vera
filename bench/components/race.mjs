@@ -3265,9 +3265,11 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const said = [];
     page.on('pageerror', (e) => said.push(e.message));
-    if (process.env.VERA_RACE_FRAME_PLANT === '1') await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
     await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
+    /** After the ready wait, which Playwright polls on frames: the plant stops the sample's own first frame, where a
+     *  hidden or sleeping page stalls. */
+    if (process.env.VERA_RACE_FRAME_PLANT === '1') await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
     const sampled = page.evaluate(async ([n, selector, ramp, settle, again, visible, frameLimit]) => {
       /** Two frames, then the settle; a page that draws no frame says so after `frameLimit` (FRAME_LIMIT_MS, above). */
       const framed = await new Promise((settled) => {
