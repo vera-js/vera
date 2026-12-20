@@ -160,7 +160,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/remote` | 4 185 B | the remote pack — server-driven interactions |
 | `@verajs/motion/ssr` | 14 242 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion` | 3 452 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
-| `@verajs/motion/transition` | 970 B | the play-once driver — the trigger and the transition rules |
+| `@verajs/motion/intersection` | 970 B | the play-once driver — the trigger and the transition rules |
 | `@verajs/motion/scroll` | 24 267 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
 | `@verajs/motion/paint` | 452 B | the paint vocabulary for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |

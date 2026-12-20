@@ -23,7 +23,7 @@
           imports: {
             '@verajs/directives/core': at('directives', 'vera-directives-core'),
             '@verajs/motion/host': at('motion', 'vera-motion-host'),
-            '@verajs/motion/transition': at('motion', 'vera-motion-transition'),
+            '@verajs/motion/intersection': at('motion', 'vera-motion-intersection'),
             '@verajs/motion/presets': at('motion', 'vera-motion-presets'),
             '@verajs/motion/springs': at('motion', 'vera-motion-springs'),
             '@verajs/motion/stagger': at('motion', 'vera-motion-stagger'),
@@ -121,11 +121,11 @@
       </demo-block>
       <pre class="panel mono">import { wireDirectives } from '@verajs/directives/core';
 import { motion } from '@verajs/motion/host';
-import { transition } from '@verajs/motion/transition';
+import { intersection } from '@verajs/motion/intersection';
 import { presets } from '@verajs/motion/presets';
 
-wireDirectives([motion, transition, presets]);</pre>
-      <size-panel modules="directives-core motion-host motion-transition motion-presets"></size-panel>
+wireDirectives([motion, intersection, presets]);</pre>
+      <size-panel modules="directives-core motion-host motion-intersection motion-presets"></size-panel>
     </template>
 
     <template data-route="/presets">
@@ -148,7 +148,7 @@ wireDirectives([motion, transition, presets]);</pre>
           <div class="box" data-vd-motion="blur-in">blur-in</div>
         </div>
       </demo-block>
-      <size-panel modules="directives-core motion-host motion-transition motion-presets"></size-panel>
+      <size-panel modules="directives-core motion-host motion-intersection motion-presets"></size-panel>
     </template>
 
     <template data-route="/keyframes">
@@ -163,7 +163,7 @@ wireDirectives([motion, transition, presets]);</pre>
       <demo-block caption="run-once: plays the first time, and stays played">
         <div class="box" data-vd-motion="{ keyframes: { opacity: '0, 1', scale: '0.6, 1' }, play: 0.5, 'run-once': true }">once</div>
       </demo-block>
-      <size-panel modules="directives-core motion-host motion-transition"></size-panel>
+      <size-panel modules="directives-core motion-host motion-intersection"></size-panel>
     </template>
 
     <template data-route="/springs">
@@ -178,7 +178,7 @@ wireDirectives([motion, transition, presets]);</pre>
           <div class="box" data-vd-motion="{ keyframes: { 'translate-x': '-80px, 0px', opacity: '0, 1' }, ease: 'cubic-bezier(0.34, 1.56, 0.64, 1)', play: 0.9 }">cubic-bezier</div>
         </div>
       </demo-block>
-      <size-panel modules="directives-core motion-host motion-transition motion-springs"></size-panel>
+      <size-panel modules="directives-core motion-host motion-intersection motion-springs"></size-panel>
     </template>
 
     <template data-route="/stagger">
@@ -196,7 +196,7 @@ wireDirectives([motion, transition, presets]);</pre>
           <li data-vd-motion="fade-left">five</li>
         </ul>
       </demo-block>
-      <size-panel modules="directives-core motion-host motion-transition motion-presets motion-stagger"></size-panel>
+      <size-panel modules="directives-core motion-host motion-intersection motion-presets motion-stagger"></size-panel>
     </template>
 
     <template data-route="/reduced">
@@ -232,7 +232,7 @@ wireDirectives([motion, transition, presets]);</pre>
       <h2>No driver wired</h2>
       <p>
         The frame below wires the host and presets but no driver. Its element waits, unmarked, and the development build
-        names the missing module; wiring <code>transition</code> later starts it.
+        names the missing module; wiring <code>intersection</code> later starts it.
       </p>
       <iframe class="no-driver" src="./no-driver.html" title="a page with no motion driver"></iframe>
     </template>

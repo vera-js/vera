@@ -4,8 +4,8 @@
  *
  *     import { wireDirectives } from '@verajs/directives/core';
  *     import { motion } from '@verajs/motion/host';
- *     import { transition } from '@verajs/motion/transition';
- *     wireDirectives([motion({ play: 0.6 }), transition]);
+ *     import { intersection } from '@verajs/motion/intersection';
+ *     wireDirectives([motion({ play: 0.6 }), intersection]);
  */
 export { motion } from './host/host.js';
 /** Show motion while the system asks for less, in development only; a no-op in production. */

@@ -94,7 +94,7 @@ export const STAGGER_PROPERTY = '--vm-so';
 /** A PLAYED stagger's delay on the way back, as a share of `play` (`parsed.staggerBack`): the transition rule's
  *  resting delay reads it, so the group leaves in mirrored order. */
 export const STAGGER_BACK_PROPERTY = '--vm-sb';
-/* A deliberate twin: the lean transition driver (host/transition.ts) names this property itself, so the full
+/* A deliberate twin: the lean intersection driver (host/intersection.ts) names this property itself, so the full
    engine's bytes stay as raced; tests/motion-host-twins.test.mjs holds the two equal. It goes when this engine is
    retired. */
 

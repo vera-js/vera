@@ -46,7 +46,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/directives/remote` | 10.09 KB | 4.09 KB |
 | `@verajs/motion/ssr` | 41.75 KB | 13.91 KB |
 | `@verajs/motion` | 7.32 KB | 3.37 KB |
-| `@verajs/motion/transition` | 1.97 KB | 970 B |
+| `@verajs/motion/intersection` | 1.97 KB | 970 B |
 | `@verajs/motion/scroll` | 71.51 KB | 23.70 KB |
 | `@verajs/motion/paint` | 668 B | 452 B |
 | `@verajs/motion/path` | 1.44 KB | 777 B |

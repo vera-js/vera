@@ -54,8 +54,9 @@ for (const c of fixture.cases) {
     await scrollTo(yAt(c.play ? -0.2 : 0));
     const play = c.play ?? `'scroll'`;
     /** A numeric play goes to the scroll driver only with a scroll grammar of its own (`kindOf`): a bare one is the
-     *  transition driver's, which this page does not wire, and the element would wait. `anchor: 'self'` is the element's
-     *  own transit, the same range `play: 'scroll'` scrubs, with one threshold (progress 0) and no exit line. */
+     *  intersection driver's, which this page does not wire, and the element would wait. `anchor: 'self'` is the
+     *  element's own transit, the same range `play: 'scroll'` scrubs, with one threshold (progress 0) and no exit
+     *  line. */
     const anchor = c.play ? `, anchor: 'self'` : '';
     const host = await mount(`<div data-vd-motion="{ play: ${play}${anchor}, keyframes: { opacity: '${opacity}' }, 'run-once': true, inertia: 0 }">x</div>`);
     const el = host.querySelector('div');

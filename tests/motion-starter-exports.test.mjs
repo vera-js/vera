@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load } from './dist.mjs';
 
-const FOUR = ['enableMotion', 'motion', 'presets', 'transition'];
+const FOUR = ['enableMotion', 'intersection', 'motion', 'presets'];
 
-test('the starter exports the kernel\'s names plus motion, enableMotion, transition and presets, nothing else', async () => {
+test('the starter exports the kernel\'s names plus motion, enableMotion, intersection and presets, nothing else', async () => {
   const kernel = Object.keys(await load('directives/core', '?starter-exports')).sort();
   const starter = Object.keys(await load('motion/starter', '?starter-exports')).sort();
   /** CONTROL: a scan that read nothing would compare two empty lists; the kernel has its six (wireDirectives … trust). */

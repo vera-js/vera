@@ -2,8 +2,8 @@
  * **The host picks the driver by the value's `play`, and a late driver starts only its own kind** (the first slice toward the scroll driver,
  * `packages/motion/src/host/host.ts` + `compile.ts`'s `read` / `kindOf`). `play: 'scroll'` asks the seam
  * `'motion-driver-scroll'`, anything else `'motion-driver'`; an element whose driver is not wired waits and is never
- * reinterpreted as the other kind (by design). Without the kinds, a transition wired late would have started a
- * scroll element as a play-once.
+ * reinterpreted as the other kind (by design). Without the kinds, an intersection driver wired late would have
+ * started a scroll element as a play-once.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -19,9 +19,9 @@ const page = async (body) => {
   const key = `?kind-${++count}`;
   const kernel = await load('directives/core', key);
   const { motion } = await load('motion/host', key);
-  const { transition } = await load('motion/transition', key);
+  const { intersection } = await load('motion/intersection', key);
   const doc = dom.window.document;
-  return { kernel, motion, transition, doc, el: (id) => doc.getElementById(id) };
+  return { kernel, motion, intersection, doc, el: (id) => doc.getElementById(id) };
 };
 
 const warnings = (fn) => {
@@ -48,7 +48,7 @@ const scrollDriver = (started) => (seams) => {
 
 test('a scroll value with only the play driver wired waits, unmarked, and names the scroll driver', async () => {
   const p = await page(`<div id="a" data-vd-motion="${PLAY}"></div><div id="s" data-vd-motion="${SCROLL}"></div>`);
-  const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+  const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
   assert.equal(p.el('a').hasAttribute('data-vm-motion'), true, 'CONTROL: the play value runs on the play driver');
   assert.equal(p.el('s').hasAttribute('data-vm-motion'), false, 'the scroll value is never played once');
   const named = seen.filter((w) => w.includes('motion-no-driver'));
@@ -60,7 +60,7 @@ test('a play driver wired late starts the play waiters and never a scroll waiter
   const p = await page(`<div id="a" data-vd-motion="${PLAY}"></div><div id="s" data-vd-motion="${SCROLL}"></div>`);
   warnings(() => p.kernel.wireDirectives(p.motion));
   assert.equal(p.el('a').hasAttribute('data-vm-motion'), false, 'CONTROL: with no driver, the play value waits');
-  const late = warnings(() => p.kernel.wireDirectives(p.transition));
+  const late = warnings(() => p.kernel.wireDirectives(p.intersection));
   assert.equal(p.el('a').hasAttribute('data-vm-motion'), true, 'the late play driver starts its own kind');
   assert.equal(p.el('s').hasAttribute('data-vm-motion'), false, 'and leaves the scroll waiter waiting');
   /** Until scroll compiles (the next slice), a refusal is the only trace of a play driver trying a scroll value. */
@@ -73,7 +73,7 @@ test('a scroll driver wired late is handed only the scroll waiters', async () =>
   const started = [];
   warnings(() => p.kernel.wireDirectives(scrollDriver(started)));
   assert.equal(p.el('a').hasAttribute('data-vm-motion'), false, 'the play waiter is not handed to the scroll driver');
-  warnings(() => p.kernel.wireDirectives(p.transition));
+  warnings(() => p.kernel.wireDirectives(p.intersection));
   assert.equal(p.el('a').hasAttribute('data-vm-motion'), true, 'CONTROL: the play waiter was still waiting for its own kind');
   assert.deepEqual(started.filter((id) => id === 'a'), [], 'the scroll driver never started the play element');
 });
@@ -106,7 +106,7 @@ test('each scroll key on a play element is named as the scroll driver\'s; the el
   for (const key of SCROLL_KEYS) {
     if (key in CLASSIC_READ) continue;
     const p = await page(`<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, ${key}: 'x' }"></div>`);
-    const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+    const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
     assert.equal(p.el('a').hasAttribute('data-vm-motion'), true, `${key}: CONTROL, the play value still runs`);
     assert.deepEqual(codes(seen), isProduction ? [] : ['motion-key-other-driver'], `${key}: ${seen}`);
     if (!isProduction) assert.match(seen[0], new RegExp(`"${key}" belongs to the scroll driver`), seen[0]);
@@ -118,7 +118,7 @@ test('each scroll key on a play element is named as the scroll driver\'s; the el
 test('scroll and anchor beside a played value are classic\'s trigger grammar, and inertia is classic\'s own refusal', async () => {
   for (const [key, reading] of Object.entries(CLASSIC_READ)) {
     const p = await page(`<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, ${key}: 'top 80%' }"></div>`);
-    const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+    const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
     if (reading === 'waits') {
       assert.equal(p.el('a').hasAttribute('data-vm-motion'), false, `${key}: waits for the scroll driver`);
       assert.deepEqual(codes(seen), isProduction ? [] : ['motion-no-driver'], `${key}: ${seen}`);
@@ -131,17 +131,17 @@ test('scroll and anchor beside a played value are classic\'s trigger grammar, an
 
 test('a key no driver carries is still "no such key", and a key the host carries prints nothing', async () => {
   const p = await page(`<div id="u" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, pinn: 'x' }"></div>`);
-  const unknown = warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+  const unknown = warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
   assert.deepEqual(codes(unknown), isProduction ? [] : ['motion-no-such-key'], `a near name is not the scroll table's: ${unknown}`);
   const q = await page(`<div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, 'run-once': 'true', when: '.x' }"></div>`);
-  const carried = warnings(() => q.kernel.wireDirectives([q.motion, q.transition]));
+  const carried = warnings(() => q.kernel.wireDirectives([q.motion, q.intersection]));
   assert.deepEqual(codes(carried), [], `keys the host carries are never swallowed into a refusal: ${carried}`);
   assert.equal(q.el('c').hasAttribute('data-vm-motion'), true, 'CONTROL: it runs');
 });
 
 test('a scroll element with a scroll key and no scroll driver waits for scroll, its keys not refused', async () => {
   const p = await page(`<div id="s" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', pin: 'x' }"></div>`);
-  const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+  const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
   assert.deepEqual(codes(seen), isProduction ? [] : ['motion-no-driver'], `${seen}`);
   assert.equal(p.el('s').hasAttribute('data-vm-motion'), false, 'it waits');
 });

@@ -1,10 +1,10 @@
 /**
  * THE HONEST PLAY-ONCE PAGE TOTAL — what one page pays for one animation, in one bundle.
  *
- * The number the play-once page's size target is about: kernel, motion core and transition, one bundle.
- * Each part is its own lean entry (`@verajs/directives/core`, `@verajs/motion/host`, `@verajs/motion/transition`),
+ * The number the play-once page's size target is about: kernel, motion core and intersection, one bundle.
+ * Each part is its own lean entry (`@verajs/directives/core`, `@verajs/motion/host`, `@verajs/motion/intersection`),
  * and **a page total is not their sum**. Bundling kernel +
- * motion core + transition together dedupes whatever they share, so adding the entries up overstates
+ * motion core + intersection together dedupes whatever they share, so adding the entries up overstates
  * the page, while quoting any one of them understates it. This measures the bundle a page actually
  * downloads.
  *
@@ -74,15 +74,15 @@ const PARTS = [
     `,
   },
   {
-    name: 'transition',
-    from: '@verajs/motion/transition',
-    row: 'motion-transition',
+    name: 'intersection',
+    from: '@verajs/motion/intersection',
+    row: 'motion-intersection',
     needs: ['kernel'],
     standsIn: null,
     /** Wired with the host, as a page does: the call is what keeps both parts in the bundle. */
     use: `
-      import { transition } from '@verajs/motion/transition';
-      globalThis.__wire?.([globalThis.__host, transition]);
+      import { intersection } from '@verajs/motion/intersection';
+      globalThis.__wire?.([globalThis.__host, intersection]);
     `,
   },
   /**
@@ -178,7 +178,7 @@ for (const part of PARTS.filter((p) => p.row)) {
 }
 
 const pad = Math.max(...PARTS.map((p) => p.name.length)) + 2;
-console.log('\n  PLAY-ONCE PAGE TOTAL — kernel + motion core + transition, one bundle');
+console.log('\n  PLAY-ONCE PAGE TOTAL — kernel + motion core + intersection, one bundle');
 console.log('  esbuild, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync (house scale)\n');
 console.log(`  ${'part'.padEnd(pad)}  ${'marginal'.padStart(9)}  ${'alone'.padStart(9)}`);
 console.log(`  ${'-'.repeat(pad)}  ${'-'.repeat(9)}  ${'-'.repeat(9)}`);
@@ -215,7 +215,7 @@ if (!unmet.length && naive !== total.gzip) {
  * THE GUARD. A part with no marginal cost was tree-shaken away, and every figure above is then a
  * claim about a bundle that does not contain what it names.
  *
- * `transition` is exempt BY NAME and only while it has no entry of its own — an exemption that
+ * `intersection` is exempt BY NAME and only while it has no entry of its own — an exemption that
  * disappears with its `standsIn`, so it cannot silently outlive the substitution.
  *
  * **PROVEN IN BOTH DIRECTIONS, because a check never seen to fail is not a check.** A part with

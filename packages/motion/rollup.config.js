@@ -11,7 +11,7 @@ import pkg from './package.json' with { type: 'json' };
  *   pack wired it); no stability promise beyond the two first parties.
  * - `vera-motion-host` — `./host`: the lean host for the directives kernel (`data-vd-motion` compiled into
  *   content-named rules). It never contains the kernel: the page wires it into its one kernel.
- * - `vera-motion-transition` — `./transition`: the play-once driver the lean host runs on.
+ * - `vera-motion-intersection` — `./intersection`: the play-once driver the lean host runs on.
  * - `vera-motion-scroll` — `./scroll`: the scrub driver (`play: 'scroll'`), native `view()` where it can.
  * - `vera-motion-scroll-css` — `./scroll-css`: the native-only scrub driver (`view()`, no script fallback).
  * - `vera-motion-host-ssr` — `./host-ssr`: the lean host on a server (`renderHostMotion`, `scrollElements`).
@@ -26,7 +26,7 @@ export default [
   defaultRollupConfig(`${pkg.filename}-ssr`, [], /^_[a-z]/, { input: 'src/ssr-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-internal`, [], /^_[a-z]/, { input: 'src/internal-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-host`, [], /^_[a-z]/, { input: 'src/host-entry.ts' }),
-  defaultRollupConfig(`${pkg.filename}-transition`, [], /^_[a-z]/, { input: 'src/transition-entry.ts' }),
+  defaultRollupConfig(`${pkg.filename}-intersection`, [], /^_[a-z]/, { input: 'src/intersection-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-scroll`, [], /^_[a-z]/, { input: 'src/scroll-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-scroll-css`, [], /^_[a-z]/, { input: 'src/scroll-css-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-paint`, [], /^_[a-z]/, { input: 'src/paint-entry.ts' }),

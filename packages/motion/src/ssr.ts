@@ -37,8 +37,9 @@ import type { VocabularyItem } from './host/vocabulary.js';
 /** The seams a connector needs to register vocabulary, with everything engine-shaped inert. */
 const ssrSeams = (problems: { code: string; args: readonly string[] }[]): object => {
   /**
-   * What the connectors contributed, as the kernel keeps it: the lean host's modules (`motion`, `transition`, `scroll`,
-   * the packs) contribute and read seams when wired, so a server pass given the page's own wire must answer them.
+   * What the connectors contributed, as the kernel keeps it: the lean host's modules (`motion`, `intersection`,
+   * `scroll`, the packs) contribute and read seams when wired, so a server pass given the page's own wire must answer
+   * them.
    */
   const held = new Map<string, unknown>();
   const seams = {

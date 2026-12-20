@@ -1661,16 +1661,16 @@ carries none of motion. Every piece is a module wired in the same array, so a pa
 ```js
 import { wireDirectives } from '@verajs/directives/core';
 import { motion } from '@verajs/motion/host';
-import { transition } from '@verajs/motion/transition';
+import { intersection } from '@verajs/motion/intersection';
 import { scroll } from '@verajs/motion/scroll';
 
-wireDirectives([motion({ play: 0.6 }), transition, scroll]);
+wireDirectives([motion({ play: 0.6 }), intersection, scroll]);
 ```
 
 - **`./host`** reads and compiles each value into content-named CSS rules in the element's own root; it moves nothing
-  until a driver is wired. **`./transition`** plays an element once (`play: 0.6`, seconds): it starts when the element's
-  top enters the viewport and reverses when it goes back below; `scroll: '60%'` beside `play` moves that line.
-  **`./scroll`** scrubs (`play: 'scroll'`) and takes a played element whose trigger the transition driver cannot
+  until a driver is wired. **`./intersection`** plays an element once (`play: 0.6`, seconds): it starts when the
+  element's top enters the viewport and reverses when it goes back below; `scroll: '60%'` beside `play` moves that line.
+  **`./scroll`** scrubs (`play: 'scroll'`) and takes a played element whose trigger the intersection driver cannot
   express (`anchor`, two `scroll` halves, an alignment); those run on the full motion runtime, its `pin`, `inertia` and
   the rest of its grammar included, with `scroll({ breakpoints, inertia, … })` for the page's defaults. Beside a timed
   `play`, `inertia` is refused (`motion-play-with-inertia`): the two name the same transition.
@@ -1684,16 +1684,16 @@ wireDirectives([motion({ play: 0.6 }), transition, scroll]);
 - **Opt-in modules:** `./presets` (`data-vd-motion="fade-up"`, or `{ preset: 'fade-up', … }` with your keys laid over
   it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), and for scroll elements `./paint`
   (colors), `./path` (`offset-path`), `./sequence` (an image sequence on a canvas) and `./split` (`data-vd-split`).
-- **`./starter` is a reveal page in one file:** the kernel, `./host`, `./transition` and `./presets` built together, with
-  the kernel's whole API. Load it INSTEAD of `@verajs/directives/core` (both on one page is two kernels), and wire the
-  other packs through its `wireDirectives`:
+- **`./starter` is a reveal page in one file:** the kernel, `./host`, `./intersection` and `./presets` built together,
+  with the kernel's whole API. Load it INSTEAD of `@verajs/directives/core` (both on one page is two kernels), and wire
+  the other packs through its `wireDirectives`:
 
 <!-- recipe -->
 ```js
-import { wireDirectives, motion, transition, presets } from '@verajs/motion/starter';
+import { wireDirectives, motion, intersection, presets } from '@verajs/motion/starter';
 
 document.body.innerHTML = '<h2 data-vd-motion="fade-up">Hello</h2>';
-wireDirectives([motion({ play: 0.6 }), transition, presets]);
+wireDirectives([motion({ play: 0.6 }), intersection, presets]);
 
 await new Promise((resolve) => setTimeout(resolve, 0));
 console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compiled');

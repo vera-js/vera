@@ -197,7 +197,7 @@ const PACKAGES = {
   '@verajs/directives/query': 'directives/query',
   '@verajs/directives/sensors': 'directives/sensors',
   '@verajs/motion/host': 'motion/host',
-  '@verajs/motion/transition': 'motion/transition',
+  '@verajs/motion/intersection': 'motion/intersection',
   '@verajs/motion/scroll': 'motion/scroll',
   '@verajs/motion/scroll-css': 'motion/scroll-css',
   '@verajs/motion/paint': 'motion/paint',

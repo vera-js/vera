@@ -27,9 +27,9 @@ const child = () => JSON.parse(execFileSync(process.execPath, [...(isProduction 
   const { load } = await import('./tests/dist.mjs');
   const kernel = await load('directives/core');
   const { motion, enableMotion } = await load('motion/host');
-  const { transition } = await load('motion/transition');
+  const { intersection } = await load('motion/intersection');
   const warn = console.warn; console.warn = () => {};
-  kernel.wireDirectives([motion, transition]);
+  kernel.wireDirectives([motion, intersection]);
   const MARKUP = '<!doctype html><head></head><body><div data-vd-motion="{ keyframes: { opacity: \\'0, 1\\' }, play: 0.5 }">x</div></body>';
   /** One watched document, delivered into; returns only what the caller asks to keep. */
   const open = () => {

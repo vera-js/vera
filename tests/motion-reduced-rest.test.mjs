@@ -49,10 +49,10 @@ const page = async (body, reduced, coarse = false) => {
   const key = `?rest-${++count}`;
   const kernel = await load('directives/core', key);
   const { motion } = await load('motion/host', key);
-  const { transition } = await load('motion/transition', key);
+  const { intersection } = await load('motion/intersection', key);
   const { scroll } = await load('motion/scroll', key);
   const doc = dom.window.document;
-  return { dom, pref, kernel, motion, transition, scroll, doc, el: (id) => doc.getElementById(id) };
+  return { dom, pref, kernel, motion, intersection, scroll, doc, el: (id) => doc.getElementById(id) };
 };
 
 /** Every rule text in the page's classic sheet (jsdom takes classic's `<style data-vm-sheet="motion">` fallback). */
@@ -167,7 +167,7 @@ test('the host\'s played transition: hold start is its own name; a progress betw
     <div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 0.4 }"></div>
     <div id="e" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 'end' }"></div>
     <div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5 }"></div>`, true);
-  const seen = await quiet(async () => { p.kernel.wireDirectives([p.motion, p.transition]); await tick(); });
+  const seen = await quiet(async () => { p.kernel.wireDirectives([p.motion, p.intersection]); await tick(); });
   const name = (id) => p.el(id).getAttribute('data-vm-motion');
   assert.ok(name('c'), 'CONTROL: marked');
   assert.notEqual(name('a'), name('c'), 'held at its start: its own name');
@@ -196,7 +196,7 @@ test('the host\'s reduce rules: a held motion rests at its base, an unmatched ga
     <div id="h" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, hold: 'start' }"></div>
     <div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5 }"></div>
     <div id="gh" class="open" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5, when: '.open', hold: 'start' }"></div>`, true);
-  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.transition]); await tick(); });
+  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.intersection]); await tick(); });
   const text = hostText(p.doc);
   const [gate, held, plain, both] = ['g', 'h', 'c', 'gh'].map((id) => p.el(id).getAttribute('data-vm-motion'));
   assert.ok(text.includes('prefers-reduced-motion'), 'CONTROL: a reduce block was written');

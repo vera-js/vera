@@ -41,10 +41,10 @@
       "development": "./dist/development/vera-motion-host.js",
       "default": "./dist/vera-motion-host.min.js"
     },
-    "./transition": {
-      "types": "./dist/development/vera-motion-transition.d.ts",
-      "development": "./dist/development/vera-motion-transition.js",
-      "default": "./dist/vera-motion-transition.min.js"
+    "./intersection": {
+      "types": "./dist/development/vera-motion-intersection.d.ts",
+      "development": "./dist/development/vera-motion-intersection.js",
+      "default": "./dist/vera-motion-intersection.min.js"
     },
     "./scroll": {
       "types": "./dist/development/vera-motion-scroll.d.ts",

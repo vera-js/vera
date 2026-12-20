@@ -1,5 +1,5 @@
 /**
- * **The lean motion host in real engines** (`@verajs/motion/host` + `/transition` on `@verajs/directives/core`): what
+ * **The lean motion host in real engines** (`@verajs/motion/host` + `/intersection` on `@verajs/directives/core`): what
  * jsdom cannot show. A real `IntersectionObserver` plays an element that scrolls in and resets it when it leaves
  * through the bottom; a shadow root gets its own sheet and its element's resting state from it; reduced motion shows
  * the played state; and, in development, `enableMotion()` steps the neutralizer aside.
@@ -13,13 +13,13 @@ import { emulateMedia } from '@web/test-runner-commands';
 import { until, ever, frames } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion, enableMotion } from '../../packages/motion/dist/development/vera-motion-host.js';
-import { transition } from '../../packages/motion/dist/development/vera-motion-transition.js';
+import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
 
 const FADE = "{ keyframes: { opacity: '0, 1' }, play: 0.2 }";
 const filterOf = (el) => getComputedStyle(el).filter;
 
 let host;
-before(() => { wireDirectives([motion, transition]); });
+before(() => { wireDirectives([motion, intersection]); });
 beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); window.scrollTo(0, 0); });
 afterEach(async () => {
   host.remove();

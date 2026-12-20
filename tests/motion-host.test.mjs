@@ -1,5 +1,6 @@
 /**
- * **THE LEAN MOTION HOST ON THE KERNEL** (`@verajs/motion/host` + `/transition`, wired into `@verajs/directives/core`).
+ * **THE LEAN MOTION HOST ON THE KERNEL** (`@verajs/motion/host` + `/intersection`, wired into
+ * `@verajs/directives/core`).
  *
  * jsdom is the regression net here, not the oracle: it has a CSSOM to write rules into but no layout, no transitions
  * and no `IntersectionObserver`. So the trigger is a stub that records what it observes and lets a test deliver
@@ -38,7 +39,7 @@ const page = async (body = '') => {
   const key = `?host-${++count}`;
   const kernel = await load('directives/core', key);
   const { motion } = await load('motion/host', key);
-  const { transition } = await load('motion/transition', key);
+  const { intersection } = await load('motion/intersection', key);
   const { presets } = await load('motion/presets', key);
   const { springs } = await load('motion/springs', key);
   const { stagger } = await load('motion/stagger', key);
@@ -51,7 +52,7 @@ const page = async (body = '') => {
   const enter = (el, intersecting, top = 100) => io.callback([{
     target: el, isIntersecting: intersecting, rootBounds: { bottom: 800 }, boundingClientRect: { top },
   }]);
-  return { dom, doc, kernel, motion, transition, presets, springs, stagger, io, rules, enter };
+  return { dom, doc, kernel, motion, intersection, presets, springs, stagger, io, rules, enter };
 };
 
 /** Console warnings during `fn`, so a refusal's code can be asserted (development prints them; production does not). */
@@ -71,7 +72,7 @@ const FADE = `{ keyframes: { opacity: '0% 0, 100% 1', 'translate-y': '0% 40px, 1
 
 test('an element is compiled, named, written, armed and watched', async () => {
   const p = await page(`<div id="a" data-vd-motion="${FADE}"></div>`);
-  p.kernel.wireDirectives([p.motion, p.transition]);
+  p.kernel.wireDirectives([p.motion, p.intersection]);
   const a = p.doc.getElementById('a');
   const name = a.getAttribute('data-vm-motion');
   assert.match(name ?? '', /^vm[0-9a-z]{14}$/, 'the element carries its content-hashed rule name');
@@ -88,7 +89,7 @@ test('an element is compiled, named, written, armed and watched', async () => {
 
 test('the trigger plays on entry, resets only on a bottom exit, and run-once stops watching', async () => {
   const p = await page(`<div id="a" data-vd-motion="${FADE}"></div><div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.4, run-once: true }"></div>`);
-  p.kernel.wireDirectives([p.motion, p.transition]);
+  p.kernel.wireDirectives([p.motion, p.intersection]);
   const a = p.doc.getElementById('a'), b = p.doc.getElementById('b');
   p.enter(a, true);
   assert.equal(a.hasAttribute('data-vm-on'), true, 'plays on entry');
@@ -104,7 +105,7 @@ test('the trigger plays on entry, resets only on a bottom exit, and run-once sto
 
 test('two elements with the same motion share one set of rules', async () => {
   const p = await page(`<div id="a" data-vd-motion="${FADE}"></div><div id="b" data-vd-motion="${FADE}"></div><div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6 }"></div>`);
-  p.kernel.wireDirectives([p.motion, p.transition]);
+  p.kernel.wireDirectives([p.motion, p.intersection]);
   const [a, b, c] = ['a', 'b', 'c'].map((id) => p.doc.getElementById(id).getAttribute('data-vm-motion'));
   assert.equal(a, b, 'equal motions share a name');
   assert.notEqual(a, c, 'CONTROL: a different motion has its own');
@@ -113,7 +114,7 @@ test('two elements with the same motion share one set of rules', async () => {
 
 test('ORDER NEVER MATTERS: the driver before the host, and a driver wired later starts what waited', async () => {
   const p = await page(`<div id="a" data-vd-motion="${FADE}"></div>`);
-  p.kernel.wireDirectives([p.transition, p.motion]);
+  p.kernel.wireDirectives([p.intersection, p.motion]);
   assert.equal(p.doc.getElementById('a').hasAttribute('data-vm-armed'), true, 'the driver first, in one call');
 
   const q = await page(`<div id="a" data-vd-motion="${FADE}"></div>`);
@@ -121,7 +122,7 @@ test('ORDER NEVER MATTERS: the driver before the host, and a driver wired later 
   const a = q.doc.getElementById('a');
   assert.equal(a.hasAttribute('data-vm-motion'), false, 'with no driver, the element waits unmarked');
   if (!process.env.VERA_DIST) assert.ok(seen.some((w) => w.includes('motion-no-driver')), `development names the missing driver: ${seen}`);
-  q.kernel.wireDirectives(q.transition);
+  q.kernel.wireDirectives(q.intersection);
   assert.equal(a.hasAttribute('data-vm-armed'), true, 'the late driver starts it');
   assert.equal(q.io.watched.has(a), true, 'and watches it');
   a.remove();
@@ -132,7 +133,7 @@ test('ORDER NEVER MATTERS: the driver before the host, and a driver wired later 
 
 test('teardown: an element that leaves is unwatched and unmarked; an edit rebuilds it', async () => {
   const p = await page(`<div id="a" data-vd-motion="${FADE}"></div>`);
-  p.kernel.wireDirectives([p.motion, p.transition]);
+  p.kernel.wireDirectives([p.motion, p.intersection]);
   const a = p.doc.getElementById('a');
   const first = a.getAttribute('data-vm-motion');
   a.setAttribute('data-vd-motion', `{ keyframes: { opacity: '0, 1' }, play: 0.3 }`);
@@ -148,7 +149,7 @@ test('teardown: an element that leaves is unwatched and unmarked; an edit rebuil
 
 test('the kernel\'s trust rule decides: nothing under data-vd-untrusted animates', async () => {
   const p = await page(`<section data-vd-untrusted><div id="a" data-vd-motion="${FADE}"></div></section><div id="b" data-vd-motion="${FADE}"></div>`);
-  p.kernel.wireDirectives([p.motion, p.transition]);
+  p.kernel.wireDirectives([p.motion, p.intersection]);
   assert.equal(p.doc.getElementById('a').hasAttribute('data-vm-motion'), false, 'refused');
   assert.equal(p.doc.getElementById('b').hasAttribute('data-vm-motion'), true, 'CONTROL: the sibling outside animates');
 });
@@ -156,14 +157,14 @@ test('the kernel\'s trust rule decides: nothing under data-vd-untrusted animates
 test('PASS-THROUGH: an unknown key is real CSS; a value that can fetch is refused unless the page allows URLs', async () => {
   const value = `{ keyframes: { color: '0% red, 100% blue', 'background-image': '0% url(a.png), 100% url(b.png)' }, play: 0.5 }`;
   const p = await page(`<div id="a" data-vd-motion="${value}"></div>`);
-  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
   const text = p.rules().join('\n');
   assert.match(text, /color: red/, 'the unknown key passes through');
   assert.equal(/url\(/.test(text), false, `no fetching value reaches the sheet: ${text}`);
   if (!process.env.VERA_DIST) assert.ok(seen.some((w) => w.includes('motion-url-refused')), `development names the refusal: ${seen}`);
 
   const q = await page(`<div id="a" data-vd-motion="${value}"></div>`);
-  q.kernel.wireDirectives([q.motion({ allowUrls: true }), q.transition]);
+  q.kernel.wireDirectives([q.motion({ allowUrls: true }), q.intersection]);
   assert.match(q.rules().join('\n'), /url\(/, 'CONTROL: allowed, the value is written');
 });
 
@@ -172,7 +173,7 @@ test('POSITIONING: a positioning key is refused unless the page allows positioni
   const value = `{ keyframes: { Position: 'fixed, fixed', inset: '0, 0', 'inset-inline-start': '0, 0', 'Z-Index': '9, 9', top: '0px, 0px', left: '0px, 0px', right: '0px, 0px', bottom: '0px, 0px', width: '10px, 20px', margin: '1px, 2px', 'translate-y': '0% 10px, 100% 0px' }, play: 0.5 }`;
   const positioning = /(^|[\s;{])(position|z-index|inset[\w-]*|top|right|bottom|left)\s*:/im;
   const p = await page(`<div id="a" data-vd-motion="${value}"></div>`);
-  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
   const text = p.rules().join('\n');
   assert.match(text, /transform: translateY\(10px\)/, 'CONTROL: the transform member is written, so the element did compile');
   assert.equal(positioning.test(text), false, `no positioning key reaches the sheet: ${text}`);
@@ -184,7 +185,7 @@ test('POSITIONING: a positioning key is refused unless the page allows positioni
   }
 
   const q = await page(`<div id="a" data-vd-motion="${value}"></div>`);
-  q.kernel.wireDirectives([q.motion({ allowPositioning: true }), q.transition]);
+  q.kernel.wireDirectives([q.motion({ allowPositioning: true }), q.intersection]);
   const allowed = q.rules().join('\n');
   assert.match(allowed, /position: fixed/i, `CONTROL: allowed, the value is written: ${allowed}`);
   assert.match(allowed, /z-index: 9/i, `CONTROL: allowed, the value is written: ${allowed}`);
@@ -192,18 +193,18 @@ test('POSITIONING: a positioning key is refused unless the page allows positioni
 
 test('the page default play, and an element with neither is refused by name', async () => {
   const p = await page(`<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' } }"></div>`);
-  p.kernel.wireDirectives([p.motion({ play: 0.8 }), p.transition]);
+  p.kernel.wireDirectives([p.motion({ play: 0.8 }), p.intersection]);
   assert.match(p.rules().join('\n'), /transition-duration: 0\.8s/, 'the page default applies');
 
   const q = await page(`<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' } }"></div>`);
-  const seen = await warnings(() => q.kernel.wireDirectives([q.motion, q.transition]));
+  const seen = await warnings(() => q.kernel.wireDirectives([q.motion, q.intersection]));
   assert.equal(q.doc.getElementById('a').hasAttribute('data-vm-motion'), false, 'no play anywhere: not marked');
   if (!process.env.VERA_DIST) assert.ok(seen.some((w) => w.includes('motion-no-play')), `named: ${seen}`);
 });
 
 test('a preset, a spring and a stagger with their modules unwired are refused by naming the module', async () => {
   const p = await page(`<div id="a" data-vd-motion="fade-up"></div><div id="b" data-vd-motion="${FADE.replace('play: 0.6', "play: 0.6, ease: 'spring(0.3)'")}"></div>`);
-  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
   assert.equal(p.doc.getElementById('a').hasAttribute('data-vm-motion'), false, 'a preset name with no presets module');
   if (!process.env.VERA_DIST) {
     assert.ok(seen.some((w) => w.includes('motion-pack-unwired') && w.includes('presets')), `presets named: ${seen}`);
@@ -219,7 +220,7 @@ test('a root whose style element gets no sheet leaves its element unmarked, and 
   const p = await page(`<div id="host"></div><div id="b" data-vd-motion="${FADE}"></div>`);
   const root = p.doc.getElementById('host').attachShadow({ mode: 'open' });
   root.innerHTML = `<div id="a" data-vd-motion="${FADE}"></div>`;
-  p.kernel.wireDirectives([p.motion, p.transition]);
+  p.kernel.wireDirectives([p.motion, p.intersection]);
   assert.equal(root.querySelector('style[data-vm-sheet]')?.sheet ?? null, null, 'CONTROL: jsdom gave the shadow root\'s style no sheet');
   assert.equal(root.getElementById('a').hasAttribute('data-vm-motion'), false, 'with no sheet, the element is left unmarked');
   assert.equal(p.doc.getElementById('b').hasAttribute('data-vm-motion'), true, 'CONTROL: the document\'s element still animates');
@@ -238,14 +239,14 @@ test('an unclosed bracket in a keyframe list refuses that list, as the shared co
     const el = p.doc.createElement('div');
     el.setAttribute('data-vd-motion', value);
     p.doc.body.appendChild(el);
-    await warnings(() => p.kernel.wireDirectives([p.motion, p.transition]));
+    await warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
     assert.equal(el.hasAttribute('data-vm-motion'), usable, `${value}: ${usable ? 'CONTROL: animates' : 'refused'}`);
   }
 });
 
 test('PRESETS: a name compiles as its object would, and an unknown name is refused by name', async () => {
   const p = await page(`<div id="a" data-vd-motion="fade-up"></div><div id="b" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1', 'translate-y': '0% 40px, 100% 0px' }, ease: 'ease-out', scroll: '85%', play: 0.6 }"></div><div id="c" data-vd-motion="fade-sideways"></div>`);
-  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.transition, p.presets]));
+  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.intersection, p.presets]));
   const [a, b, c] = ['a', 'b', 'c'].map((id) => p.doc.getElementById(id));
   assert.match(a.getAttribute('data-vm-motion') ?? '', /^vm/, 'the preset animates');
   assert.equal(a.getAttribute('data-vm-motion'), b.getAttribute('data-vm-motion'), 'and shares its rules with the same motion written out');
@@ -255,7 +256,7 @@ test('PRESETS: a name compiles as its object would, and an unknown name is refus
 
 test('SPRINGS: a spring is a linear() curve with an ease-out written before it', async () => {
   const p = await page(`<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, ease: 'spring(0.3)' }"></div>`);
-  p.kernel.wireDirectives([p.motion, p.transition, p.springs]);
+  p.kernel.wireDirectives([p.motion, p.intersection, p.springs]);
   const armed = p.rules().find((r) => r.includes('[data-vm-armed]')) ?? '';
   assert.match(armed, /transition-timing-function: linear\(0, /, `the curve: ${armed}`);
   assert.equal(p.doc.getElementById('a').hasAttribute('data-vm-motion'), true, 'CONTROL: it animates');
@@ -264,13 +265,13 @@ test('SPRINGS: a spring is a linear() curve with an ease-out written before it',
 test('STAGGER: each motion child of a staggered parent is offset by its place, and reads one shared rule', async () => {
   const child = `{ keyframes: { opacity: '0, 1' }, play: 0.6 }`;
   const p = await page(`<ul data-vd-motion="{ stagger: 10 }"><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li></ul><p id="lone" data-vd-motion="${child}"></p>`);
-  await warnings(() => p.kernel.wireDirectives([p.motion, p.transition, p.stagger]));
+  await warnings(() => p.kernel.wireDirectives([p.motion, p.intersection, p.stagger]));
   const items = [...p.doc.querySelectorAll('li')];
   assert.deepEqual(items.map((li) => li.style.getPropertyValue('--vm-so')), ['0', '0.1', '0.2'], 'one step per child, in order');
   assert.equal(new Set(items.map((li) => li.getAttribute('data-vm-motion'))).size, 1, 'one shared rule');
   assert.match(p.rules().join('\n'), /transition-delay: calc\(var\(--vm-so, 0\) \* 0\.6s\)/, 'the delay reads the offset');
   const q = await page(`<ol data-vd-motion="{ stagger: '20%' }"><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li></ol>`);
-  await warnings(() => q.kernel.wireDirectives([q.motion, q.transition, q.stagger]));
+  await warnings(() => q.kernel.wireDirectives([q.motion, q.intersection, q.stagger]));
   assert.deepEqual([...q.doc.querySelectorAll('li')].map((li) => li.style.getPropertyValue('--vm-so')), ['0', '0.2'], 'a quoted percent reads the same');
   const lone = p.doc.getElementById('lone');
   assert.notEqual(lone.getAttribute('data-vm-motion'), items[0].getAttribute('data-vm-motion'), 'CONTROL: an unstaggered element has its own rules, with no delay');
@@ -279,7 +280,7 @@ test('STAGGER: each motion child of a staggered parent is offset by its place, a
 test('STAGGER, the way back: the group\'s last offset is written once on the parent, and each child\'s offset back as it leaves (the last in leaves first)', async () => {
   const child = `{ keyframes: { opacity: '0, 1' }, play: 0.6 }`;
   const p = await page(`<ul id="u" data-vd-motion="{ stagger: 10 }"><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li></ul>`);
-  await warnings(() => p.kernel.wireDirectives([p.motion, p.transition, p.stagger]));
+  await warnings(() => p.kernel.wireDirectives([p.motion, p.intersection, p.stagger]));
   await new Promise((r) => setTimeout(r, 0));
   const items = [...p.doc.querySelectorAll('li')];
   assert.equal(p.doc.getElementById('u').style.getPropertyValue('--vm-sn'), '0.2', 'the span, once, on the parent');
@@ -295,7 +296,7 @@ test('STAGGER, the way back: the group\'s last offset is written once on the par
 test('a parent that carries only `stagger` is a setting: no refusal, unmarked, and its children still stagger (CONTROL: a value with neither still refuses)', async () => {
   const child = `{ keyframes: { opacity: '0, 1' }, play: 0.6 }`;
   const p = await page(`<ul id="u" data-vd-motion="{ stagger: 10 }"><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li></ul><p id="bare" data-vd-motion="{ play: 0.6 }"></p>`);
-  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.transition, p.stagger]));
+  const seen = await warnings(() => p.kernel.wireDirectives([p.motion, p.intersection, p.stagger]));
   const items = [...p.doc.querySelectorAll('li')];
   assert.deepEqual(items.map((li) => li.style.getPropertyValue('--vm-so')), ['0', '0.1'], 'the children stagger by the parent');
   assert.equal(p.doc.getElementById('u').hasAttribute('data-vm-motion'), false, 'the parent itself is not animated');
@@ -317,10 +318,10 @@ test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL settin
     await warnings(() => p.kernel.wireDirectives(wiring(p)));
     return p.doc.getElementById('a').getAttribute('data-vm-motion');
   };
-  const real = await nameWith((p) => [p.motion, p.transition]);
+  const real = await nameWith((p) => [p.motion, p.intersection]);
   const sameShape = await nameWith((p) => [p.motion, fake('t4')]);
   const otherShape = await nameWith((p) => [p.motion, fake('t3')]);
-  const urlsAllowed = await nameWith((p) => [p.motion({ allowUrls: true }), p.transition]);
+  const urlsAllowed = await nameWith((p) => [p.motion({ allowUrls: true }), p.intersection]);
   assert.match(real, /^vm[a-z0-9]+$/, 'CONTROL: the element was named');
   assert.equal(sameShape, real, 'CONTROL: the same declarations under the same shape token give the same name');
   assert.notEqual(otherShape, real, 'another rule shape gives another name');
@@ -337,15 +338,15 @@ test('TWO COPIES ON ONE PAGE: a namespaced widget copy beside the page\'s share 
   const widget = {
     kernel: await load('directives/core', key),
     motion: (await load('motion/host', key)).motion,
-    transition: (await load('motion/transition', key)).transition,
+    intersection: (await load('motion/intersection', key)).intersection,
   };
   /** Each driver makes its observer at its first start, from the global it finds then: the widget gets its own. */
   const widgetWatched = new Set();
   const said = await warnings(() => {
-    p.kernel.wireDirectives([p.motion, p.transition]);
+    p.kernel.wireDirectives([p.motion, p.intersection]);
     globalThis.IntersectionObserver = class { observe(el) { widgetWatched.add(el); } unobserve(el) { widgetWatched.delete(el); } };
     widget.kernel.namespace('acme');
-    widget.kernel.wireDirectives([widget.motion({ allowUrls: true }), widget.transition]);
+    widget.kernel.wireDirectives([widget.motion({ allowUrls: true }), widget.intersection]);
   });
   const $ = (id) => p.doc.getElementById(id);
   const name = (id) => $(id).getAttribute('data-vm-motion');
@@ -373,7 +374,7 @@ test('the trigger lines are classic\'s: entering by default, 85% for a preset, a
     + `<div id="b" data-vd-motion="fade-up"></div>`
     + `<div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, scroll: '60%' }"></div>`
     + `<div id="d" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, scroll: '70%, 20%' }"></div>`);
-  p.kernel.wireDirectives([p.motion, p.transition, p.presets]);
+  p.kernel.wireDirectives([p.motion, p.intersection, p.presets]);
   for (const id of ['a', 'b', 'c']) assert.equal(p.io.watched.has(p.doc.getElementById(id)), true, `CONTROL: #${id} is watched`);
   assert.deepEqual([...p.io.margins].sort(), ['0px 0px -15% 0px', '0px 0px -40% 0px', '0px 0px 0% 0px'], 'one observer per line');
   /** The line writes no rule, so it is not in the name: #a and #c differ only by line and share one name (one rule set). */
@@ -429,7 +430,7 @@ test('every preset is watched at the line motion-vocabulary.json pins for it', a
     /** Both spellings: a bare name (read takes the text directly) and `{ preset: name }` (withPreset merges it). */
     for (const value of [name, `{ preset: '${name}' }`]) {
       const p = await page(`<div id="x" data-vd-motion="${value}"></div>`);
-      p.kernel.wireDirectives([p.motion, p.transition, p.presets]);
+      p.kernel.wireDirectives([p.motion, p.intersection, p.presets]);
       assert.equal(p.io.watched.has(p.doc.getElementById('x')), true, `CONTROL: ${value} is watched`);
       assert.deepEqual(p.io.margins, [`0px 0px ${line - 100}% 0px`], `${value}: the vocabulary's line is ${line}%`);
     }
@@ -479,7 +480,7 @@ test('production: the host builds no function per element (init and the late-sta
 test('a `when` gate rests when matched at load, waits to be seen once otherwise, and never replays on scroll', async () => {
   const gate = (id, when) => `<div id="${id}" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.4, when: '${when}' }"></div>`;
   const p = await page(`<div class="open">${gate('m', '.open *')}</div>${gate('u', '.lit')}<div id="r" data-vd-motion="${FADE}"></div>`);
-  p.kernel.wireDirectives([p.motion, p.transition]);
+  p.kernel.wireDirectives([p.motion, p.intersection]);
   const m = p.doc.getElementById('m'), u = p.doc.getElementById('u'), r = p.doc.getElementById('r');
   assert.equal(m.hasAttribute('data-vm-on'), true, 'matched at load: on at once');
   assert.equal(p.io.watched.has(m), false, 'and never watched: its viewport cannot replay it');

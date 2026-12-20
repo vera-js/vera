@@ -1,14 +1,14 @@
 /**
  * **`motion` — the lean host, wired into the directives kernel.** It registers the `data-vd-motion` directive and
  * does the part every driver shares: compile the value, write the element's rules into its own root, name them by
- * content, mark the element. What makes the element MOVE is a driver's (`transition`, contributed as the kernel seam
+ * content, mark the element. What makes the element MOVE is a driver's (`intersection`, contributed as the kernel seam
  * `'motion-driver'`), and a host with no driver refuses by name rather than reading the element as something else.
  *
  * ```js
  * import { wireDirectives } from '@verajs/directives/core';
  * import { motion } from '@verajs/motion/host';
- * import { transition } from '@verajs/motion/transition';
- * wireDirectives([motion({ play: 0.6 }), transition]);
+ * import { intersection } from '@verajs/motion/intersection';
+ * wireDirectives([motion({ play: 0.6 }), intersection]);
  * ```
  *
  * **Order never matters.** Within one `wireDirectives` call the kernel runs every connector before it walks the
@@ -41,7 +41,7 @@ type Waiting = { readonly value: string; readonly kind: MotionDriver['kind']; st
 
 /** The seam each driver kind is contributed as, and the module a page wires for it (named when an element waits). */
 const SEAM = { play: 'motion-driver', scroll: 'motion-driver-scroll' } as const;
-const MODULE = { play: 'transition', scroll: 'scroll' } as const;
+const MODULE = { play: 'intersection', scroll: 'scroll' } as const;
 
 /**
  * Elements that arrived before any driver, started when one is contributed. Module-level for the same reason as
@@ -203,7 +203,7 @@ export const motion = ((options: MotionHostOptions | MotionKernelSeams = {}): ((
 
 /**
  * The two call forms, typed apart: called with options, `motion` answers the connector; called by the kernel with its
- * seams, nothing. One union return left `wireDirectives([motion({ play: 0.6 }), transition])`, the line this README
+ * seams, nothing. One union return left `wireDirectives([motion({ play: 0.6 }), intersection])`, the line this README
  * leads with, failing to compile in a strict project (`void` is not wirable). Types only: the emitted code is the same.
  */
 type MotionHost = {

@@ -432,12 +432,12 @@ stateOf('menu');
  * **`@verajs/motion`: the reveal page, both ways**, each as its README writes it. `motion({ play })` must answer a
  * connector the kernel accepts: typed as one union return, the README's own first line failed to compile here.
  */
-import { wireDirectives as wireReveal, motion as revealMotion, transition as revealTransition, presets as revealPresets } from '@verajs/motion/starter';
+import { wireDirectives as wireReveal, motion as revealMotion, intersection as revealIntersection, presets as revealPresets } from '@verajs/motion/starter';
 import { motion as hostMotion } from '@verajs/motion/host';
-import { transition as hostTransition } from '@verajs/motion/transition';
+import { intersection as hostIntersection } from '@verajs/motion/intersection';
 import { springs } from '@verajs/motion/springs';
-wireReveal([revealMotion({ play: 0.6 }), revealTransition, revealPresets, springs]);
-wireKernel([hostMotion({ play: 0.6 }), hostTransition]);
-wireKernel([hostMotion, hostTransition]);
+wireReveal([revealMotion({ play: 0.6 }), revealIntersection, revealPresets, springs]);
+wireKernel([hostMotion({ play: 0.6 }), hostIntersection]);
+wireKernel([hostMotion, hostIntersection]);
 // @ts-expect-error play is seconds, a number
 revealMotion({ play: 'slow' });

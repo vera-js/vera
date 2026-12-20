@@ -15,7 +15,7 @@ const counts = new WeakMap<Element, number>();
 
 /**
  * The parents whose groups grew this task, with their step. The way back runs the group mirrored, so each parent gets
- * its group's last offset once at the end of the task, ONE write per group: the transition driver works out a child's
+ * its group's last offset once at the end of the task, ONE write per group: the intersection driver works out a child's
  * offset back from it when the child leaves. Writing every child's offset back at the start cost 100 children's
  * activation 4.08% in Chromium (2026-12-17, steady, noise 0.80%). Cleared after the pass, so no removed parent is held;
  * a child appended in a later task grows the span then, and every child reads the span current when it leaves.
@@ -56,7 +56,7 @@ const step = (element: Element): number | null => {
 };
 
 /**
- * **A staggered child's offset back, written as it leaves** (the transition driver calls it through
+ * **A staggered child's offset back, written as it leaves** (the intersection driver calls it through
  * `motion-stagger-leave`): its group's last offset (`--vm-sn`, on the nearest ancestor that carries one; the walk starts
  * at the parent, so a group host that is itself a staggered child reads its own host's) minus its own (`--vm-so`), so
  * the last in leaves first. Worked out as it leaves rather than when the group starts, so starting writes nothing per
@@ -71,7 +71,7 @@ const leave = (element: HTMLElement): void => {
   }
 };
 
-/** **`stagger` — wire it with the host: `wireDirectives([motion, transition, stagger])`.** */
+/** **`stagger` — wire it with the host: `wireDirectives([motion, intersection, stagger])`.** */
 export const stagger = (seams: MotionKernelSeams): void => {
   wired = seams;
   seams.contribute('motion-stagger', step);

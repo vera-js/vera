@@ -10,10 +10,10 @@ Motion is built on directives, never the reverse, so the page imports the direct
 ```js
 import { wireDirectives } from '@verajs/directives/core';
 import { motion } from '@verajs/motion/host';
-import { transition } from '@verajs/motion/transition';
+import { intersection } from '@verajs/motion/intersection';
 import { presets } from '@verajs/motion/presets';
 
-wireDirectives([motion, transition, presets]);
+wireDirectives([motion, intersection, presets]);
 ```
 
 Buildless, on the **production** bundles by default. Add `?dev` to the address for the development bundles, which name

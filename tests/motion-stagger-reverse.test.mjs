@@ -66,7 +66,8 @@ test(`${ramp.name} (ramp mode: progress over time)`, async () => {
   const children = [...host.firstElementChild.children];
   try {
     assert.deepEqual(children.map(progressOf), [0, 0, 0], 'CONTROL: mounted below the threshold, every child rests at 0');
-    /** The stagger-only parent is a setting on a page with no transition driver: it waits for nothing, so says nothing. */
+    /** The stagger-only parent is a setting on a page with no intersection driver: it waits for nothing, so says
+     *  nothing. */
     assert.deepEqual(rejections(host.firstElementChild).map((r) => r.code), [], 'no report on the page');
     const span = rampLag + ramp.play * 1000 * 2 + 200;
     await scrollTo(yAt(0.3));

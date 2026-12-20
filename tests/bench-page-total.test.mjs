@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const run = (env) => spawnSync(process.execPath, ['bench/page-total.mjs'], { cwd: root, env: { ...process.env, ...env }, encoding: 'utf8' });
 
-test('the play-once page (kernel, host, transition) runs together and prints a total', () => {
+test('the play-once page (kernel, host, intersection) runs together and prints a total', () => {
   const out = run({});
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /PAGE TOTAL {2}/);
@@ -24,7 +24,7 @@ test('the play-once page (kernel, host, transition) runs together and prints a t
 test('PLANT: a set without the kernel prints NOT A WORKING PAGE, naming what is unmet, and no total', () => {
   const out = run({ PAGE_TOTAL_NO_KERNEL: '1' });
   assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout, /NOT A WORKING PAGE: motion core needs the kernel; transition needs the kernel/);
+  assert.match(out.stdout, /NOT A WORKING PAGE: motion core needs the kernel; intersection needs the kernel/);
   assert.doesNotMatch(out.stdout, /PAGE TOTAL {2}/, 'no total line for a page that cannot run');
 });
 

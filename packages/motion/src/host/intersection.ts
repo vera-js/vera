@@ -1,5 +1,5 @@
 /**
- * **`transition` — the play-once driver.** It owns three things and no more: the `transition-*` declarations, the
+ * **`intersection` — the play-once driver.** It owns three things and no more: the `transition-*` declarations, the
  * `IntersectionObserver` trigger with its one attribute flip, and the reduced-motion neutralizer that must sit after
  * every rule it neutralizes. Everything else is the host's.
  *
@@ -139,8 +139,8 @@ const stop = (element: Element): void => {
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
 const driver: MotionDriver = { kind: 'play', shape: 't4', rules, start, stop };
 
-/** **`transition` — wire it with the host: `wireDirectives([motion, transition])`.** */
-export const transition = (seams: MotionKernelSeams): void => {
+/** **`intersection` — wire it with the host: `wireDirectives([motion, intersection])`.** */
+export const intersection = (seams: MotionKernelSeams): void => {
   kernel = seams;
   seams.contribute('motion-driver', driver);
   (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);

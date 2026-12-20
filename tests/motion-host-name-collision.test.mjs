@@ -38,12 +38,12 @@ const page = async (head, body) => {
   const key = `?collide-${++count}`;
   const kernel = await load('directives/core', key);
   const { motion } = await import(`${pathToFileURL(planted).href}${key}`);
-  const { transition } = await load('motion/transition', key);
+  const { intersection } = await load('motion/intersection', key);
   const seen = [];
   const warn = console.warn;
   console.warn = (...args) => seen.push(args.map(String).join(' '));
   try {
-    kernel.wireDirectives([motion, transition]);
+    kernel.wireDirectives([motion, intersection]);
   } finally {
     console.warn = warn;
   }

@@ -21,7 +21,7 @@ for the lean host's elements).
 | --- | --- | --- |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->14 242 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 452 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
-| `./transition` | <!--size:motion-transition.gzip.bytes-->970 B<!--/size:motion-transition.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
+| `./intersection` | <!--size:motion-intersection.gzip.bytes-->970 B<!--/size:motion-intersection.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
 | `./scroll` | <!--size:motion-scroll.gzip.bytes-->24 267 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
 | `./paint` | <!--size:motion-paint.gzip.bytes-->452 B<!--/size:motion-paint.gzip.bytes--> | the paint vocabulary on scroll elements (colors, gradients and other paint-valued keys, blended by the browser), handed to the scroll driver's runtime |
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
@@ -31,7 +31,7 @@ for the lean host's elements).
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->519 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
-| `./starter` | <!--size:motion-starter.gzip.bytes-->6 235 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./transition` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
+| `./starter` | <!--size:motion-starter.gzip.bytes-->6 235 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./intersection` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.
@@ -41,13 +41,13 @@ third-party embedder uses `./ssr` on the server and the lean host on the page.
 `./starter` is the kernel, the lean host, the play-once driver and the presets, built as one file: a page that reveals
 elements as they scroll into view loads it alone, one request instead of four. It carries `@verajs/directives/core`'s
 whole API (`wireDirectives`, `namespace`, `observe`, `deactivate`, `strict`, `trust`) beside `motion`, `enableMotion`,
-`transition` and `presets`:
+`intersection` and `presets`:
 
 ```js
-import { wireDirectives, motion, transition, presets } from '@verajs/motion/starter';
+import { wireDirectives, motion, intersection, presets } from '@verajs/motion/starter';
 import { springs } from '@verajs/motion/springs';
 
-wireDirectives([motion({ play: 0.6 }), transition, presets, springs]);
+wireDirectives([motion({ play: 0.6 }), intersection, presets, springs]);
 ```
 
 The kernel is inside it, so every other pack (`./springs`, `./stagger`, `./scroll`, …) is wired through the starter's
@@ -58,14 +58,14 @@ that is a second kernel, which development builds name (`kernel-twice`).
 
 `./host` is the play-once path on its own: it runs on the directives kernel (`@verajs/directives/core`), never contains
 it, and moves nothing until a driver is wired beside it. A page that fades things in as they scroll into view loads the
-kernel, the host and `./transition`:
+kernel, the host and `./intersection`:
 
 ```js
 import { wireDirectives } from '@verajs/directives/core';
 import { motion } from '@verajs/motion/host';
-import { transition } from '@verajs/motion/transition';
+import { intersection } from '@verajs/motion/intersection';
 
-wireDirectives([motion({ play: 0.6 }), transition]);
+wireDirectives([motion({ play: 0.6 }), intersection]);
 ```
 
 ```html
@@ -74,7 +74,7 @@ wireDirectives([motion({ play: 0.6 }), transition]);
 
 - **`motion({ play, allowUrls, allowPositioning })`** sets the page's default `play` (seconds), whether a value may
   load a URL, and whether it may position its element. Wired bare
-  (`wireDirectives([motion, transition])`), an element must name its own `play`.
+  (`wireDirectives([motion, intersection])`), an element must name its own `play`.
 - **The value** takes `keyframes`, `play`, `ease`, `run-once`, `will-change`, `when` and `perspective`. A key outside
   the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A scroll driver's key (`pin`, `progress`, the
   inertia rates) on an element without `play: 'scroll'` is named in development (`motion-key-other-driver`) instead
@@ -145,7 +145,7 @@ wireDirectives([motion({ play: 0.6 }), transition]);
   import { renderHostMotion, scrollElements } from '@verajs/motion/host-ssr';
   import { renderMotion } from '@verajs/motion/ssr';
 
-  const wire = [motion({ play: 0.6 }), transition, scroll];
+  const wire = [motion({ play: 0.6 }), intersection, scroll];
   renderHostMotion(document, { wire });
   renderMotion(document, { wire, only: scrollElements(wire) });
   ```

@@ -262,7 +262,7 @@ it('components: each dialog\'s own form buttons close it, the page letting metho
  * **The motion showcase, on both builds.** Every route's motion elements are compiled and marked, n of n (a stagger
  * parent carries only `stagger`, so it is a setting, not an element that moves). The development build prints no
  * `[vera]` line on any route but Refusals, and there EXACTLY its planted set, one code per deliberate mistake, each
- * element left unmarked. The no-driver frame waits until `transition` is wired late. The size panel's total is the
+ * element left unmarked. The no-driver frame waits until `intersection` is wired late. The size panel's total is the
  * snapshot's own numbers summed, so the page cannot show a size the repo did not measure.
  */
 const MOTION_ROUTES = ['/', '/presets', '/keyframes', '/springs', '/stagger', '/reduced'];
@@ -299,7 +299,7 @@ it('motion showcase (development): every route marks n of n with no [vera] line,
     expect(doc.getElementById(id).hasAttribute('data-vm-motion'), `${id} is left unmarked`).to.equal(false);
   }
 
-  /** The no-driver frame: waits unmarked, then starts when `transition` is wired late. */
+  /** The no-driver frame: waits unmarked, then starts when `intersection` is wired late. */
   const inner = doc.querySelector('iframe.no-driver');
   /** Its `data-ready`, set after the host is wired and the button listens: before it, "unmarked" proves nothing and a click is lost. */
   const frameDoc = await until(() => inner.contentDocument?.documentElement.hasAttribute('data-ready') && inner.contentDocument, 'the no-driver frame wired its host and listens', 3000);
@@ -307,7 +307,7 @@ it('motion showcase (development): every route marks n of n with no [vera] line,
   /** The development build names what it waits for, once: the host saw the element, so "unmarked" is waiting, not unscanned. */
   await until(() => frameDoc.documentElement.dataset.printed === 'motion-no-driver', 'the frame printed motion-no-driver, once and alone', 3000);
   frameDoc.getElementById('wire').click();
-  await until(() => frameDoc.getElementById('waiting').hasAttribute('data-vm-motion'), 'transition wired late started the waiting element', 3000);
+  await until(() => frameDoc.getElementById('waiting').hasAttribute('data-vm-motion'), 'intersection wired late started the waiting element', 3000);
   expect(frameDoc.documentElement.dataset.printed, 'the late start printed nothing more').to.equal('motion-no-driver');
 });
 

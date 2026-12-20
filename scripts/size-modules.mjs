@@ -59,7 +59,7 @@ export const MODULES = [
   { pkg: 'motion-ssr', dir: 'motion', dist: 'packages/motion/dist/vera-motion-ssr.min.js', what: 'renderMotion — mark a server document, emit its sheet' },
   /** The lean host on the directives kernel, its play-once driver and its opt-in modules. */
   { pkg: 'motion-host', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host.min.js', what: 'the lean host — data-vd-motion compiled into content-named rules, on the kernel' },
-  { pkg: 'motion-transition', dir: 'motion', dist: 'packages/motion/dist/vera-motion-transition.min.js', what: 'the play-once driver — the trigger and the transition rules' },
+  { pkg: 'motion-intersection', dir: 'motion', dist: 'packages/motion/dist/vera-motion-intersection.min.js', what: 'the play-once driver — the trigger and the transition rules' },
   { pkg: 'motion-scroll', dir: 'motion', dist: 'packages/motion/dist/vera-motion-scroll.min.js', what: 'the scrub driver — native view() where it can, one scroll variable where it cannot' },
   { pkg: 'motion-scroll-css', dir: 'motion', dist: 'packages/motion/dist/vera-motion-scroll-css.min.js', what: 'the native-only scrub driver — view() through @keyframes, the finished state where an engine has none' },
   { pkg: 'motion-paint', dir: 'motion', dist: 'packages/motion/dist/vera-motion-paint.min.js', what: 'the paint vocabulary for scroll elements — rows handed to the scroll driver' },

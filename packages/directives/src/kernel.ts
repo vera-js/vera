@@ -1019,7 +1019,7 @@ const trustNodes = (target: Element | ShadowRoot | ReadonlyArray<Element | Shado
  * **ONE KERNEL PER PAGE because a pack never contains one** (Brian, 2026-11-29: "one kernel by design").
  *
  * A pack imports nothing from the kernel: it is a directive or a connector, and the kernel hands it
- * its seams when the page wires it (`wireDirectives([transition, presets])`). So the page imports the
+ * its seams when the page wires it (`wireDirectives([intersection, presets])`). So the page imports the
  * kernel once, and a browser evaluates an ES module once per URL per page, a bundler once per build:
  * there is one registry, one set of `roots` and one seam registry, which is what makes the contributed
  * seams safe (`KernelSeams`). This module IS the instance; no global names it, and core is not needed.

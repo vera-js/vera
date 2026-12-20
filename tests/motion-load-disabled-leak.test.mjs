@@ -48,10 +48,10 @@ const page = async (body, reduced) => {
   const key = `?leak-${++count}`;
   const kernel = await load('directives/core', key);
   const { motion } = await load('motion/host', key);
-  const { transition } = await load('motion/transition', key);
+  const { intersection } = await load('motion/intersection', key);
   const { scroll } = await load('motion/scroll', key);
   const doc = dom.window.document;
-  return { dom, pref, kernel, motion, transition, scroll, doc, el: (id) => doc.getElementById(id) };
+  return { dom, pref, kernel, motion, intersection, scroll, doc, el: (id) => doc.getElementById(id) };
 };
 
 /** Every rule text in the page's classic sheet (jsdom takes classic's `<style data-vm-sheet="motion">` fallback). */

@@ -722,7 +722,7 @@
       "code": "motion-ssr-no-host",
       "params": [],
       "message": "motion: renderHostMotion was given no lean host in its wire, so it served nothing.",
-      "fix": "Pass the array the page wires: renderHostMotion(document, { wire: [motion, transition] })."
+      "fix": "Pass the array the page wires: renderHostMotion(document, { wire: [motion, intersection] })."
     },
     {
       "code": "motion-ssr-not-a-page",

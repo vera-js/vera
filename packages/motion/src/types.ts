@@ -1071,9 +1071,9 @@ export type MotionWrite = (parent: CSSStyleSheet | CSSGroupingRule, selector: st
  */
 export type MotionDriver = {
   /**
-   * Which values it drives: `'play'` (played once on a trigger: `transition`) or `'scroll'` (`play: 'scroll'`, scrubbed by
-   * scroll). The host picks the driver by the value's `play` and asks the seam for that kind, `'motion-driver'` or
-   * `'motion-driver-scroll'`; a late driver starts only the elements that waited for its kind.
+   * Which values it drives: `'play'` (played once on a trigger: `intersection`) or `'scroll'` (`play: 'scroll'`,
+   * scrubbed by scroll). The host picks the driver by the value's `play` and asks the seam for that kind,
+   * `'motion-driver'` or `'motion-driver-scroll'`; a late driver starts only the elements that waited for its kind.
    */
   readonly kind: 'play' | 'scroll';
   /** The shape of the rules this driver writes, as a short token bumped whenever that shape changes: it is part of

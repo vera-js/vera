@@ -6,7 +6,7 @@
  *
  * **Not carried here, by design**: the pack's threshold-`play` rows (a play runs at a threshold; a play sits at one end;
  * `when` + `play`; `play` with `inertia` refused; `ease` with a play). Under the lean host a numeric `play` is the PLAY
- * driver's (`transition`), never this one, so those claims belong to the play driver's vocabulary parity.
+ * driver's (`intersection`), never this one, so those claims belong to the play driver's vocabulary parity.
  *
  * jsdom has no scrolling, so position is expressed by placing elements at different `offsetTop`s against a fixed 768px
  * viewport. Reversal on scroll-back needs real scrolling and belongs to the browser suite.

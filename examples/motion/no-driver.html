@@ -5,7 +5,7 @@
     <title>VeraJS motion — no driver wired</title>
     <!--
       The Refusals route's frame: the host and presets wired, and NO driver. The element waits unmarked, and the
-      development build names the module it waits for. The button wires `transition`, and the waiting element starts.
+      development build names the module it waits for. The button wires `intersection`, and the waiting element starts.
       It follows its parent's build (`?dev` on the parent's address).
     -->
     <script>
@@ -18,7 +18,7 @@
           imports: {
             '@verajs/directives/core': at('directives', 'vera-directives-core'),
             '@verajs/motion/host': at('motion', 'vera-motion-host'),
-            '@verajs/motion/transition': at('motion', 'vera-motion-transition'),
+            '@verajs/motion/intersection': at('motion', 'vera-motion-intersection'),
             '@verajs/motion/presets': at('motion', 'vera-motion-presets'),
           },
         });
@@ -36,7 +36,7 @@
     <div class="box" id="waiting" data-vd-motion="fade-up">waits</div>
     <div>
       <p id="state">no driver: the element waits, unmarked</p>
-      <button type="button" id="wire">wire transition</button>
+      <button type="button" id="wire">wire intersection</button>
     </div>
     <script type="module">
       import { wireDirectives } from '@verajs/directives/core';
@@ -58,11 +58,11 @@
       document.getElementById('wire').addEventListener('click', async (event) => {
         event.currentTarget.disabled = true;
         /** A driver wired after the host starts every element that waited for it. */
-        const { transition } = await import('@verajs/motion/transition');
-        wireDirectives(transition);
+        const { intersection } = await import('@verajs/motion/intersection');
+        wireDirectives(intersection);
         document.getElementById('state').textContent = box.hasAttribute('data-vm-motion')
-          ? 'transition wired: the element started'
-          : 'transition wired, and the element is still waiting (a defect)';
+          ? 'intersection wired: the element started'
+          : 'intersection wired, and the element is still waiting (a defect)';
       });
       /** Wired and listening: the host has seen the element, and the button works from here on. */
       document.documentElement.dataset.ready = '';

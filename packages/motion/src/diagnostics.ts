@@ -74,7 +74,7 @@ export const PROSE: Record<string, Prose> = {
   ],
   'motion-ssr-no-host': () => [
     'motion: renderHostMotion was given no lean host in its wire, so it served nothing.',
-    'Pass the array the page wires: renderHostMotion(document, { wire: [motion, transition] }).',
+    'Pass the array the page wires: renderHostMotion(document, { wire: [motion, intersection] }).',
   ],
   'motion-no-driver': (module: string) => [
     `motion: no ${module} driver is wired, so this element waits.`,

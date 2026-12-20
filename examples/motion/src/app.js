@@ -8,7 +8,7 @@
  */
 import { wireDirectives } from '@verajs/directives/core';
 import { motion, enableMotion } from '@verajs/motion/host';
-import { transition } from '@verajs/motion/transition';
+import { intersection } from '@verajs/motion/intersection';
 import { presets } from '@verajs/motion/presets';
 import { springs } from '@verajs/motion/springs';
 import { stagger } from '@verajs/motion/stagger';
@@ -53,7 +53,7 @@ const dedent = (text) => {
 };
 
 /**
- * **Replay puts every motion element in the block back at rest and plays it again.** The transition driver plays an
+ * **Replay puts every motion element in the block back at rest and plays it again.** The intersection driver plays an
  * element when `data-vm-on` is set and rests it when it is removed; the attribute is the driver's whole state, so a
  * replay is the attribute removed, one frame for the resting state to commit, then the attribute set again. An
  * element out of view is left alone: the driver sets it when it arrives.
@@ -207,4 +207,4 @@ doc.defaultView.addEventListener('hashchange', show);
 show();
 
 /** The whole wiring. Order never matters: within one call the kernel runs every connector before it walks the page. */
-wireDirectives([motion({ play: 0.6 }), transition, presets, springs, stagger]);
+wireDirectives([motion({ play: 0.6 }), intersection, presets, springs, stagger]);

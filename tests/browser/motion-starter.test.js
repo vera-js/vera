@@ -8,7 +8,7 @@
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
-import { wireDirectives, motion, transition, presets } from '../../packages/motion/dist/development/vera-motion-starter.js';
+import { wireDirectives, motion, intersection, presets } from '../../packages/motion/dist/development/vera-motion-starter.js';
 import { springs } from '../../packages/motion/dist/development/vera-motion-springs.js';
 import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
 import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
@@ -33,7 +33,7 @@ before(() => {
     <div id="scrub" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', inertia: 0 }" style="height:100px">scrub</div>
     <div style="height:${innerHeight * 3}px"></div>`;
   document.body.appendChild(host);
-  wireDirectives([motion({ play: 0.6 }), transition, presets, springs, stagger, scroll]);
+  wireDirectives([motion({ play: 0.6 }), intersection, presets, springs, stagger, scroll]);
 });
 after(() => {
   host.remove();

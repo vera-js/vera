@@ -248,7 +248,7 @@ export const ENTRY = {
   'motion/internal': ['motion', 'vera-motion-internal'],
   'motion/ssr': ['motion', 'vera-motion-ssr'],
   'motion/host': ['motion', 'vera-motion-host'],
-  'motion/transition': ['motion', 'vera-motion-transition'],
+  'motion/intersection': ['motion', 'vera-motion-intersection'],
   'motion/scroll': ['motion', 'vera-motion-scroll'],
   'motion/scroll-css': ['motion', 'vera-motion-scroll-css'],
   'motion/paint': ['motion', 'vera-motion-paint'],

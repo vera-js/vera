@@ -149,11 +149,11 @@ test('the divergence count is pinned, so a NEW one cannot arrive quietly', () =>
  * The codes are development-only on the host (its prose folds out of production), so production checks usability only.
  */
 const host = {
-  ...(await load('motion/host')), ...(await load('motion/transition')), ...(await load('motion/presets')),
+  ...(await load('motion/host')), ...(await load('motion/intersection')), ...(await load('motion/presets')),
   ...(await load('motion/springs')), ...(await load('motion/stagger')), ...(await load('motion/scroll')),
   ...(await load('motion/host-ssr')),
 };
-const hostWire = [host.motion({}), host.transition, host.presets, host.springs, host.stagger, host.scroll];
+const hostWire = [host.motion({}), host.intersection, host.presets, host.springs, host.stagger, host.scroll];
 const hostRun = (raw) => {
   const kids = /stagger/.test(raw) ? `<span data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6 }"></span>`.repeat(2) : '';
   const page = new JSDOM(`<!doctype html><head></head><body><div id="t">${kids}</div></body>`).window.document;

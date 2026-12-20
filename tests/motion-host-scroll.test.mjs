@@ -22,10 +22,10 @@ const page = async (body) => {
   const key = `?seam-${++count}`;
   const kernel = await load('directives/core', key);
   const { motion } = await load('motion/host', key);
-  const { transition } = await load('motion/transition', key);
+  const { intersection } = await load('motion/intersection', key);
   const { scroll } = await load('motion/scroll', key);
   const doc = dom.window.document;
-  return { dom, kernel, motion, transition, scroll, doc, el: (id) => doc.getElementById(id) };
+  return { dom, kernel, motion, intersection, scroll, doc, el: (id) => doc.getElementById(id) };
 };
 
 const quiet = async (fn) => {
@@ -47,7 +47,7 @@ const PLAYED = `{ keyframes: { opacity: '0, 1' }, play: 0.5 }`;
 test('a scroll element goes to the classic runtime, a played one to the host: each in its own sheet', async () => {
   const p = await page(`<div id="s" data-vd-motion="${SCROLLED}"></div><div id="t" data-vd-motion="${PLAYED}"></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.transition, p.scroll]);
+    p.kernel.wireDirectives([p.motion, p.intersection, p.scroll]);
     await tick();
   });
   assert.deepEqual(seen, [], `nothing refused: ${seen}`);
@@ -65,7 +65,7 @@ test('classic\'s fallback sheet refresh never touches the host\'s sheet, and the
    *  which it rewrites whole on every delivery: the case where a shared marker would wipe the host's rules. */
   const p = await page(`<div id="t" data-vd-motion="${PLAYED}"></div>`);
   await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.transition, p.scroll]);
+    p.kernel.wireDirectives([p.motion, p.intersection, p.scroll]);
     await tick();
   });
   const host = p.doc.querySelector('style[data-vm-sheet="host"]');
@@ -251,7 +251,7 @@ test('a played value with two scroll halves waits for the scroll driver, then st
   const p = await page(`<div id="t" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, scroll: '70%, 20%' }"></div>`
     + `<div id="c" data-vd-motion="${PLAYED}"></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.transition]);
+    p.kernel.wireDirectives([p.motion, p.intersection]);
     await tick();
   });
   assert.match(p.el('c').getAttribute('data-vm-motion') ?? '', /^vm[0-9a-z]{14}$/, 'CONTROL: a plain played element is the host\'s');
@@ -268,7 +268,7 @@ test('a group names a key it does not have and a translate-z-fix that is not a b
   const group = `{ axis: 'diagonal', intertia: 1, 'translate-z-fix': 'yes', inertia: 0.2 }`;
   const p = await page(`<div data-vd-motion-group="${group}"><div id="s" data-vd-motion="${SCROLLED}"></div></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.transition, p.scroll]);
+    p.kernel.wireDirectives([p.motion, p.intersection, p.scroll]);
     await tick();
   });
   const raised = (code) => seen.filter((line) => line.includes(code));
