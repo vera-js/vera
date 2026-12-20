@@ -7,6 +7,11 @@
 import type { Prose } from '@verajs/shared-utils';
 
 export const PROSE: Record<string, Prose> = {
+  /** Advisory, not a refusal: the swap is the page's own markup; a refresh in it navigates on every engine. */
+  'remote-swapped-refresh': () => [
+    'the swapped markup holds a <meta http-equiv="refresh">, and a refresh inserted into the page navigates it, on every engine, though script in the same markup does not run.',
+    'If the server writes user content into this fragment, escape it there; a refresh the page means belongs in its own markup or in script, not in a fragment.',
+  ],
   /** Advisory, not a refusal: the request is fine; what a shared link opens is what breaks. */
   'fetch-feed-depth': (key) => [
     `this accumulating feed's "${key}" is URL-bound through data-vd-query, so a shared link opens with holes — the middle pages were DOM, not URL.`,

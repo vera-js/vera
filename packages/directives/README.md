@@ -186,7 +186,10 @@ designed page.
   wire-form-deduped, and a pre-seeded outbox never sends — establishment answers no one).
   For `data-vd-fetch`: a JSON response patches state; a markup response swaps a region,
   same-origin only, always — judged by the address that ANSWERED, so a same-origin address
-  that redirects to another site is that site's answer. With `remote({ headers })` (your own;
+  that redirects to another site is that site's answer. Swapped markup carries your page's
+  authority: script in it does not run, but a `<meta http-equiv="refresh">` in it navigates on
+  every engine, so escape user content where the server writes the fragment; development warns
+  once per element when swapped markup holds one (`remote-swapped-refresh`). With `remote({ headers })` (your own;
   the pack's `x-vera-fetch` does not count), every redirect is refused (`fetch-redirect-refused`),
   so a token never reaches where a redirect points; `remote({ redirects: true })` follows them
   again. A test that mocks `fetch` needs a `url` and a `basic` type on its `Response`, or a

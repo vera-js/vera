@@ -119,6 +119,17 @@ const resolveUrl = (raw: unknown): { href: string; sameOrigin: boolean } | null 
 const responseCache = new Map<string, { at: number; type: string; body: string; sameOrigin: boolean }>();
 
 
+/**
+ * Development only: swapped markup carrying a refresh meta. Script does not run in markup set with `innerHTML`, but a
+ * `<meta http-equiv="refresh">` inserted so navigates on every engine (docs/BROWSER-LEDGER.md), so a server that writes
+ * user HTML into a fragment unescaped hands that user a navigation. The swap is the page's own markup and goes ahead;
+ * development says so once per element, before the markup lands.
+ */
+const REFRESH_META = /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?\s*refresh/i;
+const sayRefresh = (markup: string, element: Element) => {
+  if (REFRESH_META.test(markup)) warnOnce('directives', 'data-vd-fetch', 'remote-swapped-refresh', __DEV__ && (() => PROSE['remote-swapped-refresh']!()), element);
+};
+
 /** The element a swap writes into: a selector, or the element itself. */
 const swapTarget = (el: Element, into: unknown): Element | null => {
   if (into === undefined || into === 'self') return el;
@@ -374,6 +385,7 @@ const fetchDirective: Directive = {
                 }),
               }, () => {
                 if (!current()) return;
+                if (__DEV__) sayRefresh(markup, element);
                 mark = into.children.length;
                 if (place === 'replace') into.innerHTML = markup;
                 else into.insertAdjacentHTML(place === 'append' ? 'beforeend' : 'afterbegin', markup);
@@ -541,7 +553,9 @@ const deliver = (sub: StreamSub, data: string, refusal: string | null): void => 
     discrete: true,
     changes,
   }, () => {
-    if (current()) into.innerHTML = data;
+    if (!current()) return;
+    if (__DEV__) sayRefresh(data, sub.element);
+    into.innerHTML = data;
   });
 };
 

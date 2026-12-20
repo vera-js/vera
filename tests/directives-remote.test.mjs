@@ -37,6 +37,9 @@ const server = createServer((req, res) => {
   if (url.pathname === '/markup')
     return send(200, 'text/html',
       `<button id="arrived" data-vd-on-click="{ clicks: clicks + 1 }">arrived over the network</button>`);
+  /** Markup that carries a refresh meta (jsdom does not act on one, so nothing navigates here). */
+  if (url.pathname === '/refresh-markup')
+    return send(200, 'text/html', '<p id="refreshed">arrived</p><META content="0;url=/elsewhere" HTTP-EQUIV=Refresh>');
   /** A redirect: to another origin (an address not on the allow list), or on this one. */
   if (url.pathname === '/hop') { res.writeHead(302, { location: `${url.searchParams.get('at') === 'allowed' ? FOREIGN : OTHER}${url.searchParams.get('to')}` }); return res.end(); }
   if (url.pathname === '/hop-home') { res.writeHead(302, { location: '/markup' }); return res.end(); }
@@ -347,6 +350,38 @@ test('the pun guard: an accumulating feed with a URL-bound depth key warns once 
     const hits = warnings.filter((w) => w.includes('(fetch-feed-depth)') && w.includes('holes'));
     if (isProd) assert.equal(hits.length, 0, 'production carries no advisory text');
     else assert.equal(hits.length, 1, 'dev warns exactly once per element, naming the pun');
+    host.remove();
+    await settled();
+  } finally {
+    console.warn = orig;
+  }
+});
+
+test('swapped markup holding a refresh meta warns once per element in development, and still swaps; markup without one does not warn', async () => {
+  const isProd = process.env.VERA_DIST === 'production';
+  const warnings = [];
+  const orig = console.warn;
+  console.warn = (...a) => { warnings.push(printed(a).join(' ')); };
+  try {
+    const host = await mount(`
+      <div data-vd-state="{ clicks: 0 }">
+        <button id="withrefresh" data-vd-fetch="{ url: '${ORIGIN}/refresh-markup', on: 'click', into: '#gotrefresh' }">go</button>
+        <div id="gotrefresh"></div>
+        <button id="plainswap" data-vd-fetch="{ url: '${ORIGIN}/markup', on: 'click', into: '#gotplain' }">go</button>
+        <div id="gotplain"></div>
+      </div>`);
+    host.querySelector('#plainswap').click();
+    await until(() => host.querySelector('#gotplain #arrived'), 'CONTROL: the plain markup swapped');
+    await settled();
+    assert.equal(warnings.filter((w) => w.includes('(remote-swapped-refresh)')).length, 0, 'CONTROL: markup with no refresh meta does not warn');
+    host.querySelector('#withrefresh').click();
+    await until(() => host.querySelector('#gotrefresh #refreshed'), 'the markup with the meta still swaps: advisory, not refusal');
+    host.querySelector('#withrefresh').click();
+    await new Promise((r) => setTimeout(r, 150));
+    await settled();
+    const hits = warnings.filter((w) => w.includes('(remote-swapped-refresh)') && w.startsWith('[vera]'));
+    if (isProd) assert.equal(hits.length, 0, 'production carries no advisory');
+    else assert.equal(hits.length, 1, 'development warns exactly once for the element, in the [vera] form, whatever the case of the meta\'s attributes');
     host.remove();
     await settled();
   } finally {
