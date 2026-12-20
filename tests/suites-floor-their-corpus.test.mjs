@@ -23,7 +23,9 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fsPath } from '../scripts/fs-path.mjs';
 
@@ -125,11 +127,27 @@ const suites = [
 /**
  * Every test file under `tests/`, found RECURSIVELY and without knowing the shape of the tree —
  * the independent enumeration the frame check below compares against.
+ *
+ * Other suites run beside this one, and some make a fixture directory under `tests/` and remove it when they end
+ * (styles-layer-order's generated-layer-order): the walk can list such a directory and find it gone when it reads it,
+ * which threw ENOENT and failed this file once in a full run. A directory is skipped only when the read says ENOENT
+ * AND it does not exist right after; anything else still throws. Each skip goes into `vanished`, which the frame
+ * check prints, so a skip is never silent. `read` is the directory read, swapped only by the row that removes a
+ * directory mid-walk.
  */
-const everyTestFile = (dir, prefix = 'tests') => {
+const everyTestFile = (dir, { base = root, vanished = [], read = readdirSync } = {}) => {
+  const path = `${base}${dir}`;
+  let entries;
+  try {
+    entries = read(path, { withFileTypes: true });
+  } catch (error) {
+    if (error?.code !== 'ENOENT' || existsSync(path)) throw error;
+    vanished.push(dir);
+    return [];
+  }
   const out = [];
-  for (const entry of readdirSync(`${root}${dir}`, { withFileTypes: true })) {
-    if (entry.isDirectory()) out.push(...everyTestFile(`${dir}/${entry.name}`, `${prefix}/${entry.name}`));
+  for (const entry of entries) {
+    if (entry.isDirectory()) out.push(...everyTestFile(`${dir}/${entry.name}`, { base, vanished, read }));
     else if (TEST_SHAPED.test(entry.name)) out.push(`${dir}/${entry.name}`);
   }
   return out;
@@ -158,9 +176,11 @@ const everyTestFile = (dir, prefix = 'tests') => {
  * (The omni engine found exactly this in their equivalent lint — 69 browser specs outside its walk,
  * with its own count-and-identity floors passing honestly throughout.)
  */
-test('the rule looks at every test file that exists, not merely at the ones it knows about', () => {
+test('the rule looks at every test file that exists, not merely at the ones it knows about', (t) => {
   const framed = new Set(suites);
-  const unseen = everyTestFile('tests').filter((file) => !framed.has(file));
+  const vanished = [];
+  const unseen = everyTestFile('tests', { vanished }).filter((file) => !framed.has(file));
+  if (vanished.length) t.diagnostic(`${vanished.length} director${vanished.length === 1 ? 'y' : 'ies'} removed while the walk ran, skipped: ${vanished.join(', ')}`);
   assert.ok(suites.length > 100, `only ${suites.length} suite(s) framed — the walk itself found nothing`);
   assert.deepEqual(
     unseen,
@@ -169,6 +189,40 @@ test('the rule looks at every test file that exists, not merely at the ones it k
       `over a smaller tree than the one that ships:\n  ${unseen.join('\n  ')}\n\n` +
       `Widen the walks at the top of this file — do not add an exemption.`
   );
+});
+
+/**
+ * The walk's one tolerance, held to its terms: a directory another suite removes between the listing of its parent and
+ * its own read is skipped and named, and the files beside it are still found; a directory that still exists when its
+ * read fails is not skipped, so a real read error is never taken for a removal.
+ */
+test('the walk skips and names a directory removed while it runs, and only one that is really gone', () => {
+  const base = `${mkdtempSync(join(tmpdir(), 'vera-walk-'))}/`;
+  try {
+    mkdirSync(`${base}tests/kept`, { recursive: true });
+    mkdirSync(`${base}tests/gone`);
+    writeFileSync(`${base}tests/kept/a.test.mjs`, '');
+    writeFileSync(`${base}tests/gone/b.test.mjs`, '');
+    /** Lists `tests` as it is, then removes `gone` before the walk reaches it: the other suite's t.after, in order. */
+    const removing = (path, options) => {
+      const entries = readdirSync(path, options);
+      if (path === `${base}tests`) rmSync(`${base}tests/gone`, { recursive: true });
+      return entries;
+    };
+    const vanished = [];
+    const found = everyTestFile('tests', { base, vanished, read: removing });
+    assert.deepEqual(found, ['tests/kept/a.test.mjs'], 'the directory beside the removed one is still walked');
+    assert.deepEqual(vanished, ['tests/gone'], 'the removed directory is named, not dropped silently');
+
+    /** A read that fails with ENOENT on a directory that is still there is not a removal: it throws. */
+    const lying = (path, options) => {
+      if (path === `${base}tests/kept`) throw Object.assign(new Error('ENOENT: a read error, not a removal'), { code: 'ENOENT' });
+      return readdirSync(path, options);
+    };
+    assert.throws(() => everyTestFile('tests', { base, read: lying }), /a read error, not a removal/, 'a directory that still exists is never skipped');
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
 });
 
 /**
