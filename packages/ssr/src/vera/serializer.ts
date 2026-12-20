@@ -821,6 +821,12 @@ const compile = (strings: unknown, depth: number): Plan | null => {
      * attribute path and emit an attribute named `!` — so every sigil is added here in the same pass it is added to
      * the renderer.
      */
+    /**
+     * **A binding whose name starts with `=`** (`<p =x=${v}>`): the HTML tokenizer takes it as a name, and no engine's
+     * `setAttribute` does. Refused, the twin of the renderer's refusal (and lite's and static's), rather than served
+     * as an attribute the client cannot bind. Measured 2026-12-20 on Chromium 159, Firefox 159 and WebKit 27.2.
+     */
+    if (first && tagState.attrRaw.charCodeAt(0) === 61) throw refusal('attribute-name-refused', TWINS.attributeNameRefused(tagState.attrRaw));
     if (first && isSigil(tagState.attrRaw.charCodeAt(0))) {
       /** The space that preceded the binding goes with it, so dropped bindings leave no residue. */
       const before = beforeBinding(part.slice(0, nameCut(strings[i], tagState.nameAt) - shift).replace(/ $/, ''));
