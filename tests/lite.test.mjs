@@ -499,6 +499,28 @@ test(`lite: core's refusals — a script URL, a bound inline handler and srcdoc 
 });
 
 /**
+ * A meta refresh navigates when inserted, on every engine: lite never writes a bound `content` on an element with an
+ * http-equiv, nor a bound http-equiv, on the first render or a later one. The template's own refresh and a named meta's
+ * bound content are the controls.
+ */
+test(`lite: a bound meta refresh is never written — content on an http-equiv element, or the http-equiv itself`, async () => {
+  define({ tag: tag('refresh'), props: { to: '0;url=https://evil.example/', equiv: 'refresh', about: 'a' } }, (host) =>
+    () => html`<meta class="c" http-equiv="refresh" content=${host.to}><meta class="u" HTTP-EQUIV=Refresh content=${host.to}><meta class="p" http-equiv="content-security-policy" content=${host.to}><meta class="e" http-equiv=${host.equiv} content="0;url=/evil"><meta class="own" http-equiv="refresh" content="0;url=/next"><meta class="n" name="description" content=${host.about}>`);
+  const el = mount(tag('refresh'));
+  const read = () => ({ c: el.querySelector('.c').hasAttribute('content'), u: el.querySelector('.u').hasAttribute('content'), p: el.querySelector('.p').hasAttribute('content'), e: el.querySelector('.e').hasAttribute('http-equiv') });
+  assert.equal(el.querySelector('.own').getAttribute('content'), '0;url=/next', `CONTROL: the template's own refresh is the author's markup`);
+  assert.equal(el.querySelector('.n').getAttribute('content'), 'a', 'CONTROL: a named meta gets its bound content');
+  assert.deepEqual(read(), { c: false, u: false, p: false, e: false }, 'the first render');
+  el.to = '0;url=/evil-later';
+  el.equiv = 'Refresh';
+  el.about = 'b';
+  await settle();
+  assert.equal(el.querySelector('.n').getAttribute('content'), 'b', 'CONTROL: the re-render ran');
+  assert.deepEqual(read(), { c: false, u: false, p: false, e: false }, 'a later render');
+  el.remove();
+});
+
+/**
  * **Every refusal is SAID in development, in core's codes and words** (a CODE-PRINCIPLES audit, §11: a refusal
  * nobody is told about reads as a bug). The rows match the code and the words, never the label, so lite and core read the
  * same to an author; production says nothing (its bundle is byte-identical to one without the channel).

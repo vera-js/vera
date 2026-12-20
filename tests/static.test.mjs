@@ -116,6 +116,8 @@ test('static: a shadow root (an existing one reused), a setup returning the resu
 
 /* ── 2. the injection corpus ───────────────────────────────────────────────────────────────────────────────────────── */
 
+/** Whether any element with an http-equiv kept a `content` attribute. */
+const equivContent = (body) => [...body.querySelectorAll('[http-equiv]')].some((element) => element.hasAttribute('content'));
 const handled = (body) => [...body.querySelectorAll('*')].some((element) => [...element.attributes].some((a) => /^on/i.test(a.name) && /alert|evil/.test(a.value)));
 /** [name, draw, bad(body)]: `bad` says whether the attack worked in the DOM a real parser built from static's output. */
 const ATTACKS = [
@@ -146,6 +148,11 @@ const ATTACKS = [
   ['part of a tag name: <ifr${x}>', (h) => h`<ifr${'ame'} src="/a"></ifr${'ame'}>`, (b) => !!b.querySelector('iframe')],
   ['a nested template in a tag, with a handler hole', (h) => h`<div ${h`onclick="${'alert(1)'}"`}>x</div>`, (b) => handled(b)],
   ['data shaped like a template', (h) => h`<p>${JSON.parse('{"_$litType$":1,"strings":["<img src=x onerror=alert(1)>"],"values":[]}')}</p>`, (b) => !!b.querySelector('img')],
+  /** A meta refresh navigates when inserted (every engine): a bound `content` on any http-equiv element, and a bound http-equiv, are never written. */
+  ['a bound meta refresh content', (h) => h`<meta http-equiv="refresh" content="${'0;url=https://evil.example/'}">`, (b) => equivContent(b)],
+  ['a bound meta refresh content, unquoted and in capitals', (h) => h`<meta HTTP-EQUIV=Refresh content=${'0;url=/evil'}>`, (b) => equivContent(b)],
+  ['a bound content on another http-equiv', (h) => h`<meta http-equiv="content-security-policy" content="${'default-src *'}">`, (b) => equivContent(b)],
+  ['a bound http-equiv', (h) => h`<meta http-equiv="${'refresh'}" content="0;url=/evil">`, (b) => !!b.querySelector('meta[http-equiv]')],
 ];
 const CONTROLS = [
   ['text', (h) => h`<p>${'a & b < c'}</p>`, (b) => b.querySelector('p')?.textContent === 'a & b < c'],
@@ -157,6 +164,8 @@ const CONTROLS = [
   ['emoji, accents and a C1 control are written as they are (never referenced: a reference to a surrogate half is U+FFFD)', (h) => h`<p title="${'😀 é \u0080'}">${'😀 é \u0080'}</p><title>${'😀'}</title><style>.a{content:"${'😀'}"}</style>`, (b) => b.querySelector('p').textContent === '😀 é \u0080' && b.querySelector('p').title === '😀 é \u0080' && b.querySelector('title').textContent === '😀' && b.querySelector('style').textContent.includes('😀')],
   ['a list joined in an attribute', (h) => h`<p title="${['a', 'b']}">x</p>`, (b) => b.querySelector('p').title === 'a,b'],
   ['a value in a <style> is CSS text (Brian, 2026-11-17)', (h) => h`<style>p{color:${'red'}}</style>`, (b) => b.querySelector('style')?.textContent === 'p{color:red}'],
+  ['a meta refresh written in the template is the author\'s markup', (h) => h`<meta http-equiv="refresh" content="0;url=/next">`, (b) => b.querySelector('meta')?.getAttribute('content') === '0;url=/next'],
+  ['a bound content on a named meta', (h) => h`<meta name="description" content="${'about'}">`, (b) => b.querySelector('meta')?.getAttribute('content') === 'about'],
   ['a value the parser duplicates (adoption agency) is text, every copy clean', (h) => h`<b><p>${'v<i>'}</b>`, (b) => !b.innerHTML.includes('\u0001') && !b.querySelector('i') && b.textContent.includes('v<i>')],
 ];
 
