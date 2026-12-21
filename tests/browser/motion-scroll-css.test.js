@@ -191,7 +191,7 @@ const page = async (driver) => {
     `<script type="module">import { wireDirectives } from '${dist('directives', 'vera-directives-core')}';` +
     `import { motion } from '${dist('motion', 'vera-motion-host')}';` +
     `import { ${name} } from '${dist('motion', file)}';` +
-    `wireDirectives([motion, ${name}]); window.wired = true;</` + `script>`;
+    `window.atWire = innerHeight; wireDirectives([motion, ${name}]); window.wired = true;</` + `script>`;
   document.body.appendChild(frameEl);
   await until(() => frameEl.contentWindow?.wired === true && CORPUS.every((_, i) => frameEl.contentDocument.getElementById(`e${i}`)?.hasAttribute('data-vm-motion')),
     `${ON}: the ${driver} page wired and named every element`, 5000);
@@ -228,11 +228,38 @@ const scrollBoth = async (frames, y, i) => {
   if (same < 3) throw new Error(`${ON}: the full driver never settled at scrollY ${y} (last ${last})`);
 };
 
+/** Whether the lean paint differs from the full one past the row's tolerances. */
+const differs = (want, got) => Math.abs(got.opacity - want.opacity) > 0.03 ||
+  got.filter.length !== want.filter.length || got.filter.some((n, k) => Math.abs(n - want.filter[k]) > 0.03) ||
+  got.transform.length !== want.transform.length || got.transform.some((n, k) => Math.abs(n - want.transform[k]) > Math.max(0.5, Math.abs(want.transform[k]) * 0.03));
+
+/** A lean element's geometry, named in every mismatch: the page's sizes, its size at wiring, the resolved range. */
+const geometry = (frameEl, i) => {
+  const style = frameEl.contentWindow.getComputedStyle(frameEl.contentDocument.getElementById(`e${i}`));
+  return { innerHeight: frameEl.contentWindow.innerHeight, clientHeight: frameEl.clientHeight, atWire: frameEl.contentWindow.atWire, start: style.animationRangeStart, end: style.animationRangeEnd };
+};
+const pxOf = (g) => [...`${g.start} ${g.end}`.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+
+/**
+ * **Firefox's 150 px range, recognized exactly and once** (docs/BROWSER-LEDGER.md, 2026-12-21): in a long suite, Firefox
+ * can keep the lean page's `animation-range` resolved against the iframe's default 150 px height while the page reads
+ * 300. A mismatch on that signature, and only that one, rebuilds the lean page once and is logged; the signature is
+ * the stale range's lengths being exactly half the rebuilt page's, with the page reading its full height. Any other
+ * mismatch, or a second hit, fails with the geometry. Removed when the lean range stops depending on the viewport.
+ */
+const KNOWN_150 = '[known FF 150px]';
+const isStale150 = (stale, fresh) => {
+  const a = pxOf(stale);
+  const b = pxOf(fresh);
+  return stale.innerHeight === 300 && a.length > 0 && a.length === b.length && a.some((n, k) => n !== b[k]) && a.every((n, k) => n * 2 === b[k]);
+};
+
 it('the parity differential: on every corpus value, at five shares of its range, the lean driver paints what the full one does', async function () {
   this.timeout(30000);
   if (!NATIVE) return;
   const full = await page('full');
-  const lean = await page('lean');
+  let lean = await page('lean');
+  let rebuilt = false;
   try {
     const V = 300;
     const Ah = 200;
@@ -247,8 +274,22 @@ it('the parity differential: on every corpus value, at five shares of its range,
         const y = Math.round(from + share * (to - from));
         await scrollBoth([full, lean], y, i);
         const want = paintOf(full, i);
-        const got = paintOf(lean, i);
-        const where = `${ON}: value ${i} (${CORPUS[i]}) at ${share} (scrollY ${y}): full ${JSON.stringify(want)}, lean ${JSON.stringify(got)}`;
+        let got = paintOf(lean, i);
+        let shape = geometry(lean, i);
+        if (differs(want, got) && !rebuilt) {
+          const fresh = await page('lean');
+          const again = geometry(fresh, i);
+          if (isStale150(shape, again)) {
+            console.log(`${KNOWN_150} ${ON}: value ${i}: lean range ${shape.start} / ${shape.end} at innerHeight ${shape.innerHeight} (${shape.atWire} at wiring), rebuilt: ${again.start} / ${again.end} (${again.atWire} at wiring)`);
+            lean.remove();
+            lean = fresh;
+            rebuilt = true;
+            await scrollBoth([full, lean], y, i);
+            got = paintOf(lean, i);
+            shape = geometry(lean, i);
+          } else fresh.remove();
+        }
+        const where = `${ON}: value ${i} (${CORPUS[i]}) at ${share} (scrollY ${y}): full ${JSON.stringify(want)}, lean ${JSON.stringify(got)}; lean geometry ${JSON.stringify(shape)}${rebuilt ? '; after one 150 px rebuild' : ''}`;
         expect(got.opacity, where).to.be.closeTo(want.opacity, 0.03);
         expect(got.filter.length, where).to.equal(want.filter.length);
         got.filter.forEach((n, k) => expect(n, where).to.be.closeTo(want.filter[k], 0.03));
