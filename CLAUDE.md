@@ -77,6 +77,9 @@ a more intelligent way that takes way less time."
   approve the idea"). Push, publishes included, when he has approved the idea and the push is plainly right: the
   reviewer signed off, the gate is green, anyone else working on `main` is told first, and a scan of the range finds no
   AI trailer or "Generated with" line and no key, token or secret.
+- **Tests and tools land on the gate** (Brian, 2026-12-21): a change with no shipped byte (tests, bench and race
+  tooling, scripts) lands on a green full gate and the reviewer's sign, with no per-item go. A change to how a race
+  measures speed (sampling, arms, order, bars, plants, noise rules, the timed window) goes to Brian first.
 - **Everything else needs no go** (tests, probes, races, drafts, private-branch commits; 2026-11-04). Say when a window
   opens on his screen. A reply that is not a plain yes gets "taking that as yes to X" before acting.
 - **Recommend and argue for it**, with the strongest counter-argument; never a neutral menu. Push back on a wrong premise
