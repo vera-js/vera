@@ -29,6 +29,9 @@
  *   apart. Each plain arm also runs as `/aa`, the base's bytes on a prefixed route as the candidate's are, and the
  *   verdict reads `CAND <arm>: cand - /aa = point [95% lo, hi], cap: PASSES | UNCLEAR | FAILS` from a seeded bootstrap of that
  *   difference (bundled arms: `cand - base`, every bundle loading from /out/); the A/A pair is printed as the instrument's check.
+ *   The candidate has its own copy too, `cand2` (its bytes on `/cand2`; bundled, the same file under another name), and
+ *   the CAND line prints `cand2 - cand` beside `A/A - base`, so the spread between two arms loading the candidate's bytes
+ *   is measured in the same run, not taken to be the base's.
  *   Bar (a)'s floor and empty element carry the component's look (Brian, 2026-12-06), captured from the base's bytes at
  *   start (`LOOK:` says from what, or why a race keeps its floor); the floor and empty element without it run beside, as
  *   `(bare)`, and each BAR(a) line is followed by its `bare:` reading. VERA_RACE_BARE=1 races the old floor alone;
@@ -518,7 +521,7 @@ const { wireDirectives, ${kernel ? 'observe' : 'activate'} } = await import(new 
 const homes = new Map();
 const note = (el) => { const root = el.getRootNode(); homes.set(root, (homes.get(root) ?? 0) + 1); };
 wireDirectives(${kernel ? "{ name: 'probe', init: (el) => { note(el); } }" : "[{ name: 'probe', value: 'literal', setup: (el) => { note(el); } }]"});
-const CAND = /( cand| P)$/.test(decodeURIComponent(location.pathname));
+const CAND = /( cand2?| P)$/.test(decodeURIComponent(location.pathname));
 const html = '<p data-vd-probe><span class="label">x</span></p>'.repeat(${DIRMOVE_N});
 const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
 let box = null;
@@ -626,7 +629,7 @@ wireDirectives([
   { name: 'probe', value: 'literal', setup: () => { count++; } },
   { name: 'echo', value: 'literal', apply: (el, value) => { count++; if (!value.startsWith('#')) el.setAttribute('data-vd-echo', '#' + value); } },
 ]);
-const CAND = /( cand| P)$/.test(decodeURIComponent(location.pathname));
+const CAND = /( cand2?| P)$/.test(decodeURIComponent(location.pathname));
 const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
 let box = null;
 let round = 0;
@@ -2670,8 +2673,8 @@ const mapAdding = (root, what) => {
 const candMap = CANDIDATE === undefined ? null : mapAdding(CANDIDATE, 'candidate');
 const plantMap = PLANTED !== undefined ? mapAdding(PLANTED, 'planted build') : PLANT_IN_RUN_MS > 0 ? candMap : null;
 /** The map a page under `root` is served. */
-const mapAt = (root) => (root === '/cand' ? candMap : root === '/plant' ? plantMap : veraMap);
-/** `root` is '' for the base's bundles and '/cand' for the candidate's: every Vera URL on the page moves under it. */
+const mapAt = (root) => (root === '/cand' || root === '/cand2' ? candMap : root === '/plant' ? plantMap : veraMap);
+/** `root` is '' for the base's bundles and '/cand' (or its copy's '/cand2') for the candidate's: every Vera URL on the page moves under it. */
 const veraScript = ({ load, markup, define = '', bare = false, warm = false, importsOnly = false, foreign = false, direct = false, mountOwn = false }, root = '') =>
   `${direct ? `const { wire, flush } = await import(new URL('${root}/packages/core/dist/vera.min.js', import.meta.url).href);
 const { renderer } = await import(new URL('${root}/packages/renderer/dist/vera-renderer.min.js', import.meta.url).href);
@@ -2689,12 +2692,12 @@ const ONE = ${JSON.stringify(markup)};
 /** For the look capture (outside every timed window): the page's own flush. */
 window.raceFlush = flush;
 ${warm ? "{ const b = document.createElement('div'); b.innerHTML = ONE; document.body.append(b); flush(); b.remove(); }" : ''}
-${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = " + (markup.includes('§') ? "Array.from({ length: n }, (_, i) => ONE.replaceAll('§', i)).join('')" : 'ONE.repeat(n)') + "; s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); " + (root === '/cand' && PLANT_MS > 0 ? `{ const e = performance.now() + ${PLANT_MS}; while (performance.now() < e); } ` : root === '/plant' && PLANT_IN_RUN_MS > 0 ? `{ const e = performance.now() + ${PLANT_IN_RUN_MS}; while (performance.now() < e); } ` : '') + "s.push(performance.now()); window.steps = s; };"}
+${mountOwn ? '/** The arm\'s define set its own timed mount. */' : "window.mount = (n) => { const s = [performance.now()]; const box = document.createElement('div'); box.innerHTML = " + (markup.includes('§') ? "Array.from({ length: n }, (_, i) => ONE.replaceAll('§', i)).join('')" : 'ONE.repeat(n)') + "; s.push(performance.now()); document.body.append(box); s.push(performance.now()); flush(); " + ((root === '/cand' || root === '/cand2') && PLANT_MS > 0 ? `{ const e = performance.now() + ${PLANT_MS}; while (performance.now() < e); } ` : root === '/plant' && PLANT_IN_RUN_MS > 0 ? `{ const e = performance.now() + ${PLANT_IN_RUN_MS}; while (performance.now() < e); } ` : '') + "s.push(performance.now()); window.steps = s; };"}
 window.ready = true;
 `;
 const veraPage = (spec, root = '') =>
   `<!DOCTYPE html>${spec.noMap ? '' : `<script type="importmap">${mapAt(root).replaceAll('"/packages/', `"${root}/packages/`)}</script>`}<body><script type="module">
-${veraScript(root === '/cand' || root === '/plant' ? spec : atBase(spec), root)}</script>`;
+${veraScript(root === '/cand' || root === '/cand2' || root === '/plant' ? spec : atBase(spec), root)}</script>`;
 const competitorPage = (arm) =>
   arm.startsWith('shoelace')
     ? `<!DOCTYPE html><link rel="stylesheet" href="/sl/light.css"><body class="sl-theme-light"><script type="module" src="/out/${fileOf(arm)}.js"></script>`
@@ -2712,6 +2715,7 @@ const VERA = Object.fromEntries(
           [`${arm} A/A`, { spec, root: '' }],
           [`${arm} /aa`, { spec, root: '/aa' }],
           [`${arm} cand`, { spec, root: '/cand' }],
+          [`${arm} cand2`, { spec, root: '/cand2' }],
           ...(HAS_PLANT ? [[`${arm} P`, { spec, root: '/plant' }]] : []),
         ],
   ),
@@ -2765,6 +2769,9 @@ for (const [arm, spec] of Object.entries(race.vera)) {
   if (readFileSync(join(OUT, `${fileOf(cand)}.js`), 'utf8') === readFileSync(join(OUT, `${fileOf(name)}.js`), 'utf8'))
     throw new Error(`${cand}: the same bytes as ${name}; the candidate's bundles did not reach it`);
   VERA[cand] = { spec, root: '', bundled: true };
+  const candCopy = `${name} cand2`;
+  copyFileSync(join(OUT, `${fileOf(cand)}.js`), join(OUT, `${fileOf(candCopy)}.js`));
+  VERA[candCopy] = { spec, root: '', bundled: true };
 }
 /** A race with no floor would race a page that writes "undefined" N times: only a race against its own base has none. */
 if (race.vsBase !== true && race.floor === undefined && race.floorPage === undefined) throw new Error(`[vera] ${RACE}: no floor, and not a race against its own base (vsBase)`);
@@ -2782,7 +2789,7 @@ window.ready = true;
 };
 if (PLANT_MS > 0) {
   if (Object.values(race.vera).some((spec) => spec.mountOwn)) throw new Error(`VERA_RACE_PLANT_MS: ${RACE} has an arm with its own mount, which the plant does not reach`);
-  const plain = Object.keys(VERA).filter((arm) => arm.endsWith(' cand') && !VERA[arm].bundled);
+  const plain = Object.keys(VERA).filter((arm) => (arm.endsWith(' cand') || arm.endsWith(' cand2')) && !VERA[arm].bundled);
   const missing = plain.filter((arm) => !PAGES[arm].includes('while (performance.now() < e);'));
   if (plain.length === 0 || missing.length) throw new Error(`VERA_RACE_PLANT_MS: the busy-wait is not on ${missing.length ? missing.join(', ') : 'any cand page'}`);
   console.log(`PLANT: +${PLANT_MS} ms busy-wait on ${plain.length} plain cand page(s): ${plain.join(', ')}`);
@@ -2822,6 +2829,7 @@ const server = createServer((req, res) => {
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
   if (CANDIDATE !== undefined && url.startsWith('/aa/packages/')) return send(join(VERA_ROOT, url.slice(3)));
   if (CANDIDATE !== undefined && url.startsWith('/cand/packages/')) return send(join(CANDIDATE, url.slice(5)));
+  if (CANDIDATE !== undefined && url.startsWith('/cand2/packages/')) return send(join(CANDIDATE, url.slice(6)));
   if (HAS_PLANT && url.startsWith('/plant/packages/')) return send(join(PLANTED ?? CANDIDATE, url.slice(6)));
   res.writeHead(404).end();
 });
@@ -3149,11 +3157,11 @@ const BAR_A_ARMS = new Set(['html floor', BARE_FLOOR, EMPTY_ARM, BARE_EMPTY, SHE
 /** The guard's plant (VERA_RACE_ARMS_PLANT=<arm>): that arm is left out too, and a verdict that reads it must refuse the run. */
 if (process.env.VERA_RACE_ARMS_PLANT) BAR_A_ARMS.add(process.env.VERA_RACE_ARMS_PLANT);
 const ARMS = Object.keys(PAGES).filter((arm) => ARMS_MODE === 'all' || !BAR_A_ARMS.has(arm));
-/** Every arm a CAND or PLANT line reads must be raced: the base, its A/A copy, its /aa route, the candidate and its P. */
+/** Every arm a CAND or PLANT line reads must be raced: the base, its A/A copy, its /aa route, the candidate, its copy and its P. */
 if (CANDIDATE !== undefined) {
   const read = Object.keys(VERA).filter((arm) => arm.endsWith(' cand')).flatMap((cand) => {
     const base = cand.slice(0, -' cand'.length);
-    return [base, `${base} A/A`, cand, ...(VERA[base].bundled ? [] : [`${base} /aa`]), ...(HAS_PLANT && !VERA[base].bundled ? [`${base} P`] : [])];
+    return [base, `${base} A/A`, cand, `${cand}2`, ...(VERA[base].bundled ? [] : [`${base} /aa`]), ...(HAS_PLANT && !VERA[base].bundled ? [`${base} P`] : [])];
   });
   const missing = read.filter((arm) => !ARMS.includes(arm));
   if (missing.length) throw new Error(`VERA_RACE_ARMS=${ARMS_MODE}: a verdict reads ${missing.join(', ')}, which the rotation leaves out`);
@@ -3391,7 +3399,7 @@ try {
      * (`window.raceWindowed`, the select cells'): a race against its own base with no select (tree-select) has no window.
      */
     if (race.vsBase === true && raceWindowed !== null) {
-      const windowFor = arm.endsWith(' cand') || arm.endsWith(' P');
+      const windowFor = arm.endsWith(' cand') || arm.endsWith(' cand2') || arm.endsWith(' P');
       if (raceWindowed !== windowFor) failed.push(`${arm}: its select ${raceWindowed ? 'drew' : 'did not draw'} a window, and a ${windowFor ? 'candidate' : 'base'} arm ${windowFor ? 'must' : 'must not'}`);
     }
     if (process.env.VERA_RACE_SHEETS === '1' && !(arm in sheetsSeen)) sheetsSeen[arm] = sheets;
@@ -3541,8 +3549,9 @@ if (CANDIDATE !== undefined)
     const { point, lo, hi } = bootstrap(times[arm], times[ref]);
     const verdict = failed.length ? 'VOID (a control failed)' : plantVoid.has(base) ? 'VOID (its plant did not read)' : candLookFailed.length ? 'VOID (the candidate draws differently)' : lo > CAP_MS ? 'FAILS' : point <= CAP_MS ? 'PASSES' : 'UNCLEAR (repeat)';
     const aa = m[`${base} A/A`] - m[base];
+    const copy = m[`${arm}2`] - m[arm];
     console.log(
-      `CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${point.toFixed(2)} [95% ${lo.toFixed(2)}, ${hi.toFixed(2)}], cap ${CAP_MS}: ${verdict}; A/A - base ${aa.toFixed(2)}${VERA[base].bundled ? '' : `; route (/aa - base) ${(m[ref] - m[base]).toFixed(2)}`}${PLANT_MS > 0 ? (VERA[base].bundled ? '; (no plant: the bundle is built without it)' : `; PLANTED +${PLANT_MS} ms on cand`) : ''}`,
+      `CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${point.toFixed(2)} [95% ${lo.toFixed(2)}, ${hi.toFixed(2)}], cap ${CAP_MS}: ${verdict}; A/A - base ${aa.toFixed(2)}; cand2 - cand ${copy.toFixed(2)}${VERA[base].bundled ? '' : `; route (/aa - base) ${(m[ref] - m[base]).toFixed(2)}`}${PLANT_MS > 0 ? (VERA[base].bundled ? '; (no plant: the bundle is built without it)' : `; PLANTED +${PLANT_MS} ms on cand`) : ''}`,
     );
   }
 if (candLookFailed.length) console.log(`CAND LOOK FAILED:\n  ${candLookFailed.join('\n  ')}`);
