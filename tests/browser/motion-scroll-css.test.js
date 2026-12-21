@@ -181,6 +181,10 @@ const dist = (pkg, name) => new URL(`../../packages/${pkg}/dist/${MIN ? `${name}
 const page = async (driver) => {
   const [file, name] = DRIVERS[driver];
   const frameEl = document.createElement('iframe');
+  /** Sized by attribute before its document loads: Firefox can keep a `vh` in `animation-range` resolved against an
+   *  iframe's default 150 px height when the size comes from style alone (docs/BROWSER-LEDGER.md, 2026-12-21). */
+  frameEl.width = '400';
+  frameEl.height = '300';
   frameEl.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px;border:0;';
   const els = CORPUS.map((value, i) => `<div id="e${i}" data-vd-motion="${value}" style="position:absolute;top:${900 + i * 10}px;left:${i * 50}px;width:40px;height:200px"></div>`).join('');
   frameEl.srcdoc = `<!doctype html><body style="margin:0"><div style="position:relative;height:3000px">${els}</div>` +

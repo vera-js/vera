@@ -876,6 +876,17 @@ from another machine, or after that is undone, has a variable changed.
   opacity 0, 0.25, 0.5, 0.75 and 1 (two frames after each scroll) at those shares of its `cover` range. Consequence: a scroll reveal can
   be written as CSS alone in every engine the gate runs, with the scroll driver's script kept for the features a view
   timeline cannot express. (2026-12-19.)
+- **Firefox can keep an `animation-range` length in `vh` resolved against an iframe's default 150 px height after the
+  iframe is sized.** Firefox 159 (Playwright 1.65.1, headless, macOS and Linux CI, and Windows): an iframe created by
+  script, given `height: 300px` in its style and its document by `srcdoc`, with a scrub on `animation-timeline: view()`
+  and `animation-range: cover calc(0% + 20vh) cover calc(100% + -20vh)`: in 1 of 8 fresh pages the animation's
+  `rangeStart` read `calc(0% + 30px)` (20vh of 150 px) while the page's `innerHeight` and `clientHeight` read 300, and
+  its progress at a scroll of 738 was 0.154545 (68/440) where 0.1 is meant; ten frames later it still read so. The
+  same iframe created at 150 px, scrolled once wired, then resized to 300 px re-resolves on Chromium 159, Firefox 159
+  and WebKit 27 (`rangeStart` 30 px before, 60 px after, progress 0.1). An iframe given `width` and `height`
+  attributes before its document loads has no 150 px moment. Consequence: the parity rows size their iframes by
+  attribute, and the lean scroll driver's range is to move off viewport units onto `view()` insets, which are
+  percentages of the scrollport. (2026-12-21.)
 
 - **Where the target itself runs past the viewport's edge, Chromium and WebKit keep a `position-area` layer on the
   target's edge, past the viewport; Firefox brings it inside.** Chromium 159, Firefox 159 and WebKit 27.2 (Playwright
