@@ -274,7 +274,7 @@ const motionRoutes = async (doc, win, build) => {
     const all = () => [...doc.querySelectorAll('main [data-vd-motion]')].filter((el) => !/^\{\s*stagger:/.test(el.getAttribute('data-vd-motion')));
     await until(() => doc.querySelector(`header a[aria-current][href="#${route}"]`), `${build} ${route}: the route rendered`, 3000);
     await until(() => all().length > 0 && all().every((el) => el.hasAttribute('data-vm-motion')) && all(),
-      `${build} ${route}: every motion element marked (${all().filter((el) => el.hasAttribute('data-vm-motion')).length} of ${all().length})`, 3000);
+      () => `${build} ${route}: every motion element marked (${all().filter((el) => el.hasAttribute('data-vm-motion')).length} of ${all().length})`, 3000);
   }
 };
 

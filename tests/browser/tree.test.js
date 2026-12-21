@@ -130,7 +130,7 @@ it('removing the focused item hands focus to its next sibling; removing another 
   await frame();
   expect(focusedId(), `${ON}: another item's removal leaves focus`).to.equal('index');
   el.querySelector('#index').remove();
-  await until(() => focusedId() === 'components', `${ON}: the next sibling took focus (now ${focusedId()})`, 2000);
+  await until(() => focusedId() === 'components', () => `${ON}: the next sibling took focus (now ${focusedId()})`, 2000);
 });
 
 it('a lazy branch: Right fires treeload, the item is busy, the items arrive and the first takes focus', async () => {
@@ -148,7 +148,7 @@ it('a lazy branch: Right fires treeload, the item is busy, the items arrive and 
   await until(() => asked !== null, `${ON}: treeload fired`, 2000);
   expect(el.querySelector('#lazy').getAttribute('aria-busy'), `${ON}: busy while it waits`).to.equal('true');
   asked.querySelector(':scope > ul').innerHTML = '<li id="first"><span>a</span></li><li><span>b</span></li>';
-  await until(() => focusedId() === 'first', `${ON}: the first new item took focus (now ${focusedId()})`, 2000);
+  await until(() => focusedId() === 'first', () => `${ON}: the first new item took focus (now ${focusedId()})`, 2000);
   expect(el.querySelector('#lazy').hasAttribute('aria-busy')).to.equal(false);
 });
 
