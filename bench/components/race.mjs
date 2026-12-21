@@ -3181,11 +3181,15 @@ if (CANDIDATE !== undefined) {
 console.log(`ARMS ${ARMS_MODE} (${process.env.VERA_RACE_ARMS === undefined ? 'default' : 'VERA_RACE_ARMS'}): ${ARMS.length} arm(s) raced${ARMS_MODE === 'all' ? '' : `, ${Object.keys(PAGES).length - ARMS.length} not (${Object.keys(PAGES).filter((arm) => !ARMS.includes(arm)).join(', ')}); rivals: none; BAR(a): not run (candidate race)${ARMS_MODE === 'direct' ? '; no bundled arm' : ''}`}`);
 /** Auto's samples: whole balanced blocks, at least 15. With the plant in the run, at least what the same race gets
  *  without its P arms: adding P can shrink the block (7 arms make a block of 14 and 28 samples, 8 arms a block of 8 and
- *  16), and at 16 samples on select, Chromium, an 8.9 ms plant did not arrive where at 32 it read 8.60 [7.57, 9.80]. */
+ *  16), and at 16 samples on select, Chromium, an 8.9 ms plant did not arrive where at 32 it read 8.60 [7.57, 9.80]. And
+ *  at least what the same race took without its cand2 arms (9 arms make a block of 18, where 7 gave 28): the copies cost
+ *  pages, never samples an arm. */
 const autoSamples = (arms) => blockSize(arms) * Math.ceil(15 / blockSize(arms));
-const unplanted = ARMS.filter((arm) => !arm.endsWith(' P')).length;
-const autoFloor = PLANT_IN_RUN_MS > 0 ? autoSamples(unplanted) : 15;
-const SAMPLES = SAMPLES_ASKED === undefined ? blockSize(ARMS.length) * Math.ceil(autoFloor / blockSize(ARMS.length)) : Number(SAMPLES_ASKED);
+const autoOver = (arms, floor) => blockSize(arms) * Math.ceil(floor / blockSize(arms));
+const uncopied = ARMS.filter((arm) => !arm.endsWith(' cand2'));
+const floorOf = (arms) => (PLANT_IN_RUN_MS > 0 ? autoSamples(arms.filter((arm) => !arm.endsWith(' P')).length) : 15);
+const autoFloor = Math.max(floorOf(ARMS), autoOver(uncopied.length, floorOf(uncopied)));
+const SAMPLES = SAMPLES_ASKED === undefined ? autoOver(ARMS.length, autoFloor) : Number(SAMPLES_ASKED);
 assertWholeBlocks(ARMS.length, SAMPLES);
 const ORDER_SEED = runSeed();
 const arranged = createOrder(ARMS, ORDER_SEED);
