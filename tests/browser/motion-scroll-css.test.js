@@ -242,8 +242,8 @@ const pxOf = (g) => [...`${g.start} ${g.end}`.matchAll(/(-?\d+(?:\.\d+)?)px/g)].
 
 /**
  * **Firefox's 150 px range, recognized exactly and once** (docs/BROWSER-LEDGER.md, 2026-12-21): in a long suite, Firefox
- * can keep the lean page's `animation-range` resolved against the iframe's default 150 px height while the page reads
- * 300. A mismatch on that signature, and only that one, rebuilds the lean page once and is logged; the signature is
+ * can keep a `vh` in the lean page's `animation-range` resolved at the iframe's first 150 px height while the page reads
+ * 300 (the driver writes `vh`; the lengths read here are the engine's resolved px). A mismatch on that signature, and only that one, rebuilds the lean page once and is logged; the signature is
  * the stale range's lengths being exactly half the rebuilt page's, with the page reading its full height. Any other
  * mismatch, or a second hit, fails with the geometry. Removed when the lean range stops depending on the viewport.
  */
