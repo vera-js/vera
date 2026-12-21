@@ -1,5 +1,5 @@
 /**
- * **`pointerCss` — the pointer driver written as CSS** (`play: 'scroll'` with a `pointer` source) for the lean host: the
+ * **`pointer` — the pointer driver written as CSS** (`play: 'scroll'` with a `pointer` source) for the lean host: the
  * pointer's position over a scope becomes the element's progress through its keyframes, with no animation loop of its
  * own. Each animated property runs as ONE paused 1 s animation, seeked by `animation-delay: calc(var(--vm-p) * -1s)`;
  * `--vm-p` is a registered `<number>` written per element from one rAF-coalesced `pointermove` per scope. A transition on `--vm-p` does not reach the paint (Chromium seeks to the transition's end at once; Firefox
@@ -22,17 +22,16 @@
  * module's source at its center), read when the element starts.
  *
  * ```js
- * wireDirectives([motion, pointerCss]);
+ * wireDirectives([motion, pointer]);
  * ```
  */
 import { writeKeyframes } from './deliver.js';
 import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionPointerSource, MotionWrite } from '../types.js';
 
-/** The keys this driver does not run, refused before compile so the element is held rather than half-animated. */
-const REFUSED = ['pin', 'progress', 'scroll', 'when', 'run-once', 'stagger'];
+/** The keys only kinetics plays on a pointer scrub (`MotionDriver.needs`); `inertia` and `anchor` are this driver's own. */
+const KINETIC = ['pin', 'progress', 'scroll', 'when', 'run-once', 'stagger', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'function', 'path-selector', 'path-rotate'];
 
-/** Classic's eased and per-property inertia: named in development and ignored, the element still runs. */
-const IGNORED = ['inertia-ease', 'transform-inertia', 'filter-inertia'];
+const needs = (parsed: Record<string, string>): string | undefined => KINETIC.find((key) => parsed[key] !== undefined);
 
 /** Each source's rest: where an element stays with no pointer, or under reduced motion. */
 const REST: Record<string, number> = { x: 0.5, y: 0.5, distance: 1 };
@@ -51,12 +50,15 @@ const unquote = (raw: string): string => {
 };
 
 const accepts = (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void, seams: MotionKernelSeams): boolean => {
-  for (const key of REFUSED) {
+  /** Reached only without kinetics: pin waits for it (it moves where the element is), the rest play without it. */
+  for (const key of KINETIC) {
     if (parsed[key] === undefined) continue;
-    problem('motion-key-other-driver', [key, 'scroll']);
-    return false;
+    if (key === 'pin') {
+      if (__DEV__) problem('motion-held-for-kinetics', [key]);
+      return false;
+    }
+    if (__DEV__) problem('motion-needs-kinetics', [key]);
   }
-  for (const key of IGNORED) if (parsed[key] !== undefined) problem('motion-key-other-driver', [key, 'scroll']);
   /** A chain with no source this driver reads (`'scroll'` alone) is the full driver's. */
   const chain = unquote(parsed['pointer'] ?? '').split(', ');
   /** Only a chain naming a token this driver does not read asks the kernel (a plain x/y/distance chain never does). */
@@ -182,8 +184,8 @@ const start = (element: Element, compiled: MotionCompiled, _line: number, seams:
   const view = el.ownerDocument.defaultView!;
   const chain = compiled.pointer!.split(',');
   const fine = view.matchMedia(FINE).matches;
-  /** A tilt source is the tilt module's (`extra.start`), which drives the element itself; else the pointer's. */
-  /** Only a chain naming a token this driver does not know asks the kernel (a plain x/y/distance chain never does). */
+  /** A tilt source is the tilt module's (`extra.start`), which drives the element itself; else the pointer's. Only a
+   *  chain naming a token this driver does not know asks the kernel (a plain x/y/distance chain never does). */
   const extra = chain.every((s) => s in REST) ? undefined : (seams.seam(SOURCE) as MotionPointerSource | undefined);
   const source = chain.find((s) => (s in REST ? fine : extra?.available(view, fine) === true)) ?? null;
   const rest = REST[source ?? chain[0]!] ?? 0.5;
@@ -206,10 +208,10 @@ const stop = (element: Element, seams: MotionKernelSeams): void => {
 };
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'pointer', shape: 'p2', rules, accepts, compiles, start, stop };
+const driver: MotionDriver = { kind: 'pointer', shape: 'p2', rules, accepts, needs, compiles, start, stop };
 
-/** **`pointerCss` — wire it with the host: `wireDirectives([motion, pointerCss])`.** */
-export const pointerCss = (seams: MotionKernelSeams): void => {
+/** **`pointer` — wire it with the host: `wireDirectives([motion, pointer])`.** */
+export const pointer = (seams: MotionKernelSeams): void => {
   seams.contribute('motion-driver-pointer', driver);
   (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);
 };

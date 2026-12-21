@@ -105,7 +105,16 @@ const stops = (raw: string, key: string, problem: Problem): Stop[] | null => {
   }
   const positioned = parts.map((p) => /^(-?[\d.]+)%\s+(.+)$/.exec(p));
   if (positioned.every(Boolean)) {
-    return positioned.map((m) => ({ at: +m![1]!, value: m![2]!.trim() })).sort((a, b) => a.at - b.at);
+    const frames = positioned.map((m) => ({ at: +m![1]!, value: m![2]!.trim() })).sort((a, b) => a.at - b.at);
+    /** Named as classic names them; the stops still play, in both builds alike (a position past 100% is clamped). */
+    if (__DEV__) {
+      for (let i = 0; i < frames.length; i++) {
+        const f = frames[i]!;
+        if (f.at < 0 || f.at > 100) problem('motion-bad-position', [key, `${f.at}% ${f.value}`, '0', '100']);
+        else if (i && f.at === frames[i - 1]!.at) problem('motion-duplicate-position', [key, `${f.at}%`]);
+      }
+    }
+    return frames;
   }
   if (positioned.every((m) => !m)) {
     const last = parts.length - 1;
@@ -179,6 +188,20 @@ const validSelector = (raw: string): string | null => {
  */
 const POSITIONING = /^(position|z-index|inset.*|top|right|bottom|left)$/i;
 
+/**
+ * **A keyframe this compiler cannot write, which kinetics plays**: a key that is no CSS property (paint's `shadow`,
+ * path's `path`) or a value holding a band (`; [phone]: …`) or a `{ frames }` object. Passed through as CSS it would be
+ * a declaration no engine reads (`shadow: …`, `translateY(40px; [phone]: …)`), so it is never written, in production
+ * too: the element plays its other keys, and with kinetics wired the host hands the element to kinetics whole.
+ */
+export const kineticOnly = (key: string, value: string): boolean => key === 'shadow' || key === 'path' || /[[{;]/.test(value);
+
+/** Whether any keyframe of a read value is one only kinetics plays (`kineticOnly`): the server's route (`serve.ts`), the
+ *  test the client's `begin` (`host.ts`) writes in place. */
+export const kineticFrames = (parsed: Record<string, string>): boolean =>
+  Object.entries(object(parsed['keyframes'] ?? '{}') ?? {}).some(entryOnly);
+const entryOnly = ([key, value]: [string, string]): boolean => kineticOnly(key, value);
+
 /** Top-level keys this tier reads. Development only: anything else is named, never silently read as something. */
 const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective', 'hold']);
 
@@ -186,7 +209,7 @@ const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'wi
  * **The scroll driver's own keys, by name** (2026-12-06): a key belonging to a driver that is not the element's own
  * is refused BY NAME, never reinterpreted: a string comparison, not a grammar. The names are the
  * retired motion pack's, ported unchanged; `bands` waits for the driver itself. Development only (a Set the
- * minifier may drop, read only under `__DEV__`, so production carries none of it). **When `@verajs/motion/scroll`
+ * minifier may drop, read only under `__DEV__`, so production carries none of it). **When `@verajs/motion/kinetics`
  * lands, its driver's `keys` must equal this table**, and a test holds the two equal both ways; until then a test pins
  * these nine names. `pointer` is here because a scrub element carries it to its driver (the CSS pointer driver, or
  * classic's): without it, every pointer element would be told its own source key does not exist.
@@ -255,9 +278,10 @@ const withPreset = (parsed: Record<string, string>, vocabulary: MotionVocabulary
   }
   const base = object(text)!;
   const merged: Record<string, string> = { ...base, ...own };
-  /** The preset's line rides beside its text (presets.ts LINES); a `scroll` the element writes wins. */
+  /** The preset's line rides beside its text (presets.ts LINES); a `scroll` the element writes wins. A scrub takes no
+   *  play line: it is where a played preset starts, and classic scrubs a preset over its own range. */
   const line = vocabulary.lines?.[name];
-  if (line !== undefined && merged['scroll'] === undefined) merged['scroll'] = `'${line}%'`;
+  if (line !== undefined && merged['scroll'] === undefined && unquote(merged['play'] ?? '') !== 'scroll') merged['scroll'] = `'${line}%'`;
   const written = own['keyframes'] === undefined ? null : object(own['keyframes']);
   /** Merged only when both read as objects: a written keyframes that does not is left as written, and refused by compile. */
   if (base['keyframes'] !== undefined && written) {
@@ -386,6 +410,10 @@ export const compile = (
     problem('motion-pack-unwired', ['ease', 'spring', 'springs']);
   }
   const ease = resolved ? resolved.resolved : authoredEase;
+  /** An ease the element writes that the engine cannot read falls to its default ease (not linear) without a word: named in development. */
+  if (__DEV__ && parsed['ease'] !== undefined && !resolved && !authoredEase.startsWith('spring') && typeof CSS !== 'undefined' && !CSS.supports('animation-timing-function', ease)) {
+    problem('motion-setting-easing', ['ease']);
+  }
 
   const frameMap = object(keyframes);
   if (!frameMap) {
@@ -396,6 +424,10 @@ export const compile = (
   const slots = new Map<string, { at: number; base: string; on: string; timing: string | null }[]>();
   let depth = false;
   for (const key in frameMap) {
+    if (kineticOnly(key, frameMap[key]!)) {
+      if (__DEV__) problem('motion-needs-kinetics', [/[[;]/.test(frameMap[key]!) ? 'bands' : frameMap[key]!.includes('{') ? `${key}: { frames }` : key]);
+      continue;
+    }
     const frames = stops(frameMap[key]!, key, problem);
     if (!frames) continue;
     const first = frames[0]!.value;

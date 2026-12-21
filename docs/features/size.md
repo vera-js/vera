@@ -161,10 +161,10 @@ describing the bytes honestly.)*
 | `@verajs/motion/ssr` | 14 254 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion` | 3 507 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
 | `@verajs/motion/intersection` | 971 B | the play-once driver — the trigger and the transition rules |
-| `@verajs/motion/scroll` | 24 304 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
-| `@verajs/motion/pointer-css` | 1 860 B | the pointer scrub as CSS — a paused animation per property seeked by a registered --vm-p |
+| `@verajs/motion/kinetics` | 24 312 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
+| `@verajs/motion/pointer` | 1 855 B | the pointer scrub as CSS — a paused animation per property seeked by a registered --vm-p |
 | `@verajs/motion/tilt` | 819 B | the device tilt as pointer sources |
-| `@verajs/motion/scroll-css` | 2 065 B | the native-only scrub driver — view() through @keyframes, the finished state where an engine has none |
+| `@verajs/motion/scroll` | 2 060 B | the native-only scrub driver — view() through @keyframes, the finished state where an engine has none |
 | `@verajs/motion/paint` | 452 B | the paint vocabulary for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/sequence` | 4 701 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |

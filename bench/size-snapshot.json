@@ -158,21 +158,21 @@
       "raw": 2019,
       "gzip": 971
     },
-    "motion-scroll": {
-      "raw": 73338,
-      "gzip": 24304
+    "motion-kinetics": {
+      "raw": 73342,
+      "gzip": 24312
     },
-    "motion-pointer-css": {
-      "raw": 3682,
-      "gzip": 1860
+    "motion-pointer": {
+      "raw": 3675,
+      "gzip": 1855
     },
     "motion-tilt": {
       "raw": 1489,
       "gzip": 819
     },
-    "motion-scroll-css": {
-      "raw": 4388,
-      "gzip": 2065
+    "motion-scroll": {
+      "raw": 4381,
+      "gzip": 2060
     },
     "motion-paint": {
       "raw": 668,

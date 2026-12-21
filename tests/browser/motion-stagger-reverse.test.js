@@ -26,11 +26,13 @@
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
-import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
+import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { until } from './until.js';
 import { ON } from './engine.js';
+/** Every scrub to kinetics: these rows read its runtime, which a page reaches through a key its CSS driver cannot play. */
+import { toKinetics } from '../motion-kinetics-route.mjs';
 
-wireDirectives([motion, scroll]);
+wireDirectives([motion, kinetics, toKinetics]);
 
 /** Fetched, not imported: a JSON module import is not in every engine the runner drives. */
 const fixture = await (await fetch(new URL('../../docs/motion-spec/fixtures/stagger-reverse.json', import.meta.url))).json();

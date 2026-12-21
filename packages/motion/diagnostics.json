@@ -182,6 +182,14 @@
       "fix": "A group takes axis, scroller, inertia, inertia-ease, ease and translate-z-fix."
     },
     {
+      "code": "motion-held-for-kinetics",
+      "params": [
+        "key"
+      ],
+      "message": "\"{key}\" is played only by @verajs/motion/kinetics, which is not wired, and without it the element would move in the wrong place, so it waits.",
+      "fix": "Wire kinetics beside the driver; the element starts when it is wired."
+    },
+    {
       "code": "motion-hold-transition-number",
       "params": [],
       "message": "a played transition rests at its start or its end, not between: there are no keyframes to stop at.",
@@ -202,17 +210,24 @@
     {
       "code": "motion-key-other-driver",
       "params": [
-        "key",
-        "module"
+        "key"
       ],
-      "message": "\"{key}\" is run only by the full {module} driver, which is not driving this element.",
-      "fix": "To use it, give the element play: 'scroll' and wire @verajs/motion/{module} in place of the CSS driver; otherwise remove \"{key}\"."
+      "message": "\"{key}\" belongs to a scrub, run by @verajs/motion/kinetics on an element with play: 'scroll'; this element is played once.",
+      "fix": "To use it, give the element play: 'scroll' and wire @verajs/motion/kinetics beside the scroll driver; otherwise remove \"{key}\"."
     },
     {
       "code": "motion-keyframes-not-object",
       "params": [],
       "message": "motion: keyframes takes an object of properties.",
       "fix": "Write keyframes: { opacity: '0% 0, 100% 1' }."
+    },
+    {
+      "code": "motion-kinetics-without-driver",
+      "params": [
+        "module"
+      ],
+      "message": "kinetics is wired, but it plays an element only through a {module} driver, and none is wired, so this element waits.",
+      "fix": "Wire the driver beside it: wireDirectives([motion, {module}, kinetics])."
     },
     {
       "code": "motion-mixed-units",
@@ -229,6 +244,14 @@
         "point"
       ],
       "message": "a wired module threw in {point}; the rest of the chain still ran."
+    },
+    {
+      "code": "motion-needs-kinetics",
+      "params": [
+        "key"
+      ],
+      "message": "\"{key}\" is played only by @verajs/motion/kinetics, which is not wired, so this element plays without it.",
+      "fix": "Wire kinetics beside the driver to play \"{key}\"; an element already playing moves to it when it is wired."
     },
     {
       "code": "motion-nested-needs-frames",

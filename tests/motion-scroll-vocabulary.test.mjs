@@ -211,6 +211,29 @@ test('an all-bare list of MULTI-TOKEN values spreads, through the retry path', a
   assert.ok(el.hasAttribute('data-vm-motion'), 'and the element resolves');
 });
 
+test('a space-separated color reads whole: bare rgb(), oklch() and color-mix() are values, not a position and a tail', async () => {
+  /**
+   * The first space of `rgb(255 0 0)` cuts it into `rgb(255` and `0 0)`, and the tail reads as nothing: the whole entry
+   * is tried before the tail, so the color is the value. Each is a lone bare entry, so it lands at 100%.
+   */
+  for (const value of ['rgb(255 0 0)', 'oklch(0.7 0.1 200)', 'color-mix(in oklab, red 40%, blue)']) {
+    const host = await mount(`<div data-vd-motion="{ play: 'scroll', keyframes: { color: '${value}' } }">x</div>`);
+    const el = host.querySelector('div');
+    assert.deepEqual(rejections(el).map((r) => r.code), [], `${value}: nothing refused`);
+    assert.ok(el.hasAttribute('data-vm-motion'), `${value}: the element resolves`);
+    host.remove();
+  }
+  /** CONTROL: a position before a space-separated color is still a position, and the pair is a from→to. */
+  const host = await mount(`<div data-vd-motion="{ play: 'scroll', keyframes: { color: '0% rgb(255 0 0), 100% oklch(0.7 0.1 200)' } }">x</div>`);
+  assert.deepEqual(rejections(host.querySelector('div')).map((r) => r.code), [], 'positioned colors read');
+  host.remove();
+  /** CONTROL: a first token that is neither a position nor the start of a value is still refused. */
+  const bad = await mount(`<div data-vd-motion="{ play: 'scroll', keyframes: { opacity: '50x 1' } }">x</div>`);
+  assert.deepEqual(rejections(bad.querySelector('div')).map((r) => r.code), ['motion-bad-position'], 'a bad position is named');
+  bad.remove();
+  await settled();
+});
+
 test('CONTROL: the retry path is the one being taken', async () => {
   /**
    * Without this, the test above passes on a `shadow` the parser never read as multi-token — the

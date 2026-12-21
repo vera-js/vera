@@ -1,6 +1,6 @@
 /**
  * **A visitor who turns reduced motion on and back off gets every scrubbed element back**, on the
- * lean host's scroll driver (`@verajs/motion/scroll`, classic regions behind the host's seam). The OS setting is driven
+ * lean host's scroll driver (`@verajs/motion/kinetics`, classic regions behind the host's seam). The OS setting is driven
  * for real (`emulateMedia`), which is the path every visitor takes: its `change` reaches each region's switch.
  *
  * Two controls hold every row. The TRIGGER: a page-level listener on the media query counts exactly one `change` per
@@ -12,12 +12,14 @@ import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
-import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
+import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { until } from './until.js';
 import { ON } from './engine.js';
+/** Every scrub to kinetics: these rows read its runtime, which a page reaches through a key its CSS driver cannot play. */
+import { toKinetics } from '../motion-kinetics-route.mjs';
 
 await emulateMedia({ reducedMotion: 'no-preference' });
-wireDirectives([motion, scroll]);
+wireDirectives([motion, kinetics, toKinetics]);
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const settle = async () => { await new Promise((r) => setTimeout(r, 0)); await frame(); await frame(); };

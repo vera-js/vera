@@ -46,20 +46,20 @@
       "development": "./dist/development/vera-motion-intersection.js",
       "default": "./dist/vera-motion-intersection.min.js"
     },
+    "./kinetics": {
+      "types": "./dist/development/vera-motion-kinetics.d.ts",
+      "development": "./dist/development/vera-motion-kinetics.js",
+      "default": "./dist/vera-motion-kinetics.min.js"
+    },
     "./scroll": {
       "types": "./dist/development/vera-motion-scroll.d.ts",
       "development": "./dist/development/vera-motion-scroll.js",
       "default": "./dist/vera-motion-scroll.min.js"
     },
-    "./scroll-css": {
-      "types": "./dist/development/vera-motion-scroll-css.d.ts",
-      "development": "./dist/development/vera-motion-scroll-css.js",
-      "default": "./dist/vera-motion-scroll-css.min.js"
-    },
-    "./pointer-css": {
-      "types": "./dist/development/vera-motion-pointer-css.d.ts",
-      "development": "./dist/development/vera-motion-pointer-css.js",
-      "default": "./dist/vera-motion-pointer-css.min.js"
+    "./pointer": {
+      "types": "./dist/development/vera-motion-pointer.d.ts",
+      "development": "./dist/development/vera-motion-pointer.js",
+      "default": "./dist/vera-motion-pointer.min.js"
     },
     "./tilt": {
       "types": "./dist/development/vera-motion-tilt.d.ts",

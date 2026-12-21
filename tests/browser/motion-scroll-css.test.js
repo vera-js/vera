@@ -1,5 +1,5 @@
 /**
- * **`scrollCss` paints a scrub on the platform's own view timeline**, read from what each engine paints: an element's
+ * **`scroll` paints a scrub on the platform's own view timeline**, read from what each engine paints: an element's
  * opacity follows its pass through the viewport, the full driver's default range (`top bottom` to `bottom top`, which
  * is CSS's `cover`). The full driver documents that range as `(scrollY + V - A) / (Ah + V)` (runtime.ts), and this file
  * holds the lean driver to the same numbers at several scroll positions, so the two drivers paint the same scrub.
@@ -12,11 +12,12 @@ import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
-import { scrollCss } from '../../packages/motion/dist/development/vera-motion-scroll-css.js';
+import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
+import { LEAN_GRAMMAR } from '../motion-lean-grammar-cases.mjs';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
-wireDirectives([motion, scrollCss]);
+wireDirectives([motion, scroll]);
 
 /** Whether this engine runs scroll-driven animations: the branch each row reads. */
 const NATIVE = CSS.supports('animation-timeline: view()');
@@ -121,19 +122,18 @@ const refuse = async () => {
   }
 };
 
-it('a key only the full driver runs is refused: the element is never named', async () => {
+it('without kinetics, a key only kinetics plays does not hold the element: it scrubs without it', async () => {
   const { el, named } = await refuse();
-  /** Control: an acceptable value next to it was named, so the refused one had its turn. */
+  /** Control: an acceptable value next to it was named, so the other one had its turn. */
   expect(named.hasAttribute('data-vm-motion'), `${ON}: CONTROL, the plain scrub was named`).to.equal(true);
-  expect(el.hasAttribute('data-vm-motion'), `${ON}: the inertia value is held, unnamed`).to.equal(false);
+  expect(el.hasAttribute('data-vm-motion'), `${ON}: the inertia value plays on CSS, without its inertia`).to.equal(true);
 });
 
-it('development says which key the full driver runs, once, and the plain scrub beside it says nothing', async () => {
+it('development names the key kinetics would play, once, and the plain scrub beside it says nothing', async () => {
   const { seen } = await refuse();
-  const said = seen.filter((w) => w.includes('motion-key-other-driver'));
+  const said = seen.filter((w) => w.includes('motion-needs-kinetics'));
   expect(said.length, `${ON}: development says it once: ${seen.join(' | ')}`).to.equal(1);
-  expect(said[0], `${ON}: and names the key`).to.match(/inertia/);
-  expect(said[0], `${ON}: and says only the full driver runs the key, not that the element is unscrubbed`).to.match(/is run only by the full scroll driver, which is not driving this element/);
+  expect(said[0], `${ON}: and names the key and kinetics`).to.match(/"inertia" is played only by @verajs\/motion\/kinetics, which is not wired/);
   expect(seen.length, `${ON}: CONTROL, the plain scrub beside it says nothing: ${seen.join(' | ')}`).to.equal(1);
 });
 
@@ -155,10 +155,21 @@ const reduceRule = (name) => {
  * the element's range and their painted `opacity`, `filter` and `transform` are compared number by number. The full
  * driver is the reference: it is the one whose scrub the rest of motion's suites pin.
  */
+/**
+ * **The reference is kinetics**, the full motion runtime behind `@verajs/motion/kinetics`, reached through the host's
+ * seam as a page reaches it, here for every value (`ROUTE`). Kinetics is the runtime the retired classic `./scroll` entry
+ * carried, renamed, and it stays: deleting the old entry leaves this reference as it is.
+ */
 const DRIVERS = {
-  full: ['vera-motion-scroll', 'scroll'],
-  lean: ['vera-motion-scroll-css', 'scrollCss'],
+  full: ['vera-motion-kinetics', 'kinetics'],
+  lean: ['vera-motion-scroll', 'scroll'],
 };
+/**
+ * The full page hands every scrub to kinetics, the reference: a page reaches it through a key the CSS driver cannot
+ * play, and this one wires a scroll driver that plays nothing and names a key on every value (as the node suites'
+ * `motion-kinetics-route.mjs` does).
+ */
+const ROUTE = `const route = (seams) => { const m = seams.seam('motion'); for (const kind of ['scroll', 'pointer']) { const d = { kind, shape: 'k', needs: () => 'routed', rules() {}, start() {}, stop() {} }; seams.contribute('motion-driver-' + kind, d); m?.started?.(d); } };`;
 const CORPUS = [
   `{ play: 'scroll', keyframes: { opacity: '0, 1' } }`,
   `{ play: 'scroll', keyframes: { 'translate-y': '40px, 0px' } }`,
@@ -167,31 +178,40 @@ const CORPUS = [
   /** Ranges in the full driver's grammar: element edges on viewport lines, and the one-token shorthand. */
   `{ play: 'scroll', scroll: 'top 80%, bottom 20%', keyframes: { opacity: '0, 1' } }`,
   `{ play: 'scroll', scroll: '70%, 30%', keyframes: { opacity: '0, 1' } }`,
+  /** The two lines crossed (the start line above the end's): its view() insets sum to 160% of the scrollport. */
+  `{ play: 'scroll', scroll: 'top 20%, bottom 80%', keyframes: { opacity: '0, 1' } }`,
+  /** On an element taller than the window (HEIGHTS): the crossing ranges are its own size, past the scrollport's. */
+  `{ play: 'scroll', scroll: 'top 80%, bottom 20%', keyframes: { opacity: '0, 1' } }`,
+  `{ play: 'scroll', scroll: '70%, 30%', keyframes: { opacity: '0, 1' } }`,
 ];
+/** Each corpus element's height (px): the last two are taller than the 300 px window. */
+const HEIGHTS = [200, 200, 200, 200, 200, 200, 200, 600, 600];
 /** Each value's range ends as the full driver resolves them (runtime.ts alignmentAt): [e1, p1, e2, p2]. */
-const ENDS = [[0, 1, 1, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 0.8, 1, 0.2], [0, 0.7, 0, 0.3]];
+const ENDS = [[0, 1, 1, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 0.8, 1, 0.2], [0, 0.7, 0, 0.3], [0, 0.2, 1, 0.8], [0, 0.8, 1, 0.2], [0, 0.7, 0, 0.3]];
 /**
  * The build this pass loaded, read from where this file's own scroll-css import came from: the production pass rewrites
  * it to the `.min` bundle and refuses development paths, so each page imports the same build this file runs on.
  */
-const MIN = performance.getEntriesByType('resource').some((e) => new URL(e.name).pathname.endsWith('/motion/dist/vera-motion-scroll-css.min.js'));
+const MIN = performance.getEntriesByType('resource').some((e) => new URL(e.name).pathname.endsWith('/motion/dist/vera-motion-scroll.min.js'));
 const dist = (pkg, name) => new URL(`../../packages/${pkg}/dist/${MIN ? `${name}.min.js` : `development/${name}.js`}`, import.meta.url).href;
 
 /** A page wiring one driver, with each corpus value on its own element, at one place and size. */
-const page = async (driver) => {
+const page = async (driver, sized = true) => {
   const [file, name] = DRIVERS[driver];
   const frameEl = document.createElement('iframe');
   /** Sized by attribute before its document loads: Firefox can keep a `vh` in `animation-range` resolved against an
    *  iframe's default 150 px height when the size comes from style alone (docs/BROWSER-LEDGER.md, 2026-12-21). */
-  frameEl.width = '400';
-  frameEl.height = '300';
+  if (sized) {
+    frameEl.width = '400';
+    frameEl.height = '300';
+  }
   frameEl.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px;border:0;';
-  const els = CORPUS.map((value, i) => `<div id="e${i}" data-vd-motion="${value}" style="position:absolute;top:${900 + i * 10}px;left:${i * 50}px;width:40px;height:200px"></div>`).join('');
+  const els = CORPUS.map((value, i) => `<div id="e${i}" data-vd-motion="${value}" style="position:absolute;top:${900 + i * 10}px;left:${i * 44}px;width:40px;height:${HEIGHTS[i]}px"></div>`).join('');
   frameEl.srcdoc = `<!doctype html><body style="margin:0"><div style="position:relative;height:3000px">${els}</div>` +
     `<script type="module">import { wireDirectives } from '${dist('directives', 'vera-directives-core')}';` +
     `import { motion } from '${dist('motion', 'vera-motion-host')}';` +
     `import { ${name} } from '${dist('motion', file)}';` +
-    `window.atWire = innerHeight; wireDirectives([motion, ${name}]); window.wired = true;</` + `script>`;
+    (driver === 'full' ? `${ROUTE} wireDirectives([motion, ${name}, route]);` : `wireDirectives([motion, ${name}]);`) + ` window.wired = true;</` + `script>`;
   document.body.appendChild(frameEl);
   await until(() => frameEl.contentWindow?.wired === true && CORPUS.every((_, i) => frameEl.contentDocument.getElementById(`e${i}`)?.hasAttribute('data-vm-motion')),
     `${ON}: the ${driver} page wired and named every element`, 5000);
@@ -228,68 +248,26 @@ const scrollBoth = async (frames, y, i) => {
   if (same < 3) throw new Error(`${ON}: the full driver never settled at scrollY ${y} (last ${last})`);
 };
 
-/** Whether the lean paint differs from the full one past the row's tolerances. */
-const differs = (want, got) => Math.abs(got.opacity - want.opacity) > 0.03 ||
-  got.filter.length !== want.filter.length || got.filter.some((n, k) => Math.abs(n - want.filter[k]) > 0.03) ||
-  got.transform.length !== want.transform.length || got.transform.some((n, k) => Math.abs(n - want.transform[k]) > Math.max(0.5, Math.abs(want.transform[k]) * 0.03));
-
-/** A lean element's geometry, named in every mismatch: the page's sizes, its size at wiring, the resolved range. */
-const geometry = (frameEl, i) => {
-  const style = frameEl.contentWindow.getComputedStyle(frameEl.contentDocument.getElementById(`e${i}`));
-  return { innerHeight: frameEl.contentWindow.innerHeight, clientHeight: frameEl.clientHeight, atWire: frameEl.contentWindow.atWire, start: style.animationRangeStart, end: style.animationRangeEnd };
-};
-const pxOf = (g) => [...`${g.start} ${g.end}`.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
-
-/**
- * **Firefox's 150 px range, recognized exactly and once** (docs/BROWSER-LEDGER.md, 2026-12-21): in a long suite, Firefox
- * can keep a `vh` in the lean page's `animation-range` resolved at the iframe's first 150 px height while the page reads
- * 300 (the driver writes `vh`; the lengths read here are the engine's resolved px). A mismatch on that signature, and only that one, rebuilds the lean page once and is logged; the signature is
- * the stale range's lengths being exactly half the rebuilt page's, with the page reading its full height. Any other
- * mismatch, or a second hit, fails with the geometry. Removed when the lean range stops depending on the viewport.
- */
-const KNOWN_150 = '[known FF 150px]';
-const isStale150 = (stale, fresh) => {
-  const a = pxOf(stale);
-  const b = pxOf(fresh);
-  return stale.innerHeight === 300 && a.length > 0 && a.length === b.length && a.some((n, k) => n !== b[k]) && a.every((n, k) => n * 2 === b[k]);
-};
-
 it('the parity differential: on every corpus value, at five shares of its range, the lean driver paints what the full one does', async function () {
   this.timeout(30000);
   if (!NATIVE) return;
   const full = await page('full');
-  let lean = await page('lean');
-  let rebuilt = false;
+  const lean = await page('lean');
   try {
     const V = 300;
-    const Ah = 200;
     let moved = 0;
     for (let i = 0; i < CORPUS.length; i++) {
       const A = 900 + i * 10;
       const [e1, p1, e2, p2] = ENDS[i];
-      const from = A + e1 * Ah - p1 * V;
-      const to = A + e2 * Ah - p2 * V;
+      const from = A + e1 * HEIGHTS[i] - p1 * V;
+      const to = A + e2 * HEIGHTS[i] - p2 * V;
       const seen = [];
       for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
         const y = Math.round(from + share * (to - from));
         await scrollBoth([full, lean], y, i);
         const want = paintOf(full, i);
-        let got = paintOf(lean, i);
-        let shape = geometry(lean, i);
-        if (differs(want, got) && !rebuilt) {
-          const fresh = await page('lean');
-          const again = geometry(fresh, i);
-          if (isStale150(shape, again)) {
-            console.log(`${KNOWN_150} ${ON}: value ${i}: lean range ${shape.start} / ${shape.end} at innerHeight ${shape.innerHeight} (${shape.atWire} at wiring), rebuilt: ${again.start} / ${again.end} (${again.atWire} at wiring)`);
-            lean.remove();
-            lean = fresh;
-            rebuilt = true;
-            await scrollBoth([full, lean], y, i);
-            got = paintOf(lean, i);
-            shape = geometry(lean, i);
-          } else fresh.remove();
-        }
-        const where = `${ON}: value ${i} (${CORPUS[i]}) at ${share} (scrollY ${y}): full ${JSON.stringify(want)}, lean ${JSON.stringify(got)}; lean geometry ${JSON.stringify(shape)}${rebuilt ? '; after one 150 px rebuild' : ''}`;
+        const got = paintOf(lean, i);
+        const where = `${ON}: value ${i} (${CORPUS[i]}) at ${share} (scrollY ${y}): full ${JSON.stringify(want)}, lean ${JSON.stringify(got)}`;
         expect(got.opacity, where).to.be.closeTo(want.opacity, 0.03);
         expect(got.filter.length, where).to.equal(want.filter.length);
         got.filter.forEach((n, k) => expect(n, where).to.be.closeTo(want.filter[k], 0.03));
@@ -342,3 +320,127 @@ for (const [label, value, delay, painted] of RESTS) {
     expect(await restPaint(el, style), `${ON}: it paints the rest`).to.be.closeTo(painted, 0.02);
   });
 }
+
+it('the inset form is what the @supports gate tests: view() with insets and the crossing ranges parse on every engine that scrubs', async () => {
+  if (!NATIVE) return;
+  /** The gate as the driver wrote it on a lean page, read from its sheets: a change to the driver's text reds this row. */
+  const lean = await page('lean');
+  let written;
+  try {
+    const rules = [...lean.contentDocument.styleSheets, ...lean.contentDocument.adoptedStyleSheets].flatMap((sheet) => [...sheet.cssRules]);
+    written = [...new Set(rules.filter((r) => r instanceof lean.contentWindow.CSSSupportsRule).map((r) => r.conditionText))];
+  } finally {
+    lean.remove();
+  }
+  expect(written, `${ON}: the lean driver wrote one gate`).to.deep.equal(['(animation-timeline: view(block 0% 0%)) and (animation-range: entry-crossing 0% exit-crossing 100%)']);
+  expect(CSS.supports(written[0]), `${ON}: the gate the driver wrote holds here`).to.equal(true);
+  expect(CSS.supports('animation-timeline: view(block 0% 0%)'), `${ON}: view() with block insets`).to.equal(true);
+  expect(CSS.supports('animation-range: entry-crossing 0% exit-crossing 100%'), `${ON}: the crossing ranges`).to.equal(true);
+  /** The driver's own gate, both halves as one condition. */
+  const both = (range) => CSS.supports(`(animation-timeline: view(block 0% 0%)) and (animation-range: ${range})`);
+  expect(both('entry-crossing 0% exit-crossing 100%'), `${ON}: the gate the driver writes`).to.equal(true);
+  /** PLANTS: a malformed inset and a misspelled range name each fail, alone and inside the composite. */
+  expect(CSS.supports('animation-timeline: view(block 0% 0% 0%)'), `${ON}: three insets are refused`).to.equal(false);
+  expect(CSS.supports('animation-range: entry-crosing 0% exit-crossing 100%'), `${ON}: a misspelled range name is refused`).to.equal(false);
+  expect(both('entry-crosing 0% exit-crossing 100%'), `${ON}: and fails the composite`).to.equal(false);
+});
+
+it('an iframe that takes its size after its scrub is wired still paints the range: no viewport unit is held from its 150 px default', async function () {
+  this.timeout(60000);
+  if (!NATIVE) return;
+  /** Value 4 at 0.1 of its range (scrollY 738 at a 300 px window): the reading Firefox once held from 150 px (0.154545). */
+  const i = 4;
+  const read = [];
+  for (let trial = 0; trial < 8; trial++) {
+    const f = await page('lean', false);
+    try {
+      f.style.height = '300px';
+      for (let k = 0; k < 5; k++) await new Promise((r) => f.contentWindow.requestAnimationFrame(() => r()));
+      f.contentWindow.scrollTo(0, 738);
+      for (let k = 0; k < 5; k++) await new Promise((r) => f.contentWindow.requestAnimationFrame(() => r()));
+      expect(f.contentWindow.innerHeight, `${ON}: CONTROL, the window is 300 px`).to.equal(300);
+      read.push(f.contentDocument.getElementById(`e${i}`).getAnimations()[0].effect.getComputedTiming().progress);
+    } finally {
+      f.remove();
+    }
+  }
+  read.forEach((p, k) => expect(p, `${ON}: trial ${k} of ${read.join(', ')}`).to.be.closeTo(0.1, 0.005));
+});
+
+/** A case's element on this page's lean wiring, named or not once the host has had its turn (a named control after it). */
+const settle = async (value) => {
+  const el = document.createElement('div');
+  el.setAttribute('data-vd-motion', value);
+  pad.appendChild(el);
+  const control = document.createElement('div');
+  control.setAttribute('data-vd-motion', SCRUB);
+  pad.appendChild(control);
+  await until(() => control.hasAttribute('data-vm-motion'), `${ON}: the control after it was named`, 3000);
+  return el;
+};
+
+it('the named lean cases with no pack read here as in the node rows: named where accepted, unnamed where nothing is left', async () => {
+  const plain = LEAN_GRAMMAR.filter((c) => !c.packs.length);
+  expect(plain.length, `${ON}: the cases with no pack`).to.be.greaterThan(8);
+  let named = 0;
+  for (const c of plain) {
+    const el = await settle(c.raw);
+    const want = c.rejected.every((r) => r.code === 'motion-bad-position' || r.code === 'motion-duplicate-position');
+    expect(/^vm[0-9a-z]{14}$/.test(el.getAttribute('data-vm-motion') ?? ''), `${ON}: ${c.name}`).to.equal(want);
+    if (want) named++;
+  }
+  expect(named > 0 && named < plain.length, `${ON}: CONTROL, both outcomes (${named} of ${plain.length})`).to.equal(true);
+});
+
+it('development names an ease the engine cannot read, and the element still plays (its ease falls to the engine default)', async () => {
+  const warn = console.warn;
+  const seen = [];
+  console.warn = (...args) => seen.push(args.map(String).join(' '));
+  try {
+    const bad = await settle(`{ play: 'scroll', ease: wobbly, keyframes: { opacity: '0, 1' } }`);
+    const good = await settle(`{ play: 'scroll', ease: ease-in-out, keyframes: { opacity: '0, 1' } }`);
+    expect(bad.hasAttribute('data-vm-motion'), `${ON}: the element plays`).to.equal(true);
+    expect(good.hasAttribute('data-vm-motion'), `${ON}: CONTROL, a named ease plays`).to.equal(true);
+  } finally {
+    console.warn = warn;
+  }
+  expect(seen.filter((w) => w.includes('motion-setting-easing')).length, `${ON}: named once, the named ease not at all: ${seen.join(' | ')}`).to.equal(1);
+});
+
+/**
+ * **The viewport-unit range the lean driver wrote before its insets, kept as a reference** with its geometry named.
+ * Firefox has read `20vh` in it from an iframe's 150 px default inside the full browser suite (0.154545 where 0.1 is
+ * meant, at a scroll of 738), though not alone. This row never reds on that known reading: it reds only on a reading
+ * that is neither 0.1 nor the 150 px one, which would be a second cause the insets would hide.
+ */
+it('reference: the old viewport-unit range, sized by style alone, reads 0.1 or the known 150 px value, and says which', async function () {
+  this.timeout(60000);
+  if (!NATIVE) return;
+  const css = '@keyframes ref{from{opacity:0}to{opacity:1}}#r{position:absolute;top:940px;left:0;width:40px;height:200px;'
+    + 'animation:ref auto linear both;animation-timeline:view();animation-range:cover calc(0% + 20vh) cover calc(100% + -20vh)}';
+  const seen = [];
+  for (let trial = 0; trial < 8; trial++) {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px;border:0;';
+    f.srcdoc = `<!doctype html><body style="margin:0"><style>${css}</style><div style="position:relative;height:3000px"><div id="r"></div></div>`;
+    document.body.appendChild(f);
+    try {
+      await until(() => f.contentDocument?.getElementById('r'), `${ON}: the reference page loaded`, 5000);
+      for (let k = 0; k < 5; k++) await new Promise((r) => f.contentWindow.requestAnimationFrame(() => r()));
+      f.contentWindow.scrollTo(0, 738);
+      for (let k = 0; k < 5; k++) await new Promise((r) => f.contentWindow.requestAnimationFrame(() => r()));
+      const anim = f.contentDocument.getElementById('r').getAnimations()[0];
+      const progress = anim.effect.getComputedTiming().progress;
+      const geometry = { progress, innerHeight: f.contentWindow.innerHeight, clientHeight: f.contentDocument.documentElement.clientHeight,
+        rangeStart: String(anim.rangeStart?.offset ?? anim.rangeStart) };
+      seen.push(geometry);
+      if (Math.abs(progress - 0.1) > 0.005) console.log(`[reference] ${ON} trial ${trial}: ${JSON.stringify(geometry)}`);
+    } finally {
+      f.remove();
+    }
+  }
+  for (const g of seen) {
+    const known = Math.abs(g.progress - 0.1) <= 0.005 || Math.abs(g.progress - 0.154545) <= 0.005;
+    expect(known, `${ON}: a reading that is neither 0.1 nor the 150 px one (a second cause): ${JSON.stringify(g)}`).to.equal(true);
+  }
+});

@@ -3,7 +3,7 @@
 The motion engine: a compiler from one attribute grammar (`data-vd-motion`) to generated CSS, a
 server renderer, and a per-frame timeline driver. **Motion is built on directives, never the reverse**: on a page its
 modules are wired through the directives kernel's public wiring (`wireDirectives`), and `@verajs/directives` carries no
-motion. (Directives' September motion pack is retired; its scroll-scrub returns as `./scroll`, the classic runtime
+motion. (Directives' September motion pack is retired; its scroll-scrub returns as `./kinetics`, the classic runtime
 behind the lean host; `./paint`, `./path` and `./sequence` hand their vocabulary to it, in either wiring order, and
 `./split` is its own directive.) Any other embedder consumes the same lean entries the same way.
 A **PHP twin implements the identical spec** — `docs/motion-spec/` in this repository is the shared
@@ -22,10 +22,10 @@ for the lean host's elements).
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->14 254 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
 | `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 507 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./intersection` | <!--size:motion-intersection.gzip.bytes-->971 B<!--/size:motion-intersection.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
-| `./scroll` | <!--size:motion-scroll.gzip.bytes-->24 304 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
-| `./scroll-css` | <!--size:motion-scroll-css.gzip.bytes-->2 065 B<!--/size:motion-scroll-css.gzip.bytes--> | the small scrub driver: `play: 'scroll'` written as CSS on `view()` timelines, no script per frame (see `./scroll-css` below) |
-| `./pointer-css` | <!--size:motion-pointer-css.gzip.bytes-->1 860 B<!--/size:motion-pointer-css.gzip.bytes--> | the small pointer scrub driver: `play: 'scroll'` with a `pointer` source (the pointer's position) seeks the element's keyframes, written as CSS and settled by `inertia` |
-| `./tilt` | <!--size:motion-tilt.gzip.bytes-->819 B<!--/size:motion-tilt.gzip.bytes--> | the device's tilt as a pointer source (`tilt-x`, `tilt-y`) for `./pointer-css`, wired beside it in either order |
+| `./kinetics` | <!--size:motion-kinetics.gzip.bytes-->24 312 B<!--/size:motion-kinetics.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
+| `./scroll` | <!--size:motion-scroll.gzip.bytes-->2 060 B<!--/size:motion-scroll.gzip.bytes--> | the small scrub driver: `play: 'scroll'` written as CSS on `view()` timelines, no script per frame (see `./scroll` below) |
+| `./pointer` | <!--size:motion-pointer.gzip.bytes-->1 855 B<!--/size:motion-pointer.gzip.bytes--> | the small pointer scrub driver: `play: 'scroll'` with a `pointer` source (the pointer's position) seeks the element's keyframes, written as CSS and settled by `inertia` |
+| `./tilt` | <!--size:motion-tilt.gzip.bytes-->819 B<!--/size:motion-tilt.gzip.bytes--> | the device's tilt as a pointer source (`tilt-x`, `tilt-y`) for `./pointer`, wired beside it in either order |
 | `./paint` | <!--size:motion-paint.gzip.bytes-->452 B<!--/size:motion-paint.gzip.bytes--> | the paint vocabulary on scroll elements (colors, gradients and other paint-valued keys, blended by the browser), handed to the scroll driver's runtime |
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
 | `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 701 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
@@ -53,7 +53,7 @@ import { springs } from '@verajs/motion/springs';
 wireDirectives([motion({ play: 0.6 }), intersection, presets, springs]);
 ```
 
-The kernel is inside it, so every other pack (`./springs`, `./stagger`, `./scroll`, …) is wired through the starter's
+The kernel is inside it, so every other pack (`./springs`, `./stagger`, `./kinetics`, …) is wired through the starter's
 `wireDirectives`; the packs carry no kernel of their own. Do not also load `@verajs/directives/core` on the same page:
 that is a second kernel, which development builds name (`kernel-twice`).
 
@@ -79,14 +79,19 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   load a URL, and whether it may position its element. Wired bare
   (`wireDirectives([motion, intersection])`), an element must name its own `play`.
 - **The value** takes `keyframes`, `play`, `ease`, `run-once`, `will-change`, `when` and `perspective`. A key outside
-  the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A scroll driver's key (`pin`, `progress`, the
+  the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A keyframe only kinetics can write is
+  never written as CSS, in production too: paint's `shadow`, path's `path`, a band (`; [0-500]: …`) and a
+  `{ frames, ease }` object. The element plays its other keys, development names each (`motion-needs-kinetics`), and
+  with `./kinetics` wired the element is kinetics' whole. A position past 0–100% or one written twice
+  (`motion-bad-position`, `motion-duplicate-position`) and an ease the engine cannot read (`motion-setting-easing`)
+  are named in development, and both builds play the stops alike. A scroll driver's key (`pin`, `progress`, the
   inertia rates) on an element without `play: 'scroll'` is named in development (`motion-key-other-driver`) instead
   of read as an unknown key, and `inertia` beside `play` is named as the classic runtime names it
   (`motion-play-with-inertia`); `scroll` and `anchor` are trigger lines, below.
 - **A played element starts as its top enters the viewport**, and reverses when it goes back below that line;
   `scroll: '60%'` beside `play` moves the line to 60% down the viewport, and a preset plays at 85%, as the classic
   runtime does. Any other trigger the classic runtime reads (an exit line as a second half, `scroll: '70%, 20%'`, an
-  alignment, an `anchor`) is that runtime's, so the element is handed to it, which needs `./scroll` wired.
+  alignment, an `anchor`) is that runtime's, so the element is handed to it, which needs `./kinetics` wired.
 - **A `when` selector is a state, not a trigger**: `when: '.open *'` plays the element when the selector starts matching
   and reverses it when it stops. A gate already matching when the page loads shows its played state without animating
   (a menu restored open does not animate open), and a change after load waits for the element to be seen once; from
@@ -101,42 +106,48 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   (`motion-ease-misaligned`).
 - **A preset is also a key:** `{ preset: 'fade-up', keyframes: { opacity: '0% 0.5, 100% 1' } }` is the preset with
   what you wrote laid over it, keyframes property by property, so it compiles exactly as the value written out in full.
-- **`play: 'scroll'` scrubs instead of playing**, with `./scroll` wired beside the host
-  (`wireDirectives([motion, scroll])`, or `scroll({ inertia, breakpoints, … })` for the page's own defaults): the
-  element is handed whole to the classic motion runtime, which parses it, delivers its rules in its own sheet
-  (`data-vm-sheet="motion"`, beside the host's `"host"`) and drives it. Everything that runtime carries works on a scroll
-  element as it always has: the custom range (`scroll`), `anchor`, `pin`, `inertia` and its per-property rates,
-  `progress`, `stagger`, `when`, `run-once`, pointer sources, and tick functions (`function: 'name'`, registered with
-  this entry's own `wireFunctions`). A region of the page with its own axis, scroller or defaults is a
-  `data-vd-motion-group` on a container. Its problems are reported once, in its own words; the host does not check a
-  scroll element's keys.
-- **`./scroll-css` is the small scrub driver** (`wireDirectives([motion, scrollCss])`, in place of `scroll`). The
+- **`play: 'scroll'` scrubs instead of playing**: `./scroll` plays it as CSS, `./pointer` when it has a `pointer`
+  source, and **`./kinetics` adds the full motion runtime to them** (`wireDirectives([motion, scroll, kinetics])`, or
+  `kinetics({ inertia, breakpoints, … })` for the page's own defaults). An element whose value names a key the CSS
+  driver cannot play (`anchor`, `pin`, `inertia` and its per-property rates, `progress`, `stagger`, `when`, `run-once`,
+  tick functions, a path), or a played value whose trigger the play driver cannot express (two `scroll` halves, an
+  anchor, an alignment), is handed whole to kinetics, which parses it, delivers its rules in its own sheet
+  (`data-vm-sheet="motion"`, beside the host's `"host"`) and drives it; every other element stays the CSS driver's.
+  Tick functions (`function: 'name'`) are registered with this entry's own `wireFunctions`. A region of the page with
+  its own axis, scroller or defaults is a `data-vd-motion-group` on a container. Kinetics' problems are reported once,
+  in its own words. Wired in any order, wired later included: an element already playing on CSS moves to it. Kinetics
+  wired with no scroll or pointer driver plays nothing, and development says which to wire
+  (`motion-kinetics-without-driver`).
+- **`./scroll` is the small scrub driver** (`wireDirectives([motion, scroll])`). The
   host compiles the element as it compiles a played one; the driver writes CSS only, one `@keyframes` per property run
-  on `animation-timeline: view()`, so no script runs per frame. It paints what `./scroll` paints over the element's own
+  on `animation-timeline: view()`, so no script runs per frame. It paints what `./kinetics` paints over the element's own
   pass through the viewport or a `scroll` range in the same grammar (`'top 80%, bottom 20%'`, read by the same parser),
-  `ease` included, and follows the scroll at once: `./scroll` eases each scrub toward the scroll position (its
-  `inertia`, about half a second to arrive on a 60 Hz screen), so pick `./scroll` for that glide. Reduced motion rests it
-  at `hold`, or where `./scroll` rests it with no script: centered when that point is the same at every element and
-  viewport size, as it is for the default range, else the end. The keys only the full driver runs (`anchor`, `pin`, the
-  inertia rates, `progress`, `stagger`, `when`, `run-once`) are refused by name (`motion-key-other-driver`), so the
-  element is held rather than half-animated. Chromium, Firefox and WebKit all run view timelines; an engine without them
-  shows the element's end, unmoving.
-- **`./pointer-css` is the small pointer driver** (`wireDirectives([motion, pointerCss])`, in place of `scroll` on a
+  `ease` included (a preset scrubs over that range: its 85% line is where a played preset starts), and follows the
+  scroll at once: `./kinetics` eases each scrub toward the scroll position (its
+  `inertia`, about half a second to arrive on a 60 Hz screen), so pick `./kinetics` for that glide. Reduced motion rests it
+  at `hold`, or where `./kinetics` rests it with no script: centered when that point is the same at every element and
+  viewport size, as it is for the default range, else the end. Without `./kinetics`, a key only kinetics plays is named
+  in development (`motion-needs-kinetics`) and the element plays without it, except where its absence would move the
+  element in the wrong place (`anchor`, `pin`, or a played value scrubbed): that element waits, named
+  (`motion-held-for-kinetics`), and starts when kinetics is wired. Chromium, Firefox and WebKit all run view timelines;
+  an engine without them shows the element's end, unmoving.
+- **`./pointer` is the small pointer driver** (`wireDirectives([motion, pointer])`, beside `./scroll` or alone on a
   page whose scrubs all follow a pointer). A `play: 'scroll'` element with a `pointer` source has its keyframes seeked
   by the pointer: `x` and `y` across the window (or the `anchor`'s box, `'self'` or a selector), `distance` from its
   center, or a chain (`'x, tilt-x'`) whose first available source wins. `x`, `y` and `distance` need a fine hovering
   pointer (a mouse or a pen).
   Each property is one paused animation seeked by a registered `--vm-p`, written from one listener per scope, and
-  `inertia` (seconds, default 0.1, as `./scroll` reads it) settles each value toward its target in script, its frames
+  `inertia` (seconds, default 0.1, as `./kinetics` reads it) settles each value toward its target in script, its frames
   stopping on arrival; `inertia: 0` follows at once. With no source available the element rests (`x`, `y` and the
-  tilts centered, `distance` at the edge), as it does under reduced motion, with no listener. The keys only the full
-  driver runs (`pin`, `progress`, a `scroll` range, `when`, `run-once`, a stagger) are refused by name
-  (`motion-key-other-driver`); `inertia-ease` and the per-property rates are named and ignored.
-- **`./tilt` adds the device's tilt** to `./pointer-css` (`wireDirectives([motion, pointerCss, tilt])`, in any order):
+  tilts centered, `distance` at the edge), as it does under reduced motion, with no listener. Without `./kinetics`, a
+  key only kinetics plays (`progress`, a `scroll` range, `when`, `run-once`, a stagger, `inertia-ease` and the
+  per-property rates) is named in development (`motion-needs-kinetics`) and the element plays without it; `pin` holds
+  it (`motion-held-for-kinetics`) until kinetics is wired.
+- **`./tilt` adds the device's tilt** to `./pointer` (`wireDirectives([motion, pointer, tilt])`, in any order):
   `tilt-x` and `tilt-y` need a device that reports orientation and no fine hovering pointer, and read ±45° around the
   pose the device was in at its first reading, in the screen's frame (a phone held landscape swaps the axes), taken
   again when the page is shown or the screen turns; they rest centered. Without `./tilt` a chain skips its tilts for
-  its next source, and a chain of tilts alone is held (development names it, `motion-setting-pointer`). `./scroll`
+  its next source, and a chain of tilts alone is held (development names it, `motion-setting-pointer`). `./kinetics`
   does not take the tilts. Safari sends orientation only after the page asks in a tap; the module never asks, so a
   page that wants tilt there asks itself (development names it, `motion-tilt-permission`):
 
@@ -159,7 +170,7 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   centered in the viewport (on a touch device too). `hold: 'start'`, `'end'` or a progress from 0 to 1 chooses the point
   instead (a played transition takes `'start'` or `'end'`). The server declares the rest in each element's rule
   wherever every geometry agrees on it, so the first paint already rests. `enableMotion()` lets an author see the animation on a machine set to reduce
-  motion (scroll elements included, when `./scroll` is wired), in development only; production carries none of it.
+  motion (scroll elements included, when `./kinetics` is wired), in development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
@@ -170,7 +181,7 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   import { renderHostMotion, scrollElements } from '@verajs/motion/host-ssr';
   import { renderMotion } from '@verajs/motion/ssr';
 
-  const wire = [motion({ play: 0.6 }), intersection, scroll];
+  const wire = [motion({ play: 0.6 }), intersection, kinetics];
   renderHostMotion(document, { wire });
   renderMotion(document, { wire, only: scrollElements(wire) });
   ```
@@ -224,7 +235,7 @@ A clean page emits nothing, so this costs zero bytes when there is nothing to sa
 your page sets a CSP nonce** — a strict `script-src` blocks the script silently, and a blocked
 channel is indistinguishable from a page with no problems.
 
-**Video scroll-scrub is a RECIPE on the tick door, measured, not a pack** (on `./scroll`, whose `wireFunctions`
+**Video scroll-scrub is a RECIPE on the tick door, measured, not a pack** (on `./kinetics`, whose `wireFunctions`
 registers the tick; the measurement below stands) — but the recipe needs its gate. Writing `currentTime` per frame queues seeks the engine coalesces badly
 (measured on a real 10s mp4: 181 writes painted 14 frames — under 5 visual fps); holding the
 write while a seek is in flight paints every frame the pipeline can actually deliver (48 writes,

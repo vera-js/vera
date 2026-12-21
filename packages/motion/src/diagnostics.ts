@@ -92,7 +92,7 @@ export const PROSE: Record<string, Prose> = {
     `${where}: no such key.`,
     meant ? `Did you mean ${meant}?` : 'Check the spelling, or wire the module that provides it.',
   ],
-  /* The scroll driver's own refusals (`@verajs/motion/scroll`), carried from the retired September motion pack. */
+  /* The scroll driver's own refusals (`@verajs/motion/kinetics`), carried from the retired September motion pack. */
   'motion-sensor-self-feed': (when) => [
     `this element senses its own position (in-view) while "when: '${when}'" gates an animation that MOVES it; if the sensor feeds that gate, the trigger line can sit inside the element's own travel and it wiggles at frame rate.`,
     'Put data-vd-in-view on an untransformed wrapper; the box then animates without ever crossing its own line.',
@@ -142,9 +142,24 @@ export const PROSE: Record<string, Prose> = {
   ],
   /** Said for a key only the full scroll driver runs, on a played element (the host) and on one ./scroll-css scrubs
    *  (it refuses the full driver's keys): true for both, as the element HAS `play: 'scroll'` in the second. */
-  'motion-key-other-driver': (key, module) => [
-    `"${key}" is run only by the full ${module} driver, which is not driving this element.`,
-    `To use it, give the element play: 'scroll' and wire @verajs/motion/${module} in place of the CSS driver; otherwise remove "${key}".`,
+  'motion-key-other-driver': (key) => [
+    `"${key}" belongs to a scrub, run by @verajs/motion/kinetics on an element with play: 'scroll'; this element is played once.`,
+    `To use it, give the element play: 'scroll' and wire @verajs/motion/kinetics beside the scroll driver; otherwise remove "${key}".`,
+  ],
+  /** A key the CSS driver cannot play, on a page without kinetics: the element plays without that key. */
+  'motion-needs-kinetics': (key) => [
+    `"${key}" is played only by @verajs/motion/kinetics, which is not wired, so this element plays without it.`,
+    `Wire kinetics beside the driver to play "${key}"; an element already playing moves to it when it is wired.`,
+  ],
+  /** Kinetics wired with no scroll or pointer driver: it only adds to one, so the element waits for it (Brian, 2026-12-20). */
+  'motion-kinetics-without-driver': (module) => [
+    `kinetics is wired, but it plays an element only through a ${module} driver, and none is wired, so this element waits.`,
+    `Wire the driver beside it: wireDirectives([motion, ${module}, kinetics]).`,
+  ],
+  /** `pin` and `anchor` change where the element is, so without kinetics it is held rather than played elsewhere. */
+  'motion-held-for-kinetics': (key) => [
+    `"${key}" is played only by @verajs/motion/kinetics, which is not wired, and without it the element would move in the wrong place, so it waits.`,
+    `Wire kinetics beside the driver; the element starts when it is wired.`,
   ],
   'motion-unusable-value': (where) => [`${where}: not a value this key can use.`],
   /** Said where the engine gates device orientation behind a permission (Safari): the drivers never ask for it. */

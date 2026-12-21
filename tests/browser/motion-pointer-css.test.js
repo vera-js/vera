@@ -1,5 +1,5 @@
 /**
- * **`pointerCss` paints a scrub that follows the pointer**, read from what each engine paints: an element's opacity
+ * **`pointer` paints a scrub that follows the pointer**, read from what each engine paints: an element's opacity
  * follows the pointer's share across the window (`pointer: 'x'`), down it (`'y'`), or its distance from an anchor's
  * center, through the registered `--vm-p` its listener writes each frame. Runs in both browser passes (`motion-*.test.js`); no
  * row here asserts a development-only line. An engine whose pointer is not fine and hovering (no position between taps)
@@ -8,11 +8,13 @@
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
-import { pointerCss } from '../../packages/motion/dist/development/vera-motion-pointer-css.js';
+import { pointer } from '../../packages/motion/dist/development/vera-motion-pointer.js';
+import { tilt } from '../../packages/motion/dist/development/vera-motion-tilt.js';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
-wireDirectives([motion, pointerCss]);
+/** `tilt` is its own module: the tilt rows read its sources through the pointer driver, as a page wiring both does. */
+wireDirectives([motion, pointer, tilt]);
 
 /** Whether this engine reports a fine, hovering pointer: the branch each row reads. */
 const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -104,14 +106,18 @@ it('with inertia 0, the paint is at each new pointer position three frames after
   }
 });
 
-it('a scroll range, which only the full driver runs, is refused: the element is never named', async () => {
-  const el = document.createElement('div');
-  el.setAttribute('data-vd-motion', `{ play: 'scroll', pointer: 'x', scroll: 'top 80%, bottom 20%', keyframes: { opacity: '0, 1' } }`);
-  document.body.appendChild(el);
-  /** Control: a plain pointer element appended after it was named, so the refused one had its turn. */
+it('without kinetics, a scroll range (a key only kinetics plays) is left out: the element still follows the pointer', async () => {
+  /** Development names the key (`motion-needs-kinetics`); the pointer source is the driver's own, so it plays without the range. */
+  const el = await scrub(`{ play: 'scroll', pointer: 'x', scroll: 'top 80%, bottom 20%', keyframes: { opacity: '0, 1' } }`);
+  expect(el.hasAttribute('data-vm-motion'), `${ON}: the ranged one is named and plays`).to.equal(true);
+  /** CONTROL: a pinned one, which would move in the wrong place, is held (`motion-held-for-kinetics`). */
+  const pinned = document.createElement('div');
+  pinned.setAttribute('data-vd-motion', `{ play: 'scroll', pointer: 'x', pin: '120', keyframes: { opacity: '0, 1' } }`);
+  document.body.appendChild(pinned);
   const plain = await scrub(`{ play: 'scroll', pointer: 'x', keyframes: { opacity: '0, 1' } }`);
-  expect(plain.hasAttribute('data-vm-motion'), `${ON}: CONTROL, the plain element was named`).to.equal(true);
-  expect(el.hasAttribute('data-vm-motion'), `${ON}: the ranged one is held`).to.equal(false);
+  expect(plain.hasAttribute('data-vm-motion'), `${ON}: CONTROL, the plain element after it was named`).to.equal(true);
+  expect(pinned.hasAttribute('data-vm-motion'), `${ON}: the pinned one is held`).to.equal(false);
+  pinned.remove();
 });
 
 it('inertia settles the paint toward the pointer: part of the way three frames after a move, there by about inertia', async () => {

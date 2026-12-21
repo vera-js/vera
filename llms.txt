@@ -1663,34 +1663,40 @@ import { wireDirectives } from '@verajs/directives/core';
 import { motion } from '@verajs/motion/host';
 import { intersection } from '@verajs/motion/intersection';
 import { scroll } from '@verajs/motion/scroll';
+import { kinetics } from '@verajs/motion/kinetics';
 
-wireDirectives([motion({ play: 0.6 }), intersection, scroll]);
+wireDirectives([motion({ play: 0.6 }), intersection, scroll, kinetics]);
 ```
 
 - **`./host`** reads and compiles each value into content-named CSS rules in the element's own root; it moves nothing
   until a driver is wired. **`./intersection`** plays an element once (`play: 0.6`, seconds): it starts when the
   element's top enters the viewport and reverses when it goes back below; `scroll: '60%'` beside `play` moves that line.
-  **`./scroll`** scrubs (`play: 'scroll'`) and takes a played element whose trigger the intersection driver cannot
-  express (`anchor`, two `scroll` halves, an alignment); those run on the full motion runtime, its `pin`, `inertia` and
-  the rest of its grammar included, with `scroll({ breakpoints, inertia, … })` for the page's defaults. Beside a timed
-  `play`, `inertia` is refused (`motion-play-with-inertia`): the two name the same transition.
-- **`./scroll-css`** is the small scrub driver: wire `scrollCss` instead of `scroll` when no scrub on the page needs
-  the full driver's keys. It writes CSS only (`animation-timeline: view()`, no script per frame) and paints what
-  `./scroll` paints, over the element's pass through the viewport or a `scroll` range in its grammar
-  (`'top 80%, bottom 20%'`), but follows the scroll at once where `./scroll` eases toward it (`inertia`). Reduced motion
-  rests it at `hold`, or where `./scroll` rests it with no script (centered when that point is the same at every size).
-  The keys only the full driver runs (`anchor`, `pin`, `inertia`, `progress`, a stagger, `when`, `run-once`) are refused
-  by name (`motion-key-other-driver`). An engine without view timelines shows the end, unmoving.
-- **`./pointer-css`** is the small pointer driver: wire `pointerCss` instead of `scroll` when every scrub on the page
-  follows a pointer (`play: 'scroll'`, `pointer: 'x' | 'y' | 'distance'` or a chain like `'x, tilt-x'`, first
+  **`./kinetics`** adds the full motion runtime to `./scroll` and `./pointer`: a scrub whose value names a key the CSS
+  driver cannot play (`anchor`, `pin`, `inertia` and its rates, `progress`, a stagger, `when`, `run-once`, a tick
+  function, a path), and a played element whose trigger the intersection driver cannot express (two `scroll` halves,
+  an anchor, an alignment), is handed to it whole, with `kinetics({ breakpoints, inertia, … })` for the page's
+  defaults; any wiring order works. Wired with no scroll or pointer driver it plays nothing
+  (`motion-kinetics-without-driver`, development). Beside a timed `play`, `inertia` is refused
+  (`motion-play-with-inertia`): the two name the same transition.
+- **`./scroll`** is the small scrub driver. It writes CSS only (`animation-timeline: view()`, no script per frame) and paints what
+  `./kinetics` paints, over the element's pass through the viewport or a `scroll` range in its grammar
+  (`'top 80%, bottom 20%'`), but follows the scroll at once where `./kinetics` eases toward it (`inertia`). Reduced motion
+  rests it at `hold`, or where `./kinetics` rests it with no script (centered when that point is the same at every size).
+  Without `./kinetics` a key only it plays is named (`motion-needs-kinetics`, development) and the element plays
+  without it, and a keyframe only kinetics writes (`shadow`, `path`, a band, a `{ frames }` object) is never written as
+  CSS, in either build; with kinetics wired the element is kinetics' whole. A preset scrubs over its own range, not its
+  play line; `anchor`, `pin` and a scrubbed played value wait for kinetics (`motion-held-for-kinetics`). An engine
+  without view timelines shows the end, unmoving.
+- **`./pointer`** is the small pointer driver, for scrubs that follow a pointer (`play: 'scroll'`, `pointer: 'x' | 'y' | 'distance'` or a chain like `'x, tilt-x'`, first
   available wins; `anchor` names the box). The mouse sources need a fine hovering pointer.
   `inertia` (default 0.1 s) settles toward the target in script; `inertia: 0` follows at once. No source, or reduced
-  motion: it rests (centered; `distance` at the edge). `pin`, `progress`, a `scroll` range, `when`, `run-once` and a
-  stagger are refused (`motion-key-other-driver`).
-- **`./tilt`** adds `tilt-x` and `tilt-y` to `./pointer-css` (`wireDirectives([motion, pointerCss, tilt])`, any order):
+  motion: it rests (centered; `distance` at the edge). Without `./kinetics`, `progress`, a `scroll` range, `when`,
+  `run-once`, a stagger and the eased or per-property inertias are named (`motion-needs-kinetics`) and dropped; `pin`
+  waits for kinetics (`motion-held-for-kinetics`).
+- **`./tilt`** adds `tilt-x` and `tilt-y` to `./pointer` (`wireDirectives([motion, pointer, tilt])`, any order):
   they need orientation readings and no fine hovering pointer, and read ±45° around the first reading's pose in the
   screen's frame. Without it a chain skips its tilts, and tilts alone are held (`motion-setting-pointer`, development).
-  `./scroll` takes no tilt. Safari needs the page to call `DeviceOrientationEvent.requestPermission()` in a tap; the
+  `./kinetics` takes no tilt. Safari needs the page to call `DeviceOrientationEvent.requestPermission()` in a tap; the
   module never asks (`motion-tilt-permission`, development).
 - **Opt-in modules:** `./presets` (`data-vd-motion="fade-up"`, or `{ preset: 'fade-up', … }` with your keys laid over
   it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), and for scroll elements `./paint`

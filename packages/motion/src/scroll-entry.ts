@@ -1,14 +1,9 @@
 /**
- * **`@verajs/motion/scroll` — the scrub driver** for the lean host: an element with `play: 'scroll'` follows the scroll,
- * run by the classic motion runtime (tiers, inertia, pin, anchor and ranges, progress, stagger, `when`, `run-once`).
+ * **`@verajs/motion/scroll` — the native scrub driver** for the lean host: `play: 'scroll'` elements follow their
+ * pass through the viewport on the platform's own `animation-timeline: view()`, with no script per frame. An engine
+ * without scroll-driven animations shows each element's finished state instead; `@verajs/motion/kinetics` is the full
+ * driver, for pages that need the scrub everywhere.
  *
  *     wireDirectives([motion, scroll]);
- *     wireDirectives([motion, scroll({ inertia: 0.2 })]);
- *
- * `wireFunctions` and `EVENTS` are exported from here because they reach the runtime THIS bundle carries: a bundle
- * inlines its own copy of the function registry, so a page registers its tick functions through the driver it wired.
  */
 export { scroll } from './host/scroll.js';
-export type { ScrollOptions } from './host/scroll.js';
-export { wireFunctions } from './functions.js';
-export { EVENTS } from './events.js';

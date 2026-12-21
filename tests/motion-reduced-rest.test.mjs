@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
+import { toKinetics } from './motion-kinetics-route.mjs';
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 25));
 const quiet = async (fn) => {
@@ -50,9 +51,9 @@ const page = async (body, reduced, coarse = false) => {
   const kernel = await load('directives/core', key);
   const { motion } = await load('motion/host', key);
   const { intersection } = await load('motion/intersection', key);
-  const { scroll } = await load('motion/scroll', key);
+  const { kinetics } = await load('motion/kinetics', key);
   const doc = dom.window.document;
-  return { dom, pref, kernel, motion, intersection, scroll, doc, el: (id) => doc.getElementById(id) };
+  return { dom, pref, kernel, motion, intersection, kinetics, doc, el: (id) => doc.getElementById(id) };
 };
 
 /** Every rule text in the page's classic sheet (jsdom takes classic's `<style data-vm-sheet="motion">` fallback). */
@@ -68,7 +69,7 @@ const SCRUB = `{ keyframes: { opacity: '0, 1' }, play: 'scroll' }`;
  */
 test('resting at load: a scrub is marked, undriven, and carries its centered rest', async () => {
   const p = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, true);
-  const seen = await quiet(async () => { p.kernel.wireDirectives([p.motion, p.scroll]); await tick(); });
+  const seen = await quiet(async () => { p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics]); await tick(); });
   assert.deepEqual(seen, [], `nothing refused: ${seen}`);
   const s = p.el('s');
   assert.match(s.getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'marked (its rules delivered)');
@@ -79,7 +80,7 @@ test('resting at load: a scrub is marked, undriven, and carries its centered res
 /** Brian, 2026-12-14 ("Yeah resting makes sense - same as desktop right?"): touch-disable yields to reduced motion. */
 test('a touch device that disables motion on touch still RESTS when its visitor asks for less motion', async () => {
   const p = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, true, true);
-  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.scroll({ disableOnTouch: true })]); await tick(); });
+  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.kinetics({ disableOnTouch: true }), toKinetics]); await tick(); });
   const s = p.el('s');
   assert.ok(s.hasAttribute('data-vm-motion'), 'marked');
   assert.equal(s.style.getPropertyValue('--vm-rest'), '0.5', 'touch-disabled AND reduced: it rests, as on a desktop');
@@ -95,7 +96,7 @@ test('a hold overrides the centered rest, in each of its spellings', async () =>
     <div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: 'end' }"></div>
     <div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: 0.3 }"></div>
     <div id="d" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: '0.3' }"></div>`, true);
-  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.scroll]); await tick(); });
+  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics]); await tick(); });
   assert.deepEqual(['a', 'b', 'c', 'd'].map((id) => p.el(id).style.getPropertyValue('--vm-rest')), ['0', '1', '0.3', '0.3'],
     'start 0, end 1, a number and its string spelling alike');
 });
@@ -105,14 +106,14 @@ test('a hold that is not a rest point is refused by name, and the element keeps 
     <div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: '50%' }"></div>
     <div id="b" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: 1.5 }"></div>
     <div id="c" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', hold: 'middle' }"></div>`, true);
-  const seen = await quiet(async () => { p.kernel.wireDirectives([p.motion, p.scroll]); await tick(); });
+  const seen = await quiet(async () => { p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics]); await tick(); });
   assert.equal(seen.filter((line) => line.includes('motion-setting-hold')).length, 3, `each named: ${seen}`);
   assert.deepEqual(['a', 'b', 'c'].map((id) => p.el(id).style.getPropertyValue('--vm-rest')), ['0.5', '0.5', '0.5']);
 });
 
 test('a live preference change: running → resting → running, the rules neither lost nor doubled', async () => {
   const p = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, false);
-  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.scroll]); await tick(); });
+  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics]); await tick(); });
   const s = p.el('s');
   const name = s.getAttribute('data-vm-motion');
   const rulesOf = () => classicRules(p.doc).filter((text) => text.includes(name)).length;
@@ -142,14 +143,14 @@ test('a live preference change: running → resting → running, the rules neith
  */
 test('loaded resting, then running, then removed: no rule left behind (the load-disabled leak)', async () => {
   const control = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, false);
-  await quiet(async () => { control.kernel.wireDirectives([control.motion, control.scroll]); await tick(); });
+  await quiet(async () => { control.kernel.wireDirectives([control.motion, control.kinetics, toKinetics]); await tick(); });
   const controlName = control.el('s').getAttribute('data-vm-motion');
   control.el('s').remove();
   await tick();
   assert.equal(classicRules(control.doc).filter((text) => text.includes(controlName)).length, 0, 'CONTROL: loaded running, removal releases every rule');
 
   const p = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, true);
-  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.scroll]); await tick(); });
+  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics]); await tick(); });
   const s = p.el('s');
   const name = s.getAttribute('data-vm-motion');
   p.pref.flip(false);

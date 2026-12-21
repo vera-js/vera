@@ -874,6 +874,30 @@ export const parseKeyframeList = (raw: string, property: PropertyDef): KeyframeL
     const cut = trimmed.search(/\s/);
     const hasPosition = cut > 0;
     const rawValue = hasPosition ? trimmed.slice(cut + 1).trim() : trimmed;
+    const position = hasPosition ? parsePosition(trimmed.slice(0, cut)) : null;
+    if (hasPosition && !position) {
+      /**
+       * **The first token is not a position — so this is probably a MULTI-TOKEN VALUE.**
+       *
+       * The lone-value sugar ("animate TO this") only ever worked for single-token values,
+       * because any whitespace commits the entry to the position branch. So
+       * `shadow: '0 2px 8px rgba(0,0,0,.3)'` — the most natural way anyone writes a box-shadow —
+       * was refused, and refused with a message about POSITIONS, which names the wrong half of
+       * the value. Retrying the whole entry as a value restores the sugar for exactly the
+       * properties that need it most (a module's own parser can accept any CSS value). It is
+       * tried before the tail, whether or not the tail reads: a space-separated color
+       * (`rgb(255 0 0)`, `oklch(…)`, `color-mix(…)`) has a tail (`0 0)`) that reads as nothing.
+       * A multi-token value that read whole is still POSITIONLESS — `shadow: '0 2px 8px #0003,
+       * 0 1px 2px #0002'` is a from→to pair like any other.
+       */
+      const whole = parseMeasure(trimmed, property);
+      if (whole) {
+        bare++;
+        keyframes.push({ position: 100, positionUnit: '%', value: whole.value, unit: whole.unit,
+          ...(whole.text !== undefined ? { text: whole.text } : {}) });
+        continue;
+      }
+    }
     const measure = parseMeasure(rawValue, property);
     if (!measure) {
       /** The measure's own refusal, with the segment it came from carried alongside. */
@@ -889,28 +913,8 @@ export const parseKeyframeList = (raw: string, property: PropertyDef): KeyframeL
       continue;
     }
 
-    const position = parsePosition(trimmed.slice(0, cut));
     if (!position) {
-      /**
-       * **The first token is not a position — so this is probably a MULTI-TOKEN VALUE.**
-       *
-       * The lone-value sugar ("animate TO this") only ever worked for single-token values,
-       * because any whitespace commits the entry to the position branch. So
-       * `shadow: '0 2px 8px rgba(0,0,0,.3)'` — the most natural way anyone writes a box-shadow —
-       * was refused, and refused with a message about POSITIONS, which names the wrong half of
-       * the value. Retrying the whole entry as a value restores the sugar for exactly the
-       * properties that need it most (a module's own parser can accept any CSS value), and only
-       * falls through to the position diagnostic when nothing reads the entry at all.
-       */
-      const whole = parseMeasure(trimmed, property);
-      if (whole) {
-        /** A multi-token value that read whole is still POSITIONLESS — `shadow: '0 2px 8px #0003,
-         *  0 1px 2px #0002'` is a from→to pair like any other. */
-        bare++;
-        keyframes.push({ position: 100, positionUnit: '%', value: whole.value, unit: whole.unit,
-          ...(whole.text !== undefined ? { text: whole.text } : {}) });
-        continue;
-      }
+      /** Nothing read the entry whole, and its tail is a value: the first token is a bad position. */
       rejected.push({ code: 'motion-bad-position', args: [trimmed, String(MIN_PERCENT), String(MAX_PERCENT)] });
       continue;
     }

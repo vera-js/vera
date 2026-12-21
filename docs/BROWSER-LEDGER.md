@@ -885,8 +885,16 @@ from another machine, or after that is undone, has a variable changed.
   same iframe created at 150 px, scrolled once wired, then resized to 300 px re-resolves on Chromium 159, Firefox 159
   and WebKit 27 (`rangeStart` 30 px before, 60 px after, progress 0.1). An iframe given `width` and `height`
   attributes before its document loads has no 150 px moment. Consequence: the parity rows size their iframes by
-  attribute, and the lean scroll driver's range is to move off viewport units onto `view()` insets, which are
-  percentages of the scrollport. (2026-12-21.)
+  attribute, and the lean scroll driver's range moved off viewport units onto `view()` insets, which are percentages
+  of the scrollport, with `entry-crossing`/`exit-crossing` ranges for the element's own edges: an iframe left at its
+  default size until after it is wired then reads 0.1 at a scroll of 738 in 8 of 8 fresh pages on all three engines.
+  The attributes alone did not close it inside the full browser suite: Firefox 159 on Windows read 0.154545 again in a
+  full run with the attributes set, green alone. The two forms side by side under one condition (macOS, one file
+  run): a page of the old viewport-unit range read `rangeStart` `calc(0% + 30px)` with `innerHeight` and `clientHeight`
+  300 (0.154545) in its first of 8 trials, in both builds, where the inset form beside it read 0.1 in 8 of 8; the old
+  form stays in the parity file as a reference that names its geometry. In three runs of the production browser pass on
+  Firefox 159 (macOS) the inset rows read 0.1 each time and the reference read the 150 px value in its first trial
+  each time. (2026-12-21.)
 - **A transition on the registered variable that seeks a paused animation does not reach the paint, and Firefox can keep a
   stale seek after it.** Chromium 159, Firefox 159 and WebKit 27 (Playwright 1.65.1, headless, macOS): an element with
   one paused 1 s animation seeked by `animation-delay: calc(var(--vm-p) * -1s)`, `--vm-p` registered as a `<number>`

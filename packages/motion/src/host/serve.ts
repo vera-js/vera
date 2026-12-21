@@ -6,8 +6,8 @@
  * nothing twice, so a server-rendered page paints its resting state with no script, and the driver's no-script rule
  * (the played state under `(scripting: none)`) holds where the script never runs.
  *
- * A SCROLL element is this pass's when its driver compiles through the host (`./scroll-css`), and classic's
- * `renderMotion`'s when its driver owns it whole (`./scroll`, classic's scroll stack: call that with `only`, below). One
+ * A SCROLL element is this pass's when its driver compiles through the host (`./scroll`), and classic's
+ * `renderMotion`'s when its driver owns it whole (`./kinetics`, classic's scroll stack: call that with `only`, below). One
  * rule decides both sides, the host's `kindOf` and the driver's `attach`, as on the client, so no element is served twice
  * or by neither pass.
  *
@@ -17,7 +17,7 @@
  */
 import { contentHash } from '../contentHash.js';
 import { inert } from '../ssr.js';
-import { compile, isSetting, kindOf, read } from './compile.js';
+import { compile, isSetting, kindOf, kineticFrames, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { textSheet } from './text-sheet.js';
@@ -36,23 +36,21 @@ export type RenderHostMotionReport = {
 };
 
 /**
- * **The predicate classic's `renderMotion` takes as `only`**: whether the host would hand an element whole to a scroll
- * driver (`attach`), decided by the host's own `read` and `kindOf`, the rule the client applies. Built once per page from
- * the same `wire`. A value `read` refuses belongs to neither pass, as on the client; with the CSS scroll driver wired,
- * none is classic's, since `renderHostMotion` serves them.
+ * **The predicate kinetics' `renderMotion` takes as `only`**: whether the host would hand an element to kinetics, the
+ * rule the client applies: kinetics is wired, and the element's scroll or pointer driver is wired and names a key it
+ * cannot play (`MotionDriver.needs`), or the value holds a keyframe only kinetics writes (`kineticFrames`), whatever its
+ * kind. Built once per page from the same `wire`. A value `read` refuses belongs to
+ * neither pass, as on the client; every other element is `renderHostMotion`'s.
  */
 export const scrollElements = (wire: readonly unknown[] = []): ((element: Element) => boolean) => {
   const seams = seamsFor(wire, []);
   const words = vocabulary(seams);
-  /** Classic's unless a compiled scroll driver is wired: with none wired, as before the lean driver, classic decides. */
-  const classic = (seam: string) => {
-    const lean = seams.seam(seam) as MotionDriver | undefined;
-    return lean === undefined || lean.attach !== undefined;
-  };
-  const owned = { play: false, scroll: classic('motion-driver-scroll'), pointer: classic('motion-driver-pointer') };
+  const kinetics = seams.seam('motion-kinetics') !== undefined;
+  const drivers = { scroll: seams.seam('motion-driver-scroll'), pointer: seams.seam('motion-driver-pointer') } as Record<string, MotionDriver | undefined>;
   return (element) => {
+    if (!kinetics) return false;
     const parsed = read(element.getAttribute('data-vd-motion') ?? '', words, () => {});
-    return parsed !== null && owned[kindOf(parsed)];
+    return parsed !== null && (drivers[kindOf(parsed)]?.needs?.(parsed) !== undefined || kineticFrames(parsed));
   };
 };
 
@@ -94,6 +92,7 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
    */
   const words = vocabulary(seams);
   /** The client's two seams (`host.ts` SEAM), one per kind. */
+  const kinetics = seams.seam('motion-kinetics') !== undefined;
   const drivers = { play: seams.seam('motion-driver'), scroll: seams.seam('motion-driver-scroll'), pointer: seams.seam('motion-driver-pointer') } as Record<MotionDriver['kind'], MotionDriver | undefined>;
   const sheets = new Map<Document | ShadowRoot, { delivery: MotionDelivery; sheet: ReturnType<typeof textSheet> }>();
   let rendered = 0;
@@ -124,8 +123,9 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
       }
       const kind = kindOf(parsed);
       const driver = drivers[kind];
-      /** A scroll element its driver owns whole, or with no scroll driver wired, is classic's `renderMotion`'s (above):
-       *  not counted here, served there. */
+      /** One kinetics takes is kinetics' `renderMotion`'s, by the client's rule (`scrollElements`, above), whatever its
+       *  kind; a scrub with no driver wired waits on the client too. Neither is counted here. */
+      if (kinetics && (driver?.needs?.(parsed) !== undefined || kineticFrames(parsed))) continue;
       if (kind !== 'play' && (!driver || driver.attach)) continue;
       /** A pointer scrub reads a pointer: the CSS pointer driver's elements start on the client, unserved. */
       if (kind === 'pointer') continue;

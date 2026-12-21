@@ -1,7 +1,7 @@
 /**
  * **`scroll` names where the animation begins and ends, and the scrub spreads it across that span**: the retired
  * September motion pack's scroll suite (`directives-motion-scroll`), carried over to the scroll driver
- * (`@verajs/motion/scroll`, the classic runtime behind the lean host) with every scrub claim unchanged. The values gain
+ * (`@verajs/motion/kinetics`, the classic runtime behind the lean host) with every scrub claim unchanged. The values gain
  * `play: 'scroll'`, which is how the lean host picks this driver.
  *
  * **Not carried here, by design**: the pack's threshold-`play` rows (a play runs at a threshold; a play sits at one end;
@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isProduction } from './dist.mjs';
-import { at, doc, progressOf, rejections, settled, wiring } from './motion-scroll-env.mjs';
+import { at, doc, progressOf, rejections, routed, settled, wiring } from './motion-scroll-env.mjs';
 
 const K = "keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll'";
 
@@ -153,7 +153,12 @@ test('bare keywords, ratified narrow: a closed-vocabulary word needs no quotes; 
 
 test('the host neither compiles nor key-checks a scroll element: no host line for a scroll key on it', async () => {
   const el = await at(`{ ${K}, inertia: 0.2, pin: true }`);
-  assert.deepEqual(rejections(el).filter((r) => /motion-key-other-driver|motion-scroll-not-yet/.test(r.code ?? '')), [],
+  assert.deepEqual(rejections(el).filter((r) => /motion-key-other-driver|motion-scroll-not-yet|motion-needs-kinetics|motion-held-for-kinetics/.test(r.code ?? '')), [],
     `${rejections(el).map((r) => r.line)}`);
   assert.ok(animating(el), 'CONTROL: the element runs');
+});
+
+/** CONTROL: every element above reached kinetics through the env's routing drivers, so no row passed off the runtime. */
+test('the suite reached kinetics: the routing drivers handed elements to it', () => {
+  assert.ok(routed.count > 0, `CONTROL: ${routed.count} hand-offs`);
 });

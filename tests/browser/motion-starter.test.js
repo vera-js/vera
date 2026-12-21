@@ -1,6 +1,6 @@
 /**
  * **`@verajs/motion/starter` is a kernel the other motion packs wire into**: the starter (kernel, host, play-once,
- * presets in one file) plus the springs, stagger and scroll packs, wired in one call, each doing its job in a real
+ * presets in one file) plus the springs, stagger, scroll and kinetics packs, wired in one call, each doing its job in a real
  * engine, and no `kernel-twice` said. The packs carry no kernel, so they wire into whichever one the page has. CONTROL
  * (the last row): `@verajs/directives/core` loaded beside the starter is a second kernel, and saying so is the warning
  * this file's other rows prove absent. Runs in the production pass too (`motion-*.test.js`), on the `.min` bundles,
@@ -12,6 +12,7 @@ import { wireDirectives, motion, intersection, presets } from '../../packages/mo
 import { springs } from '../../packages/motion/dist/development/vera-motion-springs.js';
 import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
 import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
+import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { until } from './until.js';
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
@@ -33,7 +34,7 @@ before(() => {
     <div id="scrub" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', inertia: 0 }" style="height:100px">scrub</div>
     <div style="height:${innerHeight * 3}px"></div>`;
   document.body.appendChild(host);
-  wireDirectives([motion({ play: 0.6 }), intersection, presets, springs, stagger, scroll]);
+  wireDirectives([motion({ play: 0.6 }), intersection, presets, springs, stagger, scroll, kinetics]);
 });
 after(() => {
   host.remove();
@@ -63,6 +64,7 @@ describe('the starter as the page kernel, with springs, stagger and scroll wired
     expect(delays[1], 'the second waits its step').to.be.greaterThan(0);
   });
 
+  /** `inertia` is a key only kinetics plays: the CSS scroll driver hands this scrub to kinetics, as a page's would. */
   it('a scrubbed element follows the scroll (scroll wired into the starter)', async () => {
     const el = host.querySelector('#scrub');
     await marked(el);

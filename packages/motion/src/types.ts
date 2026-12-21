@@ -1071,6 +1071,16 @@ export type MotionWrite = (parent: CSSStyleSheet | CSSGroupingRule, selector: st
 
 
 /**
+ * **`motion-kinetics`: the full runtime, wired as a module** (`@verajs/motion/kinetics`). The CSS drivers never import
+ * it: an element whose value names a key its driver cannot play (`MotionDriver.needs`) is handed to it whole, looked up
+ * per element, and one that started before it was wired is moved to it when it arrives (the host's `started`).
+ */
+export type MotionKinetics = {
+  readonly kind: 'kinetics';
+  readonly attach: (element: Element, value: string) => (() => void) | undefined;
+};
+
+/**
  * A DRIVER: what makes a compiled motion move. The host compiles, delivers and marks; the driver writes the rules
  * that are its own (a transition's timing, a trigger's selector) and starts and stops each element. Contributed as
  * the kernel seam `'motion-driver'` (a play driver), `'motion-driver-scroll'` (a scroll driver) or `'motion-driver-pointer'`
@@ -1103,9 +1113,15 @@ export type MotionDriver = {
    */
   readonly accepts?: (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void, seams: MotionKernelSeams) => boolean;
   /**
+   * The first key in this value that only kinetics plays (`@verajs/motion/kinetics`), or undefined: a CSS driver's own
+   * list of what it cannot play. With kinetics wired the host hands such an element to it whole; without, the driver
+   * plays what CSS can (its `accepts` names the key, and holds the element for a key whose absence changes the look).
+   */
+  readonly needs?: (parsed: Record<string, string>) => string | undefined;
+  /**
    * **The driver's own part of the compiled motion**, read from the same value after the host compiles it: its fields are
    * merged into the object BEFORE it is named, so two values differing only in what this reads get their own rules. The
-   * host carries the call alone; the reading (`./scroll-css`: a scrub's `hold` and `scroll` range) ships in the driver's
+   * host carries the call alone; the reading (`./scroll`: a scrub's `hold` and `scroll` range) ships in the driver's
    * bundle, so a page without that driver pays for none of it.
    */
   readonly compiles?: (parsed: Record<string, string>,

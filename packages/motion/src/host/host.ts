@@ -21,9 +21,9 @@
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { contentHash } from '../contentHash.js';
-import { compile, isSetting, kindOf, lineOf, object, read } from './compile.js';
+import { compile, isSetting, kindOf, kineticOnly, lineOf, object, read } from './compile.js';
 import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
-import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionVocabulary } from '../types.js';
+import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionVocabulary } from '../types.js';
 
 declare const __DEV__: boolean;
 
@@ -37,11 +37,11 @@ let settings: MotionHostOptions = {};
 let wired: MotionKernelSeams | null = null;
 
 /** A waiting element's value, the driver kind it waits for, and the teardown its late start gave it. */
-type Waiting = { readonly value: string; readonly kind: MotionDriver['kind']; stop?: () => void };
+type Waiting = { readonly value: string; readonly kind: MotionDriver['kind'] | 'kinetics'; stop?: () => void };
 
 /** The seam each driver kind is contributed as, and the module a page wires for it (named when an element waits). */
 const SEAM = { play: 'motion-driver', scroll: 'motion-driver-scroll', pointer: 'motion-driver-pointer' } as const;
-const MODULE = { play: 'intersection', scroll: 'scroll', pointer: 'pointer-css' } as const;
+const MODULE = { play: 'intersection', scroll: 'scroll', pointer: 'pointer' } as const;
 
 /**
  * Elements that arrived before any driver, started when one is contributed. Module-level for the same reason as
@@ -90,8 +90,7 @@ const collides = (texts: Map<string, string>, name: string, text: string, elemen
 /**
  * Compile, deliver, name, mark, and hand the element to the driver. Answers its teardown, or nothing when the
  * element cannot animate (the kernel then holds it, and runs this again only when the attribute is edited).
- */
-/**
+ *
  * `seams` is handed to the driver at each use (accepts, compiles, start, stop), never held by it: a driver looks up a seam
  * it needs (the tilt module's sources, kinetics) when an element needs it, so the order a page wires modules in never
  * matters.
@@ -135,9 +134,51 @@ const run = (element: Element, parsed: Record<string, string>, words: MotionVoca
  * Hand an element to a driver that owns it whole (`MotionDriver.attach`): the driver parses the raw value itself, so
  * the host neither compiles it nor checks its keys, and every problem is reported once, by the driver.
  */
-const attach = (element: Element, value: string, driver: MotionDriver) => {
+const attach = (element: Element, value: string, driver: Pick<MotionDriver, 'attach'>) => {
   const off = driver.attach!(element, value);
   return off && { destroy: off };
+};
+
+/** A keyframe entry only kinetics plays (compile.ts `kineticOnly`, the test the CSS path refuses it by). The server's
+ *  `kineticFrames` (compile.ts) is the same test; begin writes it here because sharing that function cost the full
+ *  starter 7 B gz (9,035 against 9,028, measured), and the agreement row in tests/motion-scroll-lean.test.mjs holds the
+ *  two to one answer. */
+const lost = ([key, value]: [string, string]): boolean => kineticOnly(key, value);
+
+/**
+ * Start an element under its driver. A key only kinetics plays (the driver's `needs` names it) hands the element to
+ * kinetics whole, looked up now, never held, so wiring order never matters; without kinetics the CSS form plays what it
+ * can (its `accepts` holds pin and anchor), and the element waits for kinetics to move to it.
+ */
+const begin = (element: Element, value: string, parsed: Record<string, string>, words: MotionVocabulary, driver: MotionDriver | MotionKinetics, seams: MotionKernelSeams) => {
+  /** Kinetics itself (moving an element to it in `started`) owns the element whole. */
+  if (driver.attach) return attach(element, value, driver);
+  const kinetics = seams.seam('motion-kinetics') as MotionKinetics | undefined;
+  const need = (driver as MotionDriver).needs?.(parsed);
+  /**
+   * With kinetics wired, a keyframe the CSS path cannot write (compile.ts `kineticOnly`: `shadow`, `path`, a band, a
+   * `{ frames }` object) is kinetics' too, so the page plays it as written: the same test, on the same parse, so
+   * `text-shadow` and `clip-path` (real CSS) stay the CSS path's.
+   */
+  if (kinetics && (need || Object.entries(object(parsed['keyframes'] ?? '{}') ?? {}).some(lost))) return attach(element, value, kinetics);
+  /** One caller, kept a call: pasted here as an IIFE it would build a function object per element (the host's no-arrow row). */
+  const own = /*@__NOINLINE__*/ run(element, parsed, words, driver as MotionDriver, seams);
+  return need ? hold(element, value, 'kinetics', own?.destroy) : own;
+};
+
+/**
+ * Keep an element waiting for a module of `kind`, with the teardown of what plays it meanwhile (the CSS form, while it
+ * waits for kinetics): the kernel holds THIS teardown for the element's life, so a late start puts its own in the slot.
+ */
+const hold = (element: Element, value: string, kind: Waiting['kind'], stop?: () => void) => {
+  const slot: Waiting = { value, kind, stop };
+  waiting.set(element, slot);
+  return {
+    destroy() {
+      waiting.delete(element);
+      slot.stop?.();
+    },
+  };
 };
 
 /** The directive: `data-vd-motion`, after state and split (45, the engine's own order). */
@@ -151,19 +192,12 @@ const directive = (seams: MotionKernelSeams) => ({
     /** One call, kept a call: pasted into init as an IIFE it built a function object per element (Chromium n1000 +4.9%, 2026-12-06). */
     const kind = /*@__NOINLINE__*/ kindOf(parsed);
     const driver = seams.seam(SEAM[kind]) as MotionDriver | undefined;
-    if (driver) return driver.attach ? attach(element, value, driver) : run(element, parsed, words, driver, seams);
+    if (driver) return begin(element, value, parsed, words, driver, seams);
     /** A call, kept a call: pasted, it was an arrow built per element in init (the host's no-arrow row). */
     if (/*@__NOINLINE__*/ isSetting(parsed)) return;
-    /** The kernel holds THIS teardown for the element's life, so a late start puts its own teardown in the slot. */
-    const slot: Waiting = { value, kind };
-    waiting.set(element, slot);
-    if (__DEV__) report(element, 'motion-no-driver', [MODULE[kind]]);
-    return {
-      destroy() {
-        waiting.delete(element);
-        slot.stop?.();
-      },
-    };
+    /** Kinetics wired alone plays nothing: it adds to a scroll or pointer driver, so the page is told which to wire. */
+    if (__DEV__) report(element, kind !== 'play' && seams.seam('motion-kinetics') ? 'motion-kinetics-without-driver' : 'motion-no-driver', [MODULE[kind]]);
+    return hold(element, value, kind);
   },
 });
 
@@ -186,15 +220,17 @@ const connect = (seams: MotionKernelSeams): void => {
  * **A driver has arrived: start every element that waited for its kind.** Called by a driver wired after the host; a
  * driver wired with it, or before it, finds nothing waiting.
  */
-const started = (driver: MotionDriver): void => {
+const started = (driver: MotionDriver | MotionKinetics): void => {
   if (!wired) return;
   for (const [element, slot] of waiting) {
     /** Only its own kind: a play driver arriving never starts an element that asked to be scrubbed by scroll. */
     if (slot.kind !== driver.kind) continue;
     waiting.delete(element);
+    /** An element the CSS form was playing while it waited for kinetics stops there first. */
+    slot.stop?.();
     const words = vocabulary(wired);
     const parsed = read(slot.value, words, (code, args) => report(element, code, args));
-    if (parsed) slot.stop = (driver.attach ? attach(element, slot.value, driver) : run(element, parsed, words, driver, wired))?.destroy;
+    if (parsed) slot.stop = begin(element, slot.value, parsed, words, driver, wired)?.destroy;
   }
 };
 
@@ -221,13 +257,13 @@ type MotionHost = {
 
 /**
  * **Show motion even while the system asks for less — in DEVELOPMENT only** (the force override is development-only,
- * 2026-11-30): the host's roots, and the scroll driver's elements through its `force` (the classic runtime's own
- * override, reached only from here, so production carries none of it). A scroll driver wired later asks the host's
+ * 2026-11-30): the host's roots, and kinetics' elements through its `force` (the classic runtime's own
+ * override, reached only from here, so production carries none of it). Kinetics wired later asks the host's
  * `forced()` when it connects.
  */
 export const enableMotion = (): void => {
   if (__DEV__) {
     forceRoots();
-    (wired?.seam(SEAM.scroll) as MotionDriver | undefined)?.force?.();
+    (wired?.seam('motion-kinetics') as { force?: () => void } | undefined)?.force?.();
   }
 };

@@ -1,477 +1,188 @@
 /**
- * **`scroll` — the scrub driver** (`play: 'scroll'`), for the lean host: an element's keyframes follow the scroll. It
- * is the CLASSIC motion runtime behind the host's driver seam, ported as it is: the same parser (`parse.ts`), regions
- * (`group.ts`: tiers N/C/J, inertia and its per-property rates, pin, anchor and ranges, progress, stagger, `when`,
- * `run-once`, pointer sources), delivery (`registry.ts`) and diagnostics. What is new is only the wiring: the host hands
- * a `play: 'scroll'` element to `attach` whole, so classic parses the raw value itself and speaks for it alone.
+ * **`scroll` — the native scrub driver** (`play: 'scroll'`) for the lean host: an element's keyframes follow its pass
+ * through the viewport on the platform's own scroll-driven animation (`animation-timeline: view()`), with no script
+ * per frame and no runtime of its own. The host compiles the element as it compiles a played one; this driver writes
+ * one `@keyframes` per animated property, and one rule that runs them on the element's view timeline.
  *
- * The glue is the retired September motion pack's (`data-vd-motion` and `data-vd-motion-group` on the directives
- * engine), moved here with its behavior unchanged: page options, regions per `data-vd-motion-group`, the per-element
- * refusal dedup, the `run-once` latch across rebuilds, the shared `when` observer.
+ * **No script fallback, by design.** Where an engine has no scroll-driven animations, the `@supports` block is skipped
+ * and the element shows its FINISHED state (its last keyframe): the content is always shown, it only does not move.
+ * Chromium 159, Firefox 159 and WebKit 27 all run view timelines (browser ledger, 2026-12-19). Pages that need the scrub
+ * on older engines wire `scroll`, the full driver, instead. Under reduced motion it rests where its `hold` says
+ * (see `rules`).
+ *
+ * **What it takes**: the host's keyframes, `ease` (linear unless named, as every scrub) and `hold` (`'start'`, `'end'` or
+ * a progress from 0 to 1) and a `scroll` range in the full driver's grammar (`'top 80%, bottom 20%'`, read by its own
+ * parser), run as an `animation-range` on `cover`. The keys only the full driver reads (`anchor`, `pin`, inertia,
+ * `progress`) and the played element's own (`when`, `run-once`, a stagger) are refused, named, in development: they
+ * would be silently dropped otherwise.
  *
  * ```js
- * wireDirectives([motion, scroll]);                     // the defaults
- * wireDirectives([motion, scroll({ inertia: 0.2 })]);   // the page's own
+ * wireDirectives([motion, scroll]);
  * ```
- *
- * **Its rules are classic's, in classic's sheet** (`registry.ts`, marked `data-vm-sheet="motion"`), and the host's are in
- * its own (`"host"`): a page with both kinds of element holds two motion sheets, the cost of porting delivery as it is.
  */
-import { SHARED, diagnostic, parseValue, isObject } from '@verajs/shared-utils';
-import type { Parsed, ParsedObject } from '@verajs/shared-utils';
-import { createRegion, configurePreferences, enableMotion as forceClassic } from '../group.js';
-import { parseMotion, forgetStagger, staggerHost, MOTION_ATTR } from '../parse.js';
-import { parseEasing, parseSelector, parseOrigin, pageProblem, elementProblem } from '../schema.js';
-import { wireFunctions } from '../functions.js';
-import { VOCABULARY } from './vocabulary.js';
-import { accept } from './register.js';
-import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
-import type { RegionOptions } from '../group.js';
-import type { MotionDriver, MotionKernelSeams, ParsedElement, Range, Region } from '../types.js';
+import { mediaBlock, unforced, writeKeyframes } from './deliver.js';
+import { staticRest } from '../rest.js';
+import { parseScrollRange } from '../scroll-range.js';
+import { cssNumber } from '../css-number.js';
+import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
 
-declare const __DEV__: boolean;
+/** The keys only kinetics plays on a scrub (`MotionDriver.needs`); the host hands such an element to kinetics when it is wired. */
+const KINETIC = ['anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress', 'when', 'run-once', 'stagger', 'function', 'path-selector', 'path-rotate'];
 
-const CONFIG_ATTR = 'data-vd-motion-group';
+/** Of those, the keys that move where the element is: without kinetics the element is held, never played elsewhere. */
+const HELD = ['anchor', 'pin'];
 
-/**
- * **The keys only this driver reads**, by name. The host's development check names one of these on a played element
- * (`motion-key-other-driver`), and a test holds the host's table equal to this one both ways.
- */
-const KEYS = ['scroll', 'anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress'] as const;
+/** A played value that reaches this kind (two `scroll` halves, an anchor, an alignment: a trigger the play driver cannot
+ *  express) is kinetics' play block, never a scrub; then the first key only kinetics plays. */
+const needs = (parsed: Record<string, string>): string | undefined =>
+  unquote(parsed['play'] ?? '') !== 'scroll' ? 'play' : KINETIC.find((key) => parsed[key] !== undefined);
 
-/* ── factory options and page defaults ────────────────────────────────────── */
-
-/**
- * The driver's PAGE DEFAULTS — `scroll({ … })`, read once when the connector runs and inherited by every region the
- * page creates.
- *
- * Most are defaults rather than settings: `data-vd-motion-group` may override `inertia`, `inertia-ease`, `ease` and
- * `translate-z-fix` for its own subtree, and an element's own value overrides them again. The POLICY-SHAPED keys,
- * `breakpoints` and `inline`, no attribute can reach at all: an attribute may be written by a CMS, a template someone
- * else fills, or an attacker, and registering a breakpoint name or changing the page's CSS delivery is the page
- * author's decision, made in JavaScript they wrote.
- *
- * An unusable value is dropped and reported as a page problem rather than thrown: a bad entry in `breakpoints` costs
- * that one name, not the whole table.
- */
-export type ScrollOptions = {
-  /** Seconds the element takes to reach the position scroll says it should be at. */
-  inertia?: number;
-  /** Timing function of that catch-up. Handed to CSS. */
-  inertiaEase?: string;
-  /** Timing function of the curve itself. */
-  ease?: string;
-  /** Named width ranges: `{ phone: [0, 500], wide: [1200, null] }`. Factory only: a name is registered by the page's own
-   *  JavaScript, never by an attribute. */
-  breakpoints?: Readonly<Record<string, readonly [number, number | null]>>;
-  disableOnTouch?: boolean;
-  translateZFix?: boolean;
-  transformOrigin?: string;
-  /** Per-frame progress callback: a callback rather than an event (`events.ts` has the measurement). */
-  onProgress?: (node: HTMLElement, progress: number) => void;
-  /**
-   * `true` delivers each element's generated CSS as a `<style data-vm-sheet="inline">` CHILD of the element instead of
-   * the shared sheet: the cache-escape hatch, so a cached or replayed fragment carries its own rules. The same key and
-   * polarity as the server's `renderMotion(doc, { inline: true })`. Costs: duplicate rules across elements that would
-   * share them, a `:first-child` shift inside the element (the style is a child), and `@property` cannot ride inline
-   * (document-global in every engine), so it is registered from JavaScript instead.
-   */
-  inline?: boolean;
+/** Reached only without kinetics (the host hands it the element otherwise): CSS plays what it can, pin and anchor wait. */
+const accepts = (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void): boolean => {
+  /** Scrubbed, a played value would move by the scroll instead of playing: it waits for kinetics. */
+  if (unquote(parsed['play'] ?? '') !== 'scroll') {
+    if (__DEV__) problem('motion-held-for-kinetics', ['play']);
+    return false;
+  }
+  for (const key of KINETIC) {
+    if (parsed[key] === undefined) continue;
+    if (HELD.includes(key)) {
+      if (__DEV__) problem('motion-held-for-kinetics', [key]);
+      return false;
+    }
+    if (__DEV__) problem('motion-needs-kinetics', [key]);
+  }
+  /** A range in the full driver's own grammar, read by its own parser, so the two drivers accept the same values. */
+  if (parsed['scroll'] !== undefined && parseScrollRange(unquote(parsed['scroll'])) === null) {
+    problem('motion-setting-range', ['scroll']);
+    return false;
+  }
+  return true;
 };
 
-const DEFAULTS = {
-  inertia: 0.1,
-  inertiaEase: 'cubic-bezier(0.33, 1, 0.68, 1)',
-  ease: 'linear',
-  breakpoints: { mobile: [0, 640], tablet: [641, 1024] } as Readonly<Record<string, readonly [number, number | null]>>,
-  disableOnTouch: false,
-  translateZFix: false,
-  transformOrigin: '',
-  inline: false,
-} as const;
+const unquote = (raw: string): string => {
+  const t = raw.trim();
+  return (t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"')) ? t.slice(1, -1) : t;
+};
 
-const KNOWN_OPTIONS = new Set([...Object.keys(DEFAULTS), 'onProgress']);
+/** A fraction as a CSS percentage, to two decimals. */
+const pct = (n: number): string => `${Math.round(n * 1e4) / 100}%`;
 
-/** The `breakpoints` option, checked the way an attribute's value is: a bad entry is dropped, not the whole map. */
-const usableBreakpoints = (
-  table: Readonly<Record<string, readonly [number, number | null]>> | undefined
-): Map<string, Range> => {
-  const out = new Map<string, Range>();
-  for (const [name, range] of Object.entries(table ?? {})) {
-    const pair = Array.isArray(range) ? (range as readonly unknown[]) : null;
-    const min = pair ? Number(pair[0]) : NaN;
-    const max = pair && pair[1] !== null && pair[1] !== undefined ? Number(pair[1]) : Infinity;
-    if (!pair || !Number.isFinite(min) || Number.isNaN(max) || min > max) {
-      pageProblem('motion-breakpoint-unusable', [JSON.stringify(name)]);
-      continue;
+/**
+ * **A range as a view timeline and its two ends, with no viewport unit.** The full driver places an end where the
+ * element's edge `e` (a fraction of its size) meets the viewport line `p` (a fraction of the viewport): scroll = top +
+ * e·size − p·viewport. Inset the timeline's scrollport by p2 at its top and 1 − p1 at its bottom: `entry-crossing e1`
+ * is then edge e1 on line p1 and `exit-crossing e2` edge e2 on line p2, and both crossing ranges are the element's own
+ * size, tall or short. Insets are percentages of the scrollport, so no length is resolved against a viewport that may
+ * change (Firefox can keep a `vh` from an iframe's default 150 px height: docs/BROWSER-LEDGER.md, 2026-12-21).
+ */
+const rangeOf = (range: string | undefined): readonly [timeline: string, range: string] => {
+  if (range === undefined) return ['view()', 'cover'];
+  const [[e1 = 0, p1 = 1] = [], [e2 = 1, p2 = 0] = []] = parseScrollRange(range)!.split(',').map((half) => half.split(' ').map(Number));
+  return [`view(block ${pct(p2)} ${pct(1 - p1)})`, `entry-crossing ${pct(e1)} exit-crossing ${pct(e2)}`];
+};
+
+/**
+ * The timing functions `compile` joined per property, split back at the top-level commas: a `linear()` or
+ * `cubic-bezier()` carries commas of its own.
+ */
+const eases = (joined: string): string[] => {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < joined.length; i++) {
+    const c = joined[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ',' && depth === 0) {
+      out.push(joined.slice(from, i).trim());
+      from = i + 1;
     }
-    out.set(name, { min, max });
   }
+  out.push(joined.slice(from).trim());
   return out;
 };
 
-/** Wraps `onProgress` so a consumer's exception cannot take the driver down: dropped on the first throw, because a
- *  callback that threw once will throw sixty times a second. */
-const guarded = (
-  fn: ((node: HTMLElement, progress: number) => void) | undefined
-): ((node: HTMLElement, progress: number) => void) | undefined => {
-  if (typeof fn !== 'function') {
-    if (fn !== undefined) pageProblem('motion-onprogress-not-fn');
-    return undefined;
-  }
-  let live = true;
-  return (node, progress) => {
-    if (!live) return;
-    try {
-      fn(node, progress);
-    } catch (error) {
-      live = false;
-      pageProblem('motion-onprogress-threw', [], error);
-    }
-  };
-};
-
 /**
- * The resolved page defaults. Module-level, as the retired pack's were: a page has one scroll driver, wired into its
- * one kernel, and every region it creates inherits these.
+ * **One `@keyframes` per animated property**, named `<name>-<i>`, from its resting value to its played one: properties
+ * can carry different timing functions (a folded multi-stop `linear()` is per property), and one animation has one.
+ * The element's rule runs them as lists, in the order `compile` gave them.
  */
-let defaults = { ...DEFAULTS };
-let breakpoints: Map<string, Range> = usableBreakpoints(DEFAULTS.breakpoints);
-let onProgress: ((node: HTMLElement, progress: number) => void) | undefined;
-
-const resolveOptions = (options: ScrollOptions): void => {
-  /** `undefined` means NOT GIVEN, not "off": the GUI-generated-object rule. */
-  const merged = { ...DEFAULTS, ...options } as typeof defaults & ScrollOptions;
-  for (const [key, value] of Object.entries(options)) {
-    if (value === undefined && key in DEFAULTS) {
-      (merged as unknown as Record<string, unknown>)[key] = (DEFAULTS as Record<string, unknown>)[key];
-    }
-  }
-  for (const key of Object.keys(options)) {
-    if (!KNOWN_OPTIONS.has(key)) {
-      console.warn('%s', diagnostic('motion', 'scroll()', 'unknown-option',
-        __DEV__ && SHARED.unknownOption(key, [...KNOWN_OPTIONS].join(', '))));
-    }
-  }
-  /** Boolean options that are not booleans invert accessibility switches silently. */
-  for (const [key, fallback] of Object.entries(DEFAULTS)) {
-    if (typeof fallback !== 'boolean') continue;
-    const given = (options as Record<string, unknown>)[key];
-    if (given === undefined || typeof given === 'boolean') continue;
-    pageProblem('motion-option-not-boolean', [key, JSON.stringify(given)]);
-    (merged as unknown as Record<string, unknown>)[key] = fallback;
-  }
-  /** The same checks the object keys of the same names get. */
-  for (const name of ['ease', 'inertiaEase'] as const) {
-    if (parseEasing(String(merged[name]), name === 'ease') === null) {
-      pageProblem('motion-option-unusable', [name, JSON.stringify(merged[name]), String(DEFAULTS[name])]);
-      (merged as unknown as Record<string, unknown>)[name] = DEFAULTS[name];
-    }
-  }
-  if (!Number.isFinite(merged.inertia) || merged.inertia < 0 || merged.inertia > 3600) {
-    pageProblem('motion-option-unusable', ['inertia', String(merged.inertia), String(DEFAULTS.inertia)]);
-    merged.inertia = DEFAULTS.inertia;
-  }
-  if (merged.transformOrigin && parseOrigin(merged.transformOrigin) === null) {
-    pageProblem('motion-option-unusable', ['transformOrigin', JSON.stringify(merged.transformOrigin), '']);
-    merged.transformOrigin = '';
-  }
-  defaults = merged;
-  breakpoints = usableBreakpoints(options.breakpoints ?? DEFAULTS.breakpoints);
-  onProgress = guarded(options.onProgress);
-  configurePreferences(merged.disableOnTouch);
-};
-
-/* ── regions ──────────────────────────────────────────────────────────────── */
-
-/** Config element → its region, created lazily by the first member to ask. */
-const regions = new WeakMap<Element, Region>();
-let pageRegion: Region | null = null;
-
-const regionOptions = (config: Readonly<Record<string, unknown>>, reportKey: (key: string, code: string) => void): RegionOptions => {
-  /**
-   * Development only, the way `scroll()`'s own unknown option is named: a misspelled key (`intertia`) was ignored in
-   * silence and the group ran on the page's value with nothing said. The six keys are the ones read below; omni's
-   * `data-omni-motion-group` raises the same code.
-   */
-  if (__DEV__) {
-    for (const key of Object.keys(config)) {
-      if (!['axis', 'scroller', 'inertia', 'inertia-ease', 'ease', 'translate-z-fix'].includes(key)) reportKey(key, 'motion-group-unknown-key');
-    }
-    if (config['translate-z-fix'] !== undefined && typeof config['translate-z-fix'] !== 'boolean') {
-      reportKey('translate-z-fix', 'motion-group-translate-z-fix');
-    }
-  }
-  let axis: 'vertical' | 'horizontal' = 'vertical';
-  const axisGiven = config['axis'];
-  if (axisGiven !== undefined) {
-    if (axisGiven === 'vertical' || axisGiven === 'horizontal') axis = axisGiven;
-    else reportKey('axis', 'motion-group-axis');
-  }
-  let scrollElement: Window | HTMLElement = window;
-  const scrollerGiven = config['scroller'];
-  if (scrollerGiven !== undefined) {
-    const selector = typeof scrollerGiven === 'string' ? parseSelector(scrollerGiven) : null;
-    const found = selector ? document.querySelector(selector) : null;
-    /** The node's own realm's class: a portaled or second-document scroller must qualify. */
-    if (found && found.nodeType === 1 && 'offsetTop' in found) scrollElement = found as HTMLElement;
-    else reportKey('scroller', 'motion-group-scroller');
-  }
-  const number = (key: 'inertia', fallback: number): number => {
-    const given = config[key];
-    if (given === undefined) return fallback;
-    const n = Number(given);
-    if (Number.isFinite(n) && n >= 0 && n <= 3600) return n;
-    reportKey(key, 'motion-group-duration');
-    return fallback;
-  };
-  const easing = (key: 'inertia-ease' | 'ease', fallback: string): string => {
-    const given = config[key];
-    if (given === undefined) return fallback;
-    const valid = typeof given === 'string' ? parseEasing(given, key === 'ease') : null;
-    if (valid !== null) return valid;
-    reportKey(key, 'motion-setting-easing');
-    return fallback;
-  };
-  return {
-    axis,
-    scrollElement,
-    inertia: number('inertia', defaults.inertia),
-    inertiaEase: easing('inertia-ease', defaults.inertiaEase),
-    ease: easing('ease', defaults.ease),
-    translateZFix: typeof config['translate-z-fix'] === 'boolean' ? (config['translate-z-fix'] as boolean) : defaults.translateZFix,
-    transformOrigin: defaults.transformOrigin,
-    /** Factory only, deliberately: delivery mode is the page's build and caching posture, not an attribute's. */
-    inline: defaults.inline,
-    onProgress,
-  };
-};
-
-/**
- * The region an element animates in: the nearest `data-vd-motion-group` ancestor's, else the page's. Members create
- * their region lazily, so activation order between a group and its descendants never matters.
- */
-const regionFor = (el: Element, reject: (code: string, args?: readonly string[]) => void): Region => {
-  const host = el.closest(`[${CONFIG_ATTR}]`);
-  if (!host || host === el) {
-    if (host === el) reject('motion-group-on-member');
-    return (pageRegion ??= createRegion(regionOptions({}, () => {}), breakpoints));
-  }
-  const existing = regions.get(host);
-  if (existing) return existing;
-
-  let config: Record<string, unknown> = {};
-  const raw = (host.getAttribute(CONFIG_ATTR) ?? '').trim();
-  if (raw !== '') {
-    /** The base object grammar, the one a motion value is read with (classic's parser), so nothing new parses it. */
-    try {
-      const parsed = parseValue(raw) as Parsed;
-      if (isObject(parsed)) config = parsed as ParsedObject;
-      else reject('motion-group-not-object');
-    } catch (error) {
-      reject('motion-group-parse-failed', [String((error as Error).message ?? error)]);
-    }
-  }
-  const region = createRegion(regionOptions(config, (key, code) => reject(code, [key])), breakpoints);
-  regions.set(host, region);
-  return region;
-};
-
-/**
- * Per-element refusal dedup, kept from the pack: a refusal raised once per changed value would otherwise repeat. This
- * one FORGETS an element at its teardown, so an element that returns is told again. Deduplicated on the code AND its
- * arguments, so a per-property refusal reports once per property.
- */
-const refusedOnElement = new WeakMap<Element, Set<string>>();
-const dedupedReject = (el: Element) => (code: string, args: readonly string[] = []): void => {
-  let seen = refusedOnElement.get(el);
-  if (!seen) refusedOnElement.set(el, (seen = new Set()));
-  const key = args.length ? `${code}\u0000${args.join('\u0000')}` : code;
-  if (seen.has(key)) return;
-  seen.add(key);
-  elementProblem(el, code, args);
-};
-
-/**
- * **The run-once latch, carried across rebuilds.** `run-once` means once EVER, and an attribute edit rebuilds the
- * element, so the latch travels outside it. Weak: an element leaving the page takes its latch with it, which is the
- * one legitimate reset.
- */
-const latched = new WeakMap<Element, number>();
-
-/**
- * **The shared lazy `when` observer.** `when` re-matches its selector when the element's OTHER attributes change (a
- * class toggle, typically), which the kernel's filtered observer cannot see. One observer, created at the first `when`
- * element and observing exactly those: a page without `when` never creates it.
- */
-let whenObserver: MutationObserver | null = null;
-const whenElements = new WeakMap<Element, Region>();
-
-const observeWhen = (el: Element, region: Region): void => {
-  whenElements.set(el, region);
-  if (typeof MutationObserver !== 'function') return;
-  whenObserver ??= new MutationObserver((records) => {
-    const seen = new Set<Element>();
-    for (const record of records) {
-      const node = record.target as Element;
-      if (seen.has(node)) continue;
-      seen.add(node);
-      whenElements.get(node)?.updateWhen(node);
-    }
+const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled, write: MotionWrite, allowUrls: boolean): void => {
+  const { sheet } = delivery;
+  const self = `[data-vm-motion="${name}"]`;
+  /** Outside the timeline, the finished state: an engine without scroll-driven animations shows the end, unmoving. */
+  write(sheet, self, compiled.on);
+  const timing = eases(compiled.ease);
+  const names: string[] = [];
+  compiled.on.forEach(([property, value]: MotionDeclaration, i) => {
+    const from = compiled.base.find(([p]) => p === property);
+    if (!from) return;
+    const frames = `${name}-${i}`;
+    writeKeyframes(sheet, frames, [['from', [from]], ['to', [[property, value]]]], allowUrls);
+    names.push(frames);
   });
-  whenObserver.observe(el, { attributes: true });
-};
-
-/* ── one element ──────────────────────────────────────────────────────────── */
-
-/** The pack's per-element setup, unchanged: parse in the element's region, add, wire property setups, and tear down. */
-const attach = (el: Element, raw: string): (() => void) | undefined => {
-  /** A split container's value is the pieces' TEMPLATE, not its own animation. */
-  if (el.hasAttribute('data-vd-split')) return;
-  const rejectFor = dedupedReject(el);
-  const region = regionFor(el, (code, args) => elementProblem(el, code, args ?? []));
-
-  forgetStagger();
-  const parsed: ParsedElement | null = parseMotion(el, raw, region.parseContext);
-  /** Parse-time reasons, dropped elements' too. */
-  if (parsed) for (const r of parsed.rejected) rejectFor(r.code, [r.where ?? '', ...r.args]);
-  else {
-    for (const entry of region.parseContext.dropped) {
-      if (entry.node === el) for (const r of entry.rejected) rejectFor(r.code, [r.where ?? '', ...r.args]);
-    }
-    return;
-  }
-
+  /** Both features as written: an engine with `view()` but no insets, or no crossing ranges, skips the block. */
+  const [timeline, range] = rangeOf(compiled.range);
+  const supported = sheet.cssRules[sheet.insertRule('@supports (animation-timeline: view(block 0% 0%)) and (animation-range: entry-crossing 0% exit-crossing 100%) {}', sheet.cssRules.length)] as CSSSupportsRule;
+  write(supported, self, [
+    ['animation-name', names.join(', ')],
+    /** `auto` is a scroll timeline's own duration; a time would be read as a share of a timeline that has none. */
+    ['animation-duration', 'auto'],
+    ['animation-timing-function', timing.slice(0, names.length).join(', ')],
+    ['animation-fill-mode', 'both'],
+    /** After the name: the longhand is reset by nothing written later here. The element's own pass through the viewport. */
+    ['animation-timeline', timeline],
+    ['animation-range', range],
+    ...(compiled.promote ? [['will-change', compiled.on.map(([p]) => p).join(', ')] as const] : []),
+  ]);
   /**
-   * THE SELF-FEED DIAGNOSIS, the static half of the oscillation guard (the runtime's flip breaker is the behavioral
-   * half): an element that senses its own position while its gated animation translates it can carry its trigger line
-   * inside its own travel, and wiggle at frame rate. Named at activation, with the fix in the prose.
+   * **Reduced motion: no scrub; the element rests at one progress**: its `hold`, else the rest the full driver paints
+   * with no script (`staticRest`, rest.ts), which this driver always is: centered in the viewport where every geometry
+   * agrees on that point (0.5 for the default range, (top + height / 2 − viewport / 2 − (top − viewport)) / (height +
+   * viewport) at every size), else the end. The same keyframes, on time instead of scroll, paused at a negative delay: a 1 s
+   * paused animation with fill `both` paints its keyframes at that progress in all three engines (browser ledger,
+   * 2026-12-14). Doubled to outrank the rule above.
    */
-  if (__DEV__ && el.hasAttribute('data-vd-in-view') &&
-    typeof parsed.settings['when'] === 'string' &&
-    parsed.animations.some((a) => a.property.category === 'transform')) {
-    rejectFor('motion-sensor-self-feed', [parsed.settings['when'] as string]);
-  }
-
-  const element = region.add(parsed, rejectFor);
-  if (!element) return;
-
-  const was = latched.get(el);
-  if (was !== undefined && element.runOnce) {
-    element.runOnceRan = true;
-    element.timelinePosition = was;
-  }
-
-  if (element.when) observeWhen(el, region);
-
-  /** Properties that need more than a write path wire here: `path` resolves its offset-path, `frame` owns its drawer
-   *  teardown. A rebuild on edit is their staleness story. */
-  const propertyTeardowns: Array<() => void> = [];
-  for (const animation of parsed.animations) {
-    const wire = animation.property.setup;
-    if (!wire) continue;
-    const out = wire(el as HTMLElement, parsed.settings, rejectFor);
-    if (typeof out === 'function') propertyTeardowns.push(out);
-  }
-
-  /** A member joining shifts its group's indices; the refresh is a curve refill. */
-  const group = staggerHost(el);
-  if (group) region.refreshGroup(group);
-
-  return () => {
-    if (element.runOnceRan) latched.set(el, element.timelinePosition);
-    whenElements.delete(el);
-    refusedOnElement.delete(el);
-    for (const off of propertyTeardowns) off();
-    region.remove(el);
-    const host = staggerHost(el);
-    if (host) region.refreshGroup(host);
-  };
+  delivery.reduced ??= mediaBlock(sheet, '(prefers-reduced-motion: reduce)');
+  write(delivery.reduced, unforced(`${self}${self}`), [
+    ['animation-name', names.join(', ')],
+    ['animation-duration', '1s'],
+    ['animation-timing-function', timing.slice(0, names.length).join(', ')],
+    ['animation-fill-mode', 'both'],
+    ['animation-timeline', 'auto'],
+    ['animation-play-state', 'paused'],
+    ['animation-delay', `${-(compiled.rest ?? staticRest({ scroll: compiled.range === undefined ? '' : parseScrollRange(compiled.range)! }))}s`],
+  ]);
 };
+
+/** Nothing per element: the timeline is the platform's, so there is no observer to start and none to stop. */
+const idle = (): void => {};
 
 /**
- * The driver. It owns its elements whole (`attach`), so the host's rule-writing members are never called for it: they
- * are present because the contract names them, and do nothing.
+ * **A scrub's own part of its compiled motion** (`MotionDriver.compiles`), read here so the host carries none of it: its
+ * rest under reduced motion (`hold: 'start' | 'end' | 0–1` as a progress; absent when it writes none, so an unheld
+ * scrub's object and name carry no `rest`) and its `scroll` range as written (absent on the default). A progress between
+ * the ends is a rest point for a scrub, which has keyframes to stop at, where a played motion refuses it.
  */
-const driver: MotionDriver = {
-  kind: 'scroll',
-  shape: 'c',
-  keys: KEYS,
-  attach,
-  /** The classic runtime's own override, reached only through the host's development-only `enableMotion()`. */
-  force: __DEV__ ? forceClassic : undefined,
-  rules() {},
-  start() {},
-  stop() {},
-};
-
-/** The same driver for pointer scrubs (the host's `'pointer'` kind): the classic runtime reads the pointer source itself. */
-const pointerDriver: MotionDriver = { ...driver, kind: 'pointer' };
-
-/* ── the connector ────────────────────────────────────────────────────────── */
-
-/**
- * `data-vd-motion-group`: a REGION for its descendants (axis, scroller, defaults). Regions are member-driven, so this
- * owns only the teardown: the container leaving destroys its region. A live edit of the attribute rebuilds this and
- * destroys the region; members re-attach on their own next rebuild.
- */
-const group = {
-  name: 'motion-group',
-  priority: 20,
-  init(el: Element) {
-    return {
-      destroy() {
-        const region = regions.get(el);
-        if (region) {
-          regions.delete(el);
-          region.destroy();
-        }
-      },
-    };
-  },
-};
-
-/** One pack's rows, functions and preset table, into the runtime this bundle carries (`register.ts`). */
-const take = (item: VocabularyItem): number => accept(item, wireFunctions);
-
-/**
- * Take the packs wired before this driver off the kernel's list and point its `push` here, or contribute the registrar
- * for packs wired after (`host/vocabulary.ts` has the shape).
- */
-const takePacks = (seams: MotionKernelSeams): void => {
-  const list = seams.seam(VOCABULARY) as VocabularyItem[] | VocabularyRegistrar | undefined;
-  if (!list) {
-    seams.contribute(VOCABULARY, { push: take });
-    return;
+const compiles = (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void) => {
+  const own: { rest?: number; range?: string } = {};
+  const raw = parsed['hold'];
+  if (raw !== undefined) {
+    const word = unquote(raw).trim();
+    const number = word === 'start' ? 0 : word === 'end' ? 1 : cssNumber(word);
+    if (number !== null && number >= 0 && number <= 1) own.rest = number;
+    else if (__DEV__) problem('motion-setting-hold', ['hold']);
   }
-  if (!Array.isArray(list)) return;
-  for (const item of list.splice(0)) take(item);
-  list.push = take;
+  if (parsed['scroll'] !== undefined) own.range = unquote(parsed['scroll']);
+  return own;
 };
 
-const connect = (options: ScrollOptions) => (seams: MotionKernelSeams): void => {
-  resolveOptions(options);
-  takePacks(seams);
-  /** `enableMotion()` called before this driver was wired: honor it now (development only). */
-  if (__DEV__ && (seams.seam('motion') as { forced?: () => boolean } | undefined)?.forced?.()) forceClassic();
-  seams.directive(group);
+/** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
+const driver: MotionDriver = { kind: 'scroll', shape: 'l1', rules, accepts, needs, compiles, start: idle, stop: idle };
+
+/** **`scroll` — wire it with the host: `wireDirectives([motion, scroll])`.** */
+export const scroll = (seams: MotionKernelSeams): void => {
   seams.contribute('motion-driver-scroll', driver);
-  /** Classic runs pointer scrubs too, as before the CSS pointer driver: the host asks this seam for them. */
-  seams.contribute('motion-driver-pointer', pointerDriver);
-  /** The page's breakpoints, for a server pass in another bundle (`renderMotion`), which cannot read this module's. */
-  seams.contribute('motion-scroll-breakpoints', () => breakpoints);
-  const motion = seams.seam('motion') as { started?: (d: MotionDriver) => void } | undefined;
-  motion?.started?.(driver);
-  motion?.started?.(pointerDriver);
+  (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);
 };
-
-/**
- * **`scroll` — bare, or `scroll({ inertia, breakpoints, … })`.** Wired bare it takes the defaults; called with options
- * it answers the connector. The kernel calls a connector with its seams, which carry the `_$seams$` mark.
- */
-export const scroll = (options: ScrollOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
-  if ((options as MotionKernelSeams)._$seams$) return connect({})(options as MotionKernelSeams);
-  return connect(options as ScrollOptions);
-};
-
-export { MOTION_ATTR };

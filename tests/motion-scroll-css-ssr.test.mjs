@@ -1,6 +1,6 @@
 /**
  * **The CSS scroll driver on a server**: `renderHostMotion` serves a `play: 'scroll'` element when the page wires
- * `scrollCss`, through the driver's own `rules`, with the name the client's activation gives the same markup, so the
+ * `scroll`, through the driver's own `rules`, with the name the client's activation gives the same markup, so the
  * client adopts the served sheet and writes nothing twice. Classic's `renderMotion` is then handed none of them
  * (`scrollElements`), and with the full driver wired, as before, every scrub stays classic's.
  *
@@ -30,8 +30,8 @@ const bundles = async (dom) => {
     kernel: await load('directives/core', key),
     ...(await load('motion/host', key)),
     ...(await load('motion/intersection', key)),
-    ...(await load('motion/scroll-css', key)),
     ...(await load('motion/scroll', key)),
+    ...(await load('motion/kinetics', key)),
     ...(await load('motion/host-ssr', key)),
   };
 };
@@ -48,7 +48,7 @@ test('the server serves a lean scrub with the name the client gives it, and clas
   const dom = page(false);
   const b = await bundles(dom);
   const doc = dom.window.document;
-  const wire = [b.motion, b.intersection, b.scrollCss];
+  const wire = [b.motion, b.intersection, b.scroll];
   const only = b.scrollElements(wire);
   assert.equal(only(doc.getElementById('scrub')), false, 'classic is not handed the lean scrub');
   const report = b.renderHostMotion(doc, { wire });
@@ -58,25 +58,25 @@ test('the server serves a lean scrub with the name the client gives it, and clas
   assert.notEqual(served.scrub, served.played, 'CONTROL: a scrub and a played element have different names');
   assert.notEqual(served.scrub, served.held, 'CONTROL: a hold is part of the name');
   const sheet = doc.querySelector('style[data-vm-sheet="host"]').textContent;
-  assert.match(sheet, /@supports \(animation-timeline: view\(\)\)/, 'the served sheet carries the timeline rule');
+  assert.match(sheet, /@supports \(animation-timeline: view\(block 0% 0%\)\) and \(animation-range: entry-crossing 0% exit-crossing 100%\)/, 'the served sheet carries the timeline rule, gated on insets and crossing ranges');
   assert.match(sheet, new RegExp(`\\[data-vm-motion="${served.scrub}"\\][^{]*\\{[^}]*animation-timeline: view\\(\\)`), 'on the scrub');
   assert.match(sheet, new RegExp(`\\[data-vm-motion="${served.held}"\\]\\[data-vm-motion="${served.held}"\\][^{]*\\{[^}]*animation-delay: -0\\.3s`),
     'the held scrub rests at 0.3 under reduced motion');
 
   const client = page(true);
   const c = await bundles(client);
-  c.kernel.wireDirectives([c.motion, c.intersection, c.scrollCss]);
+  c.kernel.wireDirectives([c.motion, c.intersection, c.scroll]);
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 20));
   const activated = { scrub: nameOf(client.window.document, 'scrub'), held: nameOf(client.window.document, 'held'), played: nameOf(client.window.document, 'played') };
   assert.deepEqual(activated, served, 'the client names each element as the server did');
 });
 
-test('with the full driver wired, every scrub stays classic\'s, as before the lean driver', async () => {
+test('kinetics wired with no scroll driver is handed nothing: the scrub waits, served by neither pass', async () => {
   const dom = page(false);
   const b = await bundles(dom);
   const doc = dom.window.document;
-  const wire = [b.motion, b.intersection, b.scroll];
-  assert.equal(b.scrollElements(wire)(doc.getElementById('scrub')), true, 'classic is handed the scrub');
+  const wire = [b.motion, b.intersection, b.kinetics];
+  assert.equal(b.scrollElements(wire)(doc.getElementById('scrub')), false, 'kinetics plays a scrub only through a scroll driver');
   assert.equal(b.scrollElements(wire)(doc.getElementById('played')), false, 'CONTROL: and not the played element');
   const report = b.renderHostMotion(doc, { wire });
   assert.equal(report.rendered, 1, 'the host served only the played element');

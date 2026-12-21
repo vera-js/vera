@@ -1,5 +1,5 @@
 /**
- * **The scroll driver under REAL geometry** (`@verajs/motion/scroll`, the classic runtime behind the lean host): the half
+ * **The scroll driver under REAL geometry** (`@verajs/motion/kinetics`, the classic runtime behind the lean host): the half
  * jsdom cannot answer. The retired September motion pack's scrub rows (`directives-motion`), carried over with their
  * claims unchanged; each value says `play: 'scroll'`, how the lean host picks this driver. Values are asserted as ORDER
  * and BOUNDS, never exact numbers: viewport size differs per engine and per runner config.
@@ -11,10 +11,12 @@
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
-import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
+import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { until } from './until.js';
+/** Every scrub to kinetics: these rows read its runtime, which a page reaches through a key its CSS driver cannot play. */
+import { toKinetics } from '../motion-kinetics-route.mjs';
 
-wireDirectives([motion, scroll]);
+wireDirectives([motion, kinetics, toKinetics]);
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const settle = async () => {

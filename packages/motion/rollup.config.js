@@ -12,10 +12,10 @@ import pkg from './package.json' with { type: 'json' };
  * - `vera-motion-host` — `./host`: the lean host for the directives kernel (`data-vd-motion` compiled into
  *   content-named rules). It never contains the kernel: the page wires it into its one kernel.
  * - `vera-motion-intersection` — `./intersection`: the play-once driver the lean host runs on.
- * - `vera-motion-scroll` — `./scroll`: the scrub driver (`play: 'scroll'`), native `view()` where it can.
- * - `vera-motion-scroll-css` — `./scroll-css`: the native-only scrub driver (`view()`, no script fallback).
- * - `vera-motion-pointer-css` — `./pointer-css`: the pointer scrub as CSS (a paused animation seeked by `--vm-p`).
- * - `vera-motion-tilt` — `./tilt`: the device's tilt as pointer sources for `./pointer-css`.
+ * - `vera-motion-kinetics` — `./kinetics`: the scrub driver (`play: 'scroll'`), native `view()` where it can.
+ * - `vera-motion-scroll` — `./scroll`: the native-only scrub driver (`view()`, no script fallback).
+ * - `vera-motion-pointer` — `./pointer`: the pointer scrub as CSS (a paused animation seeked by `--vm-p`).
+ * - `vera-motion-tilt` — `./tilt`: the device's tilt as pointer sources for `./pointer`.
  * - `vera-motion-host-ssr` — `./host-ssr`: the lean host on a server (`renderHostMotion`, `scrollElements`).
  * - `vera-motion-presets`, `-springs`, `-stagger` — the lean host's opt-in vocabulary modules.
  * - `vera-motion-starter` — `./starter`: the reveal page in one file, the directives kernel INLINED with the host,
@@ -29,9 +29,9 @@ export default [
   defaultRollupConfig(`${pkg.filename}-internal`, [], /^_[a-z]/, { input: 'src/internal-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-host`, [], /^_[a-z]/, { input: 'src/host-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-intersection`, [], /^_[a-z]/, { input: 'src/intersection-entry.ts' }),
+  defaultRollupConfig(`${pkg.filename}-kinetics`, [], /^_[a-z]/, { input: 'src/kinetics-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-scroll`, [], /^_[a-z]/, { input: 'src/scroll-entry.ts' }),
-  defaultRollupConfig(`${pkg.filename}-scroll-css`, [], /^_[a-z]/, { input: 'src/scroll-css-entry.ts' }),
-  defaultRollupConfig(`${pkg.filename}-pointer-css`, [], /^_[a-z]/, { input: 'src/pointer-css-entry.ts' }),
+  defaultRollupConfig(`${pkg.filename}-pointer`, [], /^_[a-z]/, { input: 'src/pointer-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-tilt`, [], /^_[a-z]/, { input: 'src/tilt-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-paint`, [], /^_[a-z]/, { input: 'src/paint-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-path`, [], /^_[a-z]/, { input: 'src/path-entry.ts' }),

@@ -1,5 +1,5 @@
 /**
- * **The CSS pointer driver behind the lean host** (`@verajs/motion/pointer-css`): a `play: 'scroll'` element with a
+ * **The CSS pointer driver behind the lean host** (`@verajs/motion/pointer`): a `play: 'scroll'` element with a
  * `pointer` source is the host's third driver kind, asked of the seam `'motion-driver-pointer'`. Read here: which element
  * it takes and which it leaves, the rules it writes, its one listener per scope and its rest, the keys it refuses, and
  * the classic scroll driver holding the same seam (a page wiring both is refused by the kernel's one-holder rule). What
@@ -37,14 +37,14 @@ const page = async (body, media = { fine: true, reduce: false }, device = {}) =>
   const key = `?pointer-${++count}`;
   const kernel = await load('directives/core', key);
   const { motion } = await load('motion/host', key);
-  const { pointerCss } = await load('motion/pointer-css', key);
+  const { pointer } = await load('motion/pointer', key);
   const { tilt } = await load('motion/tilt', key);
   /** Classic (the scroll driver) reads the page's globals, as a browser's script does. */
   globalThis.matchMedia = win.matchMedia;
   globalThis.screen = win.screen;
-  const { scroll } = await load('motion/scroll', key);
+  const { kinetics } = await load('motion/kinetics', key);
   const doc = win.document;
-  return { win, kernel, motion, pointerCss, tilt, scroll, doc, listeners, registered, key, frames, el: (id) => doc.getElementById(id) };
+  return { win, kernel, motion, pointer, tilt, kinetics, doc, listeners, registered, key, frames, el: (id) => doc.getElementById(id) };
 };
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 25));
@@ -71,7 +71,7 @@ const SCROLL = `{ play: 'scroll', keyframes: { opacity: '0, 1' } }`;
 
 test('a pointer element is the pointer driver\'s: named, its keyframes paused and seeked by --vm-p, resting at its source\'s rest', async () => {
   const p = await page(`<div id="a" data-vd-motion="${X}"></div><div id="s" data-vd-motion="${SCROLL}"></div>`);
-  p.kernel.wireDirectives([p.motion, p.pointerCss]);
+  p.kernel.wireDirectives([p.motion, p.pointer]);
   await tick();
   const name = p.el('a').getAttribute('data-vm-motion');
   assert.ok(name, 'the pointer element is named');
@@ -89,7 +89,7 @@ test('one listener per scope: two window elements share one, an anchored element
   const Y = `{ play: 'scroll', pointer: 'y', keyframes: { opacity: '0, 1' } }`;
   const SELF = `{ play: 'scroll', pointer: 'distance', anchor: 'self', keyframes: { opacity: '0, 1' } }`;
   const p = await page(`<div id="a" data-vd-motion="${X}"></div><div id="b" data-vd-motion="${Y}"></div><div id="c" data-vd-motion="${SELF}"></div>`);
-  p.kernel.wireDirectives([p.motion, p.pointerCss]);
+  p.kernel.wireDirectives([p.motion, p.pointer]);
   await tick();
   assert.equal(p.listeners.added, 2, 'the window\'s one, and the anchor\'s');
   assert.equal(p.el('c').style.getPropertyValue('--vm-p'), '1', 'distance rests at the edge');
@@ -105,7 +105,7 @@ test('one listener per scope: two window elements share one, an anchored element
 test('the pointer moving over the window writes each element\'s progress, one frame per batch of moves', async () => {
   const Y = `{ play: 'scroll', pointer: 'y', inertia: 0, keyframes: { opacity: '0, 1' } }`;
   const p = await page(`<div id="a" data-vd-motion="${X}"></div><div id="b" data-vd-motion="${Y}"></div>`);
-  p.kernel.wireDirectives([p.motion, p.pointerCss]);
+  p.kernel.wireDirectives([p.motion, p.pointer]);
   await tick();
   const { innerWidth: w, innerHeight: h } = p.win;
   p.win.dispatchEvent(Object.assign(new p.win.Event('pointermove'), { clientX: w / 4, clientY: (3 * h) / 4 }));
@@ -117,7 +117,7 @@ test('the pointer moving over the window writes each element\'s progress, one fr
 test('without a fine pointer, or under reduced motion, the element rests and nothing listens', async () => {
   for (const media of [{ fine: false, reduce: false }, { fine: true, reduce: true }]) {
     const p = await page(`<div id="a" data-vd-motion="${X}"></div>`, media);
-    p.kernel.wireDirectives([p.motion, p.pointerCss]);
+    p.kernel.wireDirectives([p.motion, p.pointer]);
     await tick();
     assert.ok(p.el('a').hasAttribute('data-vm-motion'), `named (${JSON.stringify(media)})`);
     assert.equal(p.el('a').style.getPropertyValue('--vm-p'), '0.5', 'at its rest');
@@ -125,64 +125,65 @@ test('without a fine pointer, or under reduced motion, the element rests and not
   }
   /** CONTROL: a fine pointer, motion allowed, listens. */
   const control = await page(`<div id="a" data-vd-motion="${X}"></div>`);
-  control.kernel.wireDirectives([control.motion, control.pointerCss]);
+  control.kernel.wireDirectives([control.motion, control.pointer]);
   await tick();
   assert.equal(control.listeners.added, 1, 'CONTROL: it listens');
 });
 
-test('keys only the full driver runs, and a chain it cannot read, are refused: the element is held, unnamed', async () => {
-  const values = [
+test('without kinetics, pin and a chain it cannot read hold the element; the other kinetics keys are named and the element plays without them', async () => {
+  const held = [
     `{ play: 'scroll', pointer: 'x', pin: true, keyframes: { opacity: '0, 1' } }`,
-    `{ play: 'scroll', pointer: 'x', progress: '--p', keyframes: { opacity: '0, 1' } }`,
-    `{ play: 'scroll', pointer: 'x', scroll: 'top 80%, bottom 20%', keyframes: { opacity: '0, 1' } }`,
-    `{ play: 'scroll', pointer: 'x', when: '(min-width: 1px)', keyframes: { opacity: '0, 1' } }`,
-    `{ play: 'scroll', pointer: 'x', 'run-once': true, keyframes: { opacity: '0, 1' } }`,
-    `{ play: 'scroll', pointer: 'x', stagger: 10, keyframes: { opacity: '0, 1' } }`,
     `{ play: 'scroll', pointer: 'scroll', keyframes: { opacity: '0, 1' } }`,
   ];
-  const p = await page(values.map((v, i) => `<div id="r${i}" data-vd-motion="${v}"></div>`).join('') + `<div id="a" data-vd-motion="${X}"></div>`);
+  const played = [
+    `{ play: 'scroll', pointer: 'x', progress: '--p', keyframes: { opacity: '0, 1' } }`,
+    `{ play: 'scroll', pointer: 'x', scroll: 'top 80%, bottom 20%', keyframes: { opacity: '0, 1' } }`,
+    `{ play: 'scroll', pointer: 'x', when: '.open', keyframes: { opacity: '0, 1' } }`,
+    `{ play: 'scroll', pointer: 'x', 'run-once': true, keyframes: { opacity: '0, 1' } }`,
+    `{ play: 'scroll', pointer: 'x', stagger: 10, keyframes: { opacity: '0, 1' } }`,
+  ];
+  const p = await page([...held, ...played].map((v, i) => `<div id="r${i}" data-vd-motion="${v}"></div>`).join('') + `<div id="a" data-vd-motion="${X}"></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.pointerCss]);
+    p.kernel.wireDirectives([p.motion, p.pointer]);
     await tick();
   });
-  values.forEach((v, i) => assert.equal(p.el(`r${i}`).hasAttribute('data-vm-motion'), false, `held: ${v}`));
+  held.forEach((v, i) => assert.equal(p.el(`r${i}`).hasAttribute('data-vm-motion'), false, `held: ${v}`));
+  played.forEach((v, i) => assert.ok(p.el(`r${held.length + i}`).hasAttribute('data-vm-motion'), `plays without its key: ${v}`));
   assert.ok(p.el('a').hasAttribute('data-vm-motion'), 'CONTROL: the plain pointer element beside them is named');
   if (isProduction) return;
-  for (const key of ['pin', 'progress', 'scroll', 'when', 'run-once', 'stagger']) {
-    assert.equal(seen.filter((w) => w.includes('motion-key-other-driver') && w.includes(`"${key}" is run only`)).length, 1, `${key} named once: ${seen.join(' | ')}`);
+  assert.equal(seen.filter((w) => w.includes('motion-held-for-kinetics') && w.includes('"pin"')).length, 1, `pin held, named once: ${seen.join(' | ')}`);
+  for (const key of ['progress', 'scroll', 'when', 'run-once', 'stagger']) {
+    assert.equal(seen.filter((w) => w.includes('motion-needs-kinetics') && w.includes(`"${key}" is played only`)).length, 1, `${key} named once: ${seen.join(' | ')}`);
   }
   assert.equal(seen.filter((w) => w.includes('motion-setting-pointer')).length, 1, `the scroll-only chain named: ${seen.join(' | ')}`);
 });
 
 test('a pointer element with only the CSS scroll driver wired waits, unmarked, and starts when the pointer driver arrives', async () => {
   const p = await page(`<div id="a" data-vd-motion="${X}"></div><div id="s" data-vd-motion="${SCROLL}"></div>`);
-  const { scrollCss } = await load('motion/scroll-css', p.key);
+  const { scroll } = await load('motion/scroll', p.key);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, scrollCss]);
+    p.kernel.wireDirectives([p.motion, scroll]);
     await tick();
   });
   assert.ok(p.el('s').hasAttribute('data-vm-motion'), 'CONTROL: the scroll element starts under the scroll driver');
   assert.equal(p.el('a').hasAttribute('data-vm-motion'), false, 'the pointer element waits');
-  if (!isProduction) assert.ok(seen.some((w) => w.includes('motion-no-driver') && w.includes('pointer-css')), `names the pointer driver: ${seen.join(' | ')}`);
-  p.kernel.wireDirectives([p.pointerCss]);
+  if (!isProduction) assert.ok(seen.some((w) => w.includes('motion-no-driver') && w.includes('pointer')), `names the pointer driver: ${seen.join(' | ')}`);
+  p.kernel.wireDirectives([p.pointer]);
   await tick();
   assert.ok(p.el('a').hasAttribute('data-vm-motion'), 'and starts when it is wired');
 });
 
-test('classic ./scroll holds the pointer seam too: its pointer elements stay classic\'s, and the CSS pointer driver beside it is refused by the kernel', async () => {
-  const p = await page(`<div id="a" data-vd-motion="${X}"></div>`);
-  const { scroll } = await load('motion/scroll', p.key);
+test('kinetics beside the pointer driver takes the pointer element whose key the driver cannot play; a plain one stays the driver\'s', async () => {
+  const PINNED = `{ play: 'scroll', pointer: 'x', pin: true, keyframes: { opacity: '0, 1' } }`;
+  const p = await page(`<div id="a" data-vd-motion="${X}"></div><div id="k" data-vd-motion="${PINNED}"></div>`);
+  const { kinetics } = await load('motion/kinetics', p.key);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, scroll, p.pointerCss]);
+    p.kernel.wireDirectives([p.motion, kinetics, p.pointer]);
     await tick();
   });
-  /** Development names the refusal and the seam; production refuses as silently, which the reads below hold in both. */
-  if (!isProduction) assert.ok(seen.some((w) => w.includes('kernel-seam-taken') && w.includes('motion-driver-pointer')), `the second holder is refused by name: ${seen.join(' | ')}`);
-  assert.equal(p.registered.length, 0, 'the CSS pointer driver wrote nothing');
-  /** Classic writes a `--vm-p` of its own: the CSS driver's is told apart by its seek, which classic's never writes. */
-  const sheets = [...sheetOf(p.doc).split('\n'), ...(p.doc.adoptedStyleSheets ?? []).flatMap((s) => [...s.cssRules].map((r) => r.cssText))].join('\n');
-  assert.doesNotMatch(sheets, /animation-delay: calc\(var\(--vm-p\) \* -1s\)/, 'no rule of the CSS pointer driver');
-  assert.ok(p.el('a').hasAttribute('data-vm-motion'), 'classic named the element');
+  assert.match(p.el('a').getAttribute('data-vm-motion') ?? '', /^vm[0-9a-z]{14}$/, 'the plain pointer element is the CSS driver\'s (the host\'s name)');
+  assert.match(p.el('k').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'the pinned one is kinetics\' (its own name)');
+  assert.ok(!seen.some((w) => w.includes('kernel-seam-taken')), `the two hold different seams: ${seen.join(' | ')}`);
 });
 
 test('a running pointer element says nothing in development: its own keys are its driver\'s, never "no such key"', async () => {
@@ -190,7 +191,7 @@ test('a running pointer element says nothing in development: its own keys are it
   const ANCHORED = `{ play: 'scroll', pointer: 'distance', anchor: 'self', keyframes: { opacity: '0, 1' } }`;
   const p = await page(`<div id="a" data-vd-motion="${X}"></div><div id="n" data-vd-motion="${ANCHORED}"></div><div id="b" data-vd-motion="${BOGUS}"></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.pointerCss]);
+    p.kernel.wireDirectives([p.motion, p.pointer]);
     await tick();
   });
   assert.ok(p.el('a').hasAttribute('data-vm-motion') && p.el('n').hasAttribute('data-vm-motion'), 'CONTROL: both pointer elements run');
@@ -208,7 +209,7 @@ const until = async (fn, ms = 1500) => { const end = Date.now() + ms; while (!fn
 test('inertia settles each value toward the pointer and stops its frames on arrival; inertia 0 paints at once', async () => {
   const SLOW = `{ play: 'scroll', pointer: 'x', inertia: 0.3, keyframes: { opacity: '0, 1' } }`;
   const p = await page(`<div id="s" data-vd-motion="${SLOW}"></div><div id="a" data-vd-motion="${X}"></div>`);
-  p.kernel.wireDirectives([p.motion, p.pointerCss]);
+  p.kernel.wireDirectives([p.motion, p.pointer]);
   await tick();
   const t0 = performance.now();
   p.win.dispatchEvent(Object.assign(new p.win.Event('pointermove'), { clientX: p.win.innerWidth, clientY: 0 }));
@@ -230,7 +231,7 @@ test('the default inertia is classic\'s 0.1 s; the three per-property or eased i
   const EASED = `{ play: 'scroll', pointer: 'x', 'inertia-ease': 'ease-in', keyframes: { opacity: '0, 1' } }`;
   const p = await page(`<div id="d" data-vd-motion="${DEF}"></div><div id="e" data-vd-motion="${EASED}"></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.pointerCss]);
+    p.kernel.wireDirectives([p.motion, p.pointer]);
     await tick();
   });
   assert.ok(p.el('e').hasAttribute('data-vm-motion'), 'the eased one runs');
@@ -240,7 +241,7 @@ test('the default inertia is classic\'s 0.1 s; the three per-property or eased i
   assert.ok(first > 0.5 && first < 1, `default: smoothed (${first})`);
   assert.ok(await until(() => at(p, 'd') === 1, 600), 'and arrives well within a second');
   if (isProduction) return;
-  assert.equal(seen.filter((w) => w.includes('motion-key-other-driver') && w.includes('inertia-ease')).length, 1, `inertia-ease named: ${seen.join(' | ')}`);
+  assert.equal(seen.filter((w) => w.includes('motion-needs-kinetics') && w.includes('inertia-ease')).length, 1, `inertia-ease named: ${seen.join(' | ')}`);
 });
 
 const TX = `{ play: 'scroll', pointer: 'x, tilt-x', inertia: 0, keyframes: { opacity: '0, 1' } }`;
@@ -250,7 +251,7 @@ const orient = (p, beta, gamma) => p.win.dispatchEvent(new p.win.DeviceOrientati
 test('with no fine pointer, a chain falls to tilt: around the first reading\'s pose, ±45° over 0–1, clamped', async () => {
   const p = await page(`<div id="x" data-vd-motion="${TX}"></div><div id="y" data-vd-motion="${TY}"></div>`, { fine: false, reduce: false }, { tilt: true });
   await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.pointerCss, p.tilt]);
+    p.kernel.wireDirectives([p.motion, p.pointer, p.tilt]);
     await tick();
   });
   assert.equal(p.listeners.tiltAdded, 1, 'one orientation listener for the window scope');
@@ -271,7 +272,7 @@ test('with no fine pointer, a chain falls to tilt: around the first reading\'s p
 test('a turned screen maps the axes back: at 90°, tilt-x reads β and tilt-y reads −γ', async () => {
   const p = await page(`<div id="x" data-vd-motion="${TX}"></div><div id="y" data-vd-motion="${TY}"></div>`, { fine: false, reduce: false }, { tilt: true, angle: 90 });
   await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.pointerCss, p.tilt]);
+    p.kernel.wireDirectives([p.motion, p.pointer, p.tilt]);
     await tick();
   });
   orient(p, 0, 0);
@@ -288,7 +289,7 @@ test('a turned screen maps the axes back: at 90°, tilt-x reads β and tilt-y re
 test('a reading with no angles writes nothing (no NaN); a fine pointer takes the chain\'s pointer source; reduced motion and leaving remove the listener', async () => {
   const p = await page(`<div id="x" data-vd-motion="${TX}"></div>`, { fine: false, reduce: false }, { tilt: true });
   await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.pointerCss, p.tilt]);
+    p.kernel.wireDirectives([p.motion, p.pointer, p.tilt]);
     await tick();
   });
   orient(p, null, null);
@@ -304,13 +305,13 @@ test('a reading with no angles writes nothing (no NaN); a fine pointer takes the
   await tick();
   assert.equal(p.listeners.tiltRemoved, 1, 'the last element leaving removes the orientation listener');
   const fine = await page(`<div id="x" data-vd-motion="${TX}"></div>`, { fine: true, reduce: false }, { tilt: true });
-  fine.kernel.wireDirectives([fine.motion, fine.pointerCss, fine.tilt]);
+  fine.kernel.wireDirectives([fine.motion, fine.pointer, fine.tilt]);
   await tick();
   assert.equal(fine.listeners.added, 1, 'with a mouse, the chain\'s first source (x) drives');
   assert.equal(fine.listeners.tiltAdded ?? 0, 0, 'and nothing listens for orientation');
   const reduce = await page(`<div id="x" data-vd-motion="${TX}"></div>`, { fine: false, reduce: true }, { tilt: true });
   await quiet(async () => {
-    reduce.kernel.wireDirectives([reduce.motion, reduce.pointerCss, reduce.tilt]);
+    reduce.kernel.wireDirectives([reduce.motion, reduce.pointer, reduce.tilt]);
     await tick();
   });
   assert.equal(reduce.listeners.tiltAdded ?? 0, 0, 'reduced motion: no orientation listener');
@@ -324,7 +325,7 @@ test('development names a tilt source where the engine asks permission for readi
     globalThis.DeviceOrientationEvent = p.win.DeviceOrientationEvent;
     try {
       const seen = await quiet(async () => {
-        p.kernel.wireDirectives([p.motion, p.pointerCss, p.tilt]);
+        p.kernel.wireDirectives([p.motion, p.pointer, p.tilt]);
         await tick();
       });
       return seen.filter((w) => w.includes('motion-tilt-permission')).length;
@@ -342,7 +343,7 @@ test('the permission check in a realm with no document (a server import, a worke
   let driver = null;
   let source = null;
   const seams = { contribute: (name, value) => { if (name === 'motion-driver-pointer') driver = value; if (name === 'motion-pointer-source') source = value; }, seam: (name) => (name === 'motion-pointer-source' ? source : undefined) };
-  p.pointerCss(seams);
+  p.pointer(seams);
   p.tilt(seams);
   assert.ok(driver && typeof driver.accepts === 'function' && source, 'CONTROL: the driver and the tilt source were contributed');
   const problems = [];
@@ -367,7 +368,7 @@ test('the permission check in a realm with no document (a server import, a worke
 test('wiring order never matters: tilt wired before or after the pointer driver drives a tilt element the same', async () => {
   const run = async (order) => {
     const p = await page(`<div id="y" data-vd-motion="${TY}"></div>`, { fine: false, reduce: false }, { tilt: true });
-    p.kernel.wireDirectives(order === 'after' ? [p.motion, p.pointerCss, p.tilt] : [p.tilt, p.motion, p.pointerCss]);
+    p.kernel.wireDirectives(order === 'after' ? [p.motion, p.pointer, p.tilt] : [p.tilt, p.motion, p.pointer]);
     await tick();
     p.win.dispatchEvent(new p.win.DeviceOrientationEvent('deviceorientation', { beta: 55, gamma: 0 }));
     await tick();
@@ -383,21 +384,21 @@ test('wiring order never matters: tilt wired before or after the pointer driver 
 
 test('without the tilt module, a chain\'s tilt token is skipped for its next source, and a chain of tilts alone is refused, held unnamed', async () => {
   const p = await page(`<div id="x" data-vd-motion="${TX}"></div>`, { fine: true, reduce: false }, { tilt: true });
-  p.kernel.wireDirectives([p.motion, p.pointerCss]);
+  p.kernel.wireDirectives([p.motion, p.pointer]);
   await tick();
   assert.ok(p.el('x').hasAttribute('data-vm-motion'), 'x, tilt-x with a fine pointer: named, run by x');
   assert.equal(p.listeners.added, 1, 'the pointer listens');
   assert.equal(p.listeners.tiltAdded ?? 0, 0, 'and nothing listens for orientation');
   const q = await page(`<div id="y" data-vd-motion="${TY}"></div>`, { fine: false, reduce: false }, { tilt: true });
   const seen = await quiet(async () => {
-    q.kernel.wireDirectives([q.motion, q.pointerCss]);
+    q.kernel.wireDirectives([q.motion, q.pointer]);
     await tick();
   });
   assert.equal(q.el('y').hasAttribute('data-vm-motion'), false, 'tilt-y alone, tilt unwired: held, unnamed');
   assert.equal(q.listeners.tiltAdded ?? 0, 0, 'no orientation listener');
   if (!isProduction) assert.ok(seen.some((w) => w.includes('motion-setting-pointer')), `development says why: ${seen.join(' | ')}`);
   const control = await page(`<div id="y" data-vd-motion="${TY}"></div>`, { fine: false, reduce: false }, { tilt: true });
-  control.kernel.wireDirectives([control.motion, control.pointerCss, control.tilt]);
+  control.kernel.wireDirectives([control.motion, control.pointer, control.tilt]);
   await tick();
   assert.ok(control.el('y').hasAttribute('data-vm-motion'), 'CONTROL: with tilt wired, the same element runs');
 });

@@ -109,7 +109,7 @@ test('each scroll key on a play element is named as the scroll driver\'s; the el
     const seen = warnings(() => p.kernel.wireDirectives([p.motion, p.intersection]));
     assert.equal(p.el('a').hasAttribute('data-vm-motion'), true, `${key}: CONTROL, the play value still runs`);
     assert.deepEqual(codes(seen), isProduction ? [] : ['motion-key-other-driver'], `${key}: ${seen}`);
-    if (!isProduction) assert.match(seen[0], new RegExp(`"${key}" is run only by the full scroll driver`), seen[0]);
+    if (!isProduction) assert.match(seen[0], new RegExp(`"${key}" belongs to a scrub, run by @verajs/motion/kinetics`), seen[0]);
     named++;
   }
   assert.equal(named, SCROLL_KEYS.length - Object.keys(CLASSIC_READ).length, 'CONTROL: every other scroll key was checked');
@@ -146,13 +146,50 @@ test('a scroll element with a scroll key and no scroll driver waits for scroll, 
   assert.equal(p.el('s').hasAttribute('data-vm-motion'), false, 'it waits');
 });
 
-test("the small scrub driver refuses a key only the full driver runs, by name, and holds that element", async () => {
-  const p = await page(`<div id="s" data-vd-motion="${SCROLL}"></div><div id="i" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', inertia: 0.2 }"></div>`);
-  const { scrollCss } = await load('motion/scroll-css', `?kind-${count}`);
-  const seen = warnings(() => p.kernel.wireDirectives([p.motion, scrollCss]));
+test("without kinetics the small scrub driver plays what CSS can and names the key, holds a pinned scrub, and kinetics wired later takes both", async () => {
+  const PIN = `{ keyframes: { opacity: '0, 1' }, play: 'scroll', pin: '120' }`;
+  const p = await page(`<div id="s" data-vd-motion="${SCROLL}"></div><div id="i" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 'scroll', inertia: 0.2 }"></div><div id="n" data-vd-motion="${PIN}"></div>`);
+  const { scroll } = await load('motion/scroll', `?kind-${count}`);
+  const seen = warnings(() => p.kernel.wireDirectives([p.motion, scroll]));
   assert.equal(p.el('s').hasAttribute('data-vm-motion'), true, `CONTROL: the plain scrub is named: ${seen}`);
-  assert.equal(p.el('i').hasAttribute('data-vm-motion'), false, 'the inertia scrub is held, unnamed');
-  const named = seen.filter((w) => w.includes('motion-key-other-driver'));
-  assert.equal(named.length, isProduction ? 0 : 1, `development names it once: ${seen}`);
-  if (!isProduction) assert.match(named[0], /inertia/, named[0]);
+  const cssName = p.el('i').getAttribute('data-vm-motion');
+  assert.match(cssName ?? '', /^vm[0-9a-z]{14}$/, 'the inertia scrub plays on CSS, without its inertia');
+  assert.equal(p.el('n').hasAttribute('data-vm-motion'), false, 'the pinned scrub is held: unpinned it would move in the wrong place');
+  assert.deepEqual(codes(seen), isProduction ? [] : ['motion-needs-kinetics', 'motion-held-for-kinetics'], `development names each once: ${seen}`);
+  if (!isProduction) assert.match(seen[0], /"inertia" is played only by @verajs\/motion\/kinetics/, seen[0]);
+  /** Kinetics' runtime reads styles and frames: the globals its own suites give it. */
+  const win = p.doc.defaultView;
+  for (const k of ['CSSStyleSheet', 'getComputedStyle']) globalThis[k] = win[k];
+  win.requestAnimationFrame = globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
+  win.cancelAnimationFrame = globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+  const { kinetics } = await load('motion/kinetics', `?kind-${count}`);
+  warnings(() => p.kernel.wireDirectives([kinetics]));
+  /** Kinetics names an element on its first paint, a frame after it takes it. */
+  await new Promise((r) => setTimeout(r, 60));
+  assert.match(p.el('i').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'wired later, kinetics takes the inertia scrub (its own name)');
+  assert.match(p.el('n').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'and starts the pinned one');
+  assert.equal(p.el('s').getAttribute('data-vm-motion')?.startsWith('vm'), true, 'CONTROL: the plain scrub stays on CSS');
+});
+
+test('kinetics with no scroll driver plays nothing, and development names the driver to wire, not the plain no-driver line', async () => {
+  const p = await page(`<div id="s" data-vd-motion="${SCROLL}"></div>`);
+  const win = p.doc.defaultView;
+  for (const k of ['CSSStyleSheet', 'getComputedStyle']) globalThis[k] = win[k];
+  win.requestAnimationFrame = globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
+  win.cancelAnimationFrame = globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+  const { kinetics } = await load('motion/kinetics', `?kind-${count}`);
+  const seen = warnings(() => p.kernel.wireDirectives([p.motion, kinetics]));
+  assert.equal(p.el('s').hasAttribute('data-vm-motion'), false, 'kinetics alone takes no element: it plays only through a driver');
+  assert.deepEqual(codes(seen), isProduction ? [] : ['motion-kinetics-without-driver'], `development names it once: ${seen}`);
+  if (!isProduction) assert.match(seen[0], /wireDirectives\(\[motion, @verajs\/motion\/scroll, kinetics\]\)|wireDirectives\(\[motion, [^\]]*scroll[^\]]*, kinetics\]\)/, seen[0]);
+  /** CONTROL: the scroll driver wired later starts the element that waited. */
+  const { scroll } = await load('motion/scroll', `?kind-${count}`);
+  warnings(() => p.kernel.wireDirectives([scroll]));
+  assert.equal(p.el('s').getAttribute('data-vm-motion')?.startsWith('vm'), true, 'CONTROL: wired later, the scroll driver plays it');
+});
+
+test('CONTROL: with no kinetics and no scroll driver, the same element says the plain no-driver line', async () => {
+  const p = await page(`<div id="s" data-vd-motion="${SCROLL}"></div>`);
+  const seen = warnings(() => p.kernel.wireDirectives([p.motion]));
+  assert.deepEqual(codes(seen), isProduction ? [] : ['motion-no-driver'], `development: ${seen}`);
 });

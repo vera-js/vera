@@ -1,6 +1,6 @@
 /**
  * **The page the scroll driver's node suites run on**: jsdom, the directives kernel, the lean host and the scroll driver
- * (`@verajs/motion/scroll`, the classic runtime behind the host's driver seam), wired once.
+ * (`@verajs/motion/kinetics`, the classic runtime behind the host's driver seam), wired once.
  *
  * The retired September motion pack's suites ran against the directives engine, whose `rejections(el)` registry held
  * each element's refusals. The kernel has no registry: the driver reports on the console, in classic's own words, so
@@ -9,6 +9,9 @@
  */
 import { JSDOM } from 'jsdom';
 import { load } from './dist.mjs';
+import { routed, toKinetics } from './motion-kinetics-route.mjs';
+
+export { routed };
 
 const dom = new JSDOM('<!doctype html><head></head><body></body>', { pretendToBeVisual: true, url: 'http://localhost/' });
 for (const k of ['window', 'document', 'HTMLElement', 'HTMLCanvasElement', 'KeyboardEvent', 'customElements', 'Node', 'Element', 'DocumentFragment', 'Text',
@@ -44,14 +47,20 @@ export const capture = async (fn) => {
 
 const kernel = await load('directives/core');
 const { motion } = await load('motion/host');
-const scrollModule = await load('motion/scroll');
-const { scroll } = scrollModule;
+const scrollModule = await load('motion/kinetics');
+const { kinetics } = scrollModule;
 /** The scroll bundle's own exports: `wireFunctions` reaches the function registry THIS bundle carries. */
 export { scrollModule };
 export const { wireDirectives } = kernel;
 
+/**
+ * **Every scrub to kinetics** (`motion-kinetics-route.mjs`). A page reaches kinetics through a key its CSS driver cannot play (`MotionDriver.needs`);
+ * these suites read kinetics' runtime on the values they always used, so they wire a scroll and a pointer driver that
+ * play nothing themselves and name a key on every value: the host hands each element to kinetics whole, through the
+ * same seam a page uses. `routed` counts the hand-offs, so a suite cannot pass by never reaching kinetics.
+ */
 /** Lines the wiring itself printed (none, on a clean wiring). */
-export const wiring = (await capture(() => wireDirectives([motion, scroll]))).lines;
+export const wiring = (await capture(() => wireDirectives([motion, kinetics, toKinetics]))).lines;
 
 /** The kernel walks added nodes on a microtask; the driver's first paint is another. */
 export const settled = () => new Promise((resolve) => setTimeout(resolve, 0));

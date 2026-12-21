@@ -16,11 +16,13 @@ import { emulateMedia } from '@web/test-runner-commands';
 import { until, frames } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
-import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
+import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { renderMotion } from '../../packages/motion/dist/development/vera-motion-ssr.js';
+/** Every scrub to kinetics: these rows read its runtime, which a page reaches through a key its CSS driver cannot play. */
+import { toKinetics } from '../motion-kinetics-route.mjs';
 
 let host;
-before(() => { wireDirectives([motion, scroll]); });
+before(() => { wireDirectives([motion, kinetics, toKinetics]); });
 beforeEach(() => {
   host = document.createElement('div');
   /** Scrollable room on both sides, so a view timeline is active (tier N's own condition) and the range is real. */

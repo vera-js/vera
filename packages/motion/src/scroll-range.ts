@@ -1,6 +1,6 @@
 /**
  * **The `scroll` range grammar** (`'top 80%, bottom 20%'`): one or two alignments, each an edge of the element and a
- * place in the viewport. In a module of its own, read by `schema.ts` (the `scroll` key) and by `./scroll-css` (which
+ * place in the viewport. In a module of its own, read by `schema.ts` (the `scroll` key) and by `./scroll` (which
  * vets a range and resolves it to `animation-range`), so the CSS driver's bundle carries this grammar without the
  * setting table: measured 2026-12-20, `schema.ts` was 1,410 of the driver's 2,916 B gz when it imported from there.
  */

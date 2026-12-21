@@ -1,6 +1,6 @@
 /**
  * **The CSS number reader and the one rounding**, in a module of their own so a bundle that needs only the scroll range
- * grammar (`./scroll-css`) carries them without the setting table in `schema.ts`, which re-exports them unchanged.
+ * grammar (`./scroll`) carries them without the setting table in `schema.ts`, which re-exports them unchanged.
  */
 /**
  * **THE CSS `<number>` SHAPE, because `Number()` is not it.**

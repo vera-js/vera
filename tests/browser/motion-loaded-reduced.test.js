@@ -11,6 +11,8 @@ import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
 import { until } from './until.js';
 import { ON } from './engine.js';
+/** Every scrub to kinetics: these rows read its runtime, which a page reaches through a key its CSS driver cannot play. */
+import { toKinetics } from '../motion-kinetics-route.mjs';
 
 await emulateMedia({ reducedMotion: 'reduce' });
 const query = matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,7 +22,7 @@ query.addEventListener('change', () => changes++);
 
 const { wireDirectives } = await import('../../packages/directives/dist/development/vera-directives-core.js');
 const { motion } = await import('../../packages/motion/dist/development/vera-motion-host.js');
-const { scroll } = await import('../../packages/motion/dist/development/vera-motion-scroll.js');
+const { kinetics } = await import('../../packages/motion/dist/development/vera-motion-kinetics.js');
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const settle = async () => { await new Promise((r) => setTimeout(r, 0)); await frame(); await frame(); };
@@ -51,7 +53,7 @@ const els = [
   place("{ keyframes: { opacity: '0% 0, 100% 1' }, inertia: 0, play: 'scroll' }", 120),
   place("{ keyframes: { opacity: '0% 0, 100% 1' }, inertia: 0, anchor: 'self', play: 'scroll' }", 300),
 ];
-wireDirectives([motion, scroll]);
+wireDirectives([motion, kinetics, toKinetics]);
 await settle();
 
 after(async () => { await emulateMedia({ reducedMotion: 'no-preference' }); });
