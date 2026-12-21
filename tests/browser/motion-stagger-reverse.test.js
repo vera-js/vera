@@ -165,6 +165,22 @@ const lateOf = ({ seen, at, t0 }, stepMs) => {
  *  index order, as its index-order scan pushed them. */
 const pushOrderOf = ({ seen }) => seen.map((f, i) => [f, i]).filter(([f]) => f >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, i]) => i);
 
+/**
+ * One read's decision from its two samples: the orders, each way's blind and late readings, and `undecided`, whether a
+ * tie, a blind way or a late sighting keeps the read from deciding the order (then the case reads again).
+ */
+const readOf = (inRead, backRead, rampMs, stepMs) => {
+  const r = { way: orderOf(inRead), back: orderOf(backRead), wayBlind: blindOf(inRead, rampMs), backBlind: blindOf(backRead, rampMs), wayLate: lateOf(inRead, stepMs), backLate: lateOf(backRead, stepMs) };
+  return { ...r, undecided: r.way.ties.length > 0 || r.back.ties.length > 0 || r.wayBlind.blind || r.backBlind.blind || r.wayLate.length > 0 || r.backLate.length > 0 };
+};
+
+/**
+ * Whether a read's way back held child 1 (the one a step after the blocked frame) out of the decision: it was seen late,
+ * or the frame was long enough to hide its whole ramp, so it was never seen and the way back is blind. Which of the two
+ * depends on how far the runner stretched the frame (CI's Firefox drew 398 ms, past the 300 ms ramp, 2026-12-21).
+ */
+const heldBack = (b) => b.late.back.some((l) => l.child === 1) || (b.back.blind && b.back.missing.includes(1));
+
 /** The error a case row throws when no read decided the order: it fails, naming every read's tie, blind or late frame. */
 const unreadable = (r) => new Error(`${ON}: unreadable: ${READS} reads in a row tied, blind or late, so the order was never read: ${r.tiedReads.join('; ')}`);
 
@@ -194,13 +210,8 @@ const readCase = async (c, { swap = false, skip = false, block = 0 } = {}) => {
     }
     const inRead = await sample(read, () => window.scrollTo(0, group.top - window.innerHeight / 2));
     const backRead = await sample(read, () => window.scrollTo(0, 0), block);
-    const way = orderOf(inRead);
-    const back = orderOf(backRead);
-    const wayBlind = blindOf(inRead, rampMs);
-    const backBlind = blindOf(backRead, rampMs);
-    const wayLate = lateOf(inRead, stepMs);
-    const backLate = lateOf(backRead, stepMs);
-    if (way.ties.length > 0 || back.ties.length > 0 || wayBlind.blind || backBlind.blind || wayLate.length > 0 || backLate.length > 0) {
+    const { way, back, wayBlind, backBlind, wayLate, backLate, undecided } = readOf(inRead, backRead, rampMs, stepMs);
+    if (undecided) {
       tiedReads.push(`read ${attempt}: in ${JSON.stringify(way.ties)}, back ${JSON.stringify(back.ties)}` +
         `; blind in ${wayBlind.blind ? JSON.stringify(wayBlind) : 'no'}, back ${backBlind.blind ? JSON.stringify(backBlind) : 'no'}` +
         `; late in ${JSON.stringify(wayLate)}, back ${JSON.stringify(backLate)}`);
@@ -338,12 +349,33 @@ it('every read late fails the case as unreadable: a frame of more than a step be
   expect(r.verdict, `${ON}: no read decided the order (${r.tiedReads.join('; ')})`).to.equal('tied');
   expect(r.tiedReads, `${ON}: one note per late read`).to.have.lengthOf(READS);
   const stepMs = (parseFloat(c.stagger) / 100) * c.play * 1000;
-  for (const note of r.tiedReads) {
-    /** The note ends with the way back's late children, as JSON: 1, the child the long frame holds back, is among them
-     *  (0 may join it on a slower runner), and each was seen within a frame of a frame of at least a step. */
-    const back = JSON.parse(note.slice(note.lastIndexOf('back [') + 'back '.length));
-    expect(back.some((l) => l.child === 1), `${ON}: 1 is late on the way back (${note})`).to.equal(true);
-    for (const l of back) expect(l.frameMs, `${ON}: child ${l.child} late after a frame of at least a step (${note})`).to.be.at.least(stepMs);
-  }
+  r.blinds.forEach((b, i) => {
+    const note = r.tiedReads[i];
+    /** 1, the child the long frame holds back, is late on the way back, or hidden by a frame past its ramp (blind); 0
+     *  may join it on a slower runner. Every late child was seen within a frame of a frame of at least a step. */
+    expect(heldBack(b), `${ON}: 1 is held back on the way back, late or hidden by a frame of at least the ramp (${note})`).to.equal(true);
+    for (const l of b.late.back) expect(l.frameMs, `${ON}: child ${l.child} late after a frame of at least a step (${note})`).to.be.at.least(stepMs);
+  });
   expect(unreadable(r).message, `${ON}: the case row fails, by name`).to.match(/unreadable: 3 reads in a row tied, blind or late/);
+});
+
+it('a frame past the ramp hides 1 instead of making it late: CI\'s way back reads blind, the read undecided, the old late-only check red', () => {
+  const c = fixture.cases[1];
+  const rampMs = c.play * 1000;
+  const stepMs = (parseFloat(c.stagger) / 100) * rampMs;
+  /** CI's Firefox way back, rebuilt from its frames (2026-12-21): 2 is seen in the first frame, which the block stretched
+   *  to 398 ms, past the 300 ms ramp of 1, which starts a step later and is never seen; 0 is seen a frame after it. */
+  const back = { seen: [1, -1, 0], t0: 0, at: [16, 414, 430, 446] };
+  const clean = { seen: [0, 4, 8], t0: 0, at: Array.from({ length: 12 }, (_, f) => 16 * (f + 1)) };
+  const read = readOf(clean, back, rampMs, stepMs);
+  expect(read.backBlind, `${ON}: 1 is the child never seen, behind a 398 ms frame`).to.deep.equal({ missing: [1], longestMs: 398, blind: true });
+  expect(read.backLate, `${ON}: 0 is late, not 1`).to.deep.equal([{ child: 0, frameMs: 398 }]);
+  expect(read.undecided, `${ON}: the read does not decide the order, so three such reads leave the case unreadable`).to.equal(true);
+  const b = { back: read.backBlind, late: { in: read.wayLate, back: read.backLate } };
+  expect(heldBack(b), `${ON}: 1 is held back`).to.equal(true);
+  /** The plant: the check before this row, 1 among the late children, reads CI's frames red. */
+  expect(b.late.back.some((l) => l.child === 1), `${ON}: the late-only check misses a hidden 1`).to.equal(false);
+  /** The control: the in-read alone, 16 ms frames in order, decides. */
+  const both = readOf(clean, clean, rampMs, stepMs);
+  expect(both.undecided, `${ON}: 16 ms frames in order decide the read`).to.equal(false);
 });
