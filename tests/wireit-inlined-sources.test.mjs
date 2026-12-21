@@ -103,7 +103,7 @@ const configsOf = async (dir, mode) => {
 };
 
 /** The exact count of (script, bundle, inlined package) edges on this tree: a new or lost edge is a reviewed change. */
-const EDGES = 723;
+const EDGES = 725;
 
 /** Each script that bundles, its mode, and every (bundle, inlined package) edge it builds, with whether it sees it. */
 const edges = [];
