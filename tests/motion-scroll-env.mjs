@@ -46,7 +46,7 @@ export const capture = async (fn) => {
 };
 
 const kernel = await load('directives/core');
-const { motion } = await load('motion/host');
+const { motionHost } = await load('motion/host');
 const scrollModule = await load('motion/kinetics');
 const { kinetics } = scrollModule;
 /** The scroll bundle's own exports: `wireFunctions` reaches the function registry THIS bundle carries. */
@@ -60,7 +60,7 @@ export const { wireDirectives } = kernel;
  * same seam a page uses. `routed` counts the hand-offs, so a suite cannot pass by never reaching kinetics.
  */
 /** Lines the wiring itself printed (none, on a clean wiring). */
-export const wiring = (await capture(() => wireDirectives([motion, kinetics, toKinetics]))).lines;
+export const wiring = (await capture(() => wireDirectives([motionHost, kinetics, toKinetics]))).lines;
 
 /** The kernel walks added nodes on a microtask; the driver's first paint is another. */
 export const settled = () => new Promise((resolve) => setTimeout(resolve, 0));

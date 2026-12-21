@@ -103,7 +103,7 @@ const configsOf = async (dir, mode) => {
 };
 
 /** The exact count of (script, bundle, inlined package) edges on this tree: a new or lost edge is a reviewed change. */
-const EDGES = 727;
+const EDGES = 733; // 729 → 733 (2026-12-21): ./starter-lite inlines directives core and shared-utils, in each mode; 727 → 729: the package root's bundle inlines shared-utils, in each mode
 
 /** Each script that bundles, its mode, and every (bundle, inlined package) edge it builds, with whether it sees it. */
 const edges = [];

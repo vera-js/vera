@@ -33,13 +33,13 @@ const leanWrites = async (value) => {
   console.warn = () => {};
   try {
     const kernel = await load('directives/core', key);
-    const { motion } = await load('motion/host', key);
+    const { motionHost } = await load('motion/host', key);
     const { intersection } = await load('motion/intersection', key);
     const el = dom.window.document.createElement('div');
     /** A custom property: a pass-through key the CSSOM keeps whatever its value, so only the refusal can drop it. */
     el.setAttribute('data-vd-motion', `{ keyframes: { '--twin': "0% blue, 100% ${value.replace(/"/g, "'")}" }, play: 0.5 }`);
     dom.window.document.body.appendChild(el);
-    kernel.wireDirectives([motion, intersection]);
+    kernel.wireDirectives([motionHost, intersection]);
     const sheet = dom.window.document.querySelector('style[data-vm-sheet]')?.sheet;
     return { marked: el.hasAttribute('data-vm-motion'), text: sheet ? [...sheet.cssRules].map((r) => r.cssText).join('\n') : '' };
   } finally {

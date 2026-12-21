@@ -71,7 +71,7 @@ const leave = (element: HTMLElement): void => {
   }
 };
 
-/** **`stagger` — wire it with the host: `wireDirectives([motion, intersection, stagger])`.** */
+/** **`stagger` — wire it with the host: `wireDirectives([motionHost, intersection, stagger])`.** */
 export const stagger = (seams: MotionKernelSeams): void => {
   wired = seams;
   seams.contribute('motion-stagger', step);

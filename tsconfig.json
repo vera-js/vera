@@ -110,7 +110,7 @@
         "./packages/inserts/src/index.ts"
       ],
       "@verajs/motion": [
-        "./packages/motion/src/host-entry.ts"
+        "./packages/motion/src/root-entry.ts"
       ],
       "@verajs/motion/ssr": [
         "./packages/motion/src/ssr-entry.ts"

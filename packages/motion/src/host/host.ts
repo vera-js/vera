@@ -6,9 +6,9 @@
  *
  * ```js
  * import { wireDirectives } from '@verajs/directives/core';
- * import { motion } from '@verajs/motion/host';
+ * import { motionHost } from '@verajs/motion/host';
  * import { intersection } from '@verajs/motion/intersection';
- * wireDirectives([motion({ play: 0.6 }), intersection]);
+ * wireDirectives([motionHost({ play: 0.6 }), intersection]);
  * ```
  *
  * **Order never matters.** Within one `wireDirectives` call the kernel runs every connector before it walks the
@@ -28,7 +28,7 @@ import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams
 declare const __DEV__: boolean;
 
 /**
- * The page's settings. Module-level because a page has one motion host, wired into its one kernel; `motion(options)`
+ * The page's settings. Module-level because a page has one motion host, wired into its one kernel; `motionHost(options)`
  * sets them, and every element compiles against them.
  */
 let settings: MotionHostOptions = {};
@@ -211,7 +211,7 @@ const connect = (seams: MotionKernelSeams): void => {
   seams.directive(directive(seams));
   /**
    * `settings` rides the seam for the server pass (`serve.ts`): each bundle inlines its own copy of this module, so the
-   * page's `motion({ … })`, called on the client bundle's copy, reaches a server bundle only through the seam.
+   * page's `motionHost({ … })`, called on the client bundle's copy, reaches a server bundle only through the seam.
    */
   seams.contribute('motion', { started, object, forced: __DEV__ ? forced : undefined, settings: () => settings });
 };
@@ -235,19 +235,19 @@ const started = (driver: MotionDriver | MotionKinetics): void => {
 };
 
 /**
- * **`motion` — bare, or `motion({ play, allowUrls, allowPositioning })`.** Wired bare, it takes the defaults; called with options, it
+ * **`motionHost` — bare, or `motionHost({ play, allowUrls, allowPositioning })`.** Wired bare, it takes the defaults; called with options, it
  * sets the page's and answers the connector. The kernel calls a connector with its seams, which carry the
  * `_$seams$` mark; that mark is how the two calls are told apart.
  */
-export const motion = ((options: MotionHostOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
+export const motionHost = ((options: MotionHostOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
   if ((options as MotionKernelSeams)._$seams$) return connect(options as MotionKernelSeams);
   settings = options as MotionHostOptions;
   return connect;
 }) as MotionHost;
 
 /**
- * The two call forms, typed apart: called with options, `motion` answers the connector; called by the kernel with its
- * seams, nothing. One union return left `wireDirectives([motion({ play: 0.6 }), intersection])`, the line this README
+ * The two call forms, typed apart: called with options, `motionHost` answers the connector; called by the kernel with its
+ * seams, nothing. One union return left `wireDirectives([motionHost({ play: 0.6 }), intersection])`, the line this README
  * leads with, failing to compile in a strict project (`void` is not wirable). Types only: the emitted code is the same.
  */
 type MotionHost = {

@@ -7,14 +7,14 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
-import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
+import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { pointer } from '../../packages/motion/dist/development/vera-motion-pointer.js';
 import { tilt } from '../../packages/motion/dist/development/vera-motion-tilt.js';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
 /** `tilt` is its own module: the tilt rows read its sources through the pointer driver, as a page wiring both does. */
-wireDirectives([motion, pointer, tilt]);
+wireDirectives([motionHost, pointer, tilt]);
 
 /** Whether this engine reports a fine, hovering pointer: the branch each row reads. */
 const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;

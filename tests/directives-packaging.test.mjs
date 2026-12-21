@@ -112,11 +112,12 @@ test('shaking: naming only the engine and interaction drops the expression tier 
 /**
  * **Directives carries no motion** (2026-12-05): motion is built on directives and wires into its kernel, never the
  * reverse, so no directives bundle, in either build, holds motion's code or imports its package. `vd:motion` is a
- * marker only motion's engine writes. CONTROL: motion's own internal bundle holds it, so the scan can see it.
+ * marker only motion's engine writes. CONTROL: motion's kinetics bundle (the engine behind the lean host) holds it, so the
+ * scan can see it.
  */
 test('no directives bundle carries motion or imports it, in either build', () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  assert.ok(read('packages/motion/dist/vera-motion-internal.min.js').includes('vd:motion'), 'CONTROL: the marker is in motion itself');
+  assert.ok(read('packages/motion/dist/vera-motion-kinetics.min.js').includes('vd:motion'), 'CONTROL: the marker is in motion itself');
   const dir = new URL('../packages/directives/dist/', import.meta.url);
   const files = [
     ...readdirSync(dir).filter((f) => f.endsWith('.min.js')),

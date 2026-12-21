@@ -247,6 +247,8 @@ export const ENTRY = {
   'directives/interactions': ['directives', 'vera-directives-interactions'],
   'motion/internal': ['motion', 'vera-motion-internal'],
   'motion/ssr': ['motion', 'vera-motion-ssr'],
+  /** The package root: the motion base, no kernel. */
+  motion: ['motion', 'vera-motion'],
   'motion/host': ['motion', 'vera-motion-host'],
   'motion/intersection': ['motion', 'vera-motion-intersection'],
   'motion/kinetics': ['motion', 'vera-motion-kinetics'],
@@ -260,6 +262,7 @@ export const ENTRY = {
   'motion/host-ssr': ['motion', 'vera-motion-host-ssr'],
   'motion/presets': ['motion', 'vera-motion-presets'],
   'motion/starter': ['motion', 'vera-motion-starter'],
+  'motion/starter-lite': ['motion', 'vera-motion-starter-lite'],
   'motion/springs': ['motion', 'vera-motion-springs'],
   'motion/stagger': ['motion', 'vera-motion-stagger'],
   'directives/remote': ['directives', 'vera-directives-remote'],

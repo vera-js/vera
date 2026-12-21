@@ -48,10 +48,11 @@ const REMOVED = {
   /** The September motion pack inside directives, retired before directives' first publish (2026-12-05): directives carries no motion. */
   '@verajs/directives/motion': '@verajs/motion, wired into the directives kernel',
   /** Motion's two adoption entries, retired before motion's first publish (2026-12-12): the page uses the lean host, a
-   *  server `./ssr`. Their bundle names are keyed too, and the bare `vera-motion` name is left to no bundle. */
-  '@verajs/motion/core': "@verajs/motion (the lean host) on a page, '@verajs/motion/ssr' on a server",
-  '@verajs/motion/client': '@verajs/motion (the lean host) and a driver',
-  'vera-motion.min.js': 'vera-motion-host.min.js (the lean host)',
+   *  server `./ssr`. `vera-motion-client` is keyed; the bare `vera-motion` name was retired with `./core` and is reused
+   *  for the package root's bundle (2026-12-21), guarded by `tests/motion-bundles.test.mjs` (it exports `motion` and none
+   *  of `./core`'s names). */
+  '@verajs/motion/core': "@verajs/motion (the whole bundle) on a page, '@verajs/motion/ssr' on a server",
+  '@verajs/motion/client': '@verajs/motion (the whole bundle)',
   'vera-motion-client.': 'vera-motion-host.min.js (the lean host)',
   /** Motion's play-once driver took the name of its trigger (2026-12-19): `transition` became `intersection`. Keyed on
    *  the specifier, the bundle name and the import and wire forms; the bare word is CSS (`transition-*` stays). */
@@ -61,8 +62,8 @@ const REMOVED = {
   scrollElements: "renderHostMotion from '@verajs/motion/ssr'",
   'vera-motion-transition.': 'vera-motion-intersection.min.js',
   '{ transition }': "{ intersection } from '@verajs/motion/intersection'",
-  'motion, transition': 'wireDirectives([motion, intersection])',
-  '), transition': 'wireDirectives([motion({ … }), intersection])',
+  'motion, transition': 'wireDirectives([motion]) (the whole bundle), or wireDirectives([motionHost, intersection])',
+  '), transition': 'wireDirectives([motion({ … })]), or wireDirectives([motionHost({ … }), intersection])',
   /** The old CMS copy (private, never published) left this repository on 2026-12-09: Vera CMS is its own project. */
   '@verajs/cms': 'Vera CMS, its own project',
   /** Classic's object preset table, retired for the one table (2026-12-09): the presets module's text and its lines. */

@@ -647,7 +647,7 @@ export const beginRuntimeElement = (
      * LATE-BOUND, because a registry is dynamic and an activation-time snapshot of one is
      * wrong (the actions door's own rule, relearned here the hard way): churn activation runs
      * SYNCHRONOUSLY inside wireDirectives, so the natural page order —
-     * `wireDirectives([motion]); wireFunctions({...});` — registered one statement too late
+     * `wireDirectives([motionHost]); wireFunctions({...});` — registered one statement too late
      * and the function silently never ran (found live by the scrub lab). The unknown-name
      * report still fires at activation exactly as before; the binding just keeps asking. The
      * cost is one Map.get per frame ONLY while unresolved — once found, the module is held

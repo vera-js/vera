@@ -3,6 +3,6 @@
  * element with a `pointer` source follows the pointer over the window or its anchor, each property a paused animation
  * seeked by a registered custom property, with no animation loop of its own. `@verajs/motion/kinetics` is the full driver.
  *
- *     wireDirectives([motion, pointer]);
+ *     wireDirectives([motionHost, pointer]);
  */
 export { pointer } from './host/pointer.js';

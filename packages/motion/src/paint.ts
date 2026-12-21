@@ -84,7 +84,7 @@ const define = (key: string, cssProperty: string): PropertyDef => ({
   },
 });
 
-/** The vocabulary rows — `wireDirectives([motion, paint])` registers them. The `forget` hook the
+/** The vocabulary rows — `wireDirectives([motionHost, paint])` registers them. The `forget` hook the
  *  slot table needed is gone with the table: text keyframes hold nothing page-wide to reclaim. */
 export const paintRows: WirableTree = [
   define('background', 'background'),

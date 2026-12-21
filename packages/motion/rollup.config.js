@@ -2,9 +2,10 @@ import { defaultRollupConfig } from '../../defaultRollupConfig.js';
 import pkg from './package.json' with { type: 'json' };
 
 /**
- * Fourteen builds: the server emitter, one first-party seam, and the lean host with its drivers and modules.
- * The bare name `vera-motion` was retired with `./core` and `./client` (2026-12-12) and no build takes it: a stale
- * `vera-motion.min.js` must never resolve to a different bundle.
+ * One build per entry: the server emitter, one first-party seam, and the lean host with its drivers and modules.
+ * The bare name `vera-motion` was retired with `./core` (2026-12-12) and is reused for the package root's bundle
+ * (2026-12-21); `tests/motion-bundles.test.mjs` asserts the built file exports `motion` and none of the retired
+ * `./core`'s names, so a stale `./core` file under that name fails it.
  *
  * - `vera-motion-ssr` — `renderMotion` for a server document; what the CLI drives.
  * - `vera-motion-internal` — the first-party embedder surface (directives' retired September motion
@@ -18,8 +19,12 @@ import pkg from './package.json' with { type: 'json' };
  * - `vera-motion-tilt` — `./tilt`: the device's tilt as pointer sources for `./pointer`.
  * - `vera-motion-host-ssr` — `./host-ssr`: the lean host on a server (`renderHostMotion`; `./ssr` builds the whole-page one).
  * - `vera-motion-presets`, `-springs`, `-stagger` — the lean host's opt-in vocabulary modules.
- * - `vera-motion-starter` — `./starter`: the reveal page in one file, the directives kernel INLINED with the host,
- *   the play-once driver and the presets; the other packs wire into its kernel.
+ * - `vera-motion` — the package root: the whole motion bundle (the host, the play-once, scroll and pointer drivers, the
+ *   presets, and `motion`, which wires the five), no kernel.
+ * - `vera-motion-starter` — `./starter`: the reveal page in one file, the directives kernel INLINED with the root's bundle;
+ *   the other packs wire into its kernel.
+ * - `vera-motion-starter-lite` — `./starter-lite`: the reveal page at its smallest, the kernel INLINED with the host, the
+ *   play-once driver and the presets.
  *
  * Everything inlines in every mode: this package deliberately shares no runtime state with any
  * other (its registries are its own), so the CDN two-bundle rule holds by construction.
@@ -41,5 +46,7 @@ export default [
   defaultRollupConfig(`${pkg.filename}-presets`, [], /^_[a-z]/, { input: 'src/presets-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-springs`, [], /^_[a-z]/, { input: 'src/springs-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-stagger`, [], /^_[a-z]/, { input: 'src/stagger-entry.ts' }),
+  defaultRollupConfig(pkg.filename, [], /^_[a-z]/, { input: 'src/root-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-starter`, [], /^_[a-z]/, { input: 'src/starter-entry.ts' }),
+  defaultRollupConfig(`${pkg.filename}-starter-lite`, [], /^_[a-z]/, { input: 'src/starter-lite-entry.ts' }),
 ];

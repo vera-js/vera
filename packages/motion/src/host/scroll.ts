@@ -17,7 +17,7 @@
  * would be silently dropped otherwise.
  *
  * ```js
- * wireDirectives([motion, scroll]);
+ * wireDirectives([motionHost, scroll]);
  * ```
  */
 import { mediaBlock, unforced, writeKeyframes } from './deliver.js';
@@ -181,7 +181,7 @@ const compiles = (parsed: Record<string, string>, problem: (code: string, args: 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
 const driver: MotionDriver = { kind: 'scroll', shape: 'l1', rules, accepts, needs, compiles, start: idle, stop: idle };
 
-/** **`scroll` — wire it with the host: `wireDirectives([motion, scroll])`.** */
+/** **`scroll` — wire it with the host: `wireDirectives([motionHost, scroll])`.** */
 export const scroll = (seams: MotionKernelSeams): void => {
   seams.contribute('motion-driver-scroll', driver);
   (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);

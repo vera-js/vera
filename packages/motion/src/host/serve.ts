@@ -10,8 +10,8 @@
  * client's own rule: `host.ts` begin) is kinetics' pass's, given at module level by `@verajs/motion/ssr` (`serveWith`, below), so no
  * element is served twice, or by neither pass when both are present.
  *
- * `wire` is the array the page hands `wireDirectives` (`[motion({ … }), intersection, presets, …]`): the same
- * connectors, called with a server's seams, so the settings and vocabulary are the page's own. `motion(options)` sets
+ * `wire` is the array the page hands `wireDirectives` (`[motionHost({ … }), intersection, presets, …]`): the same
+ * connectors, called with a server's seams, so the settings and vocabulary are the page's own. `motionHost(options)` sets
  * the host's settings, so each call takes the options its `wire` carries.
  */
 import { contentHash } from '../contentHash.js';
@@ -80,7 +80,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, option
   const seams = seamsFor(options.wire ?? [], problems);
   /**
    * The host's settings come through ITS seam, never this bundle's copy of the host module: the page's `wire` holds the
-   * client bundle's `motion({ … })`, and every bundle inlines its own module state (one per bundle, by design).
+   * client bundle's `motionHost({ … })`, and every bundle inlines its own module state (one per bundle, by design).
    */
   const host = seams.seam('motion') as { settings?: () => MotionHostOptions } | undefined;
   if (!host?.settings) {

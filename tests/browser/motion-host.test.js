@@ -12,14 +12,14 @@ import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
 import { until, ever, frames } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
-import { motion, enableMotion } from '../../packages/motion/dist/development/vera-motion-host.js';
+import { motionHost, enableMotion } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
 
 const FADE = "{ keyframes: { opacity: '0, 1' }, play: 0.2 }";
 const filterOf = (el) => getComputedStyle(el).filter;
 
 let host;
-before(() => { wireDirectives([motion, intersection]); });
+before(() => { wireDirectives([motionHost, intersection]); });
 beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); window.scrollTo(0, 0); });
 afterEach(async () => {
   host.remove();

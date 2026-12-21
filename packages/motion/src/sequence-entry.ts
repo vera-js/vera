@@ -1,6 +1,6 @@
 /**
  * **`@verajs/motion/sequence` — an image sequence drawn by scroll** (a canvas frame per progress step) for scroll
- * elements: `wireDirectives([motion, scroll, sequence])`, or `sequence({ allowedOrigins })`, in any order. It hands its
+ * elements: `wireDirectives([motionHost, scroll, sequence])`, or `sequence({ allowedOrigins })`, in any order. It hands its
  * rows, and its drawer under the name the attribute uses (`function: 'sequence'`), to the scroll driver's runtime
  * through the kernel (`host/vocabulary.ts`).
  *

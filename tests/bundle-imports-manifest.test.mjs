@@ -88,12 +88,12 @@ const allowedFor = (p) => {
 };
 /**
  * **One bundle inlines another package by design**, named here with the one package it may carry, by bundle file (both
- * builds): `vera-motion-starter` is the reveal page in one file, the directives kernel built in beside the motion host,
- * so a page loads it alone (`packages/motion/src/starter-entry.ts`). Declaring `@verajs/directives` instead would keep
+ * builds): `vera-motion-starter` and `vera-motion-starter-lite` are the reveal page in one file, the directives kernel
+ * built in beside the motion host, so a page loads it alone (`packages/motion/src/starter-entry.ts`, `starter-lite-entry.ts`). Declaring `@verajs/directives` instead would keep
  * the kernel external in the development build, which would then be two files. Every other motion bundle is held to the
  * rule above, and an allowance no bundle uses fails, so it cannot outlive the bundle.
  */
-const INLINES = { 'vera-motion-starter': 'directives' };
+const INLINES = { 'vera-motion-starter': 'directives', 'vera-motion-starter-lite': 'directives' };
 /** Split on either separator: `join` writes `\` on Windows, where splitting on `/` alone returned the whole path, so no
  *  allowance matched and the starter's kernel read as another package's source there (green on macOS and Linux). */
 const bundleName = (file) => file.split(/[\\/]/).pop().replace(/(?:\.min)?\.js$/, '');

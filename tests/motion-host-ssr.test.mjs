@@ -48,7 +48,7 @@ const BODY = `<div id="a" data-vd-motion="${FADE}"></div><div id="b" data-vd-mot
 const server = async (body = BODY, options = { play: 0.6 }) => {
   const dom = new JSDOM(`<!doctype html><head></head><body>${body}</body>`, { url: 'http://localhost/' });
   const b = await bundles(dom);
-  const wire = [b.motion(options), b.intersection];
+  const wire = [b.motionHost(options), b.intersection];
   const report = b.renderHostMotion(dom.window.document, { wire });
   return { dom, doc: dom.window.document, b, wire, report };
 };
@@ -80,7 +80,7 @@ test('the CLIENT names each element as the server did, and adopts the server she
   /** CONTROL: a client on the same markup the server never saw makes the same name on its own. */
   const fresh = new JSDOM(`<!doctype html><head></head><body>${BODY}</body>`, { url: 'http://localhost/' });
   const f = await bundles(fresh);
-  f.kernel.wireDirectives([f.motion({ play: 0.6 }), f.intersection]);
+  f.kernel.wireDirectives([f.motionHost({ play: 0.6 }), f.intersection]);
   assert.equal(fresh.window.document.getElementById('a').getAttribute('data-vm-motion'), name, 'CONTROL: the client’s own name is the server’s');
 
   const page = new JSDOM(html, { url: 'http://localhost/' });
@@ -88,7 +88,7 @@ test('the CLIENT names each element as the server did, and adopts the server she
   const doc = page.window.document;
   const before = [...doc.querySelector('style[data-vm-sheet]').sheet.cssRules].map((r) => r.cssText);
   assert.ok(before.length > 2, `CONTROL: the server sheet parses as CSS (${before.length} rules)`);
-  c.kernel.wireDirectives([c.motion({ play: 0.6 }), c.intersection]);
+  c.kernel.wireDirectives([c.motionHost({ play: 0.6 }), c.intersection]);
   assert.equal(doc.getElementById('a').getAttribute('data-vm-motion'), name, 'the same name on the client');
   assert.equal(doc.querySelectorAll('style[data-vm-sheet]').length, 1, 'no second sheet');
   const after = [...doc.querySelector('style[data-vm-sheet]').sheet.cssRules].map((r) => r.cssText);
@@ -100,7 +100,7 @@ test('a play element in an open shadow root gets its own sheet in that root', as
   const b = await bundles(dom);
   const root = dom.window.document.getElementById('h').attachShadow({ mode: 'open' });
   root.innerHTML = `<div id="in" data-vd-motion="${FADE}"></div>`;
-  const report = b.renderHostMotion(dom.window.document, { wire: [b.motion({ play: 0.6 }), b.intersection] });
+  const report = b.renderHostMotion(dom.window.document, { wire: [b.motionHost({ play: 0.6 }), b.intersection] });
   assert.equal(report.rendered, 1);
   const style = root.querySelector('style[data-vm-sheet="host"]');
   assert.ok(style, 'the shadow root holds its own sheet');
@@ -120,7 +120,7 @@ const ROUTED = `<div id="s" data-vd-motion="${SCROLL}"></div>`
 const routedPage = async (call, extra = (b) => [b.scroll, b.kinetics]) => {
   const dom = new JSDOM(`<!doctype html><head></head><body>${ROUTED}</body>`, { url: 'http://localhost/' });
   const b = await scrollBundles(dom);
-  const report = b[call](dom.window.document, { wire: [b.motion({ play: 0.6 }), b.intersection, ...extra(b)] });
+  const report = b[call](dom.window.document, { wire: [b.motionHost({ play: 0.6 }), b.intersection, ...extra(b)] });
   const doc = dom.window.document;
   const mark = (id) => doc.getElementById(id).getAttribute('data-vm-motion');
   return { dom, doc, report, mark };
@@ -164,7 +164,7 @@ test('a lean page served through host-ssr and through ssr is byte-identical', as
   const serve = async (call) => {
     const dom = new JSDOM(`<!doctype html><head></head><body>${BODY}</body>`, { url: 'http://localhost/' });
     const b = await scrollBundles(dom);
-    const report = b[call](dom.window.document, { wire: [b.motion({ play: 0.6 }), b.intersection, b.scroll] });
+    const report = b[call](dom.window.document, { wire: [b.motionHost({ play: 0.6 }), b.intersection, b.scroll] });
     return { html: dom.serialize(), report };
   };
   const lean = await serve('renderHostMotion');
@@ -182,7 +182,7 @@ test('a lean page served through host-ssr and through ssr is byte-identical', as
 test('renderHostMotion then renderMotion, and the reverse: each element is served once and the second call says so', async () => {
   const twice = async (first, second) => {
     const { dom, doc, report } = await routedPage(first);
-    const wire = (b) => [b.motion({ play: 0.6 }), b.intersection, b.scroll, b.kinetics];
+    const wire = (b) => [b.motionHost({ play: 0.6 }), b.intersection, b.scroll, b.kinetics];
     const b = await scrollBundles(dom);
     const before = dom.serialize();
     const marks = [...doc.querySelectorAll('[data-vm-motion]')].map((el) => el.getAttribute('data-vm-motion'));
@@ -201,7 +201,7 @@ test('renderHostMotion then renderMotion, and the reverse: each element is serve
   const classicMarks = [...doc.querySelectorAll('[data-vm-motion]')].map((el) => el.getAttribute('data-vm-motion'));
   assert.ok(classicMarks.length >= 3, `CONTROL: renderMotion served the page (${classicMarks.length})`);
   const before = dom.serialize();
-  const again = b.full(doc, { wire: [b.motion({ play: 0.6 }), b.intersection, b.scroll, b.kinetics] });
+  const again = b.full(doc, { wire: [b.motionHost({ play: 0.6 }), b.intersection, b.scroll, b.kinetics] });
   assert.equal(dom.serialize(), before, 'renderHostMotion after renderMotion writes nothing');
   assert.equal(again.rendered, 0);
   assert.deepEqual(twiceOf(again), [{ code: 'motion-ssr-served-twice', args: ['renderMotion'] }], 'named once, naming the call that served it');
@@ -213,7 +213,7 @@ test('each call re-run on its own output converges byte for byte (the whole page
     const b = await scrollBundles(dom);
     const once = dom.serialize();
     assert.ok(report.rendered >= 2, `CONTROL: ${call} served the page (${report.rendered})`);
-    const again = b[call](doc, { wire: [b.motion({ play: 0.6 }), b.intersection, b.scroll, b.kinetics], diagnostics: false });
+    const again = b[call](doc, { wire: [b.motionHost({ play: 0.6 }), b.intersection, b.scroll, b.kinetics], diagnostics: false });
     assert.equal(dom.serialize(), once, `${call}: a second run is the first's page`);
     assert.equal(again.rendered, report.rendered, `${call}: the same elements served again`);
     assert.equal(again.problems.some((p) => p.code === 'motion-ssr-served-twice'), false, `${call}: its own output is not another call's`);
@@ -238,7 +238,7 @@ test('classic renderMotion with only serves what it is given and leaves every ot
 test('a stagger-only parent is a setting: with no driver wired it is skipped without a report, its child still reported', async () => {
   const dom = new JSDOM(`<!doctype html><head></head><body><div id="p" data-vd-motion="{ stagger: '20%' }"><div id="k" data-vd-motion="${FADE}"></div></div></body>`, { url: 'http://localhost/' });
   const b = await bundles(dom);
-  const report = b.renderHostMotion(dom.window.document, { wire: [b.motion({ play: 0.6 })] });
+  const report = b.renderHostMotion(dom.window.document, { wire: [b.motionHost({ play: 0.6 })] });
   assert.equal(report.skipped, 2, 'CONTROL: both values were read, and neither served');
   assert.deepEqual(report.problems.map((p) => p.code), ['motion-no-driver'], 'one report, the keyframed child\'s: the parent waits for nothing');
 });
@@ -250,7 +250,7 @@ test('refusals come back as problems: no host wired, no driver wired, a refused 
   const none = b.renderHostMotion(doc, { wire: [b.intersection] });
   assert.deepEqual(none.problems.map((p) => p.code), ['motion-ssr-no-host']);
   assert.equal(doc.getElementById('a').hasAttribute('data-vm-motion'), false, 'nothing served');
-  const nodriver = b.renderHostMotion(doc, { wire: [b.motion({ play: 0.6 })] });
+  const nodriver = b.renderHostMotion(doc, { wire: [b.motionHost({ play: 0.6 })] });
   assert.equal(nodriver.skipped, 2, 'both play elements wait for a driver');
   assert.deepEqual([...new Set(nodriver.problems.map((p) => p.code))], ['motion-no-driver']);
   /** No play in the value and no page default: the host's compile refuses it, as on the client. */
@@ -285,7 +285,7 @@ const serveBoth = async (body, wireOf) => {
 };
 
 test('the whole-page call takes the page\'s lean wire: the README\'s server example runs, each pass serving its own', async () => {
-  const { doc, served } = await serveBoth(BODY, (b) => [b.motion({ play: 0.6 }), b.intersection, b.kinetics, toKinetics]);
+  const { doc, served } = await serveBoth(BODY, (b) => [b.motionHost({ play: 0.6 }), b.intersection, b.kinetics, toKinetics]);
   assert.equal(served.rendered, 3, `the host's two play elements and kinetics' scroll element: ${JSON.stringify(served.problems)}`);
   assert.match(doc.getElementById('a').getAttribute('data-vm-motion') ?? '', /^vm[0-9a-z]{14}$/, 'the host\'s name on a play element');
   assert.match(doc.getElementById('s').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'with classic\'s name');
@@ -293,27 +293,27 @@ test('the whole-page call takes the page\'s lean wire: the README\'s server exam
 
 test('scroll({ breakpoints }) reaches the server\'s parse: a named band is the page\'s width', async () => {
   const banded = `<div id="s" data-vd-motion="{ keyframes: { translate-y: '0% 0px, 100% 40px; [phone]: 100% 10px' }, play: 'scroll' }"></div>`;
-  const own = await serveBoth(banded, (b) => [b.motion({}), b.intersection, b.kinetics({ breakpoints: { phone: [0, 500] } }), toKinetics]);
+  const own = await serveBoth(banded, (b) => [b.motionHost({}), b.intersection, b.kinetics({ breakpoints: { phone: [0, 500] } }), toKinetics]);
   assert.match(own.text, /@media \(width < 501px\)/, `the page's phone band: ${own.text.slice(0, 400)}`);
-  const bare = await serveBoth(banded, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics]);
+  const bare = await serveBoth(banded, (b) => [b.motionHost({}), b.intersection, b.kinetics, toKinetics]);
   assert.doesNotMatch(bare.text, /500px/, 'CONTROL: with the default breakpoints there is no 500px band');
 });
 
 test('a scroll pack wired on the page reaches the server\'s parse (paint\'s color)', async () => {
   const painted = `<div id="s" data-vd-motion="{ keyframes: { color: '0% red, 100% blue' }, play: 'scroll' }"></div>`;
-  const withPaint = await serveBoth(painted, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics, b.paint]);
+  const withPaint = await serveBoth(painted, (b) => [b.motionHost({}), b.intersection, b.kinetics, toKinetics, b.paint]);
   assert.equal(withPaint.served.rendered, 1, `served: ${JSON.stringify(withPaint.served.problems)}`);
   assert.match(withPaint.text, /color/, 'the paint row reached the sheet');
-  const without = await serveBoth(painted, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics]);
+  const without = await serveBoth(painted, (b) => [b.motionHost({}), b.intersection, b.kinetics, toKinetics]);
   assert.ok(without.served.problems.length > 0 || without.served.rendered === 0, 'CONTROL: without paint, color is no key of the scroll runtime\'s');
 });
 
 test('a preset on a scroll element is served by renderMotion from the page\'s preset table', async () => {
   const preset = `<div id="s" data-vd-motion="{ preset: 'fade-up', play: 'scroll' }"></div>`;
-  const withPresets = await serveBoth(preset, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics, b.presets]);
+  const withPresets = await serveBoth(preset, (b) => [b.motionHost({}), b.intersection, b.kinetics, toKinetics, b.presets]);
   assert.equal(withPresets.served.rendered, 1, `served: ${JSON.stringify(withPresets.served.problems)}`);
   assert.match(withPresets.text, /translate/, 'the preset\'s keyframes are in the served sheet');
-  const without = await serveBoth(preset, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics]);
+  const without = await serveBoth(preset, (b) => [b.motionHost({}), b.intersection, b.kinetics, toKinetics]);
   assert.ok(without.served.problems.some((p) => p.code === 'motion-presets-unwired'), `CONTROL: no presets wired: ${JSON.stringify(without.served.problems)}`);
 });
 
@@ -323,7 +323,7 @@ test('a preset on a scroll element is served by renderMotion from the page\'s pr
  * written `scroll: '60%'` serve one name and one sheet. CONTROL: a different keyframe value serves a different name.
  */
 test('a preset\'s trigger line changes nothing the server writes (bare, keyed, and with a line of its own)', async () => {
-  const wire = (b) => [b.motion({ play: 0.6 }), b.intersection, b.presets];
+  const wire = (b) => [b.motionHost({ play: 0.6 }), b.intersection, b.presets];
   const serve = async (value) => {
     const dom = new JSDOM(`<!doctype html><head></head><body><div id="x" data-vd-motion="${value}"></div></body>`, { url: 'http://localhost/' });
     const b = await bundles(dom);
@@ -346,7 +346,7 @@ test('a preset\'s trigger line changes nothing the server writes (bare, keyed, a
 /** **The server twin of the scroll test's scrub row**: classic serves `{ preset, play: 'scroll' }` as a scrub, not a play-once. */
 test('the server serves a preset with play: \'scroll\' as a scrub, over classic\'s own range (CONTROL: the played preset is a transition)', async () => {
   const body = `<div id="s" data-vd-motion="{ preset: 'fade-up', play: 'scroll' }"></div><div id="p" data-vd-motion="{ preset: 'fade-up' }"></div>`;
-  const { doc, served, text } = await serveBoth(body, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics, b.presets]);
+  const { doc, served, text } = await serveBoth(body, (b) => [b.motionHost({}), b.intersection, b.kinetics, toKinetics, b.presets]);
   assert.equal(served.rendered, 2, `CONTROL: kinetics served the scroll element and the host the played one: ${JSON.stringify(served.problems)}`);
   const name = doc.getElementById('s').getAttribute('data-vm-motion') ?? '';
   const own = text.split('\n').filter((rule) => rule.includes(`"${name}"`)).join('\n');
@@ -366,7 +366,7 @@ test('rendering three pages leaves one preset resolver for the table, not three'
   const dom = new JSDOM('<!doctype html><head></head><body></body>', { url: 'http://localhost/' });
   const b = await scrollBundles(dom);
   const internal = await load('motion/internal', `?host-ssr-${++count}`);
-  const wire = [b.motion({}), b.intersection, b.kinetics, toKinetics, b.presets];
+  const wire = [b.motionHost({}), b.intersection, b.kinetics, toKinetics, b.presets];
   const resolvers = () => {
     let calls = 0;
     internal.runInserts('preset', { toString: () => (calls++, 'no-such-preset') });

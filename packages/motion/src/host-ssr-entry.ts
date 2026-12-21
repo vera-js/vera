@@ -4,7 +4,7 @@
  * `renderHostMotion` from `@verajs/motion/ssr` instead, which serves kinetics' elements too; here they are skipped and
  * named once in the report (`motion-ssr-kinetics-unwired`).
  *
- *     const wire = [motion({ play: 0.6 }), intersection, scroll];
+ *     const wire = [motionHost({ play: 0.6 }), intersection, scroll];
  *     renderHostMotion(document, { wire });
  */
 import { serveWith } from './host/serve.js';

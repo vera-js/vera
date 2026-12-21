@@ -4,7 +4,7 @@
  * `wire` unchanged. `renderMotion(document, { … })` is kinetics' pass alone, kept for its own options (`diagnostics`,
  * `nonce`, `inline`). Its own entry so neither a page's bundle nor a lean server carries kinetics' generator.
  *
- *     const wire = [motion({ play: 0.6 }), intersection, scroll, kinetics];
+ *     const wire = [motionHost({ play: 0.6 }), intersection, scroll, kinetics];
  *     renderHostMotion(document, { wire });
  */
 import { serveWith } from './host/serve.js';

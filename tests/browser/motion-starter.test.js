@@ -1,6 +1,7 @@
 /**
- * **`@verajs/motion/starter` is a kernel the other motion packs wire into**: the starter (kernel, host, play-once,
- * presets in one file) plus the springs, stagger, scroll and kinetics packs, wired in one call, each doing its job in a real
+ * **`@verajs/motion/starter` is a kernel the other motion packs wire into**: the starter (kernel and the whole motion
+ * bundle: host, play-once, scroll and pointer drivers, presets, in one file) plus the springs, stagger and kinetics
+ * packs, wired in one call, each doing its job in a real
  * engine, and no `kernel-twice` said. The packs carry no kernel, so they wire into whichever one the page has. CONTROL
  * (the last row): `@verajs/directives/core` loaded beside the starter is a second kernel, and saying so is the warning
  * this file's other rows prove absent. Runs in the production pass too (`motion-*.test.js`), on the `.min` bundles,
@@ -8,10 +9,9 @@
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
-import { wireDirectives, motion, intersection, presets } from '../../packages/motion/dist/development/vera-motion-starter.js';
+import { wireDirectives, motion } from '../../packages/motion/dist/development/vera-motion-starter.js';
 import { springs } from '../../packages/motion/dist/development/vera-motion-springs.js';
 import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
-import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
 import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { until } from './until.js';
 
@@ -34,7 +34,7 @@ before(() => {
     <div id="scrub" data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', inertia: 0 }" style="height:100px">scrub</div>
     <div style="height:${innerHeight * 3}px"></div>`;
   document.body.appendChild(host);
-  wireDirectives([motion({ play: 0.6 }), intersection, presets, springs, stagger, scroll, kinetics]);
+  wireDirectives([motion({ play: 0.6 }), springs, stagger, kinetics]);
 });
 after(() => {
   host.remove();
@@ -45,7 +45,7 @@ after(() => {
 const played = (el) => until(() => el.hasAttribute('data-vm-on'), `${el.id || el.className} to play`, 3000);
 const marked = (el) => until(() => /^[0-9a-z]{14}$/.test(el.getAttribute('data-vm-motion') ?? ''), `${el.id || el.className} to start`, 3000);
 
-describe('the starter as the page kernel, with springs, stagger and scroll wired into it', () => {
+describe('the starter as the page kernel, with springs, stagger and kinetics wired into it', () => {
   it('a preset element starts (the starter\'s own presets and play-once)', async () => {
     await played(host.querySelector('#fade'));
   });
@@ -65,7 +65,7 @@ describe('the starter as the page kernel, with springs, stagger and scroll wired
   });
 
   /** `inertia` is a key only kinetics plays: the CSS scroll driver hands this scrub to kinetics, as a page's would. */
-  it('a scrubbed element follows the scroll (scroll wired into the starter)', async () => {
+  it('a scrubbed element follows the scroll (the starter\'s scroll driver, kinetics wired into the starter)', async () => {
     const el = host.querySelector('#scrub');
     await marked(el);
     window.scrollTo(0, el.offsetTop - innerHeight / 2);

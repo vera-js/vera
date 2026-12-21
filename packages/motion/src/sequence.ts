@@ -8,7 +8,7 @@
  * A factory rather than a plain connector, because the URL policy is a page
  * decision: `sequence({ allowedOrigins: [...] })` is how a CDN is permitted,
  * and an attribute can never widen it. Calling is optional —
- * `wireDirectives([motion, sequence])` uses the same-origin default.
+ * `wireDirectives([motionHost, sequence])` uses the same-origin default.
  *
  * The old `prepare`-insert staleness sweep (`decidedWith`/`settingsKey`,
  * which existed so an edited `frame-url` dropped its stale drawer on the

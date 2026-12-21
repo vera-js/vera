@@ -22,11 +22,11 @@ const page = async (body) => {
   globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
   const key = `?seam-${++count}`;
   const kernel = await load('directives/core', key);
-  const { motion } = await load('motion/host', key);
+  const { motionHost } = await load('motion/host', key);
   const { intersection } = await load('motion/intersection', key);
   const { kinetics } = await load('motion/kinetics', key);
   const doc = dom.window.document;
-  return { dom, kernel, motion, intersection, kinetics, doc, el: (id) => doc.getElementById(id) };
+  return { dom, kernel, motionHost, intersection, kinetics, doc, el: (id) => doc.getElementById(id) };
 };
 
 const quiet = async (fn) => {
@@ -48,7 +48,7 @@ const PLAYED = `{ keyframes: { opacity: '0, 1' }, play: 0.5 }`;
 test('a scroll element goes to the classic runtime, a played one to the host: each in its own sheet', async () => {
   const p = await page(`<div id="s" data-vd-motion="${SCROLLED}"></div><div id="t" data-vd-motion="${PLAYED}"></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.intersection, p.kinetics, toKinetics]);
+    p.kernel.wireDirectives([p.motionHost, p.intersection, p.kinetics, toKinetics]);
     await tick();
   });
   assert.deepEqual(seen, [], `nothing refused: ${seen}`);
@@ -66,7 +66,7 @@ test('classic\'s fallback sheet refresh never touches the host\'s sheet, and the
    *  which it rewrites whole on every delivery: the case where a shared marker would wipe the host's rules. */
   const p = await page(`<div id="t" data-vd-motion="${PLAYED}"></div>`);
   await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.intersection, p.kinetics, toKinetics]);
+    p.kernel.wireDirectives([p.motionHost, p.intersection, p.kinetics, toKinetics]);
     await tick();
   });
   const host = p.doc.querySelector('style[data-vm-sheet="host"]');
@@ -88,7 +88,7 @@ test('classic\'s fallback sheet refresh never touches the host\'s sheet, and the
 test('a scroll element waits for the scroll driver by name, and starts when it is wired', async () => {
   const p = await page(`<div id="s" data-vd-motion="${SCROLLED}"></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion]);
+    p.kernel.wireDirectives([p.motionHost]);
     await tick();
   });
   assert.equal(p.el('s').hasAttribute('data-vm-motion'), false, 'held while no scroll driver is wired');
@@ -105,7 +105,7 @@ test('a pack wired BEFORE the scroll driver waits on the kernel and reaches it; 
   const p = await page(`<div id="s" data-vd-motion="${PAINTED}"></div>`);
   const { paint } = await load('motion/paint', `?seam-${count}`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([paint, p.motion, p.kinetics, toKinetics]);
+    p.kernel.wireDirectives([paint, p.motionHost, p.kinetics, toKinetics]);
     await tick();
   });
   assert.deepEqual(seen, [], `paint first, then the driver: nothing refused: ${seen}`);
@@ -113,7 +113,7 @@ test('a pack wired BEFORE the scroll driver waits on the kernel and reaches it; 
 
   const q = await page(`<div id="s" data-vd-motion="${PAINTED}"></div>`);
   const unwired = await quiet(async () => {
-    q.kernel.wireDirectives([q.motion, q.kinetics, toKinetics]);
+    q.kernel.wireDirectives([q.motionHost, q.kinetics, toKinetics]);
     await tick();
   });
   assert.ok(unwired.length > 0, `CONTROL: with no paint wired, the paint key is refused: ${unwired}`);
@@ -135,7 +135,7 @@ test('a preset with play: \'scroll\' scrubs exactly as its keyframes written out
     + `<div id="b" data-vd-motion="${LINED}"></div>`);
   const { presets } = await load('motion/presets', `?seam-${count}`);
   await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics, presets]);
+    p.kernel.wireDirectives([p.motionHost, p.kinetics, toKinetics, presets]);
     await tick();
   });
   const nameOf = (id) => p.el(id).getAttribute('data-vm-motion') ?? '';
@@ -154,14 +154,14 @@ test('a preset with play: \'scroll\' scrubs exactly as its keyframes written out
   const pointed = await page(`<div id="c" data-vd-motion="{ preset: 'fade-up', play: 'scroll', pointer: 'x' }"></div>`);
   const { presets: cp } = await load('motion/presets', `?seam-${count}`);
   const seen = await quiet(async () => {
-    pointed.kernel.wireDirectives([pointed.motion, pointed.kinetics, toKinetics, cp]);
+    pointed.kernel.wireDirectives([pointed.motionHost, pointed.kinetics, toKinetics, cp]);
     await tick();
   });
   assert.equal(seen.some((w) => w.includes('motion-pointer-with-scroll')), false, `a pointer beside a preset is no refusal: ${seen}`);
   const written = await page(`<div id="d" data-vd-motion="{ preset: 'fade-up', play: 'scroll', pointer: 'x', scroll: '85%' }"></div>`);
   const { presets: wp } = await load('motion/presets', `?seam-${count}`);
   const control = await quiet(async () => {
-    written.kernel.wireDirectives([written.motion, written.kinetics, toKinetics, wp]);
+    written.kernel.wireDirectives([written.motionHost, written.kinetics, toKinetics, wp]);
     await tick();
   });
   assert.ok(control.some((w) => w.includes('motion-pointer-with-scroll')), `CONTROL: a written scroll beside a pointer is refused: ${control}`);
@@ -172,7 +172,7 @@ test('a preset named on a scroll element resolves from the lean table under clas
   const p = await page(`<div id="s" data-vd-motion="${PRESET}"></div>`);
   const { presets } = await load('motion/presets', `?seam-${count}`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics, presets]);
+    p.kernel.wireDirectives([p.motionHost, p.kinetics, toKinetics, presets]);
     await tick();
   });
   assert.deepEqual(seen, [], `presets wired after the driver: nothing refused: ${seen}`);
@@ -184,7 +184,7 @@ test('a preset named on a scroll element resolves from the lean table under clas
 
   const q = await page(`<div id="s" data-vd-motion="${PRESET}"></div>`);
   const unwired = await quiet(async () => {
-    q.kernel.wireDirectives([q.motion, q.kinetics, toKinetics]);
+    q.kernel.wireDirectives([q.motionHost, q.kinetics, toKinetics]);
     await tick();
   });
   assert.ok(unwired.some((w) => w.includes('motion-presets-unwired')), `CONTROL: no presets wired reads motion-presets-unwired: ${unwired}`);
@@ -214,7 +214,7 @@ test('the host\'s enableMotion() forces scroll elements too, in development only
   globalThis.matchMedia = reduce;
   const { enableMotion } = await load('motion/host', `?seam-${count}`);
   await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics]);
+    p.kernel.wireDirectives([p.motionHost, p.kinetics, toKinetics]);
     await tick();
   });
   const still = p.el('s').style.getPropertyValue('--vm-p');
@@ -255,7 +255,7 @@ test('a played value with two scroll halves waits for the scroll driver, then st
   const p = await page(`<div id="t" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6, scroll: '70%, 20%' }"></div>`
     + `<div id="c" data-vd-motion="${PLAYED}"></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.intersection]);
+    p.kernel.wireDirectives([p.motionHost, p.intersection]);
     await tick();
   });
   assert.match(p.el('c').getAttribute('data-vm-motion') ?? '', /^vm[0-9a-z]{14}$/, 'CONTROL: a plain played element is the host\'s');
@@ -272,7 +272,7 @@ test('a group names a key it does not have and a translate-z-fix that is not a b
   const group = `{ axis: 'diagonal', intertia: 1, 'translate-z-fix': 'yes', inertia: 0.2 }`;
   const p = await page(`<div data-vd-motion-group="${group}"><div id="s" data-vd-motion="${SCROLLED}"></div></div>`);
   const seen = await quiet(async () => {
-    p.kernel.wireDirectives([p.motion, p.intersection, p.kinetics, toKinetics]);
+    p.kernel.wireDirectives([p.motionHost, p.intersection, p.kinetics, toKinetics]);
     await tick();
   });
   const raised = (code) => seen.filter((line) => line.includes(code));

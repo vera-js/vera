@@ -899,13 +899,13 @@ export type MotionEventDetail = {
  *
  * `wire` is the vocabulary seam: the server has to resolve a preset name or a pack's property the
  * same way the client will, or it emits markup the client then disagrees with. `inline` is the
- * delivery seam, and it has a client half (`motion({ hoist: false })`) that must match.
+ * delivery seam, and it has a client half (`motionHost({ hoist: false })`) that must match.
  * `diagnostics` and `nonce` are the audience seam: `problems` comes back to a server process,
  * while the person who wrote the value is looking at a browser.
  */
 export type RenderMotionOptions = {
   /**
-   * The SAME array the page hands `wireDirectives` — `[motion, presets, paint, sequence]` — so a
+   * The SAME array the page hands `wireDirectives` — `[motionHost, presets, paint, sequence]` — so a
    * preset name or a pack property resolves on the server exactly as it will on the client. Only
    * the vocabulary registrations take effect here; directive registration and expression seams
    * are accepted and ignored, which is what lets ONE array serve both calls.
@@ -917,7 +917,7 @@ export type RenderMotionOptions = {
    * replayed FRAGMENT arrives complete. No document-level sheet is written at all, and
    * `@property` cannot ride inline (registration is document-global — measured); the client
    * registers via JS at wire, and a no-JS page's seek is correct untyped. Pair with the
-   * client's `motion({ hoist: false })` so hydration takes the children over in place.
+   * client's `motionHost({ hoist: false })` so hydration takes the children over in place.
    */
   readonly inline?: boolean;
   /**
@@ -987,7 +987,7 @@ export type MotionKernelSeams = {
   readonly seam: (name: string) => unknown;
 };
 
-/** The page's own settings for the lean host: `motion({ play, allowUrls })`. */
+/** The page's own settings for the lean host: `motionHost({ play, allowUrls })`. */
 export type MotionHostOptions = {
   /** The page default `play`, in seconds, for an element that names none. */
   readonly play?: number;
@@ -1004,7 +1004,7 @@ export type MotionHostOptions = {
 /** One CSS declaration as the host writes it: `[property, value]`. */
 export type MotionDeclaration = readonly [property: string, value: string];
 
-/** An element's motion, compiled: what its two states are and how it moves between them. Pure data, and the input of
+/** An element's motionHost, compiled: what its two states are and how it moves between them. Pure data, and the input of
  *  its content-hashed rule name, so two elements with equal compilations share one set of rules. */
 export type MotionCompiled = {
   /** The resting state, before the element plays. */

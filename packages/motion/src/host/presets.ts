@@ -49,7 +49,7 @@ const PRESETS: Readonly<Record<string, string>> = Object.assign(Object.create(nu
 const LINES: Readonly<Record<string, number>> = Object.assign(Object.create(null),
   Object.fromEntries(Object.keys(PRESETS).map((name) => [name, 85])));
 
-/** **`presets` — wire it with the host: `wireDirectives([motion, intersection, presets])`.** */
+/** **`presets` — wire it with the host: `wireDirectives([motionHost, intersection, presets])`.** */
 export const presets = (seams: MotionKernelSeams): void => {
   seams.contribute('motion-presets', PRESETS);
   seams.contribute('motion-preset-lines', LINES);

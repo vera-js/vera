@@ -13,14 +13,14 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
-import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
+import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { until } from './until.js';
 import { ON } from './engine.js';
 /** Every scrub to kinetics: these rows read its runtime, which a page reaches through a key its CSS driver cannot play. */
 import { toKinetics } from '../motion-kinetics-route.mjs';
 
-wireDirectives([motion, kinetics, toKinetics]);
+wireDirectives([motionHost, kinetics, toKinetics]);
 
 const completed = [];
 document.addEventListener('vd:motion:complete', (event) => completed.push(event.target));

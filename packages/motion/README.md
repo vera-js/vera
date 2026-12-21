@@ -13,44 +13,68 @@ intended adoption end state and is **under review**, not a committed plan. (This
 described that package as existing. It does not: Packagist returns 404 for `verajs/motion`, and there
 is no `Vera\Motion` namespace.)
 
-On a vera page, wire the lean host and a driver into the directives kernel (see [The lean host](#the-lean-host)). A
+On a vera page, wire the whole motion bundle into the directives kernel in one entry:
+
+```js
+import { wireDirectives } from '@verajs/directives/core';
+import { motion } from '@verajs/motion';
+
+wireDirectives([motion({ play: 0.6 })]);
+```
+
+`motion` is the lean host with its play-once, scroll and pointer drivers and the presets (`motionHost` from `./host`;
+`intersection`, `scroll`, `pointer` and `presets`, each its own export too). Wired bare (`[motion]`) it takes the host's
+defaults; called, the host's options. Wiring one of its parts beside `motion` connects nothing more: the kernel refuses the seam already held,
+naming it in development (`kernel-seam-taken`). À la carte, the parts are wired one by one (see
+[The lean host](#the-lean-host)). A
 platform that generates motion CSS on a server, or emits first frames at build time, uses `./ssr` (or `./host-ssr`
 for the lean host's elements).
 
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
-| `./ssr` | <!--size:motion-ssr.gzip.bytes-->14 254 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
-| `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 507 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./ssr` | <!--size:motion-ssr.gzip.bytes-->17 627 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
+| `@verajs/motion` | <!--size:motion.gzip.bytes-->7 367 B<!--/size:motion.gzip.bytes--> | the whole motion bundle: `motion` wires the lean host, `./intersection`, `./scroll`, `./pointer` and `./presets` in one entry; no kernel, so it wires into whichever directives entry the page loads |
+| `./host` | <!--size:motion-host.gzip.bytes-->3 664 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./intersection` | <!--size:motion-intersection.gzip.bytes-->971 B<!--/size:motion-intersection.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
-| `./kinetics` | <!--size:motion-kinetics.gzip.bytes-->24 312 B<!--/size:motion-kinetics.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
-| `./scroll` | <!--size:motion-scroll.gzip.bytes-->2 060 B<!--/size:motion-scroll.gzip.bytes--> | the small scrub driver: `play: 'scroll'` written as CSS on `view()` timelines, no script per frame (see `./scroll` below) |
-| `./pointer` | <!--size:motion-pointer.gzip.bytes-->1 855 B<!--/size:motion-pointer.gzip.bytes--> | the small pointer scrub driver: `play: 'scroll'` with a `pointer` source (the pointer's position) seeks the element's keyframes, written as CSS and settled by `inertia` |
+| `./kinetics` | <!--size:motion-kinetics.gzip.bytes-->24 236 B<!--/size:motion-kinetics.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
+| `./scroll` | <!--size:motion-scroll.gzip.bytes-->2 140 B<!--/size:motion-scroll.gzip.bytes--> | the small scrub driver: `play: 'scroll'` written as CSS on `view()` timelines, no script per frame (see `./scroll` below) |
+| `./pointer` | <!--size:motion-pointer.gzip.bytes-->1 859 B<!--/size:motion-pointer.gzip.bytes--> | the small pointer scrub driver: `play: 'scroll'` with a `pointer` source (the pointer's position) seeks the element's keyframes, written as CSS and settled by `inertia` |
 | `./tilt` | <!--size:motion-tilt.gzip.bytes-->819 B<!--/size:motion-tilt.gzip.bytes--> | the device's tilt as a pointer source (`tilt-x`, `tilt-y`) for `./pointer`, wired beside it in either order |
 | `./paint` | <!--size:motion-paint.gzip.bytes-->452 B<!--/size:motion-paint.gzip.bytes--> | the paint vocabulary on scroll elements (colors, gradients and other paint-valued keys, blended by the browser), handed to the scroll driver's runtime |
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
 | `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 701 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
 | `./split` | <!--size:motion-split.gzip.bytes-->4 277 B<!--/size:motion-split.gzip.bytes--> | `data-vd-split="chars" \| "words" \| "lines"`: each piece is given the element's motion value (the container's stays as the template), with a hidden copy of the sentence for assistive tech and the original text back at teardown |
-| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->5 312 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves every element the lean client plays; a page that wires `./kinetics` imports it from `./ssr` |
+| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->5 523 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves every element the lean client plays; a page that wires `./kinetics` imports it from `./ssr` |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->519 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
-| `./starter` | <!--size:motion-starter.gzip.bytes-->6 299 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./intersection` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
+| `./starter` | <!--size:motion-starter.gzip.bytes-->9 067 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel and the whole motion bundle (`@verajs/motion`); the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
+| `./starter-lite` | <!--size:motion-starter-lite.gzip.bytes-->6 481 B<!--/size:motion-starter-lite.gzip.bytes--> | the reveal page at its smallest: the directives kernel and `motionLite` (`./host`, `./intersection` and `./presets`), for a page that only reveals |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.
 
 ## One file for a reveal page
 
-`./starter` is the kernel, the lean host, the play-once driver and the presets, built as one file: a page that reveals
-elements as they scroll into view loads it alone, one request instead of four. It carries `@verajs/directives/core`'s
-whole API (`wireDirectives`, `namespace`, `observe`, `deactivate`, `strict`, `trust`) beside `motion`, `enableMotion`,
-`intersection` and `presets`:
+`./starter` is the kernel and the whole motion bundle, built as one file: a page that reveals elements as they scroll into
+view, scrubs them by scroll or follows the pointer loads it alone, one request instead of two. It carries
+`@verajs/directives/core`'s whole API (`wireDirectives`, `namespace`, `observe`, `deactivate`, `strict`, `trust`) beside
+the root's (`motion`, `enableMotion`, `intersection`, `scroll`, `pointer`, `presets`):
 
 ```js
-import { wireDirectives, motion, intersection, presets } from '@verajs/motion/starter';
+import { wireDirectives, motion } from '@verajs/motion/starter';
 import { springs } from '@verajs/motion/springs';
 
-wireDirectives([motion({ play: 0.6 }), intersection, presets, springs]);
+wireDirectives([motion({ play: 0.6 }), springs]);
+```
+
+A page that only reveals loads `./starter-lite` instead: the kernel and `motionLite`, the lean host, the play-once driver
+and the presets in one wire (`motionLite`, `enableMotion`, `intersection`, `presets`), with no scroll or pointer driver:
+
+```js
+import { wireDirectives, motionLite } from '@verajs/motion/starter-lite';
+
+wireDirectives([motionLite({ play: 0.6 })]);
 ```
 
 The kernel is inside it, so every other pack (`./springs`, `./stagger`, `./kinetics`, …) is wired through the starter's
@@ -65,19 +89,19 @@ kernel, the host and `./intersection`:
 
 ```js
 import { wireDirectives } from '@verajs/directives/core';
-import { motion } from '@verajs/motion/host';
+import { motionHost } from '@verajs/motion/host';
 import { intersection } from '@verajs/motion/intersection';
 
-wireDirectives([motion({ play: 0.6 }), intersection]);
+wireDirectives([motionHost({ play: 0.6 }), intersection]);
 ```
 
 ```html
 <div data-vd-motion="{ keyframes: { opacity: '0, 1', 'translate-y': '40px, 0px' } }">…</div>
 ```
 
-- **`motion({ play, allowUrls, allowPositioning })`** sets the page's default `play` (seconds), whether a value may
+- **`motionHost({ play, allowUrls, allowPositioning })`** sets the page's default `play` (seconds), whether a value may
   load a URL, and whether it may position its element. Wired bare
-  (`wireDirectives([motion, intersection])`), an element must name its own `play`.
+  (`wireDirectives([motionHost, intersection])`), an element must name its own `play`.
 - **The value** takes `keyframes`, `play`, `ease`, `run-once`, `will-change`, `when` and `perspective`. A key outside
   the vocabulary table passes through as real CSS (`color`, `--my-var`, …). A keyframe only kinetics can write is
   never written as CSS, in production too: paint's `shadow`, path's `path`, a band (`; [0-500]: …`) and a
@@ -107,7 +131,7 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
 - **A preset is also a key:** `{ preset: 'fade-up', keyframes: { opacity: '0% 0.5, 100% 1' } }` is the preset with
   what you wrote laid over it, keyframes property by property, so it compiles exactly as the value written out in full.
 - **`play: 'scroll'` scrubs instead of playing**: `./scroll` plays it as CSS, `./pointer` when it has a `pointer`
-  source, and **`./kinetics` adds the full motion runtime to them** (`wireDirectives([motion, scroll, kinetics])`, or
+  source, and **`./kinetics` adds the full motion runtime to them** (`wireDirectives([motionHost, scroll, kinetics])`, or
   `kinetics({ inertia, breakpoints, … })` for the page's own defaults). An element whose value names a key the CSS
   driver cannot play (`anchor`, `pin`, `inertia` and its per-property rates, `progress`, `stagger`, `when`, `run-once`,
   tick functions, a path), or a played value whose trigger the play driver cannot express (two `scroll` halves, an
@@ -118,7 +142,7 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   in its own words. Wired in any order, wired later included: an element already playing on CSS moves to it. Kinetics
   wired with no scroll or pointer driver plays nothing, and development says which to wire
   (`motion-kinetics-without-driver`).
-- **`./scroll` is the small scrub driver** (`wireDirectives([motion, scroll])`). The
+- **`./scroll` is the small scrub driver** (`wireDirectives([motionHost, scroll])`). The
   host compiles the element as it compiles a played one; the driver writes CSS only, one `@keyframes` per property run
   on `animation-timeline: view()`, so no script runs per frame. It paints what `./kinetics` paints over the element's own
   pass through the viewport or a `scroll` range in the same grammar (`'top 80%, bottom 20%'`, read by the same parser),
@@ -131,7 +155,7 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   element in the wrong place (`anchor`, `pin`, or a played value scrubbed): that element waits, named
   (`motion-held-for-kinetics`), and starts when kinetics is wired. Chromium, Firefox and WebKit all run view timelines;
   an engine without them shows the element's end, unmoving.
-- **`./pointer` is the small pointer driver** (`wireDirectives([motion, pointer])`, beside `./scroll` or alone on a
+- **`./pointer` is the small pointer driver** (`wireDirectives([motionHost, pointer])`, beside `./scroll` or alone on a
   page whose scrubs all follow a pointer). A `play: 'scroll'` element with a `pointer` source has its keyframes seeked
   by the pointer: `x` and `y` across the window (or the `anchor`'s box, `'self'` or a selector), `distance` from its
   center, or a chain (`'x, tilt-x'`) whose first available source wins. `x`, `y` and `distance` need a fine hovering
@@ -143,7 +167,7 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   key only kinetics plays (`progress`, a `scroll` range, `when`, `run-once`, a stagger, `inertia-ease` and the
   per-property rates) is named in development (`motion-needs-kinetics`) and the element plays without it; `pin` holds
   it (`motion-held-for-kinetics`) until kinetics is wired.
-- **`./tilt` adds the device's tilt** to `./pointer` (`wireDirectives([motion, pointer, tilt])`, in any order):
+- **`./tilt` adds the device's tilt** to `./pointer` (`wireDirectives([motionHost, pointer, tilt])`, in any order):
   `tilt-x` and `tilt-y` need a device that reports orientation and no fine hovering pointer, and read ±45° around the
   pose the device was in at its first reading, in the screen's frame (a phone held landscape swaps the axes), taken
   again when the page is shown or the screen turns; they rest centered. Without `./tilt` a chain skips its tilts for
@@ -170,7 +194,7 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   centered in the viewport (on a touch device too). `hold: 'start'`, `'end'` or a progress from 0 to 1 chooses the point
   instead (a played transition takes `'start'` or `'end'`). The server declares the rest in each element's rule
   wherever every geometry agrees on it, so the first paint already rests. `enableMotion()` lets an author see the animation on a machine set to reduce
-  motion (scroll elements included, when `./kinetics` is wired), in development only; production carries none of it.
+  motionHost (scroll elements included, when `./kinetics` is wired), in development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
@@ -182,7 +206,7 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   ```js
   import { renderHostMotion } from '@verajs/motion/ssr';
 
-  const wire = [motion({ play: 0.6 }), intersection, scroll, kinetics];
+  const wire = [motionHost({ play: 0.6 }), intersection, scroll, kinetics];
   renderHostMotion(document, { wire });
   ```
 

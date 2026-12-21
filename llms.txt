@@ -1656,16 +1656,27 @@ console.log(document.querySelectorAll('li:not([hidden])').length, 'shown of 3');
 ## `@verajs/motion` — motion as one attribute, on the directives kernel
 
 `data-vd-motion="{ … }"` animates its element. Motion depends on `@verajs/directives/core` and wires into it; directives
-carries none of motion. Every piece is a module wired in the same array, so a page loads only what it uses:
+carries none of motion. The package root is the whole motion bundle: `motion` wires the lean host (`motionHost`, from
+`./host`), `./intersection`, `./scroll`, `./pointer` and `./presets` in one entry (bare: the host's defaults; called: its
+options). A part wired beside `motion` connects nothing more (`kernel-seam-taken`, development):
 
 ```js
 import { wireDirectives } from '@verajs/directives/core';
-import { motion } from '@verajs/motion/host';
+import { motion } from '@verajs/motion';
+
+wireDirectives([motion({ play: 0.6 })]);
+```
+
+Every piece is also its own module wired in the same array, so a page can load only what it uses:
+
+```js
+import { wireDirectives } from '@verajs/directives/core';
+import { motionHost } from '@verajs/motion/host';
 import { intersection } from '@verajs/motion/intersection';
 import { scroll } from '@verajs/motion/scroll';
 import { kinetics } from '@verajs/motion/kinetics';
 
-wireDirectives([motion({ play: 0.6 }), intersection, scroll, kinetics]);
+wireDirectives([motionHost({ play: 0.6 }), intersection, scroll, kinetics]);
 ```
 
 - **`./host`** reads and compiles each value into content-named CSS rules in the element's own root; it moves nothing
@@ -1693,7 +1704,7 @@ wireDirectives([motion({ play: 0.6 }), intersection, scroll, kinetics]);
   motion: it rests (centered; `distance` at the edge). Without `./kinetics`, `progress`, a `scroll` range, `when`,
   `run-once`, a stagger and the eased or per-property inertias are named (`motion-needs-kinetics`) and dropped; `pin`
   waits for kinetics (`motion-held-for-kinetics`).
-- **`./tilt`** adds `tilt-x` and `tilt-y` to `./pointer` (`wireDirectives([motion, pointer, tilt])`, any order):
+- **`./tilt`** adds `tilt-x` and `tilt-y` to `./pointer` (`wireDirectives([motionHost, pointer, tilt])`, any order):
   they need orientation readings and no fine hovering pointer, and read ±45° around the first reading's pose in the
   screen's frame. Without it a chain skips its tilts, and tilts alone are held (`motion-setting-pointer`, development).
   `./kinetics` takes no tilt. Safari needs the page to call `DeviceOrientationEvent.requestPermission()` in a tap; the
@@ -1701,16 +1712,17 @@ wireDirectives([motion({ play: 0.6 }), intersection, scroll, kinetics]);
 - **Opt-in modules:** `./presets` (`data-vd-motion="fade-up"`, or `{ preset: 'fade-up', … }` with your keys laid over
   it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), and for scroll elements `./paint`
   (colors), `./path` (`offset-path`), `./sequence` (an image sequence on a canvas) and `./split` (`data-vd-split`).
-- **`./starter` is a reveal page in one file:** the kernel, `./host`, `./intersection` and `./presets` built together,
-  with the kernel's whole API. Load it INSTEAD of `@verajs/directives/core` (both on one page is two kernels), and wire
+- **`./starter` is a reveal page in one file:** the kernel and the whole motion bundle (`@verajs/motion`) built
+  together, with the kernel's whole API; `./starter-lite` is the kernel and `motionLite` (`./host`, `./intersection` and
+  `./presets` in one wire), for a page that only reveals. Load either INSTEAD of `@verajs/directives/core` (both on one page is two kernels), and wire
   the other packs through its `wireDirectives`:
 
 <!-- recipe -->
 ```js
-import { wireDirectives, motion, intersection, presets } from '@verajs/motion/starter';
+import { wireDirectives, motion } from '@verajs/motion/starter';
 
 document.body.innerHTML = '<h2 data-vd-motion="fade-up">Hello</h2>';
-wireDirectives([motion({ play: 0.6 }), intersection, presets]);
+wireDirectives([motion({ play: 0.6 })]);
 
 await new Promise((resolve) => setTimeout(resolve, 0));
 console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compiled');
@@ -1718,7 +1730,7 @@ console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compil
 
 - **Safe by default:** a value that can load a URL (`url()`, `image-set()` and the rest, any backslash escape) and the
   positioning keys (`position`, `z-index`, `inset`, `top`/`right`/`bottom`/`left`) are refused unless the page passes
-  `motion({ allowUrls: true })` / `motion({ allowPositioning: true })`, in JavaScript, never in markup. Nothing under
+  `motionHost({ allowUrls: true })` / `motionHost({ allowPositioning: true })`, in JavaScript, never in markup. Nothing under
   `data-vd-untrusted` animates. Reduced motion animates nothing: each element rests (played: its end; an unmatched
   `when` gate: its start; scroll: where it would be centered in the viewport), and `hold: 'start' | 'end' | 0–1` picks the
   point instead.

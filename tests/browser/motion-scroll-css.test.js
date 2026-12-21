@@ -11,13 +11,13 @@
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
-import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
+import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
 import { LEAN_GRAMMAR } from '../motion-lean-grammar-cases.mjs';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
-wireDirectives([motion, scroll]);
+wireDirectives([motionHost, scroll]);
 
 /** Whether this engine runs scroll-driven animations: the branch each row reads. */
 const NATIVE = CSS.supports('animation-timeline: view()');
@@ -209,9 +209,9 @@ const page = async (driver, sized = true) => {
   const els = CORPUS.map((value, i) => `<div id="e${i}" data-vd-motion="${value}" style="position:absolute;top:${900 + i * 10}px;left:${i * 44}px;width:40px;height:${HEIGHTS[i]}px"></div>`).join('');
   frameEl.srcdoc = `<!doctype html><body style="margin:0"><div style="position:relative;height:3000px">${els}</div>` +
     `<script type="module">import { wireDirectives } from '${dist('directives', 'vera-directives-core')}';` +
-    `import { motion } from '${dist('motion', 'vera-motion-host')}';` +
+    `import { motionHost } from '${dist('motion', 'vera-motion-host')}';` +
     `import { ${name} } from '${dist('motion', file)}';` +
-    (driver === 'full' ? `${ROUTE} wireDirectives([motion, ${name}, route]);` : `wireDirectives([motion, ${name}]);`) + ` window.wired = true;</` + `script>`;
+    (driver === 'full' ? `${ROUTE} wireDirectives([motionHost, ${name}, route]);` : `wireDirectives([motionHost, ${name}]);`) + ` window.wired = true;</` + `script>`;
   document.body.appendChild(frameEl);
   await until(() => frameEl.contentWindow?.wired === true && CORPUS.every((_, i) => frameEl.contentDocument.getElementById(`e${i}`)?.hasAttribute('data-vm-motion')),
     `${ON}: the ${driver} page wired and named every element`, 5000);

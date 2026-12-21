@@ -322,7 +322,7 @@ const splitDirective = {
 };
 
 /**
- * **`split` — wire it with the host and the scroll driver: `wireDirectives([motion, scroll, split])`.** A kernel
+ * **`split` — wire it with the host and the scroll driver: `wireDirectives([motionHost, scroll, split])`.** A kernel
  * directive (`data-vd-split="chars" | "words" | "lines"`), the retired motion pack's, ported as it was: each piece is
  * given the element's motion value (its pieces are then ordinary motion elements, so a `play: 'scroll'` template is
  * scrubbed by the scroll driver), and the teardown puts the original text back exactly.

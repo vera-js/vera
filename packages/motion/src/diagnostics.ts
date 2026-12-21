@@ -60,7 +60,7 @@ export const PROSE: Record<string, Prose> = {
   ],
   'motion-presets-unwired': (where, text) => [
     `${where ? `${where}: ` : ''}"${text}" needs a preset pack, and none is wired.`,
-    "Wire one: wireDirectives([motion, presets]) — or your own.",
+    "Wire one beside motionHost: wireDirectives([motionHost, presets]) — or your own (motion and motionLite carry presets).",
   ],
   'motion-preset-pack-broken': (where, text) => [
     `${where ? `${where}: ` : ''}a preset pack failed while resolving "${text}".`,
@@ -70,7 +70,7 @@ export const PROSE: Record<string, Prose> = {
    *  driver could read; a host with no driver wired; a value that can fetch, refused unless the page allows URLs. */
   'motion-no-play': () => [
     'motion: no play and no page default, so nothing says how long this plays.',
-    'Give it play: 0.6, or set the page default with motion({ play: 0.6 }).',
+    'Give it play: 0.6, or set the page default with motion({ play: 0.6 }) (motionHost on ./host).',
   ],
   /** A lean server pass (`@verajs/motion/host-ssr`) on a page whose wire holds kinetics: its elements are left unserved. */
   'motion-ssr-kinetics-unwired': (entry) => [
@@ -84,19 +84,19 @@ export const PROSE: Record<string, Prose> = {
   ],
   'motion-ssr-no-host': () => [
     'motion: renderHostMotion was given no lean host in its wire, so it served nothing.',
-    'Pass the array the page wires: renderHostMotion(document, { wire: [motion, intersection] }).',
+    'Pass the array the page wires: renderHostMotion(document, { wire: [motion] }).',
   ],
   'motion-no-driver': (module: string) => [
     `motion: no ${module} driver is wired, so this element waits.`,
-    `Wire it beside the host: wireDirectives([motion, ${module}]).`,
+    `Wire it beside the host: wireDirectives([motionHost, ${module}]), or wire motion, which carries every driver.`,
   ],
   'motion-positioning-refused': (key) => [
     `${key}: this key positions the element, which is refused by default — it could take the element out of the flow.`,
-    'Pass motion({ allowPositioning: true }) if this markup is yours.',
+    'Pass motion({ allowPositioning: true }) (motionHost on ./host) if this markup is yours.',
   ],
   'motion-url-refused': (key) => [
     `${key}: this value can load a URL, which is refused by default — an attribute that fetches can report that a page was viewed.`,
-    'Pass motion({ allowUrls: true }) if this markup is yours.',
+    'Pass motion({ allowUrls: true }) (motionHost on ./host) if this markup is yours.',
   ],
   'motion-no-such-key': (where, meant) => [
     `${where}: no such key.`,
@@ -164,7 +164,7 @@ export const PROSE: Record<string, Prose> = {
   /** Kinetics wired with no scroll or pointer driver: it only adds to one, so the element waits for it (Brian, 2026-12-20). */
   'motion-kinetics-without-driver': (module) => [
     `kinetics is wired, but it plays an element only through a ${module} driver, and none is wired, so this element waits.`,
-    `Wire the driver beside it: wireDirectives([motion, ${module}, kinetics]).`,
+    `Wire the driver beside it: wireDirectives([motion, kinetics]), or [motionHost, ${module}, kinetics].`,
   ],
   /** `pin` and `anchor` change where the element is, so without kinetics it is held rather than played elsewhere. */
   'motion-held-for-kinetics': (key) => [

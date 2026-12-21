@@ -3,11 +3,11 @@
  * content-named rules in each element's own root. It moves nothing on its own; wire a driver beside it.
  *
  *     import { wireDirectives } from '@verajs/directives/core';
- *     import { motion } from '@verajs/motion/host';
+ *     import { motionHost } from '@verajs/motion/host';
  *     import { intersection } from '@verajs/motion/intersection';
- *     wireDirectives([motion({ play: 0.6 }), intersection]);
+ *     wireDirectives([motionHost({ play: 0.6 }), intersection]);
  */
-export { motion } from './host/host.js';
+export { motionHost } from './host/host.js';
 /** Show motion while the system asks for less, in development only; a no-op in production. */
 export { enableMotion } from './host/host.js';
 export type { MotionHostOptions, MotionDriver, MotionCompiled, MotionDelivery, MotionDeclaration, MotionWrite, MotionVocabulary, MotionKernelSeams } from './types.js';

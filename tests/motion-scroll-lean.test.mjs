@@ -1,6 +1,6 @@
 /**
  * **A plain scrub is the CSS scroll driver's, on every page**: what it reads, refuses and writes, on the lean page
- * (`[motion, scroll]`) and beside kinetics (`[motion, scroll, kinetics]`). The kinetics suites read the same claims on
+ * (`[motionHost, scroll]`) and beside kinetics (`[motionHost, scroll, kinetics]`). The kinetics suites read the same claims on
  * kinetics' parser through the routing drivers (`motion-kinetics-route.mjs`); a user's plain scrub reaches this one.
  * Each named value is `motion-lean-grammar-cases.mjs`'s, which the browser parity file reads too. A keyframe this path
  * cannot write (`kineticOnly`: `shadow`, `path`, a band, a `{ frames }` object) is never written, on the client or the
@@ -53,11 +53,11 @@ const CSS_NAME = /^vm[0-9a-z]{14}$/;
 const KINETICS_NAME = /^[0-9a-z]{14}$/;
 const K = "keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll'";
 
-/** Wire `[packs…, motion, scroll]` on a page holding one element `value`; answer its name, the codes said, the sheet. */
+/** Wire `[packs…, motionHost, scroll]` on a page holding one element `value`; answer its name, the codes said, the sheet. */
 const lean = async (value, packs = [], extra = []) => {
   const p = await page(`<div id="s" data-vd-motion="${value}"></div>`);
   const seen = await quiet(async () => {
-    p.b.kernel.wireDirectives([...packs.map((n) => p.b[n]), p.b.motion, p.b.scroll, ...extra.map((n) => p.b[n])]);
+    p.b.kernel.wireDirectives([...packs.map((n) => p.b[n]), p.b.motionHost, p.b.scroll, ...extra.map((n) => p.b[n])]);
     await tick();
   });
   return { p, name: p.el('s').getAttribute('data-vm-motion'), said: codes(seen), css: sheet(p.doc) };
@@ -138,7 +138,7 @@ test('positions past 0–100 and a position written twice are named in developme
 test('under reduced motion the scrub rests at its hold, and enableMotion() forces it in development only', async () => {
   const p = await page(`<div id="s" data-vd-motion="{ ${K}, hold: 0.3 }"></div>`, { reduced: true });
   await quiet(async () => {
-    p.b.kernel.wireDirectives([p.b.motion, p.b.scroll]);
+    p.b.kernel.wireDirectives([p.b.motionHost, p.b.scroll]);
     await tick();
   });
   const css = sheet(p.doc);
@@ -146,7 +146,7 @@ test('under reduced motion the scrub rests at its hold, and enableMotion() force
   assert.match(css, /animation-delay: -0\.3s/, 'resting at its hold');
   const bad = await page(`<div id="s" data-vd-motion="{ ${K}, hold: 'later' }"></div>`, { reduced: true });
   const said = codes(await quiet(async () => {
-    bad.b.kernel.wireDirectives([bad.b.motion, bad.b.scroll]);
+    bad.b.kernel.wireDirectives([bad.b.motionHost, bad.b.scroll]);
     await tick();
   }));
   assert.match(bad.el('s').getAttribute('data-vm-motion') ?? '', CSS_NAME, 'a hold that is no rest point: the element still plays');
@@ -201,7 +201,7 @@ test('beside kinetics, a value with a keyframe the CSS path cannot write is kine
 test('the server never serves a keyframe the CSS path cannot write: no band, no shadow declaration', async () => {
   const serve = async (value, packs = []) => {
     const p = await page(`<div id="s" data-vd-motion="${value}"></div>`, { visual: false });
-    const report = p.b.renderHostMotion(p.doc, { wire: [p.b.motion({}), p.b.intersection, p.b.scroll, ...packs.map((n) => p.b[n])] });
+    const report = p.b.renderHostMotion(p.doc, { wire: [p.b.motionHost({}), p.b.intersection, p.b.scroll, ...packs.map((n) => p.b[n])] });
     return { report, text: [...p.doc.querySelectorAll('style')].map((s) => s.textContent).join('\n'), name: p.el('s').getAttribute('data-vm-motion') };
   };
   const banded = await serve(`{ keyframes: { translate-y: '0% 0px, 100% 40px; [phone]: 100% 10px' }, play: 'scroll' }`);
@@ -221,14 +221,14 @@ test('the server serves each element as the client names it, beside kinetics and
    *  wired, which serves kinetics' elements in the same call), then the client wired on the same document. Equal names mean one rule set, adopted, never written twice. */
   const agree = async (value, packs, withKinetics) => {
     const p = await page(`<div id="s" data-vd-motion="${value}"></div>`, { visual: false });
-    const wire = [p.b.motion({}), p.b.intersection, p.b.scroll, ...packs.map((n) => p.b[n]), ...(withKinetics ? [p.b.kinetics] : [])];
+    const wire = [p.b.motionHost({}), p.b.intersection, p.b.scroll, ...packs.map((n) => p.b[n]), ...(withKinetics ? [p.b.kinetics] : [])];
     (withKinetics ? p.b.full : p.b.renderHostMotion)(p.doc, { wire });
     const served = p.el('s').getAttribute('data-vm-motion');
     const html = p.doc.documentElement.outerHTML;
     const q = await page(html.replace(/^<html[^>]*>|<\/html>$/g, '').replace(/^<head>([\s\S]*?)<\/head><body>([\s\S]*)<\/body>$/, '$2'));
     q.doc.head.innerHTML = p.doc.head.innerHTML;
     await quiet(async () => {
-      q.b.kernel.wireDirectives([...packs.map((n) => q.b[n]), q.b.motion, q.b.intersection, q.b.scroll, ...(withKinetics ? [q.b.kinetics] : [])]);
+      q.b.kernel.wireDirectives([...packs.map((n) => q.b[n]), q.b.motionHost, q.b.intersection, q.b.scroll, ...(withKinetics ? [q.b.kinetics] : [])]);
       await tick();
     });
     return { served, hydrated: q.el('s').getAttribute('data-vm-motion') };

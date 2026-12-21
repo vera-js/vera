@@ -37,13 +37,13 @@ const page = async (head, body) => {
   globalThis.IntersectionObserver = class { observe() {} unobserve() {} };
   const key = `?collide-${++count}`;
   const kernel = await load('directives/core', key);
-  const { motion } = await import(`${pathToFileURL(planted).href}${key}`);
+  const { motionHost } = await import(`${pathToFileURL(planted).href}${key}`);
   const { intersection } = await load('motion/intersection', key);
   const seen = [];
   const warn = console.warn;
   console.warn = (...args) => seen.push(args.map(String).join(' '));
   try {
-    kernel.wireDirectives([motion, intersection]);
+    kernel.wireDirectives([motionHost, intersection]);
   } finally {
     console.warn = warn;
   }

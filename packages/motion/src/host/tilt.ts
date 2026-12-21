@@ -1,7 +1,7 @@
 /**
  * **`tilt` — the device's tilt as pointer sources, its own module** (`@verajs/motion/tilt`; Brian, 2026-12-20: "tilt can
  * be it's own thing outside of kinetics - it's unique enough"). Wired beside the CSS pointer driver,
- * `wireDirectives([motion, pointer, tilt])`, in any order, it contributes the kernel seam `'motion-pointer-source'`:
+ * `wireDirectives([motionHost, pointer, tilt])`, in any order, it contributes the kernel seam `'motion-pointer-source'`:
  * the tokens `tilt-x` and `tilt-y`, whether the page has them, and the drive of each element that takes one.
  *
  * The reading is `../tilt.ts`'s: the screen's frame (`screen.orientation.angle`), the neutral pose taken at the first

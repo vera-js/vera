@@ -21,7 +21,7 @@ let changes = 0;
 query.addEventListener('change', () => changes++);
 
 const { wireDirectives } = await import('../../packages/directives/dist/development/vera-directives-core.js');
-const { motion } = await import('../../packages/motion/dist/development/vera-motion-host.js');
+const { motionHost } = await import('../../packages/motion/dist/development/vera-motion-host.js');
 const { kinetics } = await import('../../packages/motion/dist/development/vera-motion-kinetics.js');
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -53,7 +53,7 @@ const els = [
   place("{ keyframes: { opacity: '0% 0, 100% 1' }, inertia: 0, play: 'scroll' }", 120),
   place("{ keyframes: { opacity: '0% 0, 100% 1' }, inertia: 0, anchor: 'self', play: 'scroll' }", 300),
 ];
-wireDirectives([motion, kinetics, toKinetics]);
+wireDirectives([motionHost, kinetics, toKinetics]);
 await settle();
 
 after(async () => { await emulateMedia({ reducedMotion: 'no-preference' }); });

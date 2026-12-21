@@ -11,7 +11,7 @@
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
-import { motion } from '../../packages/motion/dist/development/vera-motion-host.js';
+import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { until } from './until.js';
 import { ON } from './engine.js';
@@ -19,7 +19,7 @@ import { ON } from './engine.js';
 import { toKinetics } from '../motion-kinetics-route.mjs';
 
 await emulateMedia({ reducedMotion: 'no-preference' });
-wireDirectives([motion, kinetics, toKinetics]);
+wireDirectives([motionHost, kinetics, toKinetics]);
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const settle = async () => { await new Promise((r) => setTimeout(r, 0)); await frame(); await frame(); };

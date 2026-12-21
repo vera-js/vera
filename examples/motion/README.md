@@ -9,11 +9,11 @@ Motion is built on directives, never the reverse, so the page imports the direct
 
 ```js
 import { wireDirectives } from '@verajs/directives/core';
-import { motion } from '@verajs/motion/host';
+import { motionHost } from '@verajs/motion/host';
 import { intersection } from '@verajs/motion/intersection';
 import { presets } from '@verajs/motion/presets';
 
-wireDirectives([motion, intersection, presets]);
+wireDirectives([motionHost, intersection, presets]);
 ```
 
 Buildless, on the **production** bundles by default. Add `?dev` to the address for the development bundles, which name
@@ -24,5 +24,5 @@ npm run build
 node examples/motion/serve.js   # → http://localhost:5180/examples/motion/
 ```
 
-Scroll-synced motion, pointer, paint, path, sequence and split are not on this page yet: each gets its route when its
+Scroll-synced motionHost, pointer, paint, path, sequence and split are not on this page yet: each gets its route when its
 lean module lands.

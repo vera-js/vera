@@ -139,7 +139,7 @@ const stop = (element: Element): void => {
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
 const driver: MotionDriver = { kind: 'play', shape: 't4', rules, start, stop };
 
-/** **`intersection` — wire it with the host: `wireDirectives([motion, intersection])`.** */
+/** **`intersection` — wire it with the host: `wireDirectives([motionHost, intersection])`.** */
 export const intersection = (seams: MotionKernelSeams): void => {
   kernel = seams;
   seams.contribute('motion-driver', driver);

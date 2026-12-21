@@ -69,8 +69,8 @@ const PARTS = [
     needs: ['kernel'],
     standsIn: null,
     use: `
-      import { motion } from '@verajs/motion/host';
-      globalThis.__host = motion({ play: 0.6 });
+      import { motionHost } from '@verajs/motion/host';
+      globalThis.__host = motionHost({ play: 0.6 });
     `,
   },
   {

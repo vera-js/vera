@@ -153,7 +153,7 @@ const host = {
   ...(await load('motion/springs')), ...(await load('motion/stagger')), ...(await load('motion/kinetics')),
   ...(await load('motion/host-ssr')),
 };
-const hostWire = [host.motion({}), host.intersection, host.presets, host.springs, host.stagger, host.kinetics];
+const hostWire = [host.motionHost({}), host.intersection, host.presets, host.springs, host.stagger, host.kinetics];
 const hostRun = (raw) => {
   const kids = /stagger/.test(raw) ? `<span data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.6 }"></span>`.repeat(2) : '';
   const page = new JSDOM(`<!doctype html><head></head><body><div id="t">${kids}</div></body>`).window.document;

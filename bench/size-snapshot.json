@@ -147,32 +147,36 @@
       "gzip": 4185
     },
     "motion-ssr": {
-      "raw": 42773,
-      "gzip": 14254
+      "raw": 52261,
+      "gzip": 17627
+    },
+    "motion": {
+      "raw": 18979,
+      "gzip": 7367
     },
     "motion-host": {
-      "raw": 7630,
-      "gzip": 3507
+      "raw": 8003,
+      "gzip": 3664
     },
     "motion-intersection": {
       "raw": 2019,
       "gzip": 971
     },
     "motion-kinetics": {
-      "raw": 73342,
-      "gzip": 24312
+      "raw": 73101,
+      "gzip": 24236
     },
     "motion-pointer": {
-      "raw": 3675,
-      "gzip": 1855
+      "raw": 3642,
+      "gzip": 1859
     },
     "motion-tilt": {
       "raw": 1489,
       "gzip": 819
     },
     "motion-scroll": {
-      "raw": 4381,
-      "gzip": 2060
+      "raw": 4579,
+      "gzip": 2140
     },
     "motion-paint": {
       "raw": 668,
@@ -191,8 +195,8 @@
       "gzip": 4277
     },
     "motion-host-ssr": {
-      "raw": 14539,
-      "gzip": 5312
+      "raw": 15015,
+      "gzip": 5523
     },
     "motion-presets": {
       "raw": 1353,
@@ -203,8 +207,12 @@
       "gzip": 389
     },
     "motion-starter": {
-      "raw": 15376,
-      "gzip": 6299
+      "raw": 23510,
+      "gzip": 9067
+    },
+    "motion-starter-lite": {
+      "raw": 15829,
+      "gzip": 6481
     },
     "motion-stagger": {
       "raw": 944,

@@ -227,7 +227,7 @@
         "module"
       ],
       "message": "kinetics is wired, but it plays an element only through a {module} driver, and none is wired, so this element waits.",
-      "fix": "Wire the driver beside it: wireDirectives([motion, {module}, kinetics])."
+      "fix": "Wire the driver beside it: wireDirectives([motion, kinetics]), or [motionHost, {module}, kinetics]."
     },
     {
       "code": "motion-mixed-units",
@@ -274,7 +274,7 @@
         "module"
       ],
       "message": "motion: no {module} driver is wired, so this element waits.",
-      "fix": "Wire it beside the host: wireDirectives([motion, {module}])."
+      "fix": "Wire it beside the host: wireDirectives([motionHost, {module}]), or wire motion, which carries every driver."
     },
     {
       "code": "motion-no-keyframes",
@@ -287,7 +287,7 @@
       "code": "motion-no-play",
       "params": [],
       "message": "motion: no play and no page default, so nothing says how long this plays.",
-      "fix": "Give it play: 0.6, or set the page default with motion({ play: 0.6 })."
+      "fix": "Give it play: 0.6, or set the page default with motion({ play: 0.6 }) (motionHost on ./host)."
     },
     {
       "code": "motion-no-such-key",
@@ -461,7 +461,7 @@
         "key"
       ],
       "message": "{key}: this key positions the element, which is refused by default — it could take the element out of the flow.",
-      "fix": "Pass motion({ allowPositioning: true }) if this markup is yours."
+      "fix": "Pass motion({ allowPositioning: true }) (motionHost on ./host) if this markup is yours."
     },
     {
       "code": "motion-preset-pack-broken",
@@ -488,7 +488,7 @@
         "text"
       ],
       "message": "{where}: \"{text}\" needs a preset pack, and none is wired.",
-      "fix": "Wire one: wireDirectives([motion, presets]) — or your own."
+      "fix": "Wire one beside motionHost: wireDirectives([motionHost, presets]) — or your own (motion and motionLite carry presets)."
     },
     {
       "code": "motion-progress-property-taken",
@@ -753,7 +753,7 @@
       "code": "motion-ssr-no-host",
       "params": [],
       "message": "motion: renderHostMotion was given no lean host in its wire, so it served nothing.",
-      "fix": "Pass the array the page wires: renderHostMotion(document, { wire: [motion, intersection] })."
+      "fix": "Pass the array the page wires: renderHostMotion(document, { wire: [motion] })."
     },
     {
       "code": "motion-ssr-not-a-page",
@@ -814,7 +814,7 @@
         "key"
       ],
       "message": "{key}: this value can load a URL, which is refused by default — an attribute that fetches can report that a page was viewed.",
-      "fix": "Pass motion({ allowUrls: true }) if this markup is yours."
+      "fix": "Pass motion({ allowUrls: true }) (motionHost on ./host) if this markup is yours."
     },
     {
       "code": "motion-vocabulary-factory-threw",

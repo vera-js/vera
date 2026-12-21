@@ -22,7 +22,7 @@
  * module's source at its center), read when the element starts.
  *
  * ```js
- * wireDirectives([motion, pointer]);
+ * wireDirectives([motionHost, pointer]);
  * ```
  */
 import { writeKeyframes } from './deliver.js';
@@ -210,7 +210,7 @@ const stop = (element: Element, seams: MotionKernelSeams): void => {
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
 const driver: MotionDriver = { kind: 'pointer', shape: 'p2', rules, accepts, needs, compiles, start, stop };
 
-/** **`pointer` — wire it with the host: `wireDirectives([motion, pointer])`.** */
+/** **`pointer` — wire it with the host: `wireDirectives([motionHost, pointer])`.** */
 export const pointer = (seams: MotionKernelSeams): void => {
   seams.contribute('motion-driver-pointer', driver);
   (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);

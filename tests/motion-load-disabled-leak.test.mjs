@@ -48,11 +48,11 @@ const page = async (body, reduced) => {
   globalThis.matchMedia = pref.media;
   const key = `?leak-${++count}`;
   const kernel = await load('directives/core', key);
-  const { motion } = await load('motion/host', key);
+  const { motionHost } = await load('motion/host', key);
   const { intersection } = await load('motion/intersection', key);
   const { kinetics } = await load('motion/kinetics', key);
   const doc = dom.window.document;
-  return { dom, pref, kernel, motion, intersection, kinetics, doc, el: (id) => doc.getElementById(id) };
+  return { dom, pref, kernel, motionHost, intersection, kinetics, doc, el: (id) => doc.getElementById(id) };
 };
 
 /** Every rule text in the page's classic sheet (jsdom takes classic's `<style data-vm-sheet="motion">` fallback). */
@@ -63,7 +63,7 @@ const SCRUB = `{ keyframes: { opacity: '0, 1' }, play: 'scroll' }`;
 
 test('loaded with motion off, turned on, then removed: no rule left behind', async () => {
   const control = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, false);
-  await quiet(async () => { control.kernel.wireDirectives([control.motion, control.kinetics, toKinetics]); await tick(); });
+  await quiet(async () => { control.kernel.wireDirectives([control.motionHost, control.kinetics, toKinetics]); await tick(); });
   const controlName = control.el('s').getAttribute('data-vm-motion');
   assert.ok(classicRules(control.doc).some((text) => text.includes(controlName)), 'CONTROL: loaded running, its rules are delivered');
   control.el('s').remove();
@@ -71,7 +71,7 @@ test('loaded with motion off, turned on, then removed: no rule left behind', asy
   assert.equal(classicRules(control.doc).filter((text) => text.includes(controlName)).length, 0, 'CONTROL: loaded running, removal releases every rule');
 
   const p = await page(`<div id="s" data-vd-motion="${SCRUB}"></div>`, true);
-  await quiet(async () => { p.kernel.wireDirectives([p.motion, p.kinetics, toKinetics]); await tick(); });
+  await quiet(async () => { p.kernel.wireDirectives([p.motionHost, p.kinetics, toKinetics]); await tick(); });
   const s = p.el('s');
   const name = s.getAttribute('data-vm-motion');
   assert.ok(name, 'loaded with motion off: the element is activated all the same (marked)');

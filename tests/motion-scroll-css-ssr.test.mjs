@@ -49,7 +49,7 @@ test('the server serves a lean scrub with the name the client gives it, and kine
   const dom = page(false);
   const b = await bundles(dom);
   const doc = dom.window.document;
-  const wire = [b.motion, b.intersection, b.scroll, b.kinetics];
+  const wire = [b.motionHost, b.intersection, b.scroll, b.kinetics];
   const report = b.full(doc, { wire });
   assert.equal(doc.querySelector('style[data-vm-sheet="motion"]'), null, 'kinetics is not handed the lean scrubs: it writes no sheet');
   assert.deepEqual(report.problems, [], 'no problem on a plain page');
@@ -65,7 +65,7 @@ test('the server serves a lean scrub with the name the client gives it, and kine
 
   const client = page(true);
   const c = await bundles(client);
-  c.kernel.wireDirectives([c.motion, c.intersection, c.scroll, c.kinetics]);
+  c.kernel.wireDirectives([c.motionHost, c.intersection, c.scroll, c.kinetics]);
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 20));
   const activated = { scrub: nameOf(client.window.document, 'scrub'), held: nameOf(client.window.document, 'held'), played: nameOf(client.window.document, 'played') };
   assert.deepEqual(activated, served, 'the client names each element as the server did');
@@ -75,7 +75,7 @@ test('kinetics wired with no scroll driver is handed nothing: the scrub waits, s
   const dom = page(false);
   const b = await bundles(dom);
   const doc = dom.window.document;
-  const wire = [b.motion, b.intersection, b.kinetics];
+  const wire = [b.motionHost, b.intersection, b.kinetics];
   const report = b.full(doc, { wire });
   assert.equal(report.rendered, 1, 'the host served only the played element');
   assert.equal(doc.querySelector('style[data-vm-sheet="motion"]'), null, 'kinetics plays a scrub only through a scroll driver: it is handed none');

@@ -4,6 +4,6 @@
  * without scroll-driven animations shows each element's finished state instead; `@verajs/motion/kinetics` is the full
  * driver, for pages that need the scrub everywhere.
  *
- *     wireDirectives([motion, scroll]);
+ *     wireDirectives([motionHost, scroll]);
  */
 export { scroll } from './host/scroll.js';

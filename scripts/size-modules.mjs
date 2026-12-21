@@ -58,6 +58,7 @@ export const MODULES = [
   /** The @verajs/motion package: the server emitter, then the lean host and its modules. */
   { pkg: 'motion-ssr', dir: 'motion', dist: 'packages/motion/dist/vera-motion-ssr.min.js', what: 'renderMotion — mark a server document, emit its sheet' },
   /** The lean host on the directives kernel, its play-once driver and its opt-in modules. */
+  { pkg: 'motion', dir: 'motion', dist: 'packages/motion/dist/vera-motion.min.js', what: 'the whole motion bundle — the lean host, play-once, scroll and pointer drivers and presets, wired by motion; no kernel' },
   { pkg: 'motion-host', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host.min.js', what: 'the lean host — data-vd-motion compiled into content-named rules, on the kernel' },
   { pkg: 'motion-intersection', dir: 'motion', dist: 'packages/motion/dist/vera-motion-intersection.min.js', what: 'the play-once driver — the trigger and the transition rules' },
   { pkg: 'motion-kinetics', dir: 'motion', dist: 'packages/motion/dist/vera-motion-kinetics.min.js', what: 'the scrub driver — native view() where it can, one scroll variable where it cannot' },
@@ -71,7 +72,8 @@ export const MODULES = [
   { pkg: 'motion-host-ssr', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host-ssr.min.js', what: 'the lean host on a server — play elements served, scroll elements handed to renderMotion' },
   { pkg: 'motion-presets', dir: 'motion', dist: 'packages/motion/dist/vera-motion-presets.min.js', what: 'named motions for the lean host' },
   { pkg: 'motion-springs', dir: 'motion', dist: 'packages/motion/dist/vera-motion-springs.min.js', what: 'spring easings for the lean host' },
-  { pkg: 'motion-starter', dir: 'motion', dist: 'packages/motion/dist/vera-motion-starter.min.js', what: 'the reveal page in one file: the kernel, the lean host, play-once and presets' },
+  { pkg: 'motion-starter', dir: 'motion', dist: 'packages/motion/dist/vera-motion-starter.min.js', what: 'the reveal page in one file: the kernel and the whole motion bundle' },
+  { pkg: 'motion-starter-lite', dir: 'motion', dist: 'packages/motion/dist/vera-motion-starter-lite.min.js', what: 'the reveal page at its smallest: the kernel, the lean host, play-once and presets' },
   { pkg: 'motion-stagger', dir: 'motion', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },
   /** The components and hooks that are public, by directory; a package joins when it is published (`tests/package-structure.test.mjs`). */
   { pkg: 'components/select', dist: 'packages/components/select/dist/vera-select.min.js', what: '`<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @vera-hooks/listbox' },

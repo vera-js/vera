@@ -27,7 +27,7 @@ const spring = (text: string): { readonly resolved: string; readonly fallback: s
   return { fallback: 'ease-out', resolved: `linear(${points.join(', ')})` };
 };
 
-/** **`springs` — wire it with the host: `wireDirectives([motion, intersection, springs])`.** */
+/** **`springs` — wire it with the host: `wireDirectives([motionHost, intersection, springs])`.** */
 export const springs = (seams: MotionKernelSeams): void => {
   seams.contribute('motion-springs', spring);
 };

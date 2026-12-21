@@ -7,7 +7,7 @@
  * the size panel's total is the whole of what a page like this ships.
  */
 import { wireDirectives } from '@verajs/directives/core';
-import { motion, enableMotion } from '@verajs/motion/host';
+import { motionHost, enableMotion } from '@verajs/motion/host';
 import { intersection } from '@verajs/motion/intersection';
 import { presets } from '@verajs/motion/presets';
 import { springs } from '@verajs/motion/springs';
@@ -207,4 +207,4 @@ doc.defaultView.addEventListener('hashchange', show);
 show();
 
 /** The whole wiring. Order never matters: within one call the kernel runs every connector before it walks the page. */
-wireDirectives([motion({ play: 0.6 }), intersection, presets, springs, stagger]);
+wireDirectives([motionHost({ play: 0.6 }), intersection, presets, springs, stagger]);

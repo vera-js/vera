@@ -10,8 +10,8 @@
  * refusal dedup, the `run-once` latch across rebuilds, the shared `when` observer.
  *
  * ```js
- * wireDirectives([motion, scroll]);                     // the defaults
- * wireDirectives([motion, scroll({ inertia: 0.2 })]);   // the page's own
+ * wireDirectives([motionHost, scroll]);                     // the defaults
+ * wireDirectives([motionHost, scroll({ inertia: 0.2 })]);   // the page's own
  * ```
  *
  * **Its rules are classic's, in classic's sheet** (`registry.ts`, marked `data-vm-sheet="motion"`), and the host's are in

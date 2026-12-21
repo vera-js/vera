@@ -143,5 +143,5 @@ const rotateSetting: SettingDef = {
   allowed: ['auto', 'reverse', '0deg'],
 };
 
-/** The vocabulary rows — `wireDirectives([motion, path])` registers them. */
+/** The vocabulary rows — `wireDirectives([motionHost, path])` registers them. */
 export const pathRows: WirableTree = [distance, selectorSetting, rotateSetting];
