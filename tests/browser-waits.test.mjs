@@ -419,4 +419,6 @@ test("a function label that throws when time runs out leaves the timeout's own m
     throw new Error('the node is gone');
   };
   await assert.rejects(until(() => false, () => `focus: ${gone()}`, 20), { message: 'timed out waiting for (its label threw: the node is gone)' });
+  /** until's own documentation, its params, sits directly above it, so an editor's hover on until still shows them. */
+  assert.match(readFileSync(new URL('./browser/until.js', import.meta.url), 'utf8'), /@param \{number\} timeout ms\n \*\/\nexport const until = /);
 });

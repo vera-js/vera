@@ -1,4 +1,17 @@
 /**
+ * A function label, called when time runs out. One that throws there (it reads a node the row has removed) would put its
+ * own error in place of the timeout's, so the row would fail naming the label's crash, not the wait: its error is named
+ * inside the timeout's text instead.
+ */
+const labelOf = (what) => {
+  try {
+    return what();
+  } catch (error) {
+    return `(its label threw: ${error?.message ?? String(error)})`;
+  }
+};
+
+/**
  * **The one way a browser test waits for something** (2026-11-20): poll `predicate` every 10 ms until it is truthy, and
  * answer its value; past `timeout` ms, throw naming `what`. A test that sleeps a fixed time and then asserts reads a
  * loaded machine's lateness as a failure (two did, on Windows: a 404's `onerror` after 200 ms, a transition sampled once
@@ -16,19 +29,6 @@
  * @param {string | (() => string)} what named in the timeout's error; a function is called then
  * @param {number} timeout ms
  */
-/**
- * A function label, called when time runs out. One that throws there (it reads a node the row has removed) would put its
- * own error in place of the timeout's, so the row would fail naming the label's crash, not the wait: its error is named
- * inside the timeout's text instead.
- */
-const labelOf = (what) => {
-  try {
-    return what();
-  } catch (error) {
-    return `(its label threw: ${error?.message ?? String(error)})`;
-  }
-};
-
 export const until = async (predicate, what, timeout) => {
   if (!(typeof what === 'string' || typeof what === 'function') || !(timeout > 0)) throw new TypeError('until(predicate, what, timeout): name what you wait for and how long');
   const started = performance.now();
