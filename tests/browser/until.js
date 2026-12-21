@@ -16,6 +16,19 @@
  * @param {string | (() => string)} what named in the timeout's error; a function is called then
  * @param {number} timeout ms
  */
+/**
+ * A function label, called when time runs out. One that throws there (it reads a node the row has removed) would put its
+ * own error in place of the timeout's, so the row would fail naming the label's crash, not the wait: its error is named
+ * inside the timeout's text instead.
+ */
+const labelOf = (what) => {
+  try {
+    return what();
+  } catch (error) {
+    return `(its label threw: ${error?.message ?? String(error)})`;
+  }
+};
+
 export const until = async (predicate, what, timeout) => {
   if (!(typeof what === 'string' || typeof what === 'function') || !(timeout > 0)) throw new TypeError('until(predicate, what, timeout): name what you wait for and how long');
   const started = performance.now();
@@ -33,7 +46,7 @@ export const until = async (predicate, what, timeout) => {
     if (performance.now() - started > timeout) {
       /** A predicate that THREW until the end says why, in the text too: not every reporter prints a cause. */
       const why = last === undefined ? '' : ` (the last check threw: ${last?.message ?? String(last)})`;
-      throw new Error(`timed out waiting for ${typeof what === 'function' ? what() : what}${why}`, last === undefined ? undefined : { cause: last });
+      throw new Error(`timed out waiting for ${typeof what === 'function' ? labelOf(what) : what}${why}`, last === undefined ? undefined : { cause: last });
     }
     await new Promise((r) => setTimeout(r, 10));
   }

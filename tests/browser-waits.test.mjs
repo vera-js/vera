@@ -412,3 +412,11 @@ test('until reads a function label when time runs out, not at the call', async (
   await assert.rejects(until(() => false, 'a fixed label', 20), { message: 'timed out waiting for a fixed label' });
   await assert.rejects(until(() => false, 7, 20), TypeError);
 });
+
+test("a function label that throws when time runs out leaves the timeout's own message, naming its error", async () => {
+  const { until } = await import('./browser/until.js');
+  const gone = () => {
+    throw new Error('the node is gone');
+  };
+  await assert.rejects(until(() => false, () => `focus: ${gone()}`, 20), { message: 'timed out waiting for (its label threw: the node is gone)' });
+});
