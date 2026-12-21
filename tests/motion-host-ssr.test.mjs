@@ -1,8 +1,9 @@
 /**
  * **THE LEAN HOST ON A SERVER** (`@verajs/motion/host-ssr`): `renderHostMotion(document, { wire })` serves the play
  * elements with the host's own compile, names and driver rules, written into a text sheet per tree; the client then
- * ADOPTS that sheet by name and writes nothing twice. `scrollElements(wire)` is classic `renderMotion`'s `only`, so the
- * scroll elements are classic's and nothing is served twice or by neither pass.
+ * ADOPTS that sheet by name and writes nothing twice. The elements the client hands kinetics are kinetics': the
+ * whole-page `renderHostMotion` (`@verajs/motion/ssr`) serves them in the same call with kinetics' generator, and the
+ * lean one skips them and names the import, so nothing is served twice or by neither pass.
  *
  * jsdom is the net, not the oracle: what is asserted is the host's decisions (names, marks, the rules' text, the
  * adoption), and the server output is re-parsed by jsdom as a page, the way a browser receives it. The wire holds the
@@ -30,10 +31,14 @@ const bundles = async (dom) => {
     ...(await load('motion/host', key)),
     ...(await load('motion/intersection', key)),
     ...(await load('motion/presets', key)),
+    /** `renderHostMotion` is the lean server's; `full` is `@verajs/motion/ssr`'s, which serves kinetics' elements too. */
     ...(await load('motion/host-ssr', key)),
-    ...(await load('motion/ssr', key)),
+    ...(({ renderHostMotion: full, renderMotion }) => ({ full, renderMotion }))(await load('motion/ssr', key)),
   };
 };
+
+/** With kinetics, its packs and the CSS scroll driver beside the lean bundles. */
+const scrollBundles = async (dom) => ({ ...(await bundles(dom)), ...(await load('motion/kinetics', `?host-ssr-${++count}`)), ...(await load('motion/paint', `?host-ssr-${count}`)), ...(await load('motion/scroll', `?host-ssr-${count}`)) });
 
 const FADE = `{ keyframes: { opacity: '0% 0, 100% 1', 'translate-y': '0% 40px, 100% 0px' } }`;
 const SCROLL = `{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll' }`;
@@ -103,21 +108,116 @@ test('a play element in an open shadow root gets its own sheet in that root', as
   assert.equal(dom.window.document.head.querySelector('style[data-vm-sheet]'), null, 'and the head holds none');
 });
 
-test('scrollElements is kinetics\' renderMotion\'s only: the elements the host hands kinetics, by the host\'s rule', async () => {
-  const { doc, b, wire } = await server();
-  assert.equal(b.scrollElements(wire)(doc.getElementById('s')), false, 'kinetics not wired: no element is its');
-  const k = await scrollBundles(new JSDOM('<!doctype html>', { url: 'http://localhost/' }));
-  const { scroll } = await load('motion/scroll', `?host-ssr-${++count}`);
-  const only = b.scrollElements([...wire, scroll, k.kinetics]);
-  assert.equal(only(doc.getElementById('s')), false, 'a plain scrub is the CSS scroll driver\'s, so renderHostMotion\'s');
-  const pinned = doc.createElement('div');
-  pinned.setAttribute('data-vd-motion', `{ play: 'scroll', pin: '120', keyframes: { opacity: '0, 1' } }`);
-  assert.equal(only(pinned), true, 'a scrub with a key the CSS driver cannot play is kinetics\'');
-  assert.equal(only(doc.getElementById('a')), false, 'CONTROL: a play element');
-  const refused = doc.createElement('div');
-  refused.setAttribute('data-vd-motion', '{ keyframes: ');
-  assert.equal(only(refused), false, 'a value the host refuses belongs to neither pass');
-  assert.equal(b.scrollElements([...wire, k.kinetics])(pinned), false, 'kinetics with no scroll driver: nothing reaches it');
+/**
+ * **One call, the client's rule** (`host.ts` begin): with kinetics wired, an element whose driver cannot play a key, or
+ * whose value holds a keyframe only kinetics writes, is kinetics'; every other is the host's. The whole-page call serves
+ * both kinds; the lean call skips kinetics' and names the import once, writing nothing for them.
+ */
+const ROUTED = `<div id="s" data-vd-motion="${SCROLL}"></div>`
+  + `<div id="pin" data-vd-motion="{ play: 'scroll', pin: '120', keyframes: { opacity: '0, 1' } }"></div>`
+  + `<div id="pin2" data-vd-motion="{ play: 'scroll', pin: '80', keyframes: { opacity: '0, 1' } }"></div>`
+  + `<div id="a" data-vd-motion="${FADE}"></div><div id="bad" data-vd-motion="{ keyframes: "></div>`;
+const routedPage = async (call, extra = (b) => [b.scroll, b.kinetics]) => {
+  const dom = new JSDOM(`<!doctype html><head></head><body>${ROUTED}</body>`, { url: 'http://localhost/' });
+  const b = await scrollBundles(dom);
+  const report = b[call](dom.window.document, { wire: [b.motion({ play: 0.6 }), b.intersection, ...extra(b)] });
+  const doc = dom.window.document;
+  const mark = (id) => doc.getElementById(id).getAttribute('data-vm-motion');
+  return { dom, doc, report, mark };
+};
+
+test('the whole-page renderHostMotion serves the host\'s elements and kinetics\' in one call, by the client\'s rule', async () => {
+  const { doc, report, mark } = await routedPage('full');
+  assert.match(mark('s') ?? '', /^vm[0-9a-z]{14}$/, 'a plain scrub is the CSS scroll driver\'s: the host\'s name');
+  assert.match(mark('a') ?? '', /^vm[0-9a-z]{14}$/, 'CONTROL: a play element is the host\'s');
+  assert.match(mark('pin') ?? '', /^[0-9a-z]{14}$/, 'a scrub with a key the CSS driver cannot play is kinetics\': its generator\'s name');
+  assert.match(mark('pin2') ?? '', /^[0-9a-z]{14}$/, 'a second one, served by the same pass');
+  assert.equal(mark('bad'), null, 'a value the host refuses belongs to neither pass');
+  assert.equal(report.rendered, 4, `four served in one report: ${JSON.stringify(report.problems)}`);
+  const motionSheet = doc.querySelector('style[data-vm-sheet="motion"]');
+  assert.ok(motionSheet, 'kinetics\' sheet is written');
+  assert.equal(motionSheet.getAttribute('data-vm-pass'), 'host', 'tagged as this call\'s');
+  assert.match(motionSheet.textContent, new RegExp(`"${mark('pin')}"`), 'holding the pinned scrub\'s rules');
+  assert.equal(doc.querySelectorAll('style[data-vm-sheet="host"]').length, 1, 'and the host\'s own sheet beside it');
+  const noScroll = await routedPage('full', (b) => [b.kinetics]);
+  assert.equal(noScroll.mark('pin'), null, 'kinetics with no scroll driver: a scrub waits for its driver, and nothing reaches kinetics');
+});
+
+test('the lean renderHostMotion skips kinetics\' elements, writes nothing for them, and names the import once', async () => {
+  const { doc, report, mark } = await routedPage('renderHostMotion');
+  assert.equal(mark('pin'), null, 'kinetics\' element is left unmarked');
+  assert.equal(mark('pin2'), null, 'both of them');
+  assert.equal(doc.querySelector('style[data-vm-sheet="motion"]'), null, 'and no kinetics sheet is written');
+  assert.match(mark('s') ?? '', /^vm[0-9a-z]{14}$/, 'CONTROL: the host\'s scrub is served');
+  assert.deepEqual(report.problems.filter((p) => p.code === 'motion-ssr-kinetics-unwired'),
+    [{ code: 'motion-ssr-kinetics-unwired', args: ['@verajs/motion/ssr'] }], 'one problem for both, in both builds: it names the import');
+  assert.equal(report.skipped, 3, 'counted as skipped: the two of kinetics and the refused value');
+  const lean = await routedPage('renderHostMotion', (b) => [b.scroll]);
+  assert.equal(lean.report.problems.some((p) => p.code === 'motion-ssr-kinetics-unwired'), false, 'CONTROL: a page that wires no kinetics hears nothing');
+});
+
+/**
+ * **Twin: a lean page through either entry is the same page.** With no kinetics wired, `@verajs/motion/ssr`'s call is
+ * the lean one plus nothing, byte for byte.
+ */
+test('a lean page served through host-ssr and through ssr is byte-identical', async () => {
+  const serve = async (call) => {
+    const dom = new JSDOM(`<!doctype html><head></head><body>${BODY}</body>`, { url: 'http://localhost/' });
+    const b = await scrollBundles(dom);
+    const report = b[call](dom.window.document, { wire: [b.motion({ play: 0.6 }), b.intersection, b.scroll] });
+    return { html: dom.serialize(), report };
+  };
+  const lean = await serve('renderHostMotion');
+  const full = await serve('full');
+  assert.equal(lean.report.rendered, 3, `CONTROL: the lean call served the page: ${JSON.stringify(lean.report.problems)}`);
+  assert.equal(full.html, lean.html, 'one page, byte for byte');
+  assert.deepEqual(full.report, lean.report, 'one report');
+});
+
+/**
+ * **Two server calls on one document never serve an element twice** (`motion-ssr-served-twice`): each call tags the
+ * sheets it writes (`data-vm-sheet="host"`, and kinetics' `data-vm-pass="host"` from the whole-page call; a standalone
+ * `renderMotion`'s is untagged) and leaves an element another call marked. A call re-run on its own output converges.
+ */
+test('renderHostMotion then renderMotion, and the reverse: each element is served once and the second call says so', async () => {
+  const twice = async (first, second) => {
+    const { dom, doc, report } = await routedPage(first);
+    const wire = (b) => [b.motion({ play: 0.6 }), b.intersection, b.scroll, b.kinetics];
+    const b = await scrollBundles(dom);
+    const before = dom.serialize();
+    const marks = [...doc.querySelectorAll('[data-vm-motion]')].map((el) => el.getAttribute('data-vm-motion'));
+    const again = b[second](doc, { wire: wire(b), diagnostics: false });
+    return { report, again, before, after: dom.serialize(), marks, doc };
+  };
+  const hostFirst = await twice('full', 'renderMotion');
+  assert.equal(hostFirst.report.rendered, 4, 'CONTROL: the first call served the page');
+  assert.equal(hostFirst.after, hostFirst.before, 'renderMotion after renderHostMotion writes nothing');
+  assert.equal(hostFirst.again.rendered, 0);
+  const twiceOf = (r) => r.problems.filter((p) => p.code === 'motion-ssr-served-twice');
+  assert.deepEqual(twiceOf(hostFirst.again), [{ code: 'motion-ssr-served-twice', args: ['renderHostMotion'] }], 'named once, naming the call that served it');
+
+  const { dom, doc } = await routedPage('renderMotion', () => []);
+  const b = await scrollBundles(dom);
+  const classicMarks = [...doc.querySelectorAll('[data-vm-motion]')].map((el) => el.getAttribute('data-vm-motion'));
+  assert.ok(classicMarks.length >= 3, `CONTROL: renderMotion served the page (${classicMarks.length})`);
+  const before = dom.serialize();
+  const again = b.full(doc, { wire: [b.motion({ play: 0.6 }), b.intersection, b.scroll, b.kinetics] });
+  assert.equal(dom.serialize(), before, 'renderHostMotion after renderMotion writes nothing');
+  assert.equal(again.rendered, 0);
+  assert.deepEqual(twiceOf(again), [{ code: 'motion-ssr-served-twice', args: ['renderMotion'] }], 'named once, naming the call that served it');
+});
+
+test('each call re-run on its own output converges byte for byte (the whole page, the lean page, renderMotion alone)', async () => {
+  for (const call of ['full', 'renderHostMotion', 'renderMotion']) {
+    const { dom, doc, report } = await routedPage(call);
+    const b = await scrollBundles(dom);
+    const once = dom.serialize();
+    assert.ok(report.rendered >= 2, `CONTROL: ${call} served the page (${report.rendered})`);
+    const again = b[call](doc, { wire: [b.motion({ play: 0.6 }), b.intersection, b.scroll, b.kinetics], diagnostics: false });
+    assert.equal(dom.serialize(), once, `${call}: a second run is the first's page`);
+    assert.equal(again.rendered, report.rendered, `${call}: the same elements served again`);
+    assert.equal(again.problems.some((p) => p.code === 'motion-ssr-served-twice'), false, `${call}: its own output is not another call's`);
+  }
 });
 
 test('classic renderMotion with only serves what it is given and leaves every other element unmarked', async () => {
@@ -174,22 +274,20 @@ test('a value with < in it cannot end the style element', async () => {
  * handed the page's array must answer them, and what each bundle holds in its own module state (a pack's rows, the
  * scroll driver's breakpoints, a preset table) must reach the server's parse through the kernel's seams.
  */
-const scrollBundles = async (dom) => ({ ...(await bundles(dom)), ...(await load('motion/kinetics', `?host-ssr-${++count}`)), ...(await load('motion/paint', `?host-ssr-${count}`)) });
 
 const serveBoth = async (body, wireOf) => {
   const dom = new JSDOM(`<!doctype html><head></head><body>${body}</body>`, { url: 'http://localhost/' });
   const b = await scrollBundles(dom);
   const wire = wireOf(b);
-  const host = b.renderHostMotion(dom.window.document, { wire });
-  const classic = b.renderMotion(dom.window.document, { wire, only: b.scrollElements(wire) });
+  const served = b.full(dom.window.document, { wire });
   const text = [...dom.window.document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
-  return { doc: dom.window.document, host, classic, text };
+  return { doc: dom.window.document, served, text };
 };
 
-test('renderMotion takes the page\'s lean wire: the README\'s server example runs, both passes serving their own', async () => {
-  const { doc, host, classic } = await serveBoth(BODY, (b) => [b.motion({ play: 0.6 }), b.intersection, b.kinetics, toKinetics]);
-  assert.equal(host.rendered, 2, 'the host served the play elements');
-  assert.equal(classic.rendered, 1, 'classic served the scroll element');
+test('the whole-page call takes the page\'s lean wire: the README\'s server example runs, each pass serving its own', async () => {
+  const { doc, served } = await serveBoth(BODY, (b) => [b.motion({ play: 0.6 }), b.intersection, b.kinetics, toKinetics]);
+  assert.equal(served.rendered, 3, `the host's two play elements and kinetics' scroll element: ${JSON.stringify(served.problems)}`);
+  assert.match(doc.getElementById('a').getAttribute('data-vm-motion') ?? '', /^vm[0-9a-z]{14}$/, 'the host\'s name on a play element');
   assert.match(doc.getElementById('s').getAttribute('data-vm-motion') ?? '', /^[0-9a-z]{14}$/, 'with classic\'s name');
 });
 
@@ -204,19 +302,19 @@ test('scroll({ breakpoints }) reaches the server\'s parse: a named band is the p
 test('a scroll pack wired on the page reaches the server\'s parse (paint\'s color)', async () => {
   const painted = `<div id="s" data-vd-motion="{ keyframes: { color: '0% red, 100% blue' }, play: 'scroll' }"></div>`;
   const withPaint = await serveBoth(painted, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics, b.paint]);
-  assert.equal(withPaint.classic.rendered, 1, `served: ${JSON.stringify(withPaint.classic.problems)}`);
+  assert.equal(withPaint.served.rendered, 1, `served: ${JSON.stringify(withPaint.served.problems)}`);
   assert.match(withPaint.text, /color/, 'the paint row reached the sheet');
   const without = await serveBoth(painted, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics]);
-  assert.ok(without.classic.problems.length > 0 || without.classic.rendered === 0, 'CONTROL: without paint, color is no key of the scroll runtime\'s');
+  assert.ok(without.served.problems.length > 0 || without.served.rendered === 0, 'CONTROL: without paint, color is no key of the scroll runtime\'s');
 });
 
 test('a preset on a scroll element is served by renderMotion from the page\'s preset table', async () => {
   const preset = `<div id="s" data-vd-motion="{ preset: 'fade-up', play: 'scroll' }"></div>`;
   const withPresets = await serveBoth(preset, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics, b.presets]);
-  assert.equal(withPresets.classic.rendered, 1, `served: ${JSON.stringify(withPresets.classic.problems)}`);
+  assert.equal(withPresets.served.rendered, 1, `served: ${JSON.stringify(withPresets.served.problems)}`);
   assert.match(withPresets.text, /translate/, 'the preset\'s keyframes are in the served sheet');
   const without = await serveBoth(preset, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics]);
-  assert.ok(without.classic.problems.some((p) => p.code === 'motion-presets-unwired'), `CONTROL: no presets wired: ${JSON.stringify(without.classic.problems)}`);
+  assert.ok(without.served.problems.some((p) => p.code === 'motion-presets-unwired'), `CONTROL: no presets wired: ${JSON.stringify(without.served.problems)}`);
 });
 
 /**
@@ -248,9 +346,8 @@ test('a preset\'s trigger line changes nothing the server writes (bare, keyed, a
 /** **The server twin of the scroll test's scrub row**: classic serves `{ preset, play: 'scroll' }` as a scrub, not a play-once. */
 test('the server serves a preset with play: \'scroll\' as a scrub, over classic\'s own range (CONTROL: the played preset is a transition)', async () => {
   const body = `<div id="s" data-vd-motion="{ preset: 'fade-up', play: 'scroll' }"></div><div id="p" data-vd-motion="{ preset: 'fade-up' }"></div>`;
-  const { doc, classic, host, text } = await serveBoth(body, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics, b.presets]);
-  assert.equal(classic.rendered, 1, `CONTROL: classic served the scroll element: ${JSON.stringify(classic.problems)}`);
-  assert.equal(host.rendered, 1, 'CONTROL: the host served the played one');
+  const { doc, served, text } = await serveBoth(body, (b) => [b.motion({}), b.intersection, b.kinetics, toKinetics, b.presets]);
+  assert.equal(served.rendered, 2, `CONTROL: kinetics served the scroll element and the host the played one: ${JSON.stringify(served.problems)}`);
   const name = doc.getElementById('s').getAttribute('data-vm-motion') ?? '';
   const own = text.split('\n').filter((rule) => rule.includes(`"${name}"`)).join('\n');
   assert.match(own, /animation-range: cover 0% cover 100%/, `a scrub over classic's own range: ${own.slice(0, 300)}`);

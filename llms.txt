@@ -1722,9 +1722,10 @@ console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compil
   `data-vd-untrusted` animates. Reduced motion animates nothing: each element rests (played: its end; an unmatched
   `when` gate: its start; scroll: where it would be centered in the viewport), and `hold: 'start' | 'end' | 0–1` picks the
   point instead.
-- **On a server**, with the page's own array: `renderHostMotion(document, { wire })` from `./host-ssr` serves the played
-  elements (the client adopts that sheet by name), and `renderMotion(document, { wire, only: scrollElements(wire) })` from
-  `./ssr` serves the scroll elements.
+- **On a server**, with the page's own array: `renderHostMotion(document, { wire })` serves every element (the client
+  adopts that sheet by name), from `./host-ssr` on a lean page and from `./ssr` on a page that wires `./kinetics` (it
+  serves kinetics' elements in the same call). `renderMotion` is for its own options only (`diagnostics`, `nonce`,
+  `inline`), never beside `renderHostMotion` on one document (`motion-ssr-served-twice`).
 
 ## CDN / buildless
 

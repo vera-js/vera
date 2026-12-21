@@ -72,6 +72,16 @@ export const PROSE: Record<string, Prose> = {
     'motion: no play and no page default, so nothing says how long this plays.',
     'Give it play: 0.6, or set the page default with motion({ play: 0.6 }).',
   ],
+  /** A lean server pass (`@verajs/motion/host-ssr`) on a page whose wire holds kinetics: its elements are left unserved. */
+  'motion-ssr-kinetics-unwired': (entry) => [
+    `motion: this page wires kinetics, and this server pass serves none of its elements, so they are left for the client.`,
+    `Import renderHostMotion from ${entry} to serve them with the rest.`,
+  ],
+  /** Two server calls on one document: the second leaves what the first served. */
+  'motion-ssr-served-twice': (other) => [
+    `motion: this document was already served by ${other}, so this call left those elements as they were.`,
+    'Serve a page with one call: renderHostMotion, or renderMotion for its own options.',
+  ],
   'motion-ssr-no-host': () => [
     'motion: renderHostMotion was given no lean host in its wire, so it served nothing.',
     'Pass the array the page wires: renderHostMotion(document, { wire: [motion, intersection] }).',

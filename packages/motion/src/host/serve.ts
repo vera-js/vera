@@ -6,10 +6,9 @@
  * nothing twice, so a server-rendered page paints its resting state with no script, and the driver's no-script rule
  * (the played state under `(scripting: none)`) holds where the script never runs.
  *
- * A SCROLL element is this pass's when its driver compiles through the host (`./scroll`), and classic's
- * `renderMotion`'s when its driver owns it whole (`./kinetics`, classic's scroll stack: call that with `only`, below). One
- * rule decides both sides, the host's `kindOf` and the driver's `attach`, as on the client, so no element is served twice
- * or by neither pass.
+ * A scrub is this pass's when its CSS driver plays it; an element the client hands kinetics (the
+ * client's own rule: `host.ts` begin) is kinetics' pass's, given at module level by `@verajs/motion/ssr` (`serveWith`, below), so no
+ * element is served twice, or by neither pass when both are present.
  *
  * `wire` is the array the page hands `wireDirectives` (`[motion({ … }), intersection, presets, …]`): the same
  * connectors, called with a server's seams, so the settings and vocabulary are the page's own. `motion(options)` sets
@@ -35,23 +34,14 @@ export type RenderHostMotionReport = {
   readonly problems: readonly { readonly code: string; readonly args: readonly string[] }[];
 };
 
-/**
- * **The predicate kinetics' `renderMotion` takes as `only`**: whether the host would hand an element to kinetics, the
- * rule the client applies: kinetics is wired, and the element's scroll or pointer driver is wired and names a key it
- * cannot play (`MotionDriver.needs`), or the value holds a keyframe only kinetics writes (`kineticFrames`), whatever its
- * kind. Built once per page from the same `wire`. A value `read` refuses belongs to
- * neither pass, as on the client; every other element is `renderHostMotion`'s.
- */
-export const scrollElements = (wire: readonly unknown[] = []): ((element: Element) => boolean) => {
-  const seams = seamsFor(wire, []);
-  const words = vocabulary(seams);
-  const kinetics = seams.seam('motion-kinetics') !== undefined;
-  const drivers = { scroll: seams.seam('motion-driver-scroll'), pointer: seams.seam('motion-driver-pointer') } as Record<string, MotionDriver | undefined>;
-  return (element) => {
-    if (!kinetics) return false;
-    const parsed = read(element.getAttribute('data-vd-motion') ?? '', words, () => {});
-    return parsed !== null && (drivers[kindOf(parsed)]?.needs?.(parsed) !== undefined || kineticFrames(parsed));
-  };
+/** This call's sheet in a tree from an earlier run: its host sheet (`data-vm-sheet="host"`), or kinetics' sheet that
+ *  `@verajs/motion/ssr` tags as this call's (`data-vm-pass="host"`, `ssr.ts` `styleIn`). */
+const ownSheet = (root: Document | ShadowRoot, sheet: string): Element | undefined => {
+  for (const child of (root.nodeType === 9 ? (root as Document).head : root).children) {
+    if (child.localName === 'style' && child.getAttribute('data-vm-sheet') === sheet
+      && (sheet === MARK || child.getAttribute('data-vm-pass') === MARK)) return child;
+  }
+  return undefined;
 };
 
 /** A server's seams: what the connectors contribute (the host, its driver, its vocabulary), held for this pass; no
@@ -71,7 +61,21 @@ const seamsFor = (wire: readonly unknown[], problems: { code: string; args: read
   return seams;
 };
 
-export const renderHostMotion = (doc: Document, options: { readonly wire?: readonly unknown[] } = {}): RenderHostMotionReport => {
+/**
+ * **Kinetics' server pass, as `@verajs/motion/ssr` hands it to `serveWith`**: it serves exactly the elements `only`
+ * names, with kinetics' parser and generator, and reports as this pass does.
+ */
+export type KineticsPass = (doc: Document, options: { readonly wire: readonly unknown[]; readonly only: (element: Element) => boolean }) =>
+  { readonly rendered: number; readonly skipped: number; readonly problems: readonly { readonly code: string; readonly args: readonly string[] }[] };
+
+/**
+ * **One server pass, built per entry at module level**: `@verajs/motion/host-ssr` builds it with no kinetics pass (a
+ * lean server), `@verajs/motion/ssr` with kinetics' own, so a page imports the weight its client wires, as on the client
+ * (`./host` beside `./kinetics`). The elements the client hands kinetics (the client's own rule) are
+ * served by that pass when it is given; without it they are skipped, and the report names the import once
+ * (`motion-ssr-kinetics-unwired`, in both builds: the report is data), and nothing is written for them.
+ */
+export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, options: { readonly wire?: readonly unknown[] } = {}): RenderHostMotionReport => {
   const problems: { code: string; args: readonly string[] }[] = [];
   const seams = seamsFor(options.wire ?? [], problems);
   /**
@@ -97,15 +101,22 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
   const sheets = new Map<Document | ShadowRoot, { delivery: MotionDelivery; sheet: ReturnType<typeof textSheet> }>();
   let rendered = 0;
   let skipped = 0;
+  /** The elements kinetics' pass serves, and whether the report has named a missing one. */
+  const owned = new Set<Element>();
+  let unwired = false;
+  let twice = false;
 
   /** This tree's text sheet and its `<style>`, made on first use: the document's in `<head>`, a shadow root's in itself. */
   const deliveryIn = (root: Document | ShadowRoot): MotionDelivery => {
     let held = sheets.get(root);
     if (!held) {
-      const parent: ParentNode = root.nodeType === 9 ? (root as Document).head : root;
-      const element = doc.createElement('style');
-      element.setAttribute('data-vm-sheet', MARK);
-      parent.appendChild(element);
+      /** This call's own sheet from an earlier run is rewritten in place, so a re-run converges. */
+      let element = ownSheet(root, MARK);
+      if (!element) {
+        element = doc.createElement('style');
+        element.setAttribute('data-vm-sheet', MARK);
+        (root.nodeType === 9 ? (root as Document).head : root).appendChild(element);
+      }
       const sheet = textSheet();
       const delivery = { element, sheet, written: new Set<string>(), reduced: null, noJs: null } as unknown as MotionDelivery;
       sheets.set(root, (held = { delivery, sheet }));
@@ -114,8 +125,17 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
   };
 
   const walk = (root: Document | ShadowRoot): void => {
+    /** The names this call served here before (its own sheets): an element marked under any other name is another
+     *  server call's (a standalone `renderMotion`), left as it is and named once. */
+    const mine = (ownSheet(root, MARK)?.textContent ?? '') + (ownSheet(root, 'motion')?.textContent ?? '');
     for (const element of root.querySelectorAll('[data-vd-motion]')) {
       const problem = (code: string, args: readonly string[]) => problems.push({ code, args: [...args] });
+      const mark = element.getAttribute('data-vm-motion');
+      if (mark !== null && !mine.includes(`"${mark}"`)) {
+        if (!twice) problems.push({ code: 'motion-ssr-served-twice', args: ['renderMotion'] });
+        twice = true;
+        continue;
+      }
       const parsed = read(element.getAttribute('data-vd-motion') ?? '', words, problem);
       if (!parsed) {
         skipped++;
@@ -123,9 +143,17 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
       }
       const kind = kindOf(parsed);
       const driver = drivers[kind];
-      /** One kinetics takes is kinetics' `renderMotion`'s, by the client's rule (`scrollElements`, above), whatever its
-       *  kind; a scrub with no driver wired waits on the client too. Neither is counted here. */
-      if (kinetics && (driver?.needs?.(parsed) !== undefined || kineticFrames(parsed))) continue;
+      /** One kinetics takes is kinetics' pass's, by the client's rule (`host.ts` begin: its driver `needs` a key, or a
+       *  keyframe only kinetics writes), whatever its kind; a scrub with no driver wired waits on the client too. Neither is counted here. */
+      if (kinetics && (driver?.needs?.(parsed) !== undefined || kineticFrames(parsed))) {
+        if (kineticsPass) owned.add(element);
+        else {
+          if (!unwired) problems.push({ code: 'motion-ssr-kinetics-unwired', args: ['@verajs/motion/ssr'] });
+          unwired = true;
+          skipped++;
+        }
+        continue;
+      }
       if (kind !== 'play' && (!driver || driver.attach)) continue;
       /** A pointer scrub reads a pointer: the CSS pointer driver's elements start on the client, unserved. */
       if (kind === 'pointer') continue;
@@ -161,6 +189,12 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
     for (const element of root.querySelectorAll('*')) if (element.shadowRoot) walk(element.shadowRoot);
   };
   walk(doc);
+  if (kineticsPass && owned.size) {
+    const served = kineticsPass(doc, { wire: options.wire ?? [], only: (element) => owned.has(element) });
+    rendered += served.rendered;
+    skipped += served.skipped;
+    problems.push(...served.problems);
+  }
 
   for (const { delivery, sheet } of sheets.values()) delivery.element.textContent = inert(sheet.cssText);
   return { rendered, skipped, problems };

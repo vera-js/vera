@@ -921,9 +921,8 @@ export type RenderMotionOptions = {
    */
   readonly inline?: boolean;
   /**
-   * Serve only the elements this answers true for, and leave the rest unmarked. A page on the lean host passes
-   * `scrollElements(wire)` (`@verajs/motion/host-ssr`), so this pass serves the scroll elements and `renderHostMotion`
-   * the play ones, each decided by the host's one rule.
+   * Serve only the elements this answers true for, and leave the rest unmarked. `renderHostMotion` from
+   * `@verajs/motion/ssr` passes the elements the host hands kinetics, so each element is served by one pass.
    */
   readonly only?: (element: Element) => boolean;
   /**

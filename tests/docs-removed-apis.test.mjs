@@ -56,6 +56,9 @@ const REMOVED = {
   /** Motion's play-once driver took the name of its trigger (2026-12-19): `transition` became `intersection`. Keyed on
    *  the specifier, the bundle name and the import and wire forms; the bare word is CSS (`transition-*` stays). */
   '@verajs/motion/transition': '@verajs/motion/intersection',
+  /** The lean server's split predicate, retired before motion's first publish (2026-12-21): `@verajs/motion/ssr`'s
+   *  `renderHostMotion` serves kinetics' elements in the same call. */
+  scrollElements: "renderHostMotion from '@verajs/motion/ssr'",
   'vera-motion-transition.': 'vera-motion-intersection.min.js',
   '{ transition }': "{ intersection } from '@verajs/motion/intersection'",
   'motion, transition': 'wireDirectives([motion, intersection])',

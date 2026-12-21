@@ -1,8 +1,8 @@
 /**
  * **The CSS scroll driver on a server**: `renderHostMotion` serves a `play: 'scroll'` element when the page wires
  * `scroll`, through the driver's own `rules`, with the name the client's activation gives the same markup, so the
- * client adopts the served sheet and writes nothing twice. Classic's `renderMotion` is then handed none of them
- * (`scrollElements`), and with the full driver wired, as before, every scrub stays classic's.
+ * client adopts the served sheet and writes nothing twice. With kinetics wired too, the whole-page call
+ * (`@verajs/motion/ssr`) hands kinetics none of them.
  *
  * CONTROL: the scrub and a played element on one page get different names, so equal names across the two sides are not
  * one constant. jsdom is the net, not the oracle: what is compared is each side's own name and served text.
@@ -33,6 +33,7 @@ const bundles = async (dom) => {
     ...(await load('motion/scroll', key)),
     ...(await load('motion/kinetics', key)),
     ...(await load('motion/host-ssr', key)),
+    full: (await load('motion/ssr', key)).renderHostMotion,
   };
 };
 
@@ -44,14 +45,13 @@ const BODY = `<div id="scrub" data-vd-motion="${SCRUB}">x</div><div id="held" da
 const page = (visual) => new JSDOM(`<!doctype html><head></head><body>${BODY}</body>`, { url: 'http://localhost/', pretendToBeVisual: visual });
 const nameOf = (doc, id) => doc.getElementById(id).getAttribute('data-vm-motion');
 
-test('the server serves a lean scrub with the name the client gives it, and classic is handed none', async () => {
+test('the server serves a lean scrub with the name the client gives it, and kinetics is handed none', async () => {
   const dom = page(false);
   const b = await bundles(dom);
   const doc = dom.window.document;
-  const wire = [b.motion, b.intersection, b.scroll];
-  const only = b.scrollElements(wire);
-  assert.equal(only(doc.getElementById('scrub')), false, 'classic is not handed the lean scrub');
-  const report = b.renderHostMotion(doc, { wire });
+  const wire = [b.motion, b.intersection, b.scroll, b.kinetics];
+  const report = b.full(doc, { wire });
+  assert.equal(doc.querySelector('style[data-vm-sheet="motion"]'), null, 'kinetics is not handed the lean scrubs: it writes no sheet');
   assert.deepEqual(report.problems, [], 'no problem on a plain page');
   assert.equal(report.rendered, 3, 'both scrubs and the played element were served');
   const served = { scrub: nameOf(doc, 'scrub'), held: nameOf(doc, 'held'), played: nameOf(doc, 'played') };
@@ -65,7 +65,7 @@ test('the server serves a lean scrub with the name the client gives it, and clas
 
   const client = page(true);
   const c = await bundles(client);
-  c.kernel.wireDirectives([c.motion, c.intersection, c.scroll]);
+  c.kernel.wireDirectives([c.motion, c.intersection, c.scroll, c.kinetics]);
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 20));
   const activated = { scrub: nameOf(client.window.document, 'scrub'), held: nameOf(client.window.document, 'held'), played: nameOf(client.window.document, 'played') };
   assert.deepEqual(activated, served, 'the client names each element as the server did');
@@ -76,9 +76,8 @@ test('kinetics wired with no scroll driver is handed nothing: the scrub waits, s
   const b = await bundles(dom);
   const doc = dom.window.document;
   const wire = [b.motion, b.intersection, b.kinetics];
-  assert.equal(b.scrollElements(wire)(doc.getElementById('scrub')), false, 'kinetics plays a scrub only through a scroll driver');
-  assert.equal(b.scrollElements(wire)(doc.getElementById('played')), false, 'CONTROL: and not the played element');
-  const report = b.renderHostMotion(doc, { wire });
+  const report = b.full(doc, { wire });
   assert.equal(report.rendered, 1, 'the host served only the played element');
+  assert.equal(doc.querySelector('style[data-vm-sheet="motion"]'), null, 'kinetics plays a scrub only through a scroll driver: it is handed none');
   assert.equal(nameOf(doc, 'scrub'), null, 'the scrub is not marked by the host');
 });

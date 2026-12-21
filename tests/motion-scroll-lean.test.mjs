@@ -28,7 +28,7 @@ const page = async (body, { reduced = false, visual = true } = {}) => {
   const b = {
     kernel: await load('directives/core', key), ...(await load('motion/host', key)), ...(await load('motion/intersection', key)),
     ...(await load('motion/scroll', key)), ...(await load('motion/presets', key)), ...(await load('motion/paint', key)),
-    ...(await load('motion/path', key)), ...(await load('motion/kinetics', key)), ...(await load('motion/host-ssr', key)), ...(await load('motion/ssr', key)),
+    ...(await load('motion/path', key)), ...(await load('motion/kinetics', key)), ...(await load('motion/host-ssr', key)), full: (await load('motion/ssr', key)).renderHostMotion,
   };
   const doc = dom.window.document;
   return { dom, b, doc, el: (id) => doc.getElementById(id) };
@@ -173,7 +173,7 @@ test('beside kinetics, a value with a keyframe the CSS path cannot write is kine
     ['a band', `translate-y: '0% 0px, 100% 40px; [0-500]: 100% 10px'`, []],
     ['a frames object', `opacity: { frames: '0% 0, 100% 1', ease: 'ease-in' }`, []],
   ]) {
-    const { name, said, css } = await lean(`{ keyframes: { ${frames} }, play: 'scroll' }`, packs, ['kinetics']);
+    const { name, said } = await lean(`{ keyframes: { ${frames} }, play: 'scroll' }`, packs, ['kinetics']);
     /** `path` with no `path-selector` is kinetics' own refusal: kinetics read it, which the host would have named otherwise. */
     if (refusal) {
       /** Kinetics says its codes in both builds; the host's would be development-only. */
@@ -217,13 +217,12 @@ test('the server never serves a keyframe the CSS path cannot write: no band, no 
 });
 
 test('the server serves each element as the client names it, beside kinetics and without: for every route to kinetics', async () => {
-  /** A page served then hydrated: the server pass (`renderHostMotion` for the host's, `renderMotion` with `only` for
-   *  kinetics'), then the client wired on the same document. Equal names mean one rule set, adopted, never written twice. */
+  /** A page served then hydrated: the server pass (the lean `renderHostMotion`, or `@verajs/motion/ssr`'s with kinetics
+   *  wired, which serves kinetics' elements in the same call), then the client wired on the same document. Equal names mean one rule set, adopted, never written twice. */
   const agree = async (value, packs, withKinetics) => {
     const p = await page(`<div id="s" data-vd-motion="${value}"></div>`, { visual: false });
     const wire = [p.b.motion({}), p.b.intersection, p.b.scroll, ...packs.map((n) => p.b[n]), ...(withKinetics ? [p.b.kinetics] : [])];
-    p.b.renderHostMotion(p.doc, { wire });
-    if (withKinetics) p.b.renderMotion(p.doc, { wire, only: p.b.scrollElements(wire) });
+    (withKinetics ? p.b.full : p.b.renderHostMotion)(p.doc, { wire });
     const served = p.el('s').getAttribute('data-vm-motion');
     const html = p.doc.documentElement.outerHTML;
     const q = await page(html.replace(/^<html[^>]*>|<\/html>$/g, '').replace(/^<head>([\s\S]*?)<\/head><body>([\s\S]*)<\/body>$/, '$2'));

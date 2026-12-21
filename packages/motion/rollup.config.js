@@ -16,7 +16,7 @@ import pkg from './package.json' with { type: 'json' };
  * - `vera-motion-scroll` — `./scroll`: the native-only scrub driver (`view()`, no script fallback).
  * - `vera-motion-pointer` — `./pointer`: the pointer scrub as CSS (a paused animation seeked by `--vm-p`).
  * - `vera-motion-tilt` — `./tilt`: the device's tilt as pointer sources for `./pointer`.
- * - `vera-motion-host-ssr` — `./host-ssr`: the lean host on a server (`renderHostMotion`, `scrollElements`).
+ * - `vera-motion-host-ssr` — `./host-ssr`: the lean host on a server (`renderHostMotion`; `./ssr` builds the whole-page one).
  * - `vera-motion-presets`, `-springs`, `-stagger` — the lean host's opt-in vocabulary modules.
  * - `vera-motion-starter` — `./starter`: the reveal page in one file, the directives kernel INLINED with the host,
  *   the play-once driver and the presets; the other packs wire into its kernel.

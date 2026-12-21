@@ -130,19 +130,30 @@ const collect = (sheet: Sheet, generated: Generated): boolean => {
 };
 
 /**
- * The one style element this pass owns in a root, marked exactly as the client's fallback path
- * marks its own (`data-vm-sheet`) — deliberately the SAME marker: on an engine without
- * constructed sheets the client finds this element and takes it over, and on one with them the
- * adopted sheet simply outranks it on cascade order.
+ * **The one style element this call owns in a root**, marked exactly as the client's fallback path marks its own
+ * (`data-vm-sheet`), deliberately the SAME marker: on an engine without constructed sheets the client finds this element
+ * and takes it over, and on one with them the adopted sheet simply outranks it on cascade order.
+ *
+ * Found by its call's tag (`pass`): a standalone `renderMotion` writes an untagged
+ * `data-vm-sheet="motion"`, the whole-page `renderHostMotion` (`@verajs/motion/ssr`) one tagged `data-vm-pass="host"`.
+ * Each call finds and rewrites only its own, so a re-run converges and never rewrites the other call's rules.
  */
-const styleIn = (root: Document | ShadowRoot, doc: Document): HTMLStyleElement => {
+const sheetIn = (root: Document | ShadowRoot, pass: string | null): HTMLStyleElement | undefined => {
   const parent = root.nodeType === 9 ? (root as Document).head : (root as ShadowRoot);
   for (const child of parent.children) {
-    if ((child as HTMLElement).dataset?.['vmSheet'] === 'motion') return child as HTMLStyleElement;
+    if ((child as HTMLElement).dataset?.['vmSheet'] === 'motion' && child.getAttribute('data-vm-pass') === pass) return child as HTMLStyleElement;
   }
-  const style = doc.createElement('style');
-  style.dataset['vmSheet'] = 'motion';
-  parent.appendChild(style);
+  return undefined;
+};
+
+const styleIn = (root: Document | ShadowRoot, doc: Document, pass: string | null): HTMLStyleElement => {
+  let style = sheetIn(root, pass);
+  if (!style) {
+    style = doc.createElement('style');
+    style.dataset['vmSheet'] = 'motion';
+    if (pass !== null) style.setAttribute('data-vm-pass', pass);
+    (root.nodeType === 9 ? (root as Document).head : (root as ShadowRoot)).appendChild(style);
+  }
   return style;
 };
 
@@ -236,7 +247,14 @@ const emitDiagnostics = (
  * Closed shadow roots are invisible here exactly as the platform hides them; their elements keep
  * the client-only behavior.
  */
-export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): RenderMotionReport => {
+export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): RenderMotionReport => serveMotion(doc, options, null);
+
+/**
+ * **`renderMotion` with its call's tag** (`pass`, `styleIn` above): `null` for a standalone call, `'host'` for the
+ * whole-page `renderHostMotion`. An element another server call marked on this document (a name none of this call's
+ * own rules hold) is left as it is and named once (`motion-ssr-served-twice`), so no element is served twice.
+ */
+export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: string | null): RenderMotionReport => {
   const problems: { code: string; args: readonly string[] }[] = [];
   setProblemReporter((code, args) => problems.push({ code, args: (args ?? []).map(String) }));
   /**
@@ -277,11 +295,19 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
   const generatedFor = new Map<string, Generated | null>();
   let rendered = 0;
   let skipped = 0;
+  let twice = false;
 
   const walk = (root: Document | ShadowRoot): void => {
     for (const el of root.querySelectorAll(`[${MOTION_ATTR}]`)) {
       /** `only`: an element another pass serves (the lean host's play elements) is left to it, unmarked here. */
       if (options.only && !options.only(el)) continue;
+      const mark = el.getAttribute('data-vm-motion');
+      if (mark !== null && !(sheetIn(root, pass)?.textContent ?? '').includes(`"${mark}"`)
+        && ![...el.children].some((child) => child.getAttribute('data-vm-for') === mark)) {
+        if (!twice) problems.push({ code: 'motion-ssr-served-twice', args: [pass === null ? 'renderHostMotion' : 'renderMotion'] });
+        twice = true;
+        continue;
+      }
       /**
        * **The parse context is what was missing, and the channel below is downstream of it.**
        * `parseMotion` collects every element-level refusal into `context.dropped` (for an element
@@ -403,13 +429,13 @@ export const renderMotion = (doc: Document, options: RenderMotionOptions = {}): 
         `@property ${name} { syntax: '<number>'; inherits: false; initial-value: 0; }`)
       : [];
     rules += parts.length;
-    styleIn(root, doc).textContent =
+    styleIn(root, doc, pass).textContent =
       [...declarations, ...parts.map(inert), NEUTRALIZERS].join('\n');
   }
   /** Shadow trees rendered but the document tree did not: the `@property` block still needs a
    *  home in `<head>`, or timed modes degrade to midpoint-flips everywhere. */
   if (varNames.size && !sheets.has(doc)) {
-    styleIn(doc, doc).textContent =
+    styleIn(doc, doc, pass).textContent =
       [...[...varNames].map((name) =>
         `@property ${name} { syntax: '<number>'; inherits: false; initial-value: 0; }`),
       NEUTRALIZERS].join('\n');

@@ -30,7 +30,7 @@ for the lean host's elements).
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
 | `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 701 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
 | `./split` | <!--size:motion-split.gzip.bytes-->4 277 B<!--/size:motion-split.gzip.bytes--> | `data-vd-split="chars" \| "words" \| "lines"`: each piece is given the element's motion value (the container's stays as the template), with a hidden copy of the sentence for assistive tech and the original text back at teardown |
-| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->5 312 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves the play elements, `scrollElements(wire)` hands the scroll ones to `renderMotion` |
+| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->5 312 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves every element the lean client plays; a page that wires `./kinetics` imports it from `./ssr` |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->519 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
@@ -174,20 +174,22 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
-  wires. `renderHostMotion` serves the play elements with the host's own names and rules, and the client adopts that
-  sheet without writing a rule twice; classic `renderMotion` serves the scroll elements, given `only`:
+  wires. `renderHostMotion` serves every element with the client's own names and rules, and the client adopts that
+  sheet without writing a rule twice. Import it from `./host-ssr` for a lean page; a page that wires `./kinetics`
+  imports it from `./ssr`, which serves kinetics' elements in the same call (from `./host-ssr` they are skipped, and the
+  report names the import: `motion-ssr-kinetics-unwired`):
 
   ```js
-  import { renderHostMotion, scrollElements } from '@verajs/motion/host-ssr';
-  import { renderMotion } from '@verajs/motion/ssr';
+  import { renderHostMotion } from '@verajs/motion/ssr';
 
-  const wire = [motion({ play: 0.6 }), intersection, kinetics];
+  const wire = [motion({ play: 0.6 }), intersection, scroll, kinetics];
   renderHostMotion(document, { wire });
-  renderMotion(document, { wire, only: scrollElements(wire) });
   ```
 
+  `renderHostMotion` for a page; `renderMotion` only for its own options (`diagnostics`, `nonce`, `inline`), and never
+  both on one document: the second call leaves what the first served and says so (`motion-ssr-served-twice`).
   The page paints each element's resting state before any script runs, and its played state where script never runs.
-  Both return the problems they met, by code. `renderHostMotion` names its own (`motion-ssr-no-host` when the array
+  It returns the problems it met, by code. `renderHostMotion` names its own (`motion-ssr-no-host` when the array
   holds no host, `motion-no-driver`) in every build, and a value's refusal in development only, as the client host does.
 
 ## The one number

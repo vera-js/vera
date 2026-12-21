@@ -742,6 +742,14 @@
       "message": "{where}: is not a selector this library will use — :has() and a few others are refused."
     },
     {
+      "code": "motion-ssr-kinetics-unwired",
+      "params": [
+        "entry"
+      ],
+      "message": "motion: this page wires kinetics, and this server pass serves none of its elements, so they are left for the client.",
+      "fix": "Import renderHostMotion from {entry} to serve them with the rest."
+    },
+    {
       "code": "motion-ssr-no-host",
       "params": [],
       "message": "motion: renderHostMotion was given no lean host in its wire, so it served nothing.",
@@ -752,6 +760,14 @@
       "params": [],
       "message": "renderMotion takes the rendered page as a full document, and this one has no <head> — the server DOM's global document is not the page (a render returns a string), and an XML document has none.",
       "fix": "Parse the rendered HTML into a document first — new JSDOM(html).window.document — and pass that."
+    },
+    {
+      "code": "motion-ssr-served-twice",
+      "params": [
+        "other"
+      ],
+      "message": "motion: this document was already served by {other}, so this call left those elements as they were.",
+      "fix": "Serve a page with one call: renderHostMotion, or renderMotion for its own options."
     },
     {
       "code": "motion-stagger-no-descendants",
