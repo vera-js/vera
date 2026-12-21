@@ -1,36 +1,27 @@
 /**
- * The FIRST-PARTY EMBEDDER surface — what a first-party embedder imports to wire this engine into
- * its registry (directives' September motion pack was the first; it is retired). Deliberately
- * separate from `./core` (the public embedder contract, omni's vendored line): this entry exposes
- * activation glue whose shape follows first-party needs and carries no stability promise beyond the
- * two first parties. A third-party embedder belongs on `./core`; a name needed here and there is
- * exported from both on purpose.
+ * **`@verajs/motion/internal` — what Vera's own tools and tests read** of the engine behind `./kinetics`: the parse and
+ * the vocabulary, the rows `./paint`, `./path` and `./sequence` hand kinetics (the emitter bin reads them), the
+ * generator and the keyframe registry, the classic server pass, the diagnostics table's source, and the rest's
+ * arithmetic for the shared fixture. It carries no stability promise: a page wires the public entries, a server uses
+ * `./ssr`. Each name here has a reader in this repository; one that loses its last reader leaves.
  */
-export { parseMotion, forgetStagger, staggerHost, serializeMotion, MOTION_ATTR } from './parse.js';
-export {
-  createRegion, enableMotion, disableMotion, configurePreferences, runInserts,
-} from './group.js';
-export type { RegionOptions } from './group.js';
-export {
-  registerVocabulary, setProblemReporter, parseEasing, parseSelector, parseOrigin,
-  properties, settings, parseMeasure, pageProblem, elementProblem,
-} from './schema.js';
+export { parseMotion, MOTION_ATTR } from './parse.js';
+export { runInserts } from './group.js';
+/**
+ * The shared spec's explicit disable (docs/motion-spec/SPEC.md, reduced motion's precedence: `disableMotion()` > resting >
+ * running). No public entry exports it since the September pack in directives was retired; this copy stays until that
+ * spec word has a public home or the spec changes, which is a decision with the twin, not this entry's.
+ */
+export { disableMotion } from './group.js';
+export { registerVocabulary, properties, settings, parseMeasure, pageProblem, elementProblem } from './schema.js';
 export { paintRows } from './paint.js';
-export { pathRows, parsePathData } from './path.js';
+export { pathRows } from './path.js';
 export { sequenceRows, sequenceModule } from './sequence.js';
 export type { SequenceOptions } from './sequence.js';
-export { wireFunctions, functionFor } from './functions.js';
+export { wireFunctions } from './functions.js';
 export { renderMotion } from './ssr.js';
-export { EVENTS } from './events.js';
 export * as keyframeRegistry from './registry.js';
 export * as writePath from './generate.js';
 export * from './types.js';
-import type { Prose } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
-/**
- * Motion's refusal table, for a first-party embedder to hand the directives engine (`seams.prose`) — DEVELOPMENT ONLY: in
- * production it is `undefined`, so this export cannot keep the table alive in any bundle.
- */
-export const MOTION_PROSE: Record<string, Prose> | undefined = __DEV__ ? PROSE : undefined;
 /** The reduced-motion rest's arithmetic (`rest.ts`), for the shared fixture's suite and the twin's conformance. */
 export { centeredRest, staticRest } from './rest.js';
