@@ -2974,6 +2974,10 @@ const drawnApart = (arm, got, vera, allows = [], selectors = 'text') => {
   if (got.animated.join(',') !== vera.animated.join(',')) out.push(`LOOK: ${arm} animates [${got.animated.join(',')}], ${lookArm} [${vera.animated.join(',')}]`);
   return out;
 };
+/** Awake with the display required and refused when the session is locked, from the LOOK capture on: the capture and
+ *  the plant calibration wait on frames too, so they are held awake like the samples; a no-op under a batch that already
+ *  holds it. */
+heavyBatch(`race ${RACE} ${ENGINE}`, { pause: false })(`race ${RACE} ${ENGINE}`);
 if (lookWhyNot === null) {
   const capture = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
   try {
@@ -3293,8 +3297,6 @@ if (PLANTED !== undefined) {
   console.log(`PLANT: ${plantCount} steps a call × ${PLANT_OPENS} calls a sample = ${plantPlannedMs.toFixed(2)} ms planned (${Math.round(perMs)} steps a ms on this engine, from ${took.map((x) => x.toFixed(1)).join(', ')} ms)`);
 }
 let sampleAt = 0;
-/** Awake with the display required and refused when the session is locked; a no-op under a batch that already holds it. */
-heavyBatch(`race ${RACE} ${ENGINE}`, { pause: false })(`race ${RACE} ${ENGINE}`);
 try {
   for (const arm of order) {
     /** Thermal pressure 0 before every sample, outside its timed window; awaited, since Chromium's and WebKit's browser
