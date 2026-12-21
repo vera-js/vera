@@ -307,6 +307,8 @@ the first frame is in the HTML itself and the question disappears.
 ## Machine namespace
 
 Everything this engine writes into a page uses the `vm` namespace — `data-vm-motion`,
-`data-vm-native`, `data-vm-armed`, `data-vm-on`, `data-vm-sheet="motion"`, the `--vm-*` variables
+`data-vm-native`, `data-vm-armed`, `data-vm-on`, `data-vm-sheet="motion"`, `data-vm-served` (on a root a server
+pass marked: `<html>`, or a shadow root's host), `data-vm-pass="host"` (on the whole-page server pass's
+kinetics sheet), the `--vm-*` variables
 and `vm-<hash>` keyframes names. Authors write `data-vd-*`; if a name appears in an author's
 code, it is not `vm`. See `docs/ARCHITECTURE.md` § Naming namespaces.

@@ -298,10 +298,22 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
   let twice = false;
 
   const walk = (root: Document | ShadowRoot): void => {
+    /**
+     * A root a server pass marked carries `data-vm-served` (on `<html>`, or on a shadow root's host), so a root without
+     * it holds no served element and skips the per-element mark read. That read was the whole of the check's cost: 100
+     * `getAttribute` calls cost a 100-element render 20 to 30 µs on jsdom (+2 to 3.6% per call), and one attribute test
+     * per root takes it back. A mark, not the sheet, because a page whose sheets were stripped still holds served
+     * elements. The limit: served elements lifted out of their page into a new document carry their marks but not the
+     * root's tag, so a pass there that finds the root untagged serves them again and names nothing (main never named
+     * them either); catching that would put the per-element read back on every page.
+     */
+    const host = root.nodeType === 9 ? (root as Document).documentElement : (root as ShadowRoot).host;
+    const served = host.hasAttribute('data-vm-served');
+    let marked = 0;
     for (const el of root.querySelectorAll(`[${MOTION_ATTR}]`)) {
       /** `only`: an element another pass serves (the lean host's play elements) is left to it, unmarked here. */
       if (options.only && !options.only(el)) continue;
-      const mark = el.getAttribute('data-vm-motion');
+      const mark = served ? el.getAttribute('data-vm-motion') : null;
       if (mark !== null && !(sheetIn(root, pass)?.textContent ?? '').includes(`"${mark}"`)
         && ![...el.children].some((child) => child.getAttribute('data-vm-for') === mark)) {
         if (!twice) problems.push({ code: 'motion-ssr-served-twice', args: [pass === null ? 'renderHostMotion' : 'renderMotion'] });
@@ -408,7 +420,9 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
        *  the client's arming frame is unnecessary — reversals work from the first script. */
       if (generated.mode === 'transition') el.setAttribute('data-vm-armed', '');
       rendered++;
+      marked++;
     }
+    if (marked && !served) host.setAttribute('data-vm-served', '');
     for (const el of root.querySelectorAll('*')) {
       if (el.shadowRoot) walk(el.shadowRoot);
     }

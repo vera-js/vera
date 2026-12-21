@@ -125,12 +125,17 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, option
   };
 
   const walk = (root: Document | ShadowRoot): void => {
+    /** A root no server pass marked (no `data-vm-served`: `ssr.ts` `walk` gives the measurement) skips the sheets'
+     *  text and the per-element mark read. */
+    const host = root.nodeType === 9 ? (root as Document).documentElement : (root as ShadowRoot).host;
+    const served = host.hasAttribute('data-vm-served');
+    let marked = 0;
     /** The names this call served here before (its own sheets): an element marked under any other name is another
      *  server call's (a standalone `renderMotion`), left as it is and named once. */
-    const mine = (ownSheet(root, MARK)?.textContent ?? '') + (ownSheet(root, 'motion')?.textContent ?? '');
+    const mine = served ? (ownSheet(root, MARK)?.textContent ?? '') + (ownSheet(root, 'motion')?.textContent ?? '') : '';
     for (const element of root.querySelectorAll('[data-vd-motion]')) {
       const problem = (code: string, args: readonly string[]) => problems.push({ code, args: [...args] });
-      const mark = element.getAttribute('data-vm-motion');
+      const mark = served ? element.getAttribute('data-vm-motion') : null;
       if (mark !== null && !mine.includes(`"${mark}"`)) {
         if (!twice) problems.push({ code: 'motion-ssr-served-twice', args: ['renderMotion'] });
         twice = true;
@@ -185,7 +190,9 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, option
       /** Marked, not armed: the client's driver arms it a frame after it starts, as on a page the server never saw. */
       element.setAttribute('data-vm-motion', name);
       rendered++;
+      marked++;
     }
+    if (marked && !served) host.setAttribute('data-vm-served', '');
     for (const element of root.querySelectorAll('*')) if (element.shadowRoot) walk(element.shadowRoot);
   };
   walk(doc);

@@ -207,6 +207,52 @@ test('renderHostMotion then renderMotion, and the reverse: each element is serve
   assert.deepEqual(twiceOf(again), [{ code: 'motion-ssr-served-twice', args: ['renderMotion'] }], 'named once, naming the call that served it');
 });
 
+/**
+ * **The served mark lives on the root, not in the sheets**: a call that marks an element tags its root
+ * (`data-vm-served` on `<html>`), and only a tagged root's elements have their marks read. A page whose server sheets were
+ * stripped still names the earlier call and serves nothing twice; a page with nothing served gets no tag.
+ */
+test('a page whose server sheets were removed is still served once, and an unserved page carries no root tag', async () => {
+  const { dom, doc, report } = await routedPage('full');
+  assert.ok(report.rendered >= 2, `CONTROL: the first call served the page (${report.rendered})`);
+  assert.equal(doc.documentElement.getAttribute('data-vm-served'), '', 'the served root is tagged');
+  for (const sheet of doc.querySelectorAll('style[data-vm-sheet]')) sheet.remove();
+  const b = await scrollBundles(dom);
+  const before = dom.serialize();
+  const again = b.renderMotion(doc, { wire: [b.motionHost({ play: 0.6 }), b.intersection, b.scroll, b.kinetics], diagnostics: false });
+  assert.equal(again.rendered, 0, 'no element served twice');
+  assert.equal(dom.serialize(), before, 'the second call writes nothing');
+  assert.deepEqual(again.problems.filter((p) => p.code === 'motion-ssr-served-twice'), [{ code: 'motion-ssr-served-twice', args: ['renderHostMotion'] }], 'named once, naming the call that served it');
+
+  const bare = new JSDOM('<!doctype html><html><head></head><body><p>x</p></body></html>', { url: 'http://localhost/' });
+  const bb = await scrollBundles(bare);
+  const none = bb.full(bare.window.document, { wire: [bb.motionHost({ play: 0.6 }), bb.intersection, bb.scroll, bb.kinetics] });
+  assert.equal(none.rendered, 0);
+  assert.equal(bare.window.document.documentElement.hasAttribute('data-vm-served'), false, 'nothing served, no tag');
+});
+
+/**
+ * **The limit of the root tag**: served elements lifted into a new document carry their marks but not `<html>`'s tag.
+ * The whole-page call there serves the host's elements again and names nothing (main never named them either); kinetics'
+ * pass runs after the host's walk has tagged the new root, so it leaves kinetics' elements as they are and names them
+ * once. Reading every element's mark on every page to catch the first half is the cost the tag removed.
+ */
+test('served elements lifted into a new document: the host\'s are served again unnamed, kinetics\' are left and named', async () => {
+  const { doc, report, mark } = await routedPage('full');
+  assert.equal(report.rendered, 4, `CONTROL: the first call served the page (${report.rendered})`);
+  const lifted = new JSDOM(`<!doctype html><html><head></head><body>${doc.body.innerHTML}</body></html>`, { url: 'http://localhost/' });
+  const ldoc = lifted.window.document;
+  assert.equal(ldoc.documentElement.hasAttribute('data-vm-served'), false, 'CONTROL: no root tag travels');
+  const was = Object.fromEntries(['s', 'a', 'pin', 'pin2'].map((id) => [id, mark(id)]));
+  assert.ok(Object.values(was).every(Boolean), 'CONTROL: every lifted element carries its mark');
+  const b = await scrollBundles(lifted);
+  const again = b.full(ldoc, { wire: [b.motionHost({ play: 0.6 }), b.intersection, b.scroll, b.kinetics] });
+  assert.equal(again.rendered, 2, 'the host\'s two elements served again');
+  assert.equal(ldoc.querySelectorAll('style[data-vm-sheet]').length > 0, true, 'their rules written on the new page');
+  for (const id of ['pin', 'pin2']) assert.equal(ldoc.getElementById(id).getAttribute('data-vm-motion'), was[id], `${id}: kinetics' element left as it was`);
+  assert.deepEqual(again.problems.filter((p) => p.code === 'motion-ssr-served-twice'), [{ code: 'motion-ssr-served-twice', args: ['renderMotion'] }], 'kinetics\' pass names them once');
+});
+
 test('each call re-run on its own output converges byte for byte (the whole page, the lean page, renderMotion alone)', async () => {
   for (const call of ['full', 'renderHostMotion', 'renderMotion']) {
     const { dom, doc, report } = await routedPage(call);

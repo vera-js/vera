@@ -160,6 +160,8 @@ naming audit of 2026-09-10:
   (`data-autoload`, `data-autoload-dir`, `data-autoload-ignore`).
 - **The machine writes `data-vm-*` and `--vm-*`, and an author never does.** Markers
   (`data-vm-motion`, `data-vm-native`, `data-vm-armed`, `data-vm-on`,
+  `data-vm-served` on a root a server pass marked, `data-vm-pass="host"` on the whole-page server pass's kinetics
+  sheet,
   `data-vm-light`, `data-vm-select`, `data-vm-unassigned` — light slots' carrier, a standard
   `<ins hidden>` — and the value-discriminated `data-vm-sheet="motion"` / `data-vm-sheet="styles"`),
   plumbing variables (`--vm-p`, `--vm-s`, `--vm-so`, `--vm-r0`, `--vm-r1`), and generated keyframes
