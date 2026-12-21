@@ -2803,6 +2803,18 @@ if (PLANT_IN_RUN_MS > 0) {
   if (unplanted.length) throw new Error(`VERA_RACE_PLANT_IN_RUN_MS: the busy-wait reached ${unplanted.join(', ')}, which are not P`);
   console.log(`PLANT IN RUN: +${PLANT_IN_RUN_MS} ms busy-wait on ${planted.length} P page(s), the candidate's bytes: ${planted.join(', ')}`);
 }
+/**
+ * cand2 is the candidate's byte copy or it measures nothing: each plain copy's page is the candidate's with its route
+ * renamed, and each bundled copy's file is the candidate's, else the run stops before a sample.
+ */
+if (CANDIDATE !== undefined)
+  for (const copy of Object.keys(VERA).filter((arm) => arm.endsWith(' cand2'))) {
+    const cand = copy.slice(0, -1);
+    const same = VERA[copy].bundled
+      ? readFileSync(join(OUT, `${fileOf(copy)}.js`), 'utf8') === readFileSync(join(OUT, `${fileOf(cand)}.js`), 'utf8')
+      : PAGES[copy] === PAGES[cand].replaceAll('/cand/', '/cand2/');
+    if (!same) throw new Error(`${copy}: not a byte copy of ${cand}; the cand2 - cand reading would not be the candidate's own spread`);
+  }
 const COMPETITORS = Object.keys(RIVALS);
 
 /**
